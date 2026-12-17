@@ -31,7 +31,7 @@ export default function PhotoTwinCompare({
   /** The twin (SeatMap) exactly as guests will see it. */
   children: ReactNode;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [wipe, setWipe] = useState(50);
   return (
     <section aria-label={dict.twinCompareTitle} className="mt-4">
@@ -44,7 +44,15 @@ export default function PhotoTwinCompare({
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
-          style={{ clipPath: `inset(0 ${100 - wipe}% 0 0)` }}
+          // clip-path is physical, the divider is logical: in RTL the
+          // photo must clip from the right (inline start) or the wipe
+          // edge and the divider walk away from each other.
+          style={{
+            clipPath:
+              lang === "ar"
+                ? `inset(0 0 0 ${100 - wipe}%)`
+                : `inset(0 ${100 - wipe}% 0 0)`,
+          }}
         >
           {/* Host's own upload preview (data URL or stored photo). */}
           <img src={photo} alt={photoAlt} className="h-full w-full object-cover" />

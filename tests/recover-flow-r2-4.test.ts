@@ -52,7 +52,7 @@ describe("R2-4 landing", () => {
     // 4-beat strip (homeJourney*) left the landing.
     expect(page).not.toContain("homeJourneyInvite");
     expect(at("landingLiveDemo")).toBeLessThan(at("<SelfServeJourney"));
-    expect(at("<SelfServeJourney")).toBeLessThan(at("landingLostLink"));
+    expect(at("landingLostLink")).toBeLessThan(at("<PersonaCards")); // judged: who row, not footer
   });
   it("demo artefact uses registry identity, labelled live demo, no hardcoded black hero", () => {
     expect(page).toContain("demoVenue.theme.bg");

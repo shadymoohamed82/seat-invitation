@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import type { Dict } from "@/lib/i18n-core";
+import type { Dict, Lang } from "@/lib/i18n-core";
 import { PERSONAS, type PersonaId } from "@/lib/shared/persona-front-door";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
@@ -26,13 +26,22 @@ const WORLD_FOR: Record<PersonaId, WorldKey> = {
   companies: "annual-dinner",
 };
 
-export default function PersonaCards({ dict }: { dict: Dict }) {
+const ORGANISING_DOOR = {
+  en: "I am organising an occasion",
+  ar: "أنا بنظّم مناسبة",
+} as const;
+
+export default function PersonaCards({ dict, lang = "en" }: { dict: Dict; lang?: Lang }) {
   // Check6-C rhythm: proof -> choice without a 96/128px void;
   // 64/80px keeps premium air, stranger reaches doors sooner.
   return (
     <section aria-label={dict.personaFrontDoorTitle} className="mt-10 sm:mt-12">
       <div className="text-center">
-        <h2 className="section-title">{dict.personaFrontDoorTitle}</h2>
+        {/* Judged: frame the choice as the organising door of the
+            platform map, so the four worlds read as one door's
+            choices — not a second, competing "who are you". */}
+        <p data-organising-door className="eyebrow eyebrow-gold">{ORGANISING_DOOR[lang]}</p>
+        <h2 className="section-title mt-2">{dict.personaFrontDoorTitle}</h2>
         <p className="lede mx-auto mt-3 max-w-xl">{dict.personaFrontDoorWhat}</p>
       </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-6">

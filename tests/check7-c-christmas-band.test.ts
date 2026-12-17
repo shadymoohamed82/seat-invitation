@@ -35,7 +35,7 @@ describe("christmas band is an edition, not an interruption", () => {
     expect(at("<PersonaCards")).toBeLessThan(at("<OrganizerBand"));
     expect(at("<OrganizerBand")).toBeLessThan(at("<SelfServeJourney"));
     expect(at("<SelfServeJourney")).toBeLessThan(at("<ChristmasEdition"));
-    expect(at("<ChristmasEdition")).toBeLessThan(at("<OccasionsDoor"));
+    expect(at("<OccasionsDoor")).toBeLessThan(at("<ChristmasEdition")); // judged: season closes
     expect(count(page, "<ChristmasEdition")).toBe(1);
   });
 

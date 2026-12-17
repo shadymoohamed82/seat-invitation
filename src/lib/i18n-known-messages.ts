@@ -41,6 +41,7 @@ function translateKnown(text: string, dict: Dict): string | null {
     case "Party size over 20 — capped at 20 seats.":
       return dict.warnPartyCap;
     case "This name appears more than once — check it isn't the same guest twice.":
+    case "This phone number appears more than once — check it isn't the same guest twice.":
       return dict.warnDuplicateName;
     // Guest import, skipped rows (src/app/api/events/[id]/guests/route.ts).
     case "Name is too long — at most 120 characters":
@@ -118,6 +119,7 @@ function translateKnown(text: string, dict: Dict): string | null {
     case "That file is not a photo. Please upload a JPG, PNG or WebP image.":
       return dict.photoNotPhoto;
     case "That photo is over 5 MB. Please choose a smaller one.":
+    case "That photo is too large. Please choose a smaller one.":
       return dict.photoTooBig;
     case "That photo is too big (over 2 MB). Please choose a smaller one.":
       return dict.photoTooBigServer;

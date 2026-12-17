@@ -29,9 +29,9 @@ describe("landing: one clear story", () => {
       "data-live-demo-artefact",
       "<OrganizerBand",
       "<SelfServeJourney",
-      "<ChristmasEdition",
       "<OccasionsDoor",
-      "landingLostLink",
+      "<ChristmasEdition",
+      "trustFooterHelp",
     ];
     for (const marker of order) expect(at(marker), marker).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i++) {

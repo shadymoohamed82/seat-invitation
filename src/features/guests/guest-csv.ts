@@ -112,9 +112,15 @@ export async function buildGuestCsv(eventId: string): Promise<string> {
     seatsByGuest.set(s.guest_id as string, list);
   }
   const esc = escapeCsvCell;
-  const lines = [
-    ["Name", "Party size", "Status", "Phone", "Group", "Meal", "Seats", "Note", "Answers", "Entry code", "Checked in at"].join(","),
-  ];
+  // Separated halls: the door/catering sheet must say which hall each
+  // guest belongs to (unassigned stays blank, never guessed). One-hall
+  // events keep the exact old columns — no empty Hall clutter.
+  const sections = event.hallSections;
+  const hallOf = (g: Record<string, unknown>): string =>
+    sections?.find((sec) => sec.id === g.section_id)?.labelEn ?? "";
+  const header = ["Name", "Party size", "Status", "Phone", "Group", "Meal", "Seats", "Note", "Answers", "Entry code", "Checked in at"];
+  if (sections) header.push("Hall");
+  const lines = [header.join(",")];
   for (const g of guests) {
     lines.push(
       [
@@ -129,8 +135,12 @@ export async function buildGuestCsv(eventId: string): Promise<string> {
         esc(formatGuestAnswers(g.answers as string | null)),
         esc((g.entry_code as string | null) ?? ""),
         esc((g.checked_in_at as string | null) ?? ""),
+        ...(sections ? [esc(hallOf(g))] : []),
       ].join(","),
     );
   }
-  return lines.join("\r\n");
+  // UTF-8 BOM: without it Excel on Windows reads the file as a legacy
+  // code page and Arabic names open as mojibake (docs/openapi.json
+  // already promised "UTF-8 with BOM for Excel" — code now matches).
+  return "\uFEFF" + lines.join("\r\n");
 }

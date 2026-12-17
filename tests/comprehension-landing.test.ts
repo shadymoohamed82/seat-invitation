@@ -26,9 +26,9 @@ describe("landing comprehension: what, who, next, returning", () => {
       "data-live-demo-artefact",
       "<OrganizerBand",
       "<SelfServeJourney",
-      "<ChristmasEdition",
       "<OccasionsDoor",
-      "landingLostLink",
+      "<ChristmasEdition",
+      "trustFooterHelp",
     ];
     for (const m of order) expect(at(m), m).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i++)
@@ -74,12 +74,15 @@ describe("landing comprehension: what, who, next, returning", () => {
     const journey = read("src/components/SelfServeJourney.tsx");
     expect(count(journey, 'href="/templates"')).toBe(1);
     expect(count(journey, "data-journey-next-step")).toBe(1);
-    expect(page).toContain("<SelfServeJourney dict={dict} showOrganizer={false} />");
+    expect(page).toContain("<SelfServeJourney dict={dict} showOrganizer={false} showLifetime={false} />");
   });
 
   it("footer is calm doors only, no duplicate host sign-in", () => {
     for (const key of ["landingLostLink", "landingDoorTeam", "trustFooterHelp", "trustFooterPrivacy"])
       expect(page).toContain(`dict.${key}`);
+    // Judged: guest/door doors live in the who row, not the footer.
+    expect(page.indexOf("landingLostLink")).toBeLessThan(page.indexOf("<PersonaCards"));
+    expect(page.slice(page.indexOf("<footer"))).not.toContain("landingLostLink");
     expect(page).not.toContain("dict.landingHostSignIn");
     expect(page).toContain('href="/solutions"');
   });

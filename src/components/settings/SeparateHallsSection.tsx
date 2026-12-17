@@ -159,8 +159,12 @@ export default function SeparateHallsSection({
       ))}
       {savedOn && value && (
         <div className="mt-4 space-y-3">
+          {/* Labelled counts, never a bare 2/10 the host must decode;
+              guests with no hall yet are named, not folded away. */}
           <p className="text-sm chrome-ink-2">
-            {value.map((s) => `${ar ? s.labelAr : s.labelEn}: ${counts[s.id].arrivedSeats}/${counts[s.id].confirmedSeats}`).join(" · ")}
+            {value.map((s) => `${ar ? s.labelAr : s.labelEn}: ${dict.arrived} ${counts[s.id].arrivedSeats} · ${dict.confirmed} ${counts[s.id].confirmedSeats}`).join(" — ")}
+            {counts.unassigned.guests > 0 &&
+              ` — ${dict.sepHallsNoHall}: ${counts.unassigned.guests}`}
           </p>
           {guests.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">

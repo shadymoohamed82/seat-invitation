@@ -33,7 +33,7 @@ const HEADER =
 /** Split a built CSV into lines. */
 async function csvLines(eventId: string): Promise<string[]> {
   const csv = await buildGuestCsv(eventId);
-  return csv.split("\r\n");
+  return csv.replace(/^\uFEFF/, "").split("\r\n");
 }
 
 describe("CSV formula injection (P2-11)", () => {
@@ -199,12 +199,13 @@ describe("CSV formula injection (P2-11)", () => {
     expect(lines[2]).toContain("A\tB");
   });
 
-  it("emits no BOM and no separator row — the header is the first line", async () => {
+  it("emits a UTF-8 BOM then the header — Arabic names open in Excel, no separator row", async () => {
     const event = await makeEvent(`CSV bom ${Date.now()}`);
-    await saveGuests(event.id, [{ name: "Bom Guest", partySize: 1 }]);
+    await saveGuests(event.id, [{ name: "ضيف عربي", partySize: 1 }]);
     const csv = await buildGuestCsv(event.id);
-    expect(csv.charCodeAt(0)).not.toBe(0xfeff);
-    expect(csv.startsWith("Name,")).toBe(true);
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    expect(csv.slice(1).startsWith("Name,")).toBe(true);
+    expect(csv).toContain("ضيف عربي");
     expect(csv).not.toContain("sep=");
   });
 });

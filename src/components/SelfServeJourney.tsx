@@ -23,9 +23,13 @@ import {
 export default function SelfServeJourney({
   dict,
   showOrganizer = true,
+  showLifetime = true,
 }: {
   dict: Dict;
   showOrganizer?: boolean;
+  /** Landing passes false: link-lifetime detail belongs after a
+      start, not in a stranger's first how-it-works (judged). */
+  showLifetime?: boolean;
 }) {
   return (
     <section
@@ -60,6 +64,7 @@ export default function SelfServeJourney({
         ))}
       </ol>
 
+      {showLifetime && (
       <div className="hairline-rule mt-6 pt-5">
         <h3 className="text-sm font-bold">{dict.journeyLifetimeTitle}</h3>
         <ul className="chrome-ink-2 mt-2 list-disc space-y-1 ps-5 text-sm leading-relaxed">
@@ -69,6 +74,7 @@ export default function SelfServeJourney({
           <li>{dict.journeyLifetimeEditNote}</li>
         </ul>
       </div>
+      )}
 
       {/* Check6-C: the card's one next step at the decision
           point — after the steps + lifetime, not only the

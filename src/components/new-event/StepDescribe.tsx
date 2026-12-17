@@ -123,7 +123,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
         <input
           ref={customFileRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
           className="hidden"
           onChange={(e) => onCustomPhoto(e.target.files?.[0])}
         />

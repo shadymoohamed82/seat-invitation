@@ -58,6 +58,29 @@ function extractPhone(text: string): { text: string; phone: string | null } {
   return { text: text.replace(m[0], " "), phone };
 }
 
+
+/** Duplicate warnings over the whole list: same name twice, or the
+ * same phone under two spellings of a name — warn, never merge. */
+function warnDuplicates(rows: ParsedGuestRow[]): void {
+  const seenName = new Map<string, number>();
+  const seenPhone = new Map<string, number>();
+  for (const r of rows) {
+    const add = (msg: string) => { r.warning = r.warning ? `${r.warning} ${msg}` : msg; };
+    if (r.name) {
+      const key = r.name.toLowerCase().replace(/\s+/g, " ").trim();
+      const n = (seenName.get(key) ?? 0) + 1;
+      seenName.set(key, n);
+      if (n > 1) add("This name appears more than once — check it isn't the same guest twice.");
+    }
+    if (r.phone) {
+      const key = r.phone.replace(/\D/g, "").replace(/^20(?=1\d{9}$)/, "0");
+      const n = (seenPhone.get(key) ?? 0) + 1;
+      seenPhone.set(key, n);
+      if (n > 1) add("This phone number appears more than once — check it isn't the same guest twice.");
+    }
+  }
+}
+
 export function parseGuestListText(input: string): ParsedGuestRow[] {
   const lines = input.split(/\r?\n/);
   const rows: ParsedGuestRow[] = [];
@@ -93,6 +116,13 @@ export function parseGuestListText(input: string): ParsedGuestRow[] {
     if (segments.length > 1) {
       line = segments[0];
       for (const seg of segments.slice(1)) {
+        const plus = seg.match(/^\+\s*(\d{1,3})$/);
+        if (plus) {
+          const v = Number(plus[1]) + 1;
+          if (v > PARTY_SIZE_CAP) overCap = true;
+          partySize = Math.min(PARTY_SIZE_CAP, v);
+          continue;
+        }
         const bare = seg.match(/^(\d{1,3})$/);
         if (bare) {
           const v = Number(bare[1]);
@@ -116,6 +146,7 @@ export function parseGuestListText(input: string): ParsedGuestRow[] {
     // Party size in the name segment: "(4)", "x4", "4 people",
     // ", 4", " - 4", "أفراد 4", "2 seats", and a bare trailing number
     // ("Ahmed 3" — v2.5, B: the number used to land inside the name).
+    const plusTrailing = line.match(/\+\s*(\d{1,3})\s*$/);
     const paren = line.match(/\(\s*(\d{1,3})\s*\)/);
     const xCount = line.match(
       new RegExp(`(?:\\bx\\s*|,\\s*|[-–—]\\s*)(\\d{1,3})\\s*(?:${COUNT_WORDS})?\\s*$`, "i"),
@@ -124,9 +155,11 @@ export function parseGuestListText(input: string): ParsedGuestRow[] {
       new RegExp(`\\b(\\d{1,3})\\s*(?:${COUNT_WORDS})\\b`, "i"),
     );
     const bareTrailing = line.match(/\s+(\d{1,3})\s*$/);
-    const match = paren ?? trailing ?? xCount ?? bareTrailing;
+    const match = plusTrailing ?? paren ?? trailing ?? xCount ?? bareTrailing;
     if (match) {
-      const v = Number(match[1]);
+      // "+1" is one MORE person than the named guest (wedding/occasion
+      // lists write it that way); every other form is the total.
+      const v = Number(match[1]) + (match === plusTrailing ? 1 : 0);
       if (v === 0) zeroCount = true;
       else if (v > PARTY_SIZE_CAP) overCap = true;
       partySize = Math.max(1, Math.min(PARTY_SIZE_CAP, v));
@@ -184,20 +217,7 @@ export function parseGuestListText(input: string): ParsedGuestRow[] {
     });
   }
 
-  // v2.5 (B): the same name twice is usually one guest typed twice —
-  // warn on the 2nd and later occurrences, never silently merge.
-  const seen = new Map<string, number>();
-  for (const r of rows) {
-    if (!r.name) continue;
-    const key = r.name.toLowerCase().replace(/\s+/g, " ").trim();
-    const count = (seen.get(key) ?? 0) + 1;
-    seen.set(key, count);
-    if (count > 1) {
-      const dup =
-        "This name appears more than once — check it isn't the same guest twice.";
-      r.warning = r.warning ? `${r.warning} ${dup}` : dup;
-    }
-  }
+  warnDuplicates(rows);
   return rows;
 }
 
@@ -298,7 +318,50 @@ function assertGuestFileShape(buffer: ArrayBuffer): void {
   }
 }
 
-/** Parse an Excel file (first sheet, first column = name, optional second column = seats). */
+/**
+ * Column headers the import understands, English and Arabic. Hosts
+ * bring the sheet they already have (family wedding list phone-first,
+ * company sheet with first/last + email + company, conference export)
+ * — columns are read by header name in any order, never by position
+ * alone. Unmapped/known-but-unused columns (email, meal, hall, note,
+ * status, table) are ignored, never folded into the group label.
+ * Meal/hall values are NOT imported yet: the review/save path has no
+ * field for them today (named leftover in docs/worlds-forgotten-details.md).
+ */
+type GuestField = "name" | "first" | "last" | "seats" | "phone" | "group" | "company" | "ignore";
+const HEADER_FIELDS: Record<string, GuestField> = {};
+function mapHeaders(field: GuestField, names: string[]): void {
+  for (const n of names) HEADER_FIELDS[n] = field;
+}
+mapHeaders("name", ["name", "guest", "guest name", "full name", "attendee", "الاسم", "اسم الضيف", "الضيف", "اسم المدعو", "المدعو"]);
+mapHeaders("first", ["first", "first name", "given name", "الاسم الاول", "الاسم الأول"]);
+mapHeaders("last", ["last", "last name", "surname", "family name", "اسم العائلة", "اللقب"]);
+mapHeaders("seats", ["seats", "seat", "party size", "guests", "count", "quantity", "عدد الأفراد", "عدد الافراد", "العدد", "المقاعد", "عدد المقاعد", "عدد الضيوف", "الأفراد", "الافراد"]);
+mapHeaders("phone", ["phone", "mobile", "cell", "whatsapp", "telephone", "phone number", "mobile number", "رقم الهاتف", "الهاتف", "الموبايل", "رقم الموبايل", "واتساب", "رقم الواتساب", "الجوال", "رقم الجوال"]);
+mapHeaders("group", ["group", "category", "side", "tag", "المجموعة", "الفئة", "التصنيف", "الجهة"]);
+mapHeaders("company", ["company", "organization", "organisation", "org", "الشركة", "المؤسسة", "جهة العمل"]);
+mapHeaders("ignore", ["email", "e mail", "email address", "البريد الإلكتروني", "البريد الالكتروني", "الإيميل", "الايميل", "meal", "الوجبة", "hall", "القاعة", "note", "notes", "الملاحظات", "ملاحظة", "status", "rsvp", "response", "الحالة", "table", "الطاولة", "الترابيزة", "seat number", "رقم المقعد", "title", "المسمى الوظيفي", "الوظيفة"]);
+
+function headerField(cell: string): GuestField | null {
+  const key = normaliseDigits(cell).toLowerCase()
+    .replace(/[\u0640\u064B-\u0652]/g, "")
+    .replace(/[_\-./]+/g, " ").replace(/\s+/g, " ").trim();
+  return HEADER_FIELDS[key] ?? null;
+}
+
+/** The header row within the first rows (a title row above it is not
+ * a guest), or null for a headerless sheet read positionally. A row
+ * qualifies only when it names the guest column (name or first). */
+function findHeader(rows: string[][]): { index: number; fields: (GuestField | null)[] } | null {
+  for (let i = 0; i < Math.min(rows.length, 5); i++) {
+    const fields = rows[i].map(headerField);
+    if (fields.includes("name") || fields.includes("first")) return { index: i, fields };
+  }
+  return null;
+}
+
+/** Parse an Excel/CSV file: header-mapped when a header row exists,
+ * otherwise first column = name, second = seats (the old reading). */
 export async function parseGuestListExcel(
   buffer: ArrayBuffer,
 ): Promise<ParsedGuestRow[]> {
@@ -324,56 +387,59 @@ export async function parseGuestListExcel(
       `Guest file has too many rows (limit ${MAX_GUEST_ROWS}). Split the list and import in parts.`,
     );
   }
-  const rows: ParsedGuestRow[] = [];
-  for (const rawRow of aoa) {
-    if (!Array.isArray(rawRow) || rawRow.length === 0) continue;
-    // Column/cell caps: a guest list needs name/seats/group/phone;
-    // anything past that is ignored, and no cell may be a novel.
-    const row = rawRow
+  // Column/cell caps: a guest list needs name/seats/group/phone;
+  // anything past that is ignored, and no cell may be a novel.
+  const grid = aoa.map((rawRow) =>
+    (Array.isArray(rawRow) ? rawRow : [])
       .slice(0, MAX_GUEST_COLUMNS)
-      .map((cell) => String(cell ?? "").slice(0, MAX_CELL_CHARS));
-    const name = String(row[0] ?? "").trim();
-    if (!name) continue;
-    // Skip a header row ("Name" / "الاسم").
-    if (/^(name|الاسم|guest|الضيف)$/i.test(name)) continue;
-    const count = String(row[1] ?? "").trim();
-    // v2.5 (A13): the Phone column (and any later column) is no
-    // longer ignored — a phone-looking cell is the guest's phone, any
-    // other text cell is their group.
-    let phone: string | null = null;
-    let group: string | null = null;
-    for (const cell of row.slice(2)) {
-      const text = String(cell ?? "").trim();
-      if (!text) continue;
-      if (/^\+?\d[\d\s-]{5,}\d$/.test(text)) {
-        phone = phone ?? text.replace(/[\s-]/g, "");
-      } else if (!group) {
-        group = text;
+      .map((cell) => String(cell ?? "").slice(0, MAX_CELL_CHARS)),
+  );
+  const header = findHeader(grid);
+  const rows: ParsedGuestRow[] = [];
+  for (let i = header ? header.index + 1 : 0; i < grid.length; i++) {
+    const row = grid[i];
+    if (row.every((c) => !c.trim())) continue;
+    const cellOf = (field: GuestField): string => {
+      if (!header) return "";
+      const at = header.fields.indexOf(field);
+      return at >= 0 ? (row[at] ?? "").trim() : "";
+    };
+    let name: string, count: string, phone: string | null, group: string | null;
+    if (header) {
+      name = cellOf("name") || [cellOf("first"), cellOf("last")].filter(Boolean).join(" ");
+      count = cellOf("seats");
+      const rawPhone = cellOf("phone");
+      phone = rawPhone ? rawPhone.replace(/[\s-]/g, "") : null;
+      group = cellOf("group") || cellOf("company") || null;
+    } else {
+      name = (row[0] ?? "").trim();
+      count = (row[1] ?? "").trim();
+      phone = null; group = null;
+      for (const cell of row.slice(2)) {
+        const text = cell.trim();
+        if (!text) continue;
+        if (/^\+?\d[\d\s-]{5,}\d$/.test(text)) {
+          phone = phone ?? text.replace(/[\s-]/g, "");
+        } else if (!group && !text.includes("@")) {
+          group = text;
+        }
       }
+    }
+    if (!name) {
+      // Never silently drop a row that carried data (a phone with no
+      // name is a guest the host must fix, not a blank line).
+      rows.push({
+        name: "", partySize: 1, group, phone,
+        warning: "Could not read a name from this line.",
+        source: row.filter((c) => c.trim()).join(", "),
+      });
+      continue;
     }
     const parsed = parseGuestListText(count ? `${name}, ${count}` : name);
     const first = parsed[0];
     if (!first) continue;
-    // A phone in the name cell itself ("010... Ahmed") is captured by
-    // the text parser; a Phone column wins when both exist.
-    rows.push({
-      ...first,
-      phone: phone ?? first.phone,
-      group: group ?? first.group,
-    });
+    rows.push({ ...first, phone: phone ?? first.phone, group: group ?? first.group });
   }
-  // Duplicate-name warnings need the whole list, not one row at a time.
-  const seen = new Map<string, number>();
-  for (const r of rows) {
-    if (!r.name) continue;
-    const key = r.name.toLowerCase().replace(/\s+/g, " ").trim();
-    const count = (seen.get(key) ?? 0) + 1;
-    seen.set(key, count);
-    if (count > 1) {
-      const dup =
-        "This name appears more than once — check it isn't the same guest twice.";
-      r.warning = r.warning ? `${r.warning} ${dup}` : dup;
-    }
-  }
+  warnDuplicates(rows);
   return rows;
 }

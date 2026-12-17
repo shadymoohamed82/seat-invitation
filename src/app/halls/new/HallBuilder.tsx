@@ -174,7 +174,7 @@ export default function HallBuilder() {
         <p className="text-sm opacity-80">{dict.hallPhotoWhat}</p>
         <p className="mt-1 text-sm opacity-70">{dict.hallVisionWhat}</p>
         <input
-          ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp"
+          ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
           className="hidden"
           onChange={(e) => void onPhoto(e.target.files?.[0])}
         />

@@ -350,7 +350,7 @@ export default function InvitationEditor({
           <div>
             <span className="block text-sm font-bold">{dict.editorCoverPhoto}</span>
             <span className="mt-1 block text-xs chrome-ink-3">{dict.editorCoverPhotoWhat}</span>
-            <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+            <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" className="hidden"
               onChange={(e) => { void onCoverPhoto(e.target.files?.[0]); e.target.value = ""; }} />
             {film.coverPhoto ? (
               <div className="mt-3 w-36">
@@ -414,7 +414,7 @@ export default function InvitationEditor({
             </div>
             {film.photos.length < galleryPhotoCap(film) && (
               <>
-                <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden"
+                <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" className="hidden"
                   onChange={(e) => { void onPhotos(e.target.files); e.target.value = ""; }} />
                 {photoNote && <p className="mt-2 text-xs font-semibold chrome-ink-2" role="status">{photoNote}</p>}
                 <button id="film-add-photo" type="button" onClick={() => fileRef.current?.click()}

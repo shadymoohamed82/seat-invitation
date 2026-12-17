@@ -113,7 +113,7 @@ export default function HallChoicePicker({
             </div>
           ) : (
             <>
-              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" className="hidden"
                 onChange={(e) => onHallPhoto(e.target.files?.[0])} />
               <button type="button" onClick={() => fileRef.current?.click()}
                 className="rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--chrome-line-strong)" }}>

@@ -19,6 +19,34 @@ import { BadgeCheck, CircleHelp, Eye, Home as HomeIcon, Layers, LayoutDashboard,
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Judged landing copy (Shady 2026-12-17: judge it ourselves —
+ * first page strange, demo/use unclear, show we are everything).
+ * Local-copy pattern (platform-map precedent; i18n dicts at cap):
+ * one category line + the whole-occasion arc, so a stranger gets
+ * WHAT this platform is in seconds without a feature wall.
+ * Waheed: emotion (masthead/arch) first, one distinct element
+ * (the arc), choice diet (five beats, each optional).
+ */
+const JUDGE_COPY = {
+  en: {
+    platform:
+      "One place for the whole occasion — from the first invitation to the welcome at the door and the report after the night.",
+    arc: ["Invitation & editor", "Guest replies", "Hall & seating", "Door welcome", "Organiser home & report"],
+    optional: "Use the parts you need. Nothing is forced — a wedding can be invitation and replies only.",
+    demoExplained:
+      "This is a sample company dinner — not a real event, and nobody real is invited. Try it two ways: as a guest, open the invitation and reply; as the organiser, see the replies and the hall fill. Anything you try resets every day.",
+  },
+  ar: {
+    platform:
+      "مكان واحد للمناسبة كلها — من أول دعوة لاستقبال الضيوف على الباب والتقرير بعد الليلة.",
+    arc: ["الدعوة والمحرر", "ردود الضيوف", "القاعة والمقاعد", "الاستقبال على الباب", "بيت المنظّم والتقرير"],
+    optional: "استخدم اللي تحتاجه بس. مفيش حاجة مفروضة — الفرح ممكن يكون دعوة وردود بس.",
+    demoExplained:
+      "ده عشاء شركة تجريبي — مش مناسبة حقيقية، ومفيش حد حقيقي مدعو. جرّبه بطريقتين: كضيف، افتح الدعوة ورد؛ وكمنظّم، شوف الردود والقاعة وهي بتمتلئ. أي حاجة تجربها بتتصفّر كل يوم.",
+  },
+} as const;
+
 // Agentic-c: the landing is the canonical home — self canonical
 // in the served language plus reciprocal EN/AR hreflang. Title/
 // description/OG stay inherited from the root layout.
@@ -80,12 +108,41 @@ export default async function Home() {
           is — returning organizers get one quiet labelled link
           here, and the band below carries the one gold primary. */}
       <HostHeader display eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
-      <p className="mt-4 text-center">
+      {/* Judged: the tagline alone sells invitation+seat. The arc
+          names the whole platform (editor/replies/hall/door/home)
+          in one calm line — everything, without a clutter wall. */}
+      <section data-platform-arc className="mx-auto mt-5 max-w-3xl text-center">
+        <p className="lede mx-auto max-w-2xl">{JUDGE_COPY[lang].platform}</p>
+        <ol className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-sm font-semibold">
+          {JUDGE_COPY[lang].arc.map((beat, i) => (
+            <li key={beat} className="flex items-center gap-2">
+              {i > 0 && <span aria-hidden="true" className="chrome-ink-2">→</span>}
+              <span className="chrome-card rounded-full px-3.5 py-1.5">{beat}</span>
+            </li>
+          ))}
+        </ol>
+        <p data-arc-optional className="chrome-ink-2 mx-auto mt-3 max-w-xl text-sm leading-relaxed">
+          {JUDGE_COPY[lang].optional}
+        </p>
+      </section>
+      {/* Judged: three plain doors reconciled at the top — the
+          persona choice below is the organising door; a guest or
+          door-team visitor no longer digs to the footer. Quiet
+          wayfinding only; the one gold stays in the band below. */}
+      <nav data-who-row aria-label={dict.menuMore} className="mt-5 flex flex-wrap justify-center gap-x-2 gap-y-1 text-sm">
         <Link href="/home" data-returning-organizer className="landing-footer-link">
           <HomeIcon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
           <span>{dict.organizerBandEyebrow} · {dict.navOrganizerHome}</span>
         </Link>
-      </p>
+        <Link href="/invite/recover" className="landing-footer-link">
+          <Link2 className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+          <span>{dict.landingLostLink}</span>
+        </Link>
+        <Link href="/door" className="landing-footer-link">
+          <ScanLine className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+          <span>{dict.landingDoorTeam}</span>
+        </Link>
+      </nav>
       {/* Slim emotion strip, not a 26rem wall: the arch + teddy
           welcome, then the choice is already in reach. */}
       <div className="relative mt-6">
@@ -101,7 +158,7 @@ export default async function Home() {
       {/* Persona doors, told once: each door its own world.
           The nav no longer repeats the core four above them and
           the quiet occasions below never re-sell a core door. */}
-      <PersonaCards dict={dict} />
+      <PersonaCards dict={dict} lang={lang} />
 
       {/* Slice B dedupe: ONE live-sample proof, AFTER the doors.
           The demo is a company dinner; a wedding stranger used to
@@ -116,6 +173,7 @@ export default async function Home() {
           <div className="text-center">
             <p className="eyebrow eyebrow-gold">{dict.landingLiveDemo}</p>
             <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">{dict.landingLiveDemoWhat}</p>
+            <p data-demo-explained className="chrome-ink-2 mx-auto mt-2 max-w-xl text-sm leading-relaxed">{JUDGE_COPY[lang].demoExplained}</p>
           </div>
           {/* Studied marketing lesson, our identity: real work framed like
               artwork sells in seconds — here the frame is our
@@ -151,12 +209,10 @@ export default async function Home() {
                 <span className="block"><bdi>{venueName(demoVenue, lang)}</bdi></span>
               </span>
             </div>
-            <p className="mx-auto mt-7 max-w-sm text-sm leading-relaxed" style={{ color: demoVenue.theme.muted }}>
-              {dict.heroDemoWhat}
-            </p>
           </div>
           </div>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <p className="chrome-ink-2 mx-auto mt-5 max-w-md text-center text-sm leading-relaxed">{dict.heroDemoWhat}</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-3">
             <Link href={`/invite/general/${demo.id}`} data-demo-guest-cta className="landing-secondary-cta">
               <Eye className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
               <span>{dict.heroTryDemo}</span>
@@ -192,16 +248,19 @@ export default async function Home() {
           value told once by OrganizerBand above (halls/repeat/
           team tiles), so the journey drops its repeat here;
           /home keeps it (no band there). No price/lock copy. */}
-      <Reveal><SelfServeJourney dict={dict} showOrganizer={false} /></Reveal>
+      <Reveal><SelfServeJourney dict={dict} showOrganizer={false} showLifetime={false} /></Reveal>
 
       {/* Check7-C: Christmas is an edition of the one identity,
           not an interruption — it now closes the core story
           (proof -> doors -> organizer -> how to start) instead of
           splitting organizer value from how starting works. The
           season invites after the stranger already understands. */}
-      <Reveal><ChristmasEdition dict={dict} /></Reveal>
-
       <OccasionsDoor dict={dict} />
+
+      {/* Judged: the season edition closes the page; it no longer
+          sits between how-it-works and the occasions a stranger
+          is still choosing between. */}
+      <Reveal><ChristmasEdition dict={dict} /></Reveal>
 
       {/* R2-4: quiet footer links only. The recovery form left
           the landing for /invite/recover; a lost guest, a host
@@ -209,14 +268,6 @@ export default async function Home() {
           events list, no price/lock copy. */}
       <footer className="hairline-rule mx-auto mt-12 max-w-3xl pt-8">
         <nav aria-label={dict.menuMore} className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
-          <Link href="/invite/recover" className="landing-footer-link">
-            <Link2 className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-            <span>{dict.landingLostLink}</span>
-          </Link>
-          <Link href="/door" className="landing-footer-link">
-            <ScanLine className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-            <span>{dict.landingDoorTeam}</span>
-          </Link>
           <Link href="/help" className="landing-footer-link">
             <CircleHelp className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{dict.trustFooterHelp}</span>

@@ -73,7 +73,7 @@ describe("CSV export (A13)", () => {
     await holdSeat(guest.id, seats[1].id);
     await confirmBooking(guest.id, "Meat", "No nuts, please");
     const csv = await buildGuestCsv(event.id);
-    const lines = csv.split("\r\n");
+    const lines = csv.replace(/^\uFEFF/, "").split("\r\n");
     expect(lines[0]).toBe(
       "Name,Party size,Status,Phone,Group,Meal,Seats,Note,Answers,Entry code,Checked in at",
     );
@@ -92,7 +92,7 @@ describe("CSV export (A13)", () => {
       answers: { "Any allergies?": "Peanuts" },
     });
     const csv = await buildGuestCsv(event.id);
-    const lines = csv.split("\r\n");
+    const lines = csv.replace(/^\uFEFF/, "").split("\r\n");
     expect(lines[0]).toContain("Answers");
     expect(lines[1]).toContain("Any allergies?: Peanuts");
     expect(lines[1]).toContain("Arriving late");
