@@ -22,6 +22,8 @@ import {
 } from "@/lib/shared/wedding-film";
 import type { Event, Venue, VenueTheme } from "@/lib/types";
 import InvitationEditor from "./InvitationEditor";
+import DesignDirectionsPanel from "./DesignDirectionsPanel";
+import { designOccasionFor } from "@/lib/shared/design-studio";
 import EditorGuestEntry, { EditorPreviewTruth } from "./EditorGuestEntry";
 import GuestWeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
 import OccasionCeremony from "@/components/invite/OccasionCeremony";
@@ -299,6 +301,23 @@ export default function InvitationEditorShell({
           onRedo: applyRedo,
         }}
       />
+
+      {/* S3 step 3: design versions + three directions, in the
+          editor the host already uses. Launch-4 occasions only;
+          legacy labels keep their editor untouched. A catalogue
+          direction syncs through the film guests already read. */}
+      {loaded && designOccasionFor(eventType) && (
+        <DesignDirectionsPanel
+          eventId={eventId}
+          occasion={designOccasionFor(eventType)!}
+          film={film}
+          eventName={displayName}
+          eventDate={eventDate}
+          venueLine={venueLine}
+          onCatalogueDesign={(designId) =>
+            update({ ...latest.current, designId })}
+        />
+      )}
 
       <p className="mt-4 text-sm font-semibold" role="status" aria-live="polite">
         {saveState === "saving" && dict.editorSaving}

@@ -49,6 +49,7 @@
               "VISION_HOST_REQUIRED",
               "VENUE_PHOTO_HOST_REQUIRED",
               "VENUE_PHOTO_SHARED",
+              "NO_DESIGN_HEAD",
               "STORAGE_QUOTA_EXCEEDED",
               "WRONG_RECOVERY_CODE",
               "WRONG_SECRET",
@@ -6089,6 +6090,163 @@
           }
         ],
         "summary": "Append an invitation design revision",
+        "tags": [
+          "Events"
+        ]
+      }
+    },
+    "/api/events/{id}/design/directions": {
+      "post": {
+        "description": "Manage-gated, writes nothing. The taste sentence is read once by a deterministic parser (no model) and never stored. Answers exactly three distinct directions, each with a confirm hash bound to the current head revision; applying one is the design append behind that hash. 409 until a first design version exists. Event host or deputy: per-event secret in ?host= (host secret grants host role, deputy secret grants deputy role), or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode. A caller with no role for this event gets 403; owning other events grants nothing here.",
+        "operationId": "proposeDesignDirections",
+        "parameters": [
+          {
+            "description": "Resource id (event, hall, template or session, per path).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource id (event, hall, template or session, per path).",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "taste": {
+                    "maxLength": 400,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "taste"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "properties": {
+                    "directions": {
+                      "items": {
+                        "additionalProperties": {},
+                        "properties": {},
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "headRevision": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "headRevision",
+                    "directions"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed (VALIDATION_FAILED / INVALID_JSON) or a refused domain rule — see `code`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed for this resource/role (FORBIDDEN or a specific code)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found — or not visible to this caller (existence is private)."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Wrong method for this path (METHOD_NOT_ALLOWED, unified envelope)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limited (RATE_LIMITED); honour the Retry-After header.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSecretQuery": []
+          },
+          {
+            "AccountSession": []
+          }
+        ],
+        "summary": "Three design directions from the host's taste words",
         "tags": [
           "Events"
         ]

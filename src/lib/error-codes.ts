@@ -135,6 +135,10 @@ export const ERROR_CODES = {
   // write that would grow the account/event past its stored-photo
   // cap. Guests and the door never see it; existing photos keep
   // serving. No price/upgrade wording — caps are safety rails.
+  // Design directions (S3 step 3): a direction is a new version
+  // of a saved design, so asking before version 1 exists is a
+  // plain 409 with the next step named. Host-surface only.
+  NO_DESIGN_HEAD: def("NO_DESIGN_HEAD", 409, "Save your current invitation as the first design version, then ask for other directions."),
   STORAGE_QUOTA_EXCEEDED: def("STORAGE_QUOTA_EXCEEDED", 413, "Your photos have reached their storage limit — remove a photo from an older event or hall, then try again."),
   // Auth / recovery / deputy
   WRONG_RECOVERY_CODE: def("WRONG_RECOVERY_CODE", 403, "That recovery code is wrong."),

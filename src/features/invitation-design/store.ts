@@ -313,3 +313,44 @@ export async function appendEventDesignRevision(input: {
     ? lastError
     : new Error("event_design_revisions: append kept losing the head race");
 }
+
+/**
+ * Copy the whole design history onto a duplicated event (S3
+ * step 3). Revisions carry verbatim — same chain, hashes and
+ * idempotency keys, which are per-event unique — so the copy's
+ * design story continues where the source left off and neither
+ * history can fork the other. Charged against the copy's quota
+ * like any append; the caller (duplicate composition) deletes
+ * the half-made copy on refusal, all-or-nothing with the film.
+ * Returns the number of revisions copied (0 = source had none).
+ */
+export async function copyDesignHistory(
+  sourceEventId: string,
+  targetEventId: string,
+  ownerAccountId: string | null,
+): Promise<number> {
+  return withTransaction(async (tx) => {
+    const history = await readHistory(tx, sourceEventId);
+    if (history.length === 0) return 0;
+    const totalBytes = history.reduce(
+      (sum, r) => sum + JSON.stringify(r.doc).length, 0,
+    );
+    const quota = await quotaRefusal(
+      tx, targetEventId, ownerAccountId, totalBytes,
+    );
+    if (quota) throw new Error(`Design history copy refused: ${quota}`);
+    for (const r of history) {
+      await tx.prepare(
+        `INSERT INTO event_design_revisions
+           (event_id, revision, parent_hash, hash, source,
+            actor_account_id, idempotency_key, doc_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        targetEventId, r.revision, r.parentHash, r.hash, r.source,
+        r.actorAccountId, r.idempotencyKey,
+        JSON.stringify(r.doc), r.createdAt,
+      );
+    }
+    return history.length;
+  });
+}

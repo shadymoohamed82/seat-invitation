@@ -2,10 +2,12 @@
 
 Status: pure core landed 2026-12-17 (`src/lib/invitation-design.ts`),
 persistence steps 1–2 landed 2026-12-17 (migration 048 + store +
-API, tests `tests/invitation-design-persistence.test.ts`). Studio
-wiring (3) and the guest renderer switch (4) are the named next
-slice, in that order — guests keep reading the film exactly as
-today until step 4, so nothing here changes a live invitation.
+API, tests `tests/invitation-design-persistence.test.ts`), Studio
+wiring step 3 landed 2026-12-17 (editor panel + directions route
++ duplicate history copy, tests
+`tests/design-directions-studio.test.ts`). The guest renderer
+switch (4) is the named next slice — guests keep reading the
+film exactly as today until step 4.
 
 ## What exists now
 
@@ -68,22 +70,54 @@ today until step 4, so nothing here changes a live invitation.
    accepted from the client, and a retry after a successful apply
    replays the stored revision. Sources `example`/`restore` exist
    in the schema for later slices; the API writes `human` and
-   `agent-direction` only. Duplicating an event does not yet copy
-   design history (the film copy stands; the copy starts with no
-   revisions).
+   `agent-direction` only. (Duplicating an event copies the
+   design history since step 3.)
 
-## Named remainder (next slice, in order)
+## Studio wiring (step 3, landed)
 
-3. **Studio wiring** for existing events: load head revision, edit via
-   `docToStudioFields`, save as a new human revision; three-directions
-   panel previews real renders (with the couple's names) and confirms
-   by hash. Screens imagined before code; Waheed named per screen
-   (emotion before features, measured 60-30-10, one distinct element
-   + one next step, choice diet of three, calm real imagery);
-   screenshots EN/AR × 390/1280 × light/dark read before done.
+3. **Editor panel** (`DesignDirectionsPanel`, inside the existing
+   invitation editor — the place hosts already edit; launch-4
+   occasions only, legacy labels keep their editor untouched):
+   loads the head revision, saves the current film as a human
+   revision (pattern identity kept only while the film design is
+   the one the direction left), and asks for three directions in
+   the host's own words. Taste parsing is deterministic-first
+   (`src/lib/shared/design-taste.ts`, EN + AR keywords, zero model
+   cost, taste text never stored); `POST
+   /api/events/[id]/design/directions` is manage-gated, writes
+   nothing, needs a head (409 `NO_DESIGN_HEAD` — save version 1
+   first) and answers exactly three distinct directions, each a
+   card render with the couple's names and a confirm hash bound
+   to that head. Applying is the existing design POST behind an
+   explicit confirm naming what stays and that nothing is sent —
+   never auto-publish/send/delete. A catalogue direction syncs
+   its designId into the film guests already read (editor
+   autosave, same link); an agent-pattern identity is saved as
+   the design version and reaches guests with step 4 — panel
+   copy claims only what is true today. The little bear sits
+   beside the panel title, nameless, host-side only. A link-only
+   or signed-out caller sees one plain sign-in line, never a
+   broken editor. Studio publish now also saves the draft as
+   design version 1 (deterministic idempotency key), and
+   duplicating an event copies the whole design history
+   verbatim (same chain/hashes, quota-charged, all-or-nothing
+   with the film copy; skipped only while migration 048 is
+   absent). Waheed named on the panel: emotion before features
+   (cards are the invitation at card scale), measured 60-30-10
+   from pattern tokens, names the one distinct element, choice
+   diet of three, one next step at a time, photo leads only the
+   photo-first direction.
+
+## Named remainder (next slice)
+
 4. **Guest renderer switch**: ceremony feed reads the head revision
    through `renderInvitationDesign`, falling back to today's film when
-   no revision exists (existing events keep working untouched). No
-   ghost sections; guests never see price, lock or internal copy.
+   no revision exists (existing events keep working untouched). Scope
+   named from the code: the wedding-film GET source, ceremony-feed
+   theme/shape, InviteScreen/WeddingCeremony/OccasionCeremony
+   consumption, and the ask/general phase reads — all in one slice,
+   never half. No ghost sections; guests never see price, lock or
+   internal copy; formal wedding restraint (no mascot on the guest
+   face).
 
 Until step 4 lands, guests keep reading the film exactly as today.

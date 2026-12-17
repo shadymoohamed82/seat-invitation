@@ -84,6 +84,12 @@ export function noticeForCode(
         reason: dict.errVenuePhotoHostWhy,
         action: dict.errVenuePhotoHostNext,
       };
+    case "NO_DESIGN_HEAD":
+      return {
+        title: dict.errNoDesignHeadTitle,
+        reason: dict.errNoDesignHeadWhy,
+        action: dict.errNoDesignHeadNext,
+      };
     case "STORAGE_QUOTA_EXCEEDED":
       return {
         title: dict.errStorageQuotaTitle,

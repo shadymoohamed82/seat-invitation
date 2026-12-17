@@ -17,6 +17,7 @@ import {
   walkinDecisionBodySchema,
   weddingFilmBodySchema,
   designAppendBodySchema,
+  designDirectionsBodySchema,
   keepApartBodySchema,
   recoverEventBodySchema,
   provisionHostSecretBodySchema,
@@ -396,7 +397,7 @@ export const eventPaths: ZodOpenApiPathsObject = {
       id: "getEventDesign", tag: "Events", security: "event",
       summary: "Invitation design revision history (manage-gated)",
       description: "Metadata for every append-only design revision plus the head revision's document. An event with no revisions answers an empty history and keeps reading its film as today.",
-      response: payload({ revisions: arr(obj()), head: obj().nullable() }),
+      response: payload({ revisions: arr(), head: obj().nullable() }),
     }),
     post: op(`${E}/design`, {
       id: "appendEventDesign", tag: "Events", security: "event", stub405: true,
@@ -404,6 +405,15 @@ export const eventPaths: ZodOpenApiPathsObject = {
       description: "Account-based: the owning account or a team role that may manage. A human document, or a design direction by pattern id behind its hash-bound confirm (proposal rebuilt server-side). Idempotency keys replay; reuse with different content conflicts.",
       body: designAppendBodySchema,
       response: payload({ revision: obj(), replayed: bool() }),
+    }),
+  },
+  [`${E}/design/directions`]: {
+    post: op(`${E}/design/directions`, {
+      id: "proposeDesignDirections", tag: "Events", security: "event", stub405: true,
+      summary: "Three design directions from the host's taste words",
+      description: "Manage-gated, writes nothing. The taste sentence is read once by a deterministic parser (no model) and never stored. Answers exactly three distinct directions, each with a confirm hash bound to the current head revision; applying one is the design append behind that hash. 409 until a first design version exists.",
+      body: designDirectionsBodySchema,
+      response: payload({ headRevision: num(), directions: arr() }),
     }),
   },
   [`${E}/wedding-film`]: {

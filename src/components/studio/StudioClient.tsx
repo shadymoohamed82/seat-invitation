@@ -61,6 +61,7 @@ const SECTION_LABEL = {
 interface Created {
   eventId: string;
   filmSaved: boolean;
+  designSaved: boolean;
 }
 
 export default function StudioClient({ signedIn }: { signedIn: boolean }) {
@@ -171,8 +172,31 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
         headers: { ...csrfHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify(studioFilm(draft)),
       }).catch(() => null);
+      // S3 step 3: the Studio draft becomes design version 1 on
+      // the new event, so the editor's directions panel starts
+      // from a real head. Deterministic key: a retry replays.
+      const designRes = await fetch(`/api/events/${eventId}/design`, {
+        method: "POST",
+        headers: { ...csrfHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "human",
+          idempotencyKey: `studio-genesis-${eventId}`,
+          doc: {
+            v: 1,
+            occasion: draft.occasion,
+            patternId: null,
+            shape: null,
+            theme: null,
+            film: studioFilm(draft),
+          },
+        }),
+      }).catch(() => null);
       window.localStorage.removeItem(STUDIO_DRAFT_KEY);
-      setCreated({ eventId, filmSaved: Boolean(filmRes?.ok) });
+      setCreated({
+        eventId,
+        filmSaved: Boolean(filmRes?.ok),
+        designSaved: Boolean(designRes?.ok),
+      });
       window.scrollTo(0, 0);
     } catch {
       setError(`${dict.errorTitle} ${dict.errorNext}`);
@@ -185,7 +209,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
     return (
       <StudioShare
         eventId={created.eventId}
-        filmSaved={created.filmSaved}
+        filmSaved={created.filmSaved && created.designSaved}
         name={draft.name}
         date={draft.date}
       />

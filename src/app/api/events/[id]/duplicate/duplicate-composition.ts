@@ -18,6 +18,11 @@ import {
   type DuplicateEventInput,
 } from "@/features/events";
 import { getWeddingFilm, saveWeddingFilm } from "@/features/wedding-film";
+import {
+  copyDesignHistory,
+  isDesignStoreUnavailable,
+} from "@/features/invitation-design";
+import { getEventOwnerAccountId } from "@/lib/host-accounts";
 import { filmForDuplicate } from "@/lib/shared/wedding-film";
 import type { Event } from "@/lib/types";
 
@@ -47,6 +52,22 @@ export async function duplicateEventWithFilm(
       const saved = await saveWeddingFilm(result.event.id, filmForDuplicate(sourceFilm));
       if (!saved.ok) throw new Error(`Ceremony copy refused: ${saved.reason}`);
     } catch (err) {
+      await deleteEvent(result.event.id);
+      throw err;
+    }
+  }
+  // S3 step 3: the design history copies with the film, same
+  // all-or-nothing rule. One exception, named: before migration
+  // 048 lands the table does not exist and the duplicate must not
+  // break for a surface guests do not read yet — that copy is
+  // skipped, every other failure deletes the half-made event.
+  try {
+    await copyDesignHistory(
+      sourceId, result.event.id,
+      await getEventOwnerAccountId(result.event.id),
+    );
+  } catch (err) {
+    if (!isDesignStoreUnavailable(err)) {
       await deleteEvent(result.event.id);
       throw err;
     }

@@ -4,6 +4,7 @@
  * importing this barrel (1d lesson). */
 export {
   appendEventDesignRevision,
+  copyDesignHistory,
   isDesignStoreUnavailable,
   listDesignRevisions,
   type AppendDesignResult,

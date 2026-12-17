@@ -316,3 +316,9 @@ export const designAppendBodySchema = z.object({
     });
   }
 });
+
+/** Three-directions ask (S3 step 3): one taste sentence, read
+ *  once by the deterministic parser and never stored. */
+export const designDirectionsBodySchema = z.object({
+  taste: z.string().max(400),
+});
