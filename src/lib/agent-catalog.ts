@@ -34,7 +34,8 @@ export interface AgentToolMeta {
   evidence:
     | "counts" | "analysis" | "seating-report" | "event-list"
     | "renamed-event" | "design-proposals" | "layout-proposal"
-    | "seating-proposal";
+    | "seating-proposal" | "guest-quality-report"
+    | "readiness-report";
   /** MCP write-tool mirror name, when one exists (seat:create). */
   mcpName: string | null;
 }
@@ -52,6 +53,12 @@ export const AGENT_TOOL_CATALOG = [
   { name: "seating.analyze", risk: "read", needsApproval: false,
     proposable: false, proposalOnly: false,
     evidence: "seating-report", mcpName: null },
+  { name: "guests.quality", risk: "read", needsApproval: false,
+    proposable: false, proposalOnly: false,
+    evidence: "guest-quality-report", mcpName: null },
+  { name: "ops.readiness", risk: "read", needsApproval: false,
+    proposable: false, proposalOnly: false,
+    evidence: "readiness-report", mcpName: null },
   { name: "events.rename", risk: "write", needsApproval: true,
     proposable: true, proposalOnly: false,
     evidence: "renamed-event", mcpName: null },
@@ -107,6 +114,10 @@ export const AGENT_INTENTS = {
     /(venue layout|hall layout|layout (for|of) the (hall|venue)|propose (a )?layout|تخطيط القاعة|شكل القاعة|رسم القاعة)/i,
   seatingPropose:
     /(propose|suggest|plan) (the )?seating|seating (plan|proposal)|اقترح (التوزيع|توزيع)|خطة (التوزيع|المقاعد)/i,
+  guestQuality:
+    /(guest list|duplicates?|missing phones?|data quality|clean (up )?(the )?list|قائمة الضيوف|مكرر|تكرار|أرقام ناقصة|جودة البيانات)/i,
+  readiness:
+    /(are we ready|readiness|what('s| is) wrong|problems?|check everything|جاهزين|جاهزية|مشاكل|في مشكلة)/i,
   seating: /(seat|seating|table|كراسي|مقاعد|طاولات|توزيع)/i,
   analyze: /(analy[sz]e|insight|risk|حلل|تحليل|مخاطر)/i,
   stats: /(stats|how many|count|confirmed|arrived|كام|عدد|أكد|وصل)/i,

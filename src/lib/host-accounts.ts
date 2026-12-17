@@ -424,7 +424,7 @@ export async function listSessions(accountId: string): Promise<HostSession[]> {
   return rows<Record<string, unknown>>(
     await (await getDb())
       .prepare(
-        `SELECT * FROM host_sessions WHERE account_id = ? AND expires_at > ? ORDER BY created_at DESC`,
+        `SELECT * FROM host_sessions WHERE account_id = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 100`,
       )
       .all(accountId, nowIso()),
   ).map(mapSession);
@@ -465,7 +465,7 @@ export async function listOwnedEvents(
   return rows<{ id: string; name: string; date: string }>(
     await (await getDb())
       .prepare(
-        `SELECT id, name, date FROM events WHERE owner_account_id = ? ORDER BY created_at DESC`,
+        `SELECT id, name, date FROM events WHERE owner_account_id = ? ORDER BY created_at DESC LIMIT 1000`,
       )
       .all(accountId),
   );

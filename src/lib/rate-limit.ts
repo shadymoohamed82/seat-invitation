@@ -340,6 +340,22 @@ export const LIMITS = {
    * polls stop paying a counter upsert on the booking writer's queue.
    * Same limit/window/keying as before; only the store changed. */
   read: { limit: 120, windowMs: 60_000, failClosed: false },
+  /** Expensive reads (SaaS-eng slice): full CSV export, operator
+   * aggregates/queues/search (each also writes an audit row), and
+   * private photo decode. These rode `read` — memory-first, so the
+   * effective cap was 120/min PER INSTANCE and grew with scale-out,
+   * exactly backwards for the heaviest queries. 30/min on the shared
+   * store, fail-closed (the data needs the DB anyway); a human
+   * exporting or operating never approaches it, no UI polls these. */
+  expensiveRead: { limit: 30, windowMs: 60_000, failClosed: true },
+  /** Public asset bytes (venue photo, OpenAPI contract, provider
+   * status): cacheable and guest-facing, so the bound is generous
+   * (a venue NAT full of guests first-loading one photo must not
+   * 429) and MEMORY-FIRST like `read` — no DB counter on a cache
+   * asset, and no account lookup. It exists to bound cache-bypass
+   * origin hits (random query strings forcing DB + base64 decode),
+   * not to meter guests. */
+  asset: { limit: 600, windowMs: 60_000, failClosed: false },
   /** Auth-sensitive endpoints that are NOT per-event (deputy provisioning): 10 per minute per identity. Fail-closed. */
   auth: { limit: 10, windowMs: 60_000, failClosed: true },
   /** Auth-sensitive endpoints keyed per event (host-secret provision/regenerate, recovery-code use): 5 per minute per event + identity. Fail-closed. */
@@ -403,13 +419,13 @@ export async function isRateLimited(
   failedClosed: boolean;
 }> {
   const { limit, windowMs, failClosed } = LIMITS[preset];
-  // X2: ONLY the `read` preset is memory-first. Every other preset
+  // X2: `read` (and now `asset`, same rationale) is memory-first. Every other preset
   // (booking, checkin, checkinGlobal, auth, authEvent, doorPin,
   // resendEvent, and import) keeps the shared-store path with its
   // fail-closed / fail-open behaviour unchanged.
   const result = await checkRateLimit(key, limit, windowMs, {
     failClosed,
-    memoryFirst: preset === "read",
+    memoryFirst: preset === "read" || preset === "asset",
   });
   return {
     limited: !result.allowed,

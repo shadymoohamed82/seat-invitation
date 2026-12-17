@@ -103,9 +103,9 @@ export default function HallChoicePicker({
                 aspectClass="aspect-[16/10]"
                 onChange={(focal) => film.hallPhoto && set({ hallPhoto: { ...film.hallPhoto, ...focal } })}
               />
-              <input value={film.hallPhoto.captionEn} placeholder={dict.filmCaptionEn} dir="auto" className={inputCls} style={inputStyle}
+              <input value={film.hallPhoto.captionEn} placeholder={dict.filmCaptionEn} aria-label={dict.filmCaptionEn} dir="auto" className={inputCls} style={inputStyle}
                 onChange={(e) => film.hallPhoto && set({ hallPhoto: { ...film.hallPhoto, captionEn: e.target.value } })} />
-              <input value={film.hallPhoto.captionAr} placeholder={dict.filmCaptionAr} dir="auto" className={inputCls} style={inputStyle}
+              <input value={film.hallPhoto.captionAr} placeholder={dict.filmCaptionAr} aria-label={dict.filmCaptionAr} dir="auto" className={inputCls} style={inputStyle}
                 onChange={(e) => film.hallPhoto && set({ hallPhoto: { ...film.hallPhoto, captionAr: e.target.value } })} />
               <button type="button" onClick={() => set({ hallPhoto: null })} className="mt-1 text-xs font-semibold underline chrome-ink-2">
                 {dict.choiceRemoveHallPhoto}

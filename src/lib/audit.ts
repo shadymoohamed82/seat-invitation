@@ -163,6 +163,9 @@ export async function recordAudit(
 
 /** Newest first, capped — the dashboard shows history, not a dump. */
 export async function listAudit(eventId: string, limit = 100): Promise<AuditEntry[]> {
+  // Clamp caller-supplied limits (SaaS-eng): NaN/negative/huge must
+  // never become an unbounded dump. Same shape as operator audit.
+  limit = Math.min(Math.max(Math.floor(limit) || 100, 1), 500);
   const found = rows<Record<string, unknown>>(
     await (await getDb()).prepare(
         `SELECT * FROM audit_log WHERE event_id = ? ORDER BY created_at DESC LIMIT ?`,

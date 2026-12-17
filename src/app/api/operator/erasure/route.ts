@@ -11,7 +11,7 @@ import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
  * review/execute live on the [id] route behind step-up.
  */
 export async function GET(req: NextRequest) {
-  const limited = await enforceRateLimit(req, "read", "operator-erasure-queue");
+  const limited = await enforceRateLimit(req, "expensiveRead", "operator-erasure-queue");
   if (limited) return limited;
   const auth = await requireOperator(req);
   if (!auth.ok) return auth.response;

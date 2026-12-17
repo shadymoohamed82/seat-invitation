@@ -279,7 +279,7 @@ export default function AccountPanel({
   }
 
   const inputClass =
-    "w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-[var(--theme-gold,#c9a227)]";
+    "w-full rounded-xl border px-3 py-2 text-sm focus:border-[var(--theme-gold,#c9a227)]";
   const buttonClass =
     "rounded-full border px-4 py-2 text-sm font-semibold transition hover:opacity-80 disabled:opacity-50";
 

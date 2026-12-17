@@ -145,7 +145,7 @@ export default function TemplatePreview({
           {rows.map(([label, value]) => (
             <div key={label} className="flex justify-between gap-3 text-sm">
               <dt className="opacity-70">{label}</dt>
-              <dd className="text-right font-semibold">{value}</dd>
+              <dd className="text-end font-semibold">{value}</dd>
             </div>
           ))}
         </dl>

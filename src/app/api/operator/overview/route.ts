@@ -13,7 +13,7 @@ import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
  * mutation route exists here, and nothing is sent anywhere.
  */
 export async function GET(req: NextRequest) {
-  const limited = await enforceRateLimit(req, "read", "operator-overview");
+  const limited = await enforceRateLimit(req, "expensiveRead", "operator-overview");
   if (limited) return limited;
   const auth = await requireOperator(req);
   if (!auth.ok) return auth.response;

@@ -16,7 +16,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await enforceRateLimit(req, "read", `export:${id}`);
+  const limited = await enforceRateLimit(req, "expensiveRead", `export:${id}`);
   if (limited) return limited;
   try {
     const event = await getEvent(id);

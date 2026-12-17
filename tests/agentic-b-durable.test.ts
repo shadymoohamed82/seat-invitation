@@ -91,14 +91,16 @@ describe("migration 044", () => {
 });
 
 describe("first real tools", () => {
-  it("registers exactly the eight catalog tools with honest risks", () => {
+  it("registers exactly the ten catalog tools with honest risks", () => {
     const registry = createDefaultAgentRegistry();
     expect(registry.list()).toEqual([
       expect.objectContaining({ name: "events.analyze", risk: "read" }),
       expect.objectContaining({ name: "events.list", risk: "read" }),
       expect.objectContaining({ name: "events.rename", risk: "write" }),
       expect.objectContaining({ name: "events.stats", risk: "read" }),
+      expect.objectContaining({ name: "guests.quality", risk: "read" }),
       expect.objectContaining({ name: "invitation.design-propose", risk: "write" }),
+      expect.objectContaining({ name: "ops.readiness", risk: "read" }),
       expect.objectContaining({ name: "seating.analyze", risk: "read" }),
       expect.objectContaining({ name: "seating.propose", risk: "write" }),
       expect.objectContaining({ name: "venue.layout-propose", risk: "write" }),

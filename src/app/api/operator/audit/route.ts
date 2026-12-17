@@ -9,7 +9,7 @@ import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
  * its own views); ledger/search views of account data do.
  */
 export async function GET(req: NextRequest) {
-  const limited = await enforceRateLimit(req, "read", "operator-audit");
+  const limited = await enforceRateLimit(req, "expensiveRead", "operator-audit");
   if (limited) return limited;
   const auth = await requireOperator(req);
   if (!auth.ok) return auth.response;

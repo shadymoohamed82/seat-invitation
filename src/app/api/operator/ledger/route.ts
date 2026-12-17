@@ -9,7 +9,7 @@ import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
  * here by construction. The view itself is audit-logged.
  */
 export async function GET(req: NextRequest) {
-  const limited = await enforceRateLimit(req, "read", "operator-ledger");
+  const limited = await enforceRateLimit(req, "expensiveRead", "operator-ledger");
   if (limited) return limited;
   const auth = await requireOperator(req);
   if (!auth.ok) return auth.response;

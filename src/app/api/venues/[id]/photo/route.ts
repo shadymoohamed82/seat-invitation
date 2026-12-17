@@ -4,7 +4,8 @@ import path from "node:path";
 import { getStoredVenuePhoto, getVenue, photoVersionHash, SERVABLE_PHOTO_DATA_URL, setVenuePhoto } from "@/features/seating";
 import { isLocalFilePhoto, photoDataUrl, sanitizeVenuePhotoBytes } from "@/lib/photo-storage";
 import { authorizeVenuePhotoWrite } from "../../venue-access";
-import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, rateLimitResponse } from "@/lib/api";
+import { clientIdentity, isRateLimited } from "@/lib/rate-limit";
 import { readLimitedBody } from "@/lib/upload-body";
 import { checkPhotoQuota } from "@/lib/storage-quota";
 import { getPhotoObject, isObjectPhoto, putPhotoObject, storedPhotoBytes } from "@/lib/object-storage";
@@ -146,9 +147,12 @@ export async function DELETE(
  * query param is the photo's version hash: a changed photo is a
  * different URL, so `immutable, max-age=31536000` can never serve a
  * stale photo. The ETag is the same hash; a matching If-None-Match
- * answers 304. No rate limit: this is a public asset (the photo is
- * shown on guest invitations), and one cached fetch replaces a
- * 270 kB string on every poller reload.
+ * answers 304. Asset rate limit (SaaS-eng slice): this was
+ * unlimited as a cached public asset — true for the versioned
+ * URL, but a cache-bypass (random query string) forced a DB
+ * read + ~270 kB base64 decode per hit, unbounded. The `asset`
+ * preset (600/min/IP, memory-first, no DB lookup) bounds origin
+ * abuse while a venue NAT of guests stays far under it.
  *
  * This replaces the S-25 bare-405 GET: the route now HAS a GET, so
  * it leaves the api-405-json list (that test's photo entry is
@@ -159,6 +163,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const limited = await isRateLimited(`asset:venue-photo:${clientIdentity(req)}`, "asset");
+  if (limited.limited) return rateLimitResponse(limited.retryAfterSeconds);
   try {
     const venue = await getVenue(id);
     if (!venue) return errorResponse("Venue not found", 404);

@@ -295,13 +295,13 @@ export default function InvitationEditor({
           <div>
             {film.program.map((item, i) => (
               <div key={i} className="mt-2 flex flex-wrap gap-2">
-                <input value={item.time} placeholder={dict.choiceProgramTime} dir="ltr"
+                <input value={item.time} placeholder={dict.choiceProgramTime} aria-label={dict.choiceProgramTime} dir="ltr"
                   className="w-24 rounded-xl border px-3 py-2 text-sm" style={inputStyle}
                   onChange={(e) => set({ program: film.program.map((x, j) => j === i ? { ...x, time: e.target.value } : x) })} />
-                <input value={item.labelEn} placeholder={dict.choiceProgramEn} dir="auto"
+                <input value={item.labelEn} placeholder={dict.choiceProgramEn} aria-label={dict.choiceProgramEn} dir="auto"
                   className="min-w-40 flex-1 rounded-xl border px-3 py-2 text-sm" style={inputStyle}
                   onChange={(e) => set({ program: film.program.map((x, j) => j === i ? { ...x, labelEn: e.target.value } : x) })} />
-                <input value={item.labelAr} placeholder={dict.choiceProgramAr} dir="auto"
+                <input value={item.labelAr} placeholder={dict.choiceProgramAr} aria-label={dict.choiceProgramAr} dir="auto"
                   className="min-w-40 flex-1 rounded-xl border px-3 py-2 text-sm" style={inputStyle}
                   onChange={(e) => set({ program: film.program.map((x, j) => j === i ? { ...x, labelAr: e.target.value } : x) })} />
                 <button type="button" aria-label={dict.filmProgrammeRemove}
@@ -359,10 +359,10 @@ export default function InvitationEditor({
                   badge={dict.photoCoverBadge}
                   onChange={(focal) => set({ coverPhoto: { ...film.coverPhoto!, ...focal } })}
                 />
-                <input value={film.coverPhoto.captionEn} placeholder={dict.filmCaptionEn} dir="auto"
+                <input value={film.coverPhoto.captionEn} placeholder={dict.filmCaptionEn} aria-label={dict.filmCaptionEn} dir="auto"
                   className={inputCls} style={inputStyle}
                   onChange={(e) => set({ coverPhoto: { ...film.coverPhoto!, captionEn: e.target.value } })} />
-                <input value={film.coverPhoto.captionAr} placeholder={dict.filmCaptionAr} dir="auto"
+                <input value={film.coverPhoto.captionAr} placeholder={dict.filmCaptionAr} aria-label={dict.filmCaptionAr} dir="auto"
                   className={inputCls} style={inputStyle}
                   onChange={(e) => set({ coverPhoto: { ...film.coverPhoto!, captionAr: e.target.value } })} />
                 <div className="mt-1 flex flex-wrap gap-3 text-xs font-semibold">
@@ -389,10 +389,10 @@ export default function InvitationEditor({
                     badge={i === 0 && !film.coverPhoto ? dict.photoCoverBadge : undefined}
                     onChange={(focal) => set({ photos: film.photos.map((p, j) => j === i ? { ...p, ...focal } : p) })}
                   />
-                  <input value={photo.captionEn} placeholder={dict.filmCaptionEn} dir="auto"
+                  <input value={photo.captionEn} placeholder={dict.filmCaptionEn} aria-label={dict.filmCaptionEn} dir="auto"
                     className={inputCls} style={inputStyle}
                     onChange={(e) => set({ photos: film.photos.map((p, j) => j === i ? { ...p, captionEn: e.target.value } : p) })} />
-                  <input value={photo.captionAr} placeholder={dict.filmCaptionAr} dir="auto"
+                  <input value={photo.captionAr} placeholder={dict.filmCaptionAr} aria-label={dict.filmCaptionAr} dir="auto"
                     className={inputCls} style={inputStyle}
                     onChange={(e) => set({ photos: film.photos.map((p, j) => j === i ? { ...p, captionAr: e.target.value } : p) })} />
                   <div className="mt-1 flex gap-3 text-xs font-semibold">
@@ -455,14 +455,14 @@ export default function InvitationEditor({
             <div className="grid gap-3 sm:grid-cols-2">
               {[0, 1, 2].map((i) => (
                 <div key={i} className="flex gap-2">
-                  <input value={film.giftLinks[i]?.label ?? ""} placeholder={dict.filmGiftLinkLabel} dir="auto"
+                  <input value={film.giftLinks[i]?.label ?? ""} placeholder={dict.filmGiftLinkLabel} aria-label={dict.filmGiftLinkLabel} dir="auto"
                     className={inputCls} style={inputStyle}
                     onChange={(e) => {
                       const links = [...film.giftLinks];
                       links[i] = { label: e.target.value, url: links[i]?.url ?? "" };
                       set({ giftLinks: links.filter((l) => l.label || l.url) });
                     }} />
-                  <input value={film.giftLinks[i]?.url ?? ""} placeholder={dict.filmGiftLinkUrl} dir="ltr"
+                  <input value={film.giftLinks[i]?.url ?? ""} placeholder={dict.filmGiftLinkUrl} aria-label={dict.filmGiftLinkUrl} dir="ltr"
                     className={inputCls} style={inputStyle}
                     onChange={(e) => {
                       const links = [...film.giftLinks];

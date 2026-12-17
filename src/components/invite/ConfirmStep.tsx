@@ -311,7 +311,7 @@ export default function ConfirmStep({
                   </span>
                   {meal === m && (
                     <span
-                      className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold"
+                      className="absolute end-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold"
                       style={{ background: theme.gold, color: "#2A1D13" }}
                       aria-hidden
                     >

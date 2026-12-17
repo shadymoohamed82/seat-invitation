@@ -11,6 +11,8 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { clientIdentity, isRateLimited } from "@/lib/rate-limit";
+import { rateLimitResponse } from "@/lib/api";
 
 const body = fs.readFileSync(
   path.join(process.cwd(), "docs", "openapi.json"),
@@ -19,6 +21,10 @@ const body = fs.readFileSync(
 const etag = `"${createHash("sha256").update(body).digest("hex").slice(0, 32)}"`;
 
 export async function GET(req: Request) {
+  // Asset bound (SaaS-eng): 456 KB public body, cache-bypassable
+  // with random query strings. Memory-first, no DB lookup.
+  const limited = await isRateLimited(`asset:openapi:${clientIdentity(req)}`, "asset");
+  if (limited.limited) return rateLimitResponse(limited.retryAfterSeconds);
   const headers = {
     "Content-Type": "application/json",
     "Cache-Control": "public, max-age=300",

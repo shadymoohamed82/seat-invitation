@@ -37,6 +37,14 @@ import { getEventOwnerAccountId, listOwnedEvents } from "./host-accounts";
 import { AgentToolRegistry } from "./agent-registry";
 import { AgentError, type AgentTenantContext } from "./agent-types";
 import { registerProposalAgentTools } from "./agent-proposal-tools";
+import {
+  analyzeGuestListQuality, type GuestQualityFact,
+  type GuestQualityReport,
+} from "./agent-guest-quality";
+import {
+  assessReadiness, type ReadinessReport,
+} from "./agent-readiness";
+import type { Event, GuestView, TableWithSeats } from "./types";
 
 const MAX_ID = 128;
 const MAX_NAME = 120;
@@ -94,17 +102,25 @@ export async function analyzeOwnedEvent(
     listTablesWithSeats(eventId),
   ]);
   if (!event) throw new AgentError("TENANT_MISMATCH", "event not found");
-  // Minimisation at the mapping: names/phones/codes/tokens/
-  // notes/answers never enter the analysis shape. Host-typed
-  // meal labels become opaque "Meal N" keys in organizer
-  // order; a stored choice outside the options is "Meal
-  // other", so its label cannot ride out either.
+  return { eventId, ...analyzeEventSnapshot(event, guests, tables) };
+}
+
+/**
+ * The counts-only analytics mapping, once. Minimisation at the
+ * mapping: names/phones/codes/tokens/notes/answers never enter
+ * the analysis shape. Host-typed meal labels become opaque
+ * "Meal N" keys in organizer order; a stored choice outside
+ * the options is "Meal other", so its label cannot ride out.
+ */
+function analyzeEventSnapshot(
+  event: Event, guests: GuestView[], tables: TableWithSeats[],
+): EventAnalytics {
   const mealKeyOf = (meal: string | null): string | null => {
     if (!meal) return null;
     const index = event.mealOptions.indexOf(meal);
     return index >= 0 ? `Meal ${index + 1}` : "Meal other";
   };
-  const analysis = analyzeEvent({
+  return analyzeEvent({
     asOf: new Date().toISOString(),
     eventDate: event.date,
     numbersDeadline: event.numbersDeadline,
@@ -126,7 +142,87 @@ export async function analyzeOwnedEvent(
       seatStatuses: t.seats.map((seat) => seat.status),
     })),
   });
-  return { eventId, ...analysis };
+}
+
+/**
+ * Guest-list quality mapping. Names/phones are normalized and
+ * compared HERE, in server scope, and only opaque duplicate-
+ * group ids cross into the analyzer — the PII itself never
+ * enters a result, log or prompt. A group id exists solely
+ * when 2+ rows collide, so even the grouping of unique guests
+ * is not revealed.
+ */
+function normalizeName(name: string): string {
+  return name.normalize("NFKC").toLowerCase()
+    // Arabic vowel marks + tatweel: spelling decoration, not identity.
+    .replace(/[\u064b-\u065f\u0670\u0640]/g, "")
+    .replace(/\s+/g, " ").trim();
+}
+
+function phoneDigits(phone: string | null): string {
+  return (phone ?? "").replace(/\D/g, "").replace(/^00/, "");
+}
+
+/** Comparison key: last 9 digits, so +20 / 0 prefixes still match. */
+function phoneKey(phone: string | null): string | null {
+  const digits = phoneDigits(phone);
+  return digits.length >= 7 ? digits.slice(-9) : null;
+}
+
+function groupIds(keys: (string | null)[]): (number | null)[] {
+  const counts = new Map<string, number>();
+  for (const key of keys) {
+    if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const ids = new Map<string, number>();
+  return keys.map((key) => {
+    if (!key || (counts.get(key) ?? 0) < 2) return null;
+    if (!ids.has(key)) ids.set(key, ids.size + 1);
+    return ids.get(key)!;
+  });
+}
+
+function guestQualityReport(
+  event: Event, guests: GuestView[],
+): GuestQualityReport {
+  const names = guests.map((g) => normalizeName(g.name) || null);
+  const phones = guests.map((g) => phoneKey(g.phone));
+  const exact = guests.map((g, i) =>
+    names[i] && phones[i] ? `${names[i]}\u0000${phones[i]}` : null);
+  const nameGroups = groupIds(names);
+  const phoneGroups = groupIds(phones);
+  const exactGroups = groupIds(exact);
+  const facts: GuestQualityFact[] = guests.map((g, i) => {
+    const digits = phoneDigits(g.phone);
+    return {
+      status: g.status, partySize: g.partySize,
+      approved: g.approved, sectionId: g.sectionId, source: g.source,
+      nameBlank: names[i] === null,
+      nameGroup: nameGroups[i], phoneGroup: phoneGroups[i],
+      exactGroup: exactGroups[i],
+      phoneState: !g.phone?.trim() ? "missing"
+        : digits.length < 7 || digits.length > 15 ? "invalid" : "ok",
+      mealChosen: g.meal != null && g.meal.trim() !== "",
+      bookedSeats: g.seats.length,
+    };
+  });
+  return analyzeGuestListQuality({
+    guests: facts,
+    separatedHalls: event.hallSections != null,
+    mealOptionsCount: event.mealOptions.length,
+    seatCap: event.seatCap,
+  });
+}
+
+async function loadOwnedEventData(
+  ctx: AgentTenantContext, eventId: string,
+): Promise<{ event: Event; guests: GuestView[]; tables: TableWithSeats[] }> {
+  await mustOwnEvent(ctx, eventId);
+  const [event, guests, tables] = await Promise.all([
+    getEvent(eventId), listGuests(eventId), listTablesWithSeats(eventId),
+  ]);
+  if (!event) throw new AgentError("TENANT_MISMATCH", "event not found");
+  return { event, guests, tables };
 }
 
 export function registerDefaultAgentTools(
@@ -289,6 +385,71 @@ export function registerDefaultAgentTools(
     },
     handler: async (ctx: AgentTenantContext, input: { eventId: string }) =>
       analyzeOwnedEvent(ctx.tenantId, input.eventId),
+  });
+
+  registry.register({
+    name: "guests.quality",
+    description:
+      "Deterministic guest-list data-quality check for one owned " +
+      "event: exact/name/phone duplicates, missing or invalid " +
+      "phones, blank names, party-size anomalies, confirmed " +
+      "without a meal, declined parties still holding seats, " +
+      "unassigned halls. Read-only: it never merges, edits or " +
+      "sends. Counts only — no names, phones or codes; the " +
+      "named rows stay on the host dashboard.",
+    risk: "read",
+    capabilities: [],
+    validate: (input: unknown) => {
+      const obj = exactKeys(input, ["eventId"]);
+      if (typeof obj === "string") return obj;
+      return validId(obj.eventId) ? null : "eventId is required";
+    },
+    handler: async (ctx: AgentTenantContext, input: { eventId: string }) => {
+      const { event, guests } = await loadOwnedEventData(ctx, input.eventId);
+      return { eventId: input.eventId, ...guestQualityReport(event, guests) };
+    },
+  });
+
+  registry.register({
+    name: "ops.readiness",
+    description:
+      "Deterministic ops-readiness verdict for one owned event: " +
+      "composes analytics risks, guest-list quality and event " +
+      "configuration (date, capacity, responses, approvals, " +
+      "meals, seating, door credentials) into ready / attention " +
+      "/ blocked with one ordered human task list. A " +
+      "confirmation-only shape is valid, never a defect. " +
+      "Read-only: it never sends, approves or changes anything. " +
+      "Counts only — no guest names, phones or codes.",
+    risk: "read",
+    capabilities: [],
+    validate: (input: unknown) => {
+      const obj = exactKeys(input, ["eventId"]);
+      if (typeof obj === "string") return obj;
+      return validId(obj.eventId) ? null : "eventId is required";
+    },
+    handler: async (
+      ctx: AgentTenantContext, input: { eventId: string },
+    ): Promise<{ eventId: string } & ReadinessReport> => {
+      const { event, guests, tables } =
+        await loadOwnedEventData(ctx, input.eventId);
+      const report = assessReadiness({
+        asOf: new Date().toISOString(),
+        eventDate: event.date,
+        numbersDeadline: event.numbersDeadline,
+        hasVenue: event.venueId != null,
+        tableCount: tables.length,
+        doorMode: event.doorMode,
+        linkMode: event.linkMode,
+        mealOptionsCount: event.mealOptions.length,
+        confirmedMissingEntryCodeParties: guests.filter(
+          (g) => (g.status === "CONFIRMED" || g.status === "ARRIVED")
+            && !g.entryCode).length,
+        analytics: analyzeEventSnapshot(event, guests, tables),
+        quality: guestQualityReport(event, guests),
+      });
+      return { eventId: input.eventId, ...report };
+    },
   });
 
   registerProposalAgentTools(registry, { mustOwnEvent });

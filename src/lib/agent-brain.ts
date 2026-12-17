@@ -62,6 +62,13 @@ export function planDeterministic(
   if (AGENT_INTENTS.seatingPropose.test(t)) {
     return eventBound("seating.propose");
   }
+  // Quality/readiness before their read cousins: "how many
+  // duplicates in the guest list" is not a stats question, and
+  // "what's wrong with seating" asks for the verdict, not counts.
+  if (AGENT_INTENTS.guestQuality.test(t)) {
+    return eventBound("guests.quality");
+  }
+  if (AGENT_INTENTS.readiness.test(t)) return eventBound("ops.readiness");
   if (AGENT_INTENTS.seating.test(t)) return eventBound("seating.analyze");
   if (AGENT_INTENTS.analyze.test(t)) return eventBound("events.analyze");
   if (AGENT_INTENTS.stats.test(t)) return eventBound("events.stats");

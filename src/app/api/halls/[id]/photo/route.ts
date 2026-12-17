@@ -16,7 +16,7 @@ const SERVABLE = /^data:(image\/jpeg|image\/png|image\/webp);base64,(.+)$/;
 export async function GET(
   req: NextRequest, { params }: { params: Promise<{ id: string }> },
 ) {
-  const limited = await enforceRateLimit(req, "read", "halls:photo");
+  const limited = await enforceRateLimit(req, "expensiveRead", "halls:photo");
   if (limited) return limited;
   const auth = await requireAccount(req);
   if (!auth.ok) return auth.response;

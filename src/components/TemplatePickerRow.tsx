@@ -82,7 +82,7 @@ export function TemplatePickerRow({
         disabled={disabled}
         aria-pressed={selected}
         aria-expanded={children !== undefined && children !== null}
-        className="w-full overflow-hidden rounded-xl border p-3 text-left disabled:opacity-50"
+        className="w-full overflow-hidden rounded-xl border p-3 text-start disabled:opacity-50"
         style={{
           borderColor: selected ? "#C9A227" : "#C9A22744",
           borderWidth: selected ? 2 : 1,

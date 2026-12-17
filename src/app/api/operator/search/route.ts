@@ -9,7 +9,7 @@ import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
  * not the query text — an email typed here is not trail data).
  */
 export async function GET(req: NextRequest) {
-  const limited = await enforceRateLimit(req, "read", "operator-search");
+  const limited = await enforceRateLimit(req, "expensiveRead", "operator-search");
   if (limited) return limited;
   const auth = await requireOperator(req);
   if (!auth.ok) return auth.response;

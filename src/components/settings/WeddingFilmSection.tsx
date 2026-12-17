@@ -243,14 +243,14 @@ function HostCeremonySection({
               />
               <input
                 value={photo.captionEn}
-                placeholder={dict.filmCaptionEn}
+                placeholder={dict.filmCaptionEn} aria-label={dict.filmCaptionEn}
                 onChange={(e) => set({ photos: film.photos.map((p, j) => (j === i ? { ...p, captionEn: e.target.value } : p)) })}
                 className={inputCls}
                 style={inputStyle}
               />
               <input
                 value={photo.captionAr}
-                placeholder={dict.filmCaptionAr}
+                placeholder={dict.filmCaptionAr} aria-label={dict.filmCaptionAr}
                 onChange={(e) => set({ photos: film.photos.map((p, j) => (j === i ? { ...p, captionAr: e.target.value } : p)) })}
                 className={inputCls}
                 style={inputStyle}
@@ -388,7 +388,7 @@ function HostCeremonySection({
           <div key={i} className="flex gap-2">
             <input
               value={film.giftLinks[i]?.label ?? ""}
-              placeholder={dict.filmGiftLinkLabel}
+              placeholder={dict.filmGiftLinkLabel} aria-label={dict.filmGiftLinkLabel}
               onChange={(e) => {
                 const links = [...film.giftLinks];
                 links[i] = { label: e.target.value, url: links[i]?.url ?? "" };
@@ -399,7 +399,7 @@ function HostCeremonySection({
             />
             <input
               value={film.giftLinks[i]?.url ?? ""}
-              placeholder={dict.filmGiftLinkUrl}
+              placeholder={dict.filmGiftLinkUrl} aria-label={dict.filmGiftLinkUrl}
               onChange={(e) => {
                 const links = [...film.giftLinks];
                 links[i] = { label: links[i]?.label ?? "", url: e.target.value };

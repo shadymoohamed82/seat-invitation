@@ -37,7 +37,8 @@ export interface PlanStep {
   evidence:
     | "counts" | "analysis" | "seating-report" | "event-list"
     | "renamed-event" | "design-proposals" | "layout-proposal"
-    | "seating-proposal";
+    | "seating-proposal" | "guest-quality-report"
+    | "readiness-report";
 }
 export type PlanResult =
   | { kind: "plan"; steps: PlanStep[] }
@@ -45,6 +46,8 @@ export type PlanResult =
       question: "which-event" | "new-name" | "venue-spec" | "unknown" };
 
 const READ_INTENTS: { tool: PlanTool; re: RegExp }[] = [
+  { tool: "guests.quality", re: AGENT_INTENTS.guestQuality },
+  { tool: "ops.readiness", re: AGENT_INTENTS.readiness },
   { tool: "events.stats", re: AGENT_INTENTS.stats },
   { tool: "seating.analyze", re: AGENT_INTENTS.seating },
   { tool: "events.analyze", re: AGENT_INTENTS.analyze },
@@ -75,9 +78,12 @@ export function decomposeGoal(text: string,
   const t = text.trim();
   if (!t) return { kind: "clarify", question: "unknown" };
   const wantsSeatingProposal = AGENT_INTENTS.seatingPropose.test(t);
+  const wantsGuestQuality = AGENT_INTENTS.guestQuality.test(t);
   const reads = READ_INTENTS.filter((i) => i.re.test(t)
     // "propose a seating plan" is the proposal, not also analysis.
-    && !(wantsSeatingProposal && i.tool === "seating.analyze"));
+    && !(wantsSeatingProposal && i.tool === "seating.analyze")
+    // "check the guest list" is quality, not "list my events".
+    && !(wantsGuestQuality && i.tool === "events.list"));
   const writes: PlanTool[] = [];
   if (AGENT_INTENTS.design.test(t)) {
     writes.push("invitation.design-propose");
@@ -117,6 +123,8 @@ export const PLAYBOOKS = {
   "rename-safely": ["events.stats", "events.rename"],
   "design-refresh": ["events.stats", "invitation.design-propose"],
   "seating-proposal": ["seating.analyze", "seating.propose"],
+  "ops-check": ["guests.quality", "ops.readiness"],
+  "guest-list-cleanup": ["guests.quality", "events.stats"],
 } as const satisfies Record<string, readonly PlanTool[]>;
 export type PlaybookId = keyof typeof PLAYBOOKS;
 

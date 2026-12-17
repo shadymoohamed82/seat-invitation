@@ -122,7 +122,7 @@ export async function GET(req: NextRequest) {
       isSample: g.isSample,
     }));
     const guestId = req.nextUrl.searchParams.get("guestId");
-    const q = (req.nextUrl.searchParams.get("q") ?? "").trim();
+    const q = (req.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 200);
     if (guestId) {
       guests = guests.filter((g) => g.guestId === guestId);
     } else if (q) {

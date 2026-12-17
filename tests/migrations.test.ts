@@ -461,7 +461,13 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_automation_runs_due" ||
         key === "index idx_automation_runs_tenant_status" ||
         key === "index idx_automation_audit_tenant_subject" ||
-        key === "index idx_automation_audit_tenant_created"
+        key === "index idx_automation_audit_tenant_created" ||
+        // 047 adds scale indexes (SaaS engineering slice).
+        key === "index idx_erasure_status_requested" ||
+        key === "index idx_event_passes_granted" ||
+        key === "index idx_events_workspace_date" ||
+        key === "index idx_host_sessions_account_expiry" ||
+        key === "index idx_event_templates_owner_created"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -777,7 +783,13 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
         key === "index idx_automation_runs_due" ||
         key === "index idx_automation_runs_tenant_status" ||
         key === "index idx_automation_audit_tenant_subject" ||
-        key === "index idx_automation_audit_tenant_created"
+        key === "index idx_automation_audit_tenant_created" ||
+        // 047 adds scale indexes (SaaS engineering slice).
+        key === "index idx_erasure_status_requested" ||
+        key === "index idx_event_passes_granted" ||
+        key === "index idx_events_workspace_date" ||
+        key === "index idx_host_sessions_account_expiry" ||
+        key === "index idx_event_templates_owner_created"
         ) {
           parsed.objects.delete(key);
         }
@@ -1001,7 +1013,13 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_automation_runs_due" ||
           name === "idx_automation_runs_tenant_status" ||
           name === "idx_automation_audit_tenant_subject" ||
-          name === "idx_automation_audit_tenant_created"
+          name === "idx_automation_audit_tenant_created" ||
+          // 047 scale indexes.
+          name === "idx_erasure_status_requested" ||
+          name === "idx_event_passes_granted" ||
+          name === "idx_events_workspace_date" ||
+          name === "idx_host_sessions_account_expiry" ||
+          name === "idx_event_templates_owner_created"
         ) {
           parsed.indexes.delete(name);
         }

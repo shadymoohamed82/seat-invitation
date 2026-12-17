@@ -43,6 +43,15 @@ import { mapEvent, publicEvent, type PublicEvent } from "@/lib/shared/event-row"
  * one scoped events scan in created_at order, one grouped guest
  * count over exactly those ids, merged by event id.
  */
+/** Hard cap on one listing (SaaS-eng slice): a recurring organizer's
+ * list must not grow payload/DB work without bound. Newest first, so
+ * the cap drops the OLDEST events from the list only — direct links,
+ * dashboard and door are untouched. True pagination (limit/offset
+ * through listVisibleEvents + home UI) is the named follow-up in
+ * docs/engineering-readiness.md; 1000 is far past any current account
+ * and bounds the worst case today. */
+export const EVENT_LIST_CAP = 1000;
+
 export async function listEventsWhere(
   whereSql: string,
   params: unknown[],
@@ -60,8 +69,8 @@ export async function listEventsWhere(
   const db = await getDb();
   const found = rows<Record<string, unknown>>(
     await db
-      .prepare(`SELECT * FROM events ${scope} ORDER BY created_at DESC`)
-      .all(...params),
+      .prepare(`SELECT * FROM events ${scope} ORDER BY created_at DESC, id DESC LIMIT ?`)
+      .all(...params, EVENT_LIST_CAP),
   );
   if (found.length === 0) return [];
   const ids = found.map((r) => r.id as string);
