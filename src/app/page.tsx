@@ -40,23 +40,24 @@ export const dynamic = "force-dynamic";
  */
 const COPY = {
   en: {
-    eyebrow: "Invitations, guests, hall and door — together",
+    eyebrow: "Electronic invitations, halls and the door — one system",
     promise: "Your whole occasion, in one calm place.",
     platform:
-      "From the first invitation to the welcome at the door and the report after the night — for weddings, company dinners, conferences and halls.",
-    arc: ["Invitation & editor", "Guest replies", "Hall & seating", "Door welcome", "Organiser home & report"],
-    optional: "Use only the parts you need. Nothing is forced — a wedding can be invitation and replies only.",
+      "For companies, organisers and hall owners: send an electronic invitation, run the occasion and the hall, and welcome guests at the door — then read the report after the night.",
+    arc: ["Electronic invitation", "Templates you edit", "Hall & 3D view", "QR for your ushers", "Organiser home & report"],
+    optional:
+      "Each part has its job in one system, and you use only what you need. The QR is yours to give your ushers so they can verify guests — a wedding can be invitation and replies only, with no QR at all.",
     start: "Start your occasion",
     startHint: "Pick your occasion first — we set it up to suit it, and you can change any of it.",
     demoExplained:
       "A sample company dinner — not a real event, and nobody real is invited. Open it as a guest and reply, or as the organiser and watch the replies and the hall. Anything you try resets every day.",
     doorsTitle: "Who are you tonight?",
     doorOrganising: "I am organising an occasion",
-    doorOrganisingWhat: "Choose your occasion and start — invitation, replies, hall and door, as much as you need.",
+    doorOrganisingWhat: "Choose your occasion and start — electronic invitation, templates, hall and door, as much as you need.",
     doorGuest: "I am a guest",
     doorGuestWhat: "Lost your invitation link? Find your way back to it here.",
     doorTeam: "I am on the door team",
-    doorTeamWhat: "Welcoming guests tonight? Open your door list or scanner.",
+    doorTeamWhat: "Welcoming guests tonight? Open the door list or scanner your organiser sent you.",
     agentEyebrow: "Your assistant, under your hand",
     agentTitle: "It proposes. You approve.",
     agentWhat:
@@ -68,23 +69,24 @@ const COPY = {
     agentCaption: "An example of the shape — your proposals come from your own occasion, and each one waits for your word.",
   },
   ar: {
-    eyebrow: "الدعوات والضيوف والقاعة والباب — مع بعض",
+    eyebrow: "دعوات إلكترونية وقاعات وباب — نظام واحد",
     promise: "مناسبتك كلها، في مكان واحد هادي.",
     platform:
-      "من أول دعوة لاستقبال الضيوف على الباب والتقرير بعد الليلة — للأفراح وعشاء الشركات والمؤتمرات والقاعات.",
-    arc: ["الدعوة والمحرر", "ردود الضيوف", "القاعة والمقاعد", "الاستقبال على الباب", "بيت المنظّم والتقرير"],
-    optional: "استخدم اللي تحتاجه بس. مفيش حاجة مفروضة — الفرح ممكن يكون دعوة وردود بس.",
+      "للشركات والمنظّمين وأصحاب القاعات: ابعت دعوة إلكترونية، وشغّل المناسبة والقاعة، واستقبل ضيوفك على الباب — وبعد الليلة اقرا التقرير.",
+    arc: ["دعوة إلكترونية", "قوالب تعدّلها", "القاعة وعرض ثلاثي الأبعاد", "رمز QR للمنظّمين على الباب", "بيت المنظّم والتقرير"],
+    optional:
+      "كل جزء له وظيفته في نظام واحد، وانت بتستخدم اللي تحتاجه بس. رمز QR ده بتاعك تديه للمنظّمين اللي على الباب عشان يتأكدوا من الضيوف — والفرح ممكن يكون دعوة وردود بس، من غير QR خالص.",
     start: "ابدأ مناسبتك",
     startHint: "اختار مناسبتك الأول — بنظبطها على مقاسها، وتقدر تغيّر أي حاجة فيها.",
     demoExplained:
       "عشاء شركة تجريبي — مش مناسبة حقيقية، ومفيش حد حقيقي مدعو. افتحه كضيف ورد، أو كمنظّم وشوف الردود والقاعة. أي حاجة تجربها بتتصفّر كل يوم.",
     doorsTitle: "انت مين الليلة دي؟",
     doorOrganising: "أنا بنظّم مناسبة",
-    doorOrganisingWhat: "اختار مناسبتك وابدأ — دعوة وردود وقاعة وباب، على قد ما تحتاج.",
+    doorOrganisingWhat: "اختار مناسبتك وابدأ — دعوة إلكترونية وقوالب وقاعة وباب، على قد ما تحتاج.",
     doorGuest: "أنا ضيف",
     doorGuestWhat: "مش لاقي رابط دعوتك؟ ارجع له من هنا.",
     doorTeam: "أنا من فريق الباب",
-    doorTeamWhat: "بتستقبل الضيوف الليلة؟ افتح قائمة الباب أو الماسح.",
+    doorTeamWhat: "بتستقبل الضيوف الليلة؟ افتح قائمة الباب أو الماسح اللي المنظّم بعتهولك.",
     agentEyebrow: "مساعدك، تحت إيدك",
     agentTitle: "هو بيقترح، وانت اللي بتوافق.",
     agentWhat:
@@ -125,7 +127,7 @@ export default async function Home() {
 
 
   return (
-    <main className="ds-hero core-motion mx-auto max-w-6xl px-5 pb-24 pt-5 sm:px-8">
+    <main className="ds-hero core-motion shape-shell pb-24 pt-5">
       {/* Slim top bar: where am I, language/theme, and the quiet
           returning-organiser door. No gold before a stranger
           knows what this is — the gold step is in the hero. */}
@@ -144,7 +146,7 @@ export default async function Home() {
       </header>
 
       {/* Split hero: words + one gold next step | real proof. */}
-      <section data-landing-hero className="mt-8 grid items-center gap-10 sm:mt-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+      <section data-landing-hero className="shape-hero grid items-center lg:grid-cols-[1.05fr_0.95fr]">
         <div className="text-center lg:text-start">
           <p className="eyebrow eyebrow-gold">{copy.eyebrow}</p>
           <h1 className="display-promise mx-auto mt-4 max-w-xl lg:mx-0">{copy.promise}</h1>
@@ -243,9 +245,9 @@ export default async function Home() {
       </section>
 
       {/* Three plain doors, big enough to tap without thinking. */}
-      <section data-who-row aria-label={copy.doorsTitle} className="mt-14 sm:mt-20">
+      <section data-who-row aria-label={copy.doorsTitle} className="shape-doors">
         <h2 className="section-title text-center">{copy.doorsTitle}</h2>
-        <div className="mt-7 grid gap-4 sm:grid-cols-3 sm:gap-5">
+        <div className="shape-doors-grid mt-7 grid gap-4 sm:grid-cols-3 sm:gap-5">
           <Link href="#plan" data-door-organising className="chrome-card group block p-6 text-start">
             <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
             <span className="mt-4 block text-lg font-bold leading-snug">{copy.doorOrganising}</span>
@@ -275,8 +277,8 @@ export default async function Home() {
       {/* Assistant, honestly: proposals with organiser approval.
           No fake external assistant, no automatic sending. */}
       <Reveal>
-        <section data-agent-band aria-label={copy.agentTitle} className="chrome-card mx-auto mt-14 max-w-4xl p-6 sm:mt-20 sm:p-10">
-          <div className="grid items-center gap-8 sm:grid-cols-[1.1fr_0.9fr]">
+        <section data-agent-band aria-label={copy.agentTitle} className="chrome-card shape-agent mx-auto max-w-4xl">
+          <div className="shape-agent-grid grid items-center gap-8 sm:grid-cols-[1.1fr_0.9fr]">
             <div className="text-center sm:text-start">
               <p className="eyebrow eyebrow-gold inline-flex items-center gap-2">
                 <Sparkles className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />

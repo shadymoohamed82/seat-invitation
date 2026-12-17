@@ -26,14 +26,22 @@ green and live health reports the same commit.
 
 **Live demo:** https://seat-invitation.vercel.app
 
+**What this platform is, plainly (Arabic first):**
+[`docs/platform-vision.md`](docs/platform-vision.md) — electronic
+invitations inside one system where the organizer runs occasions,
+halls and guests; QR is the organizer's tool for ushers to verify
+guests at the door, not a burden forced on every guest.
+
 ## The three journeys
 
 - **Guest** — opens an invitation link (no account, ever): a private
   per-guest WhatsApp link, or — the wedding default — one shared link the
   couple sends to all guests. Sees the
-  cinematic invitation, explores a twin of the real hall in 2D or 3D, picks a
-  seat, confirms with a meal choice, and receives a QR entry card. A
-  "can't make it" path is one tap away.
+  cinematic invitation and confirms — that may be the whole journey.
+  Only what the organizer turned on appears: a hall twin in 2D or
+  on-tap 3D, seat picking, a meal choice, and a QR entry card for
+  the ushers to verify at the door. An off feature leaves no ghost
+  step. A "can't make it" path is one tap away.
 - **Host** — enters through a persona door (Weddings, Halls & Parties,
   Conferences, or Companies; each door is its own world, never mixed),
   creates the event (by form, template, or by describing it to the AI
@@ -84,11 +92,13 @@ green and live health reports the same commit.
   **off**: there are no price or lock walls in the live product today.
   Enforcing it is forbidden until the grandfather backfill has run and the
   operator passkey gate verifies.
-- **AI assistant** — a floating assistant on host pages that drafts wording
-  in place (the host approves and sends; never automatic) and can create an
-  event from a plain-language description with an editable proposal card.
-  Only names and event details are sent to the model — never phone numbers
-  or entry codes.
+- **Mascot assistant** — the small nameless teddy is always present
+  and draggable out of the way; tap him for help where you are. He
+  drafts wording in place (the organizer approves and sends; never
+  automatic) and can propose an event from a plain-language
+  description as an editable card. Only names and event details are
+  sent to the model — never phone numbers or entry codes. See
+  [`docs/platform-vision.md`](docs/platform-vision.md).
 - **Bilingual, properly** — English and Arabic are both first-class, with
   full RTL layout and language purity in the UI.
 - **Roles & isolation** — account-based organizer authority is the
@@ -119,9 +129,12 @@ green and live health reports the same commit.
 - **One identity system** — Arch-in-the-Night across landing,
   organizer home, templates gallery, editor, invitation and door;
   the Winter Arch (Christmas) look is an edition of that system, not
-  an isolated invitation piece. A small teddy mascot (deliberately
-  nameless) appears only on welcome/empty/success surfaces — never
-  as the formal wedding face or on door operations.
+  an isolated invitation piece: a seasonal template and elegant
+  seasonal marketing for Christmas parties, winter weddings and
+  end-of-year dinners alike — never wedding-only. The small teddy
+  mascot (deliberately nameless) is the always-present draggable
+  assistant; he never replaces the couple/organizer as the formal
+  face of an occasion and never blocks the door lane.
 - **Editor + lifecycle** — numbered section editor beside a live
   preview (remove/add/reorder whole sections, autosave), tap-to-type
   edit-in-place, post-event thank-you/keepsake guest state on the
@@ -166,7 +179,7 @@ src/
     access/         Access lock (flag OFF), publish pass, activation, operator
     account-data/   Owner export + operator-queued erasure
     ai/             AI provider and prompts
-    ai-assistant/   Floating host assistant
+    ai-assistant/   Always-present draggable mascot assistant
     auth/           Better Auth, staged (flag OFF, migration 034)
     checkin/        QR/manual check-in engine
     door/           Door runtime (credential, PIN, offline outbox)
@@ -178,7 +191,7 @@ src/
     host-calm/      Exception inbox, catering freeze, print pack
     organizer/      Organizer home, identity, defaults
     seating/        Hall twin, seat map, booking engine
-    team/           Team workspaces (flag OFF, migration 035)
+    team/           Team workspaces (default-on, migration 035)
     templates/      Private template library + 10 occasion starters
     wedding-film/   Couple's one-link film and hall choice
   lib/          Shared infrastructure (db, auth, i18n, shared helpers)

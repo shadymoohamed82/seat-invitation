@@ -1,0 +1,274 @@
+/* ============================================================
+   Shape system — platform exterior rebuild (slice B).
+   Why a new file, imported last in layout.tsx: identity.css and
+   globals.css are already far past the clean-file target, and a
+   separate last layer settles the cascade by order alone — no
+   specificity wars, no !important, one owner, removable whole.
+   It consumes existing tokens only (chrome / gold / world vars);
+   no new hex lives here.
+
+   The system, in one breath:
+   - Adaptive scale: type and spacing are clamp() tokens, so
+     390 / 768 / 1280 are one continuous shape, not three skins.
+   - Container adaptivity: hero / doors / agent respond to the
+     inline size they actually get (@container), with @media
+     fallbacks first for engines without container queries.
+     Containers sit on sections, never on <main>: layout
+     containment on the shell would trap fixed descendants
+     (command palette, assistant) inside it.
+   - Arch language: one radius family — arch top for artefacts,
+     card radius for surfaces, pill for actions. Persona worlds
+     keep their own silhouettes; only the base corners harmonise.
+   - Measured 60-30-10 per world: ground art ~60, support tint
+     ~30, accent (numeral / motif / arrow, the one gold primary)
+     ~10. Gold everywhere is gold nowhere.
+   - Logical properties only, so RTL mirrors for free and Arabic
+     letterforms stay joined (tracking stays neutralised in
+     globals.css; nothing here reintroduces it).
+   ============================================================ */
+
+:root {
+  /* Adaptive type scale (fluid between phone and desktop). */
+  --shape-text-display: clamp(2.55rem, 1.9rem + 4.6vw, 4.6rem);
+  --shape-text-title: clamp(1.85rem, 1.45rem + 2.4vw, 2.9rem);
+  --shape-text-lede: clamp(1.02rem, 0.97rem + 0.5vw, 1.22rem);
+  --shape-text-body: clamp(0.95rem, 0.93rem + 0.2vw, 1.03rem);
+  --shape-text-small: 0.875rem;
+
+  /* Adaptive spacing rhythm: one section beat everywhere. */
+  --shape-space-section: clamp(3.5rem, 2.6rem + 5vw, 6.5rem);
+  --shape-space-block: clamp(1.5rem, 1.15rem + 2vw, 2.75rem);
+  --shape-space-card: clamp(1.25rem, 1rem + 1.6vw, 2.25rem);
+  --shape-gutter: clamp(1.25rem, 4.5vw, 2.5rem);
+  --shape-gap: clamp(1rem, 0.8rem + 1.4vw, 1.75rem);
+
+  /* Arch radius family + measures + touch floor. */
+  --shape-radius-arch: 999px 999px 1.5rem 1.5rem;
+  --shape-radius-card: 1.5rem;
+  --shape-radius-pill: 999px;
+  --shape-measure: 72rem;
+  --shape-measure-home: 48rem;
+  --shape-touch: 3.25rem;
+  --shape-shadow: 0 24px 60px -28px rgb(59 42 30 / 0.32);
+  --shape-shadow-gold: 0 14px 32px -12px
+    color-mix(in srgb, var(--brand-gold) 62%, transparent);
+}
+
+html.dark {
+  --shape-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.72);
+  --shape-shadow-gold: 0 14px 32px -12px
+    color-mix(in srgb, var(--gold-9) 55%, transparent);
+}
+
+/* ---- Shell: one measure, one gutter, no sideways spill ---- */
+.shape-shell {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--shape-measure);
+  margin-inline: auto;
+  padding-inline: var(--shape-gutter);
+  overflow-x: clip;
+}
+.shape-shell *,
+.shape-shell *::before,
+.shape-shell *::after {
+  box-sizing: border-box;
+}
+.shape-shell img,
+.shape-shell svg {
+  max-inline-size: 100%;
+}
+.shape-home {
+  max-inline-size: var(--shape-measure-home);
+}
+
+/* Type rhythm on exterior surfaces only (host interiors keep
+   their denser scale). Sizes only — line-height stays with the
+   identity layer, including its taller Arabic leading. */
+.shape-shell .display-promise {
+  font-size: var(--shape-text-display);
+  overflow-wrap: anywhere;
+}
+.shape-shell .section-title {
+  font-size: var(--shape-text-title);
+  overflow-wrap: anywhere;
+}
+.shape-shell .lede {
+  font-size: var(--shape-text-lede);
+}
+
+/* ---- The one gold primary ----------------------------------
+   Fill lives in globals.css (.btn-gold, ink-on-gold pair).
+   Here only its exterior presence: a real touch target and a
+   gold-tinted shadow, so the single distinct element reads at
+   arm's length on a phone. Exactly one per surface — demo and
+   door links stay quiet (landing-secondary-cta / chrome-card). */
+.shape-shell [data-landing-primary] {
+  min-block-size: var(--shape-touch);
+  padding-inline: clamp(1.75rem, 5vw, 2.5rem);
+  border-radius: var(--shape-radius-pill);
+  box-shadow: var(--shape-shadow-gold);
+  text-align: center;
+}
+
+/* ---- Hero: words + proof, container-adaptive --------------- */
+.shape-hero {
+  margin-block-start: clamp(2rem, 6vw, 4rem);
+  gap: var(--shape-space-block);
+}
+.shape-hero > * {
+  min-inline-size: 0;
+}
+.shape-shell .proof-frame {
+  border-radius: var(--shape-radius-arch);
+  box-shadow: var(--shape-shadow);
+}
+.shape-shell .proof-frame .invitation-paper {
+  border-radius: 999px 999px 1.125rem 1.125rem;
+}
+
+/* Fallback first: viewport widths (390 stack / 768 column /
+   1280 split already come from the page grid; these keep the
+   proof artefact from stretching past its measure). */
+@media (max-width: 767px) {
+  .shape-shell [data-hero-proof] {
+    max-inline-size: 28rem;
+    margin-inline: auto;
+    inline-size: 100%;
+  }
+  .shape-shell [data-landing-primary] {
+    inline-size: 100%;
+    justify-content: center;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .shape-shell [data-hero-proof] {
+    max-inline-size: 32rem;
+    margin-inline: auto;
+    inline-size: 100%;
+  }
+}
+
+/* Container truth where supported: the hero answers to the
+   space it is given (embedded, split, or full measure), not
+   only to the viewport. */
+@supports (container-type: inline-size) {
+  .shape-hero,
+  .shape-doors,
+  .shape-agent {
+    container-type: inline-size;
+    container-name: shape;
+  }
+  @container shape (max-width: 34rem) {
+    .shape-shell [data-platform-arc] ol {
+      justify-content: center;
+    }
+    .shape-shell [data-hero-proof] {
+      max-inline-size: 28rem;
+      margin-inline: auto;
+      inline-size: 100%;
+    }
+  }
+  @container shape (max-width: 40rem) {
+    .shape-doors-grid,
+    .shape-agent-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @container shape (min-width: 64rem) {
+    .shape-shell .display-promise {
+      max-inline-size: 12ch;
+    }
+  }
+}
+
+/* ---- Section rhythm: one beat, doors -> worlds -> agent ---- */
+.shape-shell [data-who-row],
+.shape-shell .shape-agent,
+.shape-shell [data-agent-band] {
+  margin-block-start: var(--shape-space-section);
+}
+.shape-doors .chrome-card,
+.shape-shell [data-agent-band] {
+  border-radius: var(--shape-radius-card);
+  padding: var(--shape-space-card);
+}
+.shape-doors [data-door-organising],
+.shape-doors [data-door-guest],
+.shape-doors [data-door-team] {
+  min-block-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Persona worlds: declared 60-30-10, consumed not redeclared.
+   Art carries the ground (~60), the body takes a support tint
+   mixed into the chrome surface (~30, safe in dark because the
+   mix base is the theme surface, never the light world soft),
+   accent stays on numeral / motif / arrow only (~10). Each
+   world keeps its own silhouette from the identity layer. */
+.shape-shell .ds-door {
+  border-radius: var(--shape-radius-card);
+  block-size: 100%;
+}
+.shape-shell .ds-door-body {
+  background: color-mix(
+    in srgb,
+    var(--w-soft, var(--chrome-surface)) 22%,
+    var(--chrome-surface)
+  );
+  padding: var(--shape-space-card);
+}
+.shape-shell .ds-door-art {
+  background: var(--w-ground, var(--chrome-bg));
+}
+
+/* Agent band: calm card, proposal is the distinct element.
+   No gold fill here — the hero already spent the one primary. */
+.shape-shell [data-agent-band] {
+  box-shadow: var(--shape-shadow);
+}
+.shape-shell [data-agent-band] figure > div {
+  border-radius: var(--shape-radius-card);
+}
+
+/* ---- Organiser home: rhythm only, no behaviour change ------ */
+.shape-home .shape-home-start {
+  border-radius: var(--shape-radius-card);
+  padding: var(--shape-space-card);
+  margin-block-start: var(--shape-space-block);
+}
+.shape-home .shape-home-start .btn-gold {
+  min-block-size: var(--shape-touch);
+  padding-inline: clamp(1.5rem, 4vw, 2rem);
+  border-radius: var(--shape-radius-pill);
+  box-shadow: var(--shape-shadow-gold);
+}
+
+/* Motion: transform/shadow only, still under reduced motion. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .shape-shell [data-landing-primary],
+  .shape-home .shape-home-start .btn-gold {
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease,
+      background-color 180ms ease;
+  }
+  .shape-shell [data-landing-primary]:hover,
+  .shape-home .shape-home-start .btn-gold:hover {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shape-shell [data-landing-primary],
+  .shape-home .shape-home-start .btn-gold,
+  .shape-doors .chrome-card,
+  .shape-shell .ds-door {
+    transition: none;
+  }
+  .shape-shell [data-landing-primary]:hover,
+  .shape-home .shape-home-start .btn-gold:hover,
+  .shape-doors .chrome-card:hover,
+  .shape-shell .ds-door:hover {
+    transform: none;
+  }
+}

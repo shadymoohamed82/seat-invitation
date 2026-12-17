@@ -120,7 +120,7 @@ export default async function OrganizerHomePage({
   if (session && nextPath) redirect(nextPath);
 
   return (
-    <main className="rise core-motion mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
+    <main className="rise core-motion shape-shell shape-home ai-icon-safe-area pt-8">
       {!session ? (
         <>
           <HostHeader
@@ -142,7 +142,7 @@ export default async function OrganizerHomePage({
           {/* Division 1 — start. The ceremony line is this
               division's heading (emotion first), one gold next
               step, the sample and CmdK quiet beside it. */}
-          <section id="start" className="chrome-card home-anchor mt-6 scroll-mt-8 p-5" aria-label={dict.newEvent}>
+          <section id="start" className="chrome-card home-anchor shape-home-start scroll-mt-8" aria-label={dict.newEvent}>
             <h2 className="font-serif text-2xl font-semibold">{dict.homeSignedOutCeremony}</h2>
             <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.homeStarterWhat}</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">

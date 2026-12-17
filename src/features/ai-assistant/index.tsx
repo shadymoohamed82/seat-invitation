@@ -22,8 +22,10 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useLang } from "@/components/LanguageProvider";
 import { useAiAssistant } from "@/lib/ai-panel-context";
+import { mascotSurface } from "@/lib/mascot-companion";
 import { AiAssistantProvider } from "./provider";
 import { AiAssistantRegistration } from "./registration";
 import { AiAssistantIcon } from "./icon";
@@ -61,13 +63,23 @@ export type {
 } from "@/lib/ai-panel-types";
 
 /**
- * Renders the icon (only where a host page registered AND the
- * server said the caller may see it) and the panel (when open).
+ * Renders the teddy disc and, where allowed, the panel.
  * Must be mounted inside AiAssistantProvider.
+ *
+ * Always with you (Shady 2026-12-17, rebuild slice A): on every
+ * platform/organizer surface (`mascotSurface`) the draggable
+ * companion disc is present even without registration or an
+ * account — a tap there goes to /agent, whose signed-out hero +
+ * sign-in already exists. The FULL panel keeps its stricter
+ * gate below, unchanged: registration + matching server context
+ * only, so no capability widens. Guest invitation, door and
+ * check-in are never companion surfaces — formal stays formal.
  */
 export function AiAssistantShell() {
   const ai = useAiAssistant();
   const { dict } = useLang();
+  const pathname = usePathname();
+  const router = useRouter();
   const { registration, panelContext } = ai;
 
   // Icon AND panel render only where a host page registered AND
@@ -97,6 +109,8 @@ export function AiAssistantShell() {
               : dict.aiPanelIconTipEvent
       : null;
 
+  const companion = !contextMatches && mascotSurface(pathname) === "companion";
+
   return (
     <>
       {contextMatches && (
@@ -111,6 +125,20 @@ export function AiAssistantShell() {
           hasBottomBar={registration?.hasBottomBar ?? false}
           iconRef={ai.iconRef}
           onClick={ai.togglePanel}
+        />
+      )}
+      {companion && (
+        <AiAssistantIcon
+          state="resting"
+          hasSuggestion={false}
+          offline={false}
+          hidden={ai.keyboardOpen}
+          tooltip={null}
+          label={dict.aiPanelIconLabel}
+          hint={dict.aiPanelHint}
+          hasBottomBar={false}
+          iconRef={ai.iconRef}
+          onClick={() => router.push("/agent")}
         />
       )}
       {contextMatches && ai.open && <AiPanel DraftCard={AiDraftCard} ProposalCard={AiProposalCard} SuccessCard={AiCreateSuccessCard} Composer={AiReminderComposer} />}

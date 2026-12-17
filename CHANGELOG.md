@@ -5,6 +5,36 @@ historical numbering gap, and the separate API/MCP/migration numbers
 are defined in `docs/versioning.md`. Historical entries below keep
 their original labels; no tags or releases are invented for them.
 
+## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
+
+Work in progress toward the next release; the product version is
+unchanged (`3.0.0-beta.1`, single source `src/lib/version.ts`) and
+no tag is created for an intermediate round — see
+`docs/versioning.md`.
+
+- Platform shape rebuilt around the plain vision in
+  `docs/platform-vision.md` (Arabic first): electronic invitations
+  inside one system where the organizer — couple, company,
+  professional organizer or hall owner — runs occasions, halls
+  and guests; templates, halls, 2D/3D hall shape and QR for the
+  ushers verifying guests at the door are each one function in
+  that system, every one an independent opt-in.
+- The nameless teddy mascot assistant is always present and
+  draggable, helping in place; he never sends anything by
+  himself, never acts without the organizer's approval, and
+  never blocks the door lane.
+- Christmas (Winter Arch) is a seasonal template with elegant
+  seasonal marketing for Christmas parties, winter weddings and
+  end-of-year dinners — not a wedding-only piece.
+- Wording coherence: README and platform map now describe the
+  conditional guest journey (no implied seat/QR for everyone),
+  the always-present mascot, and account-based authority with no
+  secret link as a permission mechanism. Our development/design
+  tools help us work and are not part of the product.
+- Not claimed: pricing, domain, extra sign-in providers and
+  external photo storage remain launch steps named honestly in
+  the vision doc; no invented clients, prices or testimonials.
+
 ## [3.0.0-beta.1] - 2026-12-17 (release candidate, base `8ebb0c8`)
 
 First consolidated product version after the last numbered round,

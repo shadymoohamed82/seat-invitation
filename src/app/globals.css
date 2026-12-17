@@ -420,22 +420,32 @@ html[dir="rtl"] .tracking-\[0\.25em\]:not([dir="ltr"]) {
 }
 
 /**
- * Primary button — deep ink, hairline gold border, ivory text.
- * Gold is the accent here (the border), not the fill. In dark mode
- * the ink lifts one step so the button still separates from the page.
+ * Primary button — FILLED gold, the one distinct element per
+ * surface (rebuild slice B: it rendered dark with a gold edge,
+ * so the agreed gold step never actually read as gold).
+ * Contrast pair, named: --ink-on-gold (#2a1d13) on --brand-gold
+ * (#c9a227) = 6.76:1, AA for normal text (design-tokens.ts
+ * SEMANTIC_PAIRS "ink-on-gold", min 4.5). Hover lifts to
+ * --brand-gold-light (#d9b84a, 8.50:1); active settles to
+ * --gold-deep (#b08d3c, 5.24:1) — every state stays AA.
+ * Exactly one filled-gold primary per surface; everything else
+ * stays quiet so the 10 in 60-30-10 stays 10.
  */
 .btn-gold {
-  background: var(--brand-ink);
-  color: var(--brand-ivory);
-  border: 1px solid var(--brand-gold);
+  background: var(--brand-gold);
+  color: var(--ink-on-gold);
+  border: 1px solid var(--brand-gold-deep);
   box-shadow: 0 2px 10px rgb(42 29 19 / 0.18);
 }
 .btn-gold:hover:not(:disabled) {
-  background: var(--neutral-10);
-  border-color: var(--brand-gold-light);
+  background: var(--brand-gold-light);
+  color: var(--ink-on-gold);
+  border-color: var(--brand-gold-deep);
   box-shadow: 0 4px 16px rgb(42 29 19 / 0.24);
 }
 .btn-gold:active:not(:disabled) {
+  background: var(--gold-deep);
+  color: var(--ink-on-gold);
   transform: translateY(1px);
 }
 
@@ -500,12 +510,18 @@ html[dir="rtl"] .tracking-\[0\.25em\]:not([dir="ltr"]) {
   transition-timing-function: cubic-bezier(0.17, 0.55, 0.55, 1);
 }
 
+/* Dark: same filled gold, re-drawn scale — --ink-on-gold on
+ * dark --gold-9 (#cfaf42) = 7.68:1; hover dark --gold-10
+ * (#d9b84a) = 8.50:1. Never a dark slab with a gold edge. */
 html.dark .btn-gold {
-  background: var(--neutral-9);
+  background: var(--gold-9);
+  color: var(--ink-on-gold);
+  border-color: var(--gold-10);
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
 }
 html.dark .btn-gold:hover:not(:disabled) {
-  background: var(--neutral-10);
+  background: var(--gold-10);
+  color: var(--ink-on-gold);
 }
 
 /* Destructive action, armed state — the red must stay readable on
@@ -1044,9 +1060,48 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  /* Draggable by hand (rebuild slice A): grab affordance, and
+   * touch-action none on the DISC only so dragging him never
+   * scroll-jacks the page behind. */
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
   box-shadow: 0 4px 18px rgb(0 0 0 / 0.35);
   padding: 0;
+  transition: left 0.18s ease, top 0.18s ease;
+}
+/* Once moved by hand, explicit left/top (icon.tsx) own placement;
+ * the corner defaults above stop applying. */
+.ai-icon[data-moved="true"] {
+  inset-inline-end: auto;
+  bottom: auto;
+}
+.ai-icon[data-dragging="true"] {
+  cursor: grabbing;
+  transition: none;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
+}
+/* Gentle idle presence: the glyph bobs, the disc stays put so a
+ * tap target never moves. Transform-only; still while dragging
+ * or open, and off under prefers-reduced-motion below. */
+.ai-icon-bob {
+  display: flex;
+  animation: ai-teddy-bob 3.6s ease-in-out infinite;
+}
+.ai-icon[data-dragging="true"] .ai-icon-bob,
+.ai-icon[data-state="open"] .ai-icon-bob {
+  animation: none;
+}
+@keyframes ai-teddy-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
 }
 @media (min-width: 768px) {
   .ai-icon {
@@ -1102,6 +1157,12 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
 .ai-icon-hint[data-bottom-bar="true"] {
   bottom: calc(var(--ai-icon-offset) + var(--ai-icon-size) + 14px);
 }
+/* Moved by hand: the label follows the disc (inline left/right +
+ * top from icon.tsx, side flipped near an edge); corner rules off. */
+.ai-icon-hint[data-side] {
+  inset-inline-end: auto;
+  bottom: auto;
+}
 .ai-icon-dot {
   position: absolute;
   top: -3px;
@@ -1127,8 +1188,12 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-icon-arc {
+  .ai-icon-arc,
+  .ai-icon-bob {
     animation: none;
+  }
+  .ai-icon {
+    transition: none;
   }
 }
 
@@ -1155,21 +1220,24 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
-/* Tablet: 360 px card, 600 px max, 16 px above the icon's spot. */
+/* Tablet: 360 px card, 600 px max, opening beside the teddy
+ * wherever he sits (rebuild slice A: icon.tsx publishes
+ * --ai-panel-left/--ai-panel-top, clamped to the viewport;
+ * fallbacks reproduce the old resting-corner card). */
 @media (min-width: 768px) and (max-width: 1023px) {
   .ai-panel {
-    inset-inline-end: 20px;
-    bottom: 88px;
+    left: var(--ai-panel-left, calc(100vw - 380px));
+    top: var(--ai-panel-top, calc(100dvh - 688px));
     width: 360px;
     max-height: 600px;
     border-radius: 16px;
   }
 }
-/* Desktop: 380 px card, 640 px max, 16 px above the icon's spot. */
+/* Desktop: 380 px card, 640 px max, beside the teddy as above. */
 @media (min-width: 1024px) {
   .ai-panel {
-    inset-inline-end: 24px;
-    bottom: 92px;
+    left: var(--ai-panel-left, calc(100vw - 404px));
+    top: var(--ai-panel-top, calc(100dvh - 732px));
     width: 380px;
     max-height: 640px;
     border-radius: 16px;

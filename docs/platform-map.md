@@ -47,6 +47,10 @@ public map — the public map lists only the starting places.
   map in the same change that creates it, or the test fails.
 - **Guest and door never see price, lock, or registration.** Their
   copy on the map is test-pinned free of price words.
+- **The mascot assistant is always present and draggable** (the
+  small nameless teddy): help is one tap away on every surface,
+  he can be moved aside, and he never covers the one clear next
+  step or blocks the door lane. Vision: `docs/platform-vision.md`.
 
 ## What we learned from successful platforms (study, never copy)
 
