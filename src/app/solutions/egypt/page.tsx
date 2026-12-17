@@ -18,6 +18,8 @@ import {
   LOCAL_SOLUTION_SLUGS,
 } from "@/lib/shared/local-solutions";
 import { SolutionBreadcrumb, SolutionFooter } from "../SolutionView";
+import { sampleHref } from "@/lib/shared/template-sample";
+import { worldJourney } from "@/lib/shared/world-journey";
 
 export const dynamic = "force-dynamic";
 
@@ -110,12 +112,18 @@ export default async function EgyptOccasionsPage() {
                   >
                     {occasion.eyebrow} ›
                   </Link>
+                  <Link
+                    href={sampleHref(LOCAL_SOLUTIONS[slug].sample)}
+                    className="quiet-link ms-5 inline-flex min-h-11 items-center text-sm font-semibold"
+                  >
+                    {worldJourney(LOCAL_SOLUTIONS[slug].sample, lang).previewLabel}
+                  </Link>
                 </article>
               </Reveal>
             );
           })}
         </div>
-        <SolutionFooter dict={dict} lang={lang} />
+        <SolutionFooter dict={dict} lang={lang} current="egypt" />
       </main>
     </>
   );

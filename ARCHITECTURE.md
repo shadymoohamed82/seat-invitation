@@ -1,6 +1,6 @@
 # Architecture
 
-**Current state:** head `36d19ca`, CI #319 green, live at
+**Current state:** release `3.0.0-beta.1` (final-head CI + live health are the proof, recorded at push), live at
 https://seat-invitation.vercel.app (git auto-deploy ON); migrations
 `000`–`047`. Seat Invitation is an Event Management & Operations
 Platform (organizer + guest + venue + operations team; individuals

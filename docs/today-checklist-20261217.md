@@ -101,3 +101,70 @@ Classifications (exactly these five):
 - No price, domain, provider, Cloudflare, or passkey activation;
   those are blocked-external on Shady's decisions/steps (TC-04–07).
 - MCP/ChatGPT use is prepared, not exposed (TC-17).
+
+## System-coherence audit (evening, Shady's model)
+
+Model audited against: services = electronic invitations + the
+organiser runs his world/halls; QR is a feature inside, handed by
+the organiser to his ushers; company / party organiser / hall
+owner each served; halls, 3D, templates each serve the system.
+
+| Service | Function | Where the user finds it | State |
+|---|---|---|---|
+| Invitations/templates | pick design, edit names/photos/sections, preview as guest, share one or private links | `/templates` (map primary), sample, editor in Settings, dashboard share group | coherent |
+| Organiser home | occasions, needs-you, templates, halls (business view), team (business), assistant card, profile | `/home` after sign-in | coherent; halls/team only in business view (toggle exists) |
+| Halls + 2D/3D twin | build once, reuse, hall view / seat picking per occasion | home business view, `/halls/new`, Settings hall choice, guest hall step on tap | coherent; deep href now on map |
+| Guests/replies | import, private/general links, approvals, chase manually | dashboard guests group, `/events/[id]/guests` | coherent |
+| QR / door for ushers | organiser creates door link (+ optional PIN) in Settings, sends it to ushers; ushers scan card or find name, offline | dashboard door checklist + header pill, Settings door/access, `/door` | fixed below (ghost door) |
+| Confirmation-only | guests confirm, nothing to show, no ushers | wedding-type default; dashboard "No door to run" | fixed below (header/settings contradicted it) |
+| Team/helpers | own accounts, per-member permissions | `/team`, home business entry | coherent; deep href now on map |
+| Assistant | proposes, organiser approves | home card → `/agent`, approvals embedded + `/agent/approvals` | fixed below (map choice diet) |
+| Report/duplicate | after-night numbers, repeat occasion | dashboard header pills, event card | coherent |
+| Guest | invitation link, reply, entry card / simple confirmation, recover link | `/invite/...`, `/invite/recover` (map primary) | coherent |
+| Help/map | who are you, one start each | `/help` | fixed below |
+
+Defects found and fixed in this slice (proof:
+`tests/system-coherence-door-map.test.ts`, 5 of 6 failing before):
+
+1. Ghost door: the dashboard header always showed the "Door
+   check-in" pill + door explainer, even for confirmation-only
+   occasions whose checklist below said "No door to run" — the
+   couple tapped it and landed on a locked door gate. Header now
+   follows the same `simpleConfirmation` truth as readiness,
+   checklist and guest card (computed once in `Dashboard.tsx`).
+2. Settings contradiction: the name-list card promised "the door
+   team finds each guest by name" for the same confirmation-only
+   shape. Settings now shows the existing plain truth
+   (`doorSimpleWhat`) when name-list is selected on that shape;
+   choosing QR (a real door) removes it. No new copy keys.
+3. Map choice diet broken at base: `/agent` had become a fourth
+   listed organiser start, failing the pinned ux-entry test.
+   Assistant stays reachable from its home card; the help map
+   keeps start / returning / unsure. Deep services (add hall,
+   team, account, approvals) now carry real hrefs on the map.
+4. Map lied about `/events/[id]/open`: described as a legacy
+   management link; it is the open-my-occasion funnel and
+   account-based access has no secret host link. Copy corrected
+   EN + AR in `src/lib/platform-map.ts`.
+
+NOT done, named honestly:
+
+- Root conflation remains: `door_mode` has only `qr | name-list`,
+  so "confirmation only" is derived from occasion type + no
+  seating/meals. A wedding organiser cannot choose a real
+  name-list usher door without adding seating/meals or QR. The
+  clean fix is a third door state (`none`) with migration +
+  guest/door/settings journey tests — a coordinator decision,
+  not a small patch.
+- Settings Access still offers door PIN + door-link creation for
+  confirmation-only occasions (setup surface; the note in Door
+  settings now explains, but the ghost controls remain).
+- Legacy "management link" wording still exists in i18n dicts
+  (host gate / handover) — dicts are sibling-owned this round;
+  coordinator: retire or reword with the legacy-claim flow.
+- Halls/team entries appear only in the home business view; a
+  personal-view hall owner must toggle views. Persona-true
+  defaulting of that view is a home-slice decision.
+- Archify checked: `docs/system-map.archify.json` is a thinking
+  artifact in docs only; no Archify output is shipped in any
+  product surface.

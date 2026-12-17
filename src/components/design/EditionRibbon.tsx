@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n-core";
 import { winterEditionInSeason } from "@/lib/shared/edition-season";
+import ChristmasStartPaths from "./ChristmasStartPaths";
 
 /**
  * Christmas Edition, one system everywhere (identity unification).
@@ -35,6 +36,9 @@ function Star() {
 /** Quiet edition mark for operational surfaces (door): star +
  *  eyebrow between foil hairlines. No link, no mascot, no noise. */
 export function EditionMark({ dict }: { dict: Dict }) {
+  // Seasonal like every other edition surface: the door must not
+  // wear Christmas in July (this mark previously rendered all year).
+  if (!winterEditionInSeason()) return null;
   return (
     <p className="edition-mark" aria-label={dict.christmasEyebrow}>
       <span className="edition-mark-line" aria-hidden="true" />
@@ -59,6 +63,7 @@ export default function EditionRibbon({ dict }: { dict: Dict }) {
         </p>
         <p className="edition-ribbon-title">{dict.christmasTitle}</p>
         <p className="edition-ribbon-note">{dict.christmasNote}</p>
+        <ChristmasStartPaths dict={dict} compact />
       </div>
       <Link
         href="/templates/sample/wedding?design=winter-arch"

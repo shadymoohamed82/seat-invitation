@@ -33,6 +33,7 @@ import {
 import type { WorldKey } from "@/lib/shared/occasion-worlds";
 import type { SampleKey } from "@/lib/shared/template-sample";
 import { worldJourney } from "@/lib/shared/world-journey";
+import { winterEditionInSeason } from "@/lib/shared/edition-season";
 import WorldMotif from "@/components/templates/WorldMotif";
 
 /**
@@ -121,7 +122,8 @@ export function SolutionFooter({
       <nav aria-label={labels.otherWorlds} className="text-sm">
         <p className="chrome-ink-2">{labels.otherWorlds}</p>
         <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-          {SOLUTION_SLUGS.filter((slug) => slug !== current).map((slug) => (
+          {(current === "index" ? [] : SOLUTION_SLUGS)
+            .filter((slug) => slug !== current).map((slug) => (
             <Link
               key={slug}
               href={SOLUTIONS[slug].path}
@@ -130,9 +132,11 @@ export function SolutionFooter({
               {SOLUTIONS[slug].copy[lang].eyebrow}
             </Link>
           ))}
-          <Link href="/solutions/egypt" className="quiet-link font-semibold">
-            {labels.egyptOccasions}
-          </Link>
+          {current !== "egypt" && current !== "index" && (
+            <Link href="/solutions/egypt" className="quiet-link font-semibold">
+              {labels.egyptOccasions}
+            </Link>
+          )}
           <Link href="/templates" className="quiet-link font-semibold">
             {dict.galleryTitle}
           </Link>
@@ -145,6 +149,42 @@ export function SolutionFooter({
         </p>
       </nav>
     </footer>
+  );
+}
+
+/**
+ * The Christmas Edition, quietly (marketing elegance): in
+ * season only, on the surfaces whose nights it serves — the
+ * solutions index, weddings, companies. A hairline note with
+ * a quiet link to the winter invitation, never a second gold
+ * step and never a takeover: the page's own world and its one
+ * next step stay first, the season is an invitation to look.
+ * Copy is the existing dict christmas* keys (the landing
+ * band's own words); out of season this renders nothing.
+ */
+export function SeasonalEditionNote({ dict }: { dict: Dict }) {
+  if (!winterEditionInSeason()) return null;
+  return (
+    <section
+      data-seasonal-edition
+      aria-label={dict.christmasEyebrow}
+      className="hairline-rule mx-auto mt-14 max-w-xl pt-8 text-center"
+    >
+      <p className="eyebrow eyebrow-gold">{dict.christmasEyebrow}</p>
+      <h2 className="chrome-title mt-2 text-2xl">{dict.christmasTitle}</h2>
+      <p className="chrome-ink-2 mx-auto mt-2 max-w-md leading-relaxed">
+        {dict.christmasBody}
+      </p>
+      <p className="mt-3">
+        <Link
+          href="/templates/sample/wedding?design=winter-arch"
+          className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold"
+        >
+          {dict.christmasCta} ›
+        </Link>
+      </p>
+      <p className="chrome-ink-2 text-sm leading-relaxed">{dict.christmasNote}</p>
+    </section>
   );
 }
 
@@ -263,6 +303,10 @@ export default function SolutionView({
       <p className="chrome-ink-2 mx-auto mt-12 max-w-xl text-center leading-relaxed">
         {copy.localNote}
       </p>
+
+      {(solution.slug === "weddings" || solution.slug === "companies") && (
+        <SeasonalEditionNote dict={dict} />
+      )}
 
       <SolutionFooter dict={dict} lang={lang} current={solution.slug} />
     </main>

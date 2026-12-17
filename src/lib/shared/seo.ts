@@ -18,6 +18,7 @@
 import type { Metadata } from "next";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { siteBase } from "./site-url";
+import { winterEditionInSeason } from "./edition-season";
 
 /**
  * The public, indexable face — sitemap and robots share this.
@@ -335,6 +336,35 @@ export function solutionsIndexStructuredData(
 }
 
 /**
+ * Christmas-season metadata (marketing elegance): in season
+ * (mid-Nov – mid-Jan, edition-season.ts) the public pages
+ * whose nights the edition serves — the solutions index,
+ * weddings, companies — say so in their description/OG, so a
+ * shared link or search snippet carries the campaign without
+ * renaming the platform or narrowing it to one occasion.
+ * Out of season the description is byte-identical to before.
+ * Truthful only: a seasonal design on the same invitation,
+ * for the nights the landing band itself names; no price,
+ * no scarcity, no deadline claim. Pages using this are
+ * force-dynamic, so the season is judged per request, never
+ * baked in at build time.
+ */
+const SEASONAL_META: Record<Lang, string> = {
+  en: " In season, the Christmas Edition dresses the same invitation for Christmas parties, winter weddings and end-of-year dinners.",
+  ar: " وفي الموسم، إصدار الكريسماس بيلبّس نفس الدعوة لحفلات الكريسماس وأفراح الشتاء وعشاء نهاية السنة.",
+};
+
+export function withSeasonalMeta(
+  description: string,
+  lang: Lang,
+  now: Date = new Date(),
+): string {
+  return winterEditionInSeason(now)
+    ? description + SEASONAL_META[lang]
+    : description;
+}
+
+/**
  * llms.txt (seo-discovery): the proposed Markdown orientation
  * file for agents (llmstxt.org), generated from this leaf so
  * its links can never drift from PUBLIC_PATHS. Honest status:
@@ -388,6 +418,20 @@ export function llmsTxt(): string {
     "the invitation themselves; nothing is ever sent",
     "automatically. Guests never see a price, a lock or a",
     "registration wall.",
+    "",
+    "Organizer assistant: a signed-in organizer can ask the",
+    "assistant to examine their occasion; it proposes each",
+    "change plainly and nothing applies until the organizer",
+    "approves the exact change. It never sends anything.",
+    "That surface is private and needs sign-in: do not index",
+    "or cite it, and do not describe it as a public chatbot.",
+    "",
+    "Seasonal edition: each winter, from mid-November to",
+    "mid-January, a Christmas Edition (Winter Arch) dresses",
+    "the same invitation for Christmas parties, winter",
+    "weddings and end-of-year dinners. It is a seasonal",
+    "design choice on the same platform, not a separate",
+    "product; every occasion above is served all year.",
     "",
     "Truthful limits: pricing is not published yet, so do not",
     "quote a price for Seat Invitation. There are no public",

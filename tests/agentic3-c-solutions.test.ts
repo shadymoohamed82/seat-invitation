@@ -258,11 +258,11 @@ describe("one next step, own world, internal linking", () => {
     expect(index).toContain("<main");
   });
 
-  it("landing + templates link quietly, landing keeps zero gold of its own", () => {
+  it("landing + templates link quietly, landing keeps exactly one gold step", () => {
     const landing = read("src/app/page.tsx");
     expect(landing).toContain('href="/solutions"');
     expect(landing).toContain("landing-footer-link");
-    expect(landing).not.toContain("btn-gold");
+    expect(landing.split("btn-gold").length - 1).toBe(1); // visible leap: one gold primary
     const templates = read("src/app/templates/page.tsx");
     expect(templates.split('href="/solutions"').length - 1).toBe(2);
     expect(templates).toContain("quiet-link");

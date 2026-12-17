@@ -9,14 +9,23 @@ import {
   alternatesFor,
   ogLocale,
   solutionsIndexStructuredData,
+  withSeasonalMeta,
 } from "@/lib/shared/seo";
+import {
+  EGYPT_OCCASIONS_INDEX,
+  EGYPT_OCCASIONS_PATH,
+} from "@/lib/shared/local-solutions";
 import {
   SOLUTIONS,
   SOLUTIONS_CHROME,
   SOLUTIONS_INDEX,
   SOLUTION_SLUGS,
 } from "@/lib/shared/solutions";
-import { SolutionBreadcrumb, SolutionFooter } from "./SolutionView";
+import {
+  SeasonalEditionNote,
+  SolutionBreadcrumb,
+  SolutionFooter,
+} from "./SolutionView";
 import type { CSSProperties } from "react";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import WorldMotif from "@/components/templates/WorldMotif";
@@ -42,23 +51,24 @@ export async function generateMetadata(): Promise<Metadata> {
   const dict = getDict(lang);
   const copy = SOLUTIONS_INDEX[lang];
   const title = `${copy.metaTitle} — ${dict.brand}`;
+  const description = withSeasonalMeta(copy.metaDescription, lang);
   return {
     metadataBase: new URL(siteBase()),
     title,
-    description: copy.metaDescription,
+    description,
     alternates: alternatesFor("/solutions", lang),
     openGraph: {
       type: "website",
       siteName: dict.brand,
       ...ogLocale(lang),
       title,
-      description: copy.metaDescription,
+      description,
       images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
       title,
-      description: copy.metaDescription,
+      description,
       images: ["/og-seal.png"],
     },
   };
@@ -74,10 +84,13 @@ export default async function SolutionsIndexPage() {
     lang,
     copy,
     { home: labels.home, solutions: labels.solutions },
-    SOLUTION_SLUGS.map((slug) => ({
-      name: SOLUTIONS[slug].copy[lang].eyebrow,
-      path: SOLUTIONS[slug].path,
-    })),
+    [
+      ...SOLUTION_SLUGS.map((slug) => ({
+        name: SOLUTIONS[slug].copy[lang].eyebrow,
+        path: SOLUTIONS[slug].path,
+      })),
+      { name: labels.egyptOccasions, path: EGYPT_OCCASIONS_PATH },
+    ],
   );
   return (
     <>
@@ -154,7 +167,31 @@ export default async function SolutionsIndexPage() {
             );
           })}
         </div>
-        <SolutionFooter dict={dict} lang={lang} />
+        {/* The Egyptian couple occasions are a door of their
+            own, not a footer afterthought: engagement, katb
+            kitab and henna are how many couples first arrive. */}
+        <Reveal>
+          <article className="solution-world-card chrome-card mt-6 p-5 text-center sm:p-7">
+            <p className="eyebrow eyebrow-gold">{labels.egyptOccasions}</p>
+            <h2 className="chrome-title mt-2 text-2xl">
+              {EGYPT_OCCASIONS_INDEX[lang].title}
+            </h2>
+            <p className="chrome-ink-2 mx-auto mt-2 max-w-xl leading-relaxed">
+              {EGYPT_OCCASIONS_INDEX[lang].intro}
+            </p>
+            <p className="mt-4">
+              <Link
+                href={EGYPT_OCCASIONS_PATH}
+                aria-label={EGYPT_OCCASIONS_INDEX[lang].title}
+                className="solution-world-open inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
+              >
+                {labels.egyptOccasions} ›
+              </Link>
+            </p>
+          </article>
+        </Reveal>
+        <SeasonalEditionNote dict={dict} />
+        <SolutionFooter dict={dict} lang={lang} current="index" />
       </main>
     </>
   );

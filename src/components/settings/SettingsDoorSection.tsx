@@ -15,6 +15,7 @@ export default function SettingsDoorSection({
   originalDoorMode,
   doorStarted,
   doorModeChanged,
+  simpleConfirmation = false,
 }: {
   doorMode: DoorMode;
   setDoorMode: (mode: DoorMode) => void;
@@ -24,6 +25,7 @@ export default function SettingsDoorSection({
     from: DoorMode;
     to: DoorMode;
   } | null;
+  simpleConfirmation?: boolean;
 }) {
   return (
         <div className="chrome-card mt-4 space-y-6 p-5">
@@ -43,6 +45,7 @@ export default function SettingsDoorSection({
             locked={doorStarted}
             justChanged={doorModeChanged}
             onChange={setDoorMode}
+            simpleConfirmation={simpleConfirmation}
           />
           </div>
         </div>

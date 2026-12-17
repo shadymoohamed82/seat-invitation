@@ -43,6 +43,7 @@ import {
   registerAiPanelApproveHandler,
   registerAiPanelViewHandler,
 } from "@/lib/ai-panel-bridge";
+import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { DEFAULT_EVENT_THEME, hasSeating, toDarkTheme, type DoorMode, type Event, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
 
 /** ISO date-time → the "YYYY-MM-DDTHH:mm" a datetime-local input needs. */
@@ -464,7 +465,11 @@ export default function SettingsForm({
         <SettingsGroup groupId="door">
           <SettingsDoorSection doorMode={doorMode} setDoorMode={setDoorMode}
             originalDoorMode={originalDoorMode} doorStarted={doorStarted}
-            doorModeChanged={doorModeChanged} />
+            doorModeChanged={doorModeChanged}
+            simpleConfirmation={isSimpleConfirmation({
+              eventType: event.eventType, doorMode,
+              hasSeating: seatingNow, mealCount: meals.length,
+            })} />
           <WalkinPolicyForm eventId={eventId} initialValue={event.walkinPolicy ?? "host-decides"} />
           <SeparateHallsSection eventId={eventId} initialValue={event.hallSections ?? null} />
         </SettingsGroup>

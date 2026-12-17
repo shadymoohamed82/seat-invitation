@@ -3,7 +3,12 @@ import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { siteBase } from "@/lib/shared/site-url";
-import { alternatesFor, ogLocale, solutionStructuredData } from "@/lib/shared/seo";
+import {
+  alternatesFor,
+  ogLocale,
+  solutionStructuredData,
+  withSeasonalMeta,
+} from "@/lib/shared/seo";
 import {
   SOLUTIONS,
   SOLUTIONS_CHROME,
@@ -36,23 +41,30 @@ export async function generateMetadata({
   const dict = getDict(lang);
   const copy = solution.copy[lang];
   const title = `${copy.metaTitle} — ${dict.brand}`;
+  // In season, the two worlds the Christmas Edition serves
+  // (winter weddings, end-of-year company dinners) say so in
+  // the snippet; conferences/venues stay season-neutral.
+  const description =
+    slug === "weddings" || slug === "companies"
+      ? withSeasonalMeta(copy.metaDescription, lang)
+      : copy.metaDescription;
   return {
     metadataBase: new URL(siteBase()),
     title,
-    description: copy.metaDescription,
+    description,
     alternates: alternatesFor(solution.path, lang),
     openGraph: {
       type: "website",
       siteName: dict.brand,
       ...ogLocale(lang),
       title,
-      description: copy.metaDescription,
+      description,
       images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
       title,
-      description: copy.metaDescription,
+      description,
       images: ["/og-seal.png"],
     },
   };

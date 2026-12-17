@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n-core";
 import { winterEditionInSeason } from "@/lib/shared/edition-season";
+import ChristmasStartPaths from "./ChristmasStartPaths";
 
 /**
  * Christmas Edition — premium campaign band on the landing,
@@ -20,9 +21,10 @@ import { winterEditionInSeason } from "@/lib/shared/edition-season";
  * 60-30-10 (evergreen ground / ivory / foil ~10% as hairline,
  * star and eyebrow — never a fill), one distinct element (the
  * arch), one next step (the winter invitation), choice diet
- * (exactly that one action: the weddings door already stands
- * in the nav and the persona doors, a third copy here narrowed
- * the edition to weddings and broke the diet).
+ * (that one primary action; beneath it, quiet start-from links
+ * for the season's three real occasions — company party,
+ * winter wedding, end-of-year dinner — because Christmas is a
+ * template people start from, never a wedding-only poster).
  * Check7-C gold discipline: the landing's one gold fill is the
  * nav's organizer home; this CTA is ivory on evergreen inside a
  * foil hairline, the same quiet-secondary weight as every other
@@ -303,6 +305,7 @@ export default function ChristmasEdition({ dict }: { dict: Dict }) {
             <StarMark />
             <span>{dict.christmasNote}</span>
           </p>
+          <ChristmasStartPaths dict={dict} />
         </div>
         <div className="xmas-scene-wrap" aria-hidden="true">
           <div className="xmas-scene">

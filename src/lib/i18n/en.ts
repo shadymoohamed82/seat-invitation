@@ -723,7 +723,7 @@ export const en = {
   addToCalendarGoogle: "Add to Calendar — Google",
   addToCalendarFile: "Add to Calendar — .ics",
   metaDescription:
-    "A cinematic invitation where each guest picks their seat in seconds, and the host watches the hall fill live.",
+    "Invitations, replies, hall, seating and door welcome for weddings, company dinners, conferences and venues — in Arabic and English, using only the parts your night needs.",
   // Guest-list parser warnings (the parser produces these in English;
   // they are translated at render — see translateKnownMessage).
   warnNoName: "Could not read a name from this line.",
@@ -1408,6 +1408,9 @@ export const en = {
   christmasBody: "Evergreen, candlelight and champagne foil — our arch dressed for the season, for Christmas parties, winter weddings and end-of-year dinners.",
   christmasCta: "See the winter invitation",
   christmasNote: "Seasonal design, same one link — hall, seating and door stay your choice.",
+  christmasStartLabel: "Start from the Christmas template",
+  christmasParty: "Company Christmas party",
+  christmasDinner: "End-of-year dinner",
   designSuggested: "Suggested for your occasion",
   designUseSuggestion: "Use the suggestion",
   designSeeSample: "See a live sample",

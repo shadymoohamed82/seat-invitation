@@ -116,6 +116,10 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   const { event, venue, tables, stats, guests } = d.data;
   // Phase 3 (M5): d.seating / d.hasMeals come from useDashboard —
   // seating ⟺ venue AND tables, so the composer stays thin.
+  const simpleConfirmation = isSimpleConfirmation({
+    eventType: event.eventType, doorMode: event.doorMode,
+    hasSeating: d.seating, mealCount: event.mealOptions.length,
+  });
   const groupProps = (groupId: "tonight" | "guests" | "seating" | "share" | "access") => ({
     groupId,
     needCount: groupNeeds[groupId],
@@ -135,7 +139,8 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
     >
       <div className="host-shell pb-16">
         <DashboardHeader event={event} venue={venue} theme={theme}
-          settingsHref={d.settingsHref} duplicateHref={d.duplicateHref} isDemo={isDemo} />
+          settingsHref={d.settingsHref} duplicateHref={d.duplicateHref} isDemo={isDemo}
+          simpleConfirmation={simpleConfirmation} />
         {isDemo && <DemoBanner eventId={eventId} />}
         <AccessRoleBanner callerRole={d.data.callerRole} isDemo={isDemo} />
 
@@ -153,10 +158,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           linkMode: event.linkMode,
           generalLinkOpens: event.generalLinkOpens,
           hasSeating: d.seating,
-          simpleConfirmation: isSimpleConfirmation({
-            eventType: event.eventType, doorMode: event.doorMode,
-            hasSeating: d.seating, mealCount: event.mealOptions.length,
-          }),
+          simpleConfirmation,
           phase: eventPhase(event.date, new Date()),
           isDemo,
           seatRequests: d.seatRequests,
@@ -243,7 +245,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
 
           <AccountPanel event={event} theme={theme} isDemo={isDemo} />
 
-          <DoorSetupChecklist event={event} theme={theme} simpleConfirmation={isSimpleConfirmation({ eventType: event.eventType, doorMode: event.doorMode, hasSeating: d.seating, mealCount: event.mealOptions.length })} />
+          <DoorSetupChecklist event={event} theme={theme} simpleConfirmation={simpleConfirmation} />
         </DashboardGroup>
       </div>
     </main>

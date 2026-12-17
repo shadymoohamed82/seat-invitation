@@ -48,6 +48,7 @@ export default function DoorModeSection({
   locked,
   justChanged,
   onChange,
+  simpleConfirmation = false,
 }: {
   /** The mode currently selected in the form (may be unsaved). */
   value: DoorMode;
@@ -58,6 +59,12 @@ export default function DoorModeSection({
   /** The change the last save actually persisted, if any. */
   justChanged: { from: DoorMode; to: DoorMode } | null;
   onChange: (mode: DoorMode) => void;
+  /** Confirmation-only shape (no seating/meals, confirmation
+   * occasion): name-list here means guests simply confirm — no
+   * door team checks names. Say so, or Settings promises a door
+   * the dashboard and guest card say does not exist. Choosing QR
+   * turns a real door on and the note goes away. */
+  simpleConfirmation?: boolean;
 }) {
   const { dict } = useLang();
 
@@ -104,6 +111,9 @@ export default function DoorModeSection({
         {card("qr", dict.doorModeQr, dict.doorModeQrHelp)}
         {card("name-list", dict.doorModeNameList, dict.doorModeNameListHelp)}
       </div>
+      {simpleConfirmation && value === "name-list" && (
+        <p className="mt-2 text-sm font-semibold">{dict.doorSimpleWhat}</p>
+      )}
       {locked && (
         <p className="mt-2 text-sm font-semibold">{dict.doorModeLocked}</p>
       )}

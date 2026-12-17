@@ -39,6 +39,7 @@ export default function DashboardHeader({
   settingsHref,
   duplicateHref,
   isDemo = false,
+  simpleConfirmation = false,
 }: {
   event: Event;
   venue: Venue | null | undefined;
@@ -46,6 +47,9 @@ export default function DashboardHeader({
   settingsHref: string;
   duplicateHref: string;
   isDemo?: boolean;
+  /** Confirmation-only shape: no door to run, so no door pill and
+   * no door explainer — an off feature leaves no ghost step. */
+  simpleConfirmation?: boolean;
 }) {
   const { dict, lang } = useLang();
   const persona = PHOTO_BY_TYPE[event.eventType ?? ""] ?? "halls";
@@ -65,7 +69,9 @@ export default function DashboardHeader({
       className: isDemo ? undefined : goldCls },
     { href: `/events/${event.id}/guests`, label: dict.guests, Icon: Users },
     { href: settingsHref, label: dict.eventSettings, Icon: Settings, id: "settings-link" },
-    { href: `/door?event=${event.id}`, label: dict.doorCheckIn, Icon: ScanLine },
+    ...(simpleConfirmation
+      ? []
+      : [{ href: `/door?event=${event.id}`, label: dict.doorCheckIn, Icon: ScanLine }]),
     { href: `/events/${event.id}/report`, label: dict.reportTitle, Icon: FileText },
   ];
   return (
@@ -111,9 +117,11 @@ export default function DashboardHeader({
             <FrameNavItem variant="pill" href={duplicateHref} label={dict.duplicateEvent} Icon={Copy} />
           )}
         </nav>
-        <p className="chrome-ink-2 mt-4 max-w-xl text-sm leading-relaxed">
-          {event.doorMode === "name-list" ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat}
-        </p>
+        {!simpleConfirmation && (
+          <p className="chrome-ink-2 mt-4 max-w-xl text-sm leading-relaxed">
+            {event.doorMode === "name-list" ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat}
+          </p>
+        )}
       </div>
       <div className="host-masthead-photo" aria-hidden="true">
         <PersonaPhoto persona={persona} sizes="(max-width: 768px) 100vw, 272px" />

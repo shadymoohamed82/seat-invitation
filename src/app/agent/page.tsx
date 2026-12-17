@@ -17,7 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
-  return { title: `${agentCopy[lang].title} — ${dict.brand}` };
+  return {
+    title: `${agentCopy[lang].title} — ${dict.brand}`,
+    description: agentCopy[lang].heroWhat,
+    robots: { index: false, follow: false },
+  };
 }
 
 /**
