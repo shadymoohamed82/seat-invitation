@@ -17,15 +17,16 @@ no second visual tool lives in this repo.
 | `dashboard-headline` | `/events/[id]?host=…` | `h2.font-serif.text-3xl` — the D7 state-aware night headline ("The night begins in 92 days"). The bare `h2.font-serif` is WRONG: it matches the "Needs you" strip title first (see `money-screens.spec.ts`). |
 | `check-in` | `/checkin?event=…` | `main` |
 
-Baselines live in `__snapshots__/` next to the tests — **but they
-are not yet committed**: as of 2026-12-17 the tree has no
-`__snapshots__/` directory at all, so the first run WRITES the 48
-baselines instead of diffing against them and proves nothing.
-This suite is `unproven` in `scripts/test-inventory.ts` (and not
-in CI) until the baselines are generated on a scratch server,
-every image is eyeballed, and they are committed; from then on a
-diff is a real failure. `tests/test-inventory-gate.test.ts` fails
-if this paragraph and the tree disagree in either direction.
+Baselines live in `__snapshots__/` next to the tests and **are
+committed** (48 PNGs, premium round), so a run DIFFS against them
+and a diff is a real failure — it no longer writes on first run.
+This suite is `partial` in `scripts/test-inventory.ts`: manual-
+local only, never in CI. The landing and gallery changed after
+these baselines were generated (two-doors reimagine), so the next
+run must diff, eyeball every changed image, and regenerate
+deliberately in a commit naming which screen changed and why.
+`tests/test-inventory-gate.test.ts` fails if this paragraph and
+the tree disagree in either direction.
 
 ## Running
 

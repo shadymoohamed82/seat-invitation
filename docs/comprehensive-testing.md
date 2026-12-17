@@ -76,7 +76,7 @@ GitHub App lacks Workflows permission) — named, not assumed.
 | `openapi-contract` | ci-push-pr | proven | npm run openapi:generate (CI openapi job: freshness, redocly lint/bundle, secret scan, oasdiff) |
 | `lighthouse` | ci-push-pr | partial | CI lighthouse job (.lighthouserc.json, scratch build, desktop preset, 1 run/URL) |
 | `screens-matrix` | ci-weekly-manual | partial | npm run verify:screens -- --guest && DARK=1 npm run verify:screens -- --guest (scratch server) |
-| `visual-baselines` | manual-local | unproven | BASE_URL=http://localhost:3100 npx playwright test (scratch server, demo seeded) |
+| `visual-baselines` | manual-local | partial | BASE_URL=http://localhost:3100 npx playwright test (scratch server, demo seeded) |
 | `persona-journeys` | ci-push-pr | proven | npx vitest run tests/journey-full-flows.test.ts tests/market-journey.test.ts tests/self-serve-journey.test.ts tests/stranger-alone-journey.test.ts |
 | `template-snapshot-golden` | ci-push-pr | proven | npx vitest run tests/template-snapshot-golden.test.ts |
 | `design-checks` | ci-push-pr | partial | npx vitest run tests/design-tokens.test.ts tests/design-token-contrast.test.ts tests/language-purity.test.ts |
@@ -97,9 +97,12 @@ GitHub App lacks Workflows permission) — named, not assumed.
 | `real-phone` | external-manual | unproven | Shady's phone: demo + wedding invitation + door camera scan + 3D, EN/AR, venue-like Wi-Fi |
 | `live-health-demo` | external-manual | partial | GET /api/health on the deployed head + demo walk (sample badged, resets daily) |
 
-Reading the unproven rows plainly: `visual-baselines` has no
-committed `__snapshots__` (first Playwright run writes, not
-diffs); `load-k6-night-300` has no current run (k6 not installed
+Reading the unproven rows plainly: `visual-baselines` is
+partial, not unproven — its 48 baselines are committed and a run
+diffs, but it is manual-local, never in CI, and the landing/
+gallery changed since generation, so the next diff run must
+eyeball and deliberately regenerate changed screens;
+`load-k6-night-300` has no current run (k6 not installed
 here, not in CI — preview/booking smoke numbers do not
 substitute); `backup-cadence-offsite` and `neon-pitr-drill` are
 operator/console acts with no recorded evidence;

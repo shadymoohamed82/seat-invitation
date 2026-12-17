@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
  * split first screen. Left: what this is in one plain sentence,
  * the whole-occasion arc, the ONE gold next step. Right: the
  * real live sample invitation in its arch frame (proof beside
- * the words, ReachX lesson studied never copied), explained in
+ * the words — real proof beside the promise), explained in
  * one line, tryable as guest or organiser. Phone: promise, gold
  * step, sample, then three big plain doors (organising / guest /
  * door team), the four occasion worlds, an honest assistant

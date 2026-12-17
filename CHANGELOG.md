@@ -7,6 +7,11 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Studio (2026-12-17 night): /studio — pick a design, write
+  your names, watch the real guest invitation change as you
+  edit; entered from the templates gallery. Team working aids
+  removed from the product repo; visual-baseline inventory
+  corrected to the committed 48 baselines (partial, manual).
 - Reimagined reference (2026-12-17 evening): both earning doors
   on the landing — Invitations and Organizing side by side;
   the gallery sells few masterpiece invitations (wedding,

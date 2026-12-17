@@ -60,6 +60,7 @@ export const PLATFORM_MAP: MapDoor[] = [
     destinations: [
       { route: "/", href: "/", en: "Start here", ar: "ابدأ من هنا", whatEn: "See what the platform does and pick your occasion.", whatAr: "شوف المنصة بتعمل إيه واختار مناسبتك.", listed: false },
       { route: "/templates", href: "/templates", en: "Ready-made invitations", ar: "دعوات جاهزة", whatEn: "Pick a design, then make it yours: names, photos, sections.", whatAr: "اختار تصميم وخليه بتاعك: الأسماء والصور والأقسام.", listed: true, primary: true },
+      { route: "/studio", href: "/studio", en: "Make your invitation", ar: "اعمل دعوتك", whatEn: "Pick a design, write your names, and watch the guest invitation change as you edit.", whatAr: "اختار تصميم، اكتب الأسماء، وشوف دعوة الضيوف بتتغير وانت بتعدل.", listed: false },
       { route: "/templates/sample/[key]", href: null, en: "See an invitation as guests see it", ar: "شوف الدعوة زي ما الضيوف هيشوفوها", whatEn: "A live example before you commit to anything.", whatAr: "مثال حي قبل ما تلتزم بأي حاجة.", listed: false },
       { route: "/home", href: "/home", en: "My occasions", ar: "مناسباتي", whatEn: "Sign in and find everything you created in one place.", whatAr: "ادخل بحسابك وهتلاقي كل اللي عملته في مكان واحد.", listed: true },
       { route: "/solutions", href: "/solutions", en: "What fits my occasion?", ar: "إيه اللي يناسب مناسبتي؟", whatEn: "Weddings, companies, conferences and venues, explained plainly.", whatAr: "أفراح وشركات ومؤتمرات وقاعات، بشرح بسيط.", listed: true },

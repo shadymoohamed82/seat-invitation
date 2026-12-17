@@ -45,6 +45,7 @@ const ROUTE_TEMPLATES: readonly (readonly string[])[] = [
   ["home"],
   ["home", "profile"],
   ["templates"], // Wave 3 Slice 4 persona gallery
+  ["studio"], // S2 Studio live preview (static, no credential segment)
   ["templates", "sample", "[key]"], // close slice 2 live sample (public starter key only)
   ["docs"], // OpenAPI public API reference
   ["help"], // check2 trust surfaces (static, no credential segment)

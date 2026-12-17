@@ -334,6 +334,9 @@ export default async function TemplatesGalleryPage({
           aria-label={SOLUTIONS_CHROME[lang].solutions}
           className="hairline-rule mt-14 pt-6 text-center text-sm"
         >
+          <Link href="/studio" data-studio-door className="quiet-link inline-flex min-h-11 items-center font-semibold">
+            {lang === "ar" ? "اعمل دعوتك بنفسك" : "Make your invitation yourself"}
+          </Link>
           <Link href="/solutions" className="quiet-link inline-flex min-h-11 items-center font-semibold">
             {SOLUTIONS_CHROME[lang].solutions}
           </Link>

@@ -114,9 +114,9 @@ export const INVENTORY: InventoryEntry[] = [
   {
     id: "visual-baselines",
     where: "manual-local",
-    status: "unproven",
+    status: "partial",
     command: "BASE_URL=http://localhost:3100 npx playwright test (scratch server, demo seeded)",
-    note: "48-baseline contract in tests/visual, but NO __snapshots__ baselines are committed in the tree: the first run WRITES baselines instead of diffing, so today this proves nothing until baselines are generated, eyeballed and committed. Not in CI.",
+    note: "48 baselines ARE committed in tests/visual/__snapshots__ (premium round), so a run DIFFS instead of writing. Partial, not proven: manual-local only, never in CI, and the landing/gallery changed after the baselines were generated, so the next run must diff, eyeball every changed image, and regenerate deliberately in a commit naming the screen and why — a green diff run recorded here is what would earn more.",
   },
   {
     id: "persona-journeys",

@@ -35,8 +35,12 @@ describe("test inventory gate", () => {
 
   it("unproven stays unproven until a runnable proof exists", () => {
     const byId = new Map(INVENTORY.map((e) => [e.id, e]));
+    // visual-baselines left this list 2026-12-17 (CI362 root fix):
+    // its 48 baselines are committed, so it is partial/manual —
+    // pinned explicitly below, never silently upgraded to proven.
+    expect(byId.get("visual-baselines")?.status).toBe("partial");
+    expect(byId.get("visual-baselines")?.where).toBe("manual-local");
     for (const id of [
-      "visual-baselines",
       "load-k6-night-300",
       "backup-cadence-offsite",
       "neon-pitr-drill",

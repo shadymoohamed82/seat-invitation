@@ -1,0 +1,306 @@
+/**
+ * Studio draft — pure core of the invitation Studio
+ * (2026-12-17, Global Vision S2: Self-Service Invitation Studio).
+ *
+ * Research (study, never copy): Arabic specialists and Paperless
+ * Post prove a working guest preview before signup; Canva-style
+ * structured sections beat a free canvas for invitations. Waheed
+ * visible: emotion first (names lead the preview), choice diet
+ * (four launch occasions, four designs), one distinct element
+ * (the guest phone), one next step per stage, calm real imagery
+ * (the host's own photo, never generated).
+ *
+ * Persona-true defaults: confirmation-only — one link for
+ * everyone, instant reply, name-list door, no hall, no QR forced.
+ * Hall/seating/meals/QR stay independent opt-ins in the full
+ * creation flow; the Studio never invents a parallel backend.
+ *
+ * Explore-before-signup law: the draft lives ONLY on this device
+ * (localStorage). No anonymous server row, no claim token, no
+ * secret-link authority. After signup the draft is claimed
+ * through the same creation path every event uses
+ * (buildCreateBody → POST /api/events, saveToAccount), then the
+ * existing invitation film document carries photo/place/sections
+ * (PUT wedding-film, manage-gated). Sharing is manual — a
+ * WhatsApp link the host taps, never an automatic send.
+ */
+import type { Dict, Lang } from "@/lib/i18n-client";
+import { buildCreateBody } from "./new-event-derived";
+import { fitDraftPhoto, NEW_EVENT_DRAFT_MAX_AGE_MS } from "./new-event-draft";
+import { guestSections, occasionEditorSections } from "./invitation-editor";
+import { signInHref } from "./self-serve-journey";
+import { DEFAULT_EVENT_THEME } from "@/lib/types";
+import {
+  emptyWeddingFilm,
+  isEditorSectionId,
+  type EditorSectionId,
+  type WeddingFilm,
+} from "./wedding-film";
+import { isWeddingDesignId, type WeddingDesignId } from "./wedding-design";
+
+export const STUDIO_DRAFT_KEY = "seat:studio-draft:v1";
+
+/** Launch occasions only (Shady 2026-12-17): wedding,
+ *  engagement, birthday, graduation. Christmas is a seasonal
+ *  design edition, never a fifth occasion here. */
+export type StudioOccasion = "wedding" | "engagement" | "birthday" | "graduation";
+
+export interface StudioOccasionDef {
+  id: StudioOccasion;
+  nameKey: "starterWeddingName" | "starterEngagementName" | "starterBirthdayName" | "starterGraduationName";
+  descKey: "starterWeddingDesc" | "starterEngagementDesc" | "starterBirthdayDesc" | "starterGraduationDesc";
+  sampleNameKey: "sampleNameWedding" | "sampleNameEngagement" | "sampleNameBirthday" | "sampleNameGraduation";
+  suggestedDesign: WeddingDesignId;
+}
+
+export const STUDIO_OCCASIONS: readonly StudioOccasionDef[] = [
+  { id: "wedding", nameKey: "starterWeddingName", descKey: "starterWeddingDesc", sampleNameKey: "sampleNameWedding", suggestedDesign: "arch-ivory" },
+  { id: "engagement", nameKey: "starterEngagementName", descKey: "starterEngagementDesc", sampleNameKey: "sampleNameEngagement", suggestedDesign: "garden-dusk" },
+  { id: "birthday", nameKey: "starterBirthdayName", descKey: "starterBirthdayDesc", sampleNameKey: "sampleNameBirthday", suggestedDesign: "garden-dusk" },
+  { id: "graduation", nameKey: "starterGraduationName", descKey: "starterGraduationDesc", sampleNameKey: "sampleNameGraduation", suggestedDesign: "quiet-line" },
+];
+
+export function isStudioOccasion(v: unknown): v is StudioOccasion {
+  return STUDIO_OCCASIONS.some((o) => o.id === v);
+}
+
+export interface StudioProgramRow {
+  time: string;
+  label: string;
+}
+
+export interface StudioDraft {
+  savedAt: number;
+  occasion: StudioOccasion;
+  designId: WeddingDesignId;
+  /** Names exactly as guests read them (host-typed data). */
+  name: string;
+  /** datetime-local value, "" until chosen. */
+  date: string;
+  /** Place exactly as named on the map (host-typed). */
+  place: string;
+  inviteText: string;
+  /** Opening photo data URL (downscaled on device), or null. */
+  coverPhoto: string | null;
+  program: StudioProgramRow[];
+  hiddenSections: EditorSectionId[];
+  linkMode: "private" | "general";
+  pickMode: "instant" | "approval";
+}
+
+export function defaultStudioDraft(
+  occasion: StudioOccasion,
+  now: number,
+): StudioDraft {
+  const def = STUDIO_OCCASIONS.find((o) => o.id === occasion)!;
+  return {
+    savedAt: now,
+    occasion,
+    designId: def.suggestedDesign,
+    name: "",
+    date: "",
+    place: "",
+    inviteText: "",
+    coverPhoto: null,
+    program: [],
+    hiddenSections: [],
+    linkMode: "general",
+    pickMode: "instant",
+  };
+}
+
+/** Worth keeping on this device: the host actually made it theirs. */
+export function isMeaningfulStudioDraft(d: StudioDraft): boolean {
+  return (
+    d.name.trim() !== "" ||
+    d.date !== "" ||
+    d.place.trim() !== "" ||
+    d.inviteText.trim() !== "" ||
+    d.coverPhoto !== null ||
+    d.program.length > 0
+  );
+}
+
+type Obj = Record<string, unknown>;
+const str = (v: unknown, max: number): string | null =>
+  typeof v === "string" && v.length <= max ? v : null;
+
+/** Total validation: a clean draft or null, never half-applied.
+ *  A non-launch occasion, a stale draft or a bad photo drops it. */
+export function parseStudioDraft(
+  raw: string | null,
+  now: number,
+): StudioDraft | null {
+  if (!raw) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!v || typeof v !== "object") return null;
+  const o = v as Obj;
+  if (o.v !== 1 || !isStudioOccasion(o.occasion)) return null;
+  if (typeof o.savedAt !== "number" || !Number.isFinite(o.savedAt)) return null;
+  if (now - o.savedAt > NEW_EVENT_DRAFT_MAX_AGE_MS || o.savedAt > now) return null;
+  const name = str(o.name, 120);
+  const date = str(o.date, 40);
+  const place = str(o.place, 200);
+  const inviteText = str(o.inviteText, 4000);
+  if (name === null || date === null || place === null || inviteText === null) {
+    return null;
+  }
+  if (!isWeddingDesignId(o.designId)) return null;
+  if (o.linkMode !== "private" && o.linkMode !== "general") return null;
+  if (o.pickMode !== "instant" && o.pickMode !== "approval") return null;
+  if (!Array.isArray(o.program) || o.program.length > 6) return null;
+  const program: StudioProgramRow[] = [];
+  for (const row of o.program) {
+    if (!row || typeof row !== "object") return null;
+    const time = str((row as Obj).time, 20);
+    const label = str((row as Obj).label, 120);
+    if (time === null || label === null) return null;
+    program.push({ time, label });
+  }
+  if (!Array.isArray(o.hiddenSections) || o.hiddenSections.length > 9) return null;
+  const hiddenSections = o.hiddenSections.filter(isEditorSectionId);
+  if (hiddenSections.length !== o.hiddenSections.length) return null;
+  const photo =
+    o.coverPhoto === null ? null : str(o.coverPhoto, 900_000);
+  if (o.coverPhoto !== null && photo === null) return null;
+  const fitted = fitDraftPhoto(photo);
+  if (fitted.photoOmitted) return null;
+  const draft: StudioDraft = {
+    savedAt: o.savedAt,
+    occasion: o.occasion,
+    designId: o.designId,
+    name,
+    date,
+    place,
+    inviteText,
+    coverPhoto: fitted.customPhoto,
+    program,
+    hiddenSections,
+    linkMode: o.linkMode,
+    pickMode: o.pickMode,
+  };
+  return isMeaningfulStudioDraft(draft) ? draft : null;
+}
+
+export function serializeStudioDraft(d: StudioDraft): string {
+  return JSON.stringify({ v: 1, ...d });
+}
+
+/** The existing invitation film document, filled from the draft.
+ *  One engine: guests read exactly this through the ceremony
+ *  feed; the Settings editor keeps editing the same document. */
+export function studioFilm(d: StudioDraft): WeddingFilm {
+  const film = emptyWeddingFilm();
+  film.designId = d.designId;
+  film.coverPhoto = d.coverPhoto
+    ? { dataUrl: d.coverPhoto, captionEn: "", captionAr: "" }
+    : null;
+  film.mapQuery = d.place.trim();
+  film.locationNoteEn = d.place.trim();
+  film.locationNoteAr = d.place.trim();
+  film.program = d.program
+    .filter((r) => r.label.trim() !== "")
+    .map((r) => ({ time: r.time, labelEn: r.label.trim(), labelAr: r.label.trim() }));
+  film.hiddenSections = [...d.hiddenSections];
+  film.showCountdown = !d.hiddenSections.includes("countdown");
+  film.showMap = !d.hiddenSections.includes("location");
+  return film;
+}
+
+export interface StudioPreviewModel {
+  names: string;
+  date: string;
+  place: string;
+  text: string;
+  coverPhoto: string | null;
+  /** Guest sections, no-ghost rule applied (invitation-editor). */
+  sections: EditorSectionId[];
+  program: StudioProgramRow[];
+}
+
+/** What guests will see, derived from the draft on every edit —
+ *  the live preview renders this and nothing else. Sample names
+ *  stand in (labelled by the caller) until the host types theirs. */
+export function studioPreviewModel(
+  d: StudioDraft,
+  sampleName: string,
+): StudioPreviewModel {
+  const film = studioFilm(d);
+  const sections = guestSections(film, {
+    hasVenue: d.place.trim() !== "",
+    countdownLive: d.date !== "",
+  }).filter((s) => occasionEditorSections(d.occasion).includes(s));
+  return {
+    names: d.name.trim() || sampleName,
+    date: d.date,
+    place: d.place.trim(),
+    text: d.inviteText.trim(),
+    coverPhoto: d.coverPhoto,
+    sections,
+    program: d.program.filter((r) => r.label.trim() !== ""),
+  };
+}
+
+/** Claim path: signed out → sign in and return to the Studio
+ *  (draft still local); signed in → create. Never a token. */
+export function claimPlan(
+  signedIn: boolean,
+): { action: "create" } | { action: "signin"; href: string } {
+  return signedIn
+    ? { action: "create" }
+    : { action: "signin", href: signInHref("/studio") };
+}
+
+/** The one creation body, account-claimed, confirmation-only
+ *  defaults — identical path to the full creation flow. */
+export function studioCreateBody(
+  d: StudioDraft,
+  dict: Dict,
+  lang: Lang,
+): Record<string, unknown> {
+  return buildCreateBody(
+    {
+      name: d.name,
+      date: d.date,
+      linkMode: d.linkMode,
+      pickMode: d.pickMode,
+      doorMode: "name-list",
+      meals: [],
+      inviteText: d.inviteText,
+      customActive: false,
+      customVenueName: "",
+      customSeats: 0,
+      customLayout: null,
+      customPhoto: null,
+      customTheme: DEFAULT_EVENT_THEME,
+      venueId: "",
+      signedIn: true,
+      saveToAccount: true,
+      lang,
+      noHall: true,
+      eventType: d.occasion,
+      designId: d.designId,
+    },
+    dict,
+  );
+}
+
+/** Manual share only: the host taps WhatsApp or copies the link.
+ *  Nothing here sends anything. */
+export function sharePlan(
+  eventId: string,
+  origin: string,
+  messageTemplate: string,
+): { guestLink: string; whatsappHref: string } {
+  const guestLink = `${origin}/invite/general/${encodeURIComponent(eventId)}`;
+  const message = messageTemplate.replace("{link}", guestLink);
+  return {
+    guestLink,
+    whatsappHref: `https://wa.me/?text=${encodeURIComponent(message)}`,
+  };
+}
