@@ -58,6 +58,13 @@ const COPY = {
     doorGuestWhat: "Lost your invitation link? Find your way back to it here.",
     doorTeam: "I am on the door team",
     doorTeamWhat: "Welcoming guests tonight? Open the door list or scanner your organiser sent you.",
+    doorsEarningTitle: "Two ways in — both fully yours",
+    doorInvitations: "Invitations",
+    doorInvitationsWhat:
+      "A few masterpiece templates for weddings, engagements, birthdays and graduations — your names, your photos, section by section. One link for everyone, or a named invitation for each guest.",
+    doorOrganizing: "Organizing",
+    doorOrganizingWhat:
+      "For organisers, companies and hall owners: occasions, guests, halls and seating, your team, and the report after the night — under your own account.",
     agentEyebrow: "Your assistant, under your hand",
     agentTitle: "It proposes. You approve.",
     agentWhat:
@@ -87,6 +94,13 @@ const COPY = {
     doorGuestWhat: "مش لاقي رابط دعوتك؟ ارجع له من هنا.",
     doorTeam: "أنا من فريق الباب",
     doorTeamWhat: "بتستقبل الضيوف الليلة؟ افتح قائمة الباب أو الماسح اللي المنظّم بعتهولك.",
+    doorsEarningTitle: "طريقين للدخول — والاتنين بتوعك بالكامل",
+    doorInvitations: "الدعوات",
+    doorInvitationsWhat:
+      "قوالب تحف قليلة للأفراح والخطوبة وأعياد الميلاد والتخرج — أسمائكم، صوركم، قسم قسم. رابط واحد للكل، أو دعوة باسم كل ضيف.",
+    doorOrganizing: "التنظيم",
+    doorOrganizingWhat:
+      "للمنظّمين والشركات وأصحاب القاعات: المناسبات والضيوف والقاعات والتسكين وفريقك، والتقرير بعد الليلة — تحت حسابك انت.",
     agentEyebrow: "مساعدك، تحت إيدك",
     agentTitle: "هو بيقترح، وانت اللي بتوافق.",
     agentWhat:
@@ -241,6 +255,28 @@ export default async function Home() {
               <PersonaPhoto persona="hero" priority sizes="(max-width: 1024px) 100vw, 560px" />
             </div>
           )}
+        </div>
+      </section>
+
+      {/* The two earning doors (Shady 2026-12-17 evening): the
+          invitations niche and full organizing, side by side,
+          neither a footnote to the other. Quiet cards — the
+          hero keeps the one gold step. */}
+      <section data-earning-doors aria-label={copy.doorsEarningTitle} className="shape-doors">
+        <h2 className="section-title text-center">{copy.doorsEarningTitle}</h2>
+        <div className="mt-7 grid gap-4 sm:grid-cols-2 sm:gap-5">
+          <Link href="/templates" data-earning-door="invitations" className="chrome-card group block p-6 text-start sm:p-8">
+            <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
+            <span className="mt-4 block text-xl font-bold leading-snug">{copy.doorInvitations}</span>
+            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.doorInvitationsWhat}</span>
+            <ArrowRight className="door-arrow mt-4 h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          </Link>
+          <Link href="/home" data-earning-door="organizing" className="chrome-card group block p-6 text-start sm:p-8">
+            <LayoutDashboard className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
+            <span className="mt-4 block text-xl font-bold leading-snug">{copy.doorOrganizing}</span>
+            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.doorOrganizingWhat}</span>
+            <ArrowRight className="door-arrow mt-4 h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          </Link>
         </div>
       </section>
 

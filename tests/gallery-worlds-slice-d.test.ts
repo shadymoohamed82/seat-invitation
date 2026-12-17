@@ -100,16 +100,19 @@ describe("gallery choice diet (slice D)", () => {
   it("all-gallery grouped by family on a shelf; persona lead + shelf", () => {
     const page = read("src/app/templates/page.tsx");
     for (const needle of ["GALLERY_FAMILIES", "gallery-shelf",
-      "occasionsCoupleTitle", "occasionsFamilyTitle", "galleryCoreTitle", // slice I: core family leads, work title superseded
+      "occasionsCoupleTitle", "data-gallery-family", // reimagined families (2026-12-17)
       "filterStartersForPersona", "TemplateLiveCard", "sampleHref"]) {
       expect(page).toContain(needle);
     }
-    // Every starter key belongs to exactly one family.
+    // Every sold starter key belongs to a family; baby is not
+    // sold on the niche surface (starter itself keeps working).
+    const lib = read("src/lib/shared/reimagine.ts");
     for (const key of ["wedding", "engagement", "katb-kitab", "henna",
-      "birthday", "graduation", "baby-shower",
+      "birthday", "graduation",
       "annual-dinner", "conference", "standing-reception"]) {
-      expect(page.match(new RegExp(`"${key}"`, "g"))?.length, key).toBeGreaterThanOrEqual(1);
+      expect(lib, key).toContain(`"${key}"`);
     }
+    expect(lib).not.toContain('"baby-shower"');
     expect(en.galleryWorkTitle).toBeTruthy();
     expect(ar.galleryWorkTitle).toBeTruthy();
     expect(en.galleryWorkTitle).not.toBe(ar.galleryWorkTitle);

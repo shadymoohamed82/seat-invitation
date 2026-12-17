@@ -37,7 +37,9 @@ export const QUIET_OCCASION_KEYS = [
   "henna",
   "birthday",
   "graduation",
-  "baby-shower",
+  // No baby on the invitation niche surface (Shady 2026-12-17
+  // evening): its starter/event support keeps working, it is
+  // simply not sold here.
 ] as const;
 
 export interface BusinessEvent {

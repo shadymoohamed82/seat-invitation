@@ -134,6 +134,17 @@ export default function HomeProfile({
           </div>
         )}
       </div>
+      {/* Honest plan state (pricing undecided, access lock OFF):
+          no invented price, no fake payment step — the organizer
+          reads exactly where paying stands today. */}
+      <div data-plan-state className="mt-4 rounded-2xl border p-4" style={{ borderColor: "#C9A22744" }}>
+        <p className="font-bold">{lang === "ar" ? "خطتك" : "Your plan"}</p>
+        <p className="mt-0.5 text-sm leading-relaxed opacity-70">
+          {lang === "ar"
+            ? "مفيش دفع بيتم هنا النهاردة، ومناسباتك مش مقفولة عليك. لما الخطط تفتح، هتشوف السعر بوضوح قبل أي خصم — وانت اللي تقرر."
+            : "No payment is taken here today, and nothing locks your occasions. When plans open, you will see the price plainly before anything is charged — and the choice stays yours."}
+        </p>
+      </div>
     </section>
   );
 }

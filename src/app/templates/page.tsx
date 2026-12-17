@@ -25,6 +25,7 @@ import Reveal from "@/components/design/Reveal";
 import EditionRibbon from "@/components/design/EditionRibbon";
 import { CORE_PERSONA_IDS } from "@/lib/shared/focus-order";
 import { worldJourney } from "@/lib/shared/world-journey";
+import { GALLERY_FAMILIES } from "@/lib/shared/reimagine";
 
 export const dynamic = "force-dynamic";
 
@@ -84,16 +85,33 @@ const STARTER_NAME_KEYS: Record<string, keyof Dict> = {
  * A persona door keeps its one lead card full-size, the rest
  * of its own world on the shelf below it.
  */
-// Slice I (Shady 2026-12-15): core first — wedding, company,
-// conference and the halls entry lead the gallery; the quiet
-// occasions (engagement, katb kitab, henna, birthday,
-// graduation, baby shower) collapse under them, samples and
-// starts intact. Nothing deleted, nothing competing.
-const GALLERY_FAMILIES: { titleKey: keyof Dict; keys: string[]; quiet?: boolean }[] = [
-  { titleKey: "galleryCoreTitle", keys: ["wedding", "annual-dinner", "conference", "standing-reception"] },
-  { titleKey: "occasionsCoupleTitle", keys: ["engagement", "katb-kitab", "henna"], quiet: true },
-  { titleKey: "occasionsFamilyTitle", keys: ["birthday", "graduation", "baby-shower"], quiet: true },
-];
+// Reimagined (Shady 2026-12-17 evening): few masterpiece
+// invitations first — wedding, engagement, birthday,
+// graduation only, no baby on this niche surface (its starter
+// keeps working for existing events; it is not sold here) —
+// then the organizing shelf (company, conference, reception,
+// halls), then quiet traditions collapsed. Christmas is the
+// seasonal edition ribbon above, in season only. Family keys
+// live in lib/shared/reimagine (one source, behaviour-tested);
+// headings are local bilingual copy (dicts at cap).
+const FAMILY_COPY = {
+  en: {
+    masterpieces: "Invitation masterpieces",
+    masterpiecesWhat:
+      "Few, on purpose — each one a real invitation you make fully yours: your names, your photos, section by section. One link for everyone, or a named invitation for each guest — your choice.",
+    organizing: "Organizing — companies, conferences, halls",
+    organizingWhat:
+      "The full occasion: guests, hall and seating, and the QR you give your ushers to verify guests at the door. Use only what your night needs.",
+  },
+  ar: {
+    masterpieces: "تحف الدعوات",
+    masterpiecesWhat:
+      "قليلة، عن قصد — كل واحدة دعوة حقيقية تخلّيها بتاعتك بالكامل: أسمائكم، صوركم، قسم قسم. رابط واحد للكل، أو دعوة باسم كل ضيف — اختيارك انت.",
+    organizing: "التنظيم — شركات ومؤتمرات وقاعات",
+    organizingWhat:
+      "المناسبة كاملة: الضيوف، والقاعة والتسكين، ورمز QR اللي بتديه للمنظّمين على الباب عشان يتأكدوا من الضيوف. استخدم اللي ليلتك محتاجاه بس.",
+  },
+} as const;
 
 /**
  * Template gallery per persona: the starters, visible BEFORE
@@ -234,14 +252,17 @@ export default async function TemplatesGalleryPage({
       {persona === null ? (
         <>
           {GALLERY_FAMILIES.filter((f) => !f.quiet).map((family) => (
-            <section key={family.titleKey} aria-label={dict[family.titleKey]} className="mt-14">
-              <h2 className="eyebrow eyebrow-gold text-center">{dict[family.titleKey]}</h2>
+            <section key={family.id} data-gallery-family={family.id} aria-label={FAMILY_COPY[lang][family.id as "masterpieces" | "organizing"]} className="mt-14">
+              <h2 className="eyebrow eyebrow-gold text-center">{FAMILY_COPY[lang][family.id as "masterpieces" | "organizing"]}</h2>
+              <p className="chrome-ink-2 mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed">
+                {FAMILY_COPY[lang][`${family.id}What` as "masterpiecesWhat" | "organizingWhat"]}
+              </p>
               <div className="gallery-shelf mt-6">
                 {family.keys
                   .map((key) => byKey.get(key))
                   .filter((t): t is (typeof starters)[number] => t !== undefined)
                   .map(card)}
-                {family.titleKey === "galleryCoreTitle" && hallsEntry}
+                {family.id === "organizing" && hallsEntry}
               </div>
             </section>
           ))}
@@ -254,8 +275,8 @@ export default async function TemplatesGalleryPage({
               <span aria-hidden="true" className="mt-3 block text-lg leading-none">⌄</span>
             </summary>
             {GALLERY_FAMILIES.filter((f) => f.quiet).map((family) => (
-              <section key={family.titleKey} aria-label={dict[family.titleKey]} className="mt-10">
-                <h2 className="eyebrow eyebrow-gold text-center">{dict[family.titleKey]}</h2>
+              <section key={family.id} data-gallery-family={family.id} aria-label={dict.occasionsCoupleTitle} className="mt-10">
+                <h2 className="eyebrow eyebrow-gold text-center">{dict.occasionsCoupleTitle}</h2>
                 <div className="gallery-shelf mt-6">
                   {family.keys
                     .map((key) => byKey.get(key))

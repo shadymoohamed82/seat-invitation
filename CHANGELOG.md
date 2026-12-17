@@ -7,6 +7,14 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Reimagined reference (2026-12-17 evening): both earning doors
+  on the landing — Invitations and Organizing side by side;
+  the gallery sells few masterpiece invitations (wedding,
+  engagement, birthday, graduation; no baby on the niche
+  surface, its starter keeps working) above the organizing
+  shelf; the organizer home states the plan honestly (no
+  payment taken today, nothing locked, no invented price).
+
 Work in progress toward the next release; the product version is
 unchanged (`3.0.0-beta.1`, single source `src/lib/version.ts`) and
 no tag is created for an intermediate round — see

@@ -1,0 +1,82 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  EARNING_DOORS,
+  GALLERY_FAMILIES,
+  MASTERPIECE_KEYS,
+  ORGANIZING_KEYS,
+  PLAN_STATE,
+  QUIET_TRADITION_KEYS,
+} from "@/lib/shared/reimagine";
+import { QUIET_OCCASION_KEYS } from "@/lib/shared/focus-order";
+import { mascotSurface } from "@/lib/mascot-companion";
+
+const read = (p: string) => readFileSync(p, "utf8");
+
+describe("reimagined reference contract (2026-12-17 evening)", () => {
+  it("few masterpieces only: wedding/engagement/birthday/graduation, no baby", () => {
+    expect(MASTERPIECE_KEYS).toEqual([
+      "wedding",
+      "engagement",
+      "birthday",
+      "graduation",
+    ]);
+    const sold = GALLERY_FAMILIES.flatMap((f) => [...f.keys]);
+    expect(sold).not.toContain("baby-shower");
+    expect(QUIET_OCCASION_KEYS).not.toContain("baby-shower");
+    // No key sold twice; organizing never mixes into masterpieces.
+    expect(new Set(sold).size).toBe(sold.length);
+    for (const k of ORGANIZING_KEYS) expect(MASTERPIECE_KEYS).not.toContain(k);
+    expect(QUIET_TRADITION_KEYS).toEqual(["katb-kitab", "henna"]);
+    expect(GALLERY_FAMILIES.map((f) => f.id)).toEqual([
+      "masterpieces",
+      "organizing",
+      "quiet",
+    ]);
+  });
+
+  it("landing carries both earning doors, one gold CTA in hero only", () => {
+    expect(EARNING_DOORS).toEqual([
+      { id: "invitations", href: "/templates" },
+      { id: "organizing", href: "/home" },
+    ]);
+    const page = read("src/app/page.tsx");
+    expect(page).toContain('data-earning-door="invitations"');
+    expect(page).toContain('data-earning-door="organizing"');
+    // QR stays organizer-to-ushers internal, never the headline.
+    expect(page).toContain("QR for your ushers");
+    // Christmas band is the seasonal edition component (gated).
+    expect(page).toContain("<ChristmasEdition");
+    expect(read("src/components/design/ChristmasEdition.tsx")).toContain(
+      "winterEditionInSeason()",
+    );
+  });
+
+  it("gallery customize promise is true and named-person honoured", () => {
+    const page = read("src/app/templates/page.tsx");
+    expect(page).toContain("your names, your photos, section by section");
+    expect(page).toContain("named invitation for each guest");
+    expect(page).toContain("data-gallery-family");
+  });
+
+  it("plan state honest: no payment today, lock off, no invented price", () => {
+    expect(PLAN_STATE).toEqual({ paymentTakenToday: false, accessLockOn: false });
+    const home = read("src/app/home/HomeProfile.tsx");
+    expect(home).toContain("data-plan-state");
+    expect(home).toContain("No payment is taken here today");
+    expect(home).not.toMatch(/\$\s?\d|EGP|USD|checkout/i);
+  });
+
+  it("teddy companion: platform/organizer only, never guest/door", () => {
+    expect(mascotSurface("/home")).toBe("companion");
+    expect(mascotSurface("/templates")).toBe("companion");
+    expect(mascotSurface("/invite/general/x")).toBe("hidden");
+    expect(mascotSurface("/door")).toBe("hidden");
+    expect(mascotSurface("/checkin")).toBe("hidden");
+  });
+
+  it("no image generation returns with this package", () => {
+    const editor = read("src/components/settings/InvitationEditor.tsx");
+    expect(editor).not.toContain("GenerateArtwork");
+  });
+});

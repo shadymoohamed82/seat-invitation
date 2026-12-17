@@ -29,7 +29,7 @@ describe("focus order (pure)", () => {
     expect(PERSONAS.map((p) => p.id).sort()).toEqual([...CORE_PERSONA_IDS].sort());
     expect(CORE_STARTER_KEYS).toEqual(["wedding", "annual-dinner", "conference"]);
     expect(QUIET_OCCASION_KEYS).toEqual([
-      "engagement", "katb-kitab", "henna", "birthday", "graduation", "baby-shower",
+      "engagement", "katb-kitab", "henna", "birthday", "graduation", // no baby on the niche surface (2026-12-17)
     ]);
     // Quiet, not deleted: every quiet occasion keeps its starter/sample entry.
     for (const key of QUIET_OCCASION_KEYS) {
@@ -113,16 +113,15 @@ describe("landing + nav: organizer prominent, core first, occasions quiet", () =
 });
 
 describe("gallery: core family first, quiet families collapsed", () => {
-  it("family order in page: core, then quiet couple, then quiet family", () => {
+  it("family order: masterpieces, organizing, then quiet traditions; no baby", () => {
     const page = read("src/app/templates/page.tsx");
-    const at = (s: string) => page.indexOf(s);
-    expect(at("galleryCoreTitle")).toBeGreaterThan(-1);
-    expect(at("galleryCoreTitle")).toBeLessThan(at("occasionsCoupleTitle"));
-    expect(at("occasionsCoupleTitle")).toBeLessThan(at("occasionsFamilyTitle"));
-    // Core keys lead; henna lives only in the quiet couple family.
-    expect(at('"wedding"')).toBeLessThan(at('"henna"'));
-    expect(at('"annual-dinner"')).toBeLessThan(at('"henna"'));
-    expect(at('"conference"')).toBeLessThan(at('"birthday"'));
+    const lib = read("src/lib/shared/reimagine.ts");
+    const at = (s: string) => lib.indexOf(s);
+    expect(at("MASTERPIECE_KEYS")).toBeGreaterThan(-1);
+    expect(at("MASTERPIECE_KEYS")).toBeLessThan(at("ORGANIZING_KEYS"));
+    expect(at("ORGANIZING_KEYS")).toBeLessThan(at("QUIET_TRADITION_KEYS"));
+    expect(lib).not.toContain('"baby-shower"');
+    expect(page).toContain("data-gallery-family");
     expect(page).toContain("<details");
     expect(page).toContain("galleryQuietTitle");
     // Organizer entry on the gallery too — clarity round: the
