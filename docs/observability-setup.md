@@ -63,3 +63,33 @@ checks are not needed pre-launch.
   record in Vercel logs, with the same redaction.
 - No automatic sending to guests/hosts is involved anywhere here —
   alerts go to Shady/operator only.
+
+## 3. Operational metrics + alert thresholds (prepared, maturity D)
+
+`GET /api/operator/metrics` (operator session only, flat 403 to
+everyone else) returns per-instance counters since instance start
+(`src/lib/metrics.ts`, pinned by `tests/metrics.test.ts`): uptime,
+structured-log counts by level:event, error counts by code, and
+health-probe outcomes with coarse latency buckets. Counts only —
+no messages, ids or payloads; labels are sanitised and
+cardinality-capped. Honest limits: counters reset on every
+deploy/restart and each serverless instance counts only its own
+traffic, so this is a smoke signal beside the Vercel structured
+logs, never an analytics or billing source. Public checks stay on
+`GET /api/health`, which exposes no counts.
+
+Alert thresholds to switch on **when Shady resumes activation**
+(deferred by him until development finishes — this section is
+preparation only, nobody is paged today):
+
+| Signal | Source | Threshold | First response |
+|---|---|---|---|
+| Site/DB down | Uptime monitor on `/api/health` (§2) | non-200 or missing `"status":"ok"` for 2 consecutive 5-min checks | Check Vercel deployment + database status; confirm `commit` in the health body matches the expected head |
+| Server errors | Sentry (§1) / `errorCodes` in metrics | any new `INTERNAL_ERROR` issue, or error count rising across two operator checks | Read the scrubbed route/code in Sentry or Vercel logs; reproduce on scratch, never with test data on live |
+| Health latency | `health.latencyBuckets` in metrics | probes landing in `le_2000`/`gt_2000` repeatedly | Database reachability/pool pressure — check provider status before touching code |
+| Rate limiting | 429 responses in Vercel logs (no dedicated counter today) | sustained spike vs normal traffic | Identify route pattern in logs; do not raise limits blindly (auth/booking presets fail closed by design) |
+
+No automatic sending to guests/hosts is involved: every alert
+above goes to Shady/operator only, and no threshold here sends
+anything by itself — the free monitor/Sentry consoles do, once
+activated.

@@ -46,6 +46,37 @@ exit 1 when stale/invalid. It touches no database and sends
 nothing; scheduling it is an operator decision (no automatic
 sending, ever — a failing exit code is the alert surface).
 
+## Postgres drill (maturity slice B)
+
+```bash
+npm run db:pg-backup-drill -- --guests=10000            # pg-mem mode
+PG_DRILL_SOURCE_URL=postgres://u:p@localhost/seat_drill_src \
+PG_DRILL_TARGET_URL=postgres://u:p@localhost/seat_drill_dst \
+  npm run db:pg-backup-drill -- --guests=10000          # real PG mode
+```
+
+Same proof shape on the PG dialect: seed source, dump
+(REPEATABLE READ snapshot), restore into a separate target,
+verify counts/checksum/events. Real mode requires both URLs
+loopback + scratch-named (`scripts/scratch-pg-guard.ts`, no
+override) and distinct; `DATABASE_URL` set refuses the run.
+Operator recovery sequence: `docs/recovery-runbook.md`.
+
+Measured 2026-12-17 (maturity B; **no real Postgres was
+available in the build environment** — loopback 5432 closed, no
+pg binaries — so these are the two stores that were, stated
+exactly): pg-mem dialect emulator, demo scale (53 tables, 137
+rows): backup 70 ms, restore+verify 1,496 ms, verified;
++10,000 guests (10,137 rows, 6.0 MB): backup 662 ms,
+restore+verify 46,030 ms, verified — emulator CPU, **not** a
+Postgres RTO (pg-mem executes the restore's batched inserts
+interpretively; quoting 46 s as PG restore time would be
+fiction). Local SQLite scratch re-run same day, +10,000 guests
+(10,137 rows, 9.2 MB): backup 815 ms, restore+verify 5,030 ms,
+verified. The real-PG drill remains to be run where a scratch
+Postgres exists (CI service or operator machine) before any
+Postgres RTO is quoted; the script's real mode is that run.
+
 ## Real backup / real restore (operator procedure)
 
 ```bash

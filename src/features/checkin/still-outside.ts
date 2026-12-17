@@ -15,8 +15,10 @@ export interface StillOutsideGuest {
   /**
    * Living Demo (migration 020): one of the demo's labelled
    * samples — the door and check-in lists badge the row. Read from
-   * g.is_sample on the SELECT g.* row (absent on a pre-020 database
-   * reads false, the is_vip precedent).
+   * g.is_sample on the row (migration 020; the named-column
+   * select below replaced the g-star select in maturity slice B, so
+   * token/entry_code/phone/answers/note no longer cross
+   * DB->app on every 3 s door poll).
    */
   isSample: boolean;
   /**
@@ -65,7 +67,9 @@ export async function stillOutside(eventId: string): Promise<{
   const guestRows = rows<Record<string, unknown>>(
     await db
       .prepare(
-        `SELECT g.*, t.label AS table_label, s.label AS seat_label,
+        `SELECT g.id, g.name, g.status, g.party_size, g.approved,
+           g.is_sample, g.meal, g.access_request, g.group_name,
+           t.label AS table_label, s.label AS seat_label,
            vip.guest_id AS vip_guest_id
          FROM guests g
          LEFT JOIN bookings b ON b.guest_id = g.id

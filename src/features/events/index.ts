@@ -76,7 +76,7 @@ export {
   cleanupLiveVerificationEvents,
   cleanupLiveVerificationVenues,
 } from "./demo-cleanup";
-export { eventVersion, eventVersionIfExists, eventVersionWithRequests, requestsVersion } from "./live/fingerprints";
+export { eventVersion, eventVersionIfExists, eventVersionWithRequests, inviteVersionByToken, requestsVersion } from "./live/fingerprints";
 export { listVisibleEvents } from "./listing";
 export { eventStats, mealBookingCounts } from "./stats";
 export type { EventStats } from "./stats";

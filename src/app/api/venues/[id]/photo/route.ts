@@ -7,7 +7,7 @@ import { authorizeVenuePhotoWrite } from "../../venue-access";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 import { readLimitedBody } from "@/lib/upload-body";
 import { checkPhotoQuota } from "@/lib/storage-quota";
-import { getPhotoObject, isObjectPhoto, putPhotoObject } from "@/lib/object-storage";
+import { getPhotoObject, isObjectPhoto, putPhotoObject, storedPhotoBytes } from "@/lib/object-storage";
 import { ERROR_CODES } from "@/lib/error-codes";
 
 /**
@@ -85,13 +85,16 @@ export async function POST(
     // When enabled, a failed PUT also falls back to the data URL, so
     // an R2 outage never loses an upload. Quota charges the bytes
     // actually stored (real length for an object, data-URL length
-    // otherwise); see object-storage.ts pre-flip blockers.
+    // otherwise); replacing credits data:/r2: alike. A quota
+    // refusal after a successful PUT leaves an unreferenced
+    // object for the orphan sweep (photo-object-lifecycle.ts) —
+    // deleting here could race a shared content-addressed key.
     const objectRef = await putPhotoObject(clean, f.type);
     const quota = await checkPhotoQuota({
       accountId: gate.accountId,
       eventId: gate.eventId,
       incomingBytes: objectRef ? clean.length : dataUrl.length,
-      replacingBytes: stored?.startsWith("data:") ? stored.length : 0,
+      replacingBytes: storedPhotoBytes(stored) ?? 0,
     });
     if (!quota.ok) {
       return errorResponse(
@@ -118,7 +121,8 @@ export async function DELETE(
     const venue = gate.venue;
     // Object-stored photos: the object is deliberately NOT deleted
     // here — keys are content-addressed and a duplicated event may
-    // share it; orphan cleanup is a sweep (object-storage.ts).
+    // share it; the reference-checked orphan sweep reclaims it
+    // after its grace window (photo-object-lifecycle.ts).
     // Legacy file photos (pre-v2.3) still live under /public/venues/ —
     // remove the file. Database photos die with the column value.
     if (venue.photo && isLocalFilePhoto(venue.photo)) {

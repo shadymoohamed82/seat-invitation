@@ -65,13 +65,13 @@ fingerprint-first (full payload only on change):
 
 | Poller | Statements per tick (flags OFF) | Notes |
 | --- | --- | --- |
-| Invite version (`/api/invite/[token]/version`) | 2 | guest row by token + one UNION-ALL fingerprint (7 aggregate branches, 1 statement). Read rate-limit is memory-first (0 DB). Access/lifetime gates are 0 queries while their flags are OFF; budget +2–3 statements/tick when they flip. |
+| Invite version (`/api/invite/[token]/version`) | 1 | Maturity B: guest status + event id ride the UNION-ALL fingerprint as extra branches, scoped by a token subquery (was guest-by-token SELECT \* + fingerprint = 2, and the guest row's token/entry-code/phone/answers crossed DB→app every tick). Read rate-limit is memory-first (0 DB). Access/lifetime gates are 0 queries while their flags are OFF; budget +2–3 statements/tick when they flip. |
 | Dashboard version (`/api/events/[id]/version`) | 1 | Slice A: existence + fingerprint in the same statement (was `getEvent()` SELECT \* + fingerprint = 2). |
-| Door still-outside (`/api/checkin/still-outside`) | 3 | `getEvent()` + `stillOutside()` 2 statements (slice A; was 1 + 5 sequential = 6). Credential/PIN checks add 0 on the correct-credential path. |
+| Door still-outside (`/api/checkin/still-outside`) | 4 | `getEvent()` + door-credential hash lookup + `stillOutside()` 2 statements (slice A cut stillOutside 5→2; maturity B corrected this row — the credential check is a real statement, and narrowed the guest select from `g.*` to named columns so token/entry-code/phone/answers no longer cross DB→app per tick). PIN check itself is in-memory. One door tablet ≈ 1.3 statements/s — negligible beside the guest poll; merging the event+credential reads is named, not done (auth-adjacent, separate slice). |
 
 300 guests with the invitation open = 100 version requests/s =
-200 statements/s of indexed point/aggregate reads, plus ~100
-function invocations/s. That is the number to watch (Vercel
+100 statements/s of indexed point/aggregate reads (maturity B;
+was 200), plus ~100 function invocations/s. That is the number to watch (Vercel
 invocation cost and Neon compute), not connections. Slice A
 keeps the healthy 3 s cadence (the product's live feel) and cuts
 the pathological cases instead: ticks never overlap (a slow tick
@@ -80,23 +80,56 @@ jittered ±15% (tabs that mounted together drift apart), and
 failures back off 3 s → 6 s → 12 s → 24 s → 30 s cap
 (`src/lib/shared/poll-schedule.ts`), so an outage or offline
 venue Wi-Fi no longer means every tab hammering every 3 s
-forever. When a fingerprint does change, every open tab refetches
+forever. Maturity B moved the last bare `setInterval` poller —
+the door outbox sync (15 s) — onto the same schedule (drain
+failure backs off to a 30 s cap, hidden tabs skip, focus/online
+still drain on return). When a fingerprint does change, every open tab refetches
 the full payload within one cycle — inherent to the design;
 jitter spreads that wave over ~0.9 s instead of one instant.
 
 ## Load proof, honestly
 
-- `npm run load:test` (fetch-based, booking path) and
-  `scripts/k6/night-300.js` (300-guest night) create and delete
-  their own scratch event. Slice A made "never against live"
-  code, not a comment: both refuse any non-loopback `BASE_URL`
-  before the first request, with no override env var. A staging
-  load test changes the guard in review when staging exists.
+- `npm run load:test` (fetch-based, booking path),
+  `scripts/k6/night-300.js` (300-guest night) and
+  `npm run load:poll` (maturity B: N invite pollers at the real
+  3 s cadence + one dashboard poller — the sustained read shape)
+  create and delete their own scratch event. Slice A made
+  "never against live" code, not a comment: all refuse any
+  non-loopback `BASE_URL` before the first request, with no
+  override env var.
+- The read-only `scripts/load-preview-p95.ts` additionally
+  accepts a Vercel **preview** deployment (maturity B) under
+  three locks: https `*.vercel.app` preview-shaped hostname,
+  production hostname refused outright, and
+  `LOAD_PREVIEW_CONFIRM` equal to the exact hostname. That is
+  where production-shaped read p95 comes from; preview numbers
+  measure that deployment + its database branch and are never
+  quoted as live p95.
+- `npm run load:pg` (maturity B) measures the three poll
+  statements at the DB layer under concurrency 1–16 through a
+  max-2 pool, against a loopback scratch Postgres
+  (`PG_LOAD_URL`, scratch-named) or, labelled as such, the
+  pg-mem dialect emulator. Emulator timings are not Postgres
+  timings; the queueing shape (throughput flat, latency linear
+  past pool max) is the transferable part.
 - Local numbers measure a local build on SQLite (single writer,
   WAL) or a scratch Postgres — they are a ceiling/floor sanity
   check, not a Neon/Vercel prediction. The production-shaped
   proof still needs a preview deployment + scratch Neon branch;
   do not quote local p95 as the night's p95.
+- Measured 2026-12-17 (maturity B, local production build on
+  scratch SQLite, this machine under parallel load):
+  `POLLERS=300 POLL_SECONDS=30 npm run load:poll` — 3,000
+  requests in 30.0 s = 100.0 req/s sustained, all 200, p50
+  4 ms / p95 7 ms / p99 11 ms / max 25 ms, scratch event
+  deleted. Load-preview same stack: `/` p95 173 ms,
+  `/templates` 74 ms, wedding sample 52 ms, `/api/health`
+  7 ms (20 samples/path). `npm run load:pg` on pg-mem (no real
+  Postgres available in that environment): throughput flat
+  past pool max 2 while latency grows linearly (invite
+  fingerprint ~64 ops/s at c=16, p95 344 ms emulator time) —
+  the queueing shape only, never quoted as Postgres numbers.
+  Real-PG and preview-deployment runs remain the open proof.
 - Rate limits shape every load test: booking/check-in buckets
   are per-token/per-event, reads 120/min per identity
   (memory-first per instance). A single-IP load generator that

@@ -26,24 +26,28 @@
  *   never lose an organizer's upload.
  * - Keys are content-addressed (`photos/<sha256>.<ext>`): identical
  *   photos dedupe, a key can never contain a path traversal, and
- *   the stored column value is `r2:<key>` (~76 bytes vs ~270 KB).
+ *   the stored column value is `r2:<key>#<10-digit byte count>`
+ *   (~87 bytes vs ~270 KB). The fixed-width byte suffix is the
+ *   quota record (maturity slice C): storage-quota.ts sums it with
+ *   portable substr/LENGTH, no registry table/migration needed.
+ *   Bare legacy refs (pre-suffix, never written live — flag never
+ *   flipped) still resolve; quota charges them the 2 MiB cap
+ *   conservatively so a sum can never undercount.
  * - Reads stay behind the existing photo route (GET proxies the
  *   bytes with the same immutable cache headers), so CSP img-src,
  *   next/image config and guest URLs do not change at all, and the
  *   bucket itself can stay private — no public r2.dev domain.
  *
- * PRE-FLIP BLOCKERS (documented, not hidden): flipping the flag in
- * production additionally needs (1) Shady to create the R2 bucket —
- * Cloudflare requires a payment method on file even for the free
- * tier, his decision; (2) quota accounting for r2: rows in
- * storage-quota.ts (today only data: rows are summed, so the gate
- * charges the real byte length at write time but later sums miss
- * it); (3) backup/restore + erasure + duplicate semantics for
- * objects (a DB backup then holds keys, not bytes; deleting a
- * venue photo deliberately does NOT delete the object because a
- * duplicated event may share the content-addressed key — orphan
- * cleanup is a later sweep); (4) hall photos / wedding film / logo
- * still store data URLs — venue photos are the pilot surface.
+ * PRE-FLIP BLOCKERS: (1) Shady creates the R2 bucket — payment
+ * method on file even for free tier, his decision, plus billing
+ * alert + scoped token (docs/cloudflare-decision.md). Code-side
+ * blockers closed by maturity slice C: quota sums r2: rows,
+ * backup carries a photo-object manifest, erasure deletes
+ * unreferenced objects, orphan sweep exists (photo-object-
+ * lifecycle.ts, manual/operator-run, never auto-scheduled).
+ * Remaining: (2) hall photos / wedding film / logo still store
+ * data URLs — venue photos are the pilot; (3) re-verify pricing
+ * on flip day; (4) first live round-trip against a real bucket.
  */
 import crypto from "node:crypto";
 
@@ -174,9 +178,40 @@ export function diagnoseObjectStorageEnv(
     : { state: "off-staged", issues };
 }
 
+/** Stored ref: `r2:<key>#<bytes, zero-padded to 10 digits>`. */
+export const PHOTO_OBJECT_REF_RE =
+  /^r2:(photos\/[0-9a-f]{64}\.(?:jpg|png|webp))(?:#(\d{10}))?$/;
+/** Conservative charge for a bare ref with no byte suffix. */
+export const UNKNOWN_OBJECT_PHOTO_BYTES = MAX_PHOTO_BYTES;
+
 /** True for a venue-photo column value stored in object storage. */
 export function isObjectPhoto(photo: string | null | undefined): boolean {
-  return !!photo && photo.startsWith("r2:") && PHOTO_OBJECT_KEY_RE.test(photo.slice(3));
+  return !!photo && PHOTO_OBJECT_REF_RE.test(photo);
+}
+
+/** Parse a stored ref; bytes null for a bare legacy ref. */
+export function parsePhotoObjectRef(
+  photo: string | null | undefined,
+): { key: string; bytes: number | null } | null {
+  const m = photo ? PHOTO_OBJECT_REF_RE.exec(photo) : null;
+  if (!m) return null;
+  const bytes = m[2] === undefined ? null : Number(m[2]);
+  if (bytes !== null && (bytes <= 0 || bytes > MAX_PHOTO_BYTES)) return null;
+  return { key: m[1], bytes };
+}
+
+export function formatPhotoObjectRef(key: string, bytes: number): string {
+  return `r2:${key}#${String(bytes).padStart(10, "0")}`;
+}
+
+/** Quota bytes for any stored venue-photo value; null = no photo.
+ *  data: = stored text length (today's measure); r2: = real object
+ *  bytes (cap when the suffix is absent); other shapes = length. */
+export function storedPhotoBytes(photo: string | null | undefined): number | null {
+  if (!photo) return null;
+  const ref = parsePhotoObjectRef(photo);
+  if (ref) return ref.bytes ?? UNKNOWN_OBJECT_PHOTO_BYTES;
+  return photo.length;
 }
 
 /** Content-addressed key for already-sanitised photo bytes. */
@@ -200,7 +235,9 @@ function hmac(key: Uint8Array | string, data: string): Buffer {
  * secret itself never leaves this function.
  */
 export function signS3Request(input: {
-  method: "PUT" | "GET";
+  method: "PUT" | "GET" | "DELETE";
+  /** Canonical query string (already encoded, sorted); LIST only. */
+  query?: string;
   config: ObjectStorageConfig;
   key: string;
   payload: Uint8Array;
@@ -229,7 +266,7 @@ export function signS3Request(input: {
   const canonicalRequest = [
     input.method,
     canonicalUri,
-    "",
+    input.query ?? "",
     canonicalHeaders,
     signedHeaders,
     payloadHash,
@@ -250,7 +287,7 @@ export function signS3Request(input: {
     .update(stringToSign)
     .digest("hex");
   return {
-    url: `${config.endpoint}${canonicalUri}`,
+    url: `${config.endpoint}${canonicalUri}${input.query ? `?${input.query}` : ""}`,
     headers: {
       ...headers,
       Authorization:
@@ -291,7 +328,7 @@ export async function putPhotoObject(
       body: bytes as unknown as BodyInit,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    return res.ok ? `r2:${key}` : null;
+    return res.ok ? formatPhotoObjectRef(key, bytes.length) : null;
   } catch {
     return null;
   }
@@ -308,8 +345,9 @@ export async function getPhotoObject(
   deps: Deps = {},
 ): Promise<{ bytes: Uint8Array; mime: string } | null> {
   const config = objectStorageConfig(deps.env);
-  if (!config || !isObjectPhoto(stored)) return null;
-  const key = stored.slice(3);
+  const ref = parsePhotoObjectRef(stored);
+  if (!config || !ref) return null;
+  const key = ref.key;
   const mime = EXT_TO_MIME[key.slice(-3) === "jpg" ? "jpg" : key.slice(-4)];
   if (!mime) return null;
   try {
@@ -325,6 +363,88 @@ export async function getPhotoObject(
     const bytes = new Uint8Array(await res.arrayBuffer());
     if (bytes.length === 0 || bytes.length > MAX_PHOTO_BYTES) return null;
     return { bytes, mime };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Delete one object (erasure / orphan sweep only — never the photo
+ * DELETE route: a duplicated event may share the key, so only a
+ * reference-checked caller may delete). False when disabled or on
+ * any failure; the caller records it pending, never assumes gone.
+ * S3 DELETE is idempotent: deleting a missing key succeeds.
+ */
+export async function deletePhotoObject(
+  storedOrKey: string,
+  deps: Deps = {},
+): Promise<boolean> {
+  const config = objectStorageConfig(deps.env);
+  const key = parsePhotoObjectRef(storedOrKey)?.key
+    ?? (PHOTO_OBJECT_KEY_RE.test(storedOrKey) ? storedOrKey : null);
+  if (!config || !key) return false;
+  try {
+    const { url, headers } = signS3Request({
+      method: "DELETE", config, key, payload: new Uint8Array(0), now: deps.now,
+    });
+    const res = await (deps.fetchFn ?? fetch)(url, {
+      method: "DELETE", headers, signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    return res.ok || res.status === 404;
+  } catch {
+    return false;
+  }
+}
+
+export interface ListedPhotoObject { key: string; lastModified: string | null }
+
+/**
+ * List every photo object in the bucket (ListObjectsV2, paged).
+ * Null on ANY failure — deliberately distinct from an empty list,
+ * so the orphan sweep aborts instead of treating a failed listing
+ * as "nothing is referenced / everything is orphaned". Keys that
+ * do not match our shape are dropped here and can never be swept.
+ */
+export async function listPhotoObjects(
+  deps: Deps = {},
+): Promise<ListedPhotoObject[] | null> {
+  const config = objectStorageConfig(deps.env);
+  if (!config) return null;
+  const out: ListedPhotoObject[] = [];
+  let token: string | null = null;
+  try {
+    for (let page = 0; page < 100; page++) {
+      const params: [string, string][] = [
+        ["list-type", "2"], ["prefix", "photos/"],
+        ...(token ? [["continuation-token", token] as [string, string]] : []),
+      ];
+      const query = params
+        .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+        .sort().join("&");
+      const { url, headers } = signS3Request({
+        method: "GET", config, key: "", payload: new Uint8Array(0),
+        query, now: deps.now,
+      });
+      // Bucket-level GET: empty key => canonical URI /<bucket>/,
+      // the S3 ListObjectsV2 shape R2 documents. First live
+      // round-trip must re-verify signing (mock-pinned only).
+      const res = await (deps.fetchFn ?? fetch)(url, {
+        method: "GET", headers, signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!res.ok) return null;
+      const xml = await res.text();
+      for (const block of xml.match(/<Contents>[\s\S]*?<\/Contents>/g) ?? []) {
+        const key = /<Key>([^<]+)<\/Key>/.exec(block)?.[1];
+        if (!key || !PHOTO_OBJECT_KEY_RE.test(key)) continue;
+        out.push({
+          key,
+          lastModified: /<LastModified>([^<]+)<\/LastModified>/.exec(block)?.[1] ?? null,
+        });
+      }
+      token = /<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(xml)?.[1] ?? null;
+      if (!/<IsTruncated>true<\/IsTruncated>/.test(xml) || !token) return out;
+    }
+    return null; // >100 pages: refuse a partial view of the bucket
   } catch {
     return null;
   }

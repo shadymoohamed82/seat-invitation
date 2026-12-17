@@ -204,8 +204,9 @@ export function buildFlagOnReport(input: FlagOnReportInput): FlagOnReport {
   // Half-configured is the dangerous shape: flag on + incomplete
   // config silently falls back to data URLs while the operator
   // believes photos moved. Even fully configured, the flip keeps
-  // named pre-flip gaps (quota accounting, backup/erasure object
-  // semantics — src/lib/object-storage.ts header), so readiness
+  // quota/backup/erasure object semantics are implemented
+  // (photo-object-lifecycle), but no live bucket round-trip is
+  // proven, so readiness
   // stays a manual review, never an automated green.
   const photoBlockers = photo.flagOn && !(photo.configPresent && photo.configValid)
     ? ["PHOTO_STORAGE_HALF_CONFIGURED"]
@@ -325,7 +326,7 @@ export function formatFlagOnReport(report: FlagOnReport): string {
       : `LINK_LIFETIME_MODE: ${report.linkLifetime.current} — final stage, no next flip`,
     ...report.linkLifetime.blockers.map((code) => `  blocker ${code}`),
     `PHOTO_OBJECT_STORAGE: ${report.photoStorage.flagOn ? "on" : "off"} — manual pre-flip review ` +
-      "(quota/backup/erasure object semantics; no automated verdict)",
+      "(live bucket round-trip unproven; no automated verdict)",
     ...report.photoStorage.blockers.map((code) => `  blocker ${code}`),
     `AI_ORG_QUERY_PHRASING: ${report.aiPhrasing.enabled ? "on" : "off"} — ` +
       (report.aiPhrasing.enabled

@@ -39,6 +39,7 @@ export {
   eventVersion,
   eventVersionIfExists,
   eventVersionWithRequests,
+  inviteVersionByToken,
   requestsVersion,
   eventStats,
   updateEventSettings,

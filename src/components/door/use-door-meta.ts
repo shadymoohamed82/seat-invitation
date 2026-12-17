@@ -41,7 +41,7 @@ const refreshStillOutside = useCallback(async (): Promise<boolean> => {
   }
 }, [eventId, pin]);
 
-const sync = useCallback(async () => {
+const sync = useCallback(async (): Promise<boolean> => {
   try {
     const res = await drainOutbox();
     if (res.accepted + res.duplicates + res.rejected > 0) {
@@ -50,9 +50,15 @@ const sync = useCallback(async () => {
     if (res.accepted > 0 || res.rejected > 0 || res.duplicates > 0) {
       void refreshStillOutside();
     }
+    // Maturity B: report drain failure so the poller backs off
+    // (15 s -> 30 s cap) instead of a bare interval retrying a
+    // dead venue network at full cadence forever. An empty queue
+    // is success: drainOutbox makes no request then.
+    return res.failed === 0;
   } catch {
     // Still offline — the queue stays (marked failed) and drains
     // on the next try. Nothing is deleted without a server ack.
+    return false;
   } finally {
     refreshPending();
   }

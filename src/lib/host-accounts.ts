@@ -417,14 +417,16 @@ export async function accountIdFromCookie(req: {
   }
 }
 
-/** All sessions for an account, newest first. */
+/** All LIVE sessions for an account, newest first (expired rows are
+ *  dead weight the verify path deletes lazily — never listed as
+ *  signed-in devices, maturity-A). */
 export async function listSessions(accountId: string): Promise<HostSession[]> {
   return rows<Record<string, unknown>>(
     await (await getDb())
       .prepare(
-        `SELECT * FROM host_sessions WHERE account_id = ? ORDER BY created_at DESC`,
+        `SELECT * FROM host_sessions WHERE account_id = ? AND expires_at > ? ORDER BY created_at DESC`,
       )
-      .all(accountId),
+      .all(accountId, nowIso()),
   ).map(mapSession);
 }
 

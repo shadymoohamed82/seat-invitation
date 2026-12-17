@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 import { readLimitedBody } from "@/lib/upload-body";
 import { isDemoEvent } from "@/lib/host-auth";
+import { crossSiteOrigin } from "@/lib/auth-middleware";
 import {
   clearHostAccessCookies,
   exchangeHostSecret,
@@ -28,6 +29,14 @@ export async function POST(
   const { id } = await params;
   const limited = await enforceRateLimit(req, "authEvent", `host-exchange:${id}`);
   if (limited) return limited;
+  // Login-CSRF / cookie fixation (maturity-A): this POST SETS the
+  // host-access cookie, so a cross-site form carrying an attacker's
+  // own secret must not plant it in the victim's browser — same
+  // Origin defence as login/register/reset. Absent Origin
+  // (non-browser) stays allowed; browsers always send it on POST.
+  if (crossSiteOrigin(req)) {
+    return errorResponse("That change could not be verified as coming from this page — reload and try again.", 403, "CSRF_FAILED");
+  }
   try {
     if (isDemoEvent(id)) {
       return errorResponse("The demo needs no management link.", 400);
@@ -83,6 +92,11 @@ export async function DELETE(
   const { id } = await params;
   const limited = await enforceRateLimit(req, "authEvent", `host-exchange:${id}`);
   if (limited) return limited;
+  // Logout-CSRF: clearing another browser's host cookie cross-site
+  // is refused the same way (the renew path already double-submits).
+  if (crossSiteOrigin(req)) {
+    return errorResponse("That change could not be verified as coming from this page — reload and try again.", 403, "CSRF_FAILED");
+  }
   const res = json({ ok: true });
   clearHostAccessCookies(req, res);
   return res;

@@ -82,7 +82,7 @@ export interface DoorCtx {
   // Controller functions (filled by the hooks; sections call them).
   refreshPending: () => void;
   refreshStillOutside: () => Promise<boolean>;
-  sync: () => Promise<void>;
+  sync: () => Promise<boolean>;
   tryPin: (candidate: string, silent: boolean) => Promise<boolean>;
   loadMeta: () => Promise<void>;
   stopCamera: () => void;

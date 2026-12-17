@@ -13,6 +13,7 @@ base `36d19ca` (2026-12-17, agentic8 slice C docs refresh; CI #319 green, head g
 | Unhandled server errors | ✅ live | `src/instrumentation.ts` `onRequestError` → same log + Sentry path; route pattern + digest only, never raw URL/headers/body |
 | Error alerting (Sentry) | ⏸ OFF, Shady action | Zero-dependency envelope hook `src/lib/sentry.ts`, scrubbed fields only, no-op without `SENTRY_DSN`; steps in `docs/observability-setup.md` §1 |
 | Uptime monitor | ⏸ OFF, Shady action | `GET /api/health` exists (below); free monitor steps in `docs/observability-setup.md` §2 |
+| Operational metrics | ✅ live (operator-only) | `GET /api/operator/metrics` (`src/lib/metrics.ts`) — per-instance uptime, log/error counters, health-probe buckets since instance start; counts only, reset on deploy, `tests/metrics.test.ts`; thresholds/runbook `docs/observability-setup.md` §3 |
 | Health endpoint | ✅ live | `200 {status:"ok",db:true,commit}` / `503` degraded, no counts/secrets, `no-store`, memory-first rate limit; `tests/health.test.ts` |
 | Security headers | ✅ live | `next.config.ts`: `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'; base-uri 'self'`, `Permissions-Policy` (camera self only — door QR scan), HSTS on Vercel only (no preload until the custom domain exists); pinned by `tests/security-headers.test.ts` |
 | Full CSP (script-src) | ✅ live | Nonce round landed: `src/lib/shared/csp.ts` + `src/middleware.ts`, script-src `'self' 'nonce-…' 'strict-dynamic'` (no unsafe-inline/eval in prod), pinned by `tests/csp-nonce.test.ts`; style-src `'unsafe-inline'` is the one pinned exception (React style attrs + print/Scalar) |
@@ -35,7 +36,9 @@ base `36d19ca` (2026-12-17, agentic8 slice C docs refresh; CI #319 green, head g
    `"status":"ok"` → reply **done**. Steps: §2 of the same doc.
 
 Until both replies, the honest state is: health endpoint +
-structured logs exist, nobody is paged automatically.
+structured logs + operator metrics exist, nobody is paged
+automatically. (Sentry DSN/uptime activation deferred by Shady
+until development finishes — prepared, not raised.)
 
 ## Environment variables (names only)
 

@@ -64,7 +64,7 @@ export async function eventVersion(eventId: string): Promise<string> {
 export async function eventVersionIfExists(
   eventId: string,
 ): Promise<string | null> {
-  const fp = await collectEventFingerprint(eventId);
+  const fp = await collectEventFingerprint("?", eventId);
   return fp.exists ? hashFingerprint(fp.json) : null;
 }
 
@@ -75,8 +75,41 @@ export async function eventVersionIfExists(
 export async function eventVersionWithRequests(
   eventId: string,
 ): Promise<{ version: string; requestsVersion: string }> {
-  const fp = await collectEventFingerprint(eventId);
+  const fp = await collectEventFingerprint("?", eventId);
   return { version: hashFingerprint(fp.json), requestsVersion: fp.requests };
+}
+
+/**
+ * Invite version poll by guest token — ONE statement total
+ * (maturity slice B). The route used to pay getGuestByToken
+ * (SELECT * — token, entry code, phone, answers and all) just to
+ * learn eventId + status, then the fingerprint statement: 2
+ * statements × every open invitation every 3 s (300 guests =
+ * 200 statements/s). Now the fingerprint branches scope by a
+ * token subquery and two extra branches carry the guest's own
+ * status + event id, so the hot path is 1 statement and no guest
+ * PII crosses DB->app. Null = no such token (the route then pays
+ * the rare tombstone lookup). Access/lifetime gates still run
+ * after, on the returned eventId, exactly as before.
+ */
+export async function inviteVersionByToken(token: string): Promise<{
+  version: string;
+  requestsVersion: string;
+  guestStatus: string;
+  eventId: string;
+} | null> {
+  const fp = await collectEventFingerprint(
+    "(SELECT event_id FROM guests WHERE token = ?)",
+    token,
+    true,
+  );
+  if (fp.guestStatus === null || fp.guestEventId === null) return null;
+  return {
+    version: hashFingerprint(fp.json),
+    requestsVersion: fp.requests,
+    guestStatus: fp.guestStatus,
+    eventId: fp.guestEventId,
+  };
 }
 
 /** The aggregate reads behind eventVersion, serialised in the
@@ -86,24 +119,38 @@ export async function eventVersionWithRequests(
  * dropped by a hard-coded list. Branch order in the result is not
  * relied on; grouped rows are sorted by key in code. */
 async function collectEventFingerprint(
-  eventId: string,
-): Promise<{ json: string; requests: string; exists: boolean }> {
+  scopeSql: string,
+  param: string,
+  byToken = false,
+): Promise<{
+  json: string;
+  requests: string;
+  exists: boolean;
+  guestStatus: string | null;
+  guestEventId: string | null;
+}> {
   const db = await getDb();
+  // scopeSql is one of two literals built above ("?" or the token
+  // subquery) — never caller text. Every branch binds `param`.
+  const guestBranches = byToken
+    ? ` UNION ALL SELECT 'u', status, 0 FROM guests WHERE token = ?
+        UNION ALL SELECT 'v', event_id, 0 FROM guests WHERE token = ?`
+    : "";
   const found = rows<{ kind: string; k: string | null; n: number }>(
     await db
       .prepare(
-        `SELECT 'g' AS kind, status AS k, COUNT(*) AS n FROM guests WHERE event_id = ? GROUP BY status
-         UNION ALL SELECT 'a', NULL, COUNT(*) FROM guests WHERE event_id = ? AND approved = 1
-         UNION ALL SELECT 's', status, COUNT(*) FROM seats WHERE event_id = ? GROUP BY status
+        `SELECT 'g' AS kind, status AS k, COUNT(*) AS n FROM guests WHERE event_id = ${scopeSql} GROUP BY status
+         UNION ALL SELECT 'a', NULL, COUNT(*) FROM guests WHERE event_id = ${scopeSql} AND approved = 1
+         UNION ALL SELECT 's', status, COUNT(*) FROM seats WHERE event_id = ${scopeSql} GROUP BY status
          UNION ALL SELECT 'm', meal, COUNT(*) FROM guests
-           WHERE event_id = ? AND status IN ('CONFIRMED', 'ARRIVED') AND meal IS NOT NULL
+           WHERE event_id = ${scopeSql} AND status IN ('CONFIRMED', 'ARRIVED') AND meal IS NOT NULL
            GROUP BY meal
          UNION ALL SELECT 'c', NULL, COUNT(*) FROM checkin_events ce
-           JOIN guests g ON g.id = ce.guest_id WHERE g.event_id = ?
-         UNION ALL SELECT 'o', numbers_deadline, general_link_opens FROM events WHERE id = ?
-         UNION ALL SELECT 'r', MAX(decided_at), COUNT(*) FROM seat_hold_requests WHERE event_id = ?`,
+           JOIN guests g ON g.id = ce.guest_id WHERE g.event_id = ${scopeSql}
+         UNION ALL SELECT 'o', numbers_deadline, general_link_opens FROM events WHERE id = ${scopeSql}
+         UNION ALL SELECT 'r', MAX(decided_at), COUNT(*) FROM seat_hold_requests WHERE event_id = ${scopeSql}${guestBranches}`,
       )
-      .all(eventId, eventId, eventId, eventId, eventId, eventId, eventId),
+      .all(...Array.from({ length: byToken ? 9 : 7 }, () => param)),
   );
   const grouped = (kind: string) =>
     found
@@ -114,9 +161,13 @@ async function collectEventFingerprint(
     Number(found.find((r) => r.kind === kind)?.n ?? 0);
   const eventRow = found.find((r) => r.kind === "o");
   const reqRow = found.find((r) => r.kind === "r");
+  const guestStatus = found.find((r) => r.kind === "u")?.k ?? null;
+  const guestEventId = found.find((r) => r.kind === "v")?.k ?? null;
   const requests = `${Number(reqRow?.n ?? 0)}:${reqRow?.k ?? ""}`;
   return {
     exists: eventRow !== undefined,
+    guestStatus,
+    guestEventId,
     requests,
     json: JSON.stringify({
       g: grouped("g"),

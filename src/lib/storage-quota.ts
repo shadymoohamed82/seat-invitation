@@ -38,7 +38,14 @@
  *   a plan tier, and no copy names a price or an upgrade.
  *
  * Bytes are stored-text length (data URLs are ASCII, so chars ==
- * bytes), the same measure as operator-overview storage.
+ * bytes), the same measure as operator-overview storage. Object
+ * photos (`r2:<key>#<10-digit bytes>`, maturity slice C) charge
+ * their real object bytes via the suffix — the account/event caps
+ * bound total photo storage wherever it lives. A bare legacy ref
+ * charges the 2 MiB upload cap so sums never undercount. (The
+ * operator overview's Neon-total alert stays data:-only by
+ * design: r2 bytes do not consume the database budget; that file
+ * is the metrics slice's — see report coordination note.)
  */
 import { getDb, row } from "./db";
 
@@ -108,6 +115,21 @@ export function evaluateQuota(input: {
   };
 }
 
+
+/** SQL: quota bytes of one venues.photo value (alias-qualified).
+ *  substr/LENGTH/CAST are the portable subset (SQLite + Postgres);
+ *  instr/printf are banned by db-sql-translate. Only our upload
+ *  path writes photo values, and parsePhotoObjectRef validates
+ *  the same shape in TS. */
+function venuePhotoBytesSql(col: string): string {
+  return `CASE
+    WHEN ${col} LIKE 'data:%' THEN LENGTH(${col})
+    WHEN ${col} LIKE 'r2:%' AND substr(${col}, LENGTH(${col}) - 10, 1) = '#'
+      THEN CAST(substr(${col}, LENGTH(${col}) - 9, 10) AS INTEGER)
+    WHEN ${col} LIKE 'r2:%' THEN ${2 * 1024 * 1024}
+    ELSE 0 END`;
+}
+
 type NumRow = Record<string, number | string | null>;
 function num(r: NumRow | undefined, key: string): number {
   const v = r?.[key];
@@ -121,8 +143,8 @@ export async function accountPhotoBytes(accountId: string): Promise<number> {
     await db
       .prepare(
         `SELECT
-          (SELECT COALESCE(SUM(LENGTH(v.photo)),0) FROM venues v
-             WHERE v.photo LIKE 'data:%' AND v.id IN
+          (SELECT COALESCE(SUM(${venuePhotoBytesSql("v.photo")}),0) FROM venues v
+             WHERE v.id IN
                (SELECT DISTINCT venue_id FROM events
                  WHERE owner_account_id = ?)) AS venue_b,
           (SELECT COALESCE(SUM(LENGTH(p.data_url)),0) FROM hall_photos p
@@ -150,9 +172,9 @@ export async function eventPhotoBytes(eventId: string): Promise<number> {
     await db
       .prepare(
         `SELECT
-          (SELECT COALESCE(SUM(LENGTH(v.photo)),0) FROM venues v
+          (SELECT COALESCE(SUM(${venuePhotoBytesSql("v.photo")}),0) FROM venues v
              JOIN events e ON e.venue_id = v.id
-             WHERE e.id = ? AND v.photo LIKE 'data:%') AS venue_b,
+             WHERE e.id = ?) AS venue_b,
           (SELECT COALESCE(SUM(LENGTH(film_json)),0) FROM event_wedding_film
              WHERE event_id = ?) AS film_b`,
       )
@@ -218,11 +240,12 @@ export async function storageQuotaOverview(): Promise<StorageQuotaOverview> {
       .prepare(
         `WITH per_account AS (
            SELECT account_id, SUM(bytes) AS bytes FROM (
-             SELECT ev.owner_account_id AS account_id, LENGTH(v.photo) AS bytes
+             SELECT ev.owner_account_id AS account_id,
+                    ${venuePhotoBytesSql("v.photo")} AS bytes
                FROM (SELECT DISTINCT owner_account_id, venue_id FROM events
                       WHERE owner_account_id IS NOT NULL) ev
                JOIN venues v ON v.id = ev.venue_id
-               WHERE v.photo LIKE 'data:%'
+               WHERE v.photo IS NOT NULL
              UNION ALL
              SELECT hh.owner_account_id, LENGTH(p.data_url)
                FROM (SELECT DISTINCT owner_account_id, photo_hash FROM halls

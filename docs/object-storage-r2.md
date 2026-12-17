@@ -62,24 +62,46 @@ R2 removes photos from that cliff entirely.
 - Tests: `tests/hard-c-object-storage.test.ts` (config gating,
   SSRF refusal, signing determinism, fallback, oversize refusal).
 
+## Maturity slice C — code-side blockers closed (flag still OFF)
+
+- **Quota:** stored ref is now `r2:<key>#<10-digit byte count>`;
+  `storage-quota.ts` sums real object bytes for account/event caps
+  and the over-cap overview (portable substr/LENGTH/CAST, no
+  migration). Bare legacy refs charge the 2 MiB cap — sums never
+  undercount. Replacing credits data:/r2: alike. The operator
+  Neon-total alert stays data:-only (r2 bytes don't consume the
+  DB budget) — that surface is the metrics slice's to label.
+- **Backup/restore:** the dump carries a `photoObjects` manifest
+  (sorted keys, known bytes, unknown-byte count) inside its
+  checksum; pre-C files verify as before. Restore notes name the
+  bucket dependency; `missingPhotoObjects(manifest, listing)` is
+  the drill check. Bytes are NOT in the backup — R2 (or a mirror)
+  is part of the backup set once the flag flips.
+- **Orphan cleanup:** `sweepPhotoObjectOrphans` (operator-run,
+  dry-run supported, never scheduled) lists the bucket, keeps
+  referenced + younger-than-7-days + undated objects, deletes the
+  rest; disabled or a failed listing deletes nothing.
+- **Erasure:** candidates collected pre-transaction, deleted
+  post-commit only if globally unreferenced (shared venue keeps
+  its photo); flag-off/failed deletes are reported pending in
+  counts + result, with the sweep as backstop.
+- Tests: `tests/maturity-c-r2-lifecycle.test.ts` (mock S3 store).
+  Still NOT proven: any live bucket round-trip (LIST signing
+  included), hall/film/logo pilot extension.
+
 ## Pre-flip blockers (do not flip until these land)
 
 1. Shady creates the Cloudflare account/bucket — payment method on
    file is required even for the free tier; set a billing alert.
    Bucket stays private; create a scoped API token (Object Read &
    Write, this bucket only) and put the four env vars in Vercel.
-2. Quota accounting: `storage-quota.ts` sums only `data:` rows, so
-   `r2:` photos escape later account/event sums (the write gate
-   charges real bytes, but the running total undercounts). Store
-   byte length with the ref or a column, and sum it.
-3. Backup/restore/erasure/duplicate semantics: a DB backup then
-   holds keys, not bytes (restore needs the bucket alive — document
-   R2 as part of the backup set, or mirror objects in the drill);
-   account erasure must delete objects; photo DELETE deliberately
-   does not delete the content-addressed object today (a duplicated
-   event may share it) — needs a reference-count/orphan sweep.
+2. ~~Quota accounting for `r2:` rows~~ — done (slice C above).
+3. ~~Backup/erasure/orphan semantics~~ — done in code (slice C);
+   the drill must still run `missingPhotoObjects` against the
+   real bucket once one exists.
 4. Pilot scope is venue photos only; hall photos, wedding film and
    logos still store data URLs and need the same treatment (their
    render paths inline the data URL, so each needs a serving route
    or signed-URL design first).
-5. Re-verify the pricing table above on flip day.
+5. Re-verify the pricing table above on flip day, and prove one
+   live PUT/GET/LIST/DELETE round-trip before real uploads.

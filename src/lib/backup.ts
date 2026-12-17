@@ -150,6 +150,7 @@ import fs from "node:fs";
 import { getDb, rows, withTransaction } from "./db";
 import { migrateDatabase } from "./migrations";
 import { BACKUP_TABLES } from "./backup-tables";
+import { photoObjectManifest, type PhotoObjectManifest } from "./photo-object-lifecycle";
 
 export { BACKUP_TABLES } from "./backup-tables";
 
@@ -160,12 +161,25 @@ export interface BackupFile {
   createdAt: string;
   tables: Record<string, Record<string, unknown>[]>;
   counts: Record<string, number>;
-  /** SHA-256 over the canonical JSON of `tables`. */
+  /** Maturity slice C: object-photo keys the venues rows reference.
+   *  The dump holds refs, not bytes — restoring needs the R2 bucket
+   *  alive (or the objects mirrored); this manifest, inside the
+   *  checksum, is what a restore drill verifies the bucket against.
+   *  Absent in pre-C files (all-data-URL era): they verify as before. */
+  photoObjects?: PhotoObjectManifest;
+  /** SHA-256 over canonical JSON of `tables` (+ manifest when present). */
   checksum: string;
 }
 
 function canonical(value: unknown): string {
   return JSON.stringify(value);
+}
+
+function backupChecksum(
+  tables: BackupFile["tables"], photoObjects?: PhotoObjectManifest,
+): string {
+  const payload = photoObjects ? { tables, photoObjects } : tables;
+  return crypto.createHash("sha256").update(canonical(payload), "utf8").digest("hex");
 }
 
 /**
@@ -213,8 +227,11 @@ export async function dumpDatabase(): Promise<BackupFile> {
       tables[table] = found;
       counts[table] = found.length;
     }
-    const checksum = crypto.createHash("sha256").update(canonical(tables), "utf8").digest("hex");
-    return { kind: "seat-invitation-backup", version: 1, createdAt: new Date().toISOString(), tables, counts, checksum };
+    const photoObjects = photoObjectManifest(
+      (tables.venues ?? []).map((r) => r.photo as string | null),
+    );
+    const checksum = backupChecksum(tables, photoObjects);
+    return { kind: "seat-invitation-backup", version: 1, createdAt: new Date().toISOString(), tables, counts, photoObjects, checksum };
   });
 }
 
@@ -231,7 +248,7 @@ export function readBackup(path: string): BackupFile {
   if (!Number.isFinite(Date.parse(parsed.createdAt))) {
     throw new Error("Backup createdAt is not a valid timestamp. Refusing to restore.");
   }
-  const checksum = crypto.createHash("sha256").update(canonical(parsed.tables), "utf8").digest("hex");
+  const checksum = backupChecksum(parsed.tables, parsed.photoObjects);
   if (checksum !== parsed.checksum) {
     throw new Error("Backup checksum mismatch — the file is corrupt or was edited. Refusing to restore.");
   }
@@ -403,6 +420,19 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
           `${rowsInFile.length} row(s) in table "${table}" were ignored — this build no longer has that table.`,
         );
       }
+    }
+    const manifest = file.photoObjects ?? photoObjectManifest(
+      (file.tables.venues ?? []).map((r) => r.photo as string | null),
+    );
+    if (manifest.keys.length > 0) {
+      notes.push(
+        `${manifest.keys.length} venue photo(s) live in object storage ` +
+        `(${manifest.knownBytes} known bytes` +
+        `${manifest.unknownByteRefs ? `, ${manifest.unknownByteRefs} without a byte record` : ""}) — ` +
+        `the backup holds their keys, not the bytes: the R2 bucket must ` +
+        `be alive for those photos to serve after restore. Verify with ` +
+        `missingPhotoObjects against a bucket listing before relying on it.`,
+      );
     }
     if (skippedAuthRows > 0) {
       notes.push(

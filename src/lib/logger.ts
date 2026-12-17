@@ -13,6 +13,7 @@
  * dependency, no DSN committed, scrubbed fields only.
  */
 
+import { recordLogEvent } from "./metrics";
 import { reportToSentry } from "./sentry";
 
 export type LogLevel = "info" | "warn" | "error";
@@ -70,6 +71,11 @@ function redactValue(value: unknown, depth = 0): unknown {
 
 /** A log line is only ever written through here, so the shape stays uniform. */
 export function logEvent(ev: Omit<LogEvent, "ts">): void {
+  // Operational counters (metrics.ts): level/event/code only, the
+  // message and meta never reach the registry. Counting first means
+  // even a serialisation failure below is still visible as an error
+  // count rather than vanishing silently.
+  recordLogEvent(ev.level, ev.event, ev.code);
   const line: LogEvent = {
     ts: new Date().toISOString(),
     ...ev,

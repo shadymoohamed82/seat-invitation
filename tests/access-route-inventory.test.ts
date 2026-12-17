@@ -136,6 +136,7 @@ const INVENTORY: Record<string, AccessClass> = {
   "operator/audit": "operator",
   "operator/search": "operator",
   "operator/overview": "operator", // market slice A: aggregate-only platform counts
+  "operator/metrics": "operator", // maturity D: per-instance operational counters, counts only
   "operator/activation-codes": "operator", // slice 6 code issue
   "operator/events/[id]/host-secret-recovery": "operator", // design2: legacy no-proof break-glass
   "operator/erasure": "operator", // market-gaps2 B: erasure queue

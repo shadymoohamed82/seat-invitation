@@ -101,7 +101,10 @@ in [`docs/leftovers-audit.md`](docs/leftovers-audit.md).
 - **Health** — `GET /api/health` answers liveness + database reachability
   (`200 {status:"ok",db:true}` / `503 {status:"degraded",db:false}`,
   short deployed commit when the platform reports one, no other data,
-  `Cache-Control: no-store`, rate-limited).
+  `Cache-Control: no-store`, rate-limited). Operator-only
+  `GET /api/operator/metrics` adds per-instance uptime, log/error
+  counters and health-probe outcomes since instance start (counts
+  only, reset on deploy; `docs/observability-setup.md` §3).
 - **Occasion ceremony worlds** — eleven distinct worlds (wedding,
   engagement, katb kitab, henna, birthday, graduation, baby shower,
   annual dinner, conference, standing reception, halls), each its own

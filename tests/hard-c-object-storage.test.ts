@@ -68,7 +68,7 @@ describe("put/get — fallback-safe, never throws", () => {
   it("put signs and returns the r2: ref on success", async () => {
     const fetchFn = vi.fn(async () => new Response(null, { status: 200 }));
     const ref = await putPhotoObject(JPEG, "image/jpeg", { env: ENV, fetchFn });
-    expect(ref).toMatch(/^r2:photos\/[0-9a-f]{64}\.jpg$/);
+    expect(ref).toMatch(/^r2:photos\/[0-9a-f]{64}\.jpg#0000000007$/); // byte suffix (maturity C)
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain("/seat-photos/photos/");
     const auth = (init.headers as Record<string, string>).Authorization;

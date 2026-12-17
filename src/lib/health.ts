@@ -17,6 +17,7 @@
  * for the pool's 10 s connection timeout.
  */
 import { openDb } from "./db";
+import { recordHealthProbe } from "./metrics";
 
 export interface HealthBody {
   status: "ok" | "degraded";
@@ -80,12 +81,16 @@ export async function checkHealth(
 ): Promise<HealthResult> {
   const commit = deployedCommit(env);
   let db = true;
+  const startedAt = Date.now();
   try {
     await withTimeout(probe, timeoutMs);
   } catch {
     // Reason deliberately discarded: it may carry connection details.
     db = false;
   }
+  // Operator metrics only (counts + latency bucket); the public
+  // payload below stays exactly status/db/commit.
+  recordHealthProbe(db, Date.now() - startedAt);
   return {
     statusCode: db ? 200 : 503,
     body: {

@@ -5,10 +5,15 @@
  * The cheap first signal before the real load proofs: N sequential
  * GETs per public path against a LOCAL production build, reporting
  * p50/p95/p99/max + error count per path. It writes nothing, needs
- * no credentials, and creates no data — but it is still loopback-
- * guarded in code (scripts/load-target-guard.ts, no override): a
+ * no credentials, and creates no data — but it is still guarded
+ * in code (scripts/load-target-guard.ts): loopback, or a Vercel
+ * PREVIEW deployment with LOAD_PREVIEW_CONFIRM=<exact hostname>
+ * (maturity B — the production-shaped read numbers). The
+ * production hostname is refused even with confirmation: a
  * latency preview against the live site would measure production
  * under real users and teach nothing honest about a scratch night.
+ * Preview numbers measure that deployment + its database branch;
+ * say which in the report, never quote them as live p95.
  *
  *   npm run build && DATABASE_PATH=$TMPDIR/scratch.db npm run start &
  *   npx tsx scripts/load-preview-p95.ts
@@ -20,7 +25,7 @@
  * A green preview is NOT capacity evidence. Sequential by design:
  * concurrency belongs to load:test / k6, not to this preview.
  */
-import { assertLoopbackLoadTarget } from "./load-target-guard";
+import { assertPreviewOrLoopbackTarget } from "./load-target-guard";
 import { summarize, type LatencySummary } from "./premarketing/plan";
 
 export const PREVIEW_PATHS = ["/", "/templates", "/templates/sample/wedding", "/api/health"] as const;
@@ -40,7 +45,7 @@ export function previewVerdict(
 
 async function main(): Promise<void> {
   const base = process.env.BASE_URL ?? "http://localhost:3000";
-  assertLoopbackLoadTarget(base); // refuses before any request
+  assertPreviewOrLoopbackTarget(base); // refuses before any request
   const samples = Math.max(1, Number(process.env.PREVIEW_SAMPLES ?? 20));
   const budget = Math.max(1, Number(process.env.PREVIEW_P95_BUDGET_MS ?? 1000));
   console.log(`Load preview (read-only GET): ${base} — ${samples} samples/path, p95 budget ${budget}ms`);

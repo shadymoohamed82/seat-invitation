@@ -84,7 +84,10 @@
     "db:backup-drill": "tsx scripts/backup-drill.ts",
     "db:backup-check": "tsx scripts/backup-check.ts",
     "check:deadcode": "knip --include files,dependencies,unlisted,binaries,unresolved --reporter compact",
-    "check:deadcode:report": "knip --reporter compact --no-exit-code"
+    "check:deadcode:report": "knip --reporter compact --no-exit-code",
+    "load:poll": "tsx scripts/load-poll-night.ts",
+    "load:pg": "tsx scripts/pg-load-measure.ts",
+    "db:pg-backup-drill": "tsx scripts/pg-backup-drill.ts"
   },
   "version": "1.0.1",
   "knip": {

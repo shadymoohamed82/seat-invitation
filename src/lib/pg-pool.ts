@@ -131,6 +131,13 @@ export function createPgPool(
     connectionTimeoutMillis: PG_POOL_BUDGET.connectionTimeoutMillis,
     keepAlive: true,
     query_timeout: PG_POOL_BUDGET.queryTimeoutMillis,
+    // Maturity B: an idle pool must not pin the process open.
+    // Scripts (backup/restore/drill/load) used to linger up to
+    // idleTimeoutMillis after finishing; a serverless instance
+    // gains nothing from idle clients holding the event loop.
+    // The long-lived Next server keeps its listening socket, so
+    // this never exits a serving process.
+    allowExitOnIdle: true,
   });
   // An idle pooled client that errors (Neon restart, network drop) makes the Pool emit 'error'; with no listener Node treats it as an unhandled exception and kills the process — one dropped idle connection must never take the door down with it. The
   // pool has already evicted the client when this fires.
@@ -183,4 +190,25 @@ export function takeSharedPgPool(): pg.Pool | null {
   const pool = shared?.pool ?? null;
   shared = null;
   return pool;
+}
+
+/**
+ * Point-in-time pool occupancy for load measurement (maturity B):
+ * total clients, idle clients, and callers queued waiting for a
+ * client. `waiting > 0` sustained is the signal that the
+ * per-instance budget (max 2) is the bottleneck — the answer is
+ * fewer statements per tick or more instances/compute, never a
+ * bigger max (docs/connection-budget.md). Read-only, no metrics
+ * pipeline: load scripts print it, nothing phones home.
+ */
+export function poolStats(pool: pg.Pool): {
+  total: number;
+  idle: number;
+  waiting: number;
+} {
+  return {
+    total: pool.totalCount,
+    idle: pool.idleCount,
+    waiting: pool.waitingCount,
+  };
 }

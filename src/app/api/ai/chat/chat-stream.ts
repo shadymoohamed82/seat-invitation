@@ -8,6 +8,7 @@
 import type { NextRequest } from "next/server";
 import type { z } from "zod";
 import { enforceRateLimit } from "@/lib/api";
+import { logError } from "@/lib/logger";
 import {
   AiError,
   chatFrameToSse,
@@ -183,7 +184,16 @@ export function createChatStream(args: {
         };
         if (!(err instanceof AiError)) {
           // Log server-side only — never a stack trace to the client.
-          console.error("POST /api/ai/chat stream failed", err);
+          // Through the structured logger (maturity D debt fix): the
+          // old raw console.error bypassed redaction, the metrics
+          // counters and the Sentry hook, so this failure class was
+          // invisible to every operational signal. Message is the
+          // error's name only — err text can carry provider detail.
+          logError("api.error", {
+            route: "POST /api/ai/chat",
+            code: "INTERNAL_ERROR",
+            message: err instanceof Error ? err.name : "unknown stream error",
+          });
         }
       } finally {
         clearInterval(ping);

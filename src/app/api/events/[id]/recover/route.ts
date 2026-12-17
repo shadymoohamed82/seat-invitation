@@ -4,6 +4,7 @@ import { recoverHostSecret } from "@/lib/host-recovery";
 import { hostLink } from "@/lib/host-auth";
 import { getEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { crossSiteOrigin } from "@/lib/auth-middleware";
 import { accountAuthorityEnabled } from "@/lib/shared/account-authority-mode";
 
 
@@ -21,6 +22,12 @@ export async function POST(
   const { id } = await params;
   const limited = await enforceRateLimit(req, "authEvent", `recover:${id}`);
   if (limited) return limited;
+  // Credential POST that ROTATES the host secret (maturity-A): a
+  // cross-site form must not trigger rotation in the victim's
+  // browser context — same Origin defence as login/reset.
+  if (crossSiteOrigin(req)) {
+    return errorResponse("That change could not be verified as coming from this page — reload and try again.", 403, "CSRF_FAILED");
+  }
   const body = await parseBody(req, recoverSchema);
   if (!body.ok) return body.response;
   try {

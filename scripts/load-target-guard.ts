@@ -67,3 +67,61 @@ export function assertScratchOrExplicitLiveProbe(
     );
   }
 }
+
+/**
+ * Read-only preview guard (maturity slice B). The latency preview
+ * (scripts/load-preview-p95.ts) writes nothing, so it may measure
+ * a Vercel PREVIEW deployment — the production-shaped numbers the
+ * local SQLite preview cannot give — under three locks:
+ * 1. https + a *.vercel.app hostname that is NOT the production
+ *    hostname (seat-invitation.vercel.app is refused outright,
+ *    confirmation or not: preview never measures live);
+ * 2. the hostname must look like a preview (contains "-git-" or
+ *    a deployment hash segment), not a bare project alias;
+ * 3. LOAD_PREVIEW_CONFIRM must equal the exact hostname — typing
+ *    the host is the deliberate act, a copied command cannot
+ *    silently retarget. Mutating load (load-test, k6, poll-night)
+ *    stays loopback-only via assertLoopbackLoadTarget above.
+ */
+const PRODUCTION_HOSTS = new Set(["seat-invitation.vercel.app"]);
+
+export function assertPreviewOrLoopbackTarget(
+  baseUrl: string,
+  env: Record<string, string | undefined> = process.env,
+): void {
+  try {
+    assertLoopbackTarget(baseUrl, "load-preview");
+    return;
+  } catch {
+    // fall through to the preview checks
+  }
+  let url: URL;
+  try {
+    url = new URL(baseUrl);
+  } catch {
+    throw new Error(`Target ${JSON.stringify(baseUrl)} is not a valid URL.`);
+  }
+  const host = url.hostname.toLowerCase();
+  if (PRODUCTION_HOSTS.has(host)) {
+    throw new Error(
+      `Refusing to load-preview production host ${host}. ` +
+        `Preview measurement targets a preview deployment or loopback, never live.`,
+    );
+  }
+  const looksPreview =
+    host.endsWith(".vercel.app") &&
+    (host.includes("-git-") || /-[a-z0-9]{8,}\.vercel\.app$/.test(host));
+  if (url.protocol !== "https:" || !looksPreview) {
+    throw new Error(
+      `Refusing to load-preview non-preview target ${baseUrl}. ` +
+        `Use loopback, or an https Vercel preview URL ` +
+        `(…-git-….vercel.app) with LOAD_PREVIEW_CONFIRM=<exact hostname>.`,
+    );
+  }
+  if (env.LOAD_PREVIEW_CONFIRM !== host) {
+    throw new Error(
+      `Refusing to load-preview ${host} without confirmation: ` +
+        `set LOAD_PREVIEW_CONFIRM=${host} as the deliberate act.`,
+    );
+  }
+}

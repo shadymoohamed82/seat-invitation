@@ -1,0 +1,34 @@
+import { NextRequest } from "next/server";
+import { requireOperator } from "@/features/access";
+import { enforceRateLimit, errorResponse, json } from "@/lib/api";
+import { deployedCommit } from "@/lib/health";
+import { metricsSnapshot } from "@/lib/metrics";
+
+/**
+ * GET /api/operator/metrics — operational metrics basics
+ * (engineering-maturity slice D): per-instance uptime, structured
+ * log/error counters and health-probe outcomes since instance
+ * start (src/lib/metrics.ts). Operator only via the existing
+ * requireOperator gate (flat 403 to everyone else, anonymous
+ * included); counts only — no account, guest or payload data, so
+ * unlike the overview this read carries nothing to audit-log.
+ * Public uptime checks stay on GET /api/health, which deliberately
+ * exposes no counts. Nothing is sent anywhere; alerting activation
+ * (Sentry DSN / uptime monitor) remains deferred by Shady — see
+ * docs/observability-setup.md.
+ */
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+export async function GET(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "read", "operator-metrics");
+  if (limited) return limited;
+  const auth = await requireOperator(req);
+  if (!auth.ok) return auth.response;
+  const commit = deployedCommit();
+  return json({ metrics: metricsSnapshot(), ...(commit ? { commit } : {}) });
+}
+
+export async function POST() {
+  return errorResponse("Method not allowed", 405, "METHOD_NOT_ALLOWED");
+}

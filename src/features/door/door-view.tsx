@@ -222,11 +222,19 @@ useEffect(() => {
   void loadMeta();
   refreshPending();
   void sync();
-  const syncId = window.setInterval(sync, 15_000);
+  // Maturity B: the outbox sync was the last bare setInterval
+  // poller — no backoff on a dead network, ticks stacking behind
+  // a slow drain, firing while hidden. Same 15 s healthy cadence
+  // through startPoller: no overlap, jitter, failure backoff to
+  // 30 s, hidden tabs skip (focus/online below drain on return).
+  const syncPoller = startPoller(
+    async () => (document.hidden ? true : sync()),
+    { baseMs: 15_000 },
+  );
   window.addEventListener("online", sync);
   window.addEventListener("focus", sync);
   return () => {
-    window.clearInterval(syncId);
+    syncPoller.stop();
     window.removeEventListener("online", sync);
     window.removeEventListener("focus", sync);
     ctx.stopCamera();

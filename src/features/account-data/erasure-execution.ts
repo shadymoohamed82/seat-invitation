@@ -33,6 +33,10 @@ import { getDb, nowIso, row, rows, withTransaction, type DbAdapter } from "@/lib
 import { DEMO_EVENT_ID } from "@/lib/host-auth";
 import { recordAudit } from "@/lib/audit";
 import { erasurePreview, type ErasurePreview } from "./erasure";
+import {
+  cleanupErasedPhotoObjects, collectErasurePhotoObjectRefs,
+  type ErasurePhotoCleanup,
+} from "@/lib/photo-object-lifecycle";
 
 export type ErasureExecutionErrorCode =
   | "OPERATOR_REQUIRED" | "REASON_REQUIRED" | "ERASURE_REQUEST_NOT_FOUND"
@@ -50,6 +54,12 @@ export interface OperatorErasureQueueItem {
 export interface ErasureExecutionCounts {
   events: number; guests: number; halls: number; templates: number;
   sessions: number; workspaceMemberships: number;
+  /** Maturity slice C (additive; absent in pre-C stored counts):
+   *  object photos deleted / left pending after erasure. Pending
+   *  keys are in the result's photoObjectCleanup, and the orphan
+   *  sweep is the backstop — never silently assumed deleted. */
+  photoObjectsDeleted?: number;
+  photoObjectsPending?: number;
 }
 
 type Result<T> = ({ ok: true } & T) | { ok: false; code: ErasureExecutionErrorCode };
@@ -302,8 +312,12 @@ async function eraseAccountData(
 export async function executeErasureRequest(input: {
   operatorAccountId: string; requestId: string;
   reason: string; confirm: string;
+  /** Test/operator injection for the object store; production
+   *  callers omit it (env config, flag OFF = pending, reported). */
+  photoObjectDeps?: { env?: Record<string, string | undefined>; fetchFn?: typeof fetch };
 }): Promise<Result<{
   status: string; alreadyExecuted: boolean; counts: ErasureExecutionCounts;
+  photoObjectCleanup?: ErasurePhotoCleanup;
 }>> {
   const reason = cleanReason(input.reason);
   if (!reason) return { ok: false, code: "REASON_REQUIRED" };
@@ -334,7 +348,12 @@ export async function executeErasureRequest(input: {
   ).get(DEMO_EVENT_ID, req.account_id));
   if (demoOwned) return { ok: false, code: "ERASURE_BLOCKED" };
 
-  return withTransaction(async (tx) => {
+  // Object-photo candidates BEFORE the transaction deletes the
+  // events/venues that reference them (maturity slice C). The
+  // objects themselves are deleted only after commit, and only
+  // if no surviving venue still references the key.
+  const photoCandidates = await collectErasurePhotoObjectRefs(req.account_id);
+  const executed = await withTransaction(async (tx) => {
     if (!(await isOperator(tx, input.operatorAccountId))) {
       return { ok: false, code: "OPERATOR_REQUIRED" } as const;
     }
@@ -360,4 +379,21 @@ export async function executeErasureRequest(input: {
       ok: true, status: "executed", alreadyExecuted: false, counts,
     } as const;
   });
+  if (!executed.ok) return executed;
+  const photoObjectCleanup = await cleanupErasedPhotoObjects(
+    photoCandidates, input.photoObjectDeps,
+  );
+  const counts: ErasureExecutionCounts = {
+    ...executed.counts,
+    photoObjectsDeleted: photoObjectCleanup.deleted.length,
+    photoObjectsPending: photoObjectCleanup.pending.length,
+  };
+  // Second write merges cleanup counts into the stored record.
+  // A crash between commit and here loses only these two numbers:
+  // the objects stay unreferenced and the orphan sweep reclaims
+  // them; erasure itself is already durable and idempotent.
+  await db.prepare(
+    `UPDATE erasure_requests SET execution_json = ? WHERE id = ?`,
+  ).run(JSON.stringify(counts), input.requestId);
+  return { ...executed, counts, photoObjectCleanup };
 }

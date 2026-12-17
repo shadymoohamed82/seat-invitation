@@ -112,6 +112,14 @@ Current reality (live head; flag-off surfaces marked):
   reachability boolean, short deployed commit when well-formed,
   200/503, no-store, memory-first rate limit so it answers during a
   database outage. Documented in the OpenAPI contract.
+- **Operational metrics** — `GET /api/operator/metrics`
+  (`src/lib/metrics.ts`, operator-gated, counts only): per-instance
+  uptime, structured-log/error counters and health-probe latency
+  buckets since instance start; labels sanitised and
+  cardinality-capped, reset on deploy, nothing sent anywhere.
+  Alerting activation (Sentry DSN, uptime monitor) stays deferred
+  by Shady; thresholds/runbook prepared in
+  `docs/observability-setup.md` §3.
 
 > **Historical sections below.** The detailed sections that follow were
 > written for v2.28 + Phase 2 §1 (2026-12-05, head `dea41400`) and are

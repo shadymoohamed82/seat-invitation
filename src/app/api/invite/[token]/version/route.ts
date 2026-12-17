@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
-import { getGuestByToken } from "@/features/guests";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
-import { eventVersionWithRequests, getDeletedEventByToken } from "@/features/events";
+import { getDeletedEventByToken, inviteVersionByToken } from "@/features/events";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 import { rateLimitScopeHash } from "@/lib/rate-limit";
 import { tokenSchema } from "@/lib/sanitize";
@@ -24,8 +23,10 @@ export async function GET(
   try {
     const parsed = tokenSchema.safeParse(token);
     if (!parsed.success) return errorResponse("Invalid invitation link", 400);
-    const guest = await getGuestByToken(token);
-    if (!guest) {
+    // Maturity B: guest status + event id + both fingerprints in
+    // ONE statement (was getGuestByToken SELECT * + fingerprint).
+    const fp = await inviteVersionByToken(token);
+    if (!fp) {
       // v2.4 (item 5): the poller gets the same 410 as the invite
       // load — the page shows the deleted screen instead of polling
       // a dead link forever.
@@ -33,14 +34,11 @@ export async function GET(
       if (tombstone) return eventDeletedResponse(tombstone.eventName);
       return errorResponse("Invitation not found", 404);
     }
-    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: fp.eventId });
     if (accessGate) return accessGate;
-    const lifetimeGate = await gateLinkLifetime({ eventId: guest.eventId, action: "guest_view" });
+    const lifetimeGate = await gateLinkLifetime({ eventId: fp.eventId, action: "guest_view" });
     if (lifetimeGate) return lifetimeGate;
-    // Slice H: one aggregate statement for both fingerprints —
-    // this is the 3 s poll every open invitation makes.
-    const fp = await eventVersionWithRequests(guest.eventId);
-    return json({ version: fp.version, guestStatus: guest.status, requestsVersion: fp.requestsVersion });
+    return json({ version: fp.version, guestStatus: fp.guestStatus, requestsVersion: fp.requestsVersion });
   } catch (err) {
     return handleError(err);
   }

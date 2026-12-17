@@ -85,10 +85,10 @@ later, exactly as already recorded.
 ### What Shady alone must do, later, in order
 
 Nothing on this list is for now; each step waits for the trigger
-above and the pre-flip blockers in `docs/object-storage-r2.md`
-(quota accounting for `r2:` rows, backup/erasure/orphan
-semantics, pilot extension beyond venue photos, pricing
-re-verify):
+above and the remaining pre-flip blockers in
+`docs/object-storage-r2.md` (quota/backup/erasure/orphan code
+landed in maturity slice C; left: pilot extension beyond venue
+photos, pricing re-verify, first live round-trip):
 
 1. Create the Cloudflare account; enable R2 (payment method on
    file — his call, his card); set a billing alert.

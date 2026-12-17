@@ -72,6 +72,14 @@ export async function workspaceRole(accountId: string, workspaceId: string): Pro
   return found && isWorkspaceRole(found.role) ? found.role : null;
 }
 
+/** Role re-read inside a transaction (maturity-A TOCTOU guard). */
+async function roleInTx(tx: DbAdapter, accountId: string, workspaceId: string): Promise<WorkspaceRole | null> {
+  const found = row<{ role: string }>(await tx.prepare(
+    "SELECT role FROM workspace_members WHERE workspace_id = ? AND account_id = ?",
+  ).get(workspaceId, accountId));
+  return found && isWorkspaceRole(found.role) ? found.role : null;
+}
+
 export async function createWorkspace(accountId: string, rawName: string): Promise<TeamResult<WorkspaceSummary>> {
   if (!teamWorkspacesEnabled()) return disabled;
   const name = typeof rawName === "string" ? rawName.trim() : "";
@@ -121,13 +129,25 @@ export async function removeMember(actorId: string, workspaceId: string, targetI
   // ceremony, not built, so owner self-removal refuses.
   const leaving = actorId === targetId && actorRole !== "owner";
   if (!leaving && !canRemoveMember(actorRole, targetRole, actorId === targetId)) return forbidden;
+  let removed = false;
   await withTransaction(async (tx) => {
-    await tx.prepare("DELETE FROM workspace_members WHERE workspace_id = ? AND account_id = ?")
-      .run(workspaceId, targetId);
+    // Maturity-A: roles were read before the tx — a concurrent
+    // promotion (target became owner) or demotion (actor lost the
+    // power) between check and delete must not ride the stale
+    // verdict. Re-read both inside the tx; refuse on any change.
+    const actorNow = await roleInTx(tx, actorId, workspaceId);
+    const targetNow = await roleInTx(tx, targetId, workspaceId);
+    const stillLeaving = actorId === targetId && actorNow !== null && actorNow !== "owner";
+    if (!stillLeaving && !canRemoveMember(actorNow, targetNow, actorId === targetId)) return;
+    const res = await tx.prepare(
+      "DELETE FROM workspace_members WHERE workspace_id = ? AND account_id = ? AND role = ?",
+    ).run(workspaceId, targetId, targetNow);
+    if (res.changes !== 1) return;
+    removed = true;
     await revokePendingInvitesBy(tx, workspaceId, targetId, []);
     await audit(tx, workspaceId, actorId, leaving ? "member_left" : "member_removed", targetId, null);
   });
-  return { ok: true, value: null };
+  return removed ? { ok: true, value: null } : forbidden;
 }
 
 /**
@@ -163,13 +183,20 @@ export async function createInvite(actorId: string, workspaceId: string,
   const inviteId = newId();
   const expiresAt = new Date(Date.now() + INVITE_TTL_MS).toISOString();
   const email = boundEmail?.trim().toLowerCase() || null;
+  let created = false;
   await withTransaction(async (tx) => {
+    // Maturity-A: an actor removed/demoted after the pre-check must
+    // not mint a live invite — re-verify the power inside the tx.
+    const actorNow = await roleInTx(tx, actorId, workspaceId);
+    if (!canWorkspace(actorNow, "invite") || !canInviteRole(actorNow, role)) return;
     await tx.prepare(
       `INSERT INTO workspace_invites (id, workspace_id, role, token_hash, bound_email, invited_by_account_id, created_at, expires_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(inviteId, workspaceId, role, hashToken(token), email, actorId, now(), expiresAt);
+    created = true;
     await audit(tx, workspaceId, actorId, "invite_created", null, null);
   });
+  if (!created) return forbidden;
   return { ok: true, value: { inviteId, token, expiresAt } };
 }
 
