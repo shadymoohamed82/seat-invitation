@@ -1,0 +1,146 @@
+/**
+ * Leap slice B — worlds/doors visible exterior.
+ * Each world specialized at entry: plain who-it-is-for, the guest
+ * ritual in that world's words, preview = the real invitation as
+ * the gold step, edit/share journey visible. Copy is leaf-local
+ * bilingual (dicts untouched) and held to EN/AR purity.
+ */
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { SAMPLE_KEYS } from "@/lib/shared/template-sample";
+import { worldJourney, PERSONA_SAMPLE } from "@/lib/shared/world-journey";
+
+const read = (p: string) => readFileSync(p, "utf8");
+const ARABIC = /[؀-ۿ]/;
+const LATIN = /[A-Za-z]/;
+
+describe("world journey copy leaf", () => {
+  it("covers every sample key, both languages, purity held", () => {
+    for (const key of SAMPLE_KEYS) {
+      for (const lang of ["en", "ar"] as const) {
+        const j = worldJourney(key, lang);
+        const strings = [
+          j.who, j.ritual, j.previewLabel, j.optIns, j.shortJourney,
+          j.afterLook, ...j.steps.flatMap((s) => [s.title, s.what]),
+        ];
+        expect(j.steps, `${key}:${lang} steps`).toHaveLength(3);
+        for (const s of strings) {
+          expect(s.trim().length, `${key}:${lang}`).toBeGreaterThan(3);
+          if (lang === "en") expect(s, `${key} en purity`).not.toMatch(ARABIC);
+          else expect(s, `${key} ar purity`).not.toMatch(LATIN);
+        }
+      }
+    }
+  });
+
+  it("one-link share belongs only to family worlds", () => {
+    for (const key of SAMPLE_KEYS) {
+      const en = worldJourney(key, "en");
+      const all = [en.ritual, en.shortJourney, ...en.steps.map((s) => `${s.title} ${s.what}`)].join(" ");
+      const family = !["annual-dinner", "conference", "halls"].includes(key);
+      expect(/one link/i.test(all), key).toBe(family);
+    }
+  });
+
+  it("wedding default is invitation + reply, extras opt-in only", () => {
+    const en = worldJourney("wedding", "en");
+    expect(en.ritual).toMatch(/seal/i);
+    expect(en.optIns).toMatch(/only if you want/i);
+    expect(en.steps[2].what).toMatch(/nothing to show/i);
+  });
+
+  it("professional worlds speak attendees / guest list / client night", () => {
+    expect(worldJourney("conference", "en").who).toMatch(/attendee/i);
+    expect(worldJourney("annual-dinner", "en").steps[1].what).toMatch(/guest list/i);
+    expect(worldJourney("halls", "en").who).toMatch(/hall owner/i);
+    expect(worldJourney("halls", "en").previewLabel).not.toMatch(/invitation/i);
+  });
+
+  it("no price, lock or registration copy anywhere in the leaf", () => {
+    for (const key of SAMPLE_KEYS) {
+      for (const lang of ["en", "ar"] as const) {
+        const j = worldJourney(key, lang);
+        const all = JSON.stringify(j);
+        expect(all, `${key}:${lang}`).not.toMatch(/price|pay|lock|register|sign up/i);
+      }
+    }
+  });
+
+  it("every persona door maps to its own sample", () => {
+    expect(PERSONA_SAMPLE).toEqual({
+      weddings: "wedding",
+      companies: "annual-dinner",
+      conferences: "conference",
+      halls: "halls",
+    });
+  });
+});
+
+describe("persona doors: every world has its panel", () => {
+  it("templates page renders PersonaWorld for any persona, with lang", () => {
+    const page = read("src/app/templates/page.tsx");
+    expect(page).toContain("<PersonaWorld persona={persona} dict={dict} lang={lang} />");
+    expect(page).not.toContain('persona === "halls" || persona === "conferences"');
+  });
+
+  it("panel: who, ritual, journey rows, opt-ins, preview link", () => {
+    const panel = read("src/app/templates/PersonaWorld.tsx");
+    for (const needle of [
+      "world-panel", "worldVars", "data-persona-world", "worldJourney",
+      "journey.who", "journey.ritual", "journey.optIns",
+      "journey.previewLabel", "sampleHref", "min-h-11",
+      // halls/conferences keep their dict rows (close-slice1 pin)
+      "hallWorld", "confWorld",
+    ]) expect(panel, needle).toContain(needle);
+    expect(panel).not.toContain("builtin-wedding");
+    expect(panel).not.toContain("builtin-annual-dinner");
+  });
+});
+
+describe("gallery card: preview is the real invitation, gold step", () => {
+  it("gold opens the invitation; start is the quiet step", () => {
+    const card = read("src/components/templates/TemplateLiveCard.tsx");
+    expect(card).toContain("worldJourney");
+    expect(card).toContain("journey.previewLabel");
+    expect(card).toContain("journey.shortJourney");
+    expect(card).toContain("samplePreviewBadge");
+    // Gold link targets the sample; quiet link targets creation.
+    expect(card).toMatch(/btn-gold[^>]*\n?\s*\{journey\.previewLabel\}|href=\{sampleHref\(key as SampleKey\)\}[\s\S]{0,200}btn-gold/);
+    expect(card).toContain("quiet-link inline-flex min-h-11");
+    expect(card).toContain("galleryStartWith");
+  });
+});
+
+describe("sample page: ritual first, journey after the phone", () => {
+  it("ritual line, local journey steps, honesty + back door kept", () => {
+    const page = read("src/app/templates/sample/[key]/page.tsx");
+    expect(page).toContain("worldJourney(def.key, lang)");
+    expect(page).toContain("journey.ritual");
+    expect(page).toContain("journey.afterLook");
+    expect(page).toContain("journey.steps");
+    expect(page).toContain("samplePreviewWhat");
+    expect(page).toContain("entry.backHref");
+    // Journey section renders after the phone preview.
+    expect(page.indexOf("SamplePreview")).toBeLessThan(page.indexOf("journey.afterLook"));
+  });
+});
+
+describe("solutions: worlds wear their own ground", () => {
+  it("index cards: world vars, motif, photo, who, ritual, preview", () => {
+    const page = read("src/app/solutions/page.tsx");
+    for (const needle of [
+      "solution-world-card chrome-card", "worldVars", "occasionWorld",
+      "WorldMotif", "PersonaPhoto", "worldJourney", "journey.who",
+      "journey.ritual", "journey.previewLabel", "sampleHref",
+    ]) expect(page, needle).toContain(needle);
+  });
+
+  it("solution view: preview label + journey strip, one gold only", () => {
+    const view = read("src/app/solutions/SolutionView.tsx");
+    expect(view).toContain("worldJourney(solution.sample, lang)");
+    expect(view).toContain("journey.previewLabel");
+    expect(view).toContain("journey.steps");
+    expect(view.match(/btn-gold/g)).toHaveLength(1);
+    expect(view).toContain("solution-next-step");
+  });
+});

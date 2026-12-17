@@ -21,7 +21,7 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
 
   it("category + whole-occasion arc sits under the masthead, before choice", () => {
     expect(count(page, "data-platform-arc")).toBe(1);
-    expect(at("<HostHeader")).toBeLessThan(at("data-platform-arc"));
+    expect(at("data-landing-hero")).toBeLessThan(at("data-platform-arc"));
     expect(at("data-platform-arc")).toBeLessThan(at("<PersonaCards"));
     // The arc names the whole platform in both languages (local
     // copy pattern, dicts untouched): invitation/editor, replies,
@@ -39,11 +39,11 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
     expect(at("data-who-row")).toBeLessThan(at("<PersonaCards"));
     // Returning organiser, guest with a lost link, door team —
     // each exactly once on the page, none buried in the footer.
-    for (const key of ["data-returning-organizer", "dict.landingLostLink", "dict.landingDoorTeam"])
+    for (const key of ["data-returning-organizer", "data-door-guest", "data-door-team"])
       expect(count(page, key), key).toBe(1);
     const footer = page.slice(at("<footer"));
-    expect(footer).not.toContain("landingLostLink");
-    expect(footer).not.toContain("landingDoorTeam");
+    expect(footer).not.toContain("data-door-guest");
+    expect(footer).not.toContain("data-door-team");
     for (const key of ["trustFooterHelp", "trustFooterPrivacy"])
       expect(footer).toContain(`dict.${key}`);
   });
@@ -71,8 +71,8 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
 
   it("order: what -> who -> choice -> proof -> organiser -> how -> occasions -> season -> footer", () => {
     const order = [
-      "<HostHeader", "data-platform-arc", "data-who-row", "<PersonaCards",
-      "data-live-demo-artefact", "<OrganizerBand", "<SelfServeJourney",
+      "data-landing-hero", "data-platform-arc", "data-live-demo-artefact", "data-who-row", "<PersonaCards",
+      "data-agent-band", "<OrganizerBand", "<SelfServeJourney",
       "<OccasionsDoor", "<ChristmasEdition", "<footer",
     ];
     for (const m of order) expect(at(m), m).toBeGreaterThan(-1);
@@ -81,10 +81,10 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
   });
 
   it("exactly one gold CTA; no invented clients, prices or scarcity", () => {
-    expect(count(page, "btn-gold")).toBe(0);
+    expect(count(page, "btn-gold")).toBe(1);
     const front = read("src/components/OrganizerFrontDoor.tsx");
-    expect(count(front, "btn-gold")).toBe(1);
-    expect(count(front, "data-landing-primary")).toBe(1);
+    expect(count(front, "btn-gold")).toBe(0);
+    expect(count(page, "data-landing-primary")).toBe(1);
     for (const banned of ["testimonial", "trusted by", "limited time", "only a few"])
       expect(page.toLowerCase()).not.toContain(banned);
   });

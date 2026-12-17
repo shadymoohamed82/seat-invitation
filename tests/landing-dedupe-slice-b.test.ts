@@ -23,10 +23,12 @@ describe("landing: one clear story", () => {
 
   it("order: emotion, doors once, one proof, organizer, one how, season, quiet", () => {
     const order = [
-      "<HostHeader",
       "data-returning-organizer",
-      "<PersonaCards",
+      "data-landing-hero",
       "data-live-demo-artefact",
+      "data-who-row",
+      "<PersonaCards",
+      "data-agent-band",
       "<OrganizerBand",
       "<SelfServeJourney",
       "<OccasionsDoor",
@@ -62,12 +64,12 @@ describe("landing: one clear story", () => {
   it("one gold CTA: band primary; no nav gold; proof secondaries quiet", () => {
     // Comprehension round: the gold nav before any explanation is
     // gone; the returning link is quiet, the band carries the one gold.
-    expect(count(page, "btn-gold")).toBe(0);
+    expect(count(page, "btn-gold")).toBe(1); // leap: gold in hero
     expect(page).not.toContain("<OrganizerNav");
     expect(page).toContain("<OrganizerBand dict={dict} />");
     const frontDoor = read("src/components/OrganizerFrontDoor.tsx");
-    expect(count(frontDoor, "data-landing-primary")).toBe(1);
-    expect(count(frontDoor, "btn-gold")).toBe(1);
+    expect(count(page, "data-landing-primary")).toBe(1);
+    expect(count(frontDoor, "btn-gold")).toBe(0);
     expect(frontDoor).not.toContain("/home#");
   });
 

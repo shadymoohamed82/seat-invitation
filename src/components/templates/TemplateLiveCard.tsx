@@ -7,6 +7,7 @@ import type { CSSProperties } from "react";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import WorldMotif from "./WorldMotif";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
+import { worldJourney } from "@/lib/shared/world-journey";
 
 /**
  * TemplateLiveCard — every starter opens on its OWN world:
@@ -21,8 +22,13 @@ import type { AtmospherePersona } from "@/components/design/Atmosphere";
  * dress-code note left the card: choice diet, it belongs
  * inside the sample). The photo carries its own fallback art
  * (Atmosphere per world), so a failed photo never leaves a
- * hole or another occasion's room. One gold next step
- * (start), one quiet look (the live sample).
+ * hole or another occasion's room.
+ * Leap slice B: preview = the real invitation, and it is the
+ * one gold next step — a world-ground bar at the miniature's
+ * foot names the ritual, the body carries the edit/share
+ * journey in one line, and starting a template steps back to
+ * the quiet link. Nobody is asked to create before they have
+ * opened the invitation their guests will open.
  */
 const PHOTO_FOR: Record<string, AtmospherePersona> = {
   wedding: "weddings",
@@ -62,13 +68,14 @@ export default function TemplateLiveCard({
   const sample = sampleForKey(key);
   const world = occasionWorld(key);
   const descKey = DESC_KEYS[key];
+  const journey = sample ? worldJourney(sample.key, lang) : null;
   return (
     <article className="template-live" data-template-live={key} data-world={world?.layout}>
       <Link
         href={sampleHref(key as SampleKey)}
         className="world-preview world-card"
         style={world ? (worldVars(world) as CSSProperties) : undefined}
-        aria-label={`${dict.gallerySeeSample}: ${starterName}`}
+        aria-label={`${journey?.previewLabel ?? dict.gallerySeeSample}: ${starterName}`}
       >
         {world?.layout === "pattern" && (
           <span className="world-pattern-band" aria-hidden>
@@ -95,21 +102,40 @@ export default function TemplateLiveCard({
           )}
           <span className="template-live-badge">{dict.samplePreviewBadge}</span>
         </span>
+        {journey && world && (
+          <span
+            className="block px-5 py-3 text-center text-sm font-bold"
+            style={{ background: world.palette.soft, color: world.palette.ink }}
+          >
+            {journey.previewLabel}
+            <span className="mt-0.5 block text-[0.8125rem] font-semibold" style={{ color: world.palette.muted }}>
+              {journey.ritual}
+            </span>
+          </span>
+        )}
       </Link>
       <div className="template-live-body">
         <h2 className="door-name">{starterName}</h2>
         {descKey && (
           <p className="chrome-ink-2 mt-3 max-w-md leading-relaxed">{dict[descKey]}</p>
         )}
+        {journey && (
+          <p className="chrome-ink-2 mt-3 text-sm font-semibold leading-relaxed">
+            {journey.shortJourney}
+          </p>
+        )}
         <div className="mt-5 flex flex-wrap items-center gap-4">
           <Link
-            href={`/events/new?template=${encodeURIComponent(starterId)}`}
+            href={sampleHref(key as SampleKey)}
             className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
           >
-            {dict.galleryStartWith}
+            {journey?.previewLabel ?? dict.gallerySeeSample}
           </Link>
-          <Link href={sampleHref(key as SampleKey)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">
-            {dict.gallerySeeSample}
+          <Link
+            href={`/events/new?template=${encodeURIComponent(starterId)}`}
+            className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold"
+          >
+            {dict.galleryStartWith}
           </Link>
         </div>
       </div>

@@ -36,6 +36,7 @@ import Reveal from "@/components/design/Reveal";
 import EditionRibbon from "@/components/design/EditionRibbon";
 import HomeBusiness from "./HomeBusiness";
 import HomeCommandPalette from "./HomeCommandPalette";
+import AgentEntryCard from "@/app/agent/AgentEntryCard";
 import HomeSignedOutAnchors from "./HomeSignedOutAnchors";
 import HomeBusinessNav from "./HomeBusinessNav";
 import { redirect } from "next/navigation";
@@ -491,6 +492,7 @@ async function SignedInHome({
       {/* Demoted below the events: assistant, profile, ribbon,
           operator — available, never interrupting the divisions. */}
       <AiJourneyStrip scope="home" producerCount={home.needs.length} producerHref="#home-needs" />
+      <Reveal><AgentEntryCard lang={lang} /></Reveal>
       <Reveal><HomeProfile profile={profile} dict={dict} lang={lang} personal={!business} /></Reveal>
       <Reveal><EditionRibbon dict={dict} /></Reveal>
       {isOperator && (

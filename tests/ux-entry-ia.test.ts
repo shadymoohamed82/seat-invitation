@@ -81,7 +81,8 @@ describe("landing choice point", () => {
   });
 
   it("the arc reads as a journey, not as tappable cards", () => {
-    const arc = page.slice(page.indexOf("data-platform-arc"), page.indexOf("data-who-row"));
+    const arcStart = page.indexOf("data-platform-arc");
+    const arc = page.slice(arcStart, page.indexOf("</section>", arcStart)); // leap: arc section only
     expect(arc).not.toContain("chrome-card");
     expect(arc).not.toContain("<Link");
   });

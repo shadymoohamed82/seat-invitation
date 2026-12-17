@@ -9,7 +9,7 @@ import type { Dict } from "@/lib/i18n-core";
  * duplicating the doors and the journey. Now the landing tells
  * one story — what, who (doors), proof — and this single compact
  * strip answers "I already run events here": one line of what
- * the account holds, one gold primary (the landing's only gold)
+ * the account holds, one quiet primary (the landing's only gold now lives in the hero)
  * into the organizer home. Quiet returning wayfinding also sits
  * under the masthead in page.tsx; tiles/anchors live on /home
  * itself, where they belong. No price/lock copy.
@@ -23,8 +23,7 @@ export function OrganizerBand({ dict }: { dict: Dict }) {
       <p className="mt-6">
         <Link
           href="/home"
-          data-landing-primary
-          className="btn-gold inline-flex min-h-[44px] items-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold tracking-wide"
+                   className="landing-secondary-cta"
         >
           <Home className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
           <span>{dict.organizerBandCta}</span>

@@ -65,6 +65,7 @@ const ROUTE_TEMPLATES: readonly (readonly string[])[] = [
   ["invite", "recover"], // R2-4 lost-link recovery (static wins over [token])
   ["invite", "[token]"],
   ["invite", "general", "[eventId]"],
+  ["agent"], // leap agent surface (static, organizer)
   ["agent", "approvals"], // agentic3 approval surface (static, flag off)
   ["solutions"], // agentic3 solution pages (public, static)
   ["solutions", "egypt"], // agentic5 Egyptian occasions index (public, static; before [slug])

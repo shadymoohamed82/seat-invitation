@@ -9,6 +9,7 @@ import { parseWeddingDesignParam } from "@/lib/shared/wedding-design";
 import SamplePreview from "@/components/templates/SamplePreview";
 import { worldEntry, worldStartHref } from "@/lib/shared/world-entry";
 import HostHeader from "@/components/HostHeader";
+import { worldJourney } from "@/lib/shared/world-journey";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,9 @@ export default async function TemplateSamplePage({
   // couple's "share one link" journey never fronts a
   // conference, a company dinner or a hall owner's sample.
   const entry = worldEntry(def.key);
+  // Leap slice B: the ritual line and the edit/share journey in
+  // this world's own words (leaf-local bilingual copy).
+  const journey = worldJourney(def.key, lang);
 
   return (
     <main className="rise mx-auto max-w-3xl px-5 pb-20 pt-6">
@@ -66,15 +70,10 @@ export default async function TemplateSamplePage({
         title={dict[def.nameKey]}
         subline={dict[entry.whoKey]}
       />
-      <ol data-template-journey className="mt-8 grid gap-3 text-sm sm:grid-cols-3">
-        {entry.journeyKeys.map((stepKey, i) => { const step = dict[stepKey]; return (
-          <li key={step} className="rounded-2xl border border-[var(--line)] px-4 py-3">
-            <span aria-hidden="true" className="font-bold text-[var(--foil)]">{i + 1}</span>{" "}
-            <span>{step}</span>
-          </li>
-        ); })}
-      </ol>
-      <p className="chrome-ink-2 mx-auto mt-4 max-w-md text-center text-sm leading-relaxed">
+      <p className="mx-auto mt-6 max-w-xl text-center font-serif text-xl font-semibold leading-relaxed">
+        {journey.ritual}
+      </p>
+      <p className="chrome-ink-2 mx-auto mt-3 max-w-md text-center text-sm leading-relaxed">
         {dict.samplePreviewWhat}
       </p>
       <div className="mt-10">
@@ -87,8 +86,23 @@ export default async function TemplateSamplePage({
           startLabelKey={entry.startKey}
         />
       </div>
+      <section aria-label={journey.afterLook} className="mx-auto mt-14 max-w-2xl">
+        <h2 className="eyebrow eyebrow-gold text-center">{journey.afterLook}</h2>
+        <ol data-template-journey className="mt-6 grid gap-3 text-sm sm:grid-cols-3">
+          {journey.steps.map((step, i) => (
+            <li key={step.title} className="rounded-2xl border border-[var(--line)] px-4 py-4">
+              <span aria-hidden="true" className="font-bold text-[var(--foil)]" dir="ltr">{i + 1}</span>
+              <span className="mt-1 block font-serif text-base font-semibold">{step.title}</span>
+              <span className="chrome-ink-2 mt-1 block leading-relaxed">{step.what}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="chrome-ink-2 mx-auto mt-4 max-w-md text-center text-sm leading-relaxed">
+          {journey.optIns}
+        </p>
+      </section>
       <p className="mt-8 text-center text-sm">
-        <Link href={entry.backHref} className="quiet-link font-semibold">
+        <Link href={entry.backHref} className="quiet-link inline-flex min-h-11 items-center font-semibold">
           {dict[entry.backKey]}
         </Link>
       </p>

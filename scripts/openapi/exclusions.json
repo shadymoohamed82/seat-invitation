@@ -136,6 +136,10 @@
     "reason": "Agent analytics read behind AGENT_TOOLS (default OFF, answers 404 while off). Documented when the flag flips; owner-account session, tenant-scoped, counts only."
   },
   {
+    "path": "/api/agent/checks/{eventId}",
+    "reason": "Agent guest-quality + readiness read behind AGENT_TOOLS (deterministic core on by default, answers 404 while explicitly off). Owner-account session, tenant-scoped, kinds and counts only; not a public client contract."
+  },
+  {
     "path": "/api/operator/metrics",
     "reason": "Operator-only operational metrics (aggregate counts, no payloads). Not a public client contract."
   }

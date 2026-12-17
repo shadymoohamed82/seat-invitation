@@ -17,17 +17,17 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
   const frontDoor = read("src/components/OrganizerFrontDoor.tsx");
 
   it("masthead (what) precedes quiet returning link, then doors (who)", () => {
-    expect(page.indexOf("<HostHeader")).toBeGreaterThan(-1);
-    expect(page.indexOf("<HostHeader")).toBeLessThan(page.indexOf("data-returning-organizer"));
+    expect(page.indexOf("data-landing-hero")).toBeGreaterThan(-1);
+    expect(page.indexOf("data-returning-organizer")).toBeLessThan(page.indexOf("data-landing-hero"));
     expect(page.indexOf("data-returning-organizer")).toBeLessThan(page.indexOf("<PersonaCards"));
     expect(page).not.toContain("<OrganizerNav");
   });
 
   it("exactly one gold CTA is reachable on the landing", () => {
-    // page itself renders no gold; the organizer band's is the one.
-    expect(count(page, "btn-gold")).toBe(0);
-    expect(count(frontDoor, "data-landing-primary")).toBe(1);
-    expect(count(frontDoor, "btn-gold")).toBe(1);
+    // Leap: the hero start step is the one gold; band is quiet.
+    expect(count(page, "btn-gold")).toBe(1);
+    expect(count(page, "data-landing-primary")).toBe(1);
+    expect(count(frontDoor, "btn-gold")).toBe(0);
     expect(page).toContain("<OrganizerBand dict={dict} />");
   });
 

@@ -21,9 +21,10 @@ describe("landing comprehension: what, who, next, returning", () => {
 
   it("order: what -> who -> proof -> organizer -> how -> season -> occasions -> footer", () => {
     const order = [
-      "<HostHeader",
-      "<PersonaCards",
+      "data-landing-hero",
       "data-live-demo-artefact",
+      "data-who-row",
+      "<PersonaCards",
       "<OrganizerBand",
       "<SelfServeJourney",
       "<OccasionsDoor",
@@ -39,7 +40,7 @@ describe("landing comprehension: what, who, next, returning", () => {
 
   it("no gold nav before the choice; returning path is quiet wayfinding", () => {
     expect(page).not.toContain("<OrganizerNav");
-    expect(count(page, "btn-gold")).toBe(0);
+    expect(count(page, "btn-gold")).toBe(1); // leap: one gold, in the hero
     // Quiet returning link sits with the masthead, labelled in dict copy.
     expect(page).toContain("data-returning-organizer");
     expect(at("data-returning-organizer")).toBeLessThan(at("<PersonaCards"));
@@ -48,8 +49,8 @@ describe("landing comprehension: what, who, next, returning", () => {
 
   it("exactly one gold primary on the landing: the organizer band CTA", () => {
     const front = read("src/components/OrganizerFrontDoor.tsx");
-    expect(count(front, "btn-gold")).toBe(1);
-    expect(count(front, "data-landing-primary")).toBe(1);
+    expect(count(front, "btn-gold")).toBe(0);
+    expect(count(page, "data-landing-primary")).toBe(1);
     expect(page).toContain("<OrganizerBand dict={dict} />");
   });
 
@@ -64,7 +65,7 @@ describe("landing comprehension: what, who, next, returning", () => {
   it("hero is a slim emotion strip; doors are compact and near the top", () => {
     expect(page).toContain('data-hero-strip');
     const cards = read("src/components/PersonaCards.tsx");
-    expect(cards).toContain('className="mt-10 sm:mt-12"');
+    expect(cards).toContain('className="mt-14 sm:mt-20"');
     expect(cards).toContain("line-clamp-3");
     expect(cards).toContain("PERSONAS.map");
     expect(cards).toContain("data-persona-door={persona.id}");
@@ -78,11 +79,11 @@ describe("landing comprehension: what, who, next, returning", () => {
   });
 
   it("footer is calm doors only, no duplicate host sign-in", () => {
-    for (const key of ["landingLostLink", "landingDoorTeam", "trustFooterHelp", "trustFooterPrivacy"])
+    for (const key of ["trustFooterHelp", "trustFooterPrivacy"])
       expect(page).toContain(`dict.${key}`);
-    // Judged: guest/door doors live in the who row, not the footer.
-    expect(page.indexOf("landingLostLink")).toBeLessThan(page.indexOf("<PersonaCards"));
-    expect(page.slice(page.indexOf("<footer"))).not.toContain("landingLostLink");
+    // Leap: guest/door doors are big cards in the who row, not the footer.
+    expect(page.indexOf("data-door-guest")).toBeLessThan(page.indexOf("<PersonaCards"));
+    expect(page.slice(page.indexOf("<footer"))).not.toContain("data-door-guest");
     expect(page).not.toContain("dict.landingHostSignIn");
     expect(page).toContain('href="/solutions"');
   });

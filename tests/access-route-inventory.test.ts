@@ -160,6 +160,10 @@ const INVENTORY: Record<string, AccessClass> = {
   // Agent analytics read (AGENT_TOOLS flag OFF = 404): owner
   // session, counts only; foreign/missing event reads not found.
   "agent/analytics/[eventId]": "account",
+  // Agent checks read (guest quality + readiness, core on by
+  // default, 404 while off): owner session, kinds+counts only;
+  // foreign/missing event reads not found.
+  "agent/checks/[eventId]": "account",
   // Organizer + templates: registered, free (slice A §1.2).
   "organizer/profile": "account",
   "templates": "host-preparation",

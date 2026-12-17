@@ -32,6 +32,8 @@ import {
 } from "@/lib/shared/solutions";
 import type { WorldKey } from "@/lib/shared/occasion-worlds";
 import type { SampleKey } from "@/lib/shared/template-sample";
+import { worldJourney } from "@/lib/shared/world-journey";
+import WorldMotif from "@/components/templates/WorldMotif";
 
 /**
  * What a solution page renders — the four persona worlds and the
@@ -158,8 +160,10 @@ export default function SolutionView({
   parent?: { label: string; href: string };
 }) {
   const copy = solution.copy[lang];
-  const labels = SOLUTIONS_CHROME[lang];
   const world = occasionWorld(solution.world)!;
+  // Leap slice B: ritual + edit/share journey in this world's
+  // words; the preview link names the real invitation.
+  const journey = worldJourney(solution.sample, lang);
   return (
     <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
       <SolutionBreadcrumb dict={dict} lang={lang} current={copy.eyebrow} parent={parent} />
@@ -183,10 +187,43 @@ export default function SolutionView({
         >
           {copy.cta}
         </Link>
-        <Link href={sampleHref(solution.sample)} className="quiet-link text-sm font-semibold">
-          {labels.sample}
+        <Link href={sampleHref(solution.sample)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">
+          {journey.previewLabel}
         </Link>
       </p>
+
+      <section
+        aria-label={journey.afterLook}
+        data-world-journey={solution.sample}
+        className="world-panel"
+        style={worldVars(world) as CSSProperties}
+      >
+        <p className="world-panel-motif" aria-hidden="true">
+          <WorldMotif layout={world.layout} className="mx-auto h-8 w-28" />
+        </p>
+        <p className="mt-4 text-center font-serif text-xl font-semibold">{journey.who}</p>
+        <p className="world-panel-what mx-auto mt-2 max-w-xl text-center leading-relaxed">
+          {journey.ritual}
+        </p>
+        <ol className="mx-auto mt-5 max-w-xl text-start">
+          {journey.steps.map((step, i) => (
+            <li key={step.title} className="world-panel-row">
+              <span className="world-panel-num" dir="ltr" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span>
+                <span className="block font-serif text-lg font-semibold">{step.title}</span>
+                <span className="world-panel-what mt-1 block text-[0.9375rem] leading-relaxed">
+                  {step.what}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="world-panel-what mx-auto mt-4 max-w-xl text-center text-sm leading-relaxed">
+          {journey.optIns}
+        </p>
+      </section>
 
       {copy.sections.map((section) => (
         <Reveal key={section.heading}>

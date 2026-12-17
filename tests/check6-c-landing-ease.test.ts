@@ -70,7 +70,7 @@ describe("landing ease: organizer told once, journey ends on a next step", () =>
 
   it("doors near the top, band compact: no 96/128px void", () => {
     expect(read("src/components/PersonaCards.tsx")).toContain(
-      'aria-label={dict.personaFrontDoorTitle} className="mt-10 sm:mt-12"',
+      'aria-label={dict.personaFrontDoorTitle} className="mt-14 sm:mt-20"',
     );
     expect(read("src/components/OrganizerFrontDoor.tsx")).toContain(
       'data-organizer-band className="chrome-card mx-auto mt-12',

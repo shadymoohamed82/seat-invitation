@@ -24,6 +24,7 @@ import { sampleHref } from "@/lib/shared/template-sample";
 import Reveal from "@/components/design/Reveal";
 import EditionRibbon from "@/components/design/EditionRibbon";
 import { CORE_PERSONA_IDS } from "@/lib/shared/focus-order";
+import { worldJourney } from "@/lib/shared/world-journey";
 
 export const dynamic = "force-dynamic";
 
@@ -159,6 +160,9 @@ export default async function TemplatesGalleryPage({
       <p className="world-panel-what mx-auto mt-2 max-w-md text-center leading-relaxed">
         {dict.galleryHallsWhat}
       </p>
+      <p className="world-panel-what mx-auto mt-2 max-w-md text-center text-sm leading-relaxed">
+        {worldJourney("halls", lang).shortJourney}
+      </p>
       <p className="mt-5 flex flex-wrap items-center justify-center gap-4">
         <Link
           href="/home#my-halls"
@@ -167,7 +171,7 @@ export default async function TemplatesGalleryPage({
           {dict.galleryHallsAction}
         </Link>
         <Link href={sampleHref("halls")} className="world-panel-sample inline-flex min-h-11 items-center text-sm font-semibold">
-          {dict.gallerySeeSample}
+          {worldJourney("halls", lang).previewLabel}
         </Link>
       </p>
     </section></Reveal>
@@ -221,8 +225,8 @@ export default async function TemplatesGalleryPage({
           Browsing below is untouched; the finder only points. */}
       {persona === null && <Reveal><TemplateFinder dict={dict} /></Reveal>}
 
-      {(persona === "halls" || persona === "conferences") && (
-        <PersonaWorld persona={persona} dict={dict} />
+      {persona !== null && (
+        <PersonaWorld persona={persona} dict={dict} lang={lang} />
       )}
 
       {persona === "halls" && <div className="mt-8">{hallsEntry}</div>}

@@ -78,6 +78,7 @@ export const PLATFORM_MAP: MapDoor[] = [
       { route: "/halls", href: "/home", en: "My halls", ar: "قاعاتي", whatEn: "Your halls live with your occasions.", whatAr: "قاعاتك موجودة مع مناسباتك.", listed: false },
       { route: "/halls/new", href: null, en: "Add your hall", ar: "ضيف قاعتك", whatEn: "Draw or upload your hall once, reuse it every time.", whatAr: "ارسم قاعتك أو ارفعها مرة، واستخدمها كل مرة.", listed: false },
       { route: "/team", href: null, en: "People who help me", ar: "الناس اللي بتساعدني", whatEn: "Helpers with their own accounts and clear permissions.", whatAr: "مساعدين بحساباتهم وصلاحيات واضحة.", listed: false },
+      { route: "/agent", href: "/agent", en: "Your assistant", ar: "مساعدك", whatEn: "It proposes designs, halls and seating. You approve.", whatAr: "بيقترح تصميمات وقاعات ومقاعد، وانت اللي بتوافق.", listed: true },
       { route: "/agent/approvals", href: null, en: "Assistant requests waiting for you", ar: "طلبات المساعد اللي مستنياك", whatEn: "Nothing runs until you approve it.", whatAr: "مفيش حاجة بتتنفذ قبل ما توافق.", listed: false },
       { route: "/help", href: "/help", en: "Help, without the runaround", ar: "مساعدة، من غير لف ودوران", whatEn: "Plain answers and this map.", whatAr: "إجابات بسيطة والخريطة دي.", listed: false },
       { route: "/privacy", href: "/privacy", en: "Your data stays yours", ar: "بياناتك بتفضل بتاعتك", whatEn: "What we keep, why, and how to take it or erase it.", whatAr: "بنحتفظ بإيه وليه، وإزاي تاخده أو تمسحه.", listed: false },

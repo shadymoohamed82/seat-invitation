@@ -53,7 +53,7 @@ export default function PersonaCards({ dict, lang = "en" }: { dict: Dict; lang?:
   // Check6-C rhythm: proof -> choice without a 96/128px void;
   // 64/80px keeps premium air, stranger reaches doors sooner.
   return (
-    <section aria-label={dict.personaFrontDoorTitle} className="mt-10 sm:mt-12">
+    <section aria-label={dict.personaFrontDoorTitle} className="mt-14 sm:mt-20">
       <div className="text-center">
         {/* Judged: frame the choice as the organising door of the
             platform map, so the four worlds read as one door's
@@ -74,7 +74,7 @@ export default function PersonaCards({ dict, lang = "en" }: { dict: Dict; lang?:
                 data-world={world.layout}
                 style={worldVars(world) as CSSProperties}
               >
-                <span className={`ds-door-art ds-door-art-${persona.id} ds-grain block`} style={{ height: "7.5rem" }}>
+                <span className={`ds-door-art ds-door-art-${persona.id} ds-grain block`} style={{ height: "10rem" }}>
                   <PersonaPhoto persona={persona.id} />
                   <span className="ds-door-motif" aria-hidden="true">
                     <WorldMotif layout={world.layout} className="h-6 w-20" />

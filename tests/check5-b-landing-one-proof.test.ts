@@ -27,18 +27,15 @@ describe("landing: exactly one live-sample proof moment", () => {
   it("one labelled sample section, one sample line, no hero strip", () => {
     expect(count(page, "data-live-demo-artefact")).toBe(1);
     expect(count(page, "aria-label={dict.landingLiveDemo}")).toBe(1);
-    expect(count(page, "dict.landingLiveDemoWhat")).toBe(1);
+    expect(count(page, "data-demo-explained")).toBe(1); // leap: sample explained in hero
     expect(page).not.toContain("hero-working");
     expect(page).not.toContain("hero-beat");
   });
 
-  it("proof sits after the persona choice (slice B dedupe)", () => {
-    // Slice B supersedes check5-B order: the demo is a company
-    // dinner, so doors come first and the one proof follows the
-    // stranger's own world choice (pages audit).
+  it("proof is the hero distinct element (leap supersedes slice B order)", () => {
     const at = (s: string) => page.indexOf(s);
-    expect(at("<OrganizerNav")).toBeLessThan(at("<PersonaCards"));
-    expect(at("<PersonaCards")).toBeLessThan(at("data-live-demo-artefact"));
+    expect(at("data-landing-hero")).toBeLessThan(at("data-live-demo-artefact"));
+    expect(at("data-live-demo-artefact")).toBeLessThan(at("<PersonaCards"));
     expect(at("data-live-demo-artefact")).toBeLessThan(at("<OrganizerBand"));
   });
 
@@ -51,7 +48,7 @@ describe("landing: exactly one live-sample proof moment", () => {
     expect(count(page, "dict.demoTryOrganizer")).toBe(1);
     // Both are quiet labelled secondaries; no rival primary.
     expect(count(page, "landing-secondary-cta")).toBe(2);
-    expect(count(page, "btn-gold")).toBe(0);
+    expect(count(page, "btn-gold")).toBe(1); // leap: the one gold is the hero start step
   });
 
   it("proof keeps the demo hall's own registry identity", () => {

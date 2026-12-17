@@ -69,7 +69,11 @@ describe("entry surfaces use the map", () => {
     expect(page).toContain("worldEntry(def.key)");
     expect(page).toContain("dict[entry.nameKey]");
     expect(page).toContain("dict[entry.whoKey]");
-    expect(page).toContain("entry.journeyKeys");
+    // Leap slice B: journey steps render from the world-journey
+    // leaf (title + what per world), after the phone preview.
+    expect(page).toContain("worldJourney(def.key, lang)");
+    expect(page).toContain("journey.steps");
+    expect(page).toContain("journey.ritual");
     expect(page).toContain("entry.backHref");
     expect(page).toContain("worldStartHref(entry, starter.id)");
     // Honesty line survives: a sample saves nothing.

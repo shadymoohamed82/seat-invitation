@@ -83,7 +83,7 @@ describe("landing + nav: organizer prominent, core first, occasions quiet", () =
     expect(at("<SelfServeJourney")).toBeLessThan(at("<OccasionsDoor"));
     // Slice B dedupe supersedes check5-B order: doors first,
     // then the one (company) proof; never repeated after occasions.
-    expect(at("<PersonaCards")).toBeLessThan(at("data-live-demo-artefact"));
+    expect(at("data-live-demo-artefact")).toBeLessThan(at("<PersonaCards")); // leap: proof in hero
     expect(at("data-live-demo-artefact")).toBeLessThan(at("<OrganizerBand"));
     // Returning organizer named under the masthead, not buried in footer.
     expect(page).toContain("dict.navOrganizerHome");

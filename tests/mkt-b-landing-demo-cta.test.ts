@@ -37,7 +37,7 @@ describe("landing demo CTAs land where their labels say", () => {
   });
 
   it("still exactly one gold primary on the landing (the nav)", () => {
-    expect(count(page, "btn-gold")).toBe(0);
+    expect(count(page, "btn-gold")).toBe(1); // leap: gold in hero
     expect(count(page, "landing-secondary-cta")).toBe(2);
   });
 

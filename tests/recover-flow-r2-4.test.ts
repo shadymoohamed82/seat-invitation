@@ -38,11 +38,11 @@ describe("R2-4 landing", () => {
     expect(page).toContain('href="/invite/recover"');
     expect(page).toContain('href="/home"');
     expect(page).toContain('href="/door"');
-    expect(page).toContain("dict.landingLostLink");
+    expect(page).toContain("data-door-guest"); // leap: guest door card
     // Returning organizer named under the masthead, not the footer.
     expect(page).toContain("data-returning-organizer");
     expect(page).not.toContain("dict.landingHostSignIn");
-    expect(page).toContain("dict.landingDoorTeam");
+    expect(page).toContain("data-door-team");
   });
   it("order: header/promise, persona doors, demo, journey, footer", () => {
     const at = (s: string) => page.indexOf(s);
@@ -52,7 +52,7 @@ describe("R2-4 landing", () => {
     // 4-beat strip (homeJourney*) left the landing.
     expect(page).not.toContain("homeJourneyInvite");
     expect(at("landingLiveDemo")).toBeLessThan(at("<SelfServeJourney"));
-    expect(at("landingLostLink")).toBeLessThan(at("<PersonaCards")); // judged: who row, not footer
+    expect(at("data-door-guest")).toBeLessThan(at("<PersonaCards")); // leap: who doors, not footer
   });
   it("demo artefact uses registry identity, labelled live demo, no hardcoded black hero", () => {
     expect(page).toContain("demoVenue.theme.bg");

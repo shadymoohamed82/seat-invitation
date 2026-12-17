@@ -1,23 +1,29 @@
 import type { CSSProperties } from "react";
-import type { Dict } from "@/lib/i18n-core";
+import Link from "next/link";
+import type { Dict, Lang } from "@/lib/i18n-core";
 import WorldMotif from "@/components/templates/WorldMotif";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
+import { PERSONA_SAMPLE, worldJourney } from "@/lib/shared/world-journey";
+import { sampleHref } from "@/lib/shared/template-sample";
+import type { PersonaId } from "@/lib/shared/persona-front-door";
 
 /**
- * Halls + conferences persona worlds: each door is its own calm
- * editorial index — three numbered hairline rows naming what
- * this world gives its owner, then the ONE gold next step the
- * gallery already renders below (open my halls / start with
- * the conference template). No other persona's starter, words
- * or halls appear here; the quiet switch at the page foot is
- * the only way across worlds.
- * Slice D: the index now sits ON its world — halls on their
- * dark framed-room ground with the hallframe motif, conferences
- * on agenda paper with the agenda motif — so the two doors are
- * told apart by composition and colour before a word is read
- * (60 ground / 30 ink / 10 accent, accent = numbers + motif).
+ * Every persona door is its own world panel (leap slice B):
+ * entering weddings, companies, conferences or halls must be
+ * unmistakable before a word of the invitation is read. The
+ * panel sits ON its world — own ground, motif and 60-30-10 —
+ * and answers in that world's words: who it is for, what the
+ * guest / attendee / client sees (the ritual), the three-step
+ * journey (open the invitation → make it yours → share / run
+ * the door), and which extras stay choices. Halls and
+ * conferences keep their dict rows; weddings and companies read
+ * their journey steps in the same numbered shape. The preview
+ * link opens the real invitation; the one gold next step stays
+ * the lead card / halls entry below, never competing here.
+ * No other persona's starter, words or halls appear in a panel;
+ * the quiet switch at the page foot is the only way across.
  */
-const WORLDS = {
+const DICT_ROWS = {
   halls: [
     ["hallWorldRow1Title", "hallWorldRow1What"],
     ["hallWorldRow2Title", "hallWorldRow2What"],
@@ -30,14 +36,31 @@ const WORLDS = {
   ],
 } as const;
 
+const WORLD_FOR: Record<PersonaId, string> = {
+  weddings: "wedding",
+  companies: "annual-dinner",
+  conferences: "conference",
+  halls: "halls",
+};
+
 export default function PersonaWorld({
   persona,
   dict,
+  lang,
 }: {
-  persona: "halls" | "conferences";
+  persona: PersonaId;
   dict: Dict;
+  lang: Lang;
 }) {
-  const world = occasionWorld(persona === "halls" ? "halls" : "conference")!;
+  const world = occasionWorld(WORLD_FOR[persona])!;
+  const journey = worldJourney(PERSONA_SAMPLE[persona], lang);
+  const rows =
+    persona === "halls" || persona === "conferences"
+      ? DICT_ROWS[persona].map(([titleKey, whatKey]) => ({
+          title: dict[titleKey],
+          what: dict[whatKey],
+        }))
+      : journey.steps.map((s) => ({ title: s.title, what: s.what }));
   return (
     <section
       className="world-panel"
@@ -48,23 +71,40 @@ export default function PersonaWorld({
       <p className="world-panel-motif" aria-hidden="true">
         <WorldMotif layout={world.layout} className="mx-auto h-9 w-32" />
       </p>
+      <p className="mt-5 text-center font-serif text-2xl font-semibold">
+        {journey.who}
+      </p>
+      <p className="world-panel-what mx-auto mt-2 max-w-xl text-center leading-relaxed">
+        {journey.ritual}
+      </p>
       <ol className="mx-auto mt-6 max-w-xl text-start">
-        {WORLDS[persona].map(([titleKey, whatKey], i) => (
-          <li key={titleKey} className="world-panel-row">
+        {rows.map((row, i) => (
+          <li key={row.title} className="world-panel-row">
             <span className="world-panel-num" dir="ltr" aria-hidden="true">
               {String(i + 1).padStart(2, "0")}
             </span>
             <span>
               <span className="block font-serif text-xl font-semibold">
-                {dict[titleKey]}
+                {row.title}
               </span>
               <span className="world-panel-what mt-1 block text-[0.9375rem] leading-relaxed">
-                {dict[whatKey]}
+                {row.what}
               </span>
             </span>
           </li>
         ))}
       </ol>
+      <p className="world-panel-what mx-auto mt-5 max-w-xl text-center text-sm leading-relaxed">
+        {journey.optIns}
+      </p>
+      <p className="mt-4 text-center">
+        <Link
+          href={sampleHref(PERSONA_SAMPLE[persona])}
+          className="world-panel-sample inline-flex min-h-11 items-center text-sm font-bold"
+        >
+          {journey.previewLabel}
+        </Link>
+      </p>
     </section>
   );
 }
