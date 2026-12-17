@@ -353,7 +353,7 @@ honest RTO/RPO in `docs/backup-drill.md`.
 
 ## Backup + restore (procedure)
 
-`npm run db:backup` dumps all 49 product tables (`BACKUP_TABLES` in
+`npm run db:backup` dumps all 53 product tables (`BACKUP_TABLES` in
 `src/lib/backup.ts`, counted from the array in this tree — every
 table migrations 000–045 create, minus
 transient rebuild tables and the dropped `rate_limit_hits`) to JSON

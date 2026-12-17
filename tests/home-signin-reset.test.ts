@@ -234,9 +234,10 @@ describe.skipIf(!HAS_JSDOM)("HomeSignInForm reset mode (Step 4)", () => {
       reset!.click();
     });
     await flushMicrotasks();
-    // Track B auth: SocialSignInButtons probes /api/auth/better/status
-    // on mount (404 while AUTH_BETTER_ENABLED is OFF, renders nothing),
-    // so count only the reset posts — exactly one, with exact body.
+    // ci318-b: flag off (the default here), SocialSignInButtons
+    // never probes /api/auth/better/status at all — the reset post
+    // is the only fetch, exactly one, with exact body.
+    expect(fetchMock.mock.calls).toHaveLength(1);
     const resetCalls = fetchMock.mock.calls.filter(
       (c) => (c as [string, RequestInit])[0] === "/api/auth/reset",
     );

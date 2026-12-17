@@ -46,6 +46,40 @@ import type { HallViewMode } from "./scene-shared";
  *  never sits on the skeleton indefinitely. */
 export const THREE_D_LOAD_TIMEOUT_MS = 15_000;
 
+/**
+ * Leaving 3D on purpose is not a 3D failure.
+ *
+ * When the guest taps Back, the parent unmounts this view and the
+ * scene canvas is torn down — and R3F's teardown force-loses the
+ * WebGL context, which fires `webglcontextlost` on the canvas
+ * AFTER the guest is already back on the confirm form / 2D map.
+ * Reporting that as a load failure flipped the parent's failed
+ * flag, so the "See my table in 3D" button the guest had just
+ * used was replaced by the load-failed line (guest walk: 0 found
+ * after returning from 3D). The guard records the intentional
+ * exit — Back tap, or unmount — and only a failure that arrives
+ * while the guest is still in 3D is reported. `markMounted`
+ * re-arms it so a StrictMode effect replay is not read as an exit.
+ */
+export interface Hall3DExitGuard {
+  markLeaving: () => void;
+  markMounted: () => void;
+  shouldReportFailure: () => boolean;
+}
+
+export function createHall3DExitGuard(): Hall3DExitGuard {
+  let leaving = false;
+  return {
+    markLeaving: () => {
+      leaving = true;
+    },
+    markMounted: () => {
+      leaving = false;
+    },
+    shouldReportFailure: () => !leaving,
+  };
+}
+
 function Hall3DSkeleton({
   tables,
   features,
@@ -135,7 +169,7 @@ export default function Hall3DView({
   initialFocusLabel,
   backLabel,
   onBackToMap,
-  onLoadFailed,
+  onLoadFailed: parentOnLoadFailed,
 }: {
   tables: TableWithSeats[];
   /** The venue's feature list — same truth as the 2D map (A1). */
@@ -154,6 +188,29 @@ export default function Hall3DView({
   onLoadFailed: () => void;
 }) {
   const { dict, lang } = useLang();
+  // Intentional exit vs failure (see createHall3DExitGuard): Back
+  // marks leaving BEFORE the parent unmounts this view, so the
+  // teardown's context-lost event can never flip the parent's
+  // failed flag and take the "See my table in 3D" affordance away
+  // from the screen the guest just returned to. Unmount marks it
+  // too, for parent-driven exits; a genuine failure while the
+  // guest is still looking at 3D reports exactly as before.
+  const exitGuardRef = useRef<Hall3DExitGuard | null>(null);
+  if (exitGuardRef.current === null) {
+    exitGuardRef.current = createHall3DExitGuard();
+  }
+  const exitGuard = exitGuardRef.current;
+  useEffect(() => {
+    exitGuard.markMounted();
+    return () => exitGuard.markLeaving();
+  }, [exitGuard]);
+  const onLoadFailed = () => {
+    if (exitGuard.shouldReportFailure()) parentOnLoadFailed();
+  };
+  const handleBack = () => {
+    exitGuard.markLeaving();
+    onBackToMap();
+  };
   const [focusedLabel, setFocusedLabel] = useState<string | null>(
     initialFocusLabel ?? null,
   );
@@ -308,7 +365,7 @@ export default function Hall3DView({
         })}
         <button
           type="button"
-          onClick={onBackToMap}
+          onClick={handleBack}
           className="btn-gold min-h-[44px] rounded-full px-4 py-2 text-sm font-bold"
         >
           {backLabel ?? dict.backToMap}

@@ -19,6 +19,8 @@
  */
 "use client";
 
+import { DEMO_EVENT_ID_UI } from "@/lib/i18n-client";
+
 function key(eventId: string): string {
   return `host-secret:${eventId}`;
 }
@@ -38,8 +40,25 @@ const exchanged = new Set<string>();
  * tab's store — the cookie carries access from then on and API
  * calls stop appending `?host=`. Until the exchange lands, calls
  * still carry the secret (old-link path), so nothing races.
+ *
+ * Two refusals are never retried (ci318-b — dashboard/guests/
+ * settings 400-then-429 under the screens harness):
+ * - The DEMO event needs no management link (explore mode grants
+ *   host openly; the exchange route answers 400 by design), so
+ *   the client never asks. The secret stays in the tab store for
+ *   the demo-reset call that does want it; API calls keep
+ *   appending `?host=` exactly as before.
+ * - An HTTP refusal (wrong secret, 429, …) keeps the marker for
+ *   this page load: every component calling getHostSecret used to
+ *   re-fire the same doomed exchange, burning the 5/min authEvent
+ *   budget until legitimate calls 429'd. The same secret cannot
+ *   become valid by asking again louder; a fresh page load (the
+ *   host re-opening their link) tries once more. Only a network
+ *   failure — no answer at all — clears the marker for a retry.
+ * Rate limits themselves are untouched.
  */
 function exchangeSecret(eventId: string, secret: string): void {
+  if (eventId === DEMO_EVENT_ID_UI) return;
   const marker = `${eventId}:${secret}`;
   if (exchanged.has(marker)) return;
   exchanged.add(marker);
@@ -50,7 +69,7 @@ function exchangeSecret(eventId: string, secret: string): void {
   })
     .then((res) => {
       if (res.ok) clearHostSecret(eventId);
-      else exchanged.delete(marker);
+      // Refused: marker stays — no retry storm this page load.
     })
     .catch(() => exchanged.delete(marker));
 }

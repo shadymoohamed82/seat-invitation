@@ -3,22 +3,34 @@
 /**
  * Social sign-in buttons (Track B slice 4, Better Auth staged).
  * Renders NOTHING while the flag is off or no provider is configured
- * (status endpoint 404 / empty list) — today's sign-in form is
- * unchanged. When on, each button starts the provider flow through
- * Better Auth; email+password below stays always visible, nothing
- * is forced. Brand names are the only Latin words in Arabic mode.
+ * — today's sign-in form is unchanged. The flag is read on the
+ * SERVER (authBetterEnabled) and passed in as `enabled`: while off
+ * this component never even calls the status endpoint (ci318-b —
+ * probing it on every /home load answered 404 in the console of a
+ * flag-off product; the route still 404s direct probes, so the
+ * staged surface stays invisible). When on, the status call lists
+ * only providers that can actually work, and each button starts
+ * the provider flow through Better Auth; email+password below
+ * stays always visible, nothing is forced. Brand names are the
+ * only Latin words in Arabic mode.
  */
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 
 type Provider = "google" | "microsoft";
 
-export default function SocialSignInButtons() {
+export default function SocialSignInButtons({
+  enabled = false,
+}: {
+  /** Server-read AUTH_BETTER_ENABLED; false = no probe, no UI. */
+  enabled?: boolean;
+}) {
   const { dict } = useLang();
   const [providers, setProviders] = useState<Provider[]>([]);
   const [busy, setBusy] = useState<Provider | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     fetch("/api/auth/better/status")
       .then(async (res) => {
@@ -30,7 +42,7 @@ export default function SocialSignInButtons() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [enabled]);
 
   if (providers.length === 0) return null;
 

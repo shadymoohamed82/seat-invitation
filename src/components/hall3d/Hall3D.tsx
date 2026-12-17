@@ -419,6 +419,20 @@ function Scene({
 
 export default function Hall3D(props: Hall3DProps) {
   const { theme } = props;
+  // The context-lost listener must not outlive this scene: R3F
+  // force-loses the context while tearing the canvas down, and a
+  // listener left behind reports that intentional teardown as a
+  // failure after the guest is already back on the confirm form
+  // (which then loses its "See my table in 3D" button). Removed
+  // on unmount; Hall3DView's exit guard covers the ordering race.
+  const removeContextLostListenerRef = useRef<(() => void) | null>(null);
+  useEffect(
+    () => () => {
+      removeContextLostListenerRef.current?.();
+      removeContextLostListenerRef.current = null;
+    },
+    [],
+  );
   return (
     <Canvas
       frameloop="demand"
@@ -430,14 +444,16 @@ export default function Hall3D(props: Hall3DProps) {
         // backgrounded tab on a low-memory phone) must send the
         // guest back to the 2D map with the reason — never leave
         // a frozen or black canvas with no way back.
-        gl.domElement.addEventListener(
-          "webglcontextlost",
-          (e) => {
-            e.preventDefault();
-            props.onContextLost?.();
-          },
-          { once: true },
-        );
+        removeContextLostListenerRef.current?.();
+        const onContextLost = (e: Event) => {
+          e.preventDefault();
+          props.onContextLost?.();
+        };
+        gl.domElement.addEventListener("webglcontextlost", onContextLost, {
+          once: true,
+        });
+        removeContextLostListenerRef.current = () =>
+          gl.domElement.removeEventListener("webglcontextlost", onContextLost);
       }}
       onPointerMissed={(e) => {
         // A tap on empty space zooms back out — same as tapping the floor.

@@ -250,6 +250,18 @@ flag is off; dashboard/guests/settings `host-exchange` 400 then
 429 under the harness; guest walk returning from 3D loses the
 "See my table in 3D" confirm affordance (0 found).
 
+ci318-b fixes three of those (src, flags still OFF): the sample
+ceremonies load client-only (`ssr: false`) so next/dynamic emits
+no nonce-less script preload for the CSP to refuse; the social
+sign-in buttons receive the server-read flag and never probe the
+status endpoint while it is off (the route still 404s direct
+probes); the host-secret exchange is never attempted for the
+demo event (400 by design) and a refused exchange is not retried
+within the page load, so the 5/min authEvent budget is no longer
+burned by the client itself — rate limits unchanged. The screens
+gate itself still needs its rerun; serif digits and the 3D-return
+affordance remain open with their owners.
+
 NOT run (honest list): screens dark pass (36 cells — light gate
 already red; rerun both after src fixes), pg-race (needs scratch
 Postgres; CI job is the proof), k6 night-300 (k6 not installed

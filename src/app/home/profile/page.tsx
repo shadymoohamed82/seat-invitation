@@ -7,6 +7,7 @@ import { getOrganizerProfile } from "@/features/organizer";
 import { listBuiltInVenues } from "@/features/seating";
 import HostHeader from "@/components/HostHeader";
 import HomeSignInForm from "../HomeSignInForm";
+import { authBetterEnabled } from "@/lib/shared/auth-better-mode";
 import SignedInProfile from "./SignedInProfile";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +58,7 @@ export default async function OrganizerProfilePage() {
 
       {!session ? (
         <>
-          <HomeSignInForm />
+          <HomeSignInForm socialSignInEnabled={authBetterEnabled()} />
           <div className="mt-8">
             <Link
               href="/home"

@@ -37,7 +37,7 @@
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
  * Every table the migrations create, and what happens to it:
  *
- *   BACKED UP (49 tables, BACKUP_TABLES, parents first so a restore
+ *   BACKED UP (53 tables, BACKUP_TABLES, parents first so a restore
  *   inserts in FK order and deletes in reverse):
  *   - venues, events, tables, guests, seats, bookings,
  *     checkin_events, keep_apart, seating_rules, guest_link_resends,
@@ -86,7 +86,10 @@
  *     event_print_runs (031), event_templates (015),
  *     account_identities/auth_sessions/auth_verifications/
  *     auth_passkeys (034), activation_requests/codes (027),
- *     erasure_requests (038), support_access_grants (039) —
+ *     erasure_requests (038), support_access_grants (039),
+ *     agent_tasks/agent_approvals/agent_audit_log (044),
+ *     automation_rules/automation_outbox/automation_runs/
+ *     automation_audit_log (045) —
  *     added since the Wave 5 inventory; each carries its reason
  *     inline at BACKUP_TABLES below. The count is pinned by
  *     tests/ready-c-route-isolation.test.ts (header == list ==
@@ -126,7 +129,7 @@
  *   hand them out.
  *
  * CONSISTENCY (Wave 5, P1-6): dumpDatabase runs inside ONE
- * transaction, so the dump is a single moment, not 49 moments:
+ * transaction, so the dump is a single moment, not 53 moments:
  * - SQLite: withTransaction takes BEGIN IMMEDIATE, which holds the
  *   write lock for the whole dump — writers queue behind it and the
  *   reads see one snapshot. The dump briefly blocks writers (at

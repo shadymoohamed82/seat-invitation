@@ -31,10 +31,14 @@ import SocialSignInButtons from "@/components/SocialSignInButtons";
 
 export default function HomeSignInForm({
   nextPath = null,
+  socialSignInEnabled = false,
 }: {
   /** Market journey: where the visitor was headed — honoured
    * after sign-in/register (already safeNextPath-validated). */
   nextPath?: string | null;
+  /** Server-read AUTH_BETTER_ENABLED (ci318-b): while off the
+   * social buttons never probe the status endpoint. */
+  socialSignInEnabled?: boolean;
 }) {
   const { dict } = useLang();
   const router = useRouter();
@@ -186,7 +190,9 @@ export default function HomeSignInForm({
             ? dict.accountCreate
             : dict.accountReset}
       </h2>
-      {mode !== "reset" && <SocialSignInButtons />}
+      {mode !== "reset" && (
+        <SocialSignInButtons enabled={socialSignInEnabled} />
+      )}
       {resetDone && (
         <p className="mt-3 text-sm font-semibold">{dict.accountResetDone}</p>
       )}

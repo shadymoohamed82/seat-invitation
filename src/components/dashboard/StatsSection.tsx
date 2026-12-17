@@ -7,6 +7,7 @@ import { countCheckins } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
 import { calendarDaysUntil } from "@/lib/shared/days-to-go";
 import NightViz from "./NightViz";
+import { SansDigits } from "@/components/ui";
 
 export interface DashboardStats {
   invited: number;
@@ -241,7 +242,7 @@ export default function StatsSection({
             style={{ background: theme.gold }}
             aria-hidden
           />
-          {headlineText}
+          <SansDigits text={headlineText} />
         </h2>
       )}
       <div className="stat-ledger core-stagger mt-5 grid grid-cols-2 lg:grid-cols-4">

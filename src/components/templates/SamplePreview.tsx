@@ -34,13 +34,35 @@ import type { SampleDef, SampleStep } from "@/lib/shared/template-sample";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import dynamic from "next/dynamic";
+import { DelayedLoading, Skeleton } from "@/components/shared/loading";
 // Lazy: the occasion ceremony (motifs/sections/motion) must not
 // ride the sample route's first load for every persona.
+// ssr:false is load-bearing for the CSP (ci318-b): with SSR on,
+// next/dynamic server-renders <link rel="preload" as="script">
+// for these chunks WITHOUT the per-request nonce (Next's
+// PreloadChunks calls ReactDOM.preload with no nonce option), so
+// script-src 'nonce-…' 'strict-dynamic' refuses our own chunks
+// in the console on every sample screen. Client-only loading
+// emits no such preload; webpack inserts the chunk script from
+// an already-trusted script, which strict-dynamic allows. The
+// arch skeleton holds the sealed card's shape while it loads —
+// the same pattern as InviteScreen's HallInviteMoment. The real
+// guest ceremony stays statically imported and server-rendered;
+// only this interactive sample preview is client-loaded.
+const CeremonyLoading = () => (
+  <DelayedLoading>
+    <div aria-hidden className="mx-auto w-full max-w-[19rem]">
+      <Skeleton className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-[18px]" />
+    </div>
+  </DelayedLoading>
+);
 const OccasionSampleCeremony = dynamic(
   () => import("@/components/invite/OccasionSampleCeremony"),
+  { ssr: false, loading: CeremonyLoading },
 );
 const WeddingSampleCeremony = dynamic(
   () => import("@/components/invite/WeddingSampleCeremony"),
+  { ssr: false, loading: CeremonyLoading },
 );
 import { isOccasionCeremony } from "@/components/invite/occasion-ceremony-logic";
 import WorldMotif from "./WorldMotif";

@@ -39,6 +39,7 @@ import HomeCommandPalette from "./HomeCommandPalette";
 import HomeSignedOutAnchors from "./HomeSignedOutAnchors";
 import { redirect } from "next/navigation";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
+import { authBetterEnabled } from "@/lib/shared/auth-better-mode";
 import { isOperatorAccount } from "@/lib/shared/operator-flag";
 import { publishHrefFor, safeNextPath } from "@/lib/shared/self-serve-journey";
 import { listUnpublishedDrafts } from "@/features/access";
@@ -127,7 +128,10 @@ export default async function OrganizerHomePage({
                 signed-out items are public places only. */}
             <HomeCommandPalette signedIn={false} />
           </div>
-          <HomeSignInForm nextPath={nextPath} />
+          <HomeSignInForm
+            nextPath={nextPath}
+            socialSignInEnabled={authBetterEnabled()}
+          />
           {/* Slice I + clarity B: what the account home holds,
               named before a visitor commits — and each name is
               its anchor, so /home#clients (etc.) from the

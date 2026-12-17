@@ -30,7 +30,7 @@ below are verified is not allowed.
   `(tenant_id, task_id)`. Same SQL on SQLite and Postgres. Upserts
   refuse to overwrite another tenant's row or rewrite an approval
   binding; audit appends require the task to exist under the same
-  tenant. The three tables are in `BACKUP_TABLES` (49 tables).
+  tenant. The three tables are in `BACKUP_TABLES` (53 tables).
 - `src/lib/agent-tools.ts` — the first real tools, registered by
   `createDefaultAgentRegistry()`. Tenant = the owning account id;
   every handler re-checks event ownership, and a foreign or missing
