@@ -192,26 +192,43 @@ function builtinSnapshot(key: BuiltinTemplateKey): TemplateSnapshot {
 }
 
 /**
- * The starters, built once. Every snapshot is validated
- * against templateSnapshotSchema here, so a bad starter fails at
- * import time — never as a broken hall in the picker.
+ * The starters, built once on first use — NOT at import time.
+ * builtinSnapshot reads DEFAULT_VENUES through the venues shim /
+ * seating barrel, and this module sits in a circular import chain
+ * (templates -> events/venues shims -> feature barrels): during
+ * Next's prerender of /api/templates the barrel can still be
+ * partially initialized when this module evaluates, so an
+ * import-time build crashed the production build with
+ * "Cannot read properties of undefined (reading 'find')"
+ * (CI314). Lazy memoization defers the read until a caller
+ * actually asks, by which time every module is initialized.
+ * Every snapshot is still validated against
+ * templateSnapshotSchema on that first build — a bad starter
+ * fails loudly on first use, never as a broken hall.
  */
-const BUILTIN_TEMPLATES: EventTemplate[] = BUILTIN_TEMPLATE_KEYS.map((key) => ({
-  id: builtinTemplateId(key),
-  name: BUILTIN_TEMPLATE_NAMES[key],
-  ownerAccountId: null,
-  sourceEventId: null,
-  snapshot: templateSnapshotSchema.parse(builtinSnapshot(key)),
-  rules: [],
-  createdAt: BUILTIN_TEMPLATE_CREATED_AT,
-  updatedAt: BUILTIN_TEMPLATE_CREATED_AT,
-}));
+let builtinTemplatesCache: EventTemplate[] | null = null;
+
+function builtinTemplates(): EventTemplate[] {
+  if (!builtinTemplatesCache) {
+    builtinTemplatesCache = BUILTIN_TEMPLATE_KEYS.map((key) => ({
+      id: builtinTemplateId(key),
+      name: BUILTIN_TEMPLATE_NAMES[key],
+      ownerAccountId: null,
+      sourceEventId: null,
+      snapshot: templateSnapshotSchema.parse(builtinSnapshot(key)),
+      rules: [],
+      createdAt: BUILTIN_TEMPLATE_CREATED_AT,
+      updatedAt: BUILTIN_TEMPLATE_CREATED_AT,
+    }));
+  }
+  return builtinTemplatesCache;
+}
 
 /** All starters, in display order. A copy — callers never mutate the constants. */
 export function listBuiltinTemplates(): EventTemplate[] {
-  return [...BUILTIN_TEMPLATES];
+  return [...builtinTemplates()];
 }
 
 export function getBuiltinTemplate(id: string): EventTemplate | undefined {
-  return BUILTIN_TEMPLATES.find((t) => t.id === id);
+  return builtinTemplates().find((t) => t.id === id);
 }
