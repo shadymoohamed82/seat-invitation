@@ -52,6 +52,9 @@ const ROUTE_TEMPLATES: readonly (readonly string[])[] = [
   ["invite", "recover"], // R2-4 lost-link recovery (static wins over [token])
   ["invite", "[token]"],
   ["invite", "general", "[eventId]"],
+  ["agent", "approvals"], // agentic3 approval surface (static, flag off)
+  ["solutions"], // agentic3 solution pages (public, static)
+  ["solutions", "[slug]"], // agentic3 per-world solution (public slug redacted)
 ];
 
 function matchTemplate(segments: string[]): string | null {

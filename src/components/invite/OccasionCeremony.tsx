@@ -447,7 +447,7 @@ export default function OccasionCeremony({
                 target="_blank"
                 rel="noreferrer noopener"
                 onClick={onPreviewTap ? (e) => { e.preventDefault(); onPreviewTap("countdown"); } : undefined}
-                className={`${motion.pressable} inline-block rounded-full border px-5 py-2.5 text-sm font-semibold`}
+                className={`${motion.pressable} pill-action inline-block rounded-full border px-5 py-2.5 text-sm font-semibold`}
                 style={{ color: accentText, borderColor: `${world.palette.accent}66` }}
               >
                 {dict.ceremonyCalendar}

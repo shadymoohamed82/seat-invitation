@@ -80,7 +80,7 @@ describe("occasion motion parity with wedding", () => {
       "src/components/invite/WeddingCeremony.tsx",
       "src/components/invite/OccasionCeremony.tsx",
     ]) {
-      expect(read(f)).toContain("motion.pressable} inline-block rounded-full border px-5 py-2.5");
+      expect(read(f)).toContain("motion.pressable} pill-action inline-block rounded-full border px-5 py-2.5");
     }
   });
 });

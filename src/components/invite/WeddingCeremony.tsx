@@ -390,7 +390,7 @@ export default function WeddingCeremony({
                   href={calendar}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className={`${motion.pressable} pill-action rounded-full border px-5 py-2.5 text-sm font-semibold`}
+                  className={`${motion.pressable} pill-action inline-block rounded-full border px-5 py-2.5 text-sm font-semibold`}
                   style={{ color: gold, borderColor: `${theme.gold}66` }}
                 >
                   {dict.addToCalendarGoogle}
