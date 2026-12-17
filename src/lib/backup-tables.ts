@@ -127,4 +127,13 @@ export const BACKUP_TABLES = [
   "agent_tasks",
   "agent_approvals",
   "agent_audit_log",
+  // Durable automation outbox (migration 045): rules, outbox, runs
+  // and audit. No FKs between them, so restore order is free.
+  // Without these rows a restore loses pending events/runs and
+  // the idempotency anchors that stop a replayed emit or run
+  // firing twice. Payloads are ids/counts only (catalog-enforced).
+  "automation_rules",
+  "automation_outbox",
+  "automation_runs",
+  "automation_audit_log",
 ] as const;

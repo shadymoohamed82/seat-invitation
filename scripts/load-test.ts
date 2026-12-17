@@ -45,14 +45,21 @@ interface Timed {
   ms: number;
   ok: boolean;
   status: number;
+  /** First bytes of a failed body, for diagnosis (never a secret). */
+  errorBody?: string;
 }
 
 async function timed(fn: () => Promise<Response>): Promise<Timed> {
   const start = performance.now();
   try {
     const res = await fn();
-    await res.text();
-    return { ms: performance.now() - start, ok: res.ok, status: res.status };
+    const body = await res.text();
+    return {
+      ms: performance.now() - start,
+      ok: res.ok,
+      status: res.status,
+      ...(res.ok ? {} : { errorBody: body.slice(0, 200) }),
+    };
   } catch {
     return { ms: performance.now() - start, ok: false, status: 0 };
   }
@@ -107,7 +114,14 @@ async function main(): Promise<void> {
   // Each worker: hold a distinct seat, then confirm it. Seats are
   // distinct per worker (seat ids are read once from the event).
   const eventRes = await fetch(`${BASE}/api/events/${eventId}`);
-  const eventBody = (await eventRes.json()) as { seats: { id: string; status: string }[] };
+  const eventBody = (await eventRes.json()) as {
+    seats: { id: string; status: string }[];
+    event?: { mealOptions?: string[] };
+  };
+  // Confirm must send a meal the event actually offers — the old
+  // hardcoded "Meat" drifted from the default options ("Meat dish")
+  // and every confirm 400'd, so the load gate measured rejections.
+  const meal = eventBody.event?.mealOptions?.[0] ?? "Meat dish";
   const freeSeats = eventBody.seats.filter((s) => s.status === "FREE").slice(0, USERS);
   if (freeSeats.length < USERS) {
     console.error("Not enough free seats for the load test.");
@@ -118,6 +132,7 @@ async function main(): Promise<void> {
   const byStatus = new Map<number, number>();
   let ok = 0;
   let failed = 0;
+  let results0Error = "";
   for (let round = 0; round < ROUNDS; round++) {
     if (round > 0 && DELAY_MS > 0) await new Promise((r) => setTimeout(r, DELAY_MS));
     // Fresh guests each round (a confirmed guest cannot book twice) —
@@ -141,7 +156,7 @@ async function main(): Promise<void> {
           fetch(`${BASE}/api/invite/${token}/confirm`, {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ meal: "Meat" }),
+            body: JSON.stringify({ meal }),
           }),
         );
       }),
@@ -150,7 +165,10 @@ async function main(): Promise<void> {
       latencies.push(r.ms);
       byStatus.set(r.status, (byStatus.get(r.status) ?? 0) + 1);
       if (r.ok) ok++;
-      else failed++;
+      else {
+        failed++;
+        if (!results0Error && r.errorBody) results0Error = r.errorBody;
+      }
     }
     // Clean the round's guests so the seats free up for the next round.
     const guestsRes = await fetch(`${BASE}/api/events/${eventId}?host=${hostSecret}`);
@@ -178,6 +196,8 @@ async function main(): Promise<void> {
   latencies.sort((a, b) => a - b);
   console.log(`Requests: ${latencies.length} (ok ${ok}, failed ${failed})`);
   console.log(`By status: ${[...byStatus.entries()].map(([s, n]) => `${s}×${n}`).join(", ")}`);
+  const firstError = results0Error;
+  if (firstError) console.error(`First failure body: ${firstError}`);
   console.log(`Latency ms — p50 ${percentile(latencies, 50).toFixed(0)}, p95 ${percentile(latencies, 95).toFixed(0)}, p99 ${percentile(latencies, 99).toFixed(0)}, max ${latencies[latencies.length - 1]?.toFixed(0)}`);
 
   // Delete the scratch event — nothing is left behind.

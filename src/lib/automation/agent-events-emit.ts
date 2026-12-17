@@ -1,0 +1,88 @@
+/**
+ * Emit points — the minimal safe way domain code records a domain
+ * event. This is the ONLY function a future RSVP / check-in /
+ * publish call site should call; no domain file is wired yet in
+ * this slice (those files belong to their owners), and wiring one
+ * is a one-line call inside its existing transaction.
+ *
+ * Safety contract:
+ * - Flag OFF (today, and until the operating requirements in
+ *   docs/agent-automation-events.md are verified): returns
+ *   `{ emitted: false, reason: "disabled" }` BEFORE validating or
+ *   touching the database. A call site can therefore be wired
+ *   while the flag is off with zero behaviour change, and a
+ *   malformed event can never break a guest-facing flow that
+ *   automation is not even running for.
+ * - Flag ON: the event is validated against the catalog
+ *   (ids/counts only — PII is refused) and written through the
+ *   engine's idempotent ingest on the durable store. Called
+ *   inside withTransaction, the outbox row + audit commit or roll
+ *   back with the business change (the store resolves the ambient
+ *   transaction adapter); called outside, it is its own write.
+ *   An invalid event THROWS in this mode on purpose: with
+ *   automation live, silently dropping an event would lose work
+ *   the organizer's rules were promised — a producer bug must
+ *   fail the transaction loudly, not vanish.
+ * - Emit never evaluates rules, never executes an action, and
+ *   never sends anything. Dispatch is the worker's job, later.
+ * - Agents cannot emit (engine-enforced); the producer is the
+ *   domain (system) or a human, always under the owning tenant.
+ */
+import { agentAutomationEnabled } from "./agent-events-catalog";
+import { AutomationEngine } from "./agent-events-engine";
+import { DbAutomationStore } from "./agent-events-store-db";
+import type { AutomationStore } from "./agent-events-store";
+import {
+  AutomationError, type AutomationActor, type DomainEventInput,
+  type OutboxRecord,
+} from "./agent-events-types";
+
+export type EmitResult =
+  | { emitted: false; reason: "disabled" }
+  | { emitted: true; record: OutboxRecord; replayed: boolean };
+
+export interface EmitOptions {
+  env?: Record<string, string | undefined>;
+  /** Tests / explicit adapter; default is the durable DB store. */
+  store?: AutomationStore;
+  now?: () => Date;
+}
+
+/**
+ * Deterministic idempotency key from stable producer facts, e.g.
+ * automationIdempotencyKey("guest.rsvp_confirmed", eventId, guestId).
+ * Same facts = same key = replay, never a duplicate; producers
+ * must not use random keys or clocks for one logical event.
+ */
+export function automationIdempotencyKey(
+  ...parts: readonly (string | number)[]
+): string {
+  const key = parts.map((p) => String(p).trim()).join(":");
+  if (!key || key.length > 200 || parts.some((p) => !String(p).trim())) {
+    throw new AutomationError(
+      "EVENT_INVALID", "idempotency key parts must be non-empty (max 200)");
+  }
+  return key;
+}
+
+export async function emitDomainEvent(
+  actor: AutomationActor, input: DomainEventInput, opts: EmitOptions = {},
+): Promise<EmitResult> {
+  if (!agentAutomationEnabled(opts.env)) {
+    return { emitted: false, reason: "disabled" };
+  }
+  const engine = new AutomationEngine({
+    store: opts.store ?? new DbAutomationStore(),
+    env: opts.env, now: opts.now,
+    // Ingest never reaches the port; if a future refactor ever
+    // routed emit into execution, this refuses instead of acting.
+    port: {
+      execute: async () => {
+        throw new AutomationError(
+          "ACTION_PERMANENT", "emit never executes actions", false);
+      },
+    },
+  });
+  const { record, replayed } = await engine.ingest(actor, input);
+  return { emitted: true, record, replayed };
+}

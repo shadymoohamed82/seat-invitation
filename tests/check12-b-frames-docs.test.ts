@@ -38,7 +38,7 @@ describe("check12-b frames markup merge: one item, every frame", () => {
   });
 });
 
-describe("check12-b root docs insider purge + reality 8a16536/CI302", () => {
+describe("check12-b root docs insider purge + reality 16e0653/CI317", () => {
   const rootMd = readdirSync(".").filter((f) => f.endsWith(".md"));
   it("no host link / deputy prose in root *.md (identifiers kept verbatim)", () => {
     for (const f of rootMd) {
@@ -53,14 +53,27 @@ describe("check12-b root docs insider purge + reality 8a16536/CI302", () => {
       expect(s, f).not.toMatch(/until claim|at claim|claim retires|claiming never|unclaimed|claim path|account claim|failed claim|failed-claim|claim mechanism|claims cleanly|can never be claimed|after claim|before claim/i);
     }
   });
-  it("current-state lines match base 8a16536 / CI #302, migrations 000-044", () => {
+  it("current-state lines match base 16e0653 / CI #317, migrations 000-045", () => {
     for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DESIGN.md", "DEPLOYMENT.md"]) {
-      expect(read(f), f).toContain("8a16536");
-      expect(read(f), f).toContain("CI #302");
-      expect(read(f), f).not.toContain("d05fcbe");
+      expect(read(f), f).toContain("16e0653");
+      expect(read(f), f).toContain("CI #317");
+      expect(read(f), f).not.toContain("8a16536");
+      expect(read(f), f).not.toContain("CI #302");
     }
     for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DEPLOYMENT.md"])
       expect(read(f), f).not.toMatch(/000[–-]043/);
-    expect(read("ARCHITECTURE.md")).toContain("next free number is `045`");
+    expect(read("ARCHITECTURE.md")).toContain("next free number is `046`");
+    // Migrations ceiling is tree truth, not a copied claim: the
+    // highest shipped number is 045 and every current-state doc
+    // that states a range states that ceiling.
+    const shipped = readdirSync("migrations")
+      .map((f) => Number(f.slice(0, 3)))
+      .filter((n) => Number.isInteger(n));
+    expect(Math.max(...shipped)).toBe(45);
+    expect(read("ARCHITECTURE.md")).not.toMatch(/000[`–-]041/);
+    // The agentic flag is part of current reality everywhere flags
+    // are inventoried, and it ships OFF.
+    for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DEPLOYMENT.md", "docs/production-readiness.md"])
+      expect(read(f), f).toContain("AGENT_TOOLS");
   });
 });

@@ -1,13 +1,14 @@
 # Architecture
 
-**Current state:** head `8a16536`, CI #302 green, live at
+**Current state:** head `16e0653`, CI #317 green, live at
 https://seat-invitation.vercel.app (git auto-deploy ON); migrations
-`000`–`044`. Seat Invitation is an Event Management & Operations
+`000`–`045`. Seat Invitation is an Event Management & Operations
 Platform (organizer + guest + venue + operations team; individuals
 with personal occasions beside companies, organizers and venues;
 self-serve). All flags ship OFF (`ACCESS_LOCK_MODE`,
 `AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`,
-`ORGANIZER_ACCOUNT_AUTHORITY`, `LINK_LIFETIME_MODE`; `SENTRY_DSN`
+`ORGANIZER_ACCOUNT_AUTHORITY`, `LINK_LIFETIME_MODE`, `AGENT_TOOLS`;
+`SENTRY_DSN`
 unset, deferred by Shady until development finishes).
 
 Current reality (live head; flag-off surfaces marked):
@@ -41,7 +42,7 @@ Current reality (live head; flag-off surfaces marked):
   (access, ai, ai-assistant, auth, checkin, demo-samples, door,
   door-rush, events, guests, halls, host-calm, organizer, seating,
   team, templates, wedding-film, account-data); migrations run
-  `000`–`041`. The boundary gate is
+  `000`–`045` (043 separate halls, 044 agent tasks). The boundary gate is
   AST-based (`scripts/check-feature-boundaries.mjs`, TypeScript
   compiler API; rules R0–R7 in its header) with 11 registered legacy
   re-export shims as recorded exceptions — inventory and deletion
@@ -89,6 +90,19 @@ Current reality (live head; flag-off surfaces marked):
   038–039, `docs/account-data-erasure.md`); hot-path/FK indexes
   (migrations 040–042); query load proven down with numbers
   (approvals 5,318→≤12, invite 149→≤16, ceremony2 record).
+- **Agentic layer, flag OFF** — deny-by-default tool registry,
+  human approval bound to exact input for sensitive operations,
+  tenant isolation, idempotency, audit hashes, durable task
+  persistence (migration 044), deterministic event/seating
+  analytics, automation-event catalogue (`docs/agentic-tools.md`,
+  `docs/analytics-intelligence.md`,
+  `docs/agent-automation-events.md`); proposer/approval/analytics
+  routes answer 404 while `AGENT_TOOLS` is off, and agents never
+  bypass business rules or permissions. MCP is preparation only:
+  manifest + pure protocol handler, no endpoint/transport, every
+  `tools/call` refused (`docs/mcp-server.md`). SEO/AEO/GEO,
+  solution + Egyptian local pages and privacy-safe growth
+  measurement: `docs/seo-aeo-geo.md`, `docs/growth-measurement.md`.
 - **Health** — `GET /api/health` (`src/lib/health.ts`): liveness + DB
   reachability boolean, short deployed commit when well-formed,
   200/503, no-store, memory-first rate limit so it answers during a
@@ -289,13 +303,13 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers first: `000`–`044` are taken in the repo today
+   shipped numbers first: `000`–`045` are taken in the repo today
    (the historical list above stops at 015; 037 = link-lifetime
    grandfathering, 038 = account-data erasure, 039 = erasure
    execution queue + support break-glass D8, 040 = hot-path
    indexes, 041 = FK hot indexes, 042 = FK cascade indexes,
    043 = separate halls, 044 = agent tasks/approvals/audit);
-   the next free number is `045`.
+   the next free number is `046`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure
@@ -341,7 +355,7 @@ honest RTO/RPO in `docs/backup-drill.md`.
 
 `npm run db:backup` dumps all 49 product tables (`BACKUP_TABLES` in
 `src/lib/backup.ts`, counted from the array in this tree — every
-table migrations 000–044 create, minus
+table migrations 000–045 create, minus
 transient rebuild tables and the dropped `rate_limit_hits`) to JSON
 with row counts + a
 SHA-256 checksum; `npm run db:restore` restores into a scratch

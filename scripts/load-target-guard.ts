@@ -14,28 +14,56 @@
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
-export function assertLoopbackLoadTarget(baseUrl: string): void {
+export function assertLoopbackTarget(baseUrl: string, purpose = "load-test"): void {
   let url: URL;
   try {
     url = new URL(baseUrl);
   } catch {
     throw new Error(
-      `Load target ${JSON.stringify(baseUrl)} is not a valid URL. ` +
-        `Load tests run against a local build only, e.g. BASE_URL=http://localhost:3000.`,
+      `Target ${JSON.stringify(baseUrl)} is not a valid URL. ` +
+        `This check runs against a local build only, e.g. BASE_URL=http://localhost:3000.`,
     );
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error(
-      `Load target protocol ${url.protocol} is not http(s). ` +
-        `Load tests run against a local build only.`,
+      `Target protocol ${url.protocol} is not http(s). ` +
+        `This check runs against a local build only.`,
     );
   }
   if (!LOOPBACK_HOSTS.has(url.hostname.toLowerCase())) {
     throw new Error(
-      `Refusing to load-test non-loopback target ${url.hostname}. ` +
-        `This script creates and deletes events; it must never run ` +
+      `Refusing to ${purpose} non-loopback target ${url.hostname}. ` +
+        `This script creates test data; it must never run ` +
         `against the live site or any remote deployment. ` +
         `Use BASE_URL=http://localhost:3000 against a local build.`,
+    );
+  }
+}
+
+/** Back-compat name for the load scripts (message pinned by tests). */
+export function assertLoopbackLoadTarget(baseUrl: string): void {
+  assertLoopbackTarget(baseUrl, "load-test");
+}
+
+/**
+ * Legacy live-probe scripts (verify-v251*) defaulted to the live
+ * site and create probe events there — one bare invocation wrote
+ * test data to production. Loopback always runs; a non-loopback
+ * target now needs the operator's explicit ALLOW_LIVE_PROBE=1.
+ */
+export function assertScratchOrExplicitLiveProbe(
+  baseUrl: string,
+  env: Record<string, string | undefined> = process.env,
+): void {
+  try {
+    assertLoopbackTarget(baseUrl, "probe");
+    return;
+  } catch {
+    if (env.ALLOW_LIVE_PROBE === "1") return;
+    throw new Error(
+      `Refusing to probe non-loopback target ${baseUrl}: this script ` +
+        `creates probe events. Run it against a scratch server, or set ` +
+        `ALLOW_LIVE_PROBE=1 as a deliberate operator act.`,
     );
   }
 }

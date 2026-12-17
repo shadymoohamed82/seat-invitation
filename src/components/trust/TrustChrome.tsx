@@ -25,7 +25,7 @@ export function TrustShell({
   children: ReactNode;
 }) {
   return (
-    <main className="rise core-motion mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8">
+    <main className="trust-screen rise core-motion mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8">
       <HostHeader eyebrow={dict.brand} title={title} subline={what} />
       <div className="mt-10 space-y-8">{children}</div>
       <TrustContact dict={dict} />
@@ -53,11 +53,11 @@ export function TrustSection({
   action?: { href: string; label: string };
 }) {
   return (
-    <section id={id} className="chrome-card scroll-mt-8 p-5 sm:p-6">
+    <section id={id} className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
       <h2 className="chrome-title text-2xl">{title}</h2>
       <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{what}</p>
       {action && (
-        <Link href={action.href} className="mt-3 inline-block text-sm font-semibold underline">
+        <Link href={action.href} className="trust-action mt-3 text-sm font-semibold underline">
           {action.label}
         </Link>
       )}
@@ -70,7 +70,7 @@ export function TrustContact({ dict }: { dict: Dict }) {
   const contact = supportContact();
   if (!hasSupportContact(contact)) return null;
   return (
-    <section className="chrome-card mt-8 p-5 sm:p-6">
+    <section className="trust-section chrome-card mt-8 p-5 sm:p-6">
       <h2 className="chrome-title text-2xl">{dict.trustContactTitle}</h2>
       <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{dict.trustContactWhat}</p>
       <div className="mt-4 flex flex-wrap gap-3">

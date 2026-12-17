@@ -31,6 +31,12 @@ export interface AutomationEngineOptions {
 const systemActor = (tenantId: string): AutomationActor =>
   ({ tenantId, actorId: "automation-engine", actorKind: "system" });
 
+/** Bounded dispatch: a poison record dead-letters, never blocks. */
+export const OUTBOX_MAX_ATTEMPTS = 5;
+export const OUTBOX_BACKOFF_BASE_MS = 30_000;
+/** Default sweep bound; the worker contract may pass a smaller one. */
+export const AUTOMATION_BATCH_LIMIT = 100;
+
 export class AutomationEngine {
   private now: () => Date;
   private ttl: number;
@@ -131,7 +137,21 @@ export class AutomationEngine {
       ...input, payload, id: randomUUID(), payloadHash, status: "pending",
       attempts: 0, nextAttemptAt: at, lastErrorCode: null, createdAt: at, updatedAt: at,
     };
-    await this.opts.store.putOutbox(record);
+    try {
+      await this.opts.store.putOutbox(record);
+    } catch (err) {
+      // Concurrent emit won the UNIQUE(tenant, key) anchor between
+      // our lookup and insert: same hash is a replay, a different
+      // event under the key stays a conflict. Never a second row.
+      if (!(err instanceof AutomationError)
+        || err.code !== "IDEMPOTENCY_CONFLICT") throw err;
+      const winner = await this.opts.store.findOutboxByIdempotency(
+        input.tenantId, input.idempotencyKey);
+      if (!winner || winner.payloadHash !== payloadHash) throw err;
+      await this.audit(actor, "outbox", winner.id, "event_replayed",
+        `hash=${payloadHash.slice(0, 12)}`);
+      return { record: winner, replayed: true };
+    }
     await this.audit(actor, "outbox", record.id, "event_ingested",
       `type=${record.type} hash=${payloadHash.slice(0, 12)}`);
     return { record, replayed: false };
@@ -143,24 +163,65 @@ export class AutomationEngine {
    * run ids are deterministic per (record, rule) and the port
    * dedupes by idempotency key. Flag off: refuses, acts on nothing.
    */
-  async processDue(): Promise<{ dispatched: number; executed: number; held: number }> {
+  async processDue(
+    limit: number = AUTOMATION_BATCH_LIMIT,
+  ): Promise<{ dispatched: number; executed: number; held: number }> {
     if (!agentAutomationEnabled(this.opts.env)) {
       throw new AutomationError("AUTOMATION_DISABLED", "agent automation is off");
     }
-    const nowIso = this.now().toISOString();
+    const batch = Math.max(0, Math.min(limit, AUTOMATION_BATCH_LIMIT));
     let dispatched = 0; let held = 0;
-    for (const record of await this.opts.store.listDueOutbox(nowIso)) {
-      held += await this.evaluate(record);
-      record.status = "dispatched";
-      record.attempts += 1;
-      record.updatedAt = this.now().toISOString();
-      await this.opts.store.putOutbox(record);
+    for (const record of await this.opts.store.listDueOutbox(
+      this.now().toISOString(), batch)) {
+      // Claim first (pending -> dispatching, one conditional
+      // write): a concurrent worker loses the claim and skips, so
+      // a record is evaluated by exactly one worker. A crash
+      // mid-evaluation leaves the claim for recoverStale; runs
+      // already created dedupe on re-evaluation.
+      const claimed: OutboxRecord = {
+        ...record, status: "dispatching", attempts: record.attempts + 1,
+        updatedAt: this.now().toISOString(),
+      };
+      if (!await this.opts.store.transitionOutbox(claimed, ["pending"])) {
+        continue;
+      }
+      try {
+        held += await this.evaluate(claimed);
+      } catch (err) {
+        // One poison record must not block the queue: back off
+        // deterministically, dead-letter when attempts run out,
+        // and keep sweeping the rest of the batch.
+        const code = err instanceof AutomationError ? err.code : "ACTION_FAILED";
+        const dead = claimed.attempts >= OUTBOX_MAX_ATTEMPTS;
+        const retry: OutboxRecord = {
+          ...claimed,
+          status: dead ? "dead_letter" : "pending",
+          lastErrorCode: code,
+          nextAttemptAt: new Date(this.now().getTime()
+            + backoffMs(OUTBOX_BACKOFF_BASE_MS, claimed.attempts)).toISOString(),
+          updatedAt: this.now().toISOString(),
+        };
+        if (await this.opts.store.transitionOutbox(retry, ["dispatching"])) {
+          await this.audit(systemActor(record.tenantId), "outbox", record.id,
+            dead ? "event_dead_letter" : "event_dispatch_failed",
+            `attempt=${claimed.attempts} code=${code}`);
+        }
+        continue;
+      }
+      const done: OutboxRecord = {
+        ...claimed, status: "dispatched", lastErrorCode: null,
+        updatedAt: this.now().toISOString(),
+      };
+      if (!await this.opts.store.transitionOutbox(done, ["dispatching"])) {
+        continue; // recovered/reclaimed elsewhere; runs dedupe anyway
+      }
       await this.audit(systemActor(record.tenantId), "outbox", record.id,
         "event_dispatched", `type=${record.type} hash=${record.payloadHash.slice(0, 12)}`);
       dispatched += 1;
     }
     let executed = 0;
-    for (const run of await this.opts.store.listDueRuns(this.now().toISOString())) {
+    for (const run of await this.opts.store.listDueRuns(
+      this.now().toISOString(), batch)) {
       if (await this.execute(run)) executed += 1;
     }
     return { dispatched, executed, held };
@@ -273,12 +334,31 @@ export class AutomationEngine {
       throw new AutomationError("AUTOMATION_DISABLED", "agent automation is off");
     }
     let recovered = 0;
+    // Outbox claims a dead worker left `dispatching` past the
+    // lease return to pending; evaluation dedupes any runs the
+    // dead worker already created, so nothing fires twice.
+    for (const record of await this.opts.store.listDispatchingOutbox()) {
+      if (this.now().getTime() - Date.parse(record.updatedAt) < leaseMs) continue;
+      const requeued: OutboxRecord = {
+        ...record, status: "pending",
+        nextAttemptAt: this.now().toISOString(),
+        updatedAt: this.now().toISOString(),
+      };
+      if (!await this.opts.store.transitionOutbox(requeued, ["dispatching"])) {
+        continue;
+      }
+      recovered += 1;
+      await this.audit(systemActor(record.tenantId), "outbox", record.id,
+        "event_recovered",
+        `attempts=${record.attempts} hash=${record.payloadHash.slice(0, 12)}`);
+    }
     for (const run of await this.opts.store.listRunningRuns()) {
       if (this.now().getTime() - Date.parse(run.updatedAt) < leaseMs) continue;
       run.status = "queued";
       run.nextAttemptAt = this.now().toISOString();
+      run.updatedAt = this.now().toISOString();
       if (run.approval) run.approval.consumedAt = null;
-      await this.save(run);
+      if (!await this.opts.store.transitionRun(run, ["running"])) continue;
       await this.audit(systemActor(run.tenantId), "run", run.id, "run_recovered",
         `attempts=${run.attempts} hash=${run.bindingHash.slice(0, 12)}`);
       recovered += 1;
@@ -297,6 +377,15 @@ export class AutomationEngine {
   async listOutbox(actor: AutomationActor): Promise<OutboxRecord[]> {
     this.guard(actor);
     return this.opts.store.listOutbox(actor.tenantId);
+  }
+  /** This tenant's dead letters only — visibility, never a retry. */
+  async listDeadLetters(actor: AutomationActor) {
+    this.guard(actor);
+    const dead = await this.opts.store.listDeadLetters();
+    return {
+      outbox: dead.outbox.filter((r) => r.tenantId === actor.tenantId),
+      runs: dead.runs.filter((r) => r.tenantId === actor.tenantId),
+    };
   }
   async listAudit(actor: AutomationActor, subjectId?: string): Promise<AutomationAuditEntry[]> {
     this.guard(actor);
@@ -321,7 +410,9 @@ export class AutomationEngine {
     const rule = await this.opts.store.getRule(run.tenantId, run.ruleId);
     if (!rule?.enabled) {
       run.status = "cancelled";
-      await this.save(run);
+      run.updatedAt = this.now().toISOString();
+      if (!await this.opts.store.transitionRun(
+        run, ["queued", "failed_retry"])) return false;
       await this.audit(actor, "run", run.id, "execution_denied", "rule disabled or missing");
       return false;
     }
@@ -332,15 +423,23 @@ export class AutomationEngine {
         // cancelled, never executed, and never blocks the sweep.
         run.status = "cancelled";
         run.errorCode = "APPROVAL_REQUIRED";
-        await this.save(run);
+        run.updatedAt = this.now().toISOString();
+        if (!await this.opts.store.transitionRun(
+          run, ["queued", "failed_retry"])) return false;
         await this.audit(actor, "run", run.id, "execution_denied", "approval missing/invalid/consumed");
         return false;
       }
       a.consumedAt = this.now().toISOString();
     }
+    // Execution claim: exactly one worker moves queued/retry ->
+    // running (approval consumption rides the same write). The
+    // loser skips; the port is never called twice for one claim,
+    // and its idempotency key covers the crash-after-commit gap.
     run.status = "running";
     run.attempts += 1;
-    await this.save(run);
+    run.updatedAt = this.now().toISOString();
+    if (!await this.opts.store.transitionRun(
+      run, ["queued", "failed_retry"])) return false;
     await this.audit(actor, "run", run.id, "execution_started",
       `attempt=${run.attempts} hash=${run.bindingHash.slice(0, 12)}`);
     try {
@@ -354,16 +453,20 @@ export class AutomationEngine {
       run.status = "succeeded";
       run.resultRef = ref;
       run.errorCode = null;
-      await this.save(run);
-      await this.audit(actor, "run", run.id, "execution_succeeded", `attempt=${run.attempts}`);
+      run.updatedAt = this.now().toISOString();
+      if (await this.opts.store.transitionRun(run, ["running"])) {
+        await this.audit(actor, "run", run.id, "execution_succeeded", `attempt=${run.attempts}`);
+      }
     } catch (err) {
       const permanent = err instanceof AutomationError && !err.retryable;
       run.errorCode = err instanceof AutomationError ? err.code : "ACTION_FAILED";
       if (permanent || run.attempts >= run.maxAttempts) {
         run.status = "dead_letter";
-        await this.save(run);
-        await this.audit(actor, "run", run.id, "execution_dead_letter",
-          `attempt=${run.attempts} code=${run.errorCode}`);
+        run.updatedAt = this.now().toISOString();
+        if (await this.opts.store.transitionRun(run, ["running"])) {
+          await this.audit(actor, "run", run.id, "execution_dead_letter",
+            `attempt=${run.attempts} code=${run.errorCode}`);
+        }
       } else {
         run.status = "failed_retry";
         run.nextAttemptAt = new Date(
@@ -374,9 +477,11 @@ export class AutomationEngine {
         // as a fresh decision — consumedAt resets for the retry
         // and is set again when that attempt starts.
         if (run.approval) run.approval.consumedAt = null;
-        await this.save(run);
-        await this.audit(actor, "run", run.id, "execution_failed",
-          `attempt=${run.attempts} code=${run.errorCode} next=${run.nextAttemptAt}`);
+        run.updatedAt = this.now().toISOString();
+        if (await this.opts.store.transitionRun(run, ["running"])) {
+          await this.audit(actor, "run", run.id, "execution_failed",
+            `attempt=${run.attempts} code=${run.errorCode} next=${run.nextAttemptAt}`);
+        }
       }
     }
     return true;

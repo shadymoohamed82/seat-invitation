@@ -16,7 +16,7 @@ Production: **https://seat-invitation.vercel.app** (Vercel + Neon Postgres).
   if [ "$VERCEL_ENV" = "production" ]; then npm run db:migrate; fi && npm run build
   ```
 
-  Migrations are versioned SQL files in `migrations/` (000–044), additive
+  Migrations are versioned SQL files in `migrations/` (000–045), additive
   only, applied with checksums and an advisory lock. A code rollback never
   needs a data rollback.
 
@@ -37,6 +37,8 @@ them into chat or docs.
 | `AUTH_BETTER_ENABLED` | Better Auth stage (migration 034). **Off by default and off in production** — while off, the handler/status answer 404 and legacy sign-in is untouched. Flipping needs provider setup first (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, names only). |
 | `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **Off by default and off in production** — while off, today's product is unchanged. Flip only in the readiness order (`docs/flag-on-readiness.md`); legacy secrets retire when the event is saved into an account when on. |
 | `TEAM_WORKSPACES` | Team workspaces (migration 035). **Off by default and off in production** — while off, team routes answer 404 and nothing changes. Invite accept requires a verified email when on. |
+| `AGENT_TOOLS` | Agentic tools runtime (migration 044). **Off by default and off in production** — only exact `on` engages it; proposer/approval/analytics routes answer 404 while off. Operating requirements: `docs/agentic-tools.md`. |
+| `LINK_LIFETIME_MODE` | Link-lifetime stage (`off`/`shadow`/`enforce`, migration 037). **Off by default and off in production** — dates stated, not enforced; existing events grandfathered. |
 
 Local development needs none of these: without `DATABASE_URL` the app uses
 SQLite (`data/seat-invitation.db`, override with `DATABASE_PATH`).
@@ -82,10 +84,11 @@ the cron secret; unauthenticated calls are rejected.
    `degraded` answer means the database is unreachable — check Neon
    before anything else. Point any uptime monitor here.
 
-Current base `8a16536`, CI #302 green;
-migrations apply additively at deploy and every flag
+Current base `16e0653`, CI #317 green;
+migrations `000`–`045` apply additively at deploy and every flag
 (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`,
-`ORGANIZER_ACCOUNT_AUTHORITY`) stays off until its readiness chain
+`ORGANIZER_ACCOUNT_AUTHORITY`, `LINK_LIFETIME_MODE`, `AGENT_TOOLS`)
+stays off until its readiness chain
 verifies. CI also runs a `pg-race` job
 (real PostgreSQL 16 on the runner, throwaway TLS cluster) proving
 the booking races the SQLite suite cannot; the workflow file lands

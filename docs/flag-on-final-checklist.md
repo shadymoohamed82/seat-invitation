@@ -1,6 +1,6 @@
 # Flag-On Final Checklist — the whole gate list on one page
 
-Status verified 2026-12-14 at base `cf0ad62` (CI #220): all three (flags remain OFF by default at base `1d1f307`, CI #301 green, head given in brief; flip order unchanged)
+Status verified 2026-12-14 at base `cf0ad62` (CI #220): all three (flags remain OFF by default at base `16e0653`, CI #317 green, head given in brief; flip order unchanged)
 flags ship **OFF** (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`,
 `TEAM_WORKSPACES`, `ORGANIZER_ACCOUNT_AUTHORITY`), nothing is
 configured live, and this document

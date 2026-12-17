@@ -36,7 +36,9 @@ import { chromium } from "playwright-core";
 import fs from "node:fs";
 import path from "node:path";
 
+import { assertLoopbackTarget } from "./load-target-guard";
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+assertLoopbackTarget(BASE, "run verify:v25 against");
 const OUT = process.env.OUT_DIR ?? path.join(process.cwd(), "verify", "v25");
 const HOST_SECRET = process.env.HOST_SECRET ?? "";
 const CHROME =
@@ -123,7 +125,7 @@ async function main() {
     console.log("\n== (a) duplicate-name warning (AR) ==");
     const ctx = await browser.newContext({ viewport: DESKTOP });
     await ctx.addCookies([
-      { name: "seat-invitation-lang", value: "ar", domain: "localhost", path: "/" },
+      { name: "seat-invitation-lang", value: "ar", domain: new URL(BASE).hostname, path: "/" },
     ]);
     const page = await ctx.newPage();
     await page.goto(hostUrl(`${BASE}/events/${eventId}/guests`), { waitUntil: "networkidle" });

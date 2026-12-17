@@ -37,7 +37,9 @@ export interface DomainEventInput {
   payload: DomainEventPayload;
 }
 
-export type OutboxStatus = "pending" | "dispatched" | "dead_letter";
+/** `dispatching` is the worker claim; its lease is `updatedAt`. */
+export type OutboxStatus =
+  | "pending" | "dispatching" | "dispatched" | "dead_letter";
 
 export interface OutboxRecord extends DomainEventInput {
   id: string;
@@ -141,6 +143,7 @@ export interface AutomationAuditEntry {
   action:
     | "rule_registered" | "rule_enabled" | "rule_disabled"
     | "event_ingested" | "event_replayed" | "event_dispatched"
+    | "event_dispatch_failed" | "event_dead_letter" | "event_recovered"
     | "run_created" | "approval_requested" | "approval_approved"
     | "approval_rejected" | "approval_expired"
     | "execution_started" | "execution_succeeded" | "execution_failed"

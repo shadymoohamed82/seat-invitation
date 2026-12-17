@@ -17,7 +17,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { GATES, allEvidence, screensMatrix } from "./premarketing/plan";
+import { GATES, SCREENS, allEvidence, screensMatrix } from "./premarketing/plan";
 
 export interface PlanCheck {
   ok: boolean;
@@ -54,9 +54,44 @@ export function checkPlan(root: string): PlanCheck {
     for (const gate of ["categories:accessibility", "categories:best-practices"])
       if (!lighthouseErrors.includes(gate))
         problems.push(`lighthouse gate ${gate} is no longer an error assertion`);
+    // An error gate with minScore lowered to ~0 is a weakened gate
+    // wearing the same label — pin the floors from docs/lighthouse.md.
+    const floors: Record<string, number> = {
+      "categories:accessibility": 0.9,
+      "categories:best-practices": 0.85,
+    };
+    for (const [gate, floor] of Object.entries(floors)) {
+      const score = a[gate]?.[1]?.minScore;
+      if (typeof score !== "number" || score < floor)
+        problems.push(`lighthouse gate ${gate} minScore ${score ?? "missing"} below floor ${floor}`);
+    }
   } catch {
     problems.push(".lighthouserc.json unreadable or invalid JSON");
   }
+
+  // Screens-matrix coverage audit: the harness must actually be
+  // able to produce every matrix screen (EN + AR names), otherwise
+  // PLAN CHECK PASS would hide unproducible cells. Invite is shot
+  // as invite-<width> / invite-ar after the guest walk.
+  try {
+    const harness = fs.readFileSync(path.join(root, "scripts/verify-screens.ts"), "utf8");
+    for (const screen of SCREENS) {
+      const en = screen.id === "invite" ? "invite-${tag}" : `"${screen.id}"`;
+      const ar = `"${screen.id}-ar"`;
+      if (!harness.includes(en)) problems.push(`verify-screens cannot produce EN ${screen.id} cell`);
+      if (!harness.includes(ar)) problems.push(`verify-screens cannot produce AR ${screen.id} cell`);
+    }
+    if (!harness.includes("assertLoopbackTarget"))
+      problems.push("verify-screens lost its loopback (scratch-only) guard");
+  } catch {
+    problems.push("scripts/verify-screens.ts unreadable for matrix coverage audit");
+  }
+  // Gate commands must reference files that exist (a renamed test
+  // in a command string is plan rot the evidence list may miss).
+  for (const g of GATES)
+    for (const m of g.command.matchAll(/(tests|scripts)\/[\w./-]+\.(?:ts|js)/g))
+      if (!fs.existsSync(path.join(root, m[0])))
+        problems.push(`gate ${g.id} command references missing ${m[0]}`);
 
   return { ok: problems.length === 0, missing, matrixCells: cells.length, lighthouseErrors, problems };
 }

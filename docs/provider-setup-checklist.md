@@ -1,6 +1,6 @@
 # Provider Setup Checklist — for Shady (Google / Microsoft / Resend)
 
-Status verified 2026-12-14 at base `cf0ad62` (CI #220): (flags remain OFF by default at base `1d1f307`, CI #301 green, head given in brief; flip order unchanged)
+Status verified 2026-12-14 at base `cf0ad62` (CI #220): (flags remain OFF by default at base `16e0653`, CI #317 green, head given in brief; flip order unchanged)
 `AUTH_BETTER_ENABLED` is **OFF** in shipped code, no provider is
 configured live, and nothing sends email. This checklist is the
 exact console work only Shady can do, in order (the one-page gate

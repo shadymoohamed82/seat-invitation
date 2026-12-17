@@ -45,6 +45,7 @@
  * Never run --guest against the demo database.
  */
 import { chromium } from "playwright-core";
+import { assertLoopbackTarget } from "./load-target-guard";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -275,6 +276,10 @@ async function checkNoSerifDigits(page: import("playwright-core").Page, where: s
 }
 
 async function main() {
+  // Scratch-only in code, not just in the header: --guest (and the
+  // create-event walk) write test guests/events, so a non-loopback
+  // BASE_URL must refuse before any request or screenshot.
+  assertLoopbackTarget(BASE, "run verify:screens against");
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
 
@@ -292,12 +297,15 @@ async function main() {
   if (!eventId) throw new Error("No event found — is the server running with a seeded database?");
 
   const pages: Array<{ name: string; url: string }> = [
-    { name: "home", url: `${BASE}/` },
+    { name: "landing", url: `${BASE}/` },
+    { name: "templates", url: `${BASE}/templates` },
+    { name: "wedding-sample", url: `${BASE}/templates/sample/wedding` },
+    { name: "home", url: `${BASE}/home` },
     { name: "new-event", url: `${BASE}/events/new` },
     { name: "dashboard", url: hostUrl(`${BASE}/events/${eventId}`) },
     { name: "guests", url: hostUrl(`${BASE}/events/${eventId}/guests`) },
     { name: "settings", url: hostUrl(`${BASE}/events/${eventId}/settings`) },
-    { name: "checkin", url: `${BASE}/door` },
+    { name: "door", url: `${BASE}/door` },
     // The general-link page on a private-mode event shows the closed-link
     // message (correct behaviour) — screenshot it as proof.
     { name: "general-link", url: `${BASE}/invite/general/${eventId}` },
@@ -488,6 +496,21 @@ async function main() {
     await checkinPickerCheck(browser, eventId);
   }
 
+  // Matrix cell: invite EN at both widths (the guest walk only
+  // shoots 390; without this the 1280 invite cell is never produced).
+  if (guestToken) {
+    for (const viewport of [DESKTOP, PHONE]) {
+      const tag = viewport.width === 390 ? "390" : "1280";
+      const ctx = await newContext(browser, viewport);
+      const page = await ctx.newPage();
+      await page.goto(`${BASE}/invite/${guestToken}`, { waitUntil: "networkidle" });
+      await shot(page, `invite-${tag}`);
+      await checkNoHorizontalOverflow(page, `invite @${tag}`);
+      await checkNoSerifDigits(page, `invite @${tag}`);
+      await ctx.close();
+    }
+  }
+
   // v2.28: the custom-venue walk — describe the photo hall ("8 long
   // tables, 8 chairs each"), drag a table, add a square table. No
   // event is created and nothing is written; the walk proves the
@@ -508,7 +531,7 @@ async function main() {
       const tag = viewport.width === 390 ? "390" : "1280";
       const ctx = await newContext(ar, viewport);
       await ctx.addCookies([
-        { name: "seat-invitation-lang", value: "ar", domain: "localhost", path: "/" },
+        { name: "seat-invitation-lang", value: "ar", domain: new URL(BASE).hostname, path: "/" },
       ]);
       const page = await ctx.newPage();
       const errors: string[] = [];
@@ -523,16 +546,20 @@ async function main() {
           errors.push(`HTTP ${res.status()} ${res.url()}`);
       });
       const arPages: Array<{ name: string; url: string }> = [
+        { name: "landing-ar", url: `${BASE}/` },
+        { name: "templates-ar", url: `${BASE}/templates` },
+        { name: "wedding-sample-ar", url: `${BASE}/templates/sample/wedding` },
+        { name: "home-ar", url: `${BASE}/home` },
         { name: "dashboard-ar", url: hostUrl(`${BASE}/events/${eventId}`) },
         { name: "new-event-ar", url: `${BASE}/events/new` },
         { name: "settings-ar", url: hostUrl(`${BASE}/events/${eventId}/settings`) },
         // v2.6 frontend (P0-2): the bare-/checkin picker in Arabic.
-        { name: "checkin-ar", url: `${BASE}/door` },
+        { name: "door-ar", url: `${BASE}/door` },
       ];
       if (guestToken) {
         // The guest already booked in the walk above, so this opens on
         // their entry card — the QR card in Arabic (RTL).
-        arPages.push({ name: "guest-card-ar", url: `${BASE}/invite/${guestToken}` });
+        arPages.push({ name: "invite-ar", url: `${BASE}/invite/${guestToken}` });
       }
       for (const p of arPages) {
         await measure(page, p.url, p.name);

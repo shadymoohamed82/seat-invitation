@@ -1,6 +1,6 @@
 # Flag-On Readiness — lock / auth / team / account authority
 
-Status re-verified 2026-12-14 at base `cf0ad62` (CI #220), (flags remain OFF by default at base `1d1f307`, CI #301 green, head given in brief; flip order unchanged)
+Status re-verified 2026-12-14 at base `cf0ad62` (CI #220), (flags remain OFF by default at base `16e0653`, CI #317 green, head given in brief; flip order unchanged)
 design3 slice 3: scratch backfill dry-run → execute → idempotent
 re-run and the honest `--check-flip=enforce-publish` refusal
 re-proven; flag-on scratch guest/door screenshots (EN+AR, zero

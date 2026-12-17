@@ -27,7 +27,10 @@
  */
 export {};
 
+import { assertScratchOrExplicitLiveProbe } from "./load-target-guard";
 const BASE = process.env.BASE_URL ?? "https://seat-invitation.vercel.app";
+// No accidental live probe events: non-loopback needs ALLOW_LIVE_PROBE=1.
+assertScratchOrExplicitLiveProbe(BASE);
 
 let passes = 0;
 let failures: string[] = [];

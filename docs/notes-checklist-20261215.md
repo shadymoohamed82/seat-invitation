@@ -1,8 +1,12 @@
 # Shady notes checklist — every prior note, closed or named open
 
-Date: 2026-12-15, refreshed 2026-12-16 (check11 slice B).
-Base head: `1d1f307`, CI #301 green (given in brief; this tree is
+Date: 2026-12-15, refreshed 2026-12-16 (check11 slice B), base
+line refreshed 2026-12-17 (agentic7 slice D).
+Base head: `16e0653`, CI #317 green (given in brief; this tree is
 not a git repo, so the head/CI pair is recorded as brief-given).
+Migrations `000`–`045`. Rows below keep their dated evidence;
+rounds since (separate halls, persona home, agentic rounds) are
+recorded in `CHANGELOG.md` and `docs/leftovers-audit.md`.
 Previous refresh base was `2c5c9a6` (CI #255); rounds since —
 clarity, CSP, hardening 1–2, R2, team lifecycle/UI, trust pages,
 stranger rehearsal, worlds purity, template finder/search, guided
@@ -48,7 +52,7 @@ first hardening merge `5ffa17e` (CI #286 + CodeQL #81, MEMORY
 2026-12-16), hardening-2, then check9/check10 rounds to base
 `1d1f307` (CI #301 green, brief-given). Tree evidence proves the
 code exists at this base. The coordinator's merge + final-head CI +
-live check proves it shipped. Migrations now 000–043; 108 API
+live check proves it shipped. Migrations then 000–043; 108 API
 route files; 402 Vitest test files (counted in tree, check11
 slice B; its own new test file makes 403 in the packaged tree).
 

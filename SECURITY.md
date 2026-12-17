@@ -1,12 +1,13 @@
 # Security
 
-**Current state:** head `8a16536`, CI #302 green, migrations
-`000`–`044`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
+**Current state:** head `16e0653`, CI #317 green, migrations
+`000`–`045`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
 `tests/csp-nonce.test.ts`: script-src nonce + strict-dynamic, no
 unsafe-inline/eval in production; style-src unsafe-inline is the one
 pinned exception); all flags OFF (access lock, Better Auth, team
-workspaces, account-based organizer authority, link-lifetime;
-Sentry DSN unset). The control
+workspaces, account-based organizer authority, link-lifetime,
+`AGENT_TOOLS` — proposer/approval/analytics routes 404 while off,
+MCP unexposed with every `tools/call` refused; Sentry DSN unset). The control
 table below was written for v2.28 + Phase 2 §1 (2026-12-05) and remains
 the record for those controls; where it names old surfaces (a separate
 check-in page — now only a redirect to the one door at `/door?event=<id>`),

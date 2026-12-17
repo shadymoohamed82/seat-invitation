@@ -7,6 +7,19 @@ where not superseded here. Classification: **DONE**, **OPEN**,
 **DEFERRED** (parked by a recorded decision, with its trigger),
 **SHADY** (only Shady can do/decide it).
 
+## Follow-up 2026-12-17 — agentic7 slice D (base `16e0653`, CI #317)
+
+Current base is `16e0653` (CI #317 green, brief-given); migrations
+`000`–`045` (next free `046`). Since the follow-up below: separate
+halls (043) + Lighthouse/maps, persona-true signed-in home, and
+the agentic rounds (agent tools/approvals/analytics/automation
+behind `AGENT_TOOLS` OFF, migration 044; MCP preparation unexposed;
+SEO/AEO/GEO + solution/Egyptian local pages; growth measurement;
+explained counters; personalized invitations; screens-depth
+passes). Root/docs current-state lines refreshed to this base;
+historical sections below keep their own heads. Launch essentials
+vs deferrable classification below is unchanged; no flag flipped.
+
 ## Follow-up 2026-12-16 — check11 slice B (base `1d1f307`, CI #301)
 
 Supersedes the forgotten-docs base below: base is `1d1f307`

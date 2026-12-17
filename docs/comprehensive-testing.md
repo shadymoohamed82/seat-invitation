@@ -1,6 +1,6 @@
 # Comprehensive real testing — pre-marketing gate plan
 
-Base: `8a16536` (CI #302 green, head given in brief). This is the
+Base: `16e0653` (CI #317 green, head given in brief; plan first written at `8a16536` / CI #302). This is the
 ordered plan that must pass **before marketing the platform**: real
 persona journeys, concurrency, backup/restore, load, Lighthouse,
 the screens matrix, and flag-on readiness — each with its exact
@@ -13,8 +13,11 @@ npx tsx scripts/premarketing-check.ts --json
 ```
 
 fails (exit 1) if any evidence file below is renamed/deleted, the
-screens matrix loses a cell, or a Lighthouse error gate is
-weakened. It runs no gate itself and touches nothing.
+screens matrix loses a cell or the verify-screens harness cannot
+produce a matrix screen (EN or AR), a gate command references a
+missing file, or a Lighthouse error gate is weakened (label or
+minScore floor: accessibility ≥0.90, best-practices ≥0.85). It
+runs no gate itself and touches nothing.
 
 **Constants, every gate:** scratch-only writes (temp DB / loopback /
 scripts that refuse `DATABASE_URL` or non-loopback targets in
@@ -208,3 +211,49 @@ automatic sending, no paid services, no new dependency. k6 is the
 free OSS CLI run locally; Grafana Cloud is not used. Anything
 needing Shady (provider consoles, domain, passkeys, pricing) stays
 a named decision for him, one at a time — never a silent default.
+
+## Executed record — agentic7 slice C (2026-12-17, base `16e0653` / CI #317, local scratch only)
+
+Run locally on a scratch SQLite DB + loopback production build;
+nothing touched live, no flag flipped, nothing sent.
+
+| Gate | Result (numbers) |
+|---|---|
+| Plan check | PASS — 72 matrix cells, lighthouse error gates intact |
+| Journeys | PASS — 7 files / 54 tests (full-flows, market, self-serve, stranger-alone, door-offline, journey-concurrency, plan) |
+| Concurrency (SQLite) | PASS — 24 processes, 1 winner, 23 losers, 1 booking |
+| Backup drill | PASS demo (49 tables, 137 rows, total 2724 ms) and `--guests=10000` (10137 rows, 9.2 MB, total 4677 ms), checksum verified, 0 mismatches; refuses with `DATABASE_URL` set |
+| Load preview | PASS smoke — 20 samples/path, p95 `/` 179 ms, `/templates` 75 ms, wedding sample 65 ms, health 5 ms (budget 1000 ms) |
+| Load booking path | PASS after fix — 10 users hold→confirm, 10 ok / 0 failed, p95 53 ms, scratch event deleted |
+| Flag-on readiness | Report only, flips nothing: shadow stages READY, auth/team/account-authority NOT READY (named blockers), flags stay OFF |
+| Screens matrix light | **FAIL (27 checks)** — all 36 light cells produced (9 screens × EN/AR × 390/1280, 60 PNGs incl. guest walk), but checks failed; see below |
+| Typecheck + build | PASS (`tsc --noEmit`, `next build`) |
+
+Defects found by executing (fixed in tests/scripts/docs scope):
+concurrency test inherited `DATABASE_URL` (wins over scratch
+`DATABASE_PATH` → would seed live); verify-screens / verify-v25
+wrote to any `BASE_URL` with no loopback guard; legacy
+verify-v251* defaulted to the live site creating probe events
+(now explicit `ALLOW_LIVE_PROBE=1`); AR cookie domain hardcoded
+`localhost` (silently EN on 127.0.0.1); screens harness could not
+produce landing/templates/wedding-sample/home/invite-1280 cells
+the 72-cell contract claims; load-test confirmed with meal
+`"Meat"` the event does not offer (all 400s — now uses the
+event's first meal option and prints the first failure body).
+
+Screens failures needing src owners (not fixed here, gate stays
+red until they are): serif digits on landing/templates (`30`,
+Cormorant) and dashboard countdown (`85 days`, Cormorant/Amiri)
+EN+AR both widths; wedding-sample CSP nonce refusing its own
+chunks; `/home` calling `/api/auth/better/status` → 404 while the
+flag is off; dashboard/guests/settings `host-exchange` 400 then
+429 under the harness; guest walk returning from 3D loses the
+"See my table in 3D" confirm affordance (0 found).
+
+NOT run (honest list): screens dark pass (36 cells — light gate
+already red; rerun both after src fixes), pg-race (needs scratch
+Postgres; CI job is the proof), k6 night-300 (k6 not installed
+locally; load:test + preview are smoke, not capacity), Lighthouse
+(CI job), visual Playwright baselines, Neon PITR drill, real-phone
+camera/door scan, Shady's eyes/phone pass. None of these is
+implied green by the table above.

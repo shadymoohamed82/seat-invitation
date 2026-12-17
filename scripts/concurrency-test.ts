@@ -21,12 +21,28 @@ import os from "node:os";
 import path from "node:path";
 
 const ATTEMPTS = 24;
+
+/**
+ * Scratch-only guard (agentic7 slice C): DATABASE_URL wins over
+ * DATABASE_PATH in src/lib/db.ts, so inheriting a live DATABASE_URL
+ * would seed the race event/guests/booking into production despite
+ * the scratch DATABASE_PATH below. Refuse, like backup-drill.
+ */
+export function assertScratchConcurrencyEnv(env: Record<string, string | undefined>): void {
+  if (env.DATABASE_URL) {
+    throw new Error(
+      "Refusing: DATABASE_URL is set. The concurrency test is scratch-only, never live.",
+    );
+  }
+}
 const ROOT = process.cwd();
 
 async function main(): Promise<void> {
+  assertScratchConcurrencyEnv(process.env);
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "seat-concurrency-"));
   const dbPath = path.join(tmpDir, "test.db");
-  const env = { ...process.env, DATABASE_PATH: dbPath };
+  const env: NodeJS.ProcessEnv = { ...process.env, DATABASE_PATH: dbPath };
+  delete (env as Record<string, string | undefined>).DATABASE_URL;
   // The verification step below reads the DB in THIS process too.
   process.env.DATABASE_PATH = dbPath;
 
@@ -124,7 +140,9 @@ main();
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1]?.endsWith("concurrency-test.ts")) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

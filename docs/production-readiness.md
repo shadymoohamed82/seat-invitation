@@ -3,7 +3,7 @@
 One page that says what is actually wired, what is OFF, and what
 only Shady can switch on. Names only for env vars — values live
 in Vercel, never in this repo or chat. Last verified against
-base `1d1f307` (2026-12-16, check11 slice B refresh of the base line only; CI #301 green, head given in brief).
+base `16e0653` (2026-12-17, agentic7 slice D refresh of the base line only; CI #317 green, head given in brief). Migrations `000`–`045`.
 
 ## Checklist
 
@@ -75,6 +75,7 @@ structured logs exist, nobody is paged automatically.
 | `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority (`on` only) |
 | `TEAM_WORKSPACES` | Team workspaces (`on` only) |
 | `LINK_LIFETIME_MODE` | Invitation link-lifetime stages: `off` (default) / `shadow` / `enforce` |
+| `AGENT_TOOLS` | Agentic tools runtime (migration 044): exact `on` only, off by default; proposer/approval/analytics routes 404 while off (`docs/agentic-tools.md`) |
 
 ### Platform-provided (Vercel sets these; never set by hand)
 

@@ -447,7 +447,19 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_agent_approvals_tenant_task" ||
         key === "index idx_agent_approvals_pending" ||
         key === "index idx_agent_audit_tenant_task" ||
-        key === "index idx_agent_audit_tenant_created"
+        key === "index idx_agent_audit_tenant_created" ||
+        // 045 adds the automation outbox tables + indexes.
+        key === "table automation_rules" ||
+        key === "table automation_outbox" ||
+        key === "table automation_runs" ||
+        key === "table automation_audit_log" ||
+        key === "index idx_automation_rules_tenant_trigger" ||
+        key === "index idx_automation_outbox_due" ||
+        key === "index idx_automation_outbox_tenant_status" ||
+        key === "index idx_automation_runs_due" ||
+        key === "index idx_automation_runs_tenant_status" ||
+        key === "index idx_automation_audit_tenant_subject" ||
+        key === "index idx_automation_audit_tenant_created"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -750,7 +762,19 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
         key === "index idx_agent_approvals_tenant_task" ||
         key === "index idx_agent_approvals_pending" ||
         key === "index idx_agent_audit_tenant_task" ||
-        key === "index idx_agent_audit_tenant_created"
+        key === "index idx_agent_audit_tenant_created" ||
+        // 045 adds the automation outbox tables + indexes.
+        key === "table automation_rules" ||
+        key === "table automation_outbox" ||
+        key === "table automation_runs" ||
+        key === "table automation_audit_log" ||
+        key === "index idx_automation_rules_tenant_trigger" ||
+        key === "index idx_automation_outbox_due" ||
+        key === "index idx_automation_outbox_tenant_status" ||
+        key === "index idx_automation_runs_due" ||
+        key === "index idx_automation_runs_tenant_status" ||
+        key === "index idx_automation_audit_tenant_subject" ||
+        key === "index idx_automation_audit_tenant_created"
         ) {
           parsed.objects.delete(key);
         }
@@ -962,7 +986,19 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_agent_approvals_tenant_task" ||
           name === "idx_agent_approvals_pending" ||
           name === "idx_agent_audit_tenant_task" ||
-          name === "idx_agent_audit_tenant_created"
+          name === "idx_agent_audit_tenant_created" ||
+          // 045's automation outbox indexes.
+          name.startsWith("sqlite_autoindex_automation_rules") ||
+          name.startsWith("sqlite_autoindex_automation_outbox") ||
+          name.startsWith("sqlite_autoindex_automation_runs") ||
+          name.startsWith("sqlite_autoindex_automation_audit_log") ||
+          name === "idx_automation_rules_tenant_trigger" ||
+          name === "idx_automation_outbox_due" ||
+          name === "idx_automation_outbox_tenant_status" ||
+          name === "idx_automation_runs_due" ||
+          name === "idx_automation_runs_tenant_status" ||
+          name === "idx_automation_audit_tenant_subject" ||
+          name === "idx_automation_audit_tenant_created"
         ) {
           parsed.indexes.delete(name);
         }
@@ -1020,6 +1056,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("agent_tasks");
       parsed.columns.delete("agent_approvals");
       parsed.columns.delete("agent_audit_log");
+      // 045 adds the automation outbox tables.
+      parsed.columns.delete("automation_rules");
+      parsed.columns.delete("automation_outbox");
+      parsed.columns.delete("automation_runs");
+      parsed.columns.delete("automation_audit_log");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both

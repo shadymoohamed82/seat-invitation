@@ -21,7 +21,10 @@ import { chromium } from "playwright-core";
 import fs from "node:fs";
 import path from "node:path";
 
+import { assertScratchOrExplicitLiveProbe } from "./load-target-guard";
 const BASE = process.env.BASE_URL ?? "https://seat-invitation.vercel.app";
+// No accidental live probe events: non-loopback needs ALLOW_LIVE_PROBE=1.
+assertScratchOrExplicitLiveProbe(BASE);
 // Chromium in this VM cannot reach the live site (the egress proxy
 // scheme is unsupported by Chromium: ERR_NO_SUPPORTED_PROXIES), so
 // the UI checks run against the local production build (same code,

@@ -15,8 +15,8 @@ confirmation-only on one shared link with no hall and no QR, while a
 company dinner runs the full flagship. One engine, every capability an
 independent opt-in, defaults true to each persona.
 
-**Current state:** head `8a16536`, CI #302 green, live at the demo URL
-below. All feature flags ship OFF (see
+**Current state:** head `16e0653`, CI #317 green, live at the demo URL
+below. All feature flags ship OFF, `AGENT_TOOLS` included (see
 Environment variables); launch essentials vs deferrable work are separated
 in [`docs/leftovers-audit.md`](docs/leftovers-audit.md).
 
@@ -233,6 +233,7 @@ npm run start
 | `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **Off by default and off in production** — while off, today's secret-link product is byte-for-byte unchanged. When on, account + team roles are the only organizer authority; legacy secrets retire when the event is saved into an account. |
 | `TEAM_WORKSPACES` | Team workspaces (migration 035). **Off by default and off in production** — team routes answer 404 while off. |
 | `SENTRY_DSN` | Optional error reporting (free tier, scrubbed, server-only). **Unset by default and in production** — deferred by Shady's decision until development finishes; no DSN is committed. |
+| `AGENT_TOOLS` | Agentic tools runtime (registry, approvals, audit, durable tasks — migration 044). **Off by default and off in production** — only the exact string `on` engages it; proposer/approval/analytics routes answer 404 while off. Flip only after the operating requirements in `docs/agentic-tools.md` verify. |
 | `AUTH_BETTER_ENABLED` | Better Auth stage. **Off by default and off in production** — handler/status answer 404, legacy sign-in untouched. Provider names when flipped: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`. |
 
 Never commit real values; `.env.local` is git-ignored.
@@ -256,7 +257,7 @@ npm run access:backfill   # access-lock grandfather backfill plan (dry-run)
 
 ## Testing
 
-- **Full Vitest suite in CI** on every push (current base `8a16536`, CI #302 green), covering booking races, door modes, permissions, i18n purity,
+- **Full Vitest suite in CI** on every push (current base `16e0653`, CI #317 green), covering booking races, door modes, permissions, i18n purity,
   contrast, migrations, feature boundaries, the OpenAPI contract, the
   access route inventory, and `/api/health` (including the DB-down path).
   Suite tallies live in the CI run, not copied here where they go stale.
@@ -283,7 +284,7 @@ Architecture decisions: [`ARCHITECTURE.md`](ARCHITECTURE.md). Security model:
 
 ## Current state & what remains
 
-At base `8a16536` (CI #302 green; live proof is the coordinator's merge check): clarity wayfinding + one gold landing CTA + CmdK on /home + loading skeletons + on-device draft persistence, full nonce CSP, hardening rounds 1–2, R2 photo adapter behind its OFF flag, team lifecycle + role UI (flag OFF), /privacy + /help trust pages, stranger-alone rehearsal, worlds-purity halls, template finder, guided demo try-it, teddy AI support, 3D aisle breathing room, plus persona front door with
+At base `16e0653` (CI #317 green; live proof is the coordinator's merge check): the agentic rounds — agent-tools registry/approvals/audit/idempotency with durable task persistence (migration 044) and owner approval panels, deterministic event/seating analytics, automation-event catalogue, MCP preparation with no exposure (manifest + pure handler, every `tools/call` refused), SEO/AEO/GEO with solution and Egyptian local occasion pages, privacy-safe growth measurement, explained counters, personalized named invitations beside the one-link choice, and screens-depth passes over landing/dashboard/editor/invitation/door/solutions/trust — all behind `AGENT_TOOLS` **OFF** where flagged, no agent execution exposed; plus clarity wayfinding + one gold landing CTA + CmdK on /home + loading skeletons + on-device draft persistence, full nonce CSP, hardening rounds 1–2, R2 photo adapter behind its OFF flag, team lifecycle + role UI (flag OFF), /privacy + /help trust pages, stranger-alone rehearsal, worlds-purity halls, template finder, guided demo try-it, teddy AI support, 3D aisle breathing room, plus persona front door with
 separated worlds, ten occasion starters, eleven occasion ceremony
 worlds with the seal tap-to-enter wedding, confirmation-only occasion
 defaults, organizer front centre (clients/calendar/my halls/team/

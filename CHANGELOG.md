@@ -4,6 +4,27 @@ All notable changes to the Seat Invitation System. The full story of
 each round — root causes, evidence, files changed — lives in
 `REPORT.md`. This file is the short version: what changed, in order.
 
+## Agentic rounds + screens depth + docs reality (2026-12-17, base `16e0653`, CI #317)
+
+**Agentic layer (flag OFF)** — deny-by-default agent-tools registry
+with human approval bound to exact input, tenant isolation,
+idempotency, audit hashes and durable task persistence (migration
+044; migrations now `000`–`045`, next free `045`); owner proposer /
+approval panels and deterministic event/seating analytics behind
+`AGENT_TOOLS` (exact `on` only, routes 404 while off); automation-
+event catalogue. **MCP preparation, not exposure** — manifest +
+pure protocol handler, no endpoint, every `tools/call` refused.
+**Discovery** — SEO/AEO/GEO (canonical/hreflang/JSON-LD/robots/
+sitemap), solution pages + Egyptian local occasion pages,
+privacy-safe growth measurement. **Screens** — explained counters,
+personalized named invitations beside the one-link choice, and
+screens-depth passes (landing/dashboard/editor/invitation/door/
+solutions/trust: one distinct element + one next step, 60-30-10,
+44px targets, calm). **Docs** — root/docs current-state refreshed
+to this base; historical entries keep their heads. All flags OFF
+throughout; design verdict remains FIX-closer until Shady's phone
+pass; live proof is the coordinator's merge check.
+
 ## Persona-true signed-in home (2026-12-16)
 
 **/home follows the account** — a couple/family (wedding, engagement,
