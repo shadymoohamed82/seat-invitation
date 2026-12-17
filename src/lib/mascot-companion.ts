@@ -184,6 +184,7 @@ export function mascotHintSide(discLeft: number, viewportW: number): "before" | 
  * on companion-only surfaces a tap goes to /agent instead.
  */
 const COMPANION_PREFIXES = [
+  "/studio",
   "/templates",
   "/solutions",
   "/halls",

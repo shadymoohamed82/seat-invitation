@@ -3308,4 +3308,9 @@ export const ar: Dict = {
   homePersonalDoorWhat: "عايز المنظر الهادي، من غير عملاء وفريق؟",
   homePersonalDoorAction: "ارجع لمناسباتك",
 
+
+  studioGuideEyebrow: "اعمل دعوتك", studioGuideTitle: "أربع خطوات هادية", studioGuideWhat: "ابدأ بالأسامي. كل حاجة تانية ممكن تستنى، ومفيش حاجة هنا ثابتة — غيّر أي حاجة قبل ما ضيوفك يشوفوها.", studioGuideStepOccasion: "المناسبة", studioGuideStepNames: "الأسماء", studioGuideStepDesign: "التصميم",
+  studioGuideStepShare: "المشاركة", studioGuideNextNames: "الخطوة الجاية: اكتب الأسامي زي ما ضيوفك هيقروها بالظبط.", studioGuideNextDesign: "الخطوة الجاية: اختار الشكل اللي شبه ليلتك.", studioGuideNextShare: "جاهز وقت ما تحب: احفظها، وبعدين ابعت الرابط بنفسك.", studioGuideExample: "ابدأ من مثال جاهز", studioGuideExampleWhat: "ضغطة واحدة تملأ مثال كامل. خلّي كل كلمة بتاعتك — ده مجرد بداية.",
+  studioGuideTeddy: "واقف عند كلمة أو شكل؟ دوس على الدبدوب الصغير — هو هنا معاك.", studioGuideHide: "اخفي الدليل ده", studioExamplePlaceWedding: "قاعة النخيل، القاهرة", studioExamplePlaceEngagement: "تراس الحديقة، الإسكندرية", studioExamplePlaceBirthday: "السطح، الزمالك", studioExamplePlaceGraduation: "قاعة الجامعة، الجيزة",
+  studioExampleTextWedding: "مع عائلاتنا، ندعوكم للاحتفال بفرحنا.", studioExampleTextEngagement: "اتخطبنا — تعالوا احتفلوا معانا بالبداية.", studioExampleTextBirthday: "الثلاثين شكلها حلو. تعالوا احتفلوا معايا.", studioExampleTextGraduation: "الشهادة خلصت. تعالوا احتفلوا باللي جاي.", studioExampleWelcome: "استقبال الضيوف", studioExampleCelebration: "بداية الاحتفال",
 } as const;

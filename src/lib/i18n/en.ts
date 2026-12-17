@@ -3476,4 +3476,10 @@ export const en = {
   homePersonalDoorWhat: "Want the calm view, without clients and team?",
   homePersonalDoorAction: "Back to your occasions",
 
+
+  // Newcomer guided first steps in the Studio (2026-12-17).
+  studioGuideEyebrow: "Make your invitation", studioGuideTitle: "Four calm steps", studioGuideWhat: "Start with your names. Everything else can wait, and nothing here is fixed — change any of it before your guests see it.", studioGuideStepOccasion: "Occasion", studioGuideStepNames: "Names", studioGuideStepDesign: "Design",
+  studioGuideStepShare: "Share", studioGuideNextNames: "Next: write the names exactly as your guests will read them.", studioGuideNextDesign: "Next: choose the look that feels like your night.", studioGuideNextShare: "Ready when you are: save it, then send the link yourself.", studioGuideExample: "Start from an example", studioGuideExampleWhat: "One tap fills a finished example. Make every word yours — it is only a starting point.",
+  studioGuideTeddy: "Stuck on a word or a look? Tap the little bear — he is right here with you.", studioGuideHide: "Hide this guide", studioExamplePlaceWedding: "The Palm Court, Cairo", studioExamplePlaceEngagement: "The Garden Terrace, Alexandria", studioExamplePlaceBirthday: "The Rooftop, Zamalek", studioExamplePlaceGraduation: "The University Hall, Giza",
+  studioExampleTextWedding: "Together with our families, we invite you to celebrate our wedding.", studioExampleTextEngagement: "We are engaged — come and celebrate the beginning with us.", studioExampleTextBirthday: "Thirty looks good. Come and celebrate with me.", studioExampleTextGraduation: "The degree is done. Come and celebrate what comes next.", studioExampleWelcome: "Welcome", studioExampleCelebration: "The celebration begins",
 } as const;

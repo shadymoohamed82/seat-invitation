@@ -40,8 +40,15 @@ import {
   type StudioDraft,
   type StudioOccasion,
 } from "@/lib/shared/studio-draft";
+import StudioGuide from "./StudioGuide";
 import StudioPreview from "./StudioPreview";
 import StudioShare from "./StudioShare";
+import {
+  exampleStudioDraft,
+  studioGuideState,
+} from "@/lib/shared/studio-guide";
+
+const GUIDE_HIDDEN_KEY = "seat:studio-guide-hidden:v1";
 
 const SECTION_LABEL = {
   countdown: "editorSectionCountdown",
@@ -65,6 +72,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
+  const [guideHidden, setGuideHidden] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Restore the local draft once (claim-on-signup: it waited here).
@@ -74,6 +82,9 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
       Date.now(),
     );
     if (saved) setDraft(saved);
+    setGuideHidden(
+      window.localStorage.getItem(GUIDE_HIDDEN_KEY) === "1",
+    );
     setRestored(true);
   }, []);
 
@@ -186,52 +197,54 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
   return (
     <main className="mx-auto max-w-6xl px-4 pb-16 pt-8">
       <header className="max-w-2xl">
-        <p className="eyebrow eyebrow-gold">{dict.designCatalogueTitle}</p>
+        <p className="eyebrow eyebrow-gold">{dict.studioGuideEyebrow}</p>
         <h1 className="font-serif mt-2 text-4xl font-semibold">{dict.editorTitle}</h1>
-        <p className="mt-2 opacity-80">{dict.editorWhat}</p>
+        <p className="mt-2 opacity-80">{dict.studioGuideWhat}</p>
       </header>
-
-      <section aria-label={dict.templatesTitle} className="mt-8">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup">
-          {STUDIO_OCCASIONS.map((o) => {
-            const active = draft.occasion === o.id;
-            return (
-              <button
-                key={o.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                data-studio-occasion={o.id}
-                onClick={() => pickOccasion(o.id)}
-                className={`rounded-2xl border p-4 text-start shadow-sm transition-transform hover:-translate-y-0.5 ${
-                  active ? "border-[var(--gold,#C9A227)] ring-2 ring-[var(--gold,#C9A227)]" : ""
-                }`}
-              >
-                <span className="font-serif text-xl font-semibold">{dict[o.nameKey]}</span>
-                <span className="mt-1 block text-sm leading-relaxed opacity-75">
-                  {dict[o.descKey]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-8">
-          <section aria-label={dict.designCatalogueTitle}>
-            <h2 className="eyebrow eyebrow-gold">{dict.designCatalogueTitle}</h2>
-            <div className="mt-3">
-              <WeddingDesignPicker
-                value={draft.designId}
-                onChange={(designId) => set({ designId })}
-                suggestedId={occasionDef.suggestedDesign}
-                sampleName={draft.name.trim() || dict[occasionDef.sampleNameKey]}
-              />
+          {!guideHidden && (
+            <StudioGuide
+              state={studioGuideState(draft)}
+              showExample={draft.name.trim() === ""}
+              onExample={() =>
+                setDraft(exampleStudioDraft(draft.occasion, dict, Date.now()))
+              }
+              onHide={() => {
+                window.localStorage.setItem(GUIDE_HIDDEN_KEY, "1");
+                setGuideHidden(true);
+              }}
+            />
+          )}
+
+          <section id="studio-occasion" aria-label={dict.templatesTitle} className="scroll-mt-6">
+            <div className="grid grid-cols-2 gap-3" role="radiogroup">
+              {STUDIO_OCCASIONS.map((o) => {
+                const active = draft.occasion === o.id;
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    data-studio-occasion={o.id}
+                    onClick={() => pickOccasion(o.id)}
+                    className={`rounded-2xl border p-4 text-start shadow-sm transition-transform hover:-translate-y-0.5 ${
+                      active ? "border-[var(--gold,#C9A227)] ring-2 ring-[var(--gold,#C9A227)]" : ""
+                    }`}
+                  >
+                    <span className="font-serif text-xl font-semibold">{dict[o.nameKey]}</span>
+                    <span className="mt-1 block text-sm leading-relaxed opacity-75">
+                      {dict[o.descKey]}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </section>
 
-          <section aria-label={dict.editorCoverOccasion} className="space-y-4">
+          <section id="studio-names" aria-label={dict.editorCoverOccasion} className="scroll-mt-6 space-y-4">
             <label className="block">
               <span className="eyebrow eyebrow-gold">{dict.editorNames}</span>
               <input
@@ -301,6 +314,19 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
                 className="hidden"
                 aria-label={dict.editorCoverPhotoAdd}
                 onChange={(e) => void pickPhoto(e.target.files?.[0])}
+              />
+            </div>
+          </section>
+
+
+          <section id="studio-design" aria-label={dict.designCatalogueTitle} className="scroll-mt-6">
+            <h2 className="eyebrow eyebrow-gold">{dict.designCatalogueTitle}</h2>
+            <div className="mt-3">
+              <WeddingDesignPicker
+                value={draft.designId}
+                onChange={(designId) => set({ designId })}
+                suggestedId={occasionDef.suggestedDesign}
+                sampleName={draft.name.trim() || dict[occasionDef.sampleNameKey]}
               />
             </div>
           </section>
@@ -386,7 +412,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
             </ul>
           </section>
 
-          <section aria-label={dict.linkModeTitle} className="space-y-4">
+          <section id="studio-share" aria-label={dict.linkModeTitle} className="scroll-mt-6 space-y-4">
             <div>
               <h2 className="eyebrow eyebrow-gold">{dict.linkModeTitle}</h2>
               <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={dict.linkModeTitle}>
@@ -470,7 +496,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
           )}
         </div>
 
-        <div className="order-first lg:order-none"><div className="sticky top-2 z-10 lg:top-6">
+        <div className="order-first lg:order-none"><div className="lg:sticky lg:top-6">
           <StudioPreview draft={draft} sampleName={dict[occasionDef.sampleNameKey]} />
         </div></div>
       </div>
