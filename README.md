@@ -15,11 +15,14 @@ confirmation-only on one shared link with no hall and no QR, while a
 company dinner runs the full flagship. One engine, every capability an
 independent opt-in, defaults true to each persona.
 
-**Current state:** head `36d19ca`, CI #319 green, live at the demo URL
-below. All feature flags ship OFF, `AGENT_TOOLS` and
-`AGENT_AUTOMATION` included (see
-Environment variables); launch essentials vs deferrable work are separated
-in [`docs/leftovers-audit.md`](docs/leftovers-audit.md).
+**Current release:** `3.0.0-beta.1` (pre-market release candidate based on
+head `8ebb0c8`; see [`docs/versioning.md`](docs/versioning.md) and
+[`CHANGELOG.md`](CHANGELOG.md)). Account-based ownership, teams and
+permissions are the activated core; pricing/access lock, Better Auth
+providers, agent automation/model execution and MCP exposure remain off
+for the named external or incomplete prerequisites in the changelog.
+The Git tag and GitHub Release are created only after final-head CI is
+green and live health reports the same commit.
 
 **Live demo:** https://seat-invitation.vercel.app
 
@@ -265,7 +268,7 @@ npm run access:backfill   # access-lock grandfather backfill plan (dry-run)
 
 ## Testing
 
-- **Full Vitest suite in CI** on every push (current base `36d19ca`, CI #319 green), covering booking races, door modes, permissions, i18n purity,
+- **Full Vitest suite in CI** on every push, covering booking races, door modes, permissions, i18n purity,
   contrast, migrations, feature boundaries, the OpenAPI contract, the
   access route inventory, and `/api/health` (including the DB-down path).
   Suite tallies live in the CI run, not copied here where they go stale.

@@ -26,6 +26,7 @@
  *   Importing it here broke the production build (CI340) — this
  *   module must stay free of node: imports, transitively.
  */
+import { APP_VERSION } from "./version";
 
 export const METRICS_MAX_LABELS = 64;
 const OTHER = "__other__";
@@ -294,6 +295,8 @@ export function recordDbQuery(input: {
 }
 
 export interface MetricsSnapshot {
+  /** Product release version (docs/versioning.md), not the API contract. */
+  appVersion: string;
   /** Instance start (ISO); counters cover only the span since then. */
   startedAt: string;
   uptimeSeconds: number;
@@ -345,6 +348,7 @@ export function metricsSnapshot(nowMs: number = Date.now()): MetricsSnapshot {
     routes[label] = { ...stats, latencyBuckets: { ...stats.latencyBuckets } };
   }
   return {
+    appVersion: APP_VERSION,
     startedAt: new Date(registry.startedAtMs).toISOString(),
     uptimeSeconds,
     logCounts: Object.fromEntries(registry.logCounts),

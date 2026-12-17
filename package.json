@@ -89,7 +89,7 @@
     "load:pg": "tsx scripts/pg-load-measure.ts",
     "db:pg-backup-drill": "tsx scripts/pg-backup-drill.ts"
   },
-  "version": "1.0.1",
+  "version": "3.0.0-beta.1",
   "knip": {
     "entry": [
       "scripts/**/*.{ts,mjs,js}"

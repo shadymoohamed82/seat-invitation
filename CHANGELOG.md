@@ -1,8 +1,58 @@
 # Changelog
 
-All notable changes to the Seat Invitation System. The full story of
-each round — root causes, evidence, files changed — lives in
-`REPORT.md`. This file is the short version: what changed, in order.
+All notable product releases, newest first. Versioning rules, the
+historical numbering gap, and the separate API/MCP/migration numbers
+are defined in `docs/versioning.md`. Historical entries below keep
+their original labels; no tags or releases are invented for them.
+
+## [3.0.0-beta.1] - 2026-12-17 (release candidate, base `8ebb0c8`)
+
+First consolidated product version after the last numbered round,
+`v2.28` (2026-12-05). The intervening named rounds are consolidated
+here rather than retroactively renumbered. This is a pre-market beta:
+the tag `v3.0.0-beta.1` and its GitHub Release are created only after
+final-head CI is green and live health reports the same commit.
+
+### Added / changed since v2.28
+
+- Account-based organizer authority, event ownership, teams,
+  per-member permissions and immediate revocation are the activated
+  core; new events are born owned with no management-link secret,
+  while legacy events keep their migration path until saved into
+  an account.
+- Persona-true journeys and information architecture: one clear start
+  per organizer/guest/door-team door, connected invitation editor,
+  guests, seating and operations sections, and simple occasions that
+  are not forced through professional hall/seating/door setup.
+- Eleven occasion/world experiences, editable templates and section
+  editor with real guest preview, personalized named invitations
+  beside the one-link choice, separate men's/women's halls, venue
+  directions, and a 2D/3D hall twin sharing one geometric truth.
+- Privacy and retention enforcement: guest/client data minimization,
+  log/AI redaction, erasure coverage and named retention windows.
+- Deterministic agent core with owner approval, audit, idempotency,
+  tenant isolation, design/venue/seating proposals, cost measurement
+  and model routing; MCP create/propose contracts remain draft-only
+  and unexposed. SEO/AEO/GEO discovery surfaces are in place.
+- Engineering maturity and Well-Architected operations: API/auth/CSRF
+  and isolation tests, polling/pool backpressure, resilience and
+  tenant-fair limits, operator metrics, backup/restore proof on real
+  PostgreSQL scratch data, and migrations through `047`.
+- Versioning repaired: `package.json`, `package-lock.json`,
+  `src/lib/version.ts`, this changelog and operator metrics now carry
+  the same product version, pinned by `tests/versioning.test.ts`.
+  The OpenAPI contract remains independently versioned at `1.5.0`.
+
+### Still off / not claimed
+
+- Pricing/access lock (pricing undecided), Better Auth social
+  providers and passkeys (domain/provider setup), R2 photo storage
+  (complete valid configuration and payment method required), agent
+  automation and model execution (incomplete operating surface), and
+  MCP exposure (transport/OAuth/executor prerequisites).
+- Final-head CI/live proof for this release candidate, Shady's
+  eyes/real-phone pass, and market launch remain outstanding; beta
+  does not claim first-client readiness by itself.
 
 ## Docs reality refresh (2026-12-17, base `36d19ca`, CI #319)
 
