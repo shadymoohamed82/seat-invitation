@@ -191,7 +191,7 @@ export function createChatStream(args: {
           logError("ai.chat.stream_failed", {
             route: "POST /api/ai/chat",
             code: "INTERNAL_ERROR",
-            message: err instanceof Error ? err.message.slice(0, 1000) : "Unknown error",
+            message: err instanceof Error ? err.name : "unknown stream error",
             meta: { errorName: err instanceof Error ? err.name : "Unknown" },
           });
         }

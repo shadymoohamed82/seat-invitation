@@ -22,7 +22,7 @@ import { accountPhotoBytes, eventPhotoBytes } from "@/lib/storage-quota";
 import { dumpDatabase, readBackup, restoreDatabase } from "@/lib/backup";
 import {
   executeErasureRequest, reviewErasureRequest,
-} from "@/features/account-data/erasure-execution";
+} from "@/features/account-data";
 import { requestErasure } from "@/features/account-data";
 import { makeEvent, useTempDb } from "./setup";
 import fs from "node:fs";

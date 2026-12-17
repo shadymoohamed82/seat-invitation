@@ -13,6 +13,7 @@
  * dependency, no DSN committed, scrubbed fields only.
  */
 
+import { recordLogEvent } from "./metrics";
 import { reportToSentry } from "./sentry";
 
 export type LogLevel = "info" | "warn" | "error";
@@ -129,6 +130,7 @@ export function logEvent(ev: Omit<LogEvent, "ts">): void {
     message: ev.message === undefined ? undefined : redactSecrets(ev.message),
     meta: ev.meta === undefined ? undefined : (redactValue(ev.meta) as Record<string, unknown>),
   };
+  recordLogEvent(ev.level, ev.event, ev.code);
   const out = JSON.stringify(line);
   if (ev.level === "error") console.error(out);
   else if (ev.level === "warn") console.warn(out);

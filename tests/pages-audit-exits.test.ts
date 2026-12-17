@@ -7,7 +7,8 @@ const read = (p: string) => readFileSync(p, "utf8");
 describe("pages audit — no stranded screens, no orphan public pages", () => {
   it("dashboard header exits home and reaches the counts report", () => {
     const h = read("src/components/dashboard/DashboardHeader.tsx");
-    expect(h).toContain('href: "/home"');
+    expect(h).toContain('href="/home"');
+    expect(h).toContain("dict.menuMyEvents");
     expect(h).toContain("FrameNavItem");
     expect(h).toContain("/report`,");
   });

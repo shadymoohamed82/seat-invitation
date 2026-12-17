@@ -10,6 +10,7 @@ export {
   listOperatorErasureQueue,
   reviewErasureRequest,
   type ErasureExecutionCounts,
+  type ErasurePhotoCleanup,
   type ErasureExecutionErrorCode,
   type OperatorErasureQueueItem,
 } from "./erasure-execution";

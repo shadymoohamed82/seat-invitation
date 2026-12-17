@@ -149,8 +149,9 @@ describe("migration 006 drops rate_limit_hits (SQLite)", () => {
       ],
     };
     const oldCounts = { ...file.counts, rate_limit_hits: 2 };
+    const { photoObjects: _manifest, ...preManifest } = file;
     const oldFile = {
-      ...file,
+      ...preManifest,
       tables: oldTables,
       counts: oldCounts,
       checksum: crypto

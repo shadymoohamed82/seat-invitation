@@ -134,5 +134,9 @@
   {
     "path": "/api/agent/analytics/{eventId}",
     "reason": "Agent analytics read behind AGENT_TOOLS (default OFF, answers 404 while off). Documented when the flag flips; owner-account session, tenant-scoped, counts only."
+  },
+  {
+    "path": "/api/operator/metrics",
+    "reason": "Operator-only operational metrics (aggregate counts, no payloads). Not a public client contract."
   }
 ]

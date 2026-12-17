@@ -33,7 +33,11 @@ import { getDb, nowIso, row, rows, withTransaction, type DbAdapter } from "@/lib
 import { DEMO_EVENT_ID } from "@/lib/host-auth";
 import { recordAudit } from "@/lib/audit";
 import { erasurePreview, type ErasurePreview } from "./erasure";
-import { deleteOrphanPhotoObjects } from "./erasure-photos";
+import {
+  cleanupErasedPhotoObjects, collectErasurePhotoObjectRefs,
+  type ErasurePhotoCleanup,
+} from "@/lib/photo-object-lifecycle";
+export type { ErasurePhotoCleanup } from "@/lib/photo-object-lifecycle";
 import { ERASED_ACTOR_ID } from "./retention";
 
 export type ErasureExecutionErrorCode =
@@ -56,6 +60,10 @@ export interface ErasureExecutionCounts {
   agentTasks: number; automationRows: number;
   deletedGuestTombstones: number;
   photoObjectsDeleted: number; photoObjectsFailed: number;
+  /** Maturity slice C: unreferenced objects not deleted (flag off /
+   *  DELETE failed); keys ride the result photoObjectCleanup and
+   *  the orphan sweep is the backstop — never assumed deleted. */
+  photoObjectsPending?: number;
 }
 
 type Result<T> = ({ ok: true } & T) | { ok: false; code: ErasureExecutionErrorCode };
@@ -417,8 +425,12 @@ async function eraseAccountData(
 export async function executeErasureRequest(input: {
   operatorAccountId: string; requestId: string;
   reason: string; confirm: string;
+  /** Test/operator injection for the object store; production
+   *  callers omit it (env config, flag OFF = pending, reported). */
+  photoObjectDeps?: { env?: Record<string, string | undefined>; fetchFn?: typeof fetch };
 }): Promise<Result<{
   status: string; alreadyExecuted: boolean; counts: ErasureExecutionCounts;
+  photoObjectCleanup?: ErasurePhotoCleanup;
 }>> {
   const reason = cleanReason(input.reason);
   if (!reason) return { ok: false, code: "REASON_REQUIRED" };
@@ -449,6 +461,10 @@ export async function executeErasureRequest(input: {
   ).get(DEMO_EVENT_ID, req.account_id));
   if (demoOwned) return { ok: false, code: "ERASURE_BLOCKED" };
 
+  // Object-photo candidates BEFORE the transaction deletes the
+  // events/venues referencing them (maturity slice C); deleted
+  // only after commit, only if globally unreferenced.
+  const photoCandidates = await collectErasurePhotoObjectRefs(req.account_id);
   const outcome = await withTransaction(async (tx) => {
     if (!(await isOperator(tx, input.operatorAccountId))) {
       return { ok: false, code: "OPERATOR_REQUIRED" } as const;
@@ -481,10 +497,14 @@ export async function executeErasureRequest(input: {
   // the erasure transaction open) and are counted honestly: a
   // failed delete surfaces in the stored counts for the
   // operator to retry — it never un-erases the account.
-  const photos = await deleteOrphanPhotoObjects(outcome.orphanPhotoRefs);
-  outcome.counts.photoObjectsDeleted = photos.deleted;
-  outcome.counts.photoObjectsFailed = photos.failed;
-  if (photos.deleted + photos.failed > 0) {
+  const photoObjectCleanup = await cleanupErasedPhotoObjects(
+    [...new Set([...photoCandidates, ...outcome.orphanPhotoRefs])],
+    input.photoObjectDeps,
+  );
+  outcome.counts.photoObjectsDeleted = photoObjectCleanup.deleted.length;
+  outcome.counts.photoObjectsFailed = photoObjectCleanup.pending.length;
+  outcome.counts.photoObjectsPending = photoObjectCleanup.pending.length;
+  if (photoObjectCleanup.deleted.length + photoObjectCleanup.pending.length > 0) {
     try {
       await (await getDb()).prepare(
         `UPDATE erasure_requests SET execution_json = ? WHERE id = ?`,
@@ -495,5 +515,5 @@ export async function executeErasureRequest(input: {
     }
   }
   const { orphanPhotoRefs: _refs, ...result } = outcome;
-  return result;
+  return { ...result, photoObjectCleanup };
 }
