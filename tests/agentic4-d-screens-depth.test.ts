@@ -6,7 +6,7 @@ const css = read("src/app/screens-depth.css");
 const layout = read("src/app/layout.tsx");
 
 describe("agentic4-d screens depth: landing/dashboard/editor hierarchy", () => {
-  it("sheet is imported last so depth wins by cascade, no specificity war", () => {
+  it("sheets import in cascade order, shape-system last (rebuild), no specificity war", () => {
     const imports = [...layout.matchAll(/import "\.\/([\w-]+)\.css";/g)].map((m) => m[1]);
     expect(imports).toEqual([
       "globals",
@@ -15,6 +15,7 @@ describe("agentic4-d screens depth: landing/dashboard/editor hierarchy", () => {
       "identity",
       "frame-unify",
       "screens-depth",
+      "shape-system",
     ]);
     expect(css).not.toContain("!important");
   });

@@ -143,9 +143,14 @@ describe("smart strip home wiring", () => {
   });
 
   it("signals come from existing owner-scoped reads, failure-safe", () => {
-    expect(home).toContain("listPendingAgentApprovals(accountId)");
-    expect(home).toContain("readOwnedEventChecks(accountId, nearest.id)");
-    expect(home).toContain("agentToolsEnabled()");
+    // Loader extracted to smart-strip-data.ts (CI360 ratchet);
+    // home feeds it the session account + nearest event + needs.
+    expect(home).toContain("loadSmartSuggestions(accountId, lang, home.upcoming[0] ?? null, home.needs)");
+    const data = readFileSync("src/app/home/smart-strip-data.ts", "utf8");
+    expect(data).toContain("listPendingAgentApprovals(accountId)");
+    expect(data).toContain("readOwnedEventChecks(accountId, nearest.id)");
+    expect(data).toContain("agentToolsEnabled()");
+    expect(data).toContain("catch");
   });
 
   it("dismissible by signature, remembered on device, one action", () => {

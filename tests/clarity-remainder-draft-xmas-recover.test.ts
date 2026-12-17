@@ -113,9 +113,11 @@ describe("no dead ends: recover, docs, landing re-verified", () => {
   });
   it("landing still has exactly one gold CTA path", () => {
     const page = read("src/app/page.tsx");
-    expect(page).not.toContain("btn-gold");
+    // Leap (2026-12-17): the one gold CTA lives in the hero;
+    // the organizer band is demoted quiet. Exactly one total.
+    expect(page.split("btn-gold").length - 1).toBe(1);
     expect(page).not.toContain("<OrganizerNav");
     const front = read("src/components/OrganizerFrontDoor.tsx");
-    expect(front.split("btn-gold").length - 1).toBe(1); // band only
+    expect(front.split("btn-gold").length - 1).toBe(0); // band demoted
   });
 });

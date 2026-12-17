@@ -1,5 +1,5 @@
 /**
- * Hardening slice C — object-storage adapter (flag OFF default),
+ * Hardening slice C — object-storage adapter (complete config engages; explicit off holds),
  * Sentry quota guard. No network: fetch is injected everywhere.
  */
 import { describe, expect, it, vi } from "vitest";
@@ -23,9 +23,14 @@ const ENV = {
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 1, 2, 3]);
 
 describe("objectStorageConfig — OFF unless fully and validly configured", () => {
-  it("is null with no env (current behaviour) and without the flag", () => {
+  it("is null with no env; complete config engages unset, explicit off/typo holds", () => {
+    // Activation (2026-12-17): staging complete valid R2 config is
+    // the operator decision — no separate flag flip. Explicit
+    // off/0/false is the hold/rollback; a typo reads off.
     expect(objectStorageConfig({})).toBeNull();
-    expect(objectStorageConfig({ ...ENV, PHOTO_OBJECT_STORAGE: undefined })).toBeNull();
+    expect(objectStorageConfig({ ...ENV, PHOTO_OBJECT_STORAGE: undefined })?.bucket).toBe("seat-photos");
+    expect(objectStorageConfig({ ...ENV, PHOTO_OBJECT_STORAGE: "off" })).toBeNull();
+    expect(objectStorageConfig({ ...ENV, PHOTO_OBJECT_STORAGE: "0" })).toBeNull();
     expect(objectStorageConfig({ ...ENV, PHOTO_OBJECT_STORAGE: "true" })).toBeNull();
   });
   it("is null when any credential is missing", () => {

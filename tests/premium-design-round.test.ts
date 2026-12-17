@@ -15,7 +15,11 @@ describe("premium design round (2026-12-14)", () => {
     expect(s).not.toContain("rounded-3xl");
   });
   it("landing masthead uses the display variant", () => {
-    expect(read("src/app/page.tsx")).toContain("<HostHeader display");
+    // Leap (2026-12-17): split hero, display-promise on the h1
+    // itself; HostHeader keeps the variant for other surfaces.
+    const page = read("src/app/page.tsx");
+    expect(page).toContain('<h1 className="display-promise');
+    expect(page).toContain("copy.promise");
     expect(read("src/components/HostHeader.tsx")).toContain("display-promise");
   });
   it("invitation curtain stripes retired; paper frame + contrast gold", () => {

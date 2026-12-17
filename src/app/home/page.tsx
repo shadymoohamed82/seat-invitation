@@ -4,13 +4,8 @@ import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import { DEMO_EVENT_ID } from "@/features/events";
-import {
-  formatHomeNeed,
-  getHomeTemplates,
-  getOrganizerHome,
-  type HomeNeed,
-  type HomeVenueMap,
-} from "./organizer-home";
+import { formatHomeNeed, getHomeTemplates, getOrganizerHome } from "./organizer-home";
+import type { HomeNeed, HomeVenueMap } from "./organizer-home";
 import { getOrganizerProfile } from "@/features/organizer";
 import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 import { listVenues } from "@/features/seating";
@@ -45,11 +40,7 @@ import { publishHrefFor, safeNextPath } from "@/lib/shared/self-serve-journey";
 import { listUnpublishedDrafts } from "@/features/access";
 import { deriveHomePersona, resolveHomeView } from "@/lib/shared/home-persona";
 import SmartStrip from "./SmartStrip";
-import { smartSuggestions, type SmartSignals } from "./smart-strip-view";
-import { agentToolsEnabled } from "@/lib/agent-registry";
-import { listPendingAgentApprovals } from "@/lib/agent-approvals";
-import { readOwnedEventChecks } from "@/lib/agent-checks";
-import { calendarDaysUntil } from "@/lib/shared/days-to-go";
+import { loadSmartSuggestions } from "./smart-strip-data";
 
 export const dynamic = "force-dynamic";
 
@@ -124,7 +115,7 @@ export default async function OrganizerHomePage({
   if (session && nextPath) redirect(nextPath);
 
   return (
-    <main className="rise core-motion mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
+    <main className="rise core-motion shape-shell shape-home ai-icon-safe-area pt-8">
       {!session ? (
         <>
           <HostHeader
@@ -146,7 +137,7 @@ export default async function OrganizerHomePage({
           {/* Division 1 — start. The ceremony line is this
               division's heading (emotion first), one gold next
               step, the sample and CmdK quiet beside it. */}
-          <section id="start" className="chrome-card home-anchor mt-6 scroll-mt-8 p-5" aria-label={dict.newEvent}>
+          <section id="start" className="chrome-card home-anchor shape-home-start scroll-mt-8" aria-label={dict.newEvent}>
             <h2 className="font-serif text-2xl font-semibold">{dict.homeSignedOutCeremony}</h2>
             <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.homeStarterWhat}</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -323,60 +314,7 @@ async function SignedInHome({
     need.kind === "deadline"
       ? `/events/${need.eventId}#meals`
       : `/events/${need.eventId}#non-responders`;
-  // The smart strip: ONE ranked next-best-action from intelligence
-  // that already exists — pending agent proposals, the existing
-  // quality + readiness checks for the nearest event, and the
-  // needs rows above. Owner-scoped reads only (tenant = session
-  // account), nothing created/sent/applied by a page view, and any
-  // failure degrades to needs-only rather than breaking home.
-  const nearest = home.upcoming[0] ?? null;
-  let smartSignals: SmartSignals = {
-    pendingProposals: 0,
-    pendingEventName: null,
-    nearest: nearest
-      ? {
-          id: nearest.id,
-          name: nearest.name,
-          daysUntil: calendarDaysUntil(nearest.date),
-          invited: nearest.counts?.invited ?? null,
-          confirmed: nearest.counts?.confirmed ?? null,
-          hasVenue: nearest.venueId !== null,
-        }
-      : null,
-    checks: null,
-    needs: home.needs,
-  };
-  if (agentToolsEnabled()) {
-    try {
-      const [pending, checks] = await Promise.all([
-        listPendingAgentApprovals(accountId),
-        nearest
-          ? readOwnedEventChecks(accountId, nearest.id)
-          : Promise.resolve(null),
-      ]);
-      const first = pending.find((x) => !x.expired) ?? pending[0];
-      smartSignals = {
-        ...smartSignals,
-        pendingProposals: pending.length,
-        pendingEventName:
-          first && first.summary.kind !== "unknown"
-            ? first.summary.eventName
-            : null,
-        checks: checks
-          ? {
-              verdict: checks.readiness.verdict,
-              blocks: checks.readiness.summary.blocks,
-              warnings: checks.readiness.summary.warnings,
-              qualityIssues: checks.quality.issues.length,
-              qualityParties: checks.quality.summary.partiesNeedingReview,
-            }
-          : null,
-      };
-    } catch {
-      // Checks unavailable: the strip still ranks the needs rows.
-    }
-  }
-  const suggestions = smartSuggestions(lang, smartSignals);
+  const suggestions = await loadSmartSuggestions(accountId, lang, home.upcoming[0] ?? null, home.needs);
 
   const needItems = home.needs.map((need) => ({
     href: needHref(need),

@@ -5,15 +5,13 @@ export const en = {
   // v1.5 (P1-4): the home headline is the decided positioning, word for
   // word — "The invitation that seats itself."
   tagline: "The invitation that seats itself.",
-  taglineSub:
-    "A beautiful invitation for every guest. They reply in seconds — and choose their seat, if you offer one — while you watch it all come together.",
+  taglineSub: "A beautiful invitation for every guest. They reply in seconds — and choose their seat, if you offer one — while you watch it all come together.",
   // Guest counts on the home cards (v1.5 P1-7) — English has one plural.
   guestCountZero: "0 guests", guestCountOne: "1 guest", guestCountTwo: "2 guests", guestCountFew: "{count} guests",
   guestCountMany: "{count} guests", events: "Events", newEvent: "New event",
   // Home guidance (v2.2): a first-time host must see what to do first.
   homeGuideTitle: "How it works",
-  homeGuideIntro:
-    "Send your guests one beautiful invitation. They reply in seconds, and you see who's coming as it happens.",
+  homeGuideIntro: "Send your guests one beautiful invitation. They reply in seconds, and you see who's coming as it happens.",
   // Step 7 (integration round, F P1): the guest journey as 4
   // frames — invitation → hall → confirm → entry card — reusing
   // the night-progress 4-segment motif. The old host steps
@@ -24,8 +22,7 @@ export const en = {
   continue: "Continue", venueNote: "The invitation and seat map will take this venue's look.",
   // Details Wave 1 (audit H12): benefit copy — what the guest
   // gets, not how the upload is processed.
-  venuePhotoHint:
-    "Optional — one photo of your venue, so guests recognise the place before they arrive. It shows on their invitation.",
+  venuePhotoHint: "Optional — one photo of your venue, so guests recognise the place before they arrive. It shows on their invitation.",
   addVenuePhoto: "Add a photo of the venue (optional)",
   // v1.5 (P2-1): was "Live dashboard" — the eyebrow already adds "· Live",
   // so it read "LIVE DASHBOARD · LIVE". The word now lives in one place.
@@ -56,8 +53,7 @@ export const en = {
   // legend line sits under the demo hall map. {count} / {taken} are
   // rendered from live data, never hardcoded.
   sampleGuest: "Sample guest",
-  demoSampleCountsNote:
-    "Includes {count} sample guests so you can see the hall fill — demo resets daily.",
+  demoSampleCountsNote: "Includes {count} sample guests so you can see the hall fill — demo resets daily.",
   demoHallLegend: "Gold is free · Burgundy is taken — {taken} taken so far.", stillWaiting: "Still waiting",
   // v1.5 (P1-5): "Still waiting" shows only the first 20 — say so, and
   // let the host see them all.
@@ -65,8 +61,7 @@ export const en = {
   showLess: "Show less", remind: "Remind",
   reminded: "Reminder noted", guests: "Guests",
   importGuests: "Import guests", pasteList: "Paste your guest list",
-  pasteHint:
-    "One guest per line: name, optional seat count, optional group after |. Example: Sara — 2 | Family. A group is just a label — VIP seats are reserved from the dashboard.",
+  pasteHint: "One guest per line: name, optional seat count, optional group after |. Example: Sara — 2 | Family. A group is just a label — VIP seats are reserved from the dashboard.",
   uploadExcel: "Upload a spreadsheet or list file", parse: "Review list",
   reviewTitle: "Review before saving", saveGuests: "Save guests",
   name: "Name", partySize: "Seats", stepperFewer: "One fewer", stepperMore: "One more",
@@ -81,17 +76,14 @@ export const en = {
   // open: say so BEFORE they type their name, not after they submit.
   // (v1.1 — the register form used to accept a name and then fail.)
   generalLinkClosedTitle: "This invitation is closed",
-  generalLinkClosedWhy:
-    "This invitation is no longer open.",
+  generalLinkClosedWhy: "This invitation is no longer open.",
   generalLinkClosedNext: "Please ask the host for your own invitation link.",
   // What a general-link guest sees while waiting for the host to approve
   // them. The page updates by itself when they're approved (the live
   // version already counts approved guests). (v1.1)
   waitingApprovalTitle: "You're on the list",
-  waitingApprovalWhy:
-    "The host hasn't confirmed you yet.",
-  waitingApprovalNext:
-    "Keep this page open — it will update as soon as you're confirmed. Or message the host.",
+  waitingApprovalWhy: "The host hasn't confirmed you yet.",
+  waitingApprovalNext: "Keep this page open — it will update as soon as you're confirmed. Or message the host.",
   copyLink: "Copy link", copyCode: "Copy code",
   copied: "Copied", seatCap: "How many guests can join through this link",
   approve: "Approve", remove: "Remove",
@@ -99,11 +91,9 @@ export const en = {
   assignSeat: "Assign seat",
   // VIP, explained in one line: the host books FOR the guest in advance —
   // the guest's link never asks them to choose. (v1.1)
-  vipWhat:
-    "VIP — you reserve their seat for them. Their link only shows the reserved seat and asks them to confirm and choose a meal.",
+  vipWhat: "VIP — you reserve their seat for them. Their link only shows the reserved seat and asks them to confirm and choose a meal.",
   vipPickGuest: "Choose a guest to reserve a seat for",
-  vipTapSeat:
-    "Then tap a free gold seat on the map above — it will show as reserved on their invitation.",
+  vipTapSeat: "Then tap a free gold seat on the map above — it will show as reserved on their invitation.",
   getSuggestions: "Get suggestions", swapSeats: "Swap seats",
   swapSeatsHint: "Pick two guests who already have seats, then swap them.", swapFirstGuest: "First guest to swap",
   swapSecondGuest: "Second guest to swap", suggestions: "Seating suggestions",
@@ -113,14 +103,12 @@ export const en = {
   // and what the host does. A first-time host must get it at a glance —
   // "Check-in" on its own is jargon. (v1.1)
   doorCheckIn: "Door check-in",
-  doorCheckInWhat:
-    "On the day, guests show the QR card from their invitation at the door — you scan it with your phone to let them in.",
+  doorCheckInWhat: "On the day, guests show the QR card from their invitation at the door — you scan it with your phone to let them in.",
   // M7-FIX (D2): the name-list variant — no QR card exists in this
   // mode, so the intro must say the guest gives their name and the
   // door finds them on the list. Gated on doorMode, not seating:
   // a seated name-list event says the same thing.
-  doorCheckInWhatNameList:
-    "On the day, guests give their name at the door — you find them on the list to let them in.",
+  doorCheckInWhatNameList: "On the day, guests give their name at the door — you find them on the list to let them in.",
   checkInStep1: "The guest shows their QR card at the door", checkInStep2: "You scan it here, or type the entry code",
   checkInStep3: "You see their name and table — green means they're in",
   // M7-FIX (D2): name-list steps — step 1/2 follow doorMode, step 3
@@ -132,8 +120,7 @@ export const en = {
   // under the camera. (The old step keys stay — unused — so a
   // later reader can see what the list said.)
   checkInHowTo: "Point the camera at a QR code, or type the code below.",
-  checkInHowToNameList:
-    "Point the camera at a QR code, or type the code below — or find the guest by name at the door.",
+  checkInHowToNameList: "Point the camera at a QR code, or type the code below — or find the guest by name at the door.",
   scanCamera: "Scan with camera", scanOrType: "Scan a QR or type the entry code",
   entryCode: "Your code",
   checkInButton: "Check in",
@@ -208,8 +195,7 @@ export const en = {
   seatTakenWhy: "Another guest confirmed it a moment before you.",
   seatTakenNext: "Please choose another seat — your invitation is still open.",
   holdExpiredTitle: "Your reservation timed out",
-  holdExpiredWhy:
-    "A seat is held for 5 minutes. After that it goes back to the hall so other guests can take it.",
+  holdExpiredWhy: "A seat is held for 5 minutes. After that it goes back to the hall so other guests can take it.",
   holdExpiredNext: "Pick your seat again — it only takes a few seconds.",
   partyLimitTitle: "That's more seats than your invitation includes",
   partyLimitWhy: "Your invitation includes a set number of seats.",
@@ -231,27 +217,21 @@ export const en = {
   // closed pair renders only after the server itself refused the
   // view. No price, lock or registration vocabulary, ever.
   lifecycleThankYouTitle: "Thank you for being part of it",
-  lifecycleThankYouBody:
-    "The day has passed, and we're glad you shared it with us. This page keeps the memory.",
+  lifecycleThankYouBody: "The day has passed, and we're glad you shared it with us. This page keeps the memory.",
   lifecycleKeepsakeTitle: "A keepsake to look back on",
-  lifecycleKeepsakeBody:
-    "The day has passed. This invitation stays here, so you can revisit the memory whenever you like.",
+  lifecycleKeepsakeBody: "The day has passed. This invitation stays here, so you can revisit the memory whenever you like.",
   lifecycleLookBackTitle: "Looking back",
-  lifecycleLookBackBody:
-    "The day has passed. You can still look back at this invitation here.",
+  lifecycleLookBackBody: "The day has passed. You can still look back at this invitation here.",
   lifecycleClosedTitle: "This invitation has closed",
-  lifecycleClosedBody:
-    "Thank you for being part of the day. Please check with the host if you need anything.",
+  lifecycleClosedBody: "Thank you for being part of the day. Please check with the host if you need anything.",
   rateLimitedTitle: "Too many tries — please wait a moment",
   rateLimitedWhy: "We slow down repeated tries so it's fair for everyone.",
   rateLimitedNext: "Wait a few seconds and try again.",
   badFileTitle: "That file couldn't be read",
-  badFileWhy:
-    "It may be the wrong type or damaged. We accept spreadsheets (.xlsx, .xls, .xlsb, .ods), CSV, TSV and text lists up to 5 MB.",
+  badFileWhy: "It may be the wrong type or damaged. We accept spreadsheets (.xlsx, .xls, .xlsb, .ods), CSV, TSV and text lists up to 5 MB.",
   badFileNext: "Check the file and try again, or paste the list as text instead.",
   offlineTitle: "You're offline",
-  offlineWhy:
-    "The check-in was saved on this device and will sync when you're back online.",
+  offlineWhy: "The check-in was saved on this device and will sync when you're back online.",
   offlineNext: "Keep checking guests in — nothing is lost.",
   unknownCodeTitle: "No guest has this code",
   unknownCodeWhy:
