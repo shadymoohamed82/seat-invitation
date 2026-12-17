@@ -72,11 +72,12 @@ describe("focus order (pure)", () => {
 });
 
 describe("landing + nav: organizer prominent, core first, occasions quiet", () => {
-  it("landing order: nav, one sample proof, core doors, organizer band, journey, quiet occasions", () => {
+  it("landing order: quiet returning link, core doors, proof, organizer band, journey, quiet occasions", () => {
     const page = read("src/app/page.tsx");
     const at = (s: string) => page.indexOf(s);
-    expect(at("<OrganizerNav")).toBeGreaterThan(-1);
-    expect(at("<OrganizerNav")).toBeLessThan(at("<PersonaCards"));
+    expect(page).not.toContain("<OrganizerNav");
+    expect(at("data-returning-organizer")).toBeGreaterThan(-1);
+    expect(at("data-returning-organizer")).toBeLessThan(at("<PersonaCards"));
     expect(at("<PersonaCards")).toBeLessThan(at("<OrganizerBand"));
     expect(at("<OrganizerBand")).toBeLessThan(at("<SelfServeJourney"));
     expect(at("<SelfServeJourney")).toBeLessThan(at("<OccasionsDoor"));
@@ -84,14 +85,18 @@ describe("landing + nav: organizer prominent, core first, occasions quiet", () =
     // then the one (company) proof; never repeated after occasions.
     expect(at("<PersonaCards")).toBeLessThan(at("data-live-demo-artefact"));
     expect(at("data-live-demo-artefact")).toBeLessThan(at("<OrganizerBand"));
-    // Footer host sign-in stays (recover-flow pin), no longer the only door.
-    expect(page).toContain("dict.landingHostSignIn");
+    // Returning organizer named under the masthead, not buried in footer.
+    expect(page).toContain("dict.navOrganizerHome");
+    expect(page).not.toContain("dict.landingHostSignIn");
   });
 
-  it("nav + band link the whole organizer journey, team via home anchor", () => {
+  it("band is one door into the organizer home; tiles live on /home", () => {
     const src = read("src/components/OrganizerFrontDoor.tsx");
-    for (const href of ["/home", "/home#clients", "/home#calendar", "/home#my-halls", "/home#team", "/home#repeat"]) {
-      expect(src, href).toContain(`"${href}"`);
+    expect(src).toContain('href="/home"');
+    // Comprehension round: anchor tiles duplicated doors+journey on
+    // the landing; the divisions themselves live labelled on /home.
+    for (const href of ["/home#clients", "/home#calendar", "/home#my-halls", "/home#team", "/home#repeat"]) {
+      expect(src, href).not.toContain(`"${href}"`);
     }
     // Slice B dedupe: persona doors told once (PersonaCards via
     // persona-front-door), not repeated as nav links here.

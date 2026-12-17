@@ -34,7 +34,12 @@ function WayfindingFrame({ title, homeLabel, parent }: { title: string; homeLabe
   // Single-gold (Waheed 60-30-10, one distinct element): the gold
   // next-step ring on New event yields whenever a destination is
   // already lit — two gold cues read as two next steps.
-  const anyActive = destinations.some((d) => d.match(pathname));
+  // Inside one event (/events/…) the next step is that event's
+  // work, never "create another" — the gold ring yields there too,
+  // even though no top-level destination is lit.
+  const anyActive =
+    destinations.some((d) => d.match(pathname)) ||
+    pathname.startsWith("/events/");
   return (
     <div className="wayfinding">
       <nav aria-label={home} className="wayfinding-bar">
@@ -67,7 +72,7 @@ function WayfindingFrame({ title, homeLabel, parent }: { title: string; homeLabe
       {deep && (
         <nav aria-label={home} className="wayfinding-crumbs">
           <ol>
-            <li><Link href="/home">{home}</Link></li>
+            <li><Link href="/home">{parent ? dict.menuMyEvents : home}</Link></li>
             {parent && (
               <>
                 <li aria-hidden="true" className="wayfinding-sep">›</li>

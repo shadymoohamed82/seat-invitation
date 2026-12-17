@@ -48,7 +48,7 @@ export default function OccasionsDoor({ dict }: { dict: Dict }) {
     <section
       aria-label={dict.occasionsQuietTitle}
       data-occasions-door
-      className="mx-auto mt-16 max-w-3xl sm:mt-20"
+      className="mx-auto mt-12 max-w-3xl sm:mt-16"
     >
       <details className="chrome-card p-5 sm:p-7">
         <summary className="cursor-pointer list-none text-center [&::-webkit-details-marker]:hidden">

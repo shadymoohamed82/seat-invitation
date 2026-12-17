@@ -49,12 +49,16 @@ export default function HostMenu({
   settingsHref,
   duplicateHref,
   guestsNeed,
+  hasSeating,
 }: {
   eventName: string;
   settingsHref: string;
   duplicateHref: string;
   /** Same count as the Guests group badge (dashboardGroups). */
   guestsNeed: number;
+  /** Persona-true: no hall/seating chosen, no seating destination —
+      an off feature leaves no ghost step (confirmation-only wedding). */
+  hasSeating: boolean;
 }) {
   const { dict } = useLang();
   const [current, setCurrent] = useState<HostMenuDestinationId>("overview");
@@ -108,12 +112,28 @@ export default function HostMenu({
       active ? "text-[var(--brand-gold-light)]" : "text-[var(--brand-ivory)] opacity-75"
     }`;
 
+  // A section is named by the heading you land on (Tonight /
+  // Guests & replies / Seating / Access & setup), never a second
+  // vocabulary ("Hall", "Door") for the same place. The short
+  // menu word survives only where space forces it: the mobile
+  // bar, with the full heading as its spoken name.
+  const GROUP_LABEL = {
+    tonight: dict.dashGroupTonight, guests: dict.dashGroupGuests,
+    seating: dict.dashGroupSeating, share: dict.dashGroupShare,
+    access: dict.dashGroupAccess,
+  } as const;
+  const fullLabel = (d: HostMenuDestination) =>
+    d.group && d.id !== "more" && d.id !== "print" ? GROUP_LABEL[d.group] : dict[d.labelKey];
+  const hintOf = (d: HostMenuDestination) =>
+    fullLabel(d) !== dict[d.labelKey] ? dict[d.labelKey] : undefined;
+
   const barItem = (d: HostMenuDestination) => (
     <FrameNavItem
       key={d.id}
       variant="bar"
       href={d.id === "more" ? undefined : hrefOf(d)}
       label={dict[d.labelKey]}
+      ariaLabel={fullLabel(d) !== dict[d.labelKey] ? fullLabel(d) : undefined}
       Icon={ICONS[d.id]}
       active={current === d.id}
       badge={d.id === "guests" ? badgeEl : undefined}
@@ -126,14 +146,18 @@ export default function HostMenu({
   );
 
   const railItem = (d: HostMenuDestination) => {
+    // Print shares the Share anchor but is an action, not the
+    // section you are in — only Templates lights for Share, so
+    // exactly one rail item is ever lit.
     const active = d.group !== null && current === currentDestinationForGroup(d.group)
-      && (d.placements.includes("bar") || d.id === "templates" || d.id === "print");
+      && (d.placements.includes("bar") || d.id === "templates");
     return (
       <FrameNavItem
         key={d.id}
         variant="rail"
         href={hrefOf(d)}
-        label={dict[d.labelKey]}
+        label={fullLabel(d)}
+        hint={hintOf(d)}
         Icon={ICONS[d.id]}
         active={active}
         badge={d.id === "guests" ? badgeEl : undefined}
@@ -145,15 +169,19 @@ export default function HostMenu({
     );
   };
 
-  const rail = destinationsFor("rail");
+  const visible = (d: HostMenuDestination) => hasSeating || d.id !== "hall";
+  const rail = destinationsFor("rail").filter(visible);
+  const railSections = rail.filter((d) => d.group !== null && d.id !== "templates" && d.id !== "print");
+  const railActions = rail.filter((d) => !railSections.includes(d) && d.id !== "my-events");
   const sheetRow = (d: HostMenuDestination) => {
-    const active = d.group === "share" && current === "more";
+    const active = d.id === "templates" && current === "more";
     return (
       <FrameNavItem
         key={d.id}
         variant="sheet"
         href={hrefOf(d)}
-        label={dict[d.labelKey]}
+        label={fullLabel(d)}
+        hint={hintOf(d)}
         Icon={ICONS[d.id]}
         active={active}
         className={itemClass(active)}
@@ -172,13 +200,19 @@ export default function HostMenu({
         className="fixed inset-y-0 start-0 z-50 hidden w-64 flex-col border-e border-[var(--gold-hairline-strong)] bg-[var(--night)] px-3 py-5 print:hidden lg:flex">
         <p className="flex min-h-11 items-center gap-2 px-3 text-[var(--brand-ivory)]">
           <ArchMark />
-          <span className="font-serif truncate text-lg font-semibold">{eventName}</span>
+          <span className="flex min-w-0 flex-col">
+            <span className="font-serif truncate text-lg font-semibold">{eventName}</span>
+            <span className="text-xs font-semibold uppercase tracking-wide opacity-70">{dict.menuLabel}</span>
+          </span>
         </p>
         <div className="mt-5 px-1">
           <CommandPalette variant="rail" settingsHref={settingsHref} duplicateHref={duplicateHref} />
         </div>
         <div className="flex flex-col gap-1">
-          {rail.slice(0, -1).map(railItem)}
+          {railSections.map(railItem)}
+          {/* Sections on this page above; pages & actions below. */}
+          <div aria-hidden="true" className="my-2 border-t border-[var(--gold-hairline)]" />
+          {railActions.map(railItem)}
         </div>
         <div className="mt-auto border-t border-[var(--gold-hairline)] pt-3">
           {railItem(rail[rail.length - 1])}
@@ -188,7 +222,7 @@ export default function HostMenu({
       {/* Mobile / tablet bottom bar. */}
       <nav aria-label={dict.menuLabel}
         className="host-menu-bar fixed inset-x-0 bottom-0 z-50 flex border-t border-[var(--gold-hairline-strong)] bg-[var(--night)] print:hidden lg:hidden">
-        {destinationsFor("bar").map(barItem)}
+        {destinationsFor("bar").filter(visible).map(barItem)}
       </nav>
 
       {/* More sheet — native dialog: top layer, Esc, inert backdrop. */}
@@ -197,8 +231,9 @@ export default function HostMenu({
         onClose={() => { setSheetOpen(false); moreRef.current?.focus(); }}
         onClick={(e) => { if (e.target === sheetRef.current) setSheetOpen(false); }}>
         <div className="flex items-center justify-between px-5 pb-1 pt-4">
-          <p className="font-serif text-lg font-semibold text-[var(--brand-ivory)]">
-            {dict.menuMore}
+          <p className="flex min-w-0 flex-col text-[var(--brand-ivory)]">
+            <span className="font-serif truncate text-lg font-semibold">{eventName}</span>
+            <span className="text-xs font-semibold uppercase tracking-wide opacity-70">{dict.menuLabel}</span>
           </p>
           <button type="button" aria-label={dict.menuClose}
             className={`flex min-h-11 min-w-11 items-center justify-center rounded-full motion-reduce:transition-none ${itemClass(false)}`}
@@ -207,7 +242,12 @@ export default function HostMenu({
           </button>
         </div>
         <CommandPalette variant="sheet" settingsHref={settingsHref} duplicateHref={duplicateHref} />
-        <div className="pb-2">{destinationsFor("more").map(sheetRow)}</div>
+        <div className="pb-2">
+          {/* Back to all my events first — never buried last. */}
+          {destinationsFor("more").filter((d) => d.id === "my-events").map(sheetRow)}
+          <div aria-hidden="true" className="mx-5 my-1 border-t border-[var(--gold-hairline)]" />
+          {destinationsFor("more").filter((d) => d.id !== "my-events").map(sheetRow)}
+        </div>
       </dialog>
     </>
   );

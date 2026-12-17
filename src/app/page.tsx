@@ -10,7 +10,7 @@ import { alternatesFor } from "@/lib/shared/seo";
 import { SOLUTIONS_CHROME } from "@/lib/shared/solutions";
 import OccasionsDoor from "@/components/OccasionsDoor";
 import SelfServeJourney from "@/components/SelfServeJourney";
-import { OrganizerBand, OrganizerNav } from "@/components/OrganizerFrontDoor";
+import { OrganizerBand } from "@/components/OrganizerFrontDoor";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
 import ChristmasEdition from "@/components/design/ChristmasEdition";
@@ -74,18 +74,27 @@ export default async function Home() {
           emotion), then the nav carrying ONLY the one gold CTA
           (organizer home). The core four are told once, as the
           persona doors below the arch — not repeated in the nav. */}
+      {/* Comprehension (Shady 2026-12-17): WHAT first (masthead
+          tagline + plain subline), then WHO (persona doors).
+          No gold "My events" before a stranger knows what this
+          is — returning organizers get one quiet labelled link
+          here, and the band below carries the one gold primary. */}
       <HostHeader display eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
-      <OrganizerNav dict={dict} />
-      <div className="relative">
-        <div className="ds-hero-panel ds-grain core-hero-in" aria-hidden="true"><PersonaPhoto persona="hero" priority sizes="(max-width: 1024px) 100vw, 1024px" /></div>
-        {/* Slice F: the little teddy welcomes from the hero's edge — companion,
-            never centre stage; the headline stays the one distinct
-            element and the doors stay the one next step. */}
-        <figure className="pointer-events-none absolute bottom-2 end-3 z-10 flex items-end gap-2 sm:bottom-4 sm:end-6">
+      <p className="mt-4 text-center">
+        <Link href="/home" data-returning-organizer className="landing-footer-link">
+          <HomeIcon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+          <span>{dict.organizerBandEyebrow} · {dict.navOrganizerHome}</span>
+        </Link>
+      </p>
+      {/* Slim emotion strip, not a 26rem wall: the arch + teddy
+          welcome, then the choice is already in reach. */}
+      <div className="relative mt-6">
+        <div className="ds-hero-panel ds-grain core-hero-in" data-hero-strip style={{ height: "9.5rem" }} aria-hidden="true"><PersonaPhoto persona="hero" priority sizes="(max-width: 1024px) 100vw, 1024px" /></div>
+        <figure className="pointer-events-none absolute bottom-1 end-3 z-10 flex items-end gap-2 sm:end-6">
           <figcaption className="mb-3 hidden max-w-[11rem] rounded-2xl rounded-ee-sm bg-black/55 px-3 py-2 text-xs font-semibold leading-snug text-ivory backdrop-blur-sm sm:block">
             {dict.mascotWelcome}
           </figcaption>
-          <SeatMascot state="welcome" size={92} label={dict.mascotLabel} />
+          <SeatMascot state="welcome" size={64} label={dict.mascotLabel} />
         </figure>
       </div>
 
@@ -100,10 +109,10 @@ export default async function Home() {
           company demo before doors). Now emotion (arch) -> doors
           once -> this one proof. Both secondaries stay quiet and
           honest: guest opens the guest invitation, organizer
-          opens the organizer view; nav gold is the one primary.
+          opens the organizer view; the band below carries the one gold primary.
           SelfServeJourney below is the sole how-it-works. */}
       {demo && demoDate && demoVenue && (
-        <section aria-label={dict.landingLiveDemo} data-live-demo-artefact className="mx-auto mt-16 max-w-2xl sm:mt-20">
+        <section aria-label={dict.landingLiveDemo} data-live-demo-artefact className="mx-auto mt-12 max-w-2xl sm:mt-16">
           <div className="text-center">
             <p className="eyebrow eyebrow-gold">{dict.landingLiveDemo}</p>
             <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">{dict.landingLiveDemoWhat}</p>
@@ -175,7 +184,7 @@ export default async function Home() {
           home. Then how starting works, then the quiet
           occasions collapsed: henna and friends stay available,
           they no longer compete with the core four. */}
-      <Reveal><OrganizerBand dict={dict} cta="quiet" /></Reveal>
+      <Reveal><OrganizerBand dict={dict} /></Reveal>
 
       {/* Slice B: self-serve clarity — start free as a draft,
           choose, edit yourself, open when ready, edit anytime
@@ -198,15 +207,11 @@ export default async function Home() {
           the landing for /invite/recover; a lost guest, a host
           and the door team each get one calm door. No public
           events list, no price/lock copy. */}
-      <footer className="hairline-rule mx-auto mt-16 max-w-3xl pt-8">
+      <footer className="hairline-rule mx-auto mt-12 max-w-3xl pt-8">
         <nav aria-label={dict.menuMore} className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
           <Link href="/invite/recover" className="landing-footer-link">
             <Link2 className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{dict.landingLostLink}</span>
-          </Link>
-          <Link href="/home" className="landing-footer-link">
-            <HomeIcon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-            <span>{dict.landingHostSignIn}</span>
           </Link>
           <Link href="/door" className="landing-footer-link">
             <ScanLine className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />

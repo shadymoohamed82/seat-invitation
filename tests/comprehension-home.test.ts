@@ -1,0 +1,146 @@
+/**
+ * Comprehension slice B (Shady 2026-12-17): /home reads as clear
+ * divisions — where am I, what needs me now, my events/occasions,
+ * templates, halls, business tools — each labelled in plain words
+ * with one obvious next step, signed-out and signed-in.
+ *
+ * Structural pins only (source order + rendered leaves): behaviour
+ * (auth, nextPath, persona, anchors, CmdK, claim, flags) is pinned
+ * by the existing suites and must not move.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { getDict } from "@/lib/i18n";
+import HomeDivision from "@/app/home/HomeDivision";
+import HomeNeedsYou from "@/app/home/HomeNeedsYou";
+import HomeSignedOutAnchors from "@/app/home/HomeSignedOutAnchors";
+
+Object.assign(globalThis, { React });
+const en = getDict("en");
+const ar = getDict("ar");
+const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
+const page = read("src/app/home/page.tsx");
+const signedOut = page.slice(page.indexOf("{!session ? ("), page.indexOf("<SignedInHome"));
+const signedIn = page.slice(page.indexOf("async function SignedInHome"));
+
+describe("signed-out /home: labelled divisions in reading order", () => {
+  it("map first, then start, sign-in, how-it-works, organizer tools, halls, templates", () => {
+    const at = (s: string) => signedOut.indexOf(s);
+    // The division map names every division before any of them.
+    expect(at("<HomeBusinessNav")).toBeGreaterThan(-1);
+    expect(at("<HomeBusinessNav")).toBeLessThan(at('id="start"'));
+    for (const href of ["#start", "#signin", "#organizer-tools", "#my-halls", "#home-templates"])
+      expect(signedOut, href).toContain(`href: "${href}"`);
+    // Start (one gold) before the sign-in form (actions-first pin).
+    expect(at('id="start"')).toBeLessThan(at("<HomeSignInForm"));
+    expect(at("dict.newEvent")).toBeLessThan(at("<HomeSignInForm"));
+    // Claim explanation grouped with sign-in, not stranded below.
+    expect(at("<HomeSignInForm")).toBeLessThan(at("dict.homeClaimSignedOut"));
+    expect(at("dict.homeClaimSignedOut")).toBeLessThan(at("<SelfServeJourney"));
+    // Learn, then business preview, then saved things.
+    expect(at("<SelfServeJourney")).toBeLessThan(at("<HomeSignedOutAnchors"));
+    expect(at("<HomeSignedOutAnchors")).toBeLessThan(at('id="my-halls"'));
+    expect(at('id="my-halls"')).toBeLessThan(at('id="home-templates"'));
+    expect(at('id="home-templates"')).toBeLessThan(at('href="/help"'));
+  });
+
+  it("exactly one gold primary in the signed-out page body; demo/CmdK quiet", () => {
+    expect(signedOut.match(/btn-gold/g)).toHaveLength(1);
+    expect(signedOut).toContain("dict.exploreDemo");
+    expect(signedOut).toContain("signedIn={false}");
+  });
+
+  it("every landing-band anchor still lands, named (anchors leaf)", () => {
+    const html = renderToStaticMarkup(React.createElement(HomeSignedOutAnchors, { dict: en }));
+    expect(html).toContain('id="organizer-tools"');
+    for (const id of ["clients", "calendar", "team", "repeat"])
+      expect(html, id).toContain(`id="${id}"`);
+    expect(html).toContain(en.organizerBandTitle);
+    expect(html).toContain('href="#signin"');
+    expect(signedOut).toContain('id="my-halls"');
+  });
+});
+
+describe("signed-in /home: needs first, divisions labelled", () => {
+  it("order: action, needs-you, shared, business (gated), events, profile/assistant demoted", () => {
+    const at = (s: string) => signedIn.indexOf(s);
+    expect(at("dict.newEvent")).toBeLessThan(at("<HomeNeedsYou"));
+    // What needs me now beats the business sections and the list.
+    expect(at("<HomeNeedsYou")).toBeLessThan(at("<HomeBusiness\n"));
+    expect(at("<HomeNeedsYou")).toBeLessThan(at('id="events"'));
+    // Existing pin preserved: business sections before the division.
+    expect(at("<HomeBusiness\n")).toBeLessThan(at("<HomeDivision"));
+    // Profile / ribbon / assistant no longer interrupt the events.
+    expect(at('id="events"')).toBeLessThan(at("<HomeProfile"));
+    expect(at('id="events"')).toBeLessThan(at("<EditionRibbon"));
+    expect(at('id="events"')).toBeLessThan(at("<AiJourneyStrip"));
+    // Other-view door + claim stay last.
+    expect(at("<HomeProfile")).toBeLessThan(at("<ClaimLegacyEvent"));
+  });
+
+  it("divisions carry plain headings: business, events/occasions, templates anchor", () => {
+    expect(signedIn).toContain("dict.homeBusinessNavLabel");
+    expect(signedIn).toContain("dict.homeIntro");
+    expect(signedIn).toContain('id="events"');
+    expect(page).toContain('id="home-templates"');
+    // Personal/starter get the same map the business nav gives organizers.
+    expect(signedIn).toContain('href: "#home-needs"');
+    expect(signedIn).toContain('href: "#events"');
+    expect(signedIn).toContain('href: "#home-templates"');
+  });
+
+  it("exactly one gold primary in the signed-in page body", () => {
+    expect(signedIn.match(/btn-gold/g)).toHaveLength(1);
+  });
+
+  it("persona + flag behaviour untouched", () => {
+    for (const s of ["deriveHomePersona", "{business && (", "showHalls={business}",
+      "personal={!business}", "teamWorkspacesEnabled()", "accessFunnelEnabled()",
+      '"/home?view=business"', '"/home?view=personal"'])
+      expect(signedIn, s).toContain(s);
+    expect(page).toContain("safeNextPath");
+    expect(page).toContain("redirect(nextPath)");
+  });
+});
+
+describe("division leaves: plain labels, no competing gold", () => {
+  const labels = {
+    upcoming: en.homeUpcoming, finished: en.homeFinished,
+    searchLabel: en.homeSearchLabel, searchPlaceholder: en.homeSearchPlaceholder,
+    clear: en.homeSearchClear, noUpcoming: en.homeNoUpcoming,
+    noFinished: en.homeNoFinished, noResults: en.homeNoSearchResults,
+  };
+
+  it("HomeDivision: visible search label, tabs named with counts, selected tab not gold", () => {
+    const html = renderToStaticMarkup(React.createElement(HomeDivision, {
+      labels, upcoming: [], finished: [], templates: null, halls: null,
+    }));
+    expect(html).toContain(en.homeSearchLabel);
+    expect(html).toContain(`${en.homeUpcoming} · 0`);
+    expect(html).toContain(`${en.homeFinished} · 0`);
+    expect(html).not.toContain("btn-gold");
+    expect(read("src/app/home/HomeDivision.tsx")).not.toContain("btn-gold");
+  });
+
+  it("HomeNeedsYou: named, items are 44px links, empty says so plainly", () => {
+    const empty = renderToStaticMarkup(React.createElement(HomeNeedsYou, { items: [], dict: en }));
+    expect(empty).toContain('id="home-needs"');
+    expect(empty).toContain(en.needsYouTitle);
+    expect(empty).toContain(en.needsNone);
+    const full = renderToStaticMarkup(React.createElement(HomeNeedsYou, {
+      items: [{ label: "Gala — 2 waiting", href: "/events/e1#non-responders" }], dict: en,
+    }));
+    expect(full).toContain('href="/events/e1#non-responders"');
+    expect(full).toContain("min-h-11");
+  });
+
+  it("reused division copy exists in EN and AR (no new dict keys needed)", () => {
+    for (const dict of [en, ar])
+      for (const key of ["homeBusinessNavLabel", "homeIntro", "homeSignedOutCeremony",
+        "homeStarterWhat", "templatesTitle", "needsYouTitle"] as const)
+        expect(dict[key].length, key).toBeGreaterThan(0);
+  });
+});

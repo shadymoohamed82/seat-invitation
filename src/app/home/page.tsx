@@ -37,6 +37,7 @@ import EditionRibbon from "@/components/design/EditionRibbon";
 import HomeBusiness from "./HomeBusiness";
 import HomeCommandPalette from "./HomeCommandPalette";
 import HomeSignedOutAnchors from "./HomeSignedOutAnchors";
+import HomeBusinessNav from "./HomeBusinessNav";
 import { redirect } from "next/navigation";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import { authBetterEnabled } from "@/lib/shared/auth-better-mode";
@@ -98,81 +99,92 @@ export default async function OrganizerHomePage({
             title={dict.homeSignedOutTitle}
             subline={dict.homeSignedOutWhat}
           />
-          {/* Step 7 (integration round, F P10): one line of ceremony
-              above the sign-in card — the product seal (the locked
-              monogram 'M') + one line. The sign-in form itself is
-              untouched. */}
-          <div className="mt-8 flex items-center gap-3">
-            <p className="font-serif text-xl font-semibold">
-              {dict.homeSignedOutCeremony}
-            </p>
-          </div>
-          {/* Details Wave 1 (Slice 4, Wave 0 §5.4): actions first —
-              a signed-out visitor can start an event or explore
-              the demo without scrolling past the sign-in form.
-              Sign-in stays one glance below for returning hosts. */}
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/events/new"
-              className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
-            >
-              {dict.newEvent}
-            </Link>
-            <Link
-              href={`/events/${DEMO_EVENT_ID}`}
-              className="chrome-btn-secondary inline-block rounded-full px-5 py-3 text-sm font-semibold"
-            >
-              {dict.exploreDemo}
-            </Link>
-            {/* Clarity B: CmdK accelerator beside the actions —
-                signed-out items are public places only. */}
-            <HomeCommandPalette signedIn={false} />
-          </div>
-          <HomeSignInForm
-            nextPath={nextPath}
-            socialSignInEnabled={authBetterEnabled()}
+          {/* Comprehension B: the division map first — a stranger
+              sees the whole page named in plain words (start,
+              sign in, organizer tools, halls, templates) and can
+              jump to their division instead of reading a stack. */}
+          <HomeBusinessNav
+            label={dict.homeTitle}
+            items={[
+              { href: "#start", label: dict.newEvent },
+              { href: "#signin", label: dict.homeSignInHeading },
+              { href: "#organizer-tools", label: dict.organizerBandEyebrow },
+              { href: "#my-halls", label: dict.homeHallsTitle },
+              { href: "#home-templates", label: dict.templatesTitle },
+            ]}
           />
-          {/* Slice I + clarity B: what the account home holds,
-              named before a visitor commits — and each name is
-              its anchor, so /home#clients (etc.) from the
-              landing band lands on the named row signed-out,
-              with sign-in as the one next step. */}
-          <Reveal><HomeSignedOutAnchors dict={dict} /></Reveal>
-          {/* Slice 6 (account-based entry): the host link is
-              legacy/recovery — sign in, bring the event in once,
-              then the account is the only door. */}
-          <p className="mt-6 max-w-xl text-sm leading-relaxed chrome-ink-2">
-            {dict.homeClaimSignedOut}
-          </p>
-          {/* Slice B: the self-serve journey + organizer value,
-              before a visitor commits to an account. */}
-          <Reveal><SelfServeJourney dict={dict} /></Reveal>
-          {/* Step 1 (integration round, defect (d)): templates had
-              no entry point on the anonymous home — the list is
-              private, but the path to it is discoverable now: sign
-              in above, and the list appears. */}
-          {/* Declutter: this duplicated the sign-in form above as a
-              whole card. One quiet line now; the gallery itself is
-              the deliberate all-templates view. */}
-          <section id="my-halls" className="home-anchor mt-10 scroll-mt-8">
-            <h2 className="chrome-title text-2xl">{dict.homeHallsTitle}</h2>
-            <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">
-              {dict.homeHallsSignedOut}
+          {/* Division 1 — start. The ceremony line is this
+              division's heading (emotion first), one gold next
+              step, the sample and CmdK quiet beside it. */}
+          <section id="start" className="chrome-card home-anchor mt-6 scroll-mt-8 p-5" aria-label={dict.newEvent}>
+            <h2 className="font-serif text-2xl font-semibold">{dict.homeSignedOutCeremony}</h2>
+            <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.homeStarterWhat}</p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Link
+                href="/events/new"
+                className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+              >
+                {dict.newEvent}
+              </Link>
+              <Link
+                href={`/events/${DEMO_EVENT_ID}`}
+                className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
+              >
+                {dict.exploreDemo}
+              </Link>
+              {/* CmdK accelerator — signed-out items are public places only. */}
+              <HomeCommandPalette signedIn={false} />
+            </div>
+          </section>
+          {/* Division 2 — sign in (returning hosts), with the
+              claim explanation grouped under it: sign in here,
+              then bring an older event into the account. */}
+          <section aria-label={dict.homeSignInHeading}>
+            <HomeSignInForm
+              nextPath={nextPath}
+              socialSignInEnabled={authBetterEnabled()}
+            />
+            <p className="mt-4 max-w-xl text-sm leading-relaxed chrome-ink-2">
+              {dict.homeClaimSignedOut}
             </p>
           </section>
-          <p className="mt-8 text-sm leading-relaxed chrome-ink-2">
-            {dict.homeTemplatesSignInWhat}{" "}
-            <a href="#signin" className="font-semibold underline">
-              {dict.homeTemplatesSignInAction}
-            </a>{" "}
-            ·{" "}
-            <Link href="/templates" className="font-semibold underline">
-              {dict.doorSeeAllTemplates}
-            </Link>
-          </p>
+          {/* Division 3 — how it works, before committing. */}
+          <Reveal><SelfServeJourney dict={dict} /></Reveal>
+          {/* Division 4 — organizer tools preview: each row IS its
+              anchor (#clients #calendar #team #repeat), named,
+              with sign-in as the one next step. */}
+          <Reveal><HomeSignedOutAnchors dict={dict} /></Reveal>
+          {/* Division 5 — saved things (halls, templates): equal
+              cards, each saying plainly they live in the account
+              and naming the next step. */}
+          <div className="mt-10 grid gap-4 sm:grid-cols-2">
+            <section id="my-halls" className="chrome-card home-anchor scroll-mt-8 p-5">
+              <h2 className="chrome-title text-2xl">{dict.homeHallsTitle}</h2>
+              <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
+                {dict.homeHallsSignedOut}
+              </p>
+              <a href="#signin" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+                {dict.homeSignInHeading}
+              </a>
+            </section>
+            <section id="home-templates" className="chrome-card home-anchor scroll-mt-8 p-5">
+              <h2 className="chrome-title text-2xl">{dict.templatesTitle}</h2>
+              <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
+                {dict.homeTemplatesSignInWhat}
+              </p>
+              <p className="mt-3 flex flex-wrap gap-x-5 text-sm">
+                <a href="#signin" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+                  {dict.homeTemplatesSignInAction}
+                </a>
+                <Link href="/templates" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+                  {dict.doorSeeAllTemplates}
+                </Link>
+              </p>
+            </section>
+          </div>
           <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <Link href="/help" className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
-            <Link href="/privacy" className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
+            <Link href="/help" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
+            <Link href="/privacy" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
           </p>
         </>
       ) : (
@@ -306,15 +318,21 @@ async function SignedInHome({
           date: e.date,
         }))}
       />
-      <div className="mt-8 flex flex-wrap gap-3">
+      {/* Comprehension B divisions, in the order a host thinks:
+          1 start (one gold), 2 what needs me now, 3 business
+          tools (business variant only, labelled), 4 my events /
+          occasions below. Profile, assistant and ribbon are
+          demoted under the events — they never interrupt them.
+          Persona-true: a couple/family gets the map + needs +
+          occasions, no empty business shells. */}
+      <div className="mt-8 flex flex-wrap items-center gap-3">
         <Link
           href="/events/new"
-          className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+          className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold tracking-wide"
         >
           {dict.newEvent}
         </Link>
-        {/* Clarity B: CmdK accelerator — own events + places.
-            The wayfinding frame above stays the nav. */}
+        {/* CmdK accelerator — own events + places, never the nav. */}
         <HomeCommandPalette
           signedIn
           showHalls={business}
@@ -326,48 +344,48 @@ async function SignedInHome({
         {business && teamWorkspacesEnabled() && (
           <Link
             href="/team"
-            className="chrome-btn-secondary inline-block rounded-full px-5 py-3 text-sm font-semibold"
+            className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
           >
             {dict.teamHomeEntry}
           </Link>
         )}
       </div>
 
-      {/* Slice I: the business first — calendar, clients, team,
-          repeat nights, with halls one anchor away — then what
-          needs you, then the event division. Persona-true: this
-          whole world renders only for the business variant; the
-          couple/family home goes straight to what needs them and
-          their occasions, with no empty business shells. */}
-      {business && (
-        <Reveal><HomeBusiness
-          dict={dict}
-          lang={lang}
-          events={[...home.upcoming, ...home.past]}
-          teamEnabled={teamWorkspacesEnabled()}
-        /></Reveal>
+      {!business && (
+        <HomeBusinessNav
+          label={dict.homePersonalNav}
+          items={[
+            { href: "#home-needs", label: dict.needsYouTitle },
+            { href: "#events", label: dict.homePersonalNav },
+            { href: "#home-templates", label: dict.homeReadyTemplatesTitle },
+          ]}
+        />
       )}
 
-      <Reveal><EditionRibbon dict={dict} /></Reveal>
-      {isOperator && (
-        <p className="mt-4 text-sm">
-          <Link href="/operator" className="quiet-link font-semibold">Operator</Link>
-        </p>
-      )}
-
-      <AiJourneyStrip scope="home" producerCount={home.needs.length} producerHref="#home-needs" />
       <Reveal><HomeNeedsYou items={needItems} dict={dict} /></Reveal>
 
       <HomeShared shared={shared} dict={dict} />
 
-      <Reveal><HomeProfile profile={profile} dict={dict} lang={lang} personal={!business} /></Reveal>
+      {business && (
+        <section aria-label={dict.homeBusinessNavLabel} className="mt-10">
+          <h2 className="chrome-title text-2xl">{dict.homeBusinessNavLabel}</h2>
+          <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.organizerBandWhat}</p>
+          <Reveal><HomeBusiness
+            dict={dict}
+            lang={lang}
+            events={[...home.upcoming, ...home.past]}
+            teamEnabled={teamWorkspacesEnabled()}
+          /></Reveal>
+        </section>
+      )}
 
-      {/* Details Wave 2, Slice 4 — the /home division: search +
-          Upcoming | Finished segmented above the cards, My
-          templates and My halls between the panels (templates
-          above Finished, D14). Cards render here on the server
-          (fresh counts) and travel as nodes with search text. */}
-      <div id="events" className="scroll-mt-8">
+      {/* My events / My occasions division: search + Upcoming |
+          Finished above the cards, templates and halls between
+          the panels (templates above Finished). Cards render on
+          the server (fresh counts) as nodes with search text. */}
+      <div id="events" className="mt-10 scroll-mt-8">
+      <h2 className="chrome-title text-2xl">{business ? dict.homeTitle : dict.homePersonalNav}</h2>
+      <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.homeIntro}</p>
       {home.upcoming.length === 0 && home.past.length === 0 ? (
         <>
           <section
@@ -424,6 +442,17 @@ async function SignedInHome({
       )}
       </div>
 
+      {/* Demoted below the events: assistant, profile, ribbon,
+          operator — available, never interrupting the divisions. */}
+      <AiJourneyStrip scope="home" producerCount={home.needs.length} producerHref="#home-needs" />
+      <Reveal><HomeProfile profile={profile} dict={dict} lang={lang} personal={!business} /></Reveal>
+      <Reveal><EditionRibbon dict={dict} /></Reveal>
+      {isOperator && (
+        <p className="mt-4 text-sm">
+          <Link href="/operator" className="quiet-link inline-flex min-h-11 items-center font-semibold">Operator</Link>
+        </p>
+      )}
+
       {/* Everything available, nothing forced: one quiet door to
           the other variant. A planner with no client label yet
           opens the organizer tools here (and labelling an event
@@ -472,7 +501,8 @@ function HomeTemplatesSlot({
   // their named door from home, each linking its pre-loaded start.
   const ready = (
     <section
-      className="chrome-card mt-10 p-5"
+      id="home-templates"
+      className="chrome-card home-anchor mt-10 scroll-mt-8 p-5"
       aria-label={dict.homeReadyTemplatesTitle}
     >
       <h2 className="chrome-title text-2xl">
@@ -480,7 +510,7 @@ function HomeTemplatesSlot({
       </h2>
       <Link
         href="/templates"
-        className="mt-3 inline-block text-sm font-semibold underline"
+        className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
       >
         {dict.doorSeeAllTemplates}
       </Link>

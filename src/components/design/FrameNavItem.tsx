@@ -30,7 +30,7 @@ export type FrameNavVariant = "wayfinding" | "rail" | "bar" | "sheet" | "pill";
 const VARIANT_CLASS: Record<FrameNavVariant, string> = {
   wayfinding: "wayfinding-link",
   rail: "host-rail-item flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold",
-  bar: "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 px-1 py-2",
+  bar: "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 px-1 py-2",
   sheet: "flex min-h-[52px] w-full items-center gap-3 px-5 text-base font-semibold",
   pill: "host-action-pill",
 };
@@ -47,6 +47,8 @@ export default function FrameNavItem({
   active = false,
   next = false,
   badge,
+  hint,
+  ariaLabel,
   id,
   className = "",
   onClick,
@@ -63,6 +65,13 @@ export default function FrameNavItem({
   /** Single-gold next step (wayfinding New event); yields to active. */
   next?: boolean;
   badge?: ReactNode;
+  /** Plain-words second line (rail/sheet): what this section is
+   *  for, in the caller's dictionary words. Never on bar/pill —
+   *  those stay one short labelled word (choice diet). */
+  hint?: ReactNode;
+  /** Full spoken name when the visible label is the short form
+   *  (mobile bar: "Door" spoken as its section heading). */
+  ariaLabel?: string;
   id?: string;
   /** Caller material only (night ink / gold); shape lives here. */
   className?: string;
@@ -95,13 +104,25 @@ export default function FrameNavItem({
         <Icon aria-hidden="true" size={ICON_SIZE[variant]} strokeWidth={1.8} />
         {badge}
       </span>
-      <span className={variant === "rail" ? "truncate" : variant === "bar" ? "text-[11px] font-semibold leading-tight" : undefined}>
-        {label}
+      <span className={variant === "rail" || variant === "sheet" ? "flex min-w-0 flex-col" : variant === "bar" ? "text-[11px] font-semibold leading-tight" : undefined}>
+        <span className={variant === "rail" ? "truncate" : undefined}>{label}</span>
+        {hint && (variant === "rail" || variant === "sheet") && (
+          <span className="truncate text-xs font-normal opacity-70">{hint}</span>
+        )}
       </span>
+      {/* Active is never colour alone: a gold marker rides beside
+          the label in rail/bar/sheet (aria-current says it too). */}
+      {active && variant !== "pill" && variant !== "wayfinding" && (
+        <span aria-hidden="true" data-frame-active-marker
+          className={variant === "bar"
+            ? "bg-gold-solid absolute top-1 h-1.5 w-1.5 rounded-full"
+            : "bg-gold-solid ms-auto h-2 w-2 shrink-0 rounded-full"} />
+      )}
     </>
   );
   const shared = {
     id,
+    "aria-label": ariaLabel,
     className: cls,
     style,
     onClick,

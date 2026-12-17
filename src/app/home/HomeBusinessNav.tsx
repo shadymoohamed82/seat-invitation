@@ -22,6 +22,7 @@ export default function HomeBusinessNav({
   const [activeId, setActive] = useScrollSpy(ids);
   return (
     <nav
+      data-home-division-map
       aria-label={label}
       className="anchor-nav-row mt-6 flex gap-2 overflow-x-auto pb-1"
     >

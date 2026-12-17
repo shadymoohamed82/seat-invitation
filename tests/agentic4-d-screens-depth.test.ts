@@ -27,10 +27,9 @@ describe("agentic4-d screens depth: landing/dashboard/editor hierarchy", () => {
     expect(css).toContain('html[dir="rtl"] .host-masthead-body h1');
   });
 
-  it("landing: one gold next step stays reachable, arch grows at desktop", () => {
-    expect(css).toMatch(/\.landing-nav \{[^}]*position: sticky/);
-    expect(css).toContain("backdrop-filter: blur(10px)");
-    expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*\.ds-hero-panel \{ height: 26rem; \}/);
+  it("landing: no nav pill or hero wall competes with the doors", () => {
+    expect(css).not.toContain(".landing-nav");
+    expect(css).not.toMatch(/\.ds-hero-panel \{ height: 26rem/);
     // The sheet adds no second gold: it never fills with foil.
     expect(css).not.toMatch(/background:\s*var\(--foil-gradient\)/);
     expect(css).not.toContain("btn-gold:hover");

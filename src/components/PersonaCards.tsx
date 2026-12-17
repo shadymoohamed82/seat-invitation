@@ -30,12 +30,12 @@ export default function PersonaCards({ dict }: { dict: Dict }) {
   // Check6-C rhythm: proof -> choice without a 96/128px void;
   // 64/80px keeps premium air, stranger reaches doors sooner.
   return (
-    <section aria-label={dict.personaFrontDoorTitle} className="mt-16 sm:mt-20">
+    <section aria-label={dict.personaFrontDoorTitle} className="mt-10 sm:mt-12">
       <div className="text-center">
         <h2 className="section-title">{dict.personaFrontDoorTitle}</h2>
         <p className="lede mx-auto mt-3 max-w-xl">{dict.personaFrontDoorWhat}</p>
       </div>
-      <div className="mt-12 grid gap-6 sm:grid-cols-2">
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-6">
         {PERSONAS.map((persona, i) => {
           const world = occasionWorld(WORLD_FOR[persona.id])!;
           return (
@@ -47,7 +47,7 @@ export default function PersonaCards({ dict }: { dict: Dict }) {
                 data-world={world.layout}
                 style={worldVars(world) as CSSProperties}
               >
-                <span className={`ds-door-art ds-door-art-${persona.id} ds-grain block`}>
+                <span className={`ds-door-art ds-door-art-${persona.id} ds-grain block`} style={{ height: "7.5rem" }}>
                   <PersonaPhoto persona={persona.id} />
                   <span className="ds-door-motif" aria-hidden="true">
                     <WorldMotif layout={world.layout} className="h-6 w-20" />
@@ -58,7 +58,7 @@ export default function PersonaCards({ dict }: { dict: Dict }) {
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <h3 className="door-name">{dict[persona.titleKey]}</h3>
-                  <p className="door-what">{dict[persona.whatKey]}</p>
+                  <p className="door-what line-clamp-3">{dict[persona.whatKey]}</p>
                   <span className="door-open">
                     {dict.personaDoorOpen}
                     <span className="door-arrow" aria-hidden="true">→</span>

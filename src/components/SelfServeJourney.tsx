@@ -31,21 +31,12 @@ export default function SelfServeJourney({
     <section
       aria-label={dict.journeyTitle}
       data-self-serve-journey
-      className="chrome-card mx-auto mt-16 max-w-3xl p-5 sm:p-7"
+      className="chrome-card mx-auto mt-12 max-w-3xl p-5 sm:mt-16 sm:p-7"
     >
       <h2 className="chrome-title text-2xl">{dict.journeyTitle}</h2>
       <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">
         {dict.journeyWhat}
       </p>
-      {/* Market journey: occasions without a persona door of their
-          own (birthday, graduation, baby shower) are one named tap
-          away — never buried behind sign-in or another door. */}
-      <Link
-        href="/templates"
-        className="mt-3 inline-block text-sm font-semibold underline underline-offset-4"
-      >
-        {dict.journeySeeAllOccasions}
-      </Link>
       <ol className="mt-5 grid gap-4 sm:grid-cols-2">
         {JOURNEY_STEPS.map((step, i) => (
           <li key={step.title} className="flex gap-3">

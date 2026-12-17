@@ -114,8 +114,8 @@ describe("no dead ends: recover, docs, landing re-verified", () => {
   it("landing still has exactly one gold CTA path", () => {
     const page = read("src/app/page.tsx");
     expect(page).not.toContain("btn-gold");
-    expect(page).toContain('cta="quiet"');
+    expect(page).not.toContain("<OrganizerNav");
     const front = read("src/components/OrganizerFrontDoor.tsx");
-    expect(front.split("btn-gold").length - 1).toBe(2); // nav + band-quiet branch
+    expect(front.split("btn-gold").length - 1).toBe(1); // band only
   });
 });

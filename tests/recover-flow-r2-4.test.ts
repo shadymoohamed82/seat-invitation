@@ -39,7 +39,9 @@ describe("R2-4 landing", () => {
     expect(page).toContain('href="/home"');
     expect(page).toContain('href="/door"');
     expect(page).toContain("dict.landingLostLink");
-    expect(page).toContain("dict.landingHostSignIn");
+    // Returning organizer named under the masthead, not the footer.
+    expect(page).toContain("data-returning-organizer");
+    expect(page).not.toContain("dict.landingHostSignIn");
     expect(page).toContain("dict.landingDoorTeam");
   });
   it("order: header/promise, persona doors, demo, journey, footer", () => {

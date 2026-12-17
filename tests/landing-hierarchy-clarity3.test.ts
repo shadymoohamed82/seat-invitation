@@ -16,20 +16,19 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
   const page = read("src/app/page.tsx");
   const frontDoor = read("src/components/OrganizerFrontDoor.tsx");
 
-  it("masthead (where am I) precedes the nav, doors stay after proof", () => {
+  it("masthead (what) precedes quiet returning link, then doors (who)", () => {
     expect(page.indexOf("<HostHeader")).toBeGreaterThan(-1);
-    expect(page.indexOf("<HostHeader")).toBeLessThan(page.indexOf("<OrganizerNav"));
-    expect(page.indexOf("<OrganizerNav")).toBeLessThan(page.indexOf("<PersonaCards"));
+    expect(page.indexOf("<HostHeader")).toBeLessThan(page.indexOf("data-returning-organizer"));
+    expect(page.indexOf("data-returning-organizer")).toBeLessThan(page.indexOf("<PersonaCards"));
+    expect(page).not.toContain("<OrganizerNav");
   });
 
   it("exactly one gold CTA is reachable on the landing", () => {
-    // page itself renders no gold; the nav's organizer home is the one.
+    // page itself renders no gold; the organizer band's is the one.
     expect(count(page, "btn-gold")).toBe(0);
-    expect(frontDoor).toContain('data-landing-primary');
-    // OrganizerBand defaults to gold for /home but the landing
-    // explicitly demotes it, so the page never shows a second gold.
-    expect(page).toContain('<OrganizerBand dict={dict} cta="quiet" />');
-    expect(frontDoor).toContain('cta = "gold"');
+    expect(count(frontDoor, "data-landing-primary")).toBe(1);
+    expect(count(frontDoor, "btn-gold")).toBe(1);
+    expect(page).toContain("<OrganizerBand dict={dict} />");
   });
 
   it("hero demo action is a quiet labelled secondary, not a rival gold", () => {
@@ -45,8 +44,10 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
     expect(count(page, 'aria-hidden="true"')).toBeGreaterThanOrEqual(5);
   });
 
-  it("landing nav is one bar carrying only the gold CTA (slice B)", () => {
-    expect(frontDoor).toContain("landing-nav");
+  it("no landing nav bar competes with the doors (comprehension)", () => {
+    expect(frontDoor).not.toContain("landing-nav");
+    expect(frontDoor).not.toContain("OrganizerNav");
+    expect(frontDoor).not.toContain("/home#");
     // Doors told once as PersonaCards; nav repeats none of them.
     expect(frontDoor).not.toContain("/templates?persona=");
     expect(frontDoor).not.toContain("wayfinding-link");

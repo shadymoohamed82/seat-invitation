@@ -2,11 +2,12 @@ import type { Dict } from "@/lib/i18n";
 import type { ReactNode } from "react";
 
 /**
- * The "Needs you" strip on the Organizer Home (Phase 4, O2) — the
- * dashboard's NeedsYou pattern, aggregated across upcoming events:
- * each item is a link to its section, never a dead count. When
- * nothing needs the host, the strip says so instead of vanishing
- * (a vanished strip reads as a broken strip).
+ * Division 2 of /home — "what needs me now" (comprehension B):
+ * aggregated across upcoming events, each item a 44px link to
+ * its event section, never a dead count. It renders first under
+ * the action row; when nothing needs the host it says so in one
+ * quiet line instead of vanishing (a vanished strip reads as a
+ * broken strip) or shouting like an alert.
  */
 export default function HomeNeedsYou({
   items,
@@ -16,21 +17,25 @@ export default function HomeNeedsYou({
   dict: Dict;
 }) {
   return (
-    <section id="home-needs"
-      className="mt-4 scroll-mt-8 rounded-2xl border p-4"
-      style={{ borderColor: "#C9A22766" }}
+    <section
+      id="home-needs"
+      data-home-needs={items.length > 0 ? "open" : "clear"}
+      className="chrome-card home-anchor mt-6 scroll-mt-8 p-4"
       aria-label={dict.needsYouTitle}
     >
       <h2 className="font-serif text-xl font-semibold">{dict.needsYouTitle}</h2>
       {items.length === 0 ? (
-        <p className="mt-1 text-sm opacity-70">{dict.needsNone}</p>
+        <p className="chrome-ink-2 mt-1 text-sm">{dict.needsNone}</p>
       ) : (
-        <ul className="mt-2 space-y-1 text-sm">
+        <ul className="mt-2 divide-y" style={{ borderColor: "var(--chrome-line)" }}>
           {items.map((item, i) => (
-            // The list is static per render; two items for one event
-            // can share an href, so the index is the stable key.
+            // Static per render; two items for one event can share
+            // an href, so the index is the stable key.
             <li key={i}>
-              <a href={item.href} className="font-semibold underline">
+              <a
+                href={item.href}
+                className="flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+              >
                 {item.label}
               </a>
             </li>

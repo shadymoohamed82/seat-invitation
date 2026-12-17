@@ -127,7 +127,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
     {/* Menu chrome lives OUTSIDE <main>: main's .rise transform would
         become the containing block for its fixed bar/rail. */}
     <HostMenu eventName={event.name} settingsHref={d.settingsHref}
-      duplicateHref={d.duplicateHref} guestsNeed={groupNeeds.guests} />
+      duplicateHref={d.duplicateHref} guestsNeed={groupNeeds.guests} hasSeating={d.seating} />
     <main
       className="host-interior chrome-bg rise min-h-screen px-4 ai-icon-safe-area host-menu-safe-area pt-5 sm:px-6 lg:ps-72 lg:pt-8"
     >
@@ -201,9 +201,13 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
 
         </DashboardGroup>
 
-        <DashboardGroup {...groupProps("seating")}>
-          <SeatingSections d={d} eventId={eventId} guests={guests} tables={tables} theme={theme} />
-        </DashboardGroup>
+        {/* Persona-true: seating off = no ghost section; adding a
+            hall stays an explicit choice in Settings. */}
+        {d.seating && (
+          <DashboardGroup {...groupProps("seating")}>
+            <SeatingSections d={d} eventId={eventId} guests={guests} tables={tables} theme={theme} />
+          </DashboardGroup>
+        )}
 
         <DashboardGroup {...groupProps("share")}>
           <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount} onInviteSent={(id) => d.guestAction(id, "invite-sent")}

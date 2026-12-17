@@ -57,9 +57,9 @@ describe("landing ease: organizer told once, journey ends on a next step", () =>
   it("journey card ends on one quiet next step to the public gallery", () => {
     expect(count(journey, "data-journey-next-step")).toBe(1);
     expect(journey).toContain('className="landing-secondary-cta"');
-    // Early-exit link at top + decision-point CTA: same destination.
-    expect(count(journey, 'href="/templates"')).toBe(2);
-    expect(count(journey, "dict.journeySeeAllOccasions")).toBe(2);
+    // Comprehension round: one next step only, at the decision point.
+    expect(count(journey, 'href="/templates"')).toBe(1);
+    expect(count(journey, "dict.journeySeeAllOccasions")).toBe(1);
     // No rival gold primary inside the card.
     expect(journey).not.toContain("btn-gold");
     // Next step sits after the lifetime block, before organizer extra.
@@ -68,12 +68,12 @@ describe("landing ease: organizer told once, journey ends on a next step", () =>
     );
   });
 
-  it("proof -> doors -> band rhythm is 64/80px, not a 96/128px void", () => {
+  it("doors near the top, band compact: no 96/128px void", () => {
     expect(read("src/components/PersonaCards.tsx")).toContain(
-      'aria-label={dict.personaFrontDoorTitle} className="mt-16 sm:mt-20"',
+      'aria-label={dict.personaFrontDoorTitle} className="mt-10 sm:mt-12"',
     );
     expect(read("src/components/OrganizerFrontDoor.tsx")).toContain(
-      'data-organizer-band className="mt-16 sm:mt-20"',
+      'data-organizer-band className="chrome-card mx-auto mt-12',
     );
   });
 });

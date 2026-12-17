@@ -65,7 +65,7 @@ function EventPanel({
       className="mt-6"
     >
       {items.length === 0 ? (
-        <p className="text-sm opacity-70">
+        <p className="text-sm chrome-ink-2">
           {searching ? noResultsLabel : emptyLabel}
         </p>
       ) : (
@@ -141,7 +141,9 @@ export default function HomeDivision({
         }
       }}
       className={`min-h-11 flex-1 rounded-full px-4 py-2 text-sm font-bold tracking-wide ${
-        tab === value ? "btn-gold" : "opacity-70"
+        tab === value
+          ? "chrome-btn-secondary underline underline-offset-4"
+          : "chrome-ink-2"
       }`}
     >
       {label} · {count}
@@ -150,22 +152,26 @@ export default function HomeDivision({
 
   return (
     <>
-      <div className="relative mt-8">
+      <label htmlFor="home-events-search" className="mt-6 block text-sm font-bold">
+        {labels.searchLabel}
+      </label>
+      <div className="relative mt-2">
         <input
+          id="home-events-search"
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={labels.searchPlaceholder}
           aria-label={labels.searchLabel}
           className="min-h-11 w-full rounded-full border px-4 py-2 pe-12 text-sm"
-          style={{ borderColor: "#C9A22766" }}
+          style={{ borderColor: "var(--chrome-line-strong)" }}
         />
         {searching && (
           <button
             type="button"
             onClick={() => setQuery("")}
             aria-label={labels.clear}
-            className="absolute end-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-base opacity-70"
+            className="chrome-ink-2 absolute end-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-base"
           >
             ×
           </button>
@@ -181,9 +187,9 @@ export default function HomeDivision({
               aria-pressed={labelFilter === label}
               onClick={() => setLabelFilter(label)}
               className={`min-h-11 rounded-full border px-4 py-2 text-sm font-bold ${
-                labelFilter === label ? "btn-gold" : "opacity-75"
+                labelFilter === label ? "chrome-btn-secondary underline underline-offset-4" : "chrome-ink-2"
               }`}
-              style={{ borderColor: "#C9A22766" }}
+              style={{ borderColor: "var(--chrome-line-strong)" }}
             >
               {label === null ? (labels.allClients ?? "") : <bdi>{label}</bdi>}
             </button>
@@ -195,7 +201,7 @@ export default function HomeDivision({
         role="tablist"
         aria-label={`${labels.upcoming} / ${labels.finished}`}
         className="mt-4 flex gap-1 rounded-full border p-1"
-        style={{ borderColor: "#C9A22766" }}
+        style={{ borderColor: "var(--chrome-line-strong)" }}
       >
         {tabButton("upcoming", labels.upcoming, shownUpcoming.length)}
         {tabButton("finished", labels.finished, shownFinished.length)}
