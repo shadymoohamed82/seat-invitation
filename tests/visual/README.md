@@ -17,7 +17,15 @@ no second visual tool lives in this repo.
 | `dashboard-headline` | `/events/[id]?host=…` | `h2.font-serif.text-3xl` — the D7 state-aware night headline ("The night begins in 92 days"). The bare `h2.font-serif` is WRONG: it matches the "Needs you" strip title first (see `money-screens.spec.ts`). |
 | `check-in` | `/checkin?event=…` | `main` |
 
-Baselines live in `__snapshots__/` next to the tests.
+Baselines live in `__snapshots__/` next to the tests — **but they
+are not yet committed**: as of 2026-12-17 the tree has no
+`__snapshots__/` directory at all, so the first run WRITES the 48
+baselines instead of diffing against them and proves nothing.
+This suite is `unproven` in `scripts/test-inventory.ts` (and not
+in CI) until the baselines are generated on a scratch server,
+every image is eyeballed, and they are committed; from then on a
+diff is a real failure. `tests/test-inventory-gate.test.ts` fails
+if this paragraph and the tree disagree in either direction.
 
 ## Running
 

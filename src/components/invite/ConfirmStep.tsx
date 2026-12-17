@@ -245,7 +245,7 @@ export default function ConfirmStep({
                 <button
                   type="button"
                   onClick={() => setThreeDFailed(false)}
-                  className="font-bold underline"
+                  className="inline-flex min-h-11 items-center px-2 font-bold underline"
                   style={{ color: theme.ink }}
                 >
                   {dict.tryAgain}
@@ -427,7 +427,7 @@ export default function ConfirmStep({
           <button
             type="button"
             onClick={onChangeSeat}
-            className="mt-4 w-full text-sm underline opacity-70"
+            className="mt-2 flex min-h-11 w-full items-center justify-center text-sm underline opacity-70"
           >
             {dict.changeSeat}
           </button>

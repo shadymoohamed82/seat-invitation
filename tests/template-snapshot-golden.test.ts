@@ -11,6 +11,19 @@
  * customer's next-year dinner. The AI event-creation build reads
  * these same snapshots by template name, so the shape is a contract
  * with a landed consumer, not an internal detail.
+ *
+ * Golden update 2026-12-17 (quality-proof adjudication): the two
+ * 20-seat long tables in the SEATED golden now carry "hPct": 42.
+ * That is the intended geometry contract, not drift —
+ * normalizeLayoutGeometry derives hPct from seat count
+ * (20 x 2.1% spacing) at every storage boundary and templates.ts
+ * deliberately copies it into the snapshot, so a template applied
+ * next year draws the same table footprint. The old golden
+ * predated that field; pinning the exact value is stronger than
+ * the stale absence. Named asymmetry for the templates owner: the
+ * seating-OFF golden still has no hPct (design-layout path does
+ * not normalize); it heals on the next layout read/write, but the
+ * two snapshot shapes should not differ silently forever.
  */
 import { describe, expect, it } from "vitest";
 import { useTempDb } from "./setup";
@@ -158,20 +171,20 @@ const GOLDEN_SEATED_SNAPSHOT = {
       {
         "label": "T-09",
         "kind": "long",
-        "hPct": 42,
         "x": 6.5,
         "y": 61,
         "vip": false,
-        "seats": 20
+        "seats": 20,
+        "hPct": 42
       },
       {
         "label": "T-10",
         "kind": "long",
-        "hPct": 42,
         "x": 93.5,
         "y": 61,
         "vip": false,
-        "seats": 20
+        "seats": 20,
+        "hPct": 42
       }
     ],
     "theme": {

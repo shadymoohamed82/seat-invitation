@@ -522,7 +522,7 @@ export default function InviteScreen({
           type="button"
           onClick={onDecline}
           disabled={busy}
-          className="mt-4 text-sm underline opacity-70"
+          className="mt-2 inline-flex min-h-11 items-center px-3 text-sm underline opacity-70"
         >
           {dict.cantMakeIt}
         </button>
@@ -535,7 +535,7 @@ export default function InviteScreen({
       {isDemo && demoDuplicateHref && (
         <p className="mx-auto mt-8 max-w-sm text-sm leading-relaxed opacity-70">
           {dict.demoUseSetupWhat}{" "}
-          <Link href={demoDuplicateHref} className="font-semibold underline">
+          <Link href={demoDuplicateHref} className="inline-flex min-h-11 items-center font-semibold underline">
             {dict.demoUseSetup}
           </Link>
         </p>

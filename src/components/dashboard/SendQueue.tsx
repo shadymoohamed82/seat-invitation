@@ -77,7 +77,7 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={dict.hnQueueTitle}>
         {filters.map((f) => (
           <button key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
-            className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+            className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
             style={filter === f.id ? { background: theme.gold, color: "var(--ink-on-gold)", borderColor: theme.gold }
               : { borderColor: `${theme.gold}88` }}>{f.label.trim()}</button>
         ))}
@@ -97,7 +97,7 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
                 <span className="ms-2 rounded-full border px-2 py-0.5 text-xs"
                   style={{ background: `${theme.gold}33`, borderColor: `${theme.gold}66` }}>{dict.fromGeneralLink}</span></span>
               <button type="button" onClick={() => onApprove(g.id)}
-                className="rounded-full px-3 py-1.5 text-xs font-bold"
+                className="pill-action rounded-full px-3 py-1.5 text-xs font-bold"
                 style={{ background: theme.gold, color: "var(--ink-on-gold)" }}>{dict.approve}</button>
             </li>
           ))}
@@ -108,7 +108,7 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
                 <span><strong>{g.name}</strong>{g.isSample && <SampleBadge />}{chip(g)}</span>
                 <a href={waUrl(g, notSent)} target="_blank" rel="noreferrer"
                   onClick={() => (notSent ? onInviteSent(g.id) : onRemind(g.id))}
-                  className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
+                  className="pill-action shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
                   style={{ borderColor: `${theme.gold}88` }}>
                   {notSent ? dict.hnSendInvite : reminded.has(g.id) ? dict.remindOpened : dict.remind}
                 </a>
@@ -122,7 +122,7 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
         <div className="mt-3 flex items-center justify-between gap-3 text-sm">
           <p className="chrome-ink-2">{dict.showingOf.replace("{shown}", String(shown.length)).replace("{total}", String(filtered.length))}</p>
           <button type="button" onClick={() => setShowAll((v) => !v)}
-            className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
+            className="pill-action shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
             style={{ borderColor: `${theme.gold}88` }}>{showAll ? dict.showLess : dict.showAll}</button>
         </div>
       )}

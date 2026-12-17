@@ -69,7 +69,7 @@ return (
         <p className="eyebrow eyebrow-gold">
           {dict.doorTitle}
         </p>
-        <h1 className="font-serif mt-2 text-4xl font-semibold">
+        <h1 className="font-serif mt-2 break-words text-4xl font-semibold [overflow-wrap:anywhere]">
           {dict.doorCheckIn}
         </h1>
       </div>
@@ -133,7 +133,7 @@ return (
           <button
             type="button"
             onClick={() => void loadEvents()}
-            className="mt-2 rounded-full border px-4 py-2 text-sm font-bold"
+            className="pill-action mt-2 rounded-full border px-4 py-2 text-sm font-bold"
             style={{ borderColor: "#C9A22788" }}
           >
             {dict.tryAgain}
@@ -154,7 +154,7 @@ return (
                   className="block w-full rounded-2xl border bg-white p-4 shadow-sm"
                   style={{ borderColor: "#C9A22766" }}
                 >
-                  <span className="block font-serif text-lg font-semibold">
+                  <span className="block break-words font-serif text-lg font-semibold [overflow-wrap:anywhere]">
                     <SansDigits text={ev.name} />
                   </span>
                   <span className="mt-1 block text-sm opacity-70">
@@ -170,7 +170,7 @@ return (
       )}
       {!eventsLoading && events.length === 0 && (
         <p className="mt-4 text-sm">
-          <a href="/home" className="font-semibold underline">
+          <a href="/home" className="inline-flex min-h-11 items-center font-semibold underline">
             {dict.doorBareSignIn}
           </a>
         </p>
@@ -182,7 +182,7 @@ return (
     {/* R2-6: a guest at the door who lost their link recovers it
         with this event's phone context — quiet, below the work. */}
     <p className="mt-2 text-center text-sm">
-      <a href="/invite/recover" className="font-semibold underline">
+      <a href="/invite/recover" className="inline-flex min-h-11 items-center font-semibold underline">
         {dict.landingLostLink}
       </a>
     </p>

@@ -250,7 +250,7 @@ export default function EntryCard({
         style={{ borderColor: `${theme.gold}66`, color: "#2A1D13" }}
       >
         {/* (1) Event identity — name + date + time + venue (seal removed, Shady 2026-12-13). */}
-        <p className="font-script mt-3 text-3xl leading-tight">
+        <p className="font-script mt-3 break-words text-3xl leading-tight [overflow-wrap:anywhere]">
           <SansDigits text={event.name} />
         </p>
         <p className="mt-2 text-sm opacity-70">
@@ -261,7 +261,7 @@ export default function EntryCard({
         </p>
         {/* Phase 3 (M3): no venue line for a no-hall event. */}
         {venue && (
-          <p className="mt-0.5 text-sm opacity-70">
+          <p className="mt-0.5 break-words text-sm opacity-70 [overflow-wrap:anywhere]">
             <SansDigits text={venueName(venue, lang)} />
             {" · "}
             <SansDigits text={venueCity(venue, lang)} />

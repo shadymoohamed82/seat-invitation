@@ -166,7 +166,7 @@ export default async function TemplatesGalleryPage({
         >
           {dict.galleryHallsAction}
         </Link>
-        <Link href={sampleHref("halls")} className="world-panel-sample text-sm font-semibold">
+        <Link href={sampleHref("halls")} className="world-panel-sample inline-flex min-h-11 items-center text-sm font-semibold">
           {dict.gallerySeeSample}
         </Link>
       </p>
@@ -196,7 +196,7 @@ export default async function TemplatesGalleryPage({
           <Link
             href="/templates"
             aria-current="page"
-            className="btn-gold rounded-full border px-4 py-2 text-sm font-bold"
+            className="btn-gold inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
             style={{ borderColor: "var(--chrome-line-strong)" }}
           >
             {dict.galleryAllPersonas}
@@ -205,7 +205,7 @@ export default async function TemplatesGalleryPage({
             <Link
               key={p.id}
               href={`/templates?persona=${p.id}`}
-              className="chrome-ink-2 rounded-full border px-4 py-2 text-sm font-bold"
+              className="chrome-ink-2 inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
               style={{ borderColor: "var(--chrome-line-strong)" }}
             >
               {dict[p.titleKey]}
@@ -288,16 +288,16 @@ export default async function TemplatesGalleryPage({
           <p className="chrome-ink-2">{dict.doorSwitchTitle}</p>
           <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
             {PERSONAS.filter((p) => p.id !== active.id).map((p) => (
-              <Link key={p.id} href={p.href} className="quiet-link font-semibold">
+              <Link key={p.id} href={p.href} className="quiet-link inline-flex min-h-11 items-center font-semibold">
                 {dict[p.titleKey]}
               </Link>
             ))}
-            <Link href="/templates" className="quiet-link font-semibold">
+            <Link href="/templates" className="quiet-link inline-flex min-h-11 items-center font-semibold">
               {dict.doorSeeAllTemplates}
             </Link>
             {/* Agentic3-c: the solution worlds, one quiet tap
                 from the switch — never inside a persona world. */}
-            <Link href="/solutions" className="quiet-link font-semibold">
+            <Link href="/solutions" className="quiet-link inline-flex min-h-11 items-center font-semibold">
               {SOLUTIONS_CHROME[lang].solutions}
             </Link>
           </p>
@@ -309,7 +309,7 @@ export default async function TemplatesGalleryPage({
           aria-label={SOLUTIONS_CHROME[lang].solutions}
           className="hairline-rule mt-14 pt-6 text-center text-sm"
         >
-          <Link href="/solutions" className="quiet-link font-semibold">
+          <Link href="/solutions" className="quiet-link inline-flex min-h-11 items-center font-semibold">
             {SOLUTIONS_CHROME[lang].solutions}
           </Link>
         </nav>
@@ -320,8 +320,8 @@ export default async function TemplatesGalleryPage({
           quiet, as on the landing and solution pages. */}
       <footer className="mt-10 text-center text-sm">
         <nav aria-label={dict.menuMore} className="flex flex-wrap justify-center gap-x-5 gap-y-2">
-          <Link href="/help" className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
-          <Link href="/privacy" className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
+          <Link href="/help" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
+          <Link href="/privacy" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
         </nav>
       </footer>
     </main>

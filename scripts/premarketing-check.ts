@@ -18,6 +18,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { GATES, SCREENS, allEvidence, screensMatrix } from "./premarketing/plan";
+import { INVENTORY } from "./test-inventory";
+import { checkInventory } from "./test-inventory-check";
 
 export interface PlanCheck {
   ok: boolean;
@@ -93,6 +95,14 @@ export function checkPlan(root: string): PlanCheck {
       if (!fs.existsSync(path.join(root, m[0])))
         problems.push(`gate ${g.id} command references missing ${m[0]}`);
 
+  // Test inventory (quality-proof): CI jobs/commands, every package
+  // script and scripts/ file classified, no parked skips, visual
+  // baselines/coverage claims matching the tree, docs naming every
+  // entry. A documented check with no runnable command, or a CI job
+  // silently dropping a required suite, fails here and in
+  // tests/test-inventory-gate.test.ts.
+  problems.push(...checkInventory(root).problems);
+
   return { ok: problems.length === 0, missing, matrixCells: cells.length, lighthouseErrors, problems };
 }
 
@@ -112,6 +122,13 @@ function main(): void {
       `Screens matrix: ${check.matrixCells} cells (9 screens x EN/AR x 390/1280 x light/dark).`,
     );
     console.log(`Lighthouse error gates: ${check.lighthouseErrors.join(", ") || "NONE"}.`);
+    const inv = checkInventory(process.cwd());
+    const unproven = INVENTORY.filter((e) => e.status === "unproven").map((e) => e.id);
+    console.log(
+      `Test inventory: ${inv.entries} entries, CI jobs ${inv.ciJobs.join("/")}, ` +
+        `visual baselines committed: ${inv.visualBaselines}, named skips: ${inv.skips.length}.`,
+    );
+    console.log(`Unproven (never implied green): ${unproven.join(", ")}.`);
     console.log(
       check.ok
         ? "PLAN CHECK: PASS — every evidence file exists, matrix complete, gates intact."

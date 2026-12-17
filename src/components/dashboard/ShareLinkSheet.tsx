@@ -134,7 +134,7 @@ export default function ShareLinkSheet({
             target="_blank"
             rel="noreferrer"
             onClick={onWhatsApp}
-            className="bg-whatsapp-solid rounded-full px-3 py-1.5 text-xs font-bold"
+            className="bg-whatsapp-solid pill-action rounded-full px-3 py-1.5 text-xs font-bold"
           >
             {dict.sendWhatsApp}
           </a>

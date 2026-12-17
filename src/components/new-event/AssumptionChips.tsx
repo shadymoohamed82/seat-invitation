@@ -85,7 +85,7 @@ export default function AssumptionChips({
               key={chip.field}
               data-chip={chip.field}
               data-kind={chip.kind}
-              className="flex items-center gap-2 rounded-full border py-1.5 pe-2 ps-3 text-sm"
+              className="flex min-h-11 items-center gap-2 rounded-full border py-1.5 pe-2 ps-3 text-sm"
               style={{
                 borderColor: chip.kind === "assumed" ? gold : `${gold}55`,
                 borderStyle: chip.kind === "assumed" ? "dashed" : "solid",
@@ -97,20 +97,20 @@ export default function AssumptionChips({
                   <button type="button" aria-label={`${label} −`}
                     disabled={(chip.value as number) <= (chip.min ?? 0)}
                     onClick={() => edit(chip, (chip.value as number) - 1)}
-                    className="rounded-full border px-2 py-0.5 font-bold disabled:opacity-40"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-2 py-0.5 font-bold disabled:opacity-40"
                     style={{ borderColor: `${gold}88` }}>−</button>
                   <strong dir="ltr" className="min-w-6 text-center">{chip.value}</strong>
                   <button type="button" aria-label={`${label} +`}
                     disabled={(chip.value as number) >= (chip.max ?? 99)}
                     onClick={() => edit(chip, (chip.value as number) + 1)}
-                    className="rounded-full border px-2 py-0.5 font-bold disabled:opacity-40"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-2 py-0.5 font-bold disabled:opacity-40"
                     style={{ borderColor: `${gold}88` }}>+</button>
                 </span>
               )}
               {chip.control === "seats" && (
                 <select aria-label={label} value={chip.value as number}
                   onChange={(e) => edit(chip, Number(e.target.value))}
-                  className="rounded-full border bg-white px-2 py-0.5 text-sm"
+                  className="min-h-11 rounded-full border bg-white px-2 py-0.5 text-sm"
                   style={{ borderColor: `${gold}66`, color: fieldInk }}>
                   {(chip.options ?? []).map((o) => (
                     <option key={String(o)} value={o}>{o}</option>
@@ -120,7 +120,7 @@ export default function AssumptionChips({
               {chip.control === "position" && (
                 <select aria-label={label} value={chip.value as string}
                   onChange={(e) => edit(chip, e.target.value)}
-                  className="rounded-full border bg-white px-2 py-0.5 text-sm"
+                  className="min-h-11 rounded-full border bg-white px-2 py-0.5 text-sm"
                   style={{ borderColor: `${gold}66`, color: fieldInk }}>
                   {(chip.options ?? []).map((o) => (
                     <option key={String(o)} value={o}>{positionLabel(String(o), dict)}</option>
@@ -131,7 +131,7 @@ export default function AssumptionChips({
                 <button type="button" aria-pressed={chip.value as boolean}
                   aria-label={label}
                   onClick={() => edit(chip, !(chip.value as boolean))}
-                  className="rounded-full border px-2 py-0.5 font-bold"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-2 py-0.5 font-bold"
                   style={{ borderColor: `${gold}88` }}>
                   {chip.value ? "✓" : "—"}
                 </button>
@@ -143,7 +143,7 @@ export default function AssumptionChips({
               {chip.removable && (
                 <button type="button" aria-label={`${dict.chipRemove}: ${label}`}
                   onClick={() => remove(chip)}
-                  className="rounded-full border px-2 py-0.5 text-xs font-semibold"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-2 py-0.5 text-xs font-semibold"
                   style={{ borderColor: `${gold}88` }}>
                   ×
                 </button>

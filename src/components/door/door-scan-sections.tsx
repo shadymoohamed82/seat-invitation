@@ -219,7 +219,7 @@ const resultBlock = (
                 {dict.alreadyEntered}
               </p>
             )}
-            <p className="font-serif mt-2 text-4xl font-semibold leading-tight">
+            <p className="font-serif mt-2 break-words text-4xl font-semibold leading-tight [overflow-wrap:anywhere]">
               <SansDigits
                 text={dict.doorWelcome.replace(
                   "{name}",

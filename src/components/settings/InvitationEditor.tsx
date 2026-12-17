@@ -237,6 +237,10 @@ export default function InvitationEditor({
                 onChange={(e) => setNameDraft(e.target.value)}
                 onBlur={saveName}
                 onKeyDown={(e) => {
+                  // Enter commits the name (blur runs saveName) —
+                  // blur-only saving read as "nothing happened" on
+                  // a phone keyboard's return key.
+                  if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); return; }
                   // Uncommitted typing keeps the browser's own text
                   // undo; once committed, the editor history owns it.
                   if ((e.ctrlKey || e.metaKey) && nameDraft !== null && nameDraft !== eventName)

@@ -52,7 +52,7 @@ export default function CreatedPanel({
           <p className="eyebrow" style={{ color: pageTheme.gold }}>
             {dict.createEvent}
           </p>
-          <h1 className="font-serif mt-2 text-4xl font-semibold">
+          <h1 className="font-serif mt-2 break-words text-4xl font-semibold [overflow-wrap:anywhere]">
             <SansDigits text={created.eventName} />
           </h1>
         </div>
@@ -129,7 +129,7 @@ export default function CreatedPanel({
             <p className="mt-1 text-sm opacity-80">{dict.handoverKeepWhat}</p>
             <Link
               href="/home#signin"
-              className="mt-3 inline-block rounded-full border px-4 py-2.5 text-sm font-semibold"
+              className="mt-3 inline-flex min-h-11 items-center rounded-full border px-4 py-2.5 text-sm font-semibold"
               style={{ borderColor: `${pageTheme.gold}88` }}
             >
               {dict.handoverKeepAction}
@@ -178,7 +178,7 @@ export default function CreatedPanel({
                 onChange={(e) => setDeputyName(e.target.value)}
                 placeholder={dict.deputyNamePlaceholder}
                 maxLength={120}
-                className="min-w-0 flex-1 rounded-xl border bg-white px-3 py-2.5 text-sm"
+                className="min-h-11 min-w-0 flex-1 rounded-xl border bg-white px-3 py-2.5 text-sm"
                 style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
               />
               <button

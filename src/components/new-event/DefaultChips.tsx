@@ -39,7 +39,7 @@ export default function DefaultChips({
                 type="button"
                 data-chip={chip.key}
                 onClick={() => onToggle(chip.key)}
-                className="rounded-full border px-3 py-1.5 text-sm font-semibold"
+                className="pill-action rounded-full border px-3 py-1.5 text-sm font-semibold"
                 style={{ borderColor: `${gold}88` }}
               >
                 {chip.label}

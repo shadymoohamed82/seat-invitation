@@ -3,6 +3,8 @@ import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 import { readLimitedBody } from "@/lib/upload-body";
 import { isDemoEvent } from "@/lib/host-auth";
 import { crossSiteOrigin } from "@/lib/auth-middleware";
+import { getEventOwnerAccountId } from "@/lib/host-accounts";
+import { accountAuthorityEnabled } from "@/lib/shared/account-authority-mode";
 import {
   clearHostAccessCookies,
   exchangeHostSecret,
@@ -40,6 +42,16 @@ export async function POST(
   try {
     if (isDemoEvent(id)) {
       return errorResponse("The demo needs no management link.", 400);
+    }
+    // Account authority: once an event belongs to an account, the
+    // legacy secret/deputy is retired organizer authority — the
+    // same rule resolveEventCaller applies. Without this, exchange
+    // kept minting and renewing host-access cookies for a retired
+    // secret (claimed before the flip, hash still live) even though
+    // every gated route refused them. Legacy UNOWNED events keep
+    // exchanging until claimed (safe transition).
+    if (accountAuthorityEnabled() && (await getEventOwnerAccountId(id)) !== null) {
+      return errorResponse("That management link is not valid for this event.", 403, "FORBIDDEN");
     }
     // Hard-A: bounded read (was unbounded req.json()); a real
     // host/deputy secret is a short token, never kilobytes.

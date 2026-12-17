@@ -207,7 +207,7 @@ export default function ApprovalQueue({
                 bulk("approve-all");
               }}
               disabled={busy || requests.length - blockedCount === 0}
-              className="rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+              className="pill-action rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
               style={{
                 borderColor: approveAllArmed ? "var(--chrome-danger-hairline)" : `${theme.gold}88`,
                 color: approveAllArmed ? "var(--chrome-danger)" : undefined,
@@ -224,7 +224,7 @@ export default function ApprovalQueue({
                 type="button"
                 onClick={approveSelected}
                 disabled={busy}
-                className="rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                className="pill-action rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
                 style={{ borderColor: `${theme.gold}88` }}
               >
                 {dict.queueApproveSelected.replace("{count}", String(selected.size))}
@@ -245,7 +245,7 @@ export default function ApprovalQueue({
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
                 style={{
                   borderColor: filter === key ? theme.gold : `${theme.gold}44`,
                   background: filter === key ? `${theme.gold}22` : undefined,
@@ -257,7 +257,7 @@ export default function ApprovalQueue({
             <select
               value={tableFilter}
               onChange={(e) => setTableFilter(e.target.value)}
-              className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+              className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
               style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
               aria-label={dict.queueFilterTableLabel}
             >
@@ -326,7 +326,7 @@ export default function ApprovalQueue({
                         type="button"
                         onClick={() => decide(r.id, true)}
                         disabled={busy || blocked}
-                        className="rounded-full border px-3 py-1.5 text-xs font-bold disabled:opacity-40"
+                        className="pill-action rounded-full border px-3 py-1.5 text-xs font-bold disabled:opacity-40"
                         style={{ borderColor: `${theme.gold}88` }}
                       >
                         {dict.queueApprove}
@@ -342,7 +342,7 @@ export default function ApprovalQueue({
                           }
                         }}
                         disabled={busy}
-                        className="rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                        className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
                         style={{ borderColor: "var(--chrome-danger-hairline)", color: "var(--chrome-danger)" }}
                       >
                         {dict.queueDecline}
@@ -357,7 +357,7 @@ export default function ApprovalQueue({
                         onChange={(e) => setDeclineReason(e.target.value)}
                         placeholder={dict.queueDeclineReasonPlaceholder}
                         maxLength={200}
-                        className="mt-1 w-full rounded-xl border px-3 py-2 text-sm"
+                        className="mt-1 min-h-11 w-full rounded-xl border px-3 py-2 text-sm"
                         style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
                       />
                     </div>

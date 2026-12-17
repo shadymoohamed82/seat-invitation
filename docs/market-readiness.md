@@ -39,6 +39,22 @@ scarcity, prices or addresses anywhere on the market face.
   public face; structured data carries no offers, ratings or
   contact claims.
 
+## Proof status — what is proven, what is not (2026-12-17)
+
+The full map is the test inventory in
+`docs/comprehensive-testing.md` (code: `scripts/test-inventory.ts`,
+gate: `tests/test-inventory-gate.test.ts`). Plainly: push/PR CI
+proves types, unit suite, SQLite concurrency, build+bundle,
+backup drill, real-Postgres races, OpenAPI contract, and
+Lighthouse accessibility/best-practices (performance/SEO still
+warn). Not proven today, and never implied by green tests:
+k6 night-300 load, committed visual baselines, backup
+cadence/off-site copy, Neon PITR drill, Sentry/uptime alerting
+(hooks OFF, Shady's console setup deferred), coverage (no tool
+exists), and Shady's real-phone pass. Marketing entry also needs
+a green final-head CI + live health on the same commit; a red CI
+head fails entry however green local runs look.
+
 ## Pricing and domain — parked until the launch decision
 
 Shady's word (2026-12-17): pricing and domain details are not

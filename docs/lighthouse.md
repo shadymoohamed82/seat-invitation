@@ -1,7 +1,6 @@
 # Lighthouse CI
 
-GitHub Actions runs Lighthouse CI on every push/PR (base
-`36d19ca`, CI #319 green, brief-given) against a scratch
+GitHub Actions runs Lighthouse CI on every push/PR against a scratch
 production build seeded with the demo: landing (`/`),
 templates gallery (`/templates`), and the wedding sample
 (`/templates/sample/wedding`) — the public surfaces a stranger
@@ -11,7 +10,11 @@ judges first. One desktop-preset run per URL
 Gates: accessibility (error, minScore 0.90) and best-practices
 (error, minScore 0.85) fail the job on regression; performance
 (warn, 0.75) and SEO (warn, 0.85) are warnings until a stable
-baseline exists, then they tighten. Reports upload as workflow
+baseline exists, then they tighten. No stable baseline numbers
+are recorded yet, so performance/SEO remain warn-level —
+`partial` in the test inventory (`scripts/test-inventory.ts`),
+pinned by `tests/test-inventory-gate.test.ts` so tightening (or
+weakening) is a deliberate, recorded change. Reports upload as workflow
 artifacts; nothing goes to public storage.
 
 **Lighthouse is not load proof.** It measures one lab page load.

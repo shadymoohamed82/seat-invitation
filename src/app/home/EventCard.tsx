@@ -99,7 +99,7 @@ export default function EventCard({
         </div>
       )}
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-serif min-w-0 text-2xl font-semibold leading-tight">
+        <h3 className="font-serif min-w-0 break-words text-2xl font-semibold leading-tight [overflow-wrap:anywhere]">
           <SansDigits text={event.name} />
         </h3>
         <span
@@ -123,7 +123,7 @@ export default function EventCard({
           <span className="block">
             <bdi>{weekday}</bdi> — <span dir="ltr">{timeStr}</span>
           </span>
-          <span className="block">
+          <span className="block break-words [overflow-wrap:anywhere]">
             <bdi>{event.venueName ?? dict.homeNoVenue}</bdi>
           </span>
         </span>
@@ -136,12 +136,25 @@ export default function EventCard({
         />
       )}
       {event.state !== "finished" && homeReadiness(event.counts) && (
-        <p className="mt-2 text-sm font-semibold">
-          {homeReadiness(event.counts) === "add-guests"
-            ? dict.homeReadyNoGuests
-            : homeReadiness(event.counts) === "waiting"
-              ? dict.homeReadyWaiting
-              : dict.homeReadySet}
+        <p className="mt-1 text-sm font-semibold">
+          {/* The next step is a door, not a label: add-guests goes
+              to the guests page, waiting/set to the replies group
+              on the dashboard — one tap from home to the work. */}
+          <Link
+            href={
+              homeReadiness(event.counts) === "add-guests"
+                ? `/events/${event.id}/guests`
+                : `/events/${event.id}#dashboard-guests`
+            }
+            data-home-next-step
+            className="inline-flex min-h-11 items-center underline underline-offset-4"
+          >
+            {homeReadiness(event.counts) === "add-guests"
+              ? dict.homeReadyNoGuests
+              : homeReadiness(event.counts) === "waiting"
+                ? dict.homeReadyWaiting
+                : dict.homeReadySet}
+          </Link>
         </p>
       )}
       {event.counts !== null && (

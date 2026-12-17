@@ -32,7 +32,7 @@ return (
           {dict.doorTitle}
           {eventName ? ` — ${eventName}` : ""}
         </p>
-        <h1 className="font-serif mt-2 text-4xl font-semibold">
+        <h1 className="font-serif mt-2 break-words text-4xl font-semibold [overflow-wrap:anywhere]">
           {eventName ? (
             <SansDigits text={eventName} />
           ) : (
@@ -66,7 +66,7 @@ return (
         <button
           type="button"
           onClick={() => void loadMeta()}
-          className="mt-2 rounded-full border px-4 py-2 text-sm font-bold"
+          className="pill-action mt-2 rounded-full border px-4 py-2 text-sm font-bold"
           style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {dict.tryAgain}
@@ -101,7 +101,7 @@ return (
         {/* Ready-A: a locked gate still owes one next step — paste
             the full door link the host sent (credential included). */}
         <p className="mt-3 text-sm">
-          <a href="/door" className="font-semibold underline">{dict.doorBareOpen}</a>
+          <a href="/door" className="inline-flex min-h-11 items-center font-semibold underline">{dict.doorBareOpen}</a>
         </p>
       </section>
     )}
@@ -358,7 +358,7 @@ return (
     {/* R2-6: a guest at the door who lost their link recovers it
         with this event's phone context — quiet, below the work. */}
     <p className="mt-2 text-center text-sm">
-      <a href={recoverHref(eventId)} className="font-semibold underline">
+      <a href={recoverHref(eventId)} className="inline-flex min-h-11 items-center font-semibold underline">
         {dict.landingLostLink}
       </a>
     </p>

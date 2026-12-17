@@ -495,7 +495,7 @@ export default function OccasionCeremony({
           onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}
           aria-label={onPreviewTap ? dict.designEditMusic : playing ? dict.filmMusicPause : dict.filmMusicPlay}
           aria-pressed={playing}
-          className="fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
+          className="pill-action fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
           style={{
             borderColor: `${world.palette.accent}66`,
             color: world.palette.ink,

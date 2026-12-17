@@ -164,7 +164,18 @@ export async function resolveEventCaller(
   // precedence — owner/secret/deputy keep today's meaning, and
   // flag-off this branch never runs (no DB read, zero change).
   if (verified && teamWorkspacesEnabled()) {
-    const teamRole = await resolveTeamEventRole(verified.account.id, eventId);
+    const resolved = await resolveTeamEventRole(verified.account.id, eventId);
+    // Workspace ownership is not event ownership: after a workspace
+    // transfer the new workspace owner holds role "owner" over
+    // events another account owns. The matrix's owner row carries
+    // credential/destructive actions (delete, regenerate secret,
+    // deputy, door PIN, audit) that belong to the EVENT owner
+    // alone, so a non-event-owner workspace owner is capped at
+    // admin here — manage/settings/export stay, takeover does not.
+    const teamRole = resolved === "owner"
+      && (await getEventOwnerAccountId(eventId)) !== verified.account.id
+      ? "admin" as const
+      : resolved;
     if (teamRole) {
       return {
         role: "team", via: "team",

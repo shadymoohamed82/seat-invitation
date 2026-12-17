@@ -108,7 +108,7 @@ export default function TemplateLiveCard({
           >
             {dict.galleryStartWith}
           </Link>
-          <Link href={sampleHref(key as SampleKey)} className="quiet-link text-sm font-semibold">
+          <Link href={sampleHref(key as SampleKey)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">
             {dict.gallerySeeSample}
           </Link>
         </div>

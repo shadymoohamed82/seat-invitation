@@ -134,13 +134,13 @@ const detailBlock = (
         aria-label={dict.doorGuestDetail}
       >
         <div className="flex items-start justify-between gap-2">
-          <p className="font-serif text-3xl font-semibold">
+          <p className="min-w-0 break-words font-serif text-3xl font-semibold [overflow-wrap:anywhere]">
             <SansDigits text={selected.guestName} />
           </p>
           <button
             type="button"
             onClick={() => setSelected(null)}
-            className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+            className="pill-action min-w-11 shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
             style={{ borderColor: "var(--gold-hairline-solid)" }}
             aria-label={dict.cancel}
           >
@@ -315,7 +315,7 @@ const listBlock = (
           <button
             type="button"
             onClick={() => setShowStillOutside((v) => !v)}
-            className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+            className="pill-action min-w-11 shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
             style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {showStillOutside
