@@ -60,6 +60,14 @@ export default async function TemplateSamplePage({
         title={dict[def.nameKey]}
         subline={dict.samplePreviewWhat}
       />
+      <ol data-template-journey className="mt-8 grid gap-3 text-sm sm:grid-cols-3">
+        {[dict.sampleJourneySee, dict.sampleJourneyMake, dict.sampleJourneyShare].map((step, i) => (
+          <li key={step} className="rounded-2xl border border-[var(--line)] px-4 py-3">
+            <span aria-hidden="true" className="font-bold text-[var(--foil)]">{i + 1}</span>{" "}
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
       <div className="mt-10">
         <SamplePreview
           def={def}

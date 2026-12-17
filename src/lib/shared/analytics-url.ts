@@ -67,7 +67,9 @@ const ROUTE_TEMPLATES: readonly (readonly string[])[] = [
   ["invite", "general", "[eventId]"],
   ["agent", "approvals"], // agentic3 approval surface (static, flag off)
   ["solutions"], // agentic3 solution pages (public, static)
+  ["solutions", "egypt"], // agentic5 Egyptian occasions index (public, static; before [slug])
   ["solutions", "[slug]"], // agentic3 per-world solution (public slug redacted)
+  ["solutions", "egypt", "[occasion]"], // agentic5 occasion (public slug redacted)
 ];
 
 function matchTemplate(segments: string[]): string | null {

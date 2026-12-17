@@ -2749,7 +2749,7 @@ export const ar: Dict = {
   samplePreviewTitle: "عينة حية",
   samplePreviewBadge: "عينة — للفرجة بس، ومفيش حاجة بتتسجل",
   samplePreviewWhat: "امشِ فيها زي ما ضيوفك هيمشوها بالظبط. جرّب كل خطوة — دي مجرد فرجة، ومفيش حاجة بتتسجل.",
-  samplePreviewGuest: "ضيف تجريبي",
+  sampleJourneySee: "شوفها زي ما ضيوفك هيشوفوها", sampleJourneyMake: "خلّيها بتاعتك — أسماؤكم وصوركم، سكشن سكشن", sampleJourneyShare: "شارك لينك واحد وشوف الردود وهي بتوصل", samplePreviewGuest: "ضيف تجريبي",
   samplePreviewStepInvitation: "الدعوة",
   samplePreviewStepRsvp: "الرد",
   samplePreviewStepSeat: "اختار كرسي",

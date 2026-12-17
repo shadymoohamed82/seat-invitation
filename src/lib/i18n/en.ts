@@ -2903,7 +2903,7 @@ export const en = {
   samplePreviewTitle: "Live sample",
   samplePreviewBadge: "A sample — just to look at, nothing is saved",
   samplePreviewWhat: "Walk through it just as your guests will. Try every step — this is only a look, nothing is saved.",
-  samplePreviewGuest: "Sample Guest",
+  sampleJourneySee: "See it as your guests will", sampleJourneyMake: "Make it yours — your names, your photos, section by section", sampleJourneyShare: "Share one link and watch replies arrive", samplePreviewGuest: "Sample Guest",
   samplePreviewStepInvitation: "The invitation",
   samplePreviewStepRsvp: "The reply",
   samplePreviewStepSeat: "Pick a seat",
