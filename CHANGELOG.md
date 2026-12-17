@@ -34,6 +34,13 @@ no tag is created for an intermediate round — see
 - Not claimed: pricing, domain, extra sign-in providers and
   external photo storage remain launch steps named honestly in
   the vision doc; no invented clients, prices or testimonials.
+- Image generation removed entirely (Shady, 2026-12-17: we are
+  not generating images at all). The Gemini image model has no
+  free tier and no paid model is assumed, so the generation
+  panel, API route and provider are gone rather than left
+  refusing; invitation pictures are the host's own uploaded
+  photo or the occasion picture. A guard test
+  (`tests/no-image-generation.test.ts`) keeps it removed.
 
 ## [3.0.0-beta.1] - 2026-12-17 (release candidate, base `8ebb0c8`)
 

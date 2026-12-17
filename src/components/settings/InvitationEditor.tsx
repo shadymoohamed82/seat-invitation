@@ -45,7 +45,6 @@ import PhotoFocalPicker from "./PhotoFocalPicker";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { occasionDefaults } from "@/lib/shared/occasion-defaults";
 import AiEditorStrip from "@/components/ai-journey/AiEditorStrip";
-import GenerateArtwork from "@/components/GenerateArtwork";
 
 const SECTION_LABEL = {
   countdown: "editorSectionCountdown",
@@ -384,7 +383,6 @@ export default function InvitationEditor({
                 {dict.editorCoverPhotoAdd}
               </button>
             )}
-            <GenerateArtwork eventId={eventId} onUse={(dataUrl) => set({ coverPhoto: { dataUrl, captionEn: film.coverPhoto?.captionEn ?? "", captionAr: film.coverPhoto?.captionAr ?? "" } })} />
             <span className="mt-5 block text-sm font-bold">{dict.editorGalleryPhotos}</span>
             <span className="mt-1 block text-xs chrome-ink-3">{dict.filmPhotosWhat}</span>
             <div className="mt-3 flex flex-wrap gap-3">
