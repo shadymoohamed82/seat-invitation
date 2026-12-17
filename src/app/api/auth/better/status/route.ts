@@ -12,10 +12,10 @@ import { rateLimitResponse } from "@/lib/api";
  * AND sound BETTER_AUTH_SECRET/URL — providerReadiness) — a
  * button that cannot work is never shown. No secrets, names only.
  */
-export async function GET(req?: NextRequest) {
+export async function GET(req: NextRequest) {
   // Asset bound (SaaS-eng): the last unlimited public route.
   // Memory-first; flag-off still 404s below the limit.
-  const limited = await isRateLimited(`asset:auth-status:${req ? clientIdentity(req) : "unknown"}`, "asset");
+  const limited = await isRateLimited(`asset:auth-status:${clientIdentity(req)}`, "asset");
   if (limited.limited) return rateLimitResponse(limited.retryAfterSeconds);
   if (!authBetterEnabled()) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });

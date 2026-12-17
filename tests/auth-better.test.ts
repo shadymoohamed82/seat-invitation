@@ -13,6 +13,7 @@
  * - operator passkey gate: fewer than 2 enrolled passkeys refuses.
  * - migration 034 additive + credential backfill + backup coverage.
  */
+import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -199,7 +200,7 @@ describe("flag-off routes answer 404 (zero change surface)", () => {
   it("status + handler refuse while flag off", async () => {
     delete process.env.AUTH_BETTER_ENABLED;
     const status = await import("@/app/api/auth/better/status/route");
-    const res = await status.GET();
+    const res = await status.GET(new NextRequest("http://localhost/api/auth/better/status"));
     expect(res.status).toBe(404);
   });
 });

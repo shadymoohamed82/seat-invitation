@@ -158,6 +158,7 @@ const GOLDEN_SEATED_SNAPSHOT = {
       {
         "label": "T-09",
         "kind": "long",
+        "hPct": 42,
         "x": 6.5,
         "y": 61,
         "vip": false,
@@ -166,6 +167,7 @@ const GOLDEN_SEATED_SNAPSHOT = {
       {
         "label": "T-10",
         "kind": "long",
+        "hPct": 42,
         "x": 93.5,
         "y": 61,
         "vip": false,

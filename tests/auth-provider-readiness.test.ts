@@ -13,6 +13,7 @@
  * - warnings surface in the flag-on report; codes only, no values.
  * - flag OFF behaviour untouched: status route still 404s.
  */
+import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -179,6 +180,6 @@ describe("decision doc + flag-off surface", () => {
   it("flag off: status route still 404s (zero behaviour change)", async () => {
     delete process.env.AUTH_BETTER_ENABLED;
     const status = await import("@/app/api/auth/better/status/route");
-    expect((await status.GET()).status).toBe(404);
+    expect((await status.GET(new NextRequest("http://localhost/api/auth/better/status"))).status).toBe(404);
   });
 });

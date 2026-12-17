@@ -97,7 +97,7 @@ export default function EventReadiness({
                 aria-current={isNext ? "step" : undefined}
                 className={`flex min-h-11 items-start gap-2.5 rounded-xl border p-3 text-start ${
                   isNext ? "btn-gold font-bold" : "chrome-border"
-                } ${step.state === "later" ? "opacity-70" : ""}`}
+                } ${step.state === "later" ? "chrome-ink-2" : ""}`}
               >
                 <span
                   aria-hidden
