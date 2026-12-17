@@ -107,7 +107,7 @@ export default function ApprovalsPanel(
   };
 
   return (
-    <section aria-labelledby="agent-approvals-title">
+    <section id="agent-approvals" className="scroll-mt-24" aria-labelledby="agent-approvals-title">
       <h2 id="agent-approvals-title" className="text-lg font-bold">
         {dict.agentApprovalsTitle}
       </h2>

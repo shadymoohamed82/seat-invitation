@@ -136,4 +136,15 @@ export interface SeatMapProps {
   draggable?: boolean;
   /** Called on drag release with the snapped map-% position. */
   onTableDragEnd?: (table: TableWithSeats, x: number, y: number) => void;
+  /**
+   * Editor only: the selected table grows a 44px corner handle;
+   * dragging it (or arrow keys on it) reports the requested size %
+   * live, snapped by the editor. Returns whether the size was
+   * accepted — a refused size (it would touch a neighbour) turns
+   * the handle burgundy, so the block is visible mid-drag, not
+   * only after release. Guests never pass this: no handle renders.
+   */
+  onTableResize?: (table: TableWithSeats, sizePct: number) => boolean;
+  /** Editor only: a handle gesture ended (one undo step per gesture). */
+  onTableResizeEnd?: () => void;
 }

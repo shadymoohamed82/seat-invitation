@@ -19,7 +19,6 @@ import HostHeader from "@/components/HostHeader";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import EventCard from "./EventCard";
 import HomeNeedsYou from "./HomeNeedsYou";
-import AiJourneyStrip from "@/components/ai-journey/AiJourneyStrip"; // Slice J
 import HomeProfile from "./HomeProfile";
 import HomeSignInForm from "./HomeSignInForm";
 import HomeTemplates from "./HomeTemplates";
@@ -36,7 +35,6 @@ import Reveal from "@/components/design/Reveal";
 import EditionRibbon from "@/components/design/EditionRibbon";
 import HomeBusiness from "./HomeBusiness";
 import HomeCommandPalette from "./HomeCommandPalette";
-import AgentEntryCard from "@/app/agent/AgentEntryCard";
 import HomeSignedOutAnchors from "./HomeSignedOutAnchors";
 import HomeBusinessNav from "./HomeBusinessNav";
 import { redirect } from "next/navigation";
@@ -46,6 +44,12 @@ import { isOperatorAccount } from "@/lib/shared/operator-flag";
 import { publishHrefFor, safeNextPath } from "@/lib/shared/self-serve-journey";
 import { listUnpublishedDrafts } from "@/features/access";
 import { deriveHomePersona, resolveHomeView } from "@/lib/shared/home-persona";
+import SmartStrip from "./SmartStrip";
+import { smartSuggestions, type SmartSignals } from "./smart-strip-view";
+import { agentToolsEnabled } from "@/lib/agent-registry";
+import { listPendingAgentApprovals } from "@/lib/agent-approvals";
+import { readOwnedEventChecks } from "@/lib/agent-checks";
+import { calendarDaysUntil } from "@/lib/shared/days-to-go";
 
 export const dynamic = "force-dynamic";
 
@@ -120,7 +124,7 @@ export default async function OrganizerHomePage({
   if (session && nextPath) redirect(nextPath);
 
   return (
-    <main className="rise core-motion shape-shell shape-home ai-icon-safe-area pt-8">
+    <main className="rise core-motion mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       {!session ? (
         <>
           <HostHeader
@@ -142,7 +146,7 @@ export default async function OrganizerHomePage({
           {/* Division 1 — start. The ceremony line is this
               division's heading (emotion first), one gold next
               step, the sample and CmdK quiet beside it. */}
-          <section id="start" className="chrome-card home-anchor shape-home-start scroll-mt-8" aria-label={dict.newEvent}>
+          <section id="start" className="chrome-card home-anchor mt-6 scroll-mt-8 p-5" aria-label={dict.newEvent}>
             <h2 className="font-serif text-2xl font-semibold">{dict.homeSignedOutCeremony}</h2>
             <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.homeStarterWhat}</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -319,6 +323,61 @@ async function SignedInHome({
     need.kind === "deadline"
       ? `/events/${need.eventId}#meals`
       : `/events/${need.eventId}#non-responders`;
+  // The smart strip: ONE ranked next-best-action from intelligence
+  // that already exists — pending agent proposals, the existing
+  // quality + readiness checks for the nearest event, and the
+  // needs rows above. Owner-scoped reads only (tenant = session
+  // account), nothing created/sent/applied by a page view, and any
+  // failure degrades to needs-only rather than breaking home.
+  const nearest = home.upcoming[0] ?? null;
+  let smartSignals: SmartSignals = {
+    pendingProposals: 0,
+    pendingEventName: null,
+    nearest: nearest
+      ? {
+          id: nearest.id,
+          name: nearest.name,
+          daysUntil: calendarDaysUntil(nearest.date),
+          invited: nearest.counts?.invited ?? null,
+          confirmed: nearest.counts?.confirmed ?? null,
+          hasVenue: nearest.venueId !== null,
+        }
+      : null,
+    checks: null,
+    needs: home.needs,
+  };
+  if (agentToolsEnabled()) {
+    try {
+      const [pending, checks] = await Promise.all([
+        listPendingAgentApprovals(accountId),
+        nearest
+          ? readOwnedEventChecks(accountId, nearest.id)
+          : Promise.resolve(null),
+      ]);
+      const first = pending.find((x) => !x.expired) ?? pending[0];
+      smartSignals = {
+        ...smartSignals,
+        pendingProposals: pending.length,
+        pendingEventName:
+          first && first.summary.kind !== "unknown"
+            ? first.summary.eventName
+            : null,
+        checks: checks
+          ? {
+              verdict: checks.readiness.verdict,
+              blocks: checks.readiness.summary.blocks,
+              warnings: checks.readiness.summary.warnings,
+              qualityIssues: checks.quality.issues.length,
+              qualityParties: checks.quality.summary.partiesNeedingReview,
+            }
+          : null,
+      };
+    } catch {
+      // Checks unavailable: the strip still ranks the needs rows.
+    }
+  }
+  const suggestions = smartSuggestions(lang, smartSignals);
+
   const needItems = home.needs.map((need) => ({
     href: needHref(need),
     label: (
@@ -401,6 +460,9 @@ async function SignedInHome({
       )}
 
       <Reveal><HomeNeedsYou items={needItems} dict={dict} /></Reveal>
+      {suggestions.length > 0 && (
+        <SmartStrip lang={lang} suggestions={suggestions} />
+      )}
 
       <HomeShared shared={shared} dict={dict} />
 
@@ -489,10 +551,9 @@ async function SignedInHome({
       )}
       </div>
 
-      {/* Demoted below the events: assistant, profile, ribbon,
-          operator — available, never interrupting the divisions. */}
-      <AiJourneyStrip scope="home" producerCount={home.needs.length} producerHref="#home-needs" />
-      <Reveal><AgentEntryCard lang={lang} /></Reveal>
+      {/* Below the events: profile, ribbon, operator. The assistant
+          no longer sits here as two generic cards — the smart strip
+          under "Needs you" is its one surface in the work. */}
       <Reveal><HomeProfile profile={profile} dict={dict} lang={lang} personal={!business} /></Reveal>
       <Reveal><EditionRibbon dict={dict} /></Reveal>
       {isOperator && (

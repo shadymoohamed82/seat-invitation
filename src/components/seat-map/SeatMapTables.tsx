@@ -38,6 +38,7 @@ import { longTableRenderSize } from "@/lib/shared/layout-check";
 import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 import { CrownIcon } from "@/components/icons";
 import { SeatDot, deepGold, tableKeyActivates } from "./seat-dot";
+import { TableResizeHandle } from "./TableResizeHandle";
 import type { useLang } from "../LanguageProvider";
 
 export interface SeatMapTablesProps {
@@ -69,6 +70,9 @@ export interface SeatMapTablesProps {
   pathSeatElRef: MutableRefObject<HTMLButtonElement | null>;
   pulseSeatIds?: ReadonlySet<string>;
   reducedMotion: boolean;
+  /** Editor only — see SeatMapProps.onTableResize. */
+  onTableResize?: (table: TableWithSeats, sizePct: number) => boolean;
+  onTableResizeEnd?: () => void;
 }
 
 export function SeatMapTables({
@@ -78,6 +82,7 @@ export function SeatMapTables({
   draggable, dragGhost, beginDrag, moveDrag, endDrag, cancelDrag,
   suppressClickRef, seatPointerHeldRef, clearSeatPointerHeld,
   pathSeatId, pathSeatElRef, pulseSeatIds, reducedMotion,
+  onTableResize, onTableResizeEnd,
 }: SeatMapTablesProps) {
   return (
     <>
@@ -537,6 +542,18 @@ export function SeatMapTables({
                   </span>
                 );
               })}
+              {/* Editor resize handle — only the selected table, only
+                  when the editor asked for it; guests never see it. */}
+              {onTableResize && selectedTableLabel === table.label && !isRow && (
+                <TableResizeHandle
+                  table={table}
+                  mapWidth={mapWidth}
+                  gold={theme.gold}
+                  label={dict.editorSizeHandle.replace("{label}", table.label)}
+                  onResize={onTableResize}
+                  onResizeEnd={onTableResizeEnd}
+                />
+              )}
             </div>
           );
         })}

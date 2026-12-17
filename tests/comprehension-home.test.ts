@@ -80,10 +80,15 @@ describe("signed-in /home: needs first, divisions labelled", () => {
     expect(at("<HomeNeedsYou")).toBeLessThan(at('id="events"'));
     // Existing pin preserved: business sections before the division.
     expect(at("<HomeBusiness\n")).toBeLessThan(at("<HomeDivision"));
-    // Profile / ribbon / assistant no longer interrupt the events.
+    // Profile / ribbon no longer interrupt the events; the
+    // assistant is ONE smart strip in the work (under needs),
+    // not a generic card demoted below the events.
     expect(at('id="events"')).toBeLessThan(at("<HomeProfile"));
     expect(at('id="events"')).toBeLessThan(at("<EditionRibbon"));
-    expect(at('id="events"')).toBeLessThan(at("<AiJourneyStrip"));
+    expect(at("<HomeNeedsYou")).toBeLessThan(at("<SmartStrip"));
+    expect(at("<SmartStrip")).toBeLessThan(at('id="events"'));
+    expect(signedIn).not.toContain("AiJourneyStrip");
+    expect(signedIn).not.toContain("AgentEntryCard");
     // Other-view door + claim stay last.
     expect(at("<HomeProfile")).toBeLessThan(at("<ClaimLegacyEvent"));
   });

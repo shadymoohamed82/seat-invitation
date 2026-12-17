@@ -103,6 +103,8 @@ export const SeatMap = memo(function SeatMap({
   features,
   draggable = false,
   onTableDragEnd,
+  onTableResize,
+  onTableResizeEnd,
 }: SeatMapProps) {
   const { dict } = useLang();
 
@@ -339,6 +341,7 @@ export const SeatMap = memo(function SeatMap({
           clearSeatPointerHeld={clearSeatPointerHeld}
           pathSeatId={pathSeatId} pathSeatElRef={pathSeatElRef}
           pulseSeatIds={pulseSeatIds} reducedMotion={reducedMotion}
+          onTableResize={onTableResize} onTableResizeEnd={onTableResizeEnd}
         />
         </div>
         {/* Orientation chips — only while zoomed, and only for the
