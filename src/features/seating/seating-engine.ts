@@ -79,8 +79,17 @@ export async function insertLayoutTables(
   // derives from seats here even if a caller handed over a stale
   // hPct, so the stored tables are the hall every surface draws.
   layout = normalizeLayoutGeometry(layout);
+  // Migration 046 tolerance (same rule as bookings.event_id /
+  // section_id): writers must survive a pre-046 database — the
+  // migration-upgrade tests materialise halls before 046 lands.
+  // Without the column the table is written the old way (straight
+  // unknown = curved drawing); 046 adds the column and later
+  // rebuilds persist it. One columns read per materialisation.
+  const hasStraight = (await getTableColumns(tx, "tables")).includes("straight");
   const insertTable = tx.prepare(
-    `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name, straight) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    hasStraight
+      ? `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name, straight) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      : `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertSeat = tx.prepare(
     `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
@@ -101,7 +110,7 @@ export async function insertLayoutTables(
       spec.orient ?? null,
       spec.accessible ? 1 : 0,
       spec.displayName ?? null,
-      spec.straight ? 1 : 0,
+      ...(hasStraight ? [spec.straight ? 1 : 0] : []),
     );
     for (let i = 1; i <= spec.seats; i++) {
       const seatId = newId();

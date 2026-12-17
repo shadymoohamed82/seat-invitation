@@ -390,8 +390,9 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
     // 043 adds hall_sections (E11 separated halls; NULL = one hall).
     "hall_sections",
   ],
-  // 043 adds tables.section_id (which separated hall a table is in).
-  tables: ["section_id"],
+  // 043 adds tables.section_id (which separated hall a table is
+  // in); 046 adds tables.straight (straight row, no arc sag).
+  tables: ["section_id", "straight"],
   // 007 adds is_vip; 020 adds is_sample (demo sample guests).
   guests: ["section_id", "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count"], // +032 walk-in/waitlist, +033 HN1 chase
   // 010 adds bookings.event_id (nullable, backfilled from the seat).

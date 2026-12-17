@@ -2,7 +2,7 @@
 
 Status: core + durable outbox implemented behind `AGENT_AUTOMATION`,
 **off by default** (base `36d19ca`, CI #319 green, brief-given;
-migrations `000`–`045`, next free `046`). Only the exact string `on` engages it
+migrations `000`–`046`, next free `047`). Only the exact string `on` engages it
 (unset/typo/wrong case = off, the `AGENT_TOOLS` precedent). It is a
 separate flag on purpose: enabling agent tools must never silently
 enable automation. Domain emit points are wired (below) but the

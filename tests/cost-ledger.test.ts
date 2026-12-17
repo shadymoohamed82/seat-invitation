@@ -6,9 +6,11 @@
  * zero model cost, coarse DB/storage/network units accumulate,
  * raw event ids never appear (salted hash keys only), labels are
  * sanitised + cardinality-capped with overflow buckets, invalid
- * numbers cannot poison totals, and metricsSnapshot carries the
- * cost summary (reset seam clears both).
+ * numbers cannot poison totals, and the operator composition
+ * carries the cost summary while metrics.ts stays node:-free
+ * (logger/client chain, CI340).
  */
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { estimateCostUsd } from "@/lib/agent-brain";
 import {
@@ -160,16 +162,22 @@ describe("cost ledger", () => {
     expect(again.byFunction["agent.plan.deterministic"].deterministicOps).toBe(1);
   });
 
-  it("metricsSnapshot carries the cost summary; metrics reset clears it", () => {
+  it("operator composition carries cost; metrics stays node:-free (CI340)", () => {
     recordAiCall({ fn: "agent.plan", model: MODEL, inputTokens: 100,
       outputTokens: 50, estimatedUsd: estimateCostUsd(MODEL, 100, 50),
       eventId: EVENT_A });
-    const snap = metricsSnapshot(1_700_000_060_000);
+    // The route composes { ...metricsSnapshot(), cost: costSnapshot() };
+    // metrics.ts itself must not import cost-ledger (node:crypto
+    // would reach client bundles through logger.ts).
+    const snap = { ...metricsSnapshot(1_700_000_060_000), cost: costSnapshot() };
     expect(snap.cost.totals.aiCalls).toBe(1);
     expect(snap.cost.topEvents).toHaveLength(1);
     expect(JSON.stringify(snap)).not.toContain(EVENT_A);
-    resetMetricsForTests(1_700_000_000_000);
-    expect(metricsSnapshot().cost.totals.aiCalls).toBe(0);
-    expect(metricsSnapshot().cost.topEvents).toHaveLength(0);
+    const metricsSrc = readFileSync("src/lib/metrics.ts", "utf8");
+    expect(metricsSrc).not.toMatch(/from ["']node:/);
+    expect(metricsSrc).not.toContain('from "./cost-ledger"');
+    resetCostLedgerForTests(1_700_000_000_000);
+    expect(costSnapshot().totals.aiCalls).toBe(0);
+    expect(costSnapshot().topEvents).toHaveLength(0);
   });
 });

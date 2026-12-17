@@ -277,8 +277,10 @@ describe("migrations: fresh install (SQLite)", () => {
         // 016 rebuilds tables (same columns, plus the UNIQUE
         // (id, event_id) table constraint — same reason as guests
         // above). Table name double-quoted by the rename, as above.
+        // 043 appends section_id inside the display_name line;
+        // 046 appends straight after the UNIQUE constraint.
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          `CREATE TABLE "tables" (\n  id TEXT PRIMARY KEY,\n  event_id TEXT NOT NULL REFERENCES "events"(id) ON DELETE CASCADE,\n  label TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  x REAL NOT NULL,\n  y REAL NOT NULL,\n  vip INTEGER NOT NULL DEFAULT 0,\n  scale REAL,\n  h_pct REAL,\n  orient TEXT,\n  accessible INTEGER NOT NULL DEFAULT 0,\n  display_name TEXT, section_id TEXT,\n  UNIQUE (id, event_id)\n)`,
+          `CREATE TABLE "tables" (\n  id TEXT PRIMARY KEY,\n  event_id TEXT NOT NULL REFERENCES "events"(id) ON DELETE CASCADE,\n  label TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  x REAL NOT NULL,\n  y REAL NOT NULL,\n  vip INTEGER NOT NULL DEFAULT 0,\n  scale REAL,\n  h_pct REAL,\n  orient TEXT,\n  accessible INTEGER NOT NULL DEFAULT 0,\n  display_name TEXT, section_id TEXT, straight INTEGER,\n  UNIQUE (id, event_id)\n)`,
         );
         continue;
       }
@@ -501,8 +503,9 @@ describe("migrations: fresh install (SQLite)", () => {
         continue;
       }
       if (table === "tables") {
-        // 043 appends section_id (E11 separated halls).
-        expect(actual.columns.get(table), `columns differ for ${table}`).toBe(line + " | section_id TEXT");
+        // 043 appends section_id (E11 separated halls); 046
+        // appends straight (venue geometry coherence).
+        expect(actual.columns.get(table), `columns differ for ${table}`).toBe(line + " | section_id TEXT | straight INTEGER");
         continue;
       }
       if (table === "bookings") {
@@ -1113,10 +1116,14 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       if (bookingsLine) {
         parsed.columns.set("bookings", bookingsLine.replace(" | event_id TEXT", ""));
       }
-      // 043 appends section_id to the tables columns line.
+      // 043 appends section_id to the tables columns line; 046
+      // appends straight the same way.
       const tablesLine = parsed.columns.get("tables");
       if (tablesLine) {
-        parsed.columns.set("tables", tablesLine.replace(" | section_id TEXT", ""));
+        parsed.columns.set(
+          "tables",
+          tablesLine.replace(" | section_id TEXT", "").replace(" | straight INTEGER", ""),
+        );
       }
       return JSON.stringify([...parsed.objects.entries(), ...parsed.columns.entries(), ...parsed.indexes.entries()]);
     };
@@ -1237,8 +1244,8 @@ describe("migrations: Postgres path (pg-mem)", () => {
       guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count", "section_id"],
       // 010 appends event_id to bookings.
       bookings: [...BASELINE_TABLE_COLUMNS.bookings, "event_id"],
-      // 043 appends section_id to tables.
-      tables: [...BASELINE_TABLE_COLUMNS.tables, "section_id"],
+      // 043 appends section_id to tables; 046 appends straight.
+      tables: [...BASELINE_TABLE_COLUMNS.tables, "section_id", "straight"],
       // 013 appends method to checkin_events.
       checkin_events: [...BASELINE_TABLE_COLUMNS.checkin_events, "method"],
       // 038 appends account_id to audit_log + erasure_requests (9.10).

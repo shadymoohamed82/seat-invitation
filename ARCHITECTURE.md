@@ -316,14 +316,15 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers first: `000`–`045` are taken in the repo today
+   shipped numbers first: `000`–`046` are taken in the repo today
    (the historical list above stops at 015; 037 = link-lifetime
    grandfathering, 038 = account-data erasure, 039 = erasure
    execution queue + support break-glass D8, 040 = hot-path
    indexes, 041 = FK hot indexes, 042 = FK cascade indexes,
    043 = separate halls, 044 = agent tasks/approvals/audit,
-   045 = automation outbox);
-   the next free number is `046`.
+   045 = automation outbox, 046 = tables.straight venue
+   geometry);
+   the next free number is `047`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure
@@ -369,7 +370,7 @@ honest RTO/RPO in `docs/backup-drill.md`.
 
 `npm run db:backup` dumps all 53 product tables (`BACKUP_TABLES` in
 `src/lib/backup.ts`, counted from the array in this tree — every
-table migrations 000–045 create, minus
+table migrations 000–046 create, minus
 transient rebuild tables and the dropped `rate_limit_hits`) to JSON
 with row counts + a
 SHA-256 checksum; `npm run db:restore` restores into a scratch

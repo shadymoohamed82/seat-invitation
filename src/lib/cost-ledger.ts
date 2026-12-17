@@ -3,8 +3,11 @@
  *
  * Records per-function and per-event cost units so the operator can
  * answer "what is this instance spending, where?" beside the counts
- * in metrics.ts (whose snapshot carries this summary; operator-gated
- * GET /api/operator/metrics only — cost never reaches guest/door).
+ * in metrics.ts (the operator route composes this summary into its
+ * response; operator-gated GET /api/operator/metrics only — cost
+ * never reaches guest/door). Server-only: node:crypto below, so
+ * nothing client-reachable may import this module — metrics.ts
+ * deliberately does not (logger chain, CI340).
  *
  * What is measured:
  * - AI calls: model, input/output tokens, estimated USD. The caller

@@ -2,13 +2,17 @@ import { NextRequest } from "next/server";
 import { requireOperator } from "@/features/access";
 import { enforceRateLimit, errorResponse, json } from "@/lib/api";
 import { deployedCommit } from "@/lib/health";
+import { costSnapshot } from "@/lib/cost-ledger";
 import { metricsSnapshot } from "@/lib/metrics";
 
 /**
  * GET /api/operator/metrics — operational metrics basics
  * (engineering-maturity slice D): per-instance uptime, structured
  * log/error counters and health-probe outcomes since instance
- * start (src/lib/metrics.ts). Operator only via the existing
+ * start (src/lib/metrics.ts) plus the cost-ledger summary
+ * (src/lib/cost-ledger.ts, composed here because metrics.ts must
+ * stay node:-free for the logger/client chain — CI340). Operator
+ * only via the existing
  * requireOperator gate (flat 403 to everyone else, anonymous
  * included); counts only — no account, guest or payload data, so
  * unlike the overview this read carries nothing to audit-log.
@@ -26,7 +30,10 @@ export async function GET(req: NextRequest) {
   const auth = await requireOperator(req);
   if (!auth.ok) return auth.response;
   const commit = deployedCommit();
-  return json({ metrics: metricsSnapshot(), ...(commit ? { commit } : {}) });
+  return json({
+    metrics: { ...metricsSnapshot(), cost: costSnapshot() },
+    ...(commit ? { commit } : {}),
+  });
 }
 
 export async function POST() {

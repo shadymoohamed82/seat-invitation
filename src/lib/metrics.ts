@@ -19,13 +19,13 @@
  * - Alerting stays prepare-only: Sentry DSN + uptime monitor were
  *   deferred by Shady until development finishes
  *   (docs/observability-setup.md); this module pages nobody.
- * - The snapshot also carries the cost-ledger summary (cost-ledger.ts:
- *   AI/deterministic/resource cost units, hashed event keys only) —
- *   same per-instance smoke-signal limits, operator-only surface.
+ * - The cost-ledger summary (cost-ledger.ts) is composed into the
+ *   operator response by the route, NOT imported here: logger.ts
+ *   imports this module and logger is reachable from client
+ *   bundles, while cost-ledger is server-only (node:crypto).
+ *   Importing it here broke the production build (CI340) — this
+ *   module must stay free of node: imports, transitively.
  */
-import {
-  costSnapshot, resetCostLedgerForTests, type CostSnapshot,
-} from "./cost-ledger";
 
 export const METRICS_MAX_LABELS = 64;
 const OTHER = "__other__";
@@ -108,8 +108,6 @@ export interface MetricsSnapshot {
   logCounts: Record<string, number>;
   errorCodes: Record<string, number>;
   health: HealthStats;
-  /** Cost summary (cost-ledger.ts); hashed event keys, no raw ids. */
-  cost: CostSnapshot;
 }
 
 export function metricsSnapshot(nowMs: number = Date.now()): MetricsSnapshot {
@@ -119,12 +117,10 @@ export function metricsSnapshot(nowMs: number = Date.now()): MetricsSnapshot {
     logCounts: Object.fromEntries(registry.logCounts),
     errorCodes: Object.fromEntries(registry.errorCodes),
     health: { ...registry.health, latencyBuckets: { ...registry.health.latencyBuckets } },
-    cost: costSnapshot(),
   };
 }
 
-/** Test seam: reset counters, cost ledger, and the instance clock. */
+/** Test seam: reset counters and the instance clock. */
 export function resetMetricsForTests(nowMs: number = Date.now()): void {
   registry = freshRegistry(nowMs);
-  resetCostLedgerForTests(nowMs);
 }
