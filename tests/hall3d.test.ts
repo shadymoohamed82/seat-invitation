@@ -60,7 +60,7 @@ function makeTables(): TableWithSeats[] {
 
 describe("planToWorld", () => {
   it("maps the plan centre to the world origin", async () => {
-    expect(planToWorld(50, 64)).toEqual({ x: 0, z: 0 });
+    expect(planToWorld(50, 50)).toEqual({ x: 0, z: 0 });
   });
 
   it("puts the stage at the far end (negative z) and the entrance near (positive z)", async () => {
@@ -68,16 +68,19 @@ describe("planToWorld", () => {
     const entrance = planToWorld(50, 96.5);
     expect(stage.z).toBeLessThan(0);
     expect(entrance.z).toBeGreaterThan(0);
-    expect(stage.z).toBeCloseTo(-5.85);
-    expect(entrance.z).toBeCloseTo(3.25);
+    // y is % of hall height: stage/entrance sit symmetric near
+    // the two ends of the 12.8-deep world (arch-venue fix — the
+    // old -5.85/3.25 pair encoded z compressed 0.78x vs depth).
+    expect(stage.z).toBeCloseTo(-5.696);
+    expect(entrance.z).toBeCloseTo(5.952);
   });
 
   it("stays inside the world box for every corner of the plan", async () => {
     for (const [x, y] of [
       [0, 0],
       [100, 0],
-      [0, 128],
-      [100, 128],
+      [0, 100],
+      [100, 100],
     ]) {
       const w = planToWorld(x, y);
       expect(Math.abs(w.x)).toBeLessThanOrEqual(WORLD_W / 2);

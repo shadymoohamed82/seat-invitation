@@ -291,6 +291,7 @@ function hallLayoutFromTables(tables: TableWithSeats[]): TableSpec[] {
     ...(t.orient !== undefined ? { orient: t.orient } : {}),
     ...(t.accessible ? { accessible: true } : {}),
     ...(t.displayName !== undefined ? { displayName: t.displayName } : {}),
+    ...(t.straight ? { straight: true } : {}),
   }));
 }
 

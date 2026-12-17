@@ -3,10 +3,11 @@ import { getDb, row, rows, withTransaction, nowIso } from "@/lib/db";
 import { BookingError } from "@/lib/error-codes";
 import { newId } from "@/lib/tokens";
 import { getGuestById } from "@/lib/guests";
-import { tableViolatesKeepApart } from "./seating-rules";
+import { getEvent } from "@/lib/events";
 import { getTableColumns } from "@/lib/migrations";
 import {
   assertGuestCanBook,
+  assertSeatEligible,
   bookingsHasEventId,
   lockGuestRow,
 } from "./booking-core";
@@ -21,16 +22,21 @@ export async function assignSeatToGuest(
   if (!guest || guest.eventId !== eventId) {
     throw new BookingError("GUEST_NOT_FOUND", "Guest not found");
   }
-  // v2.6 (P1-3): the host's own assign respects keep-apart too — a
-  // rule the host set must not be breakable by the host's own tap.
+  // The host's own assign respects the rules the host set —
+  // keep-apart (v2.6 P1-3) AND the separated hall (E11), the same
+  // guard guest self-pick uses. (Before: keep-apart only, so the
+  // host could seat a women's-hall guest in the men's hall while
+  // her own tap on that seat was refused.)
+  const event = await getEvent(eventId);
+  const sectionsOn = !!event?.hallSections;
   const seatRow = row<{ table_id: string }>(
     await (await getDb()).prepare(`SELECT table_id FROM seats WHERE id = ?`).get(seatId),
   );
-  if (seatRow && await tableViolatesKeepApart(eventId, seatRow.table_id, guestId)) {
-    throw new BookingError(
-      "KEEP_APART",
-      "Those two guests must not share a table — pick another table",
-    );
+  if (seatRow) {
+    await assertSeatEligible(await getDb(), {
+      eventId, guestId, guestSectionId: guest.sectionId,
+      tableId: seatRow.table_id, sectionsOn, audience: "host",
+    });
   }
   await withTransaction(async (tx) => {
     // S-1: lock the guest row FIRST and re-check under the lock.
@@ -53,6 +59,14 @@ export async function assignSeatToGuest(
       );
     }
     assertGuestCanBook(locked);
+    // Re-check eligibility under the guest lock: the guest's hall
+    // or the table's hall may have moved since the pre-check.
+    if (seatRow) {
+      await assertSeatEligible(tx, {
+        eventId, guestId, guestSectionId: locked.sectionId,
+        tableId: seatRow.table_id, sectionsOn, audience: "host",
+      });
+    }
     // S-2: party size, counted under the lock (booked + live held
     // seats) — unless the host explicitly overrides WITH a reason.
     // A bare override flag, or a blank reason, does not count: the
@@ -215,17 +229,17 @@ export async function swapGuestSeats(
     // Re-read both guests' seats AFTER locking both rows — the
     // pre-transaction state is stale the moment a concurrent change
     // or decline commits.
-    const seatsA = rows<{ id: string }>(
+    const seatsA = rows<{ id: string; table_id: string }>(
       await tx
         .prepare(
-          `SELECT id FROM seats WHERE event_id = ? AND booked_by_guest_id = ? AND status = 'BOOKED'`,
+          `SELECT id, table_id FROM seats WHERE event_id = ? AND booked_by_guest_id = ? AND status = 'BOOKED'`,
         )
         .all(eventId, guestAId),
     );
-    const seatsB = rows<{ id: string }>(
+    const seatsB = rows<{ id: string; table_id: string }>(
       await tx
         .prepare(
-          `SELECT id FROM seats WHERE event_id = ? AND booked_by_guest_id = ? AND status = 'BOOKED'`,
+          `SELECT id, table_id FROM seats WHERE event_id = ? AND booked_by_guest_id = ? AND status = 'BOOKED'`,
         )
         .all(eventId, guestBId),
     );
@@ -234,6 +248,28 @@ export async function swapGuestSeats(
         "NOT_YOUR_SEAT",
         "Both guests must hold the same number of booked seats to swap",
       );
+    }
+    // A swap is a seating path like any other: neither guest may
+    // land in the other separated hall or at a table holding
+    // someone they must not sit with. The partner leaving that
+    // table in the same swap does not count against keep-apart.
+    // (Before: swap checked neither — it bypassed both rules.)
+    const sectionsOn = !!(await getEvent(eventId))?.hallSections;
+    const tablesA = new Set(seatsA.map((s) => s.table_id));
+    const tablesB = new Set(seatsB.map((s) => s.table_id));
+    for (const tableId of tablesB) {
+      if (tablesA.has(tableId)) continue; // already at that table
+      await assertSeatEligible(tx, {
+        eventId, guestId: guestAId, guestSectionId: lockedA.sectionId,
+        tableId, sectionsOn, audience: "host", excludeGuestIds: [guestBId],
+      });
+    }
+    for (const tableId of tablesA) {
+      if (tablesB.has(tableId)) continue; // already at that table
+      await assertSeatEligible(tx, {
+        eventId, guestId: guestBId, guestSectionId: lockedB.sectionId,
+        tableId, sectionsOn, audience: "host", excludeGuestIds: [guestAId],
+      });
     }
     // Every seat write is conditional on the ownership read under
     // the lock: a seat that changed hands anyway fails the whole

@@ -1,0 +1,16 @@
+-- 046-table-straight.sql — venue geometry coherence.
+--
+-- ADDITIVE ONLY, one nullable column, no row modified: existing
+-- tables read straight NULL = curved row, exactly today's drawing.
+--
+--   tables.straight INTEGER — 1 when a row table is a STRAIGHT row
+--     (no arc sag). The spec (TableSpec.straight) and the gate
+--     (tableFootprint) always knew; the event tables table did
+--     not, so a straight-row hall materialised without the flag
+--     and both the 2D map and the 3D twin drew the arc the gate
+--     had proved absent — centre seats 2.5% into the row above.
+--     Storing it makes gate, 2D and 3D one geometry.
+--
+-- Same statement on both stores (SQLite + Postgres); the runner's
+-- idempotent ADD COLUMN guard makes a re-run safe.
+ALTER TABLE tables ADD COLUMN straight INTEGER;

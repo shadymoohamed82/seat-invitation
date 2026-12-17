@@ -25,7 +25,7 @@ import {
   SQUARE_TABLE_W_PCT,
 } from "./hall-geometry";
 import { longSeatDotPx, seatDotPx } from "./seat-pixels";
-import type { Footprint, HallFeature } from "@/lib/types";
+import type { Footprint, HallFeature, TableSpec } from "@/lib/types";
 
 
 
@@ -132,6 +132,27 @@ export function longTableRenderSize(t: {
     return { wPct: hPct / HALL_ASPECT, hPct: LONG_TABLE_SHORT_H_PCT };
   }
   return { wPct: LONG_TABLE_W_PCT, hPct };
+}
+
+/**
+ * One geometric truth for long tables: length DERIVES from seat
+ * count (longTableHeightPct), never from a stored hPct that can
+ * go stale. The editor's seat stepper used to change seats
+ * without hPct, so an 8-seat table grown to 20 kept its 8-seat
+ * length — capacity said 20, the drawn table (2D and 3D alike)
+ * was built for 8, seats squeezed to half spacing, and the gate
+ * (which reads hPct) never saw the growth it claimed to check.
+ * Every boundary where a layout is stored or materialised runs
+ * this first, so seats, footprint, 2D, 3D and capacity cannot
+ * disagree; a layout already stored with a stale hPct heals on
+ * its next read/write instead of being refused.
+ */
+export function normalizeLayoutGeometry(tables: TableSpec[]): TableSpec[] {
+  return tables.map((t) =>
+    t.kind === "long"
+      ? { ...t, hPct: longTableHeightPct(t.seats) }
+      : t,
+  );
 }
 
 /** Height of a long table with `seats` seats, % of hall height. Seat

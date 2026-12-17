@@ -34,6 +34,7 @@ import { StorageQuotaError } from "@/lib/error-codes";
 import { getEvent } from "@/lib/events";
 import { getStoredVenuePhoto, getVenue, listTablesWithSeats } from "@/lib/venues";
 import { validateCustomLayout } from "@/lib/shared/layout-generation";
+import { normalizeLayoutGeometry } from "@/lib/shared/layout-check";
 import { resolveVenueLayout } from "@/lib/shared/venue-layout";
 import {
   hallDayKey,
@@ -105,6 +106,9 @@ function checkLayout(input: HallLayoutInput): void {
     throw new Error("This hall has no tables yet — draw the map first.");
   }
   themeSchema.parse(input.theme);
+  // Stored setup versions carry derived geometry (long length
+  // from seats) — capacity and the drawn hall stay one truth.
+  input.layout = normalizeLayoutGeometry(input.layout);
   const problems = validateCustomLayout(input.layout, input.features ?? undefined);
   if (problems.length > 0) throw new Error(`This hall cannot be drawn — ${problems[0]}`);
 }
@@ -472,6 +476,7 @@ export async function saveHallFromEvent(
         ...(t.orient !== undefined ? { orient: t.orient } : {}),
         ...(t.accessible ? { accessible: true } : {}),
         ...(t.displayName !== undefined ? { displayName: t.displayName } : {}),
+        ...(t.straight ? { straight: true } : {}),
       }))
     : resolveVenueLayout(venue);
   return createHall(ownerAccountId, {

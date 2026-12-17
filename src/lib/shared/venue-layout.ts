@@ -21,6 +21,7 @@
  */
 import { LAYOUTS, LEGACY_CINEMA_LAYOUT } from "@/lib/shared/demo-layout";
 import { layoutTablesToPreview, validateCustomLayout } from "@/lib/shared/layout-generation";
+import { normalizeLayoutGeometry } from "@/lib/shared/layout-check";
 import type { LayoutKind, StoredLayoutKind, TableSpec, TableWithSeats } from "@/lib/types";
 
 /**
@@ -37,11 +38,12 @@ export function resolveVenueLayout(venue: {
   layout: StoredLayoutKind;
   layoutJson?: TableSpec[] | null;
 }): TableSpec[] {
-  const layout =
+  const layout = normalizeLayoutGeometry(
     venue.layoutJson ??
-    (venue.layout === "cinema" ? LEGACY_CINEMA_LAYOUT : LAYOUTS[venue.layout]);
+      (venue.layout === "cinema" ? LEGACY_CINEMA_LAYOUT : LAYOUTS[venue.layout]),
+  );
   if (venue.layoutJson) {
-    const problems = validateCustomLayout(venue.layoutJson);
+    const problems = validateCustomLayout(layout);
     if (problems.length > 0) {
       throw new Error(`This hall cannot be drawn — ${problems[0]}`);
     }
@@ -80,6 +82,15 @@ export function specsToPreviewTables(specs: TableSpec[]): TableWithSeats[] {
     x: spec.x,
     y: spec.y,
     vip: spec.vip,
+    // Same geometry contract as layoutTablesToPreview: a preview
+    // that drops scale/orient/hPct/straight draws a different hall
+    // from the one the booking engine and 3D twin use.
+    scale: spec.scale,
+    hPct: spec.hPct,
+    orient: spec.orient,
+    accessible: spec.accessible,
+    displayName: spec.displayName,
+    straight: spec.straight,
     seats: Array.from({ length: spec.seats }, (_, i) => ({
       id: `demo-${spec.label}-${i + 1}`,
       tableId: `demo-${spec.label}`,

@@ -14,6 +14,12 @@ import { csrfHeaders } from "@/lib/host-client";
 
 type Summary =
   | { kind: "events.rename"; eventId: string; eventName: string | null; newName: string }
+  | { kind: "invitation.design-propose" | "seating.propose";
+      eventId: string; eventName: string | null;
+      label: { en: string; ar: string } }
+  | { kind: "venue.layout-propose"; eventId: string;
+      eventName: string | null; label: { en: string; ar: string };
+      tables: number | null; seats: number | null }
   | { kind: "unknown"; toolName: string };
 
 interface PendingApproval {
@@ -78,7 +84,11 @@ export default function ApprovalsPanel(
 
   const summaryText = (item: PendingApproval): string => {
     const s = item.summary;
-    if (s.kind !== "events.rename") return dict.agentApprovalsUnknown;
+    if (s.kind === "unknown") return dict.agentApprovalsUnknown;
+    if (s.kind !== "events.rename") {
+      const label = lang === "ar" ? s.label.ar : s.label.en;
+      return s.eventName ? `${s.eventName} — ${label}` : label;
+    }
     return s.eventName
       ? dict.agentApprovalsRename
           .replace("{event}", s.eventName)

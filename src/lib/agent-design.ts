@@ -30,6 +30,7 @@ import {
 import {
   WEDDING_DESIGNS, type WeddingDesignId,
 } from "@/lib/shared/wedding-design";
+import { AGENT_INTENTS } from "./agent-catalog";
 
 export type DesignOccasion =
   | "wedding" | "engagement" | "katb-kitab" | "henna" | "birthday"
@@ -448,9 +449,9 @@ export function sanitizeDesignChoice(
   return proposals.find((p) => p.patternId === id) ?? null;
 }
 
-/** Deterministic intent: "we don't like this design, another one?" */
-const DESIGN_INTENT =
-  /(design|invitation look|another look|don'?t like|تصميم|شكل الدعوة|مش عاجب|غير الشكل)/i;
+/** Deterministic intent: "we don't like this design, another one?"
+ *  The pattern lives in agent-catalog.ts with every other intent,
+ *  so brain, plan and design studio can never disagree. */
 export function isDesignIntent(text: string): boolean {
-  return DESIGN_INTENT.test(text.trim());
+  return AGENT_INTENTS.design.test(text.trim());
 }

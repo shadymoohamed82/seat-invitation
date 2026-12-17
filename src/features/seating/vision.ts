@@ -500,6 +500,20 @@ export async function suggestLayoutFromPhoto(
     spec: {
       roundTables: rounds.length,
       seatsPerRound: rounds[0]?.seats ?? 10,
+      // Mixed round sizes (a photo of 10s and 8s) keep every seat
+      // in the spec total via tableGroups — homogenising to the
+      // first size made the spec seat a different number of
+      // guests from the tables the host approved.
+      ...(new Set(rounds.map((t) => t.seats)).size > 1
+        ? {
+            tableGroups: [...new Set(rounds.map((t) => t.seats))].map(
+              (seats) => ({
+                count: rounds.filter((t) => t.seats === seats).length,
+                seats,
+              }),
+            ),
+          }
+        : {}),
       longTables: longs.length,
       seatsPerLong: longs[0]?.seats ?? 20,
       squareTables: squares.length,

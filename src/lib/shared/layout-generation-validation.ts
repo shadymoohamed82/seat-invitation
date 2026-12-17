@@ -318,6 +318,12 @@ export function validateCustomLayout(
         `Table ${t.label} must hold ${limits.min} to ${limits.max} seats.`,
       );
     }
+    if (
+      t.scale !== undefined &&
+      (!Number.isFinite(t.scale) || t.scale < 0.5 || t.scale > 1)
+    ) {
+      problems.push(`Table ${t.label} sits outside the hall.`);
+    }
     if (t.kind === "long" && t.seats % 2 !== 0) {
       problems.push(`Long table ${t.label} needs an even seat count — seats run down both sides.`);
     }

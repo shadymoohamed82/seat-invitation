@@ -14,7 +14,8 @@
  * same-guest serialisation) is documented at the top of
  * booking-core.ts.
  */
-export { HOLD_MINUTES, sweepExpiredHolds } from "./booking-core";
+export { HOLD_MINUTES, assertSeatEligible, sweepExpiredHolds } from "./booking-core";
+export type { SeatEligibility } from "./booking-core";
 export { holdSeat, releaseHold } from "./booking-hold";
 export { confirmBooking, declineInvitation } from "./booking-confirm";
 export {

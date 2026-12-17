@@ -9,12 +9,21 @@
  * a plan never executes; every step still goes through the
  * runtime, human approval for writes, and business rules.
  * No guest PII in a plan: tool names, ids and counts only.
+ *
+ * Tool names, approval needs, evidence kinds and intent
+ * vocabulary come from agent-catalog.ts — the same source the
+ * brain, proposer, approvals and MCP manifest read, so a plan
+ * can never name a tool the runtime does not know, or treat a
+ * proposal write as a free read.
  */
-export const PLAN_TOOLS = [
-  "events.list", "events.stats", "events.analyze",
-  "seating.analyze", "events.rename",
-] as const;
-export type PlanTool = typeof PLAN_TOOLS[number];
+import {
+  AGENT_INTENTS, AGENT_TOOL_NAMES, agentToolMeta,
+  type AgentToolName,
+} from "./agent-catalog";
+
+/** The plan tool list IS the catalog — one source, no copy. */
+export const PLAN_TOOLS = AGENT_TOOL_NAMES;
+export type PlanTool = AgentToolName;
 
 export interface PlanStep {
   id: string;
@@ -25,32 +34,31 @@ export interface PlanStep {
   parallelGroup: number;
   dependsOn: string[];
   /** What proves this step done — evidence, not a claim. */
-  evidence: "counts" | "analysis" | "seating-report"
-    | "event-list" | "renamed-event";
+  evidence:
+    | "counts" | "analysis" | "seating-report" | "event-list"
+    | "renamed-event" | "design-proposals" | "layout-proposal"
+    | "seating-proposal";
 }
 export type PlanResult =
   | { kind: "plan"; steps: PlanStep[] }
-  | { kind: "clarify"; question: "which-event" | "new-name" | "unknown" };
+  | { kind: "clarify";
+      question: "which-event" | "new-name" | "venue-spec" | "unknown" };
 
-const INTENTS: { tool: PlanTool; re: RegExp; evidence: PlanStep["evidence"] }[] = [
-  { tool: "events.stats", evidence: "counts",
-    re: /(stats|how many|count|confirmed|arrived|كام|عدد|أكد|وصل)/i },
-  { tool: "seating.analyze", evidence: "seating-report",
-    re: /(seat|seating|table|كراسي|مقاعد|طاولات|توزيع)/i },
-  { tool: "events.analyze", evidence: "analysis",
-    re: /(analy[sz]e|insight|risk|حلل|تحليل|مخاطر)/i },
-  { tool: "events.list", evidence: "event-list",
-    re: /(list|my events|فعالياتي|مناسباتي|قائمة)/i },
+const READ_INTENTS: { tool: PlanTool; re: RegExp }[] = [
+  { tool: "events.stats", re: AGENT_INTENTS.stats },
+  { tool: "seating.analyze", re: AGENT_INTENTS.seating },
+  { tool: "events.analyze", re: AGENT_INTENTS.analyze },
+  { tool: "events.list", re: AGENT_INTENTS.list },
 ];
-const RENAME = /(rename|change (the )?name|سمي|غيّر الاسم|غير الاسم)/i;
-export const MAX_PLAN_STEPS = 5;
+export const MAX_PLAN_STEPS = 6;
 
 function step(tool: PlanTool, eventId: string | null | undefined,
-  evidence: PlanStep["evidence"], group: number,
-  dependsOn: string[] = [], name?: string): PlanStep {
+  group: number, dependsOn: string[] = [], name?: string): PlanStep {
+  const meta = agentToolMeta(tool)!;
   return {
-    id: tool, tool, evidence, parallelGroup: group, dependsOn,
-    needsApproval: tool === "events.rename",
+    id: tool, tool, evidence: meta.evidence,
+    parallelGroup: group, dependsOn,
+    needsApproval: meta.needsApproval,
     input: tool === "events.list" ? {}
       : tool === "events.rename" ? { eventId, name }
       : { eventId },
@@ -58,28 +66,45 @@ function step(tool: PlanTool, eventId: string | null | undefined,
 }
 
 /** Split one organizer goal into checkable steps: reads in
- *  parallel first, the single write last and approval-bound. */
+ *  parallel first, writes/proposals after them, each
+ *  approval-bound and depending on the reads. A venue layout
+ *  needs the organizer's own hall words/counts, so a goal naming
+ *  one clarifies instead of inventing a hall. */
 export function decomposeGoal(text: string,
   eventId?: string | null, newName?: string | null): PlanResult {
   const t = text.trim();
   if (!t) return { kind: "clarify", question: "unknown" };
-  const reads = INTENTS.filter((i) => i.re.test(t));
-  const wantsRename = RENAME.test(t);
-  if (!reads.length && !wantsRename) {
+  const wantsSeatingProposal = AGENT_INTENTS.seatingPropose.test(t);
+  const reads = READ_INTENTS.filter((i) => i.re.test(t)
+    // "propose a seating plan" is the proposal, not also analysis.
+    && !(wantsSeatingProposal && i.tool === "seating.analyze"));
+  const writes: PlanTool[] = [];
+  if (AGENT_INTENTS.design.test(t)) {
+    writes.push("invitation.design-propose");
+  }
+  if (wantsSeatingProposal) writes.push("seating.propose");
+  const wantsRename = AGENT_INTENTS.rename.test(t);
+  if (wantsRename) writes.push("events.rename");
+  if (!reads.length && !writes.length
+    && !AGENT_INTENTS.venueLayout.test(t)) {
     return { kind: "clarify", question: "unknown" };
   }
-  const needsEvent = wantsRename
+  const needsEvent = writes.length > 0
+    || AGENT_INTENTS.venueLayout.test(t)
     || reads.some((i) => i.tool !== "events.list");
   if (needsEvent && !eventId) {
     return { kind: "clarify", question: "which-event" };
   }
+  if (AGENT_INTENTS.venueLayout.test(t)) {
+    return { kind: "clarify", question: "venue-spec" };
+  }
   if (wantsRename && !newName?.trim()) {
     return { kind: "clarify", question: "new-name" };
   }
-  const steps = reads.map((i) => step(i.tool, eventId, i.evidence, 0));
-  if (wantsRename) {
-    steps.push(step("events.rename", eventId, "renamed-event", 1,
-      reads.map((i) => i.tool), newName!.trim().slice(0, 120)));
+  const steps = reads.map((i) => step(i.tool, eventId, 0));
+  for (const tool of writes) {
+    steps.push(step(tool, eventId, 1, reads.map((i) => i.tool),
+      newName?.trim().slice(0, 120)));
   }
   return { kind: "plan", steps: steps.slice(0, MAX_PLAN_STEPS) };
 }
@@ -90,6 +115,8 @@ export const PLAYBOOKS = {
   "seating-check": ["events.stats", "seating.analyze"],
   "event-overview": ["events.stats", "events.analyze"],
   "rename-safely": ["events.stats", "events.rename"],
+  "design-refresh": ["events.stats", "invitation.design-propose"],
+  "seating-proposal": ["seating.analyze", "seating.propose"],
 } as const satisfies Record<string, readonly PlanTool[]>;
 export type PlaybookId = keyof typeof PLAYBOOKS;
 
@@ -100,13 +127,14 @@ export function expandPlaybook(id: PlaybookId,
   if (tools.includes("events.rename") && !newName?.trim()) {
     return { kind: "clarify", question: "new-name" };
   }
-  const evidence = (tool: PlanTool): PlanStep["evidence"] =>
-    INTENTS.find((i) => i.tool === tool)?.evidence ?? "renamed-event";
-  const reads = tools.filter((t) => t !== "events.rename");
-  const steps = reads.map((t) => step(t, eventId, evidence(t), 0));
-  if (tools.includes("events.rename")) {
-    steps.push(step("events.rename", eventId, "renamed-event", 1,
-      [...reads], newName!.trim().slice(0, 120)));
+  const reads = tools.filter(
+    (t) => !agentToolMeta(t)!.needsApproval);
+  const writes = tools.filter(
+    (t) => agentToolMeta(t)!.needsApproval);
+  const steps = reads.map((t) => step(t, eventId, 0));
+  for (const tool of writes) {
+    steps.push(step(tool, eventId, 1, [...reads],
+      newName?.trim().slice(0, 120)));
   }
   return { kind: "plan", steps };
 }
@@ -120,21 +148,30 @@ export function reviewPlan(steps: readonly PlanStep[]):
   if (!steps.length) issues.push("EMPTY");
   if (steps.length > MAX_PLAN_STEPS) issues.push("TOO_MANY");
   const seen = new Set<string>();
-  steps.forEach((s, idx) => {
+  let seenWrite = false;
+  steps.forEach((s) => {
+    const meta = agentToolMeta(s.tool);
     if (FORBIDDEN.test(s.tool)) issues.push(`FORBIDDEN_TOOL:${s.tool}`);
-    else if (!(PLAN_TOOLS as readonly string[]).includes(s.tool)) {
-      issues.push(`UNKNOWN_TOOL:${s.tool}`);
-    }
+    else if (!meta) issues.push(`UNKNOWN_TOOL:${s.tool}`);
     if (seen.has(s.tool)) issues.push(`DUPLICATE:${s.tool}`);
     seen.add(s.tool);
     if (s.tool !== "events.list" && !s.input.eventId) {
       issues.push(`MISSING_EVENT:${s.tool}`);
     }
-    if (s.tool === "events.rename") {
+    if (meta?.needsApproval) {
+      seenWrite = true;
       if (!s.needsApproval) issues.push("WRITE_WITHOUT_APPROVAL");
-      if (idx !== steps.length - 1) issues.push("WRITE_NOT_LAST");
+      if (s.parallelGroup === 0) issues.push("WRITE_IN_READ_GROUP");
+    } else if (seenWrite) {
+      issues.push("WRITE_NOT_LAST");
+    }
+    if (s.tool === "events.rename") {
       const n = s.input.name;
       if (typeof n !== "string" || !n.trim()) issues.push("MISSING_NAME");
+    }
+    if (s.tool === "venue.layout-propose"
+      && !s.input.description && !s.input.spec) {
+      issues.push("MISSING_VENUE_SPEC");
     }
     for (const dep of s.dependsOn) {
       if (!steps.some((x) => x.id === dep)) {
@@ -161,12 +198,16 @@ export function nextSteps(outcomes: readonly StepOutcome[]): PlanStep[] {
 }
 
 /** Verify-then-report: changed / checked / remains, with a
- *  verdict that can never say complete while work remains. */
+ *  verdict that can never say complete while work remains.
+ *  "Changed" counts approval-bound writes that ran — a rename
+ *  applied, or a proposal generated for the human to apply. */
 export function outcomeReport(outcomes: readonly StepOutcome[]) {
-  const changed = outcomes.filter((o) => o.status === "done"
-    && o.step.tool === "events.rename").length;
-  const checked = outcomes.filter((o) => o.status === "done"
-    && o.step.tool !== "events.rename").length;
+  const isWrite = (o: StepOutcome) =>
+    agentToolMeta(o.step.tool)?.needsApproval === true;
+  const changed = outcomes.filter(
+    (o) => o.status === "done" && isWrite(o)).length;
+  const checked = outcomes.filter(
+    (o) => o.status === "done" && !isWrite(o)).length;
   const remains = outcomes.filter((o) => o.status !== "done").length;
   const failed = outcomes.some((o) => o.status === "failed");
   return {

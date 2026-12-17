@@ -17,6 +17,7 @@
  */
 export {
   HOLD_MINUTES,
+  assertSeatEligible,
   assignSeatToGuest,
   changeSeatAndMeal,
   confirmBooking,

@@ -48,6 +48,19 @@ below are verified is not allowed.
     (`analyzeOwnedEvent`) backs the owner analytics read below.
   - `seating.analyze` (read) — deterministic seating intelligence,
     detailed with the evals bullet below.
+  - `invitation.design-propose`, `venue.layout-propose`,
+    `seating.propose` (write, human approval required,
+    proposal-only) — design alternatives from the design studio,
+    a hall layout from the organizer's description/counts
+    (understood vs assumed named), and table placements for
+    unassigned confirmed parties (sections + keep-apart honoured,
+    parties never split). Approval authorizes generating the
+    proposal; applying it stays with the organizer's Settings /
+    hall builder / seating flow. Nothing applies, publishes or
+    sends. `src/lib/agent-catalog.ts` is the one allowlist the
+    brain, plan, proposer, approvals and MCP proposal manifest
+    all derive from; input contracts live once in
+    `src/lib/agent-proposal-contracts.ts`.
 - `src/lib/agent-evals.ts` — golden scenarios (flag off, sensitive held,
   no self-approval, cross-tenant invisibility, business rules stand,
   idempotent replay). Any failure blocks enabling the flag.
@@ -101,7 +114,8 @@ below are verified is not allowed.
   created. The proposer identity is the fixed `organizer-assistant`
   actor, distinct from the owner, so the owner can decide without
   self-approval. Only allowlisted write tools that require human
-  approval may be proposed (today: `events.rename`); reads,
+  approval may be proposed (the catalog's proposable writes:
+  rename + the three proposal tools); reads,
   sensitive tools, auto-approved writes and unknown tools are all
   refused with one 400, so proposing can only ever create a pending
   approval — it never executes and never sends. The event named in

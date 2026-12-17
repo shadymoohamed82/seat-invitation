@@ -10,6 +10,7 @@ import {
 } from "@/lib/ai-types";
 import { GEMINI_MODEL, geminiApiKey } from "@/lib/shared/vision-gemini";
 import { guestQaTestProvider, orgQueryTestProvider } from "@/lib/ai-test-seam";
+import { recordGeminiUsage } from "@/lib/ai-cost";
 
 // ---------------------------------------------------------------------------
 // (4) Gemini text provider — raw fetch, the vision pattern
@@ -120,6 +121,7 @@ export class GeminiTextProvider implements TextProvider {
       if (!text.trim()) {
         throw new AiError("BAD_RESPONSE", "Writing returned an empty draft — write it yourself.");
       }
+      recordGeminiUsage("ai.text", GEMINI_MODEL, json);
       return { text, latencyMs: Date.now() - started };
     }
     throw lastErr ?? new AiError("PROVIDER_ERROR", "Writing help is unavailable right now — write it yourself.");

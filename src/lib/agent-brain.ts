@@ -7,11 +7,14 @@
  * the same allowlist — execution stays with runtime + approval.
  * No guest PII ever enters a prompt: ids and counts only.
  */
-export const AGENT_MODEL_ALLOWLIST = [
-  "events.list", "events.stats", "events.analyze",
-  "seating.analyze", "events.rename",
-] as const;
-export type AgentBrainTool = typeof AGENT_MODEL_ALLOWLIST[number];
+import {
+  AGENT_INTENTS, AGENT_TOOL_NAMES, agentToolMeta,
+  type AgentToolName,
+} from "./agent-catalog";
+
+/** The model allowlist IS the catalog — one source, no copy. */
+export const AGENT_MODEL_ALLOWLIST = AGENT_TOOL_NAMES;
+export type AgentBrainTool = AgentToolName;
 
 export interface BrainProposal {
   tool: AgentBrainTool;
@@ -21,20 +24,16 @@ export interface BrainProposal {
 }
 export type BrainResult =
   | { kind: "proposal"; proposal: BrainProposal }
-  | { kind: "clarify"; question: "which-event" | "new-name" | "unknown" };
+  | { kind: "clarify";
+      question: "which-event" | "new-name" | "venue-spec" | "unknown" };
 
-const RENAME = /(rename|change (the )?name|سمي|غيّر الاسم|غير الاسم)/i;
-const SEATING = /(seat|seating|table|كراسي|مقاعد|طاولات|توزيع)/i;
-const ANALYZE = /(analy[sz]e|insight|risk|حلل|تحليل|مخاطر)/i;
-const STATS = /(stats|how many|count|confirmed|arrived|كام|عدد|أكد|وصل)/i;
-const LIST = /(list|my events|فعالياتي|مناسباتي|قائمة)/i;
 
 export function planDeterministic(
   text: string, eventId?: string | null, newName?: string | null,
 ): BrainResult {
   const t = text.trim();
   if (!t) return { kind: "clarify", question: "unknown" };
-  if (RENAME.test(t)) {
+  if (AGENT_INTENTS.rename.test(t)) {
     if (!eventId) return { kind: "clarify", question: "which-event" };
     if (!newName?.trim()) return { kind: "clarify", question: "new-name" };
     return { kind: "proposal", proposal: {
@@ -42,15 +41,31 @@ export function planDeterministic(
       input: { eventId, name: newName.trim().slice(0, 120) },
       source: "deterministic", needsApproval: true } };
   }
-  const read = (tool: AgentBrainTool): BrainResult => eventId
+  const eventBound = (tool: AgentBrainTool): BrainResult => eventId
     ? { kind: "proposal", proposal: {
         tool, input: { eventId }, source: "deterministic",
-        needsApproval: false } }
+        needsApproval: agentToolMeta(tool)!.needsApproval } }
     : { kind: "clarify", question: "which-event" };
-  if (SEATING.test(t)) return read("seating.analyze");
-  if (ANALYZE.test(t)) return read("events.analyze");
-  if (STATS.test(t)) return read("events.stats");
-  if (LIST.test(t)) return { kind: "proposal", proposal: {
+  // Proposal intents before their read cousins: "propose a
+  // seating plan" must not degrade into seating analysis, and
+  // "another design" reaches the design studio at last.
+  if (AGENT_INTENTS.design.test(t)) {
+    return eventBound("invitation.design-propose");
+  }
+  if (AGENT_INTENTS.venueLayout.test(t)) {
+    // A layout needs the hall in the organizer's words or counts;
+    // the brain never invents a hall.
+    return eventId
+      ? { kind: "clarify", question: "venue-spec" }
+      : { kind: "clarify", question: "which-event" };
+  }
+  if (AGENT_INTENTS.seatingPropose.test(t)) {
+    return eventBound("seating.propose");
+  }
+  if (AGENT_INTENTS.seating.test(t)) return eventBound("seating.analyze");
+  if (AGENT_INTENTS.analyze.test(t)) return eventBound("events.analyze");
+  if (AGENT_INTENTS.stats.test(t)) return eventBound("events.stats");
+  if (AGENT_INTENTS.list.test(t)) return { kind: "proposal", proposal: {
     tool: "events.list", input: {}, source: "deterministic",
     needsApproval: false } };
   return { kind: "clarify", question: "unknown" };
@@ -73,6 +88,11 @@ export function sanitizeModelProposal(
   if (name === "events.list") return { kind: "proposal", proposal: {
     tool: name, input: {}, source: "model", needsApproval: false } };
   if (!eventId) return { kind: "clarify", question: "which-event" };
+  if (name === "venue.layout-propose") {
+    // The model may not invent a hall spec; the organizer's own
+    // description/counts are required (deterministic parsing).
+    return { kind: "clarify", question: "venue-spec" };
+  }
   if (name === "events.rename") {
     const n = (raw as { name?: unknown }).name;
     if (typeof n !== "string" || !n.trim()) {
@@ -82,9 +102,11 @@ export function sanitizeModelProposal(
       tool: name, input: { eventId, name: n.trim().slice(0, 120) },
       source: "model", needsApproval: true } };
   }
+  // Approval comes from the catalog, never from the model's say-so:
+  // a proposal write sanitized here still waits for a human.
   return { kind: "proposal", proposal: {
     tool: name, input: { eventId }, source: "model",
-    needsApproval: false } };
+    needsApproval: agentToolMeta(name)!.needsApproval } };
 }
 
 /** Cheapest-first model table (USD / 1M tokens, checked
@@ -109,3 +131,6 @@ export { agentActivation, type AgentActivation } from "./agent-registry";
 export * from "./agent-plan";
 
 export * from "./agent-design";
+
+export * from "./model-routing";
+export * from "./result-cache";

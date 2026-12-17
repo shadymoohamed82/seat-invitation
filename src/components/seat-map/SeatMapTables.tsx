@@ -297,7 +297,7 @@ export function SeatMapTables({
                   // Row: the arc position is in MAP-% (from
                   // layout.ts). The row's box spans the full map width,
                   // so x carries over; y is converted into box-%.
-                  const pos = rowSeatMapPos(table.y, i, seats.length);
+                  const pos = rowSeatMapPos(table.y, i, seats.length, table.straight);
                   px = pos.x;
                   py =
                     ((pos.y - (table.y - ROW_BOX_H_PCT / 2)) /

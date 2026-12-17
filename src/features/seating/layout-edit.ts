@@ -36,6 +36,7 @@ async function currentLayout(eventId: string): Promise<TableSpec[]> {
       ...(t.scale !== undefined ? { scale: t.scale } : {}),
       ...(t.hPct !== undefined ? { hPct: t.hPct } : {}),
       ...(t.orient !== undefined ? { orient: t.orient } : {}),
+      ...(t.straight ? { straight: true } : {}),
     }));
 }
 

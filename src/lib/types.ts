@@ -438,6 +438,9 @@ export interface HallTable {
    * Undefined = the label (T-01) is the name.
    */
   displayName?: string;
+  /** Straight row (no arc sag) — carried from the spec so the 2D
+   * map and 3D twin draw the row the gate proved. */
+  straight?: boolean;
   /** E11: which separated hall this table stands in (null = unassigned). */
   sectionId?: HallSectionId | null;
 }

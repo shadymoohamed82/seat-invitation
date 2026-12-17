@@ -28,6 +28,7 @@
 // Gemini vision client is used by the AI feature (4 importers)
 // as well as the vision route, so it lives in shared, not seating.
 import { VISION_PROMPT, VISION_TIMEOUT_MS, VisionError, type VisionLayout, type VisionProvider } from "./vision-provider";
+import { recordGeminiUsage } from "../ai-cost";
 
 export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
@@ -115,6 +116,7 @@ export class GeminiVisionProvider implements VisionProvider {
     } catch {
       throw new VisionError("PROVIDER_ERROR", "Photo reading returned an unreadable answer — describe the hall instead.");
     }
+    recordGeminiUsage("ai.vision", GEMINI_MODEL, json);
     return parseVisionLayout(parsed);
   }
 }

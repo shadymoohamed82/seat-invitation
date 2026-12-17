@@ -5,8 +5,8 @@ import { newId } from "@/lib/tokens";
 import { getGuestById } from "@/lib/guests";
 import { getEvent } from "@/lib/events";
 import { isNumbersFrozen } from "@/lib/shared/numbers-deadline";
-import { tableViolatesKeepApart } from "./seating-rules";
 import {
+  assertSeatEligible,
   bookingsHasEventId,
   eventHasNoTables,
   lockGuestRow,
@@ -87,12 +87,22 @@ export async function changeSeatAndMeal(
     if (!isOwn && seat.status !== "FREE") {
       throw new BookingError("SEAT_UNAVAILABLE", "One of those seats was just taken — please pick another");
     }
-    if (await tableViolatesKeepApart(guest.eventId, seat.table_id as string, guestId)) {
-      throw new BookingError(
-        "KEEP_APART",
-        "That table holds a guest you must not sit with — please pick another table, or ask the host",
-      );
-    }
+    // ONE eligibility guard: separated hall, keep-apart and the
+    // accessible hold-back — the same rules as a fresh hold. (The
+    // comment above always claimed all three; only keep-apart was
+    // checked, so a confirmed guest could change into the other
+    // hall or an accessible seat held for a waiting guest.)
+    // Re-picking their OWN seat skips the hold-back: it is already
+    // theirs, exactly as re-holding an own hold is allowed.
+    await assertSeatEligible(db, {
+      eventId: guest.eventId, guestId,
+      guestSectionId: guest.sectionId,
+      guestAccessRequest: guest.accessRequest,
+      tableId: seat.table_id as string,
+      sectionsOn: !!event.hallSections,
+      audience: "guest",
+      checkAccessible: !isOwn,
+    });
     newSeats.push({
       seatId,
       tableId: seat.table_id as string,
@@ -148,15 +158,19 @@ export async function changeSeatAndMeal(
         `Your booking covers ${currentInTx.length} seat(s) — pick ${currentInTx.length} seat(s), or ask the host to change your party size`,
       );
     }
-    // Re-check keep-apart under the lock: a kept-apart guest could
-    // have moved onto a target table since the pre-check.
+    // Re-check eligibility under the lock: a kept-apart guest, a
+    // hall move or a new access request could have landed since
+    // the pre-check. Own seats skip the accessible hold-back.
     for (const ns of newSeats) {
-      if (await tableViolatesKeepApart(guest.eventId, ns.tableId, guestId)) {
-        throw new BookingError(
-          "KEEP_APART",
-          "That table holds a guest you must not sit with — please pick another table, or ask the host",
-        );
-      }
+      await assertSeatEligible(tx, {
+        eventId: guest.eventId, guestId,
+        guestSectionId: locked.sectionId,
+        guestAccessRequest: locked.accessRequest,
+        tableId: ns.tableId,
+        sectionsOn: !!event.hallSections,
+        audience: "guest",
+        checkAccessible: !ownSeatIds.has(ns.seatId),
+      });
     }
     // Free the old seats and delete the old bookings first, then book
     // the new ones with the same conditional UPDATE holdSeat uses —

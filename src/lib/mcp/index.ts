@@ -25,6 +25,12 @@ export {
   planCreateInvitationDraft,
   validateCreateInvitationArguments,
 } from "./create-invitation";
+export {
+  MCP_PROPOSAL_TOOLS,
+  mcpProposalFingerprint,
+  validateMcpProposalArguments,
+} from "./proposal-tools";
+export type { McpProposalValidation } from "./proposal-tools";
 export type {
   McpCreateDraftPlan,
   McpCreateInvitationInput,

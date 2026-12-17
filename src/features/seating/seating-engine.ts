@@ -44,6 +44,7 @@ import { newId } from "@/lib/tokens";
 import { recordAudit, type AuditEntry } from "@/lib/audit";
 import { getTableColumns } from "@/lib/migrations";
 import { validateCustomLayout } from "@/lib/shared/layout-generation";
+import { normalizeLayoutGeometry } from "@/lib/shared/layout-check";
 import { resolveVenueLayout } from "@/lib/shared/venue-layout";
 import { getEvent } from "@/lib/events";
 import { listTables } from "./hall-reads";
@@ -74,8 +75,12 @@ export async function insertLayoutTables(
   eventId: string,
   layout: TableSpec[],
 ): Promise<Map<string, string>> {
+  // Materialisation is a geometry boundary: long-table length
+  // derives from seats here even if a caller handed over a stale
+  // hPct, so the stored tables are the hall every surface draws.
+  layout = normalizeLayoutGeometry(layout);
   const insertTable = tx.prepare(
-    `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name, straight) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertSeat = tx.prepare(
     `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
@@ -96,6 +101,7 @@ export async function insertLayoutTables(
       spec.orient ?? null,
       spec.accessible ? 1 : 0,
       spec.displayName ?? null,
+      spec.straight ? 1 : 0,
     );
     for (let i = 1; i <= spec.seats; i++) {
       const seatId = newId();
@@ -324,6 +330,7 @@ export async function updateVenueLayout(
   if (!venue || !venue.isCustom) {
     throw new Error("Only a custom hall's map can be changed.");
   }
+  layout = normalizeLayoutGeometry(layout);
   const locked = await isVenueLayoutLocked(eventId);
   if (locked && !opts?.confirmLocked) {
     throw new Error(

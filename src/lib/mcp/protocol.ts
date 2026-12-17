@@ -3,7 +3,7 @@
  *
  * It answers discovery (server/discover, initialize, ping, tools/list)
  * from the read manifest and refuses every tools/call — including
- * create_invitation_draft, which is not advertised in tools/list:
+ * the write tools, which are not advertised in tools/list:
  * execution stays
  * disabled until an OAuth resource-server layer can bind a call to a
  * signed-in organizer account (docs/mcp-server.md). There is no
@@ -20,6 +20,9 @@ import {
   MCP_CREATE_INVITATION_TOOL,
   validateCreateInvitationArguments,
 } from "./create-invitation";
+import {
+  MCP_PROPOSAL_TOOLS, validateMcpProposalArguments,
+} from "./proposal-tools";
 import type { JsonObject, McpManifest } from "./types";
 
 export type JsonRpcId = string | number | null;
@@ -128,14 +131,19 @@ export function handleMcpMessage(
       // the exposure gate flips), but a call naming it gets the
       // same honest refusal as every read tool — after the same
       // strict argument validation — never execution.
-      if (name === MCP_CREATE_INVITATION_TOOL.name) {
-        const check = validateCreateInvitationArguments(params.arguments ?? {});
+      const writeTool = [MCP_CREATE_INVITATION_TOOL, ...MCP_PROPOSAL_TOOLS]
+        .find((t) => t.name === name);
+      if (writeTool) {
+        const check = writeTool.name === MCP_CREATE_INVITATION_TOOL.name
+          ? validateCreateInvitationArguments(params.arguments ?? {})
+          : validateMcpProposalArguments(
+              writeTool.name, params.arguments ?? {});
         if (!check.ok) return error(id, -32602, check.error);
         return error(id, -32000, "Tool execution is not enabled", {
           code: "MCP_EXECUTION_NOT_ENABLED",
-          tool: MCP_CREATE_INVITATION_TOOL.name,
-          auth: MCP_CREATE_INVITATION_TOOL._meta["seat-invitation/auth"],
-          scope: MCP_CREATE_INVITATION_TOOL._meta["seat-invitation/scope"],
+          tool: writeTool.name,
+          auth: writeTool._meta["seat-invitation/auth"],
+          scope: writeTool._meta["seat-invitation/scope"],
           draftOnly: true,
         });
       }

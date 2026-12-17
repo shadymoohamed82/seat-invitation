@@ -25,6 +25,14 @@ export function layoutTablesToPreview(layout: TableSpec[]): import("../types").T
     // the stage (caught on the picker screenshot, 2026-12-03).
     orient: spec.orient,
     hPct: spec.hPct,
+    // The compact scale is geometry, not decoration: dropping it
+    // drew every dense hall (17-30 tables at 0.8/0.7) full-size in
+    // the picker/editor/hall-view preview while the live map and
+    // 3D twin drew it compact — two different halls. Straight
+    // rows likewise: the preview must draw the sag-free row the
+    // gate proved, not the arc.
+    scale: spec.scale,
+    straight: spec.straight,
     accessible: spec.accessible,
     displayName: spec.displayName,
     seats: Array.from({ length: spec.seats }, (_, i) => ({

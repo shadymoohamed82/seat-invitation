@@ -4,8 +4,8 @@
  * The 3D scene is a rendering of the SAME layout the 2D map draws
  * (src/lib/shared/hall-geometry.ts) — never a second layout that can drift from it.
  * The hall plan is 100 × 128 (stage at the top, entrance at the
- * bottom); the 3D world is 10 × 12.8 units, so 1 plan-% = 0.1 world
- * units, x centred, z = 0 at the middle of the hall. The stage is at
+ * bottom); the 3D world is 10 × 12.8 units, so 1 x-% = 0.1 world
+ * units and 1 y-% = 0.128, both centred, z = 0 at mid-hall. The stage is at
  * the FAR end (negative z) and the entrance at the NEAR end (positive
  * z), so the default isometric camera looks in from the entrance side
  * and the guest recognises the room in one glance.
@@ -139,9 +139,24 @@ export function fitDistanceForCanvas(widthPx: number, heightPx: number): number 
   return 1.04 * Math.max(8.49 / tanHalfH, 5.89 / tanHalfV);
 }
 
-/** Plan position (x %, y %) → world position (x, z). */
+/** Plan position (x %, y %) → world position (x, z).
+ *
+ * x is % of hall width, y is % of hall HEIGHT (the 100×128 plan's
+ * container: entrance y≈96.5 sits near the bottom, not at 96.5/128).
+ * So z scales by WORLD_D/100 = 0.128 per y-%, exactly as table and
+ * feature depths already did ((hPct/100)·WORLD_D). The old
+ * (y−64)·0.1 treated y as % of 128: every centre compressed
+ * 0.78× along z while depths stayed true, so the 3D dance floor
+ * (true depth, compressed centre) overlapped rows it clears in
+ * 2D, rows sat closer than their tables' depth allows, and ~3
+ * world units of empty floor trailed behind the entrance. Now a
+ * seat's 3D position is its 2D dot's position, in world units —
+ * pinned for every kind in tests/arch-venue-geometry.test.ts. */
 export function planToWorld(xPct: number, yPct: number): { x: number; z: number } {
-  return { x: (xPct - 50) * PLAN_TO_WORLD, z: (yPct - 64) * PLAN_TO_WORLD };
+  return {
+    x: (xPct - 50) * PLAN_TO_WORLD,
+    z: ((yPct - 50) / 100) * WORLD_D,
+  };
 }
 
 /** A table's top surface in world units: width (x) × depth (z). */
@@ -182,7 +197,7 @@ export function seatWorldPositions(
   const seats = table.seats;
   if (table.kind === "row") {
     return seats.map((seat, i) => {
-      const pos = rowSeatMapPos(table.y, i, seats.length);
+      const pos = rowSeatMapPos(table.y, i, seats.length, table.straight);
       const w = planToWorld(pos.x, pos.y);
       return { seat, x: w.x, z: w.z };
     });

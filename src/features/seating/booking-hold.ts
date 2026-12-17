@@ -4,9 +4,8 @@ import { BookingError } from "@/lib/error-codes";
 import { getGuestById } from "@/lib/guests";
 import { getEvent } from "@/lib/events";
 import { isNumbersFrozen } from "@/lib/shared/numbers-deadline";
-import { tableViolatesKeepApart } from "./seating-rules";
 import type { Seat } from "@/lib/types";
-import { assertGuestCanBook, holdExpiryIso, lockGuestRow } from "./booking-core";
+import { assertGuestCanBook, assertSeatEligible, holdExpiryIso, lockGuestRow } from "./booking-core";
 
 /**
  * Hold one seat for a guest for HOLD_MINUTES.
@@ -35,54 +34,24 @@ export async function holdSeat(
   const event = await getEvent(guest.eventId);
   if (!event) throw new BookingError("EVENT_NOT_FOUND", "Event not found");
 
-  // v2.6 (P1-3): keep-apart — a guest cannot take a seat at a table
-  // holding a guest they must not share a table with. Refused with a
-  // reason, never silently allowed.
+  // ONE eligibility guard (booking-core): separated hall,
+  // keep-apart and the accessible hold-back — the same rule set
+  // host assign, host swap and guest seat-change now enforce.
+  // The accessible hold-back lifts after the numbers deadline.
   const seatRow = row<{ table_id: string }>(
     await (await getDb()).prepare(`SELECT table_id FROM seats WHERE id = ?`).get(seatId),
   );
-  // E11: a guest may only hold a seat in their own separated hall.
-  if (event.hallSections && seatRow) {
-    const table = row<{ section_id: string | null }>(
-      await (await getDb()).prepare(`SELECT section_id FROM tables WHERE id = ?`).get(seatRow.table_id),
-    );
-    if (!guest.sectionId || table?.section_id !== guest.sectionId) {
-      throw new BookingError(
-        "WRONG_HALL",
-        "That seat is in the other hall — please pick a seat in your hall, or ask the host",
-      );
-    }
-  }
-  if (seatRow && await tableViolatesKeepApart(guest.eventId, seatRow.table_id, guestId)) {
-    throw new BookingError(
-      "KEEP_APART",
-      "That table holds a guest you must not sit with — please pick another table, or ask the host",
-    );
-  }
-  // v2.6 (P0-4): accessible seats are held back for guests who asked
-  // for them — a guest without an access request cannot take one while
-  // an unseated guest with a request is still waiting. After the
-  // numbers deadline the hold-back lifts (the seats are released).
-  if (seatRow && !guest.accessRequest && !isNumbersFrozen(event)) {
-    const table = row<{ accessible: number }>(
-      await (await getDb()).prepare(`SELECT accessible FROM tables WHERE id = ?`).get(seatRow.table_id),
-    );
-    if (table?.accessible === 1) {
-      const waiting = row<{ n: number }>(
-        await (await getDb()).prepare(
-            `SELECT COUNT(*) AS n FROM guests
-             WHERE event_id = ? AND access_request IS NOT NULL AND status = 'INVITED'
-               AND id NOT IN (SELECT DISTINCT booked_by_guest_id FROM seats WHERE booked_by_guest_id IS NOT NULL)`,
-          )
-          .get(guest.eventId),
-      );
-      if ((waiting?.n ?? 0) > 0) {
-        throw new BookingError(
-          "ACCESSIBLE_HELD",
-          "That seat is kept free for a guest who asked for step-free access — please pick another seat",
-        );
-      }
-    }
+  if (seatRow) {
+    await assertSeatEligible(await getDb(), {
+      eventId: guest.eventId,
+      guestId,
+      guestSectionId: guest.sectionId,
+      guestAccessRequest: guest.accessRequest,
+      tableId: seatRow.table_id,
+      sectionsOn: !!event.hallSections,
+      audience: "guest",
+      checkAccessible: !isNumbersFrozen(event),
+    });
   }
 
   const expiresAt = holdExpiryIso();

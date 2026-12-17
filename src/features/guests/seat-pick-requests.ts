@@ -50,8 +50,8 @@ import { getEvent } from "@/lib/events";
 import { listTablesWithSeats } from "@/lib/venues";
 import { isNumbersFrozen } from "@/lib/shared/numbers-deadline";
 import { BookingError } from "@/lib/error-codes";
-import { holdSeat } from "@/lib/booking";
-import { listKeepApart, tableViolatesKeepApart } from "@/lib/keep-apart";
+import { assertSeatEligible, holdSeat } from "@/lib/booking";
+import { listKeepApart } from "@/lib/keep-apart";
 import { evaluateSeatingRules, listSeatingRules } from "@/lib/seating-rules";
 
 export interface HoldRequest {
@@ -267,9 +267,19 @@ export async function createHoldRequest(guestId: string, seatId: string): Promis
         : "That seat was just taken — please pick another",
     );
   }
-  if (await tableViolatesKeepApart(guest.eventId, seat.table_id, guestId)) {
-    throw new BookingError("KEEP_APART", "That table holds a guest you must not sit with — please pick another table, or ask the host");
-  }
+  // Same eligibility guard as an instant hold (separated hall,
+  // keep-apart, accessible hold-back): a request the approval path
+  // would refuse must be refused at creation, not queued for the
+  // host to approve into a refusal. (Before: keep-apart only.)
+  await assertSeatEligible(db, {
+    eventId: guest.eventId, guestId,
+    guestSectionId: guest.sectionId,
+    guestAccessRequest: guest.accessRequest,
+    tableId: seat.table_id,
+    sectionsOn: !!event.hallSections,
+    audience: "guest",
+    checkAccessible: !isNumbersFrozen(event),
+  });
   const table = row<{ label: string }>(await db.prepare(`SELECT label FROM tables WHERE id = ?`).get(seat.table_id));
   const existing = row<{ id: string }>(
     await db.prepare(`SELECT id FROM seat_hold_requests WHERE event_id = ? AND guest_id = ? AND seat_id = ? AND status = 'pending'`).get(guest.eventId, guestId, seatId),

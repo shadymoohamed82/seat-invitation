@@ -29,6 +29,7 @@ import { validateCustomLayout, hallTypeLayout, generateLayout, tableOverlapsDanc
 import { DEFAULT_HALL_SPEC, type HallSpec } from "@/lib/shared/venue-parsing";
 import type { HallFeature, StoredLayoutKind, TableSpec } from "@/lib/types";
 import { STAGE_FEATURE, ENTRANCE_FEATURE, DANCE_FLOOR_FEATURE } from "@/lib/shared/hall-geometry";
+import { normalizeLayoutGeometry } from "@/lib/shared/layout-check";
 import type { Venue, VenueTheme } from "@/lib/types";
 
 /**
@@ -350,11 +351,12 @@ function mapVenue(r: Record<string, unknown>): Venue {
   }
   const isCustom = (r.is_custom as number) === 1;
   const identity = isCustom ? undefined : hallRecord(r.id as string);
+  // Capacity derives from the layout; the column is only a cache.
   return {
     id: r.id as string,
     name: identity?.nameEN ?? (r.name as string),
     city: identity?.cityEN ?? (r.city as string),
-    capacity: r.capacity as number,
+    capacity: layoutJson ? layoutJson.reduce((n, t) => n + t.seats, 0) : (r.capacity as number),
     layout: ((r.layout as string) === "cinema" ? "cinema" : "round") as StoredLayoutKind,
     hallType: (r.hall_type as string | null) ?? null,
     features,
@@ -438,6 +440,7 @@ export async function createCustomVenue(input: {
    */
   features?: import("@/lib/types").HallFeature[] | null;
 }): Promise<Venue> {
+  input = { ...input, layout: normalizeLayoutGeometry(input.layout) };
   const problems = validateCustomLayout(
     input.layout,
     input.features !== undefined && input.features !== null
@@ -550,6 +553,7 @@ export async function cloneVenueRow(id: string): Promise<Venue> {
  * guest will see, not the default features. A venue with no stored
  * features keeps the default gate. */
 export async function updateCustomVenueLayout(id: string, layout: TableSpec[]): Promise<Venue> {
+  layout = normalizeLayoutGeometry(layout);
   const current = await getVenue(id);
   const storedFeatures =
     current?.features && current.features.length > 0

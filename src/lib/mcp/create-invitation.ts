@@ -41,6 +41,7 @@ import type {
   AiCreateProposal,
 } from "@/lib/ai-create-schema";
 import { MCP_CREATE_SCOPE } from "./registry";
+import { MCP_PROPOSAL_TOOLS } from "./proposal-tools";
 import type { JsonObject, McpManifest, McpWriteTool } from "./types";
 
 export const MCP_CREATE_TOOL_NAME = "create_invitation_draft";
@@ -214,7 +215,10 @@ export interface McpWriteManifest {
  * exposure gate and seat:create are both live.
  */
 export function buildMcpWriteManifest(): McpWriteManifest {
-  return { tools: [MCP_CREATE_INVITATION_TOOL], scopes: [MCP_CREATE_SCOPE] };
+  return {
+    tools: [MCP_CREATE_INVITATION_TOOL, ...MCP_PROPOSAL_TOOLS],
+    scopes: [MCP_CREATE_SCOPE],
+  };
 }
 
 /** Fail closed if the two manifests ever mix or overlap. */

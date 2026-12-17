@@ -131,14 +131,15 @@ export const LEGACY_ROW_Y = [18, 27.5, 37, 46.5, 56, 65.5, 75, 84.5];
  * Map-% position of one seat in a row of seats.
  * Left half (indices 0–7) runs x 8→44, right half (8–15) runs x 56→92;
  * y follows the arc: centre seats are ROW_SAG_PCT closer to the stage.
- * Every row table renders through these positions — straight rows
- * included, as before; only the footprint treats straight rows as
- * sag-free (see tableFootprint).
+ * Every row table renders through these positions; a straight row
+ * passes straight=true so its drawn seats are sag-free exactly as
+ * its footprint is (see tableFootprint) — gate and drawing agree.
  */
 export function rowSeatMapPos(
   rowY: number,
   seatIndex: number,
   seatCount: number = LEGACY_ROW_SEATS,
+  straight: boolean = false,
 ): { x: number; y: number } {
   const half = Math.ceil(seatCount / 2);
   const side = seatIndex < half ? 0 : 1;
@@ -150,7 +151,11 @@ export function rowSeatMapPos(
       : 56 + (idx / Math.max(1, count - 1)) * (ROW_X1_PCT - 56);
   // u is -1 at the far left, +1 at the far right, 0 at the centre aisle.
   const u = (x - 50) / 42;
-  const y = rowY - ROW_SAG_PCT * (1 - u * u);
+  // A straight row has NO sag — the drawn seats must match the
+  // footprint the gate proved (layout-check treats straight rows
+  // as sag-free; drawing the arc anyway pushed centre seats
+  // 2.5% into the row above that the gate had cleared).
+  const y = straight ? rowY : rowY - ROW_SAG_PCT * (1 - u * u);
   return { x, y };
 }
 

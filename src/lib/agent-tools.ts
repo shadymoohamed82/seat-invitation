@@ -1,5 +1,5 @@
 /**
- * First real agent tools — read-only / low-risk wrappers over
+ * Agent tools — read-only / low-risk wrappers over
  * existing domain functions. Registration alone exposes nothing:
  * the AGENT_TOOLS flag is off by default, the only routes into
  * the runtime are the proposer + owner approval surfaces (404 while off),
@@ -36,6 +36,7 @@ import {
 import { getEventOwnerAccountId, listOwnedEvents } from "./host-accounts";
 import { AgentToolRegistry } from "./agent-registry";
 import { AgentError, type AgentTenantContext } from "./agent-types";
+import { registerProposalAgentTools } from "./agent-proposal-tools";
 
 const MAX_ID = 128;
 const MAX_NAME = 120;
@@ -290,10 +291,11 @@ export function registerDefaultAgentTools(
       analyzeOwnedEvent(ctx.tenantId, input.eventId),
   });
 
+  registerProposalAgentTools(registry, { mustOwnEvent });
   return registry;
 }
 
-/** A registry holding exactly the first real tools, nothing else. */
+/** A registry holding exactly the catalog tools, nothing else. */
 export function createDefaultAgentRegistry(): AgentToolRegistry {
   return registerDefaultAgentTools(new AgentToolRegistry());
 }

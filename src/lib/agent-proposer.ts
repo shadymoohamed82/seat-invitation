@@ -31,9 +31,11 @@ import { AgentRuntime, hashBinding } from "./agent-runtime";
 import { DbAgentStore } from "./agent-store-db";
 import { createDefaultAgentRegistry } from "./agent-tools";
 import { AgentError, type AgentTaskStatus } from "./agent-types";
-import type {
-  AgentApprovalDeps, AgentApprovalSummary,
+import {
+  summarizeAgentTask,
+  type AgentApprovalDeps, type AgentApprovalSummary,
 } from "./agent-approvals";
+import { PROPOSABLE_AGENT_TOOLS } from "./agent-catalog";
 import { listOwnedEvents } from "./host-accounts";
 
 /**
@@ -44,11 +46,13 @@ import { listOwnedEvents } from "./host-accounts";
 export const ORGANIZER_ASSISTANT_ACTOR_ID = "organizer-assistant";
 
 /**
- * Tools the assistant may propose. A tool joins this list only
- * with a readable approval summary and its own risk review —
- * the same bar the approval surface sets for approving it.
+ * Tools the assistant may propose come from the catalog
+ * (agent-catalog.ts): approval-gated writes with a readable
+ * approval summary and their own risk review — the same bar the
+ * approval surface sets for approving them. One source, so the
+ * proposer can never offer what approvals cannot summarize.
  */
-const PROPOSABLE_TOOLS: ReadonlySet<string> = new Set(["events.rename"]);
+const PROPOSABLE_TOOLS = PROPOSABLE_AGENT_TOOLS;
 
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 
@@ -113,7 +117,7 @@ export async function proposeAgentTask(
   // Ownership before creation: a proposal for someone else's (or a
   // missing) event must not leave a pending task behind, and the
   // two cases must read identically.
-  const input = request.input as { eventId: string; name: string };
+  const input = request.input as { eventId: string };
   const owned = (await listOwnedEvents(accountId))
     .find((e) => e.id === input.eventId);
   if (!owned) throw new AgentError("TASK_NOT_FOUND", "event not found");
@@ -148,12 +152,9 @@ export async function proposeAgentTask(
       status: task.status,
       bindingHash: task.inputHash,
       expiresAt: approval?.expiresAt ?? null,
-      summary: {
-        kind: "events.rename",
-        eventId: input.eventId,
-        eventName: owned.name,
-        newName: input.name.trim(),
-      },
+      summary: summarizeAgentTask(
+        { toolName: request.toolName, input: request.input },
+        owned.name),
     },
   };
 }

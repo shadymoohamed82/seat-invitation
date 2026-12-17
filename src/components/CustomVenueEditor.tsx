@@ -29,6 +29,7 @@ import { ErrorNotice, SansDigits } from "@/components/ui";
 import { useLang } from "@/components/LanguageProvider";
 import { formatSeatCount, formatTableCount } from "@/lib/i18n-client";
 import { generateLayout, layoutTablesToPreview, nextFreeSlot, validateCustomLayout } from "@/lib/shared/layout-generation";
+import { normalizeLayoutGeometry } from "@/lib/shared/layout-check";
 import { TABLE_SEAT_LIMITS } from "@/lib/shared/hall-geometry";
 import type { TableKind } from "@/lib/types";
 import type { HallSpec } from "@/lib/shared/venue-parsing";
@@ -72,6 +73,10 @@ export default function CustomVenueEditor({
   const selected = tables.find((t) => t.label === selectedLabel) ?? null;
 
   function trySet(next: TableSpec[], movedLabel?: string): boolean {
+    // Seat-count edits re-derive long-table length from seats, so
+    // growing a long table really grows its footprint and the
+    // gate below judges the table the guest will see.
+    next = normalizeLayoutGeometry(next);
     const problems = validateCustomLayout(next);
     if (problems.length > 0) {
       // Name the table it would land on, when the failure says so
@@ -183,9 +188,17 @@ export default function CustomVenueEditor({
         : [];
     const slot = nextFreeSlot(tables);
     if (slot) {
-      candidates.push({ label, kind: addShape, x: slot.x, y: slot.y, vip: false, seats: defaults[addShape] });
+      // A table added to a compact hall joins at the hall's own
+      // scale — full-size among 0.7 neighbours is a different hall.
+      const gridScale = tables.find((t) => t.kind !== "long" && t.kind !== "row")?.scale;
+      candidates.push({
+        label, kind: addShape, x: slot.x, y: slot.y, vip: false,
+        seats: defaults[addShape],
+        ...(gridScale !== undefined ? { scale: gridScale } : {}),
+      });
     }
-    for (const candidate of candidates) {
+    for (const raw of candidates) {
+      const candidate = normalizeLayoutGeometry([raw])[0];
       if (validateCustomLayout([...tables, candidate]).length === 0) {
         setTables([...tables, candidate]);
         setSelectedLabel(label);

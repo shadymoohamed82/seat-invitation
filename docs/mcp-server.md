@@ -139,6 +139,14 @@ or any agent, safely. The prepared shape is one write tool,
 `create_invitation_draft` (`src/lib/mcp/create-invitation.ts`),
 designed so the strongest thing an external agent can ever cause
 is an **unpublished draft in the organizer's own account**. The
+write manifest also carries three proposal mirrors
+(`propose_invitation_design`, `propose_venue_layout`,
+`propose_seating_plan`; `src/lib/mcp/proposal-tools.ts`) of the
+agent-runtime proposal tools — same shared input contracts,
+`seat:create`, idempotency key required, strongest outcome a
+pending proposal awaiting the organizer's approval; no apply,
+publish or send field exists. `tools/call` refuses all four
+write tools today. The
 organizer opens it, adjusts anything, and publishes it themselves
 — that review is the human approval. There is no publish, send,
 invite-guests, or guest-data field in the input or output schema,

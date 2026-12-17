@@ -11,7 +11,7 @@
  * never strand a guest in a hall they no longer belong to.
  * Server-only: imports the database.
  */
-import { getDb, row, withTransaction } from "@/lib/db";
+import { row, withTransaction } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
 import { isHallSectionId, type HallSectionId } from "@/lib/shared/hall-sections";
 import { getEvent } from "./event-read";
@@ -110,11 +110,38 @@ export async function assignTableSection(
   if (sectionId !== null && !isHallSectionId(sectionId)) {
     throw new Error("A table's hall must be men or women.");
   }
-  const db = await getDb();
-  const table = row<{ id: string }>(
-    await db.prepare(`SELECT id FROM tables WHERE id = ? AND event_id = ?`).get(tableId, eventId),
-  );
-  if (!table) throw new Error("Table not found");
-  await db.prepare(`UPDATE tables SET section_id = ? WHERE id = ?`).run(sectionId, tableId);
+  await withTransaction(async (tx) => {
+    const table = row<{ id: string }>(
+      await tx.prepare(`SELECT id FROM tables WHERE id = ? AND event_id = ?`).get(tableId, eventId),
+    );
+    if (!table) throw new Error("Table not found");
+    await tx.prepare(`UPDATE tables SET section_id = ? WHERE id = ?`).run(sectionId, tableId);
+    // Mirror the guest-side move (releaseStraySeats): a guest booked
+    // or holding at this table who belongs to the OTHER hall (or no
+    // hall) is released in the same transaction — moving the table
+    // must never strand them seated in a hall that is not theirs.
+    // (Before: the table moved and its booked guests stayed booked
+    // in the other hall, invisible to themselves.)
+    const stray = (await tx.prepare(
+      `SELECT s.id, s.held_by_guest_id, s.booked_by_guest_id
+       FROM seats s LEFT JOIN guests g
+         ON g.id = COALESCE(s.booked_by_guest_id, s.held_by_guest_id)
+       WHERE s.table_id = ? AND s.event_id = ?
+         AND (s.booked_by_guest_id IS NOT NULL OR s.held_by_guest_id IS NOT NULL)
+         AND (? IS NULL OR g.section_id IS NULL OR g.section_id != ?)`,
+    ).all(tableId, eventId, sectionId, sectionId)) as {
+      id: string; held_by_guest_id: string | null; booked_by_guest_id: string | null;
+    }[];
+    for (const seat of stray) {
+      const owner = seat.booked_by_guest_id ?? seat.held_by_guest_id;
+      if (owner) {
+        await tx.prepare(`DELETE FROM bookings WHERE seat_id = ? AND guest_id = ?`).run(seat.id, owner);
+      }
+      await tx.prepare(
+        `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL,
+           hold_expires_at = NULL, booked_by_guest_id = NULL WHERE id = ?`,
+      ).run(seat.id);
+    }
+  });
   await recordAudit(eventId, "settings_changed", "host", `Table hall: ${sectionId ?? "unassigned"}`);
 }

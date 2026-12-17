@@ -58,7 +58,7 @@
  * sorted guest-id order, so no deadlock between these functions.
  */
 
-import { getDb, row, nowIso, type DbAdapter } from "@/lib/db";
+import { getDb, row, rows, nowIso, type DbAdapter } from "@/lib/db";
 import { BookingError } from "@/lib/error-codes";
 import { getTableColumns } from "@/lib/migrations";
 
@@ -103,6 +103,10 @@ export interface LockedGuest {
   status: string;
   source: string;
   approved: boolean;
+  /** E11 separated hall (null = unassigned / pre-043 database). */
+  sectionId: string | null;
+  /** v2.6 (P0-4) structured access request, if any. */
+  accessRequest: string | null;
 }
 
 /**
@@ -133,6 +137,8 @@ export async function lockGuestRow(tx: DbAdapter, guestId: string): Promise<Lock
     status: r.status as string,
     source: r.source as string,
     approved: (r.approved as number) === 1,
+    sectionId: (r.section_id as string | null) ?? null,
+    accessRequest: (r.access_request as string | null) ?? null,
   };
 }
 
@@ -179,4 +185,114 @@ export async function eventHasNoTables(db: DbAdapter, eventId: string): Promise<
       .get(eventId),
   );
   return (r?.n ?? 0) === 0;
+}
+
+/**
+ * ONE seat-eligibility rule set for EVERY path that puts a guest at
+ * a table (backend-coherence round): separated hall (E11), keep-apart
+ * (v2.6 P1-3) and — on guest self-pick paths only — the accessible
+ * hold-back (v2.6 P0-4). holdSeat enforced all three; host assign
+ * enforced only keep-apart, the host swap enforced none, and the
+ * confirmed guest's seat change enforced only keep-apart (its own
+ * comment claimed the accessible check too). Every path now calls
+ * this guard, on the caller's adapter, so an in-transaction call
+ * reads transaction-visible state (tableViolatesKeepApart reads via
+ * getDb() and cannot see an uncommitted swap).
+ *
+ * Audience only chooses the wording: the guest is told to pick
+ * another seat / ask the host (the exact strings i18n maps); the
+ * host is told which rule they set is in the way. The accessible
+ * hold-back stays guest-only by design: it holds seats back from
+ * self-pick while an access guest waits — the host seating someone
+ * at an accessible table is a deliberate placement, not a bypass.
+ * `sectionsOn` comes from the caller's event read so a pre-043
+ * database (no section_id column) never sees the section query,
+ * exactly as holdSeat behaved before.
+ */
+export interface SeatEligibility {
+  eventId: string;
+  guestId: string;
+  guestSectionId: string | null;
+  guestAccessRequest?: string | null;
+  tableId: string;
+  sectionsOn: boolean;
+  audience: "guest" | "host";
+  /** Guest paths only: apply the accessible hold-back. */
+  checkAccessible?: boolean;
+  /** Occupants leaving this table in the same operation (swap
+   *  partner) do not count against keep-apart. */
+  excludeGuestIds?: string[];
+}
+
+export async function assertSeatEligible(
+  db: DbAdapter,
+  input: SeatEligibility,
+): Promise<void> {
+  const table = row<{ section_id?: string | null; accessible?: number }>(
+    await db
+      .prepare(
+        input.sectionsOn
+          ? `SELECT section_id, accessible FROM tables WHERE id = ?`
+          : `SELECT accessible FROM tables WHERE id = ?`,
+      )
+      .get(input.tableId),
+  );
+  if (!table) return; // seat existence is the caller's own check
+  if (input.sectionsOn && (!input.guestSectionId || table.section_id !== input.guestSectionId)) {
+    throw new BookingError(
+      "WRONG_HALL",
+      input.audience === "host"
+        ? "That seat is in the other hall — move this guest to that hall first, or pick a seat in their hall"
+        : "That seat is in the other hall — please pick a seat in your hall, or ask the host",
+    );
+  }
+  const excluded = new Set(input.excludeGuestIds ?? []);
+  const others = rows<{ other: string }>(
+    await db
+      .prepare(
+        `SELECT guest_b_id AS other FROM keep_apart WHERE event_id = ? AND guest_a_id = ?
+         UNION SELECT guest_a_id AS other FROM keep_apart WHERE event_id = ? AND guest_b_id = ?`,
+      )
+      .all(input.eventId, input.guestId, input.eventId, input.guestId),
+  )
+    .map((r) => r.other)
+    .filter((id) => !excluded.has(id));
+  if (others.length > 0) {
+    const marks = others.map(() => "?").join(",");
+    const clash = row<{ n: number }>(
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM seats
+           WHERE event_id = ? AND table_id = ?
+             AND ((status = 'BOOKED' AND booked_by_guest_id IN (${marks}))
+               OR (status = 'HELD' AND held_by_guest_id IN (${marks}) AND hold_expires_at > ?))`,
+        )
+        .get(input.eventId, input.tableId, ...others, ...others, nowIso()),
+    );
+    if ((clash?.n ?? 0) > 0) {
+      throw new BookingError(
+        "KEEP_APART",
+        input.audience === "host"
+          ? "Those two guests must not share a table — pick another table"
+          : "That table holds a guest you must not sit with — please pick another table, or ask the host",
+      );
+    }
+  }
+  if (input.checkAccessible && !input.guestAccessRequest && table.accessible === 1) {
+    const waiting = row<{ n: number }>(
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM guests
+           WHERE event_id = ? AND access_request IS NOT NULL AND status = 'INVITED'
+             AND id NOT IN (SELECT DISTINCT booked_by_guest_id FROM seats WHERE booked_by_guest_id IS NOT NULL)`,
+        )
+        .get(input.eventId),
+    );
+    if ((waiting?.n ?? 0) > 0) {
+      throw new BookingError(
+        "ACCESSIBLE_HELD",
+        "That seat is kept free for a guest who asked for step-free access — please pick another seat",
+      );
+    }
+  }
 }

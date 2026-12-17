@@ -33,6 +33,7 @@ import { isStepCount, streamText, type LanguageModel } from "ai";
 import { authorizeEvent, requireAccount } from "@/lib/auth-middleware";
 import { getDb } from "@/lib/db";
 import { GEMINI_MODEL, geminiApiKey } from "@/lib/shared/vision-gemini";
+import { recordModelUsage } from "@/lib/ai-cost";
 import type {
   AiKind,
   AiLanguage,
@@ -316,6 +317,12 @@ export async function runChatStream(
     maxRetries: 0,
     timeout: { firstChunkMs: 15_000, chunkMs: 15_000, totalMs: 30_000 },
     abortSignal: controller.signal,
+    onFinish: ({ usage }) => {
+      recordModelUsage(
+        "ai.chat", GEMINI_MODEL,
+        usage.inputTokens ?? 0, usage.outputTokens ?? 0,
+      );
+    },
   });
   emit({ type: "progress", stage: "writing" });
 

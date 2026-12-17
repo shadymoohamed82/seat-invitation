@@ -192,6 +192,7 @@ export {
   confirmBooking,
   declineInvitation,
   holdSeat,
+  assertSeatEligible,
   releaseHold,
   suggestSeating,
   sweepExpiredHolds,
@@ -255,6 +256,7 @@ export {
   longTableHeightPct,
   longTableRenderSize,
   minTableGap,
+  normalizeLayoutGeometry,
   tableFootprint,
 } from "@/lib/shared/layout-check";
 export {
@@ -282,3 +284,4 @@ export type {
   SeatingAnalysis, SeatingBucket, SeatingConflict, SeatingSnapshot,
   SeatingSuggestion,
 } from "@/lib/shared/seating-intelligence";
+export type { SeatEligibility } from "./booking";

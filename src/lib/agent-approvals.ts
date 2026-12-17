@@ -102,24 +102,91 @@ export type AgentApprovalSummary =
       eventName: string | null;
       newName: string;
     }
+  | {
+      kind: "invitation.design-propose" | "seating.propose";
+      eventId: string;
+      eventName: string | null;
+      /** Plain label, EN/AR pure. Carried structured because the
+       *  i18n dictionaries are at their cap; the panel picks by
+       *  language and never invents copy. */
+      label: { en: string; ar: string };
+    }
+  | {
+      kind: "venue.layout-propose";
+      eventId: string;
+      eventName: string | null;
+      label: { en: string; ar: string };
+      /** Counts only — the host's description text is not echoed. */
+      tables: number | null;
+      seats: number | null;
+    }
   | { kind: "unknown"; toolName: string };
 
-function summarize(task: AgentTask): AgentApprovalSummary {
+const PROPOSAL_LABELS = {
+  "invitation.design-propose": {
+    en: "Prepare different invitation designs to review. Nothing is applied or sent.",
+    ar: "تجهيز تصميمات مختلفة للدعوة للمراجعة. مفيش حاجة هتتطبق أو تتبعت.",
+  },
+  "seating.propose": {
+    en: "Prepare a seating proposal to review. No guest is moved.",
+    ar: "تجهيز اقتراح لتوزيع المقاعد للمراجعة. مفيش ضيف هيتنقل.",
+  },
+  "venue.layout-propose": {
+    en: "Prepare a hall layout proposal to review. No hall is created or changed.",
+    ar: "تجهيز اقتراح لتخطيط القاعة للمراجعة. مفيش قاعة هتتنشأ أو تتغير.",
+  },
+} as const;
+
+/** The one summary builder — proposer and approval surface share
+ *  it, so what was proposed is exactly what approval shows. */
+export function summarizeAgentTask(
+  task: Pick<AgentTask, "toolName" | "input">,
+  eventName: string | null = null,
+): AgentApprovalSummary {
   const input = task.input as Record<string, unknown> | null;
-  if (
-    task.toolName === "events.rename"
-    && input !== null && typeof input === "object"
-    && typeof input.eventId === "string"
-    && typeof input.name === "string"
-  ) {
+  if (input === null || typeof input !== "object"
+    || typeof input.eventId !== "string") {
+    return { kind: "unknown", toolName: task.toolName };
+  }
+  if (task.toolName === "events.rename"
+    && typeof input.name === "string") {
     return {
-      kind: "events.rename",
-      eventId: input.eventId,
-      eventName: null,
-      newName: input.name,
+      kind: "events.rename", eventId: input.eventId,
+      eventName, newName: input.name,
+    };
+  }
+  if (task.toolName === "invitation.design-propose"
+    || task.toolName === "seating.propose") {
+    return {
+      kind: task.toolName, eventId: input.eventId, eventName,
+      label: PROPOSAL_LABELS[task.toolName],
+    };
+  }
+  if (task.toolName === "venue.layout-propose") {
+    const spec = input.spec as Record<string, unknown> | undefined;
+    const num = (k: string) =>
+      typeof spec?.[k] === "number" ? spec[k] as number : 0;
+    const tables = spec
+      ? num("roundTables") + num("longTables")
+        + num("squareTables") + num("ovalTables")
+      : null;
+    const seats = spec
+      ? num("roundTables") * num("seatsPerRound")
+        + num("longTables") * num("seatsPerLong")
+        + num("squareTables") * (num("seatsPerSquare") || 8)
+        + num("ovalTables") * (num("seatsPerOval") || 10)
+      : null;
+    return {
+      kind: "venue.layout-propose", eventId: input.eventId,
+      eventName, label: PROPOSAL_LABELS["venue.layout-propose"],
+      tables, seats,
     };
   }
   return { kind: "unknown", toolName: task.toolName };
+}
+
+function summarize(task: AgentTask): AgentApprovalSummary {
+  return summarizeAgentTask(task);
 }
 
 export interface PendingAgentApproval {
@@ -151,7 +218,7 @@ export async function listPendingAgentApprovals(
       ? await resolved.store.getApproval(accountId, task.approvalId)
       : undefined;
     const summary = summarize(task);
-    if (summary.kind === "events.rename") {
+    if (summary.kind !== "unknown") {
       summary.eventName = owned.get(summary.eventId) ?? null;
     }
     pending.push({
