@@ -23,10 +23,15 @@
  *
  * Privacy: the actor is recorded as a role ("host" / "deputy" /
  * "system"), never a raw secret, token, PIN or recovery code.
+ * Detail is scrubbed at this funnel (redactSecrets) and producers
+ * store ids/counts, not copies of guest names — the host-visible
+ * record joins current guest data at read time, so a removed or
+ * erased guest's name does not live on in the trail.
  */
 import { getDb, row, rows, nowIso } from "./db";
 import { getTableColumns } from "./migrations";
 import { newId } from "./tokens";
+import { redactSecrets } from "./logger";
 
 export type AuditAction =
   | "host_secret_regenerated"
@@ -62,9 +67,11 @@ export type AuditAction =
   // prompt version only ("create-v1") — never the proposal.
   | "ai_event_created"
   // ATLAS W2-06: a bulk guest edit (group/meal/remove) and its undo.
-  // Detail is JSON: action, value, count, and per-guest id/name/
-  // previous group+meal — the host-visible record AND the server-side
-  // undo source. Never phones, tokens, or entry codes.
+  // Detail is JSON: action, value, count, and per-guest id +
+  // previous group+meal (NO names — privacy slice A; history joins
+  // names from current guest rows at read time) — the host-visible
+  // record AND the server-side undo source. Never names, phones,
+  // tokens, or entry codes.
   | "guests_bulk_updated"
   | "guests_bulk_undone"
   // ATLAS W2-11: the host/deputy revoked a guest's forwarded link
@@ -118,7 +125,19 @@ export async function recordAudit(
     accountId: accountId ?? null,
     action,
     actor,
-    detail: detail ?? null,
+    // Minimisation funnel (privacy slice A): credential/personal
+    // shapes (token, entry code, phone, email, sensitive params)
+    // never persist in audit detail, whatever a call site built.
+    // guests_bulk_* is exempt: its detail is the undo payload
+    // (guest ids + previous group/meal labels only — no names,
+    // phones or codes by construction in features/guests/bulk.ts),
+    // and scrubbing a host-typed group/meal label would break undo.
+    detail:
+      detail == null ||
+      action === "guests_bulk_updated" ||
+      action === "guests_bulk_undone"
+        ? (detail ?? null)
+        : redactSecrets(detail),
     createdAt: nowIso(),
   };
   const db = await getDb();

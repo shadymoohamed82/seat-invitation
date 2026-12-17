@@ -26,3 +26,11 @@ export {
   type ErasureRequestResult,
   type PasswordConfirm,
 } from "./erasure";
+export {
+  ERASURE_COVERAGE, ERASED_ACTOR_ID, RETENTION_WINDOWS_DAYS,
+  isRetentionDue, retentionCutoffIso,
+  type ErasureCoveredTable, type RetentionClass,
+} from "./retention";
+export {
+  deleteOrphanPhotoObjects, type PhotoObjectDeletion,
+} from "./erasure-photos";

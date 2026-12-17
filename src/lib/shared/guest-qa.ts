@@ -242,7 +242,11 @@ export function buildGuestQaPrompt(
     `Answer in ${language === "ar" ? "Arabic" : "English"} only, at most 60 words, warm and plain.`,
     `Use ONLY these facts. If they do not answer the question, reply exactly {"text":"[UNSURE]"}. Never invent a fact, a name, a time, a place, or a contact.`,
     `Facts:`,
-    `- Guest: ${facts.guestName} (party of ${facts.partySize}, status ${facts.status})`,
+    // Minimisation (privacy slice A): the guest's NAME never goes
+    // to the model — party size + status answer the question, and
+    // the deterministic chips (which may greet by name) never leave
+    // the server. facts.guestName stays for those chips only.
+    `- Guest: party of ${facts.partySize}, status ${facts.status}`,
     `- Event: ${facts.eventName}`,
     `- Date: ${facts.dateText ?? "—"} · Time: ${facts.timeText ?? "—"}`,
     `- Place: ${facts.venueName ?? "—"}${facts.venueCity ? `, ${facts.venueCity}` : ""}`,

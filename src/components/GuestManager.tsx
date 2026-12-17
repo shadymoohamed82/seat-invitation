@@ -345,7 +345,13 @@ export default function GuestManager({ eventId, isDemo = false }: { eventId: str
             change: d.action,
             value: d.value ?? null,
             count: d.count ?? (d.guests?.length ?? 0),
-            names: (d.guests ?? []).map((g: { name: string }) => g.name),
+            // Privacy slice A: audit detail carries guest IDS only.
+            // Names join from the current guest list at read time —
+            // a removed/erased guest resolves to nothing, and the
+            // history line falls back to the count alone.
+            names: (d.guests ?? [])
+              .map((g: { id: string }) => guests.find((x) => x.id === g.id)?.name)
+              .filter((n: string | undefined): n is string => Boolean(n)),
             createdAt: row.createdAt,
             undone: false,
           });
@@ -353,7 +359,7 @@ export default function GuestManager({ eventId, isDemo = false }: { eventId: str
       }
       setBulkHistory(entries.map((e) => ({ ...e, undone: undoneIds.has(e.auditId) })).slice(0, 10));
     } catch { /* history is a record view; failing to load never blocks bulk */ }
-  }, [eventId]);
+  }, [eventId, guests]);
 
   useEffect(() => { void loadBulkHistory(); }, [loadBulkHistory]);
 

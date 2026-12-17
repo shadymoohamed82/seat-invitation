@@ -1,7 +1,8 @@
 /**
  * ATLAS W2-06: bulk preview + undo + audit — never silent.
  * - Preview leaf names count + who + current→next, from selected∩shown only.
- * - Every bulk writes a host-visible audit row (who/action/count/names).
+ * - Every bulk writes a host-visible audit row (who/action/count/ids;
+ *   names join at read time — privacy slice A).
  * - Undo is server-side from the audit record (no client-supplied
  *   previous values trusted): group/meal restore per-guest previous
  *   values, remove restores from tombstones; undo itself is audited
@@ -38,7 +39,7 @@ describe("preview leaf — count + who + current to next", () => {
 });
 
 describe("bulk audit + undo (server-side, from the audit record)", () => {
-  it("set-group audits who/count/names and undo restores per-guest previous groups", async () => {
+  it("set-group audits who/count/ids (never name copies) and undo restores per-guest previous groups", async () => {
     const event = await makeEvent(`Bulk audit ${Date.now()}`);
     const guests = await saveGuests(event.id, [
       { name: "Audit One", partySize: 1, group: "Family" },
@@ -56,7 +57,11 @@ describe("bulk audit + undo (server-side, from the audit record)", () => {
     const row = audit.find((a) => a.id === result.auditId);
     expect(row?.action).toBe("guests_bulk_updated");
     expect(row?.actor).toBe("deputy");
-    expect(row?.detail).toContain("Audit One");
+    // Privacy slice A: detail carries guest ids + previous values
+    // only — names join from current guest rows at read time, so a
+    // removed/erased guest's name does not live on in the trail.
+    expect(row?.detail).toContain(guests[0].id);
+    expect(row?.detail).not.toContain("Audit One");
     expect(row?.detail).not.toContain("Audit Three");
 
     const undone = await undoBulkGuests(event.id, result.auditId!, "host");

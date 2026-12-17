@@ -183,16 +183,16 @@ export function createChatStream(args: {
           latencyMs: 0,
         };
         if (!(err instanceof AiError)) {
-          // Log server-side only — never a stack trace to the client.
-          // Through the structured logger (maturity D debt fix): the
-          // old raw console.error bypassed redaction, the metrics
-          // counters and the Sentry hook, so this failure class was
-          // invisible to every operational signal. Message is the
-          // error's name only — err text can carry provider detail.
-          logError("api.error", {
+          // Log server-side only — never a stack trace to the client,
+          // and never the raw error object to the log either (privacy
+          // slice A): a provider error can embed prompt/guest data.
+          // The structured funnel redacts credential/personal shapes
+          // from the message; only the error class rides in meta.
+          logError("ai.chat.stream_failed", {
             route: "POST /api/ai/chat",
             code: "INTERNAL_ERROR",
-            message: err instanceof Error ? err.name : "unknown stream error",
+            message: err instanceof Error ? err.message.slice(0, 1000) : "Unknown error",
+            meta: { errorName: err instanceof Error ? err.name : "Unknown" },
           });
         }
       } finally {

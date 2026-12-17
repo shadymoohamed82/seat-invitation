@@ -12,6 +12,7 @@ import {
   type AiTone,
   type WritingFacts,
 } from "@/lib/ai-types";
+import { stripPII } from "@/lib/ai-strip";
 
 // ---------------------------------------------------------------------------
 // (3) Prompt write-v1 (brief §9c/§2.4)
@@ -55,8 +56,26 @@ export function buildWritePrompt(
   kind: AiKind,
   tone: AiTone,
   language: AiLanguage,
-  facts: WritingFacts,
+  rawFacts: WritingFacts,
 ): string {
+  // Minimisation funnel (privacy slice A): EVERY host-typed fact is
+  // stripped here, at the one builder every caller passes through —
+  // a phone/email/code typed into the event name, venue, organizer
+  // name or a meal label must not reach the model just because a
+  // caller forgot to strip that field. Names/dates/counts survive
+  // stripPII by design; double-stripping is idempotent.
+  const facts: WritingFacts = {
+    ...rawFacts,
+    eventName: stripPII(rawFacts.eventName),
+    venueName: rawFacts.venueName ? stripPII(rawFacts.venueName) : rawFacts.venueName,
+    venueCity: rawFacts.venueCity ? stripPII(rawFacts.venueCity) : rawFacts.venueCity,
+    mealOptions: rawFacts.mealOptions.map((m) => stripPII(m)),
+    organizerName: rawFacts.organizerName
+      ? stripPII(rawFacts.organizerName)
+      : rawFacts.organizerName,
+    inviteText: rawFacts.inviteText ? stripPII(rawFacts.inviteText) : rawFacts.inviteText,
+    extraLine: rawFacts.extraLine ? stripPII(rawFacts.extraLine) : rawFacts.extraLine,
+  };
   const placeholder = guestPlaceholder(language);
   const lines: string[] = [
     `You write one short message for a private event invitation product.`,

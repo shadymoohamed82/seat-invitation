@@ -60,6 +60,9 @@ export interface ErasurePreview {
     passes: number;
     sessions: number;
     workspaceMemberships: number;
+    agentTasks: number;
+    automationRows: number;
+    deletedGuestTombstones: number;
   };
   blockers: ErasureBlocker[];
   /** What execution deletes outright. */
@@ -79,15 +82,17 @@ export interface ErasureRequest {
 const DELETES = [
   "Your sign-in identities, passkeys and sessions; your account becomes an anonymised record with no personal data.",
   "Your organizer profile, halls, setups and saved templates.",
-  "Your events with their guests, seats, bookings and check-ins.",
-  "Your workspace memberships and invites you sent.",
+  "Your events with their guests, seats, bookings and check-ins, including removed-guest records kept for undo.",
+  "Your client labels, activation codes and requests, and workspace memberships and invites (including invites bound to your email).",
+  "Agent task and automation records for your account and events, including anything they quoted from your events.",
+  "Venue photos stored as objects, once no surviving venue still uses the same photo.",
 ];
 
 const RETAINED = [
-  "Audit log rows stay (the trail is the record) with your account link and event details anonymised.",
-  "Entitlement/pass and activation records stay for accounting and refund disputes, unlinked from your identity after the retention window.",
+  "Audit log rows stay (the trail is the record) with your account link and event details anonymised; agent/automation audit stays the same way.",
+  "Entitlement/pass records stay for accounting and refund disputes with notes scrubbed, then age out on the retention window (docs/retention-policy.md).",
   "An anonymised deleted-event marker stays so old links answer honestly; it carries no name and no guest tokens.",
-  "Backups age out on their own retention cycle; erasure reaches them when they rotate, not instantly.",
+  "Backups are the honest exception: erasure reaches a backup file only when that file is rotated out, not instantly. Rotation is operator-run today with a 35-day target ceiling, so a backup taken just before erasure may hold your data until it is replaced.",
 ];
 
 async function count(sql: string, ...params: unknown[]): Promise<number> {
@@ -149,6 +154,33 @@ export async function erasurePreview(accountId: string): Promise<ErasurePreview>
   const workspaceMemberships = await count(
     `SELECT COUNT(*) AS n FROM workspace_members WHERE account_id = ?`, accountId,
   );
+  const agentTasks = await count(
+    `SELECT COUNT(*) AS n FROM agent_tasks
+     WHERE tenant_id = ?
+        OR event_id IN (SELECT id FROM events WHERE owner_account_id = ?)`,
+    accountId, accountId,
+  );
+  const automationRows =
+    (await count(
+      `SELECT COUNT(*) AS n FROM automation_rules WHERE tenant_id = ?`, accountId,
+    )) +
+    (await count(
+      `SELECT COUNT(*) AS n FROM automation_outbox
+       WHERE tenant_id = ?
+          OR occasion_id IN (SELECT id FROM events WHERE owner_account_id = ?)`,
+      accountId, accountId,
+    )) +
+    (await count(
+      `SELECT COUNT(*) AS n FROM automation_runs
+       WHERE tenant_id = ?
+          OR occasion_id IN (SELECT id FROM events WHERE owner_account_id = ?)`,
+      accountId, accountId,
+    ));
+  const deletedGuestTombstones = await count(
+    `SELECT COUNT(*) AS n FROM deleted_guests
+     WHERE event_id IN (SELECT id FROM events WHERE owner_account_id = ?)`,
+    accountId,
+  );
   const ownedWorkspacesWithMembers = await count(
     `SELECT COUNT(*) AS n FROM workspaces w
      WHERE w.created_by_account_id = ?
@@ -173,7 +205,8 @@ export async function erasurePreview(accountId: string): Promise<ErasurePreview>
   return {
     counts: {
       events, upcomingEvents, guests, halls, templates, passes,
-      sessions, workspaceMemberships,
+      sessions, workspaceMemberships, agentTasks, automationRows,
+      deletedGuestTombstones,
     },
     blockers,
     deletes: DELETES,

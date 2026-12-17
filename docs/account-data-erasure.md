@@ -55,7 +55,14 @@ file is the decision record for both halves.
   scrubbed), unreferenced custom venues, halls/setups/versions
   (+ orphan photos), templates, organizer profile, workspace
   memberships/invites/memberless owned workspaces, sessions,
-  identities, passkeys, verifications. The account row becomes
+  identities, passkeys, verifications. Privacy slice B completed
+  the cascade (full audit + windows in
+  `docs/retention-policy.md`): removed-guest snapshots, agent
+  tasks/approvals, automation rules/outbox/runs deleted;
+  agent/automation audit, support grants, access audit and
+  workspace audit retained anonymised/scrubbed; invites bound to
+  the erased email deleted; orphaned `r2:` venue-photo objects
+  DELETEd post-commit with failures counted, never hidden. The account row becomes
   an anonymised tombstone (`erased_at`, scrubbed email/password/
   name) so retained `event_passes` + `access_audit_log` keep a
   PII-free FK target. Demo (explicit guard + never owned),
@@ -92,8 +99,10 @@ file is the decision record for both halves.
    copy must say this plainly so nobody believes a management-link
    night was erased when it was not.
 6. **Backups.** Live-DB erasure does not reach backups; they age
-   out on rotation. Promising instant total erasure would be a
-   lie until the backup retention cycle is named.
+   out on rotation. The retention policy names a 35-day target
+   ceiling, but rotation is operator-run and unenforced today,
+   so promising erasure from backups inside that window would
+   still be a lie (docs/retention-policy.md).
 7. **OAuth-only accounts** have no password to confirm with
    (sentinel hash). Export/erasure-request refuse by name
    (`PASSWORD_CONFIRM_UNAVAILABLE`) until a provider re-auth or
@@ -122,10 +131,13 @@ One transaction, in this order, after blockers clear:
 6. Mark the request resolved; the resolution itself is audited
    in the operator trail with counts only.
 
-Decisions still needed before execution ships (Shady/operator):
+Decisions still needed (Shady/operator):
 
-- Retention window for entitlement records (e.g. 12 months after
-  the event) and for backups.
+- Retention windows are decided as policy defaults in
+  `docs/retention-policy.md` (accounting/audit 730 days, backups
+  35-day target); the accounting window needs Shady/accountant
+  confirmation before client-facing use, and backup rotation
+  needs enforcement by the storage/backup slice.
 - Whether upcoming-event erasure waits, cancels with guest
   notice (manual sending only — never automatic), or transfers.
 - Workspace ownership transfer shape.

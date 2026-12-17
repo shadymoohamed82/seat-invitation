@@ -184,7 +184,7 @@ describe("guest Q&A route", () => {
     expect(free.chip).toBe("approval");
   });
 
-  it("free text: model sees own facts only — never phone, code, token, other guests", async () => {
+  it("free text: model sees own facts only — never name, phone, code, token, other guests", async () => {
     prompts = [];
     const body = await (await ask(seed.token, {
       question: "Can I bring my guitar and play a song?", language: "en",
@@ -192,7 +192,9 @@ describe("guest Q&A route", () => {
     expect(body.source).toBe("model");
     expect(prompts).toHaveLength(1);
     const p = prompts[0];
-    expect(p).toContain("Sara Guest");
+    // Privacy slice A: party/status answer the question; the
+    // guest's own name never goes to the model either.
+    expect(p).not.toContain("Sara Guest");
     expect(p).not.toContain("+201001234567");
     expect(p).not.toContain("AB-CDEF-12");
     expect(p).not.toContain(seed.token);

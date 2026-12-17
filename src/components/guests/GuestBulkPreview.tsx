@@ -193,10 +193,14 @@ export function GuestBulkHistory({
             : e.value
               ? dict.guestBulkHistoryMeal
               : dict.guestBulkHistoryMealClear;
-    return tpl
+    const line = tpl
       .replace("{value}", e.value ? (e.change === "set-meal" ? mealLabel(e.value) : e.value) : "")
       .replace("{n}", n)
       .replace("{names}", names);
+    // Names join at read time (privacy slice A); when none resolve
+    // (guests since removed/erased) the count stands alone — no
+    // dangling colon where the names used to be.
+    return names ? line : line.replace(/[:：]\s*$/, "").trimEnd();
   };
   return (
     <details className="mt-3 text-sm">

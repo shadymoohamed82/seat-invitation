@@ -33,10 +33,8 @@ import { getDb, nowIso, row, rows, withTransaction, type DbAdapter } from "@/lib
 import { DEMO_EVENT_ID } from "@/lib/host-auth";
 import { recordAudit } from "@/lib/audit";
 import { erasurePreview, type ErasurePreview } from "./erasure";
-import {
-  cleanupErasedPhotoObjects, collectErasurePhotoObjectRefs,
-  type ErasurePhotoCleanup,
-} from "@/lib/photo-object-lifecycle";
+import { deleteOrphanPhotoObjects } from "./erasure-photos";
+import { ERASED_ACTOR_ID } from "./retention";
 
 export type ErasureExecutionErrorCode =
   | "OPERATOR_REQUIRED" | "REASON_REQUIRED" | "ERASURE_REQUEST_NOT_FOUND"
@@ -54,12 +52,10 @@ export interface OperatorErasureQueueItem {
 export interface ErasureExecutionCounts {
   events: number; guests: number; halls: number; templates: number;
   sessions: number; workspaceMemberships: number;
-  /** Maturity slice C (additive; absent in pre-C stored counts):
-   *  object photos deleted / left pending after erasure. Pending
-   *  keys are in the result's photoObjectCleanup, and the orphan
-   *  sweep is the backstop — never silently assumed deleted. */
-  photoObjectsDeleted?: number;
-  photoObjectsPending?: number;
+  /** Privacy slice B completeness (older stored counts lack these). */
+  agentTasks: number; automationRows: number;
+  deletedGuestTombstones: number;
+  photoObjectsDeleted: number; photoObjectsFailed: number;
 }
 
 type Result<T> = ({ ok: true } & T) | { ok: false; code: ErasureExecutionErrorCode };
@@ -171,15 +167,25 @@ export async function reviewErasureRequest(input: {
  *  identity/session rows; account tombstone LAST. */
 async function eraseOwnedEvents(
   tx: DbAdapter, accountId: string, counts: ErasureExecutionCounts,
-): Promise<Set<string>> {
+): Promise<{ venueIds: Set<string>; venuePhotoRefs: string[] }> {
   const eventRows = rows<{ id: string; venue_id: string | null }>(
     await tx.prepare(
       `SELECT id, venue_id FROM events WHERE owner_account_id = ?`).all(accountId),
   );
   counts.events = eventRows.length;
   const venueIds = new Set<string>();
+  const venuePhotoRefs: string[] = [];
   for (const ev of eventRows) {
-    if (ev.venue_id) venueIds.add(ev.venue_id);
+    if (ev.venue_id) {
+      venueIds.add(ev.venue_id);
+      const venue = row<{ photo: string | null; is_custom: number }>(
+        await tx.prepare(`SELECT photo, is_custom FROM venues WHERE id = ?`)
+          .get(ev.venue_id),
+      );
+      // Only a custom venue's photo can become orphaned here;
+      // a shared catalogue photo belongs to the catalogue.
+      if (venue?.is_custom === 1 && venue.photo) venuePhotoRefs.push(venue.photo);
+    }
     counts.guests += Number(row<{ n: number }>(await tx.prepare(
       `SELECT COUNT(*) AS n FROM guests WHERE event_id = ?`).get(ev.id))?.n ?? 0);
     // Anonymised tombstone: old links answer "deleted", the name
@@ -193,6 +199,34 @@ async function eraseOwnedEvents(
       `UPDATE deleted_events SET event_name = '' WHERE event_id = ?`).run(ev.id);
     await tx.prepare(
       `DELETE FROM deleted_event_invites WHERE event_id = ?`).run(ev.id);
+    // Removed-guest tombstones carry the full snapshot (name,
+    // phone, token, entry code) for host Undo — retained guest
+    // PII that erasure must not leave behind (privacy slice B).
+    counts.deletedGuestTombstones += (await tx.prepare(
+      `DELETE FROM deleted_guests WHERE event_id = ?`).run(ev.id)).changes;
+    // Agent/automation rows about this event, whoever proposed
+    // them: task input/result may quote guest names, outbox
+    // payloads name the occasion. Approvals first (FK child).
+    await tx.prepare(
+      `DELETE FROM agent_approvals WHERE task_id IN
+         (SELECT id FROM agent_tasks WHERE event_id = ?)`).run(ev.id);
+    counts.agentTasks += (await tx.prepare(
+      `DELETE FROM agent_tasks WHERE event_id = ?`).run(ev.id)).changes;
+    for (const table of ["automation_outbox", "automation_runs"]) {
+      counts.automationRows += (await tx.prepare(
+        `DELETE FROM ${table} WHERE occasion_id = ?`).run(ev.id)).changes;
+    }
+    // Support-grant + access-audit trails survive as proof, with
+    // free-text reasons/detail scrubbed for this event.
+    await tx.prepare(
+      `UPDATE support_access_grants
+          SET reason = '[erased]', revoke_reason = NULL,
+              revoked_at = COALESCE(revoked_at, ?)
+        WHERE event_id = ?`).run(nowIso(), ev.id);
+    await tx.prepare(
+      `UPDATE access_audit_log
+          SET before_json = NULL, after_json = NULL, reason = NULL
+        WHERE event_id = ?`).run(ev.id);
     await tx.prepare(
       `DELETE FROM checkin_events WHERE guest_id IN
          (SELECT id FROM guests WHERE event_id = ?)`).run(ev.id);
@@ -218,23 +252,38 @@ async function eraseOwnedEvents(
       `UPDATE audit_log SET detail = NULL WHERE event_id = ?`).run(ev.id);
     await tx.prepare(`DELETE FROM events WHERE id = ?`).run(ev.id);
   }
-  return venueIds;
+  return { venueIds, venuePhotoRefs };
 }
 
 async function eraseAccountData(
   tx: DbAdapter, accountId: string,
-): Promise<ErasureExecutionCounts> {
+): Promise<{ counts: ErasureExecutionCounts; orphanPhotoRefs: string[] }> {
   const counts: ErasureExecutionCounts = {
     events: 0, guests: 0, halls: 0, templates: 0,
     sessions: 0, workspaceMemberships: 0,
+    agentTasks: 0, automationRows: 0, deletedGuestTombstones: 0,
+    photoObjectsDeleted: 0, photoObjectsFailed: 0,
   };
-  const venueIds = await eraseOwnedEvents(tx, accountId, counts);
+  const email = row<{ email: string }>(
+    await tx.prepare(`SELECT email FROM host_accounts WHERE id = ?`).get(accountId),
+  )?.email;
+  const { venueIds, venuePhotoRefs } =
+    await eraseOwnedEvents(tx, accountId, counts);
   // Custom venues nobody else references (shared catalogue stays).
   for (const venueId of venueIds) {
     await tx.prepare(
       `DELETE FROM venues WHERE id = ? AND is_custom = 1
          AND NOT EXISTS (SELECT 1 FROM events WHERE venue_id = ?)`,
     ).run(venueId, venueId);
+  }
+  // A photo ref is orphaned only when NO surviving venue row
+  // still points at it (content-addressed refs are shared by
+  // identical photos; a foreign night may show the same bytes).
+  const orphanPhotoRefs: string[] = [];
+  for (const ref of new Set(venuePhotoRefs)) {
+    const stillUsed = row(await tx.prepare(
+      `SELECT id FROM venues WHERE photo = ?`).get(ref));
+    if (!stillUsed) orphanPhotoRefs.push(ref);
   }
   await tx.prepare(
     `DELETE FROM hall_setup_versions WHERE setup_id IN
@@ -265,12 +314,71 @@ async function eraseAccountData(
     `DELETE FROM organizer_profiles WHERE account_id = ?`).run(accountId);
   await tx.prepare(
     `DELETE FROM event_client_labels WHERE owner_account_id = ?`).run(accountId);
+  // Agent + automation tenant rows (privacy slice B): payloads
+  // deleted outright; audit trails retained anonymised — tenant
+  // and actor become a constant, detail (hashes today, free
+  // text tomorrow) is scrubbed, never trusted to stay clean.
+  await tx.prepare(
+    `DELETE FROM agent_approvals WHERE tenant_id = ?`).run(accountId);
+  counts.agentTasks += (await tx.prepare(
+    `DELETE FROM agent_tasks WHERE tenant_id = ?`).run(accountId)).changes;
+  await tx.prepare(
+    `UPDATE agent_audit_log SET tenant_id = ?, detail = '[erased]'
+      WHERE tenant_id = ?`).run(ERASED_ACTOR_ID, accountId);
+  await tx.prepare(
+    `UPDATE agent_audit_log SET actor_id = ? WHERE actor_id = ?`,
+  ).run(ERASED_ACTOR_ID, accountId);
+  for (const table of ["automation_rules", "automation_outbox", "automation_runs"]) {
+    counts.automationRows += (await tx.prepare(
+      `DELETE FROM ${table} WHERE tenant_id = ?`).run(accountId)).changes;
+  }
+  await tx.prepare(
+    `UPDATE automation_audit_log SET tenant_id = ?, detail = '[erased]'
+      WHERE tenant_id = ?`).run(ERASED_ACTOR_ID, accountId);
+  await tx.prepare(
+    `UPDATE automation_audit_log SET actor_id = ? WHERE actor_id = ?`,
+  ).run(ERASED_ACTOR_ID, accountId);
+  // Activation rows at account scope (per-event rows already
+  // went with their events): code hashes are credentials and
+  // request notes are free text — neither is accounting.
+  await tx.prepare(
+    `DELETE FROM activation_codes WHERE account_id = ?`).run(accountId);
+  await tx.prepare(
+    `DELETE FROM activation_requests WHERE account_id = ?`).run(accountId);
+  // Retained money/support/access trails: amounts, dates and
+  // actions stay; free text that may name the client is scrubbed.
+  await tx.prepare(
+    `UPDATE event_passes SET note = NULL WHERE account_id = ?`).run(accountId);
+  await tx.prepare(
+    `UPDATE support_access_grants
+        SET reason = '[erased]', revoke_reason = NULL,
+            revoked_at = COALESCE(revoked_at, ?)
+      WHERE target_account_id = ?`).run(nowIso(), accountId);
+  await tx.prepare(
+    `UPDATE access_audit_log
+        SET before_json = NULL, after_json = NULL, reason = NULL
+      WHERE target_account_id = ?`).run(accountId);
   // Workspaces: blocker already proved no other member depends on
   // an owned workspace; memberless owned workspaces go with it.
   await tx.prepare(
     `DELETE FROM workspace_invites
       WHERE invited_by_account_id = ? OR accepted_by_account_id = ?`,
   ).run(accountId, accountId);
+  if (email) {
+    // Invites other people bound to this email carry the address
+    // itself — retained client PII in someone else's workspace.
+    await tx.prepare(
+      `DELETE FROM workspace_invites WHERE lower(bound_email) = lower(?)`,
+    ).run(email);
+  }
+  // Workspace audit in workspaces that survive: trail stays,
+  // the erased actor/target link does not.
+  await tx.prepare(
+    `UPDATE workspace_audit_log SET actor_account_id = ?
+      WHERE actor_account_id = ?`).run(ERASED_ACTOR_ID, accountId);
+  await tx.prepare(
+    `UPDATE workspace_audit_log SET target_account_id = NULL
+      WHERE target_account_id = ?`).run(accountId);
   counts.workspaceMemberships = (await tx.prepare(
     `DELETE FROM workspace_members WHERE account_id = ?`).run(accountId)).changes;
   await tx.prepare(
@@ -286,9 +394,6 @@ async function eraseAccountData(
   for (const table of ["auth_sessions", "account_identities", "auth_passkeys"]) {
     await tx.prepare(`DELETE FROM ${table} WHERE account_id = ?`).run(accountId);
   }
-  const email = row<{ email: string }>(
-    await tx.prepare(`SELECT email FROM host_accounts WHERE id = ?`).get(accountId),
-  )?.email;
   if (email) {
     await tx.prepare(
       `DELETE FROM auth_verifications WHERE identifier = ?`).run(email);
@@ -306,18 +411,14 @@ async function eraseAccountData(
             is_operator = 0, erased_at = ?
       WHERE id = ?`,
   ).run(`erased-${accountId}@erased.invalid`, nowIso(), accountId);
-  return counts;
+  return { counts, orphanPhotoRefs };
 }
 
 export async function executeErasureRequest(input: {
   operatorAccountId: string; requestId: string;
   reason: string; confirm: string;
-  /** Test/operator injection for the object store; production
-   *  callers omit it (env config, flag OFF = pending, reported). */
-  photoObjectDeps?: { env?: Record<string, string | undefined>; fetchFn?: typeof fetch };
 }): Promise<Result<{
   status: string; alreadyExecuted: boolean; counts: ErasureExecutionCounts;
-  photoObjectCleanup?: ErasurePhotoCleanup;
 }>> {
   const reason = cleanReason(input.reason);
   if (!reason) return { ok: false, code: "REASON_REQUIRED" };
@@ -348,12 +449,7 @@ export async function executeErasureRequest(input: {
   ).get(DEMO_EVENT_ID, req.account_id));
   if (demoOwned) return { ok: false, code: "ERASURE_BLOCKED" };
 
-  // Object-photo candidates BEFORE the transaction deletes the
-  // events/venues that reference them (maturity slice C). The
-  // objects themselves are deleted only after commit, and only
-  // if no surviving venue still references the key.
-  const photoCandidates = await collectErasurePhotoObjectRefs(req.account_id);
-  const executed = await withTransaction(async (tx) => {
+  const outcome = await withTransaction(async (tx) => {
     if (!(await isOperator(tx, input.operatorAccountId))) {
       return { ok: false, code: "OPERATOR_REQUIRED" } as const;
     }
@@ -367,7 +463,7 @@ export async function executeErasureRequest(input: {
     if (claimed.changes !== 1) {
       return { ok: false, code: "ERASURE_NOT_REVIEWED" } as const;
     }
-    const counts = await eraseAccountData(tx, req.account_id);
+    const { counts, orphanPhotoRefs } = await eraseAccountData(tx, req.account_id);
     await tx.prepare(
       `UPDATE erasure_requests SET execution_json = ? WHERE id = ?`,
     ).run(JSON.stringify(counts), input.requestId);
@@ -377,23 +473,27 @@ export async function executeErasureRequest(input: {
       `events=${counts.events} guests=${counts.guests}`);
     return {
       ok: true, status: "executed", alreadyExecuted: false, counts,
+      orphanPhotoRefs,
     } as const;
   });
-  if (!executed.ok) return executed;
-  const photoObjectCleanup = await cleanupErasedPhotoObjects(
-    photoCandidates, input.photoObjectDeps,
-  );
-  const counts: ErasureExecutionCounts = {
-    ...executed.counts,
-    photoObjectsDeleted: photoObjectCleanup.deleted.length,
-    photoObjectsPending: photoObjectCleanup.pending.length,
-  };
-  // Second write merges cleanup counts into the stored record.
-  // A crash between commit and here loses only these two numbers:
-  // the objects stay unreferenced and the orphan sweep reclaims
-  // them; erasure itself is already durable and idempotent.
-  await db.prepare(
-    `UPDATE erasure_requests SET execution_json = ? WHERE id = ?`,
-  ).run(JSON.stringify(counts), input.requestId);
-  return { ...executed, counts, photoObjectCleanup };
+  if (!outcome.ok) return outcome;
+  // Photo objects die AFTER commit (a network call never holds
+  // the erasure transaction open) and are counted honestly: a
+  // failed delete surfaces in the stored counts for the
+  // operator to retry — it never un-erases the account.
+  const photos = await deleteOrphanPhotoObjects(outcome.orphanPhotoRefs);
+  outcome.counts.photoObjectsDeleted = photos.deleted;
+  outcome.counts.photoObjectsFailed = photos.failed;
+  if (photos.deleted + photos.failed > 0) {
+    try {
+      await (await getDb()).prepare(
+        `UPDATE erasure_requests SET execution_json = ? WHERE id = ?`,
+      ).run(JSON.stringify(outcome.counts), input.requestId);
+    } catch {
+      // Counts already returned to the operator; the stored
+      // copy lagging on photo numbers must not fail erasure.
+    }
+  }
+  const { orphanPhotoRefs: _refs, ...result } = outcome;
+  return result;
 }

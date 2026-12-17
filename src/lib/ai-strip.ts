@@ -24,6 +24,15 @@
 
 const PHONE_EG_INTL = /\+?20[\s\-.]?1\d[\s\-.]?\d{3}[\s\-.]?\d{4}/g;
 const PHONE_EG_LOCAL = /\b01[0-9]{9}\b/g;
+/** Egyptian mobile with separators: 0100 123 4567 / 010-0123-4567.
+ * The contiguous pattern above missed the way people actually type
+ * their number into a note (privacy slice A). */
+const PHONE_EG_LOCAL_SPACED = /\b01[0125](?:[\s\-.]\d|\d){8}\b/g;
+/** Egyptian mobile in Arabic-Indic (٠-٩) or Eastern (۰-۹) digits,
+ * contiguous or separated. Dates in those digits are short runs
+ * and never match the 11-digit ٠١… phone shape. */
+const PHONE_EG_ARABIC_DIGITS =
+  /٠١[٠١٢٥](?:[\s\-.]?[٠-٩]){8}|۰۱[۰۱۲۵](?:[\s\-.]?[۰-۹]){8}/g;
 const PHONE_INTL = /\+[1-9]\d[\s\-.]*\d[\s\-.]*\d[\s\-.]*\d[\s\-.]*\d[\s\-.]*\d[\s\-.]*\d[\s\-.]*\d+/g;
 const EMAIL_RE = /[^@\s]+@[^@\s]+\.[A-Za-z]{2,}/g;
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s]+/gi;
@@ -31,7 +40,7 @@ const WA_ME_RE = /\bwa\.me\/[^\s]+/gi;
 const TOKEN_32_RE = /\b[A-Za-z0-9_-]{32,}\b/g;
 /** Entry-code shape, unanchored for in-text search (the exported
  * ENTRY_CODE_RE in lib/entry-code.ts is ^…$ for whole-string checks). */
-const ENTRY_CODE_IN_TEXT_RE = /\b[A-Z]{2}-[A-Z0-9]{4}-[A-Z0-9]{2}\b/g;
+const ENTRY_CODE_IN_TEXT_RE = /\b[A-Za-z]{2}-[A-Za-z0-9]{4}-[A-Za-z0-9]{2}\b/g;
 const SHA256_RE = /\bsha256:[0-9a-fA-F]+\b/g;
 const HEX64_RE = /\b[0-9a-fA-F]{64}\b/g;
 /** A 4–8 digit run next to a door/PIN word — a PIN-shaped string.
@@ -78,6 +87,8 @@ export function stripPII(text: string): string {
   out = out.replace(HEX64_RE, "[removed]");
   out = out.replace(PHONE_EG_INTL, "[removed]");
   out = out.replace(PHONE_EG_LOCAL, "[removed]");
+  out = out.replace(PHONE_EG_LOCAL_SPACED, "[removed]");
+  out = out.replace(PHONE_EG_ARABIC_DIGITS, "[removed]");
   out = out.replace(EMAIL_RE, "[removed]");
   out = out.replace(URL_RE, "[removed]");
   out = out.replace(WA_ME_RE, "[removed]");
@@ -97,10 +108,12 @@ export function containsInventedContact(text: string): boolean {
   const res = [
     /\+?20[\s\-.]?1\d[\s\-.]?\d{3}[\s\-.]?\d{4}/,
     /\b01[0-9]{9}\b/,
+    /\b01[0125](?:[\s\-.]\d|\d){8}\b/,
+    /٠١[٠١٢٥](?:[\s\-.]?[٠-٩]){8}|۰۱[۰۱۲۵](?:[\s\-.]?[۰-۹]){8}/,
     /[^@\s]+@[^@\s]+\.[A-Za-z]{2,}/,
     /\b(?:https?:\/\/|www\.)[^\s]+/i,
     /\bwa\.me\/[^\s]+/i,
-    /\b[A-Z]{2}-[A-Z0-9]{4}-[A-Z0-9]{2}\b/,
+    /\b[A-Za-z]{2}-[A-Za-z0-9]{4}-[A-Za-z0-9]{2}\b/,
     /\bsha256:[0-9a-fA-F]+\b/,
     /\b[0-9a-fA-F]{64}\b/,
     /\b[A-Za-z0-9_-]{32,}\b/,

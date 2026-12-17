@@ -5,7 +5,9 @@
  *
  * Never silent: every bulk that touches ≥1 guest writes ONE
  * host-visible audit row (guests_bulk_updated) naming the action,
- * value, count and who — and that row is also the undo source, so
+ * value and count, with guest IDS (never name copies — privacy
+ * slice A; history joins names from current rows) — and that row
+ * is also the undo source, so
  * undo never trusts client-supplied previous values. Undo restores
  * per-guest previous group/meal, or restores removed guests from
  * their tombstones, writes its own audit row, and cannot run twice.
@@ -36,11 +38,23 @@ export interface BulkResult {
   auditId: string | null;
 }
 
+/** What actually persists in audit detail (privacy slice A): ids +
+ * previous group/meal ONLY. Names are joined from current guest
+ * rows at read time (history UI, undo response), so a removed or
+ * erased guest's name never lives on as a second copy in the
+ * never-deleted audit trail. Legacy rows may still carry `name`;
+ * it is ignored on read. */
+interface BulkAuditGuest {
+  id: string;
+  previousGroup: string | null;
+  previousMeal: string | null;
+}
+
 interface BulkAuditDetail {
   action: BulkGuestAction["action"];
   value: string | null;
   count: number;
-  guests: BulkAffectedGuest[];
+  guests: BulkAuditGuest[];
   /** Set on guests_bulk_undone rows: the original bulk's audit id. */
   undoes?: string;
 }
@@ -114,7 +128,11 @@ export async function bulkUpdateGuests(
     action: change.action,
     value,
     count: affected.length,
-    guests: affected,
+    guests: affected.map((g) => ({
+      id: g.id,
+      previousGroup: g.previousGroup,
+      previousMeal: g.previousMeal,
+    })),
   };
   const entry = await recordAudit(
     eventId,
@@ -181,7 +199,39 @@ export async function undoBulkGuests(
     eventId,
     "guests_bulk_undone",
     actor,
-    JSON.stringify({ ...detail, count: updated, undoes: auditId }),
+    JSON.stringify({
+      ...detail,
+      guests: detail.guests.map((g) => ({
+        id: g.id,
+        previousGroup: g.previousGroup,
+        previousMeal: g.previousMeal,
+      })),
+      count: updated,
+      undoes: auditId,
+    }),
   );
-  return { updated, affected: detail.guests, auditId: entry.id };
+  // Names for the response come from CURRENT guest rows (after any
+  // restore above), never from the audit record. A guest erased
+  // since the bulk resolves to no name — that is the point.
+  const nameById = new Map<string, string>();
+  if (detail.guests.length > 0) {
+    const marks = detail.guests.map(() => "?").join(", ");
+    for (const r of rows<Record<string, unknown>>(
+      await db
+        .prepare(
+          `SELECT id, name FROM guests WHERE event_id = ? AND id IN (${marks})`,
+        )
+        .all(eventId, ...detail.guests.map((g) => g.id)),
+    )) {
+      nameById.set(r.id as string, r.name as string);
+    }
+  }
+  return {
+    updated,
+    affected: detail.guests.map((g) => ({
+      ...g,
+      name: nameById.get(g.id) ?? "",
+    })),
+    auditId: entry.id,
+  };
 }
