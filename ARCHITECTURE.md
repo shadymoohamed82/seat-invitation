@@ -1,6 +1,6 @@
 # Architecture
 
-**Current state:** head `36d19ca`, CI #319 green, live at
+**Current state:** release `3.0.0-beta.1` (final-head CI + live health are the proof, recorded at push), live at
 https://seat-invitation.vercel.app (git auto-deploy ON); migrations
 `000`–`045`. Seat Invitation is an Event Management & Operations
 Platform (organizer + guest + venue + operations team; individuals
@@ -196,7 +196,7 @@ this model, and there is no parallel authority or standing back
 door. Enforcement lives behind `ORGANIZER_ACCOUNT_AUTHORITY`
 (`src/lib/shared/account-authority-mode.ts`) and ships **default-ON**
 (unset = on; explicit `off`/`0`/`false` = legacy rollback): a legacy
-UNOWNED event is still reached by its per-event secret until claimed
+UNOWNED event is still reached by its per-event secret until saved into an account
 (exchanged once into an HttpOnly cookie, see `SECURITY.md`); account + team
 roles are the only organizer authority, no new host
 secret/recovery/helper secret is issued, and legacy secrets retire

@@ -1,15 +1,10 @@
 # Security
 
-**Current state:** head `36d19ca`, CI #319 green, migrations
-`000`–`045`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
+**Current state:** release `3.0.0-beta.1` (final-head CI + live health are the proof, recorded at push), migrations
+`000`–`047`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
 `tests/csp-nonce.test.ts`: script-src nonce + strict-dynamic, no
 unsafe-inline/eval in production; style-src unsafe-inline is the one
-pinned exception); all flags OFF (access lock, Better Auth, team
-workspaces, account-based organizer authority, link-lifetime,
-`AGENT_TOOLS` — proposer/approval/analytics routes 404 while off;
-`AGENT_AUTOMATION` — automation core/outbox, domain emit wired flag-off,
-no scheduled worker and no route;
-MCP unexposed with every `tools/call` refused; Sentry DSN unset). The control
+pinned exception); core activated by default (account authority, team workspaces, link-lifetime enforce, deterministic agent tools (`AGENT_TOOLS`) with human approval; explicit `off` is rollback); still OFF for named external reasons: access lock (pricing undecided), Better Auth providers (domain/console), `AGENT_AUTOMATION` (no worker/rules surface), `AGENT_MODEL` (no wired model call), MCP unexposed with every `tools/call` refused, Sentry DSN unset. The control
 table below was written for v2.28 + Phase 2 §1 (2026-12-05) and remains
 the record for those controls; where it names old surfaces (a separate
 check-in page — now only a redirect to the one door at `/door?event=<id>`),
@@ -85,7 +80,7 @@ Out of scope for this file: the hosting platform's own security
 | Team invite proof | Team workspaces default-on. Invite accept = possession of the 256-bit single-use expiring token the host handed over themselves (nothing sent automatically) plus, for a bound invite, a signed-in account matching the bound email — that proves control for this invite. No email-verified gate: password registration has no verification flow, so the old gate made invites un-acceptable; acceptance does not mark the mailbox verified. Wrong bound email is a flat 404 and does not consume the invite; revocation/rank/expiry discipline unchanged. | `tests/close-secB.test.ts`, `tests/activate-account-team-default.test.ts` |
 | Upload body bounds | Photo upload and JSON bodies are size-capped BEFORE buffering: Content-Length over cap rejects without reading, chunked bodies are cut off mid-stream; photo magic bytes must match the declared MIME and EXIF is stripped. | `tests/close-secB.test.ts`, `tests/venue-photo-upload.test.ts` |
 | CI supply chain | Workflows declare `permissions: contents: read` (top-level + per job), actions pinned to full commit SHAs (oasdiff included), checkout `persist-credentials: false`; CodeQL + Dependabot files are in the repo. Private-repo CodeQL results need GitHub Advanced Security; secret scanning/push protection are repo settings, checked by the operator. | `.github/workflows/` |
-| Account authority (default ON) | `ORGANIZER_ACCOUNT_AUTHORITY` unset = on: organizer account + team roles are the only organizer authority; anonymous creation refused; no new host secret/recovery/helper secret issued in any flow (create, duplicate incl. demo, deputy, recover, host-secret); legacy secret's one job is proving ownership when saving into an account, then secret + recovery + helper retire in one transaction; unowned legacy events keep their secret until saved into an account (nobody locked out mid-migration). Explicit `off`/`0`/`false` rolls back; retired secrets stay retired. Guest links and door credential untouched. | `tests/activate-account-team-default.test.ts`, `tests/account-based-entry.test.ts` |
+| Account authority (default ON) | `ORGANIZER_ACCOUNT_AUTHORITY` unset = on: organizer account + team roles are the only organizer authority; anonymous creation refused; no new host secret/recovery/helper secret issued in any flow (create, duplicate incl. demo, helper, recover, host-secret); legacy secret's one job is proving ownership when saving into an account, then secret + recovery + helper retire in one transaction; unowned legacy events keep their secret until saved into an account (nobody locked out mid-migration). Explicit `off`/`0`/`false` rolls back; retired secrets stay retired. Guest links and door credential untouched. | `tests/activate-account-team-default.test.ts`, `tests/account-based-entry.test.ts` |
 | Health endpoint | `GET /api/health` is public and data-free: status word, DB boolean, short deployed commit only when the platform reports a well-formed SHA. Probe errors are discarded (never serialised — they can carry connection details); no-store; memory-first rate limit. | `tests/health.test.ts` |
 | Permissions revocation | Team role rank discipline: a viewer cannot download guest data or entry codes; removing a member revokes access immediately (no surviving session path); rank changes are constrained so an admin cannot escalate past their own rank. Team surfaces are default-on (`TEAM_WORKSPACES` unset = on; explicit off rolls back to 404s). | `tests/team-workspaces.test.ts`, `tests/team-wiring.test.ts`, `tests/security-isolation-engb.test.ts` |
 | Cross-account isolation | One account cannot read, resurrect or take over another account's data: a deleted guest of another account cannot be restored to obtain its invite token/entry code/phone (guest-restore IDOR closed); guest tokens are hashed in rate-limit keys so keys never carry a usable credential. | `tests/security-isolation-engb.test.ts`, `tests/event-list-privacy.test.ts` |
@@ -93,7 +88,7 @@ Out of scope for this file: the hosting platform's own security
 
 ## What is NOT yet protected (open, by decision)
 
-- **Legacy management links still forward authority until claimed.**
+- **Legacy management links still forward authority until saved into an account.**
   Account authority is default-on, but a legacy UNOWNED event is
   still managed by its per-event management link until its host
   saves it into an account (then the secret retires in the same

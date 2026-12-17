@@ -39,7 +39,7 @@ them into chat or docs.
 | `TEAM_WORKSPACES` | Team workspaces (migration 035). **On by default** — do not set it in production. Explicit `off`/`0`/`false` rolls back (team routes 404, tables dormant). Invite accept: bound token + matching signed-in email proves control for that invite; nothing is sent automatically. |
 | `AGENT_TOOLS` | Agentic tools runtime (migration 044). **Off by default and off in production** — only exact `on` engages it; proposer/approval/analytics routes answer 404 while off. Operating requirements: `docs/agentic-tools.md`. |
 | `AGENT_AUTOMATION` | Event-driven automation core + durable outbox (migration 045). **Off by default and off in production** — only exact `on` engages it; domain emit points wired but flag-off (zero behaviour change), no worker is scheduled, no route exists. Operating requirements: `docs/agent-automation-events.md`. |
-| `PHOTO_OBJECT_STORAGE` | R2 photo object storage. **Off by default and off in production** — only `1` plus complete R2 config engages it; data-URL fallback otherwise (`docs/object-storage-r2.md`). |
+| `PHOTO_OBJECT_STORAGE` | R2 photo object storage. **Complete valid R2 config engages it** (unset or `1`); explicit `off` holds it staged; no live bucket round-trip is claimed; data-URL fallback otherwise (`docs/object-storage-r2.md`). |
 | `AI_ORG_QUERY_PHRASING` | AI phrasing of organizer answers. **Off by default and off in production** — only exact `on` with a provider key present. |
 | `LINK_LIFETIME_MODE` | Link-lifetime stage (`off`/`shadow`/`enforce`, migration 037). **Off by default and off in production** — dates stated, not enforced; existing events grandfathered. |
 
@@ -87,7 +87,7 @@ the cron secret; unauthenticated calls are rejected.
    `degraded` answer means the database is unreachable — check Neon
    before anything else. Point any uptime monitor here.
 
-Current base `36d19ca`, CI #319 green;
+Current release `3.0.0-beta.1`;
 migrations `000`–`045` apply additively at deploy and every flag
 (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`,
 `ORGANIZER_ACCOUNT_AUTHORITY`, `LINK_LIFETIME_MODE`, `AGENT_TOOLS`,

@@ -38,7 +38,7 @@ describe("check12-b frames markup merge: one item, every frame", () => {
   });
 });
 
-describe("check12-b root docs insider purge + reality 36d19ca/CI319", () => {
+describe("check12-b root docs insider purge + release reality", () => {
   const rootMd = readdirSync(".").filter((f) => f.endsWith(".md"));
   it("no host link / deputy prose in root *.md (identifiers kept verbatim)", () => {
     for (const f of rootMd) {
@@ -53,10 +53,10 @@ describe("check12-b root docs insider purge + reality 36d19ca/CI319", () => {
       expect(s, f).not.toMatch(/until claim|at claim|claim retires|claiming never|unclaimed|claim path|account claim|failed claim|failed-claim|claim mechanism|claims cleanly|can never be claimed|after claim|before claim/i);
     }
   });
-  it("current-state lines match base 36d19ca / CI #319, migrations 000-047", () => {
+  it("current-state lines match package version, migrations 000-047", () => {
+    const version = JSON.parse(read("package.json")).version as string;
     for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DESIGN.md", "DEPLOYMENT.md"]) {
-      expect(read(f), f).toContain("36d19ca");
-      expect(read(f), f).toContain("CI #319");
+      expect(read(f), f).toContain(version);
       expect(read(f), f).not.toContain("8a16536");
       expect(read(f), f).not.toContain("CI #302");
     }
@@ -72,7 +72,7 @@ describe("check12-b root docs insider purge + reality 36d19ca/CI319", () => {
     expect(Math.max(...shipped)).toBe(47);
     expect(read("ARCHITECTURE.md")).not.toMatch(/000[`–-]041/);
     // The agentic flags are part of current reality everywhere
-    // flags are inventoried, and they ship OFF. AGENT_AUTOMATION
+    // flags are inventoried with their activated/staged state. AGENT_AUTOMATION
     // is separate from AGENT_TOOLS (automation core + durable
     // outbox, migration 045, no wiring/worker/route).
     for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DEPLOYMENT.md", "docs/production-readiness.md"]) {

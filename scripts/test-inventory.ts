@@ -170,6 +170,13 @@ export const INVENTORY: InventoryEntry[] = [
     note: "Poll-night and PG load measurement scripts exist and are loopback/scratch-guarded; manual only, numbers valid only with their recorded conditions.",
   },
   {
+    id: "load-wellarch-failure",
+    where: "manual-local",
+    status: "partial",
+    command: "npx tsx scripts/wellarch-load-failure.ts (scratch only; refuses DATABASE_URL)",
+    note: "Concurrent sweeps, reconnect/idempotency storms, slow/down DB and external-failure harness on loopback scratch. Local numbers only with recorded conditions; not Neon/Vercel capacity proof, and not in CI.",
+  },
+  {
     id: "backup-scale-10k",
     where: "manual-local",
     status: "partial",
@@ -338,6 +345,8 @@ export const SCRIPT_FILE_CLASSES: Record<string, "entry" | "helper" | "operator"
   "render-og-seal.ts": "helper",
   "repair-layout.ts": "operator",
   "restore.ts": "operator",
+  "wellarch-helpers.ts": "helper",
+  "wellarch-load-failure.ts": "entry",
   "scratch-pg-guard.ts": "helper",
   "seed.ts": "operator",
   "test-inventory.ts": "helper",

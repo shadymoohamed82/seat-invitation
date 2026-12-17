@@ -355,7 +355,7 @@ SQLite + loopback only.
 
 | Check | Result (numbers) |
 |---|---|
-| Test inventory gate (new) | PASS — 29 entries, 9 CI jobs verified, every package script + `scripts/` file classified, 1 named skip, 0 visual baselines; negative control fails loudly |
+| Test inventory gate | PASS — 30 entries incl. `load-wellarch-failure` (manual-local, partial; scratch numbers only), 9 CI jobs verified, every package script + `scripts/` file classified, 1 named skip, 0 visual baselines; negative control fails loudly |
 | Plan check | PASS — 72 matrix cells, Lighthouse error gates intact, unproven list printed |
 | Journeys + golden + design + comprehensive + inventory | PASS — 11 files / 246 tests |
 | Template snapshot golden | Was FAIL (1/3): seated golden stale — long tables now carry derived `hPct: 42`; adjudicated intended geometry contract, golden updated pinning the exact value, now 3/3. Seating-off golden still has no `hPct` — named asymmetry for the templates owner |
