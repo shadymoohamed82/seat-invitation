@@ -22,6 +22,7 @@ import {
 } from "@/lib/shared/wedding-film";
 import type { Event, Venue, VenueTheme } from "@/lib/types";
 import InvitationEditor from "./InvitationEditor";
+import EditorGuestEntry, { EditorPreviewTruth } from "./EditorGuestEntry";
 import GuestWeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
 import OccasionCeremony from "@/components/invite/OccasionCeremony";
 import { EDITOR_OPEN_EVENT, previewPartSection, type PreviewPart } from "@/lib/shared/invitation-editor";
@@ -126,6 +127,10 @@ export default function InvitationEditorShell({
   // Occasion saves still force the wedding-film switch off.
   const scheduleSave = () => {
     if (!loaded) return;
+    // Honest preview truth: from the first keystroke the link
+    // relatives hold is one version behind, so "saving" starts
+    // now — not only when the debounced PUT finally fires.
+    setSaveState("saving");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       const snapshot = latest.current;
@@ -304,6 +309,7 @@ export default function InvitationEditorShell({
       {occasion && previewEvent && eventDate && (
         <div className="mt-6 border-t pt-2" style={{ borderColor: "var(--chrome-line)" }}>
           <p className="mt-2 text-center text-xs font-semibold">{dict.editorPreview}</p>
+          <EditorPreviewTruth saveState={saveState} variant="occasion" />
           <p className="mt-1 text-center text-xs chrome-ink-3">{dict.editorPreviewTapHintOccasion}</p>
           {!film.showInCeremony && (
             <p className="mt-1 text-center text-xs chrome-ink-3" role="status">{dict.editorPreviewPrivate}</p>
@@ -327,6 +333,7 @@ export default function InvitationEditorShell({
       {!occasion && film.enabled && displayName && eventDate && (
         <div className="mt-6 border-t pt-2" style={{ borderColor: "var(--chrome-line)" }}>
           <p className="mt-2 text-center text-xs font-semibold">{dict.editorPreview}</p>
+          <EditorPreviewTruth saveState={saveState} variant="wedding" />
           <p className="mt-1 text-center text-xs chrome-ink-3">{dict.designPreviewTapHint}</p>
           <div className="editor-preview-well mt-4">
           <GuestWeddingFilmSection
@@ -343,6 +350,22 @@ export default function InvitationEditorShell({
           />
           </div>
         </div>
+      )}
+
+      {/* One plain send step after the preview — present even
+          when the film preview is off, so editing never ends in
+          a dead end. Manual only; see EditorGuestEntry. */}
+      {loaded && (
+        <EditorGuestEntry
+          eventId={eventId}
+          eventName={displayName}
+          eventDate={eventDate}
+          linkMode={previewEvent?.linkMode ?? null}
+          generalOpen={previewEvent?.generalOpen ?? null}
+          saveState={saveState}
+          variant={occasion ? "occasion" : "wedding"}
+          filmOff={!occasion && !film.enabled}
+        />
       )}
     </section>
   );

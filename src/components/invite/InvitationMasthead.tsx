@@ -45,24 +45,36 @@ export default function InvitationMasthead({
   const weekday = date.toLocaleDateString(locale, { weekday: "long" });
   const timeStr = formatEventTime(date, lang);
   const gold = eyebrowGold(theme);
+  // Slice B: a company dinner or conference that chose one
+  // general link still opens in its own world — plain world
+  // name, modern voice — never the wedding arch's script and
+  // "warmly invited" borrowed onto a work night. Vocabulary
+  // branches on the label; capability stays on the data.
+  const professional =
+    event.eventType === "conference"
+      ? dict.eventTypeConference
+      : event.eventType === "annual-dinner"
+        ? dict.eventTypeAnnualDinner
+        : null;
 
   return (
     <div
       data-invitation-masthead
+      data-masthead-world={professional ? event.eventType : "occasion"}
       className="mx-auto mt-2 max-w-md border px-5 pb-9 pt-10"
       style={{
         borderColor: `${theme.gold}59`,
         background: theme.surface,
         color: theme.ink,
-        borderRadius: "999px 999px 18px 18px",
+        borderRadius: professional ? "18px" : "999px 999px 18px 18px",
         boxShadow: "0 18px 44px -28px rgba(59,42,30,.45)",
       }}
     >
       <p className="eyebrow" style={{ color: gold }}>
-        {dict.cordiallyInvited}
+        {professional ?? dict.cordiallyInvited}
       </p>
       <h1 dir="auto"
-        className="font-script mt-5 break-words text-6xl leading-tight [overflow-wrap:anywhere]"
+        className={`${professional ? "world-name-modern" : "font-script text-6xl leading-tight"} mt-5 break-words [overflow-wrap:anywhere]`}
         style={{ color: theme.ink }}
       >
         <SansDigits text={event.name} />

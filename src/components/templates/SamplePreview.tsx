@@ -31,6 +31,8 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { formatPartyEcho } from "@/lib/i18n-client";
 import type { SampleDef, SampleStep } from "@/lib/shared/template-sample";
+import { worldEntry } from "@/lib/shared/world-entry";
+import type { Dict } from "@/lib/i18n-core";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import dynamic from "next/dynamic";
@@ -130,12 +132,15 @@ export default function SamplePreview({
   steps,
   meals,
   startHref,
+  startLabelKey = "samplePreviewStartReal",
   initialDesignId = null,
 }: {
   def: SampleDef;
   steps: SampleStep[];
   meals: string[];
   startHref: string;
+  /** The world's own next-step label (halls: open my halls). */
+  startLabelKey?: keyof Dict;
   /** Link-preselected look (?design=); null = occasion suggestion. */
   initialDesignId?: WeddingDesignId | null;
 }) {
@@ -147,6 +152,7 @@ export default function SamplePreview({
   const [meal, setMeal] = useState<string | null>(null);
   // Wedding only: the reply opens after the seal tap, as for a guest.
   const [ceremonyOpened, setCeremonyOpened] = useState(false);
+  const entry = worldEntry(def.key);
   const occasion = occasionDefaults(def.key);
   const world = occasionWorld(def.key);
   const [designId, setDesignId] = useState<WeddingDesignId>(
@@ -302,11 +308,11 @@ export default function SamplePreview({
                   <button key={String(yes)} type="button" onClick={() => setAttending(yes)}
                     aria-pressed={attending === yes}
                     className={`rounded-full px-5 py-3 text-sm font-bold ${attending === yes ? "world-cta" : "chrome-btn-secondary"}`}>
-                    {yes ? dict.samplePreviewAttending : dict.samplePreviewDeclining}
+                    {yes ? (entry.joyfulReply ? dict.samplePreviewAttending : dict.confirmAttendance) : (entry.joyfulReply ? dict.samplePreviewDeclining : dict.filmCantCome)}
                   </button>
                 ))}
               </div>
-              {attending && (
+              {attending && entry.householdParty && (
                 <div className="mt-6">
                   <p className="chrome-ink-2 text-sm">{dict.samplePreviewParty}</p>
                   <div className="mt-2 flex items-center justify-center gap-4">
@@ -377,12 +383,12 @@ export default function SamplePreview({
               <p className="mt-3 text-sm leading-relaxed" style={world ? { color: world.palette.muted } : undefined}>
                 {attending ? dict.samplePreviewConfirmationWhat : dict.samplePreviewDeclinedWhat}
               </p>
-              {attending && <p className="mt-3 text-sm font-semibold">{formatPartyEcho(party, lang)}</p>}
+              {attending && entry.householdParty && <p className="mt-3 text-sm font-semibold">{formatPartyEcho(party, lang)}</p>}
             </div>
           )}
           {step === "entry-card" && (
             <>
-              <p className="font-script text-4xl leading-tight">{name}</p>
+              <p className={`mt-3 break-words ${world ? `world-name-${world.typeVoice}` : "font-script text-4xl leading-tight"}`}>{name}</p>
               <p className="mt-3 font-semibold">{dict[def.guestKey]}</p>
               {attending ? (
                 <>
@@ -430,7 +436,7 @@ export default function SamplePreview({
         </div>
       )}
       <Link href={startHref} className="btn-gold mt-6 block rounded-full px-5 py-3 text-center text-sm font-bold">
-        {dict.samplePreviewStartReal}
+        {dict[startLabelKey]}
       </Link>
     </div>
   );

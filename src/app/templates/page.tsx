@@ -268,7 +268,7 @@ export default async function TemplatesGalleryPage({
           {ordered.length > 1 && (
             <details className="chrome-card mt-8 p-5">
               <summary className="cursor-pointer list-none text-center [&::-webkit-details-marker]:hidden">
-                <span className="chrome-title block text-xl">{dict.galleryQuietTitle}</span>
+                <span className="chrome-title block text-xl">{persona === "weddings" ? dict.occasionsCoupleTitle : dict.galleryQuietTitle}</span>
                 <span className="chrome-ink-2 mx-auto mt-2 block max-w-md text-sm leading-relaxed">
                   {dict.galleryQuietWhat}
                 </span>

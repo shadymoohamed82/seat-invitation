@@ -7,6 +7,7 @@ import { getBuiltinTemplate, builtinTemplateId } from "@/features/templates";
 import { sampleForKey, sampleSteps } from "@/lib/shared/template-sample";
 import { parseWeddingDesignParam } from "@/lib/shared/wedding-design";
 import SamplePreview from "@/components/templates/SamplePreview";
+import { worldEntry, worldStartHref } from "@/lib/shared/world-entry";
 import HostHeader from "@/components/HostHeader";
 
 export const dynamic = "force-dynamic";
@@ -50,36 +51,45 @@ export default async function TemplateSamplePage({
   const meals = snap.mealOptions.map((m, i) =>
     lang === "ar" ? snap.mealOptionsAr[i] || m : m,
   );
+  // Slice B: the entry speaks this world's own words — who it
+  // is for, what happens next, back to its own door. The
+  // couple's "share one link" journey never fronts a
+  // conference, a company dinner or a hall owner's sample.
+  const entry = worldEntry(def.key);
 
   return (
     <main className="rise mx-auto max-w-3xl px-5 pb-20 pt-6">
       <HostHeader
         display
         wayfinding
-        eyebrow={dict.samplePreviewTitle}
+        eyebrow={`${dict.samplePreviewTitle} · ${dict[entry.nameKey]}`}
         title={dict[def.nameKey]}
-        subline={dict.samplePreviewWhat}
+        subline={dict[entry.whoKey]}
       />
       <ol data-template-journey className="mt-8 grid gap-3 text-sm sm:grid-cols-3">
-        {[dict.sampleJourneySee, dict.sampleJourneyMake, dict.sampleJourneyShare].map((step, i) => (
+        {entry.journeyKeys.map((stepKey, i) => { const step = dict[stepKey]; return (
           <li key={step} className="rounded-2xl border border-[var(--line)] px-4 py-3">
             <span aria-hidden="true" className="font-bold text-[var(--foil)]">{i + 1}</span>{" "}
             <span>{step}</span>
           </li>
-        ))}
+        ); })}
       </ol>
+      <p className="chrome-ink-2 mx-auto mt-4 max-w-md text-center text-sm leading-relaxed">
+        {dict.samplePreviewWhat}
+      </p>
       <div className="mt-10">
         <SamplePreview
           def={def}
           steps={sampleSteps(snap)}
           meals={meals}
           initialDesignId={initialDesignId}
-          startHref={`/events/new?template=${encodeURIComponent(starter.id)}`}
+          startHref={worldStartHref(entry, starter.id)}
+          startLabelKey={entry.startKey}
         />
       </div>
       <p className="mt-8 text-center text-sm">
-        <Link href="/templates" className="quiet-link font-semibold">
-          {dict.galleryTitle}
+        <Link href={entry.backHref} className="quiet-link font-semibold">
+          {dict[entry.backKey]}
         </Link>
       </p>
       {/* Market weirdness (2026-12-17): a sample is a buying
