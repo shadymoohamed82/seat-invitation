@@ -29,6 +29,7 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useLang } from "@/components/LanguageProvider";
+import { formatPartyEcho } from "@/lib/i18n-client";
 import type { SampleDef, SampleStep } from "@/lib/shared/template-sample";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
@@ -293,6 +294,7 @@ export default function SamplePreview({
                     <button type="button" aria-label={dict.stepperMore} className="chrome-btn-secondary h-11 w-11 rounded-full font-bold"
                       onClick={() => setParty(Math.min(10, party + 1))}>+</button>
                   </div>
+                  <p className="mt-1.5 text-sm font-semibold" aria-live="polite">{formatPartyEcho(party, lang)}</p>
                 </div>
               )}
             </div>
@@ -353,7 +355,7 @@ export default function SamplePreview({
               <p className="mt-3 text-sm leading-relaxed" style={world ? { color: world.palette.muted } : undefined}>
                 {attending ? dict.samplePreviewConfirmationWhat : dict.samplePreviewDeclinedWhat}
               </p>
-              {attending && <p className="mt-3 text-sm font-semibold">{dict.samplePreviewParty} {party}</p>}
+              {attending && <p className="mt-3 text-sm font-semibold">{formatPartyEcho(party, lang)}</p>}
             </div>
           )}
           {step === "entry-card" && (

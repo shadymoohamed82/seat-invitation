@@ -305,7 +305,7 @@ export const en = {
   // alone on its own line at 390px. The percentage is now its
   // own headline unit (doorProgressPct) with the counts as the
   // caption line (doorProgressCount) — the % can never dangle.
-  doorProgressCount: "Arrived {arrived} of {expected}",
+  doorProgressCount: "Arrived {arrived} of {expected} people",
   doorProgressPct: "{pct}%",
   doorStillOutsideCount: "Still outside: {count}",
   doorTypeCode: "Type the entry code",
@@ -1043,8 +1043,7 @@ export const en = {
   // Latin letters (the purity test enforces it) — "3D" is spelled
   // out as "ثلاثية الأبعاد" in Arabic.
   // v2.8 Wave 2 — ticket + error UI.
-  ticketPartyOf: "Party of {n}",
-  ticketPlusOthers: "{name} + {n}",
+  ticketPartyOf: "Party of {n}", ticketPlusOthers: "{name} + {n}", partyEchoNone: "None of you", partyEchoOne: "Just you", partyEchoTwo: "You and 1 more person", partyEchoMany: "You and {n} more people", partyPeopleOne: "1 person", partyPeopleTwo: "2 people", partyPeopleFew: "{n} people", partyPeopleMany: "{n} people", mealCountsUnit: "People who chose each meal",
   ticketAccessEntrance: "Seat near the entrance",
   ticketAccessStepFree: "Step-free — seat near the entrance",
   errKeepApartTitle: "That seat isn't available for you",
@@ -1384,7 +1383,7 @@ export const en = {
   filmInvitationToFollow: "The full invitation follows soon — replies open with it.",
   filmThankYou: "Thank you for celebrating with us",
   filmThankYouDefault: "Thank you for celebrating with us. This link now keeps the memory.",
-  filmDaysToGo: "{days} days to go",
+  filmDaysToGo: "{days} days to go", daysToGoToday: "Today is the day", daysToGoOne: "1 day to go", daysToGoTwo: "2 days to go", daysToGoFew: "{days} days to go", daysToGoMany: "{days} days to go",
   filmCountdownDays: "Days",
   filmCountdownHours: "Hours",
   filmCountdownMinutes: "Minutes",
@@ -2241,7 +2240,7 @@ export const en = {
   // Phase 3 (M5): dashboard + settings, seatless rendering — the
   // attendance card, the VIP reason line, the seating toggle, the
   // caterer-only print, and adding a hall to a no-hall event.
-  attendanceArrivedOf: "{arrived} of {total} guests have arrived",
+  attendanceArrivedOf: "{arrived} of {total} expected guests have arrived",
   vipNeedsSeating:
     "There are no seats to reserve on this event — guests simply confirm they're coming.",
   seatingTitle: "Seating",

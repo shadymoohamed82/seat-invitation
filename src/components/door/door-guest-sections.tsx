@@ -3,7 +3,7 @@
 import { PendingSpinner, SansDigits } from "@/components/ui";
 import SampleBadge from "@/components/SampleBadge";
 import { CrownIcon, PlateIcon } from "@/components/icons";
-import { formatEventTime, guestStatusLabel, mealDisplayName } from "@/lib/i18n-client";
+import { formatEventTime, formatGuestCount, guestStatusLabel, mealDisplayName } from "@/lib/i18n-client";
 import type { DoorCtx } from "./door-ctx";
 
 export function doorGuestSections(ctx: DoorCtx) {
@@ -306,10 +306,10 @@ const listBlock = (
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-serif text-xl font-semibold">
             {isNameList
-              ? dict.doorGuestListHeader.replace("{n}", String(outsideParty))
+              ? dict.doorGuestListHeader.replace("{n}", formatGuestCount(outsideParty, lang))
               : dict.doorStillOutsideHeader.replace(
                   "{count}",
-                  String(outsideParty),
+                  formatGuestCount(outsideParty, lang),
                 )}
           </h2>
           <button

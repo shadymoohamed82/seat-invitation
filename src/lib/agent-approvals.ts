@@ -222,6 +222,7 @@ export function agentApprovalErrorResponse(
     case "AGENT_DISABLED":
     case "TASK_NOT_FOUND":
     case "TOOL_NOT_FOUND":
+    case "TENANT_MISMATCH":
       // Cross-tenant and flag-off read exactly like not found.
       return errorResponse("Not found", 404, "NOT_FOUND");
     case "APPROVAL_SELF":

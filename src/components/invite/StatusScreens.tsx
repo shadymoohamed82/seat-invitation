@@ -22,6 +22,7 @@ export function DeclinedScreen({
   event,
   venue,
   theme,
+  guestName,
   busy,
   notice,
   onRejoin,
@@ -30,6 +31,9 @@ export function DeclinedScreen({
   event: Event;
   venue: Venue | null | undefined;
   theme: VenueTheme;
+  /** The guest's own name, so the declined screen still addresses
+   *  them. Optional: absent renders no name, never a fake one. */
+  guestName?: string;
   busy: boolean;
   /** Wave 6 (K3): a failed rejoin sets this in the hook — the guest
    *  stays on this step, so the notice renders here, above the
@@ -47,6 +51,11 @@ export function DeclinedScreen({
         {event.name}
       </p>
       <h2 className="font-serif mt-4 text-4xl font-semibold">{dict.declinedTitle}</h2>
+      {guestName && (
+        <p data-addressee dir="auto" className="mt-3 break-words font-serif text-xl font-semibold [overflow-wrap:anywhere]">
+          {dict.ceremonyForGuest.replace("{name}", guestName)}
+        </p>
+      )}
       <p className="mt-4 text-sm opacity-80">
         <bdi>{formatEventDate(date, lang)}</bdi> · <span dir="ltr">{formatEventTime(date, lang)}</span>
         {venue && (
@@ -101,7 +110,7 @@ export function WaitingScreen({
       <p className="eyebrow" style={{ color: theme.gold }}>
         {event.name}
       </p>
-      <h2 className="font-serif mt-4 text-4xl font-semibold">
+      <h2 dir="auto" className="font-serif mt-4 break-words text-4xl font-semibold [overflow-wrap:anywhere]">
         {dict.waitingApprovalTitle}, <SansDigits text={guestName} />
       </h2>
       <p className="mt-4 text-sm opacity-80">{dict.waitingApprovalWhy}</p>

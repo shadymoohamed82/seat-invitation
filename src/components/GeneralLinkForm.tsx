@@ -11,7 +11,7 @@ import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { ThemeToggle, ErrorNotice, Skeleton, SansDigits } from "@/components/ui";
 import { effectiveTheme, toDarkTheme } from "@/lib/types";
-import { DEMO_EVENT_ID_UI, formatEventDate, translateKnownMessage, venueName } from "@/lib/i18n-client";
+import { DEMO_EVENT_ID_UI, formatEventDate, formatPartyEcho, translateKnownMessage, venueName } from "@/lib/i18n-client";
 import type { Event, Venue } from "@/lib/types";
 import WeddingFilmSection, { EnvelopeSkeleton } from "@/components/wedding-film/WeddingFilmSection";
 import InvitationMasthead from "@/components/invite/InvitationMasthead";
@@ -356,12 +356,13 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               place). Film on = the film is the invitation and the
               masthead never duplicates its names/date above it. */}
           {!openingClosed && !filmPhase && theme && event.eventType !== "wedding" && !isOccasionCeremony(event.eventType) && (
-            <InvitationMasthead event={event} venue={venue} theme={theme} />
+            <InvitationMasthead event={event} venue={venue} theme={theme} guestName={name.trim() || undefined} />
           )}
           {isOccasionCeremony(event.eventType) && theme && (
             <OccasionCeremony
               event={event}
               venue={venue}
+              guestName={name.trim() || undefined}
               rich={ceremonyFeed ? occasionRichFromFeed(localizeCeremonyFeed(ceremonyFeed, lang)) : undefined}
               replyHref={repliesOpen ? "#rsvp" : undefined}
               onOpened={() => setCeremonyOpened(true)}
@@ -373,6 +374,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               event={event}
               venue={venue}
               theme={theme}
+              guestName={name.trim() || undefined}
               rich={ceremonyFeed ? localizeCeremonyFeed(ceremonyFeed, lang) : undefined}
               replyHref={repliesOpen ? "#rsvp" : undefined}
               onOpened={() => setCeremonyOpened(true)}
@@ -399,7 +401,14 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             />
           )}
           {openingClosed ? null : declinedDone ? (
-            <p className="mx-auto mt-8 max-w-sm font-serif text-2xl font-semibold">{dict.filmDeclinedThanks}</p>
+            <div className="mx-auto mt-8 max-w-sm">
+              {name.trim() && (
+                <p data-addressee dir="auto" className="break-words font-serif text-xl font-semibold [overflow-wrap:anywhere]">
+                  {dict.ceremonyForGuest.replace("{name}", name.trim())}
+                </p>
+              )}
+              <p className="mt-2 font-serif text-2xl font-semibold">{dict.filmDeclinedThanks}</p>
+            </div>
           ) : filmPhase === "save-the-date" || filmPhase === "thank-you" ? null : !repliesOpen ? (
             lifecycleNotice ? (
               <LifecycleNotice notice={lifecycleNotice} accent={theme?.gold} surface={theme?.surface} />
@@ -441,6 +450,10 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                 <span className="min-w-8 text-center text-2xl font-bold">{partySize.toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</span>
                 <button type="button" aria-label={dict.stepperMore} onClick={() => setPartySize(Math.min(20, partySize + 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>+</button>
               </div>
+              {/* Plain-words echo (agentic6 A): the bare number left a
+                  solo guest unsure whether 1 meant just them or them
+                  plus one — say who is counted. */}
+              <p className="mt-1.5 text-sm font-semibold" aria-live="polite">{formatPartyEcho(partySize, lang)}</p>
               <div className="mt-3 flex gap-2">
                 <button type="button" onClick={() => setAttending(true)} aria-pressed={attending} className={attending ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"} style={attending ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>{dict.filmComing}</button>
                 <button type="button" onClick={() => setAttending(false)} aria-pressed={!attending} className={!attending ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"} style={!attending ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>{dict.filmCantCome}</button>

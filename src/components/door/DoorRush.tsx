@@ -8,6 +8,7 @@
  */
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
+import { formatPartyPeople } from "@/lib/i18n-client";
 import type { WalkinPolicy } from "@/lib/shared/door-rush";
 
 export interface SyncReport {
@@ -138,6 +139,7 @@ export function WalkInLane({
                 className="h-12 w-12 rounded-full border-2 text-xl font-bold">+</button>
             </span>
           </div>
+          <p className="mt-1 text-sm font-semibold" aria-live="polite">{formatPartyPeople(party, lang)}</p>
           {hallSections && (
             <fieldset className="mt-3">
               <legend className="text-sm font-semibold">{dict.sepHallsChoose}</legend>

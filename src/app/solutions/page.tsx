@@ -78,7 +78,7 @@ export default async function SolutionsIndexPage() {
           __html: JSON.stringify(data).replace(/</g, "\\u003c"),
         }}
       />
-      <main className="rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
+      <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
         <SolutionBreadcrumb dict={dict} lang={lang} />
         <HostHeader
           display
@@ -91,7 +91,7 @@ export default async function SolutionsIndexPage() {
             const world = SOLUTIONS[slug].copy[lang];
             return (
               <Reveal key={slug}>
-                <article className="chrome-card p-5 sm:p-7">
+                <article className="solution-world-card chrome-card p-5 sm:p-7">
                   <p className="eyebrow eyebrow-gold">{world.eyebrow}</p>
                   <h2 className="chrome-title mt-2 text-2xl">{world.title}</h2>
                   <p className="chrome-ink-2 mt-2 leading-relaxed">
@@ -100,7 +100,7 @@ export default async function SolutionsIndexPage() {
                   <Link
                     href={SOLUTIONS[slug].path}
                     aria-label={world.title}
-                    className="quiet-link mt-3 inline-block text-sm font-semibold"
+                    className="solution-world-open quiet-link mt-3 text-sm font-semibold"
                   >
                     {world.eyebrow} ›
                   </Link>

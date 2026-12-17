@@ -279,7 +279,7 @@ export default function WeddingCeremony({
             {dict.ceremonySealedLine}
           </span>
           {guestName && (
-            <span data-sealed-addressee dir="auto" className="relative mt-3 break-words font-serif text-lg font-semibold">
+            <span data-sealed-addressee dir="auto" className="relative mt-3 break-words font-serif text-lg font-semibold [overflow-wrap:anywhere]">
               {dict.ceremonyForGuest.replace("{name}", guestName)}
             </span>
           )}
@@ -330,7 +330,7 @@ export default function WeddingCeremony({
           <span className="text-xs" style={{ color: theme.gold }}>◆</span>
         </div>
         {guestName && (
-          <p className="mt-6 break-words font-serif text-2xl font-semibold">
+          <p dir="auto" className="mt-6 break-words font-serif text-2xl font-semibold [overflow-wrap:anywhere]">
             <SansDigits text={guestName} />
           </p>
         )}

@@ -39,6 +39,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
+import { formatPartyPeople } from "@/lib/i18n-client";
 import type { OutboxState } from "@/lib/checkin-queue";
 import type { WalkinPolicy } from "@/lib/shared/door-rush";
 import { startPoller } from "@/lib/shared/poll-schedule";
@@ -333,11 +334,8 @@ function accessLabel(g: {
 
 function partyLine(g: { guestName: string; partySize: number }): string | null {
   if (g.partySize <= 1) return null;
-  const firstName = g.guestName.split(" ")[0];
-  return dict.doorPartyWith
-    .replace("{n}", String(g.partySize))
-    .replace("{name}", firstName)
-    .replace("{rest}", String(g.partySize - 1));
+  // One count (agentic6 A): "Party of 2 — Sara + 1" double-counted.
+  return formatPartyPeople(g.partySize, lang);
 }
 
 function tableSeat(g: {

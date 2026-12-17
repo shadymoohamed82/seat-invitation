@@ -230,9 +230,9 @@ export default function InviteScreen({
       {/* Market journey: film on = the film is the invitation;
           the masthead must not repeat its names/date above it.
           The guest's own name still greets them under the film. */}
-      {!openingClosed && filmPhase && (
-        <p className="mt-2 break-words font-serif text-2xl font-semibold">
-          <SansDigits text={guest.name} />
+      {filmPhase && (
+        <p data-sealed-addressee dir="auto" className="mt-2 break-words font-serif text-2xl font-semibold [overflow-wrap:anywhere]">
+          {dict.ceremonyForGuest.replace("{name}", guest.name)}
         </p>
       )}
       {!openingClosed && !filmPhase && event.eventType !== "wedding" && !isOccasionCeremony(event.eventType) && (<>
@@ -251,8 +251,8 @@ export default function InviteScreen({
       </div>
       {/* v2.4 (item 7): the guest name is serif — "Guest 1" rendered
           as "Guest I". Digits ride in a sans span (see ui.tsx). */}
-      <p className="mt-8 break-words font-serif text-3xl font-semibold">
-        <SansDigits text={guest.name} />
+      <p data-addressee dir="auto" className="mt-8 break-words font-serif text-3xl font-semibold [overflow-wrap:anywhere]">
+        {dict.ceremonyForGuest.replace("{name}", guest.name)}
       </p>
       {event.inviteText && (
         <p className="mx-auto mt-5 max-w-sm break-words text-[15px] leading-relaxed" style={{ color: theme.muted }}>

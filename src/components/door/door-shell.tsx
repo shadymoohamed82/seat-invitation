@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, SansDigits } from "@/components/ui";
 import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
-import { formatEventDate, formatEventTime } from "@/lib/i18n-client";
+import { formatEventDate, formatEventTime, formatGuestCount } from "@/lib/i18n-client";
 import { dismissRejected } from "@/lib/checkin-queue";
 import SampleBadge from "@/components/SampleBadge";
 import { recoverHref } from "@/lib/shared/share-link";
@@ -185,7 +185,7 @@ return (
           />
         </div>
         <p className="mt-2 text-sm opacity-70">
-          {dict.doorStillOutsideCount.replace("{count}", String(outsideParty))}
+          {dict.doorStillOutsideCount.replace("{count}", formatGuestCount(outsideParty, lang))}
         </p>
       </section>
     )}
@@ -318,8 +318,9 @@ return (
         <h2 className="font-serif text-xl font-semibold">
           {dict.doorArrivedList.replace(
             "{count}",
-            String(
+            formatGuestCount(
               arrivedList.reduce((sum, g) => sum + g.partySize, 0),
+              lang,
             ),
           )}
         </h2>

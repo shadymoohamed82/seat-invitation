@@ -51,6 +51,7 @@ import {
   featureLabel,
   translateKnownMessage,
 } from "./i18n-core";
+import { formatPartyEcho, formatPartyPeople, formatDaysToGo } from "./i18n-party";
 import type { Lang, Dict } from "./i18n-core";
 
 export {
@@ -82,6 +83,9 @@ export {
   venueLine,
   countSeats,
   countCheckins,
+  formatPartyEcho,
+  formatPartyPeople,
+  formatDaysToGo,
   seatDisplayLabel,
   guestStatusLabel,
   featureLabel,

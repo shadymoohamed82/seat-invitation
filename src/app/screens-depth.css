@@ -438,6 +438,101 @@ html[dir="rtl"] .door-screen h1 { line-height: 1.35; }
 .host-masthead-photo { border-radius: var(--screen-arch-card); }
 .host-tonight-grid > *:focus-within { border-color: var(--foil-hairline); }
 
+/* ============================================================
+   Agentic6 slice D — solutions depth (base 7f000a6, CI315).
+   Weakest remaining surface by audit: templates/home already
+   carry shelf, world panels and finder; guests/settings ride
+   the host-interior depth above. Solutions were a plain stack
+   of identical chrome-cards, ~20px quiet-link targets, plain
+   step numerals and an unthreaded FAQ — no arch, no foil, no
+   distinct element. Same contract: cascade + named hooks
+   (solutions-screen / solution-*), tokens only, no copy/i18n,
+   logical properties, light+dark ride the same tokens.
+   Waheed applied, not recorded:
+   - Emotion first: the world title leads each card / the
+     photo band takes the arch; features stay quiet below.
+   - 60-30-10: paper ground + ink/surface, foil only as the
+     card thread, step chip ring and the ONE gold next step
+     on a world page (the index keeps zero gold — choosing a
+     world is its one step, in accent, never a fill).
+   - One distinct element + one next step: card thread +
+     44px open row; world page gold at thumb height with the
+     sample quiet beside it. Choice diet unchanged.
+   ============================================================ */
+.solutions-screen .quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--screen-touch);
+  padding-block: 0.25rem;
+}
+.solutions-screen a:focus-visible {
+  outline: var(--screen-focus);
+  outline-offset: 2px;
+}
+.solution-world-card,
+.solution-section {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--screen-arch-card);
+}
+.solution-world-card::before,
+.solution-section::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 1.4rem;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--depth-hairline);
+  pointer-events: none;
+}
+.solution-world-card:focus-within { border-color: var(--foil-hairline); box-shadow: var(--screen-lift); }
+.solution-world-card h2 {
+  font-size: clamp(1.6rem, 4vw, 2rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+html[dir="rtl"] .solution-world-card h2 { line-height: 1.4; }
+.solution-world-open {
+  gap: 0.4rem;
+  color: var(--chrome-accent-strong);
+  text-decoration-color: var(--foil-hairline);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .solution-world-card { transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+  .solution-world-card:hover { border-color: var(--foil-hairline); box-shadow: var(--screen-lift); transform: translateY(-2px); }
+  .solution-world-card:active { transform: translateY(0) scale(0.997); }
+}
+/* World page: band is the distinct element, gold the step. */
+.solutions-screen .ds-band {
+  border-radius: var(--screen-arch-card);
+  box-shadow: var(--depth-elev-2);
+}
+.solution-next-step .btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+}
+.solution-step { align-items: center; border-radius: 1.25rem; }
+.solution-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--foil-hairline);
+  border-radius: 999px 999px 10px 10px;
+  background: color-mix(in srgb, var(--chrome-surface) 80%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.solution-faq-item {
+  border-inline-start: 1px solid var(--foil-hairline-soft);
+  padding-inline-start: 1rem;
+}
+.solution-faq-item h3 { text-wrap: balance; }
+
 /* ---- Stillness, forced colours, print ---------------------- */
 @media (prefers-reduced-motion: reduce) {
   .landing-secondary-cta,
@@ -445,13 +540,16 @@ html[dir="rtl"] .door-screen h1 { line-height: 1.35; }
   .night-cta-gold,
   .door-screen li > button,
   .host-interior .card-admin,
-  .host-interior .chrome-card:not(.host-keep-card) { transition: none; }
+  .host-interior .chrome-card:not(.host-keep-card),
+  .solution-world-card { transition: none; }
   .landing-secondary-cta:hover,
   .landing-secondary-cta:active,
   .ds-door:active,
   .night-cta-gold:hover:not(:disabled),
   .night-cta-gold:active:not(:disabled),
-  .door-screen li > button:active { transform: none; }
+  .door-screen li > button:active,
+  .solution-world-card:hover,
+  .solution-world-card:active { transform: none; }
 }
 @media (forced-colors: active) {
   .landing-nav,
@@ -463,7 +561,10 @@ html[dir="rtl"] .door-screen h1 { line-height: 1.35; }
   }
   .stat-ledger > div::before { background: CanvasText; }
   .proof-trust { background: none; border-top: 1px solid CanvasText; }
-  .entry-ticket::before { background: CanvasText; }
+  .entry-ticket::before,
+  .solution-world-card::before,
+  .solution-section::before { background: CanvasText; }
+  .solution-step-num, .solution-faq-item { border-color: CanvasText; }
   .editor-preview-well,
   .host-shell .host-group-body { border-color: CanvasText; box-shadow: none; }
   .night-cta-gold:focus-visible,
@@ -473,6 +574,7 @@ html[dir="rtl"] .door-screen h1 { line-height: 1.35; }
   .landing-nav { position: static; backdrop-filter: none; }
   .ds-door, .stat-ledger > div { box-shadow: none; }
   .night-curtain, .entry-ticket, .editor-preview-well,
-  .door-screen section.card-live.sticky { box-shadow: none; }
+  .door-screen section.card-live.sticky,
+  .solution-world-card, .solutions-screen .ds-band { box-shadow: none; }
   .host-shell .host-group-body { border-inline-start: none; }
 }

@@ -17,10 +17,13 @@ import { siteBase } from "@/lib/shared/site-url";
 
 export const dynamic = "force-dynamic";
 
-// v2.8 (§e.2) — per-guest preview, implemented (not the generic
-// fallback): generateMetadata reads the token's guest + event, so the
-// preview title greets the guest by first name + event name and the
-// description carries the date + venue. No new dependency, no
+// Per-guest preview WITHOUT the guest's name (agentic6-B privacy):
+// generateMetadata reads the token's guest + event for the event
+// name and the date + venue description, but the guest's own name
+// never enters title/OG/Twitter meta — a forwarded link or a chat
+// crawler must not learn who the invitation was addressed to. The
+// name greets them on the invitation itself, behind the tap.
+// No new dependency, no
 // restructure — the same getGuestByToken/getEvent/getVenue the invite
 // API already uses, and the page is already force-dynamic. The preview
 // NEVER shows a seat, table, meal, or entry code (those live behind
@@ -58,16 +61,15 @@ export async function generateMetadata({
     return fallback;
   }
   if (!guest || !event) return fallback;
-  const firstName = guest.name.trim().split(/\s+/)[0] || guest.name;
   const venue = await getVenue(event.venueId);
-  const title = `${firstName} — ${event.name}`;
+  const title = event.name;
   const description = venue
     ? `${formatEventDate(new Date(event.date), lang)} · ${venueName(venue, lang)}`
     : formatEventDate(new Date(event.date), lang);
   const base = siteBase();
   return {
     metadataBase: new URL(base),
-    title,
+    title: `${title} — ${dict.brand}`,
     description,
     openGraph: {
       title,

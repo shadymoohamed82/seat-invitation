@@ -21,7 +21,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { useLang } from "@/components/LanguageProvider";
+import { useLang } from "@/components/LanguageProvider"; import { formatDaysToGo } from "@/lib/i18n-client";
 import TickNumber from "@/components/invite/motion/TickNumber";
 import { SansDigits } from "@/components/ui";
 import {
@@ -111,7 +111,7 @@ export function FilmCountdown({ eventDate, theme }: { eventDate: string; theme: 
     // Calm over urgency: no ticking seconds on an invitation.
   ];
   return (
-    <div className="mt-10 flex items-start justify-center gap-7" role="timer" aria-label={dict.filmDaysToGo.replace("{days}", String(parts.days))}>
+    <div className="mt-10 flex items-start justify-center gap-7" role="timer" aria-label={formatDaysToGo(parts.days, lang)}>
       {units.map((u) => (
         <span key={u.label} className="flex min-w-12 flex-col items-center">
           <span className="text-4xl font-light tabular-nums leading-none"><TickNumber text={u.value.toLocaleString(lang === "ar" ? "ar-EG" : "en-US", {

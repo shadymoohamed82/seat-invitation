@@ -12,11 +12,11 @@
  * meal or seating shell. With no analysis there is no panel at
  * all: absence is clean, never a greyed ghost.
  *
- * Wiring note: events.analyze exists as a flag-off agent tool;
- * there is no owner-scoped HTTP read for it yet, so the page
- * passes no analysis today and this panel stays unrendered
- * rather than inventing an endpoint or pulling guest records
- * into the browser to recompute counts.
+ * Wiring: AnalyticsLoader reads the chosen own event from the
+ * owner-scoped GET /api/agent/analytics/[eventId] (flag off =
+ * the whole page 404s, so no ghost section) and passes the
+ * counts-only analysis in. Guest records never reach the
+ * browser to recompute counts.
  */
 import React from "react";
 import type { Dict, Lang } from "@/lib/i18n-core";

@@ -38,6 +38,7 @@ import { googleCalendarUrl } from "@/lib/calendar";
 import {
   formatEventDate,
   formatEventTime,
+  formatPartyPeople,
   mealDisplayName,
   venueCity,
   venueName,
@@ -301,19 +302,18 @@ export default function EntryCard({
             is the credential the guest speaks aloud, so it is the
             largest text on the card. */}
         <p
-          className={`font-serif font-semibold leading-tight ${
+          dir="auto"
+          className={`break-words font-serif font-semibold leading-tight [overflow-wrap:anywhere] ${
             nameList ? "text-4xl" : "text-3xl"
           }`}
         >
           <SansDigits text={guest.name} />
         </p>
         {guest.partySize > 1 && (
-          <p className="mt-1 text-sm font-semibold opacity-80">
-            {dict.ticketPartyOf.replace("{n}", String(guest.partySize))}
-            {" — "}
-            {dict.ticketPlusOthers
-              .replace("{name}", guest.name.split(/\s+/)[0])
-              .replace("{n}", String(guest.partySize - 1))}
+          <p dir="auto" className="mt-1 break-words text-sm font-semibold opacity-80 [overflow-wrap:anywhere]">
+            {/* One count (agentic6 A): "Party of 2 — Sara + 1" said
+                the same fact twice in two numbers. */}
+            {formatPartyPeople(guest.partySize, lang)}
           </p>
         )}
 

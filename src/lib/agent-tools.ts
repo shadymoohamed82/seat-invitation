@@ -30,7 +30,9 @@ import { listKeepApart } from "./keep-apart";
 import { listSeatingRules } from "./seating-rules";
 import { listTablesWithSeats } from "./venues";
 import { analyzeSeating } from "./shared/seating-intelligence";
-import { analyzeEvent } from "./shared/analytics-intelligence";
+import {
+  analyzeEvent, type EventAnalytics,
+} from "./shared/analytics-intelligence";
 import { getEventOwnerAccountId, listOwnedEvents } from "./host-accounts";
 import { AgentToolRegistry } from "./agent-registry";
 import { AgentError, type AgentTenantContext } from "./agent-types";
@@ -70,6 +72,60 @@ async function mustOwnEvent(
   if (owner === null || owner !== ctx.tenantId) {
     throw new AgentError("TENANT_MISMATCH", "event not found");
   }
+}
+
+/**
+ * The events.analyze computation, shared by the agent tool and
+ * the owner-session HTTP read (src/lib/agent-analytics.ts) so
+ * ownership re-check and counts-only minimisation exist exactly
+ * once. Foreign and missing events throw identically.
+ */
+export async function analyzeOwnedEvent(
+  accountId: string, eventId: string,
+): Promise<EventAnalytics & { eventId: string }> {
+  await mustOwnEvent(
+    { tenantId: accountId, eventId: null, actorId: accountId, actorKind: "human" },
+    eventId,
+  );
+  const [event, guests, tables] = await Promise.all([
+    getEvent(eventId),
+    listGuests(eventId),
+    listTablesWithSeats(eventId),
+  ]);
+  if (!event) throw new AgentError("TENANT_MISMATCH", "event not found");
+  // Minimisation at the mapping: names/phones/codes/tokens/
+  // notes/answers never enter the analysis shape. Host-typed
+  // meal labels become opaque "Meal N" keys in organizer
+  // order; a stored choice outside the options is "Meal
+  // other", so its label cannot ride out either.
+  const mealKeyOf = (meal: string | null): string | null => {
+    if (!meal) return null;
+    const index = event.mealOptions.indexOf(meal);
+    return index >= 0 ? `Meal ${index + 1}` : "Meal other";
+  };
+  const analysis = analyzeEvent({
+    asOf: new Date().toISOString(),
+    eventDate: event.date,
+    numbersDeadline: event.numbersDeadline,
+    separatedHalls: event.hallSections != null,
+    seatCap: event.seatCap,
+    generalLinkOpens: event.generalLinkOpens,
+    mealOptionKeys: event.mealOptions.map((_, i) => `Meal ${i + 1}`),
+    guests: guests.map((g) => ({
+      status: g.status, partySize: g.partySize,
+      approved: g.approved, mealKey: mealKeyOf(g.meal),
+      sectionId: g.sectionId, source: g.source,
+      bookedSeats: g.seats.length,
+      inviteSent: g.inviteSentAt != null,
+      linkOpened: g.linkOpenedAt != null,
+      reminderCount: g.reminderCount,
+    })),
+    tables: tables.map((t) => ({
+      sectionId: t.sectionId,
+      seatStatuses: t.seats.map((seat) => seat.status),
+    })),
+  });
+  return { eventId, ...analysis };
 }
 
 export function registerDefaultAgentTools(
@@ -230,48 +286,8 @@ export function registerDefaultAgentTools(
       if (typeof obj === "string") return obj;
       return validId(obj.eventId) ? null : "eventId is required";
     },
-    handler: async (ctx: AgentTenantContext, input: { eventId: string }) => {
-      await mustOwnEvent(ctx, input.eventId);
-      const [event, guests, tables] = await Promise.all([
-        getEvent(input.eventId),
-        listGuests(input.eventId),
-        listTablesWithSeats(input.eventId),
-      ]);
-      if (!event) throw new AgentError("TENANT_MISMATCH", "event not found");
-      // Minimisation at the mapping: names/phones/codes/tokens/
-      // notes/answers never enter the analysis shape. Host-typed
-      // meal labels become opaque "Meal N" keys in organizer
-      // order; a stored choice outside the options is "Meal
-      // other", so its label cannot ride out either.
-      const mealKeyOf = (meal: string | null): string | null => {
-        if (!meal) return null;
-        const index = event.mealOptions.indexOf(meal);
-        return index >= 0 ? `Meal ${index + 1}` : "Meal other";
-      };
-      const analysis = analyzeEvent({
-        asOf: new Date().toISOString(),
-        eventDate: event.date,
-        numbersDeadline: event.numbersDeadline,
-        separatedHalls: event.hallSections != null,
-        seatCap: event.seatCap,
-        generalLinkOpens: event.generalLinkOpens,
-        mealOptionKeys: event.mealOptions.map((_, i) => `Meal ${i + 1}`),
-        guests: guests.map((g) => ({
-          status: g.status, partySize: g.partySize,
-          approved: g.approved, mealKey: mealKeyOf(g.meal),
-          sectionId: g.sectionId, source: g.source,
-          bookedSeats: g.seats.length,
-          inviteSent: g.inviteSentAt != null,
-          linkOpened: g.linkOpenedAt != null,
-          reminderCount: g.reminderCount,
-        })),
-        tables: tables.map((t) => ({
-          sectionId: t.sectionId,
-          seatStatuses: t.seats.map((seat) => seat.status),
-        })),
-      });
-      return { eventId: input.eventId, ...analysis };
-    },
+    handler: async (ctx: AgentTenantContext, input: { eventId: string }) =>
+      analyzeOwnedEvent(ctx.tenantId, input.eventId),
   });
 
   return registry;

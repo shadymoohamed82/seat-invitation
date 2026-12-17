@@ -528,6 +528,7 @@ export default function InviteFlow({ token }: { token: string }) {
 
         {step === "declined" && (
           <DeclinedScreen
+            guestName={guest.name}
             event={event}
             venue={venue}
             theme={theme}

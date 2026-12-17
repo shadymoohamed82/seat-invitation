@@ -12,7 +12,7 @@ import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, HoldTimer, PendingSpinner } from "@/components/ui";
 import Hall3DView from "../hall3d/Hall3DView";
-import { mealDisplayName } from "@/lib/i18n-client";
+import { formatPartyEcho, mealDisplayName } from "@/lib/i18n-client";
 import { hasWebGL } from "@/lib/shared/webgl";
 import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { PlateIcon } from "@/components/icons";
@@ -168,6 +168,9 @@ export default function ConfirmStep({
       <h2 className="font-serif mt-2 text-center text-3xl font-semibold">
         {hasSeating ? dict.confirmYourSeat : dict.confirmAttendance}
       </h2>
+      <p data-addressee dir="auto" className="mt-2 break-words text-center font-serif text-lg font-semibold [overflow-wrap:anywhere]">
+        {dict.ceremonyForGuest.replace("{name}", guest.name)}
+      </p>
       {notice && (
         <ErrorNotice
           title={notice.title}
@@ -268,7 +271,7 @@ export default function ConfirmStep({
               >
                 {comingOptions.map((n) => (
                   <option key={n} value={n}>
-                    {n}
+                    {n} — {formatPartyEcho(n, lang)}
                   </option>
                 ))}
               </select>

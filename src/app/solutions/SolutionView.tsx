@@ -161,7 +161,7 @@ export default function SolutionView({
   const labels = SOLUTIONS_CHROME[lang];
   const world = occasionWorld(solution.world)!;
   return (
-    <main className="rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
+    <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
       <SolutionBreadcrumb dict={dict} lang={lang} current={copy.eyebrow} parent={parent} />
       <HostHeader display eyebrow={copy.eyebrow} title={copy.title} subline={copy.intro} />
 
@@ -176,7 +176,7 @@ export default function SolutionView({
       {/* The one next step: gold into this world's own door,
           the live sample quiet beside it. Nothing else on the
           page competes with it. */}
-      <p className="mt-8 flex flex-wrap items-center justify-center gap-4">
+      <p className="solution-next-step mt-8 flex flex-wrap items-center justify-center gap-4">
         <Link
           href={solution.ctaHref}
           className="btn-gold inline-block rounded-full px-6 py-3 text-sm font-bold tracking-wide"
@@ -190,7 +190,7 @@ export default function SolutionView({
 
       {copy.sections.map((section) => (
         <Reveal key={section.heading}>
-          <section className="chrome-card mt-8 p-5 sm:p-7" aria-label={section.heading}>
+          <section className="solution-section chrome-card mt-8 p-5 sm:p-7" aria-label={section.heading}>
             <h2 className="chrome-title text-2xl">{section.heading}</h2>
             <p className="chrome-ink-2 mt-2 leading-relaxed">{section.body}</p>
           </section>
@@ -201,8 +201,8 @@ export default function SolutionView({
         <h2 className="eyebrow eyebrow-gold text-center">{copy.stepsTitle}</h2>
         <ol className="mt-6 space-y-4">
           {copy.steps.map((step, i) => (
-            <li key={step} className="chrome-card flex gap-4 p-5">
-              <span aria-hidden="true" className="chrome-title text-2xl leading-none">
+            <li key={step} className="solution-step chrome-card flex gap-4 p-5">
+              <span aria-hidden="true" className="solution-step-num chrome-title text-2xl leading-none">
                 {i + 1}
               </span>
               <p className="chrome-ink-2 leading-relaxed">{step}</p>
@@ -211,11 +211,11 @@ export default function SolutionView({
         </ol>
       </section>
 
-      <section className="mt-12" aria-label={copy.faqTitle}>
+      <section className="solution-faq mt-12" aria-label={copy.faqTitle}>
         <h2 className="eyebrow eyebrow-gold text-center">{copy.faqTitle}</h2>
         <div className="mt-6 space-y-6">
           {copy.faq.map(({ q, a }) => (
-            <div key={q}>
+            <div key={q} className="solution-faq-item">
               <h3 className="chrome-title text-xl">{q}</h3>
               <p className="chrome-ink-2 mt-1 leading-relaxed">{a}</p>
             </div>

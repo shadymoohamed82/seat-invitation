@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
-import { DEMO_EVENT_ID_UI, formatEventTime, venueCity, venueLine, venueName } from "@/lib/i18n-client";
+import { DEMO_EVENT_ID_UI, formatDaysToGo, formatEventTime, venueCity, venueLine, venueName } from "@/lib/i18n-client";
 import { EVENT_TIME_ZONE, wallTimeToUtcIso } from "@/lib/calendar";
 import { OCCASION_WORLDS } from "@/lib/shared/occasion-worlds";
 import type { Event, Venue } from "@/lib/types";
@@ -301,7 +301,7 @@ export default function OccasionCeremony({
                 : dict[config.sealedKey]}
             </span>
             {guestName && (
-              <span data-sealed-addressee dir="auto" className="mt-3 break-words font-serif text-lg font-semibold">
+              <span data-sealed-addressee dir="auto" className="mt-3 break-words font-serif text-lg font-semibold [overflow-wrap:anywhere]">
                 {dict.ceremonyForGuest.replace("{name}", guestName)}
               </span>
             )}
@@ -359,7 +359,7 @@ export default function OccasionCeremony({
             </h1>
           )}
           {guestName && (
-            <p className="mt-5 break-words font-serif text-2xl font-semibold">
+            <p dir="auto" className="mt-5 break-words font-serif text-2xl font-semibold [overflow-wrap:anywhere]">
               <SansDigits text={guestName} />
             </p>
           )}
@@ -415,7 +415,7 @@ export default function OccasionCeremony({
                 onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPreviewTap("countdown"); } } } : {})}
               className={`mt-8 flex gap-3 ${config.align === "start" ? "justify-start" : "justify-center"}`}
               role="timer"
-              aria-label={dict.filmDaysToGo.replace("{days}", String(parts.days))}
+              aria-label={formatDaysToGo(parts.days, lang)}
             >
               {[
                 { value: parts.days, label: dict.filmCountdownDays },
@@ -434,10 +434,7 @@ export default function OccasionCeremony({
           {sections.includes("countdown") && quietDays != null && (
             <p className="mt-7 font-serif text-lg" style={{ color: muted }}
               {...(onPreviewTap ? { onClick: () => onPreviewTap("countdown"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditCountdown } : {})}>
-              {dict.filmDaysToGo.replace(
-                "{days}",
-                quietDays.toLocaleString(locale, { useGrouping: false }),
-              )}
+              {formatDaysToGo(quietDays, lang)}
             </p>
           )}
           {calendar && date.getTime() > now.getTime() && (

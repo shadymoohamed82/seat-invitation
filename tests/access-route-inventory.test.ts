@@ -156,6 +156,9 @@ const INVENTORY: Record<string, AccessClass> = {
   // Agent proposer (AGENT_TOOLS flag OFF = 404): owner session +
   // CSRF; creates pending approvals only, never executes.
   "agent/propose": "account",
+  // Agent analytics read (AGENT_TOOLS flag OFF = 404): owner
+  // session, counts only; foreign/missing event reads not found.
+  "agent/analytics/[eventId]": "account",
   // Organizer + templates: registered, free (slice A §1.2).
   "organizer/profile": "account",
   "templates": "host-preparation",

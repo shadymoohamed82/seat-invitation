@@ -101,6 +101,12 @@ dates the phase is `unknown` and no time verdict is invented.
   the runtime refuses before any analysis while `AGENT_TOOLS` is
   not exactly `on`.
 
+The HTTP read and panel wiring are proven in
+`tests/agentic6-c-analytics-read.test.ts`: flag-off 404 (GET and
+POST), anonymous 401, foreign ≡ missing 404, counts-only payload
+with no PII/labels/messages, no agent task created by reading,
+loader/panel/page wiring guards, existing i18n keys only.
+
 Proven in `tests/agentic4-b-analytics.test.ts`: funnel/rate math,
 pending-approval exclusion, capacity bounds and projection, meal
 coverage, seating shortfall and held seats, per-section separated
@@ -111,10 +117,11 @@ cross-tenant not-found.
 
 ## Not done — named, not forgotten
 
-1. **No organizer-facing panel yet.** The pure library is
-   client-safe so a future dashboard surface can render it, but
-   that needs its own design/i18n round (EN/AR copy); this slice
-   adds no UI copy.
+1. ~~No organizer-facing panel yet.~~ Closed in agentic5 (panel,
+   EN/AR copy) + agentic6 slice C (owner-scoped
+   `GET /api/agent/analytics/[eventId]` read wired into it via
+   `AnalyticsLoader`; flag off = page and route 404, no ghost
+   section). See `docs/agentic-tools.md`.
 2. **Registry pin**: `tests/agentic-b-durable.test.ts` now pins
    exactly five registered tools; a parallel slice registering
    another tool must extend that pin when the slices merge.

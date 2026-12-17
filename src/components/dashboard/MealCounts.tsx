@@ -32,6 +32,7 @@ export default function MealCounts({
       className="card-admin mt-6 p-4"
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.mealOptions}</h2>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.mealCountsUnit}</p>
       {event.numbersDeadline && (
         <p className="mt-1 text-sm chrome-ink-2">
           {dict.numbersDeadline}:{" "}

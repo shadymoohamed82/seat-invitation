@@ -25,10 +25,14 @@ export default function InvitationMasthead({
   event,
   venue,
   theme,
+  guestName,
 }: {
   event: Event;
   venue: Venue | null;
   theme: VenueTheme;
+  /** Only once the general-link guest has typed their own name —
+   *  anonymous visitors see no name, never a fake one. */
+  guestName?: string;
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
@@ -66,6 +70,11 @@ export default function InvitationMasthead({
       <div className="divider-diamond mx-auto mt-6 max-w-[180px]" aria-hidden>
         <span className="text-xs" style={{ color: theme.gold }}>◆</span>
       </div>
+      {guestName && (
+        <p data-addressee dir="auto" className="mt-6 break-words font-serif text-2xl font-semibold [overflow-wrap:anywhere]">
+          {dict.ceremonyForGuest.replace("{name}", guestName)}
+        </p>
+      )}
       {event.inviteText && (
         <p dir="auto"
           className="mx-auto mt-5 max-w-sm break-words font-serif text-[17px] italic leading-relaxed"

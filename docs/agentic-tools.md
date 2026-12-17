@@ -3,8 +3,9 @@
 Status: implemented behind `AGENT_TOOLS`, **off by default**. Only the exact
 string `on` engages it (unset/typo/wrong case = off, the team-mode
 precedent). The proposer and approval API/UI below are the only routes
-into the runtime and answer 404 while off; flipping the flag before
-the operating requirements below are verified is not allowed.
+into the runtime and answer 404 while off, as does the owner
+analytics read; flipping the flag before the operating requirements
+below are verified is not allowed.
 
 ## What exists
 
@@ -107,13 +108,47 @@ the operating requirements below are verified is not allowed.
   no copy/i18n or analytics route template is owed; an organizer UI
   that asks the assistant is still future work (below).
 
+- `src/lib/agent-analytics.ts` + `src/app/api/agent/analytics/[eventId]/`
+  — the owner-scoped analytics read (agentic6 slice C), closing the
+  agentic5 not-done where the analytics panel was presentational
+  only. `GET` with the signed-in owner's session (read-preset rate
+  limit, like the approvals list; a safe GET needs no CSRF token —
+  the propose/decide mutations keep theirs), tenant = session
+  account, no account-id parameter, foreign ≡ missing 404, flag
+  off 404. It returns the `events.analyze` result — the exact
+  computation extracted as `analyzeOwnedEvent` in
+  `src/lib/agent-tools.ts`, so ownership re-check and counts-only
+  minimisation exist once — with the English agent-facing
+  risk/suggestion messages stripped server-side; the panel
+  re-words from kind + counts through the dictionary. This is the
+  organizer reading their own event, not an agent execution: no
+  task, approval or audit row is created for a page view, and
+  nothing is sent or changed. `AnalyticsLoader` wires the panel
+  to it: own events from `/api/auth/me`, most recent by default
+  with a visible selector when there are several, no events = no
+  section (no ghost; the page itself 404s while the flag is off).
+  Existing i18n keys only. Declared `account` in the access
+  inventory.
+- **OpenAPI decision (agentic6 slice C):** the approval, proposer
+  and analytics routes stay excluded from the spec while the flag
+  is off (`scripts/openapi/exclusions.json`, one named reason
+  each). The spec is the public client contract; documenting
+  routes that answer 404 in production would misrepresent
+  availability to clients and agents alike. They are documented
+  in the same change that flips the flag — the team-workspaces
+  precedent — not before.
+
 ## Safety properties (proven in `tests/agentic-a-tools.test.ts` +
 `tests/agentic-b-durable.test.ts`, SQLite and pg-mem, and the approval
 surface in `tests/agentic3-a-approval.test.ts`: flag-off 404s,
 owner-only + CSRF, cross-tenant not-found, self-approve refused,
 expired/tampered/single-use, approve executes the rename through the
 handler, reject executes nothing, no blind approval, crash recovery
-on first list; and the proposer in `tests/agentic4-a-proposer.test.ts`:
+on first list; the analytics read in
+`tests/agentic6-c-analytics-read.test.ts`: flag-off 404, anonymous
+401, foreign ≡ missing 404, counts-only with no PII or messages,
+no task created by reading, panel wiring with existing keys only;
+and the proposer in `tests/agentic4-a-proposer.test.ts`:
 flag-off 404 creates nothing, owner session + CSRF + strict rate
 limit, assistant identity distinct from the owner, allowlisted
 approval-gated writes only, foreign/missing event 404 with no task,
@@ -152,12 +187,10 @@ surface, and the event untouched until the owner approves there)
    approve. Letting team members approve (which roles, which tools)
    is still a product decision for the team-workspaces flag; until
    then a team member's session sees only their own tenant. Also
-   still owed at flip time: documenting the approval and proposer
-   routes in OpenAPI (excluded while off), and an organizer UI that
-   asks the assistant to propose (the proposer API exists; no page
-   calls it yet, so no copy/i18n or analytics template exists for
-   it). A model-driven proposer, if one ever lands, must propose
-   through this same allowlist — never around it.
+   still owed at flip time: documenting the approval, proposer and
+   analytics routes in OpenAPI (excluded while off — decision
+   above). A model-driven proposer, if one ever lands, must
+   propose through this same allowlist — never around it.
 2. **Retention/erasure**: agent tasks hold canonical inputs; they must
    join the account export/erasure paths (and a retention window)
    before real data flows. Audit rows survive erasure by design

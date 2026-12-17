@@ -207,7 +207,7 @@ export const ar: Dict = {
   // v2.4 (item 1): ضيف معه دعوة لعدد من المقاعد يحجزها كلها قبل
   // التأكيد — والخريطة تعرض العدّ الجاري ليعرف أين وصل.
   seatsHeldProgress: "حجزت {held} من {total} مقاعد",
-  seatsHeldMore: "اضغط على مقعد ذهبي تاني عشان تحجز {remaining}",
+  seatsHeldMore: "اضغط على مقعد ذهبي تاني عشان تحجز {remaining} كمان",
   seatsHeldDone: "تم حجز كل المقاعد — أكّد بالأسفل",
   invalidLinkTitle: "رابط الدعوة ده مش شغال",
   invalidLinkWhy: "ممكن يكون مكتوب غلط، أو اتبدّل، أو اتقفل.",
@@ -262,7 +262,7 @@ export const ar: Dict = {
   // R13c (Step 9 polish): doorProgress is GONE — see en.ts. The
   // percentage is its own headline unit (doorProgressPct) with the
   // counts as the caption (doorProgressCount).
-  doorProgressCount: "وصل {arrived} من {expected}",
+  doorProgressCount: "وصل {arrived} من {expected} من الضيوف",
   doorProgressPct: "{pct}٪",
   doorStillOutsideCount: "لسه برّه: {count}",
   doorTypeCode: "اكتب كود الدخول",
@@ -938,8 +938,7 @@ export const ar: Dict = {
   // v2.6 frontend (final review round) — 3D hall view, 2D zoom,
   // and the bare-/checkin event picker.
   // v2.8 Wave 2 — ticket + error UI.
-  ticketPartyOf: "عدد الضيوف {n}",
-  ticketPlusOthers: "{name} + {n}",
+  ticketPartyOf: "عدد الضيوف {n}", ticketPlusOthers: "{name} + {n}", partyEchoNone: "محدش منكم", partyEchoOne: "انت بس", partyEchoTwo: "انت وواحد كمان", partyEchoMany: "انت و{n} كمان", partyPeopleOne: "شخص واحد", partyPeopleTwo: "شخصان", partyPeopleFew: "{n} أشخاص", partyPeopleMany: "{n} شخصاً", mealCountsUnit: "عدد اللي اختاروا كل وجبة",
   ticketAccessEntrance: "مقعد قريب من المدخل",
   ticketAccessStepFree: "بدون درجات — مقعد قريب من المدخل",
   errKeepApartTitle: "المقعد ده مش متاح ليك",
@@ -1276,7 +1275,7 @@ export const ar: Dict = {
   filmInvitationToFollow: "الدعوة الكاملة قريبًا — ويُفتح الرد معها.",
   filmThankYou: "شكرًا إنكم شاركتونا فرحتنا",
   filmThankYouDefault: "شكرًا لمشاركتكم فرحتنا. يبقى هذا الرابط ذكرى لليلة.",
-  filmDaysToGo: "باقي {days} يوم",
+  filmDaysToGo: "باقي {days} يوم", daysToGoToday: "النهارده اليوم", daysToGoOne: "باقي يوم واحد", daysToGoTwo: "باقي يومين", daysToGoFew: "باقي {days} أيام", daysToGoMany: "باقي {days} يوم",
   filmCountdownDays: "أيام",
   filmCountdownHours: "ساعات",
   filmCountdownMinutes: "دقائق",
@@ -2106,7 +2105,7 @@ export const ar: Dict = {
   // Phase 3 (M5): dashboard + settings, seatless rendering — the
   // attendance card, the VIP reason line, the seating toggle, the
   // caterer-only print, and adding a hall to a no-hall event.
-  attendanceArrivedOf: "وصل {arrived} من {total} ضيف",
+  attendanceArrivedOf: "اللي وصلوا {arrived} من {total} متوقعين",
   vipNeedsSeating:
     "مفيش مقاعد تتحجز في الفعالية دي — الضيوف بيأكدوا حضورهم وخلاص.",
   seatingTitle: "المقاعد",

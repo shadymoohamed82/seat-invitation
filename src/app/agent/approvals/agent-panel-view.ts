@@ -270,3 +270,60 @@ export function analyticsView(
     }),
   };
 }
+
+/** The account's own events from /api/auth/me, shape-checked. */
+export function ownedEvents(data: unknown): OwnedEventOption[] {
+  if (!data || typeof data !== "object") return [];
+  const events = (data as { events?: unknown }).events;
+  if (!Array.isArray(events)) return [];
+  return events.filter((event): event is OwnedEventOption =>
+    !!event && typeof event === "object"
+    && typeof (event as OwnedEventOption).id === "string"
+    && typeof (event as OwnedEventOption).name === "string");
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+const isCount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+/**
+ * Shape-check the analytics read before it reaches the panel.
+ * The server strips the English agent-facing messages; they are
+ * restored as empty strings here only to satisfy the analysis
+ * type — the panel never renders them (it re-words from kind +
+ * counts). Anything malformed reads as no analysis: the panel
+ * stays absent rather than rendering a broken shell.
+ */
+export function parseEventAnalytics(data: unknown): EventAnalytics | null {
+  if (!isRecord(data) || !isRecord(data.analysis)) return null;
+  const a = data.analysis;
+  if (!Array.isArray(a.funnel) || !isRecord(a.response)
+    || !isRecord(a.capacity) || !isRecord(a.meals)
+    || !isRecord(a.seating) || !Array.isArray(a.sections)
+    || !Array.isArray(a.risks) || !Array.isArray(a.suggestions)
+    || !Array.isArray(a.meals.options)) return null;
+  const funnelOk = a.funnel.every((stage) => isRecord(stage)
+    && typeof stage.stage === "string" && stage.stage in FUNNEL_DICT_KEY
+    && isCount(stage.people) && isCount(stage.pctOfInvited));
+  const risksOk = a.risks.every((risk) => isRecord(risk)
+    && typeof risk.kind === "string" && risk.kind in RISK_DICT_KEY
+    && typeof risk.severity === "string"
+    && risk.severity in SEVERITY_DICT_KEY
+    && isRecord(risk.counts)
+    && Object.values(risk.counts).every(isCount));
+  const suggestionsOk = a.suggestions.every((suggestion) =>
+    isRecord(suggestion)
+    && typeof suggestion.action === "string"
+    && suggestion.action in ACTION_DICT_KEY
+    && typeof suggestion.forKind === "string"
+    && suggestion.forKind in RISK_DICT_KEY);
+  if (!funnelOk || !risksOk || !suggestionsOk) return null;
+  const analysis = a as unknown as EventAnalytics;
+  return {
+    ...analysis,
+    risks: analysis.risks.map((risk) => ({ ...risk, message: "" })),
+    suggestions: analysis.suggestions.map(
+      (suggestion) => ({ ...suggestion, message: "" })),
+  };
+}

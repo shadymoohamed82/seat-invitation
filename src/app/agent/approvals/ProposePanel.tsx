@@ -17,19 +17,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dict } from "@/lib/i18n-core";
 import { csrfHeaders } from "@/lib/host-client";
 import {
-  checkRenameProposal, proposalIdempotencyKey,
+  checkRenameProposal, ownedEvents, proposalIdempotencyKey,
   type OwnedEventOption,
 } from "./agent-panel-view";
-
-function ownedEvents(data: unknown): OwnedEventOption[] {
-  if (!data || typeof data !== "object") return [];
-  const events = (data as { events?: unknown }).events;
-  if (!Array.isArray(events)) return [];
-  return events.filter((event): event is OwnedEventOption =>
-    !!event && typeof event === "object"
-    && typeof (event as OwnedEventOption).id === "string"
-    && typeof (event as OwnedEventOption).name === "string");
-}
 
 export default function ProposePanel(
   { dict, onProposed }: { dict: Dict; onProposed?: () => void },

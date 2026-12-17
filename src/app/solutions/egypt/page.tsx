@@ -80,7 +80,7 @@ export default async function EgyptOccasionsPage() {
           __html: JSON.stringify(data).replace(/</g, "\\u003c"),
         }}
       />
-      <main className="rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
+      <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
         <SolutionBreadcrumb
           dict={dict}
           lang={lang}
@@ -97,7 +97,7 @@ export default async function EgyptOccasionsPage() {
             const occasion = LOCAL_SOLUTIONS[slug].copy[lang];
             return (
               <Reveal key={slug}>
-                <article className="chrome-card p-5 sm:p-7">
+                <article className="solution-world-card chrome-card p-5 sm:p-7">
                   <p className="eyebrow eyebrow-gold">{occasion.eyebrow}</p>
                   <h2 className="chrome-title mt-2 text-2xl">{occasion.title}</h2>
                   <p className="chrome-ink-2 mt-2 leading-relaxed">
@@ -106,7 +106,7 @@ export default async function EgyptOccasionsPage() {
                   <Link
                     href={LOCAL_SOLUTIONS[slug].path}
                     aria-label={occasion.title}
-                    className="quiet-link mt-3 inline-block text-sm font-semibold"
+                    className="solution-world-open quiet-link mt-3 text-sm font-semibold"
                   >
                     {occasion.eyebrow} ›
                   </Link>
