@@ -30,7 +30,7 @@
   "devDependencies": {
     "@playwright/test": "^1.49.1",
     "@redocly/cli": "2.91.0",
-    "@types/node": "^22.13.0",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19.1.0",
