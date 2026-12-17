@@ -9,9 +9,15 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { Dict } from "@/lib/i18n-core";
+import type { Dict, Lang } from "@/lib/i18n-core";
+import { APP_VERSION } from "@/lib/version";
 import { hasSupportContact, supportContact } from "@/lib/shared/support-contact";
 import HostHeader from "@/components/HostHeader";
+
+const FOOTER_COPY = {
+  en: { systemMap: "System map", checklist: "Getting-started checklist", version: "Version" },
+  ar: { systemMap: "خريطة المنصة", checklist: "قائمة البداية", version: "الإصدار" },
+} as const;
 
 export function TrustShell({
   dict,
@@ -19,6 +25,7 @@ export function TrustShell({
   what,
   children,
   currentPath,
+  lang = "en",
 }: {
   dict: Dict;
   title: string;
@@ -26,7 +33,9 @@ export function TrustShell({
   children: ReactNode;
   /** UX-A: the page showing this shell never links to itself. */
   currentPath?: string;
+  lang?: Lang;
 }) {
+  const footer = FOOTER_COPY[lang];
   return (
     <main className="trust-screen rise core-motion mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8">
       <HostHeader eyebrow={dict.brand} title={title} subline={what} />
@@ -42,7 +51,12 @@ export function TrustShell({
           )}
           <Link href="/home" className="quiet-link font-semibold">{dict.landingHostSignIn}</Link>
           <Link href="/" className="quiet-link font-semibold">{dict.notFoundBack}</Link>
+          <Link href="/help#system-map" className="quiet-link font-semibold">{footer.systemMap}</Link>
+          <Link href="/help#getting-started-checklist" className="quiet-link font-semibold">{footer.checklist}</Link>
         </nav>
+        <p data-app-version={APP_VERSION} className="chrome-ink-2 mt-4 text-xs">
+          {footer.version} <span dir="ltr">{APP_VERSION}</span>
+        </p>
       </footer>
     </main>
   );

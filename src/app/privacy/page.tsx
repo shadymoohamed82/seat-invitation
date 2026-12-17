@@ -103,7 +103,7 @@ export default async function PrivacyPage() {
   const dict = getDict(lang);
   const c = lang === "ar" ? COPY.ar : COPY.en;
   return (
-    <TrustShell dict={dict} title={dict.trustPrivacyTitle} what={dict.trustPrivacyWhat}>
+    <TrustShell dict={dict} title={dict.trustPrivacyTitle} what={dict.trustPrivacyWhat} currentPath="/privacy" lang={lang}>
       <section className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
         <h2 className="chrome-title text-2xl">{c.promiseTitle}</h2>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{c.promiseWhat}</p>

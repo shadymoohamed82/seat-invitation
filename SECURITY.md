@@ -1,10 +1,17 @@
 # Security
 
-**Current state:** release `3.0.0-beta.1` (final-head CI + live health are the proof, recorded at push), migrations
+**Current state:** head `36d19ca`, CI #319 green, migrations
 `000`–`047`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
 `tests/csp-nonce.test.ts`: script-src nonce + strict-dynamic, no
 unsafe-inline/eval in production; style-src unsafe-inline is the one
-pinned exception); core activated by default (account authority, team workspaces, link-lifetime enforce, deterministic agent tools (`AGENT_TOOLS`) with human approval; explicit `off` is rollback); still OFF for named external reasons: access lock (pricing undecided), Better Auth providers (domain/console), `AGENT_AUTOMATION` (no worker/rules surface), `AGENT_MODEL` (no wired model call), MCP unexposed with every `tools/call` refused, Sentry DSN unset. The control
+pinned exception); account authority, team workspaces, link-lifetime
+enforcement, AI phrasing and the deterministic `AGENT_TOOLS` core ship
+default-ON (explicit `off`/`0`/`false` rolls each back; agent
+proposer/approval/analytics routes 404 while `AGENT_TOOLS` is off);
+still OFF: access lock enforcing stages, Better Auth providers, and
+`AGENT_AUTOMATION` (automation core/outbox, domain emit wired flag-off,
+no scheduled worker and no route); MCP unexposed with every
+`tools/call` refused; Sentry DSN unset. The control
 table below was written for v2.28 + Phase 2 §1 (2026-12-05) and remains
 the record for those controls; where it names old surfaces (a separate
 check-in page — now only a redirect to the one door at `/door?event=<id>`),

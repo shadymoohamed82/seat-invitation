@@ -1,0 +1,68 @@
+/**
+ * Visible gaps (disjoint from landing/home/agent surfaces):
+ * check12-b root-doc failures fixed at the source, and the app
+ * version + system map / getting-started checklist are reachable
+ * from the trust footer (/help, /privacy) instead of living only
+ * in internal docs and the operator metrics snapshot.
+ */
+import { readFileSync, readdirSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { APP_VERSION } from "@/lib/version";
+
+const read = (p: string) => readFileSync(p, "utf8");
+
+describe("visible gaps: root docs tell the current truth", () => {
+  it("no deputy prose or save-into-account insider claim phrases in root *.md", () => {
+    for (const f of readdirSync(".").filter((x) => x.endsWith(".md"))) {
+      const s = read(f).replaceAll("created-host-link-scroll", "").replaceAll("manageDeputy", "");
+      expect(s, f).not.toMatch(/\bdeput(y|ies)\b/i);
+      expect(s, f).not.toMatch(/until claim|unclaimed|claim path/i);
+    }
+  });
+
+  it("ARCHITECTURE/SECURITY state migrations 000-047 and default-ON core flags", () => {
+    for (const f of ["ARCHITECTURE.md", "SECURITY.md"]) {
+      expect(read(f), f).toContain("000`–`047");
+      expect(read(f), f).not.toContain("000`–`045");
+      expect(read(f), f).not.toMatch(/all flags OFF|team still flag-OFF/);
+    }
+    const arch = read("ARCHITECTURE.md");
+    expect(arch).toContain("046 tables.straight venue geometry, 047 scale indexes");
+    expect(arch).toContain("047 = scale indexes");
+    expect(arch).toContain("deterministic core default-ON");
+    expect(read("SECURITY.md")).toContain("until saved into an account");
+  });
+});
+
+describe("visible gaps: version + map/checklist on the trust footer", () => {
+  const chrome = read("src/components/trust/TrustChrome.tsx");
+  const help = read("src/app/help/page.tsx");
+
+  it("footer shows the single-source app version, never a copied literal", () => {
+    expect(chrome).toContain('import { APP_VERSION } from "@/lib/version"');
+    expect(chrome).toContain("data-app-version={APP_VERSION}");
+    expect(chrome).not.toContain(APP_VERSION);
+  });
+
+  it("footer links the system map and the getting-started checklist anchors", () => {
+    expect(chrome).toContain('href="/help#system-map"');
+    expect(chrome).toContain('href="/help#getting-started-checklist"');
+    expect(read("src/components/trust/PlatformMap.tsx")).toContain('id="system-map"');
+    expect(help).toContain('id="getting-started-checklist"');
+  });
+
+  it("checklist is three plain steps, bilingual, each a real destination", () => {
+    for (const href of ["/templates", "/events/new", "/home"])
+      expect(help).toContain(`href: "${href}"`);
+    expect(help).toContain("Getting started, step by step");
+    expect(help).toContain("البداية، خطوة بخطوة");
+    // Footer copy is bilingual too; version word never mixes languages.
+    expect(chrome).toContain("System map");
+    expect(chrome).toContain("خريطة المنصة");
+  });
+
+  it("help and privacy pass lang (and privacy its currentPath) to the shell", () => {
+    expect(help).toContain('currentPath="/help" lang={lang}');
+    expect(read("src/app/privacy/page.tsx")).toContain('currentPath="/privacy" lang={lang}');
+  });
+});

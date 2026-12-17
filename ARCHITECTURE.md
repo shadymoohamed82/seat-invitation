@@ -1,18 +1,20 @@
 # Architecture
 
-**Current state:** release `3.0.0-beta.1` (final-head CI + live health are the proof, recorded at push), live at
+**Current state:** head `36d19ca`, CI #319 green, live at
 https://seat-invitation.vercel.app (git auto-deploy ON); migrations
-`000`–`045`. Seat Invitation is an Event Management & Operations
+`000`–`047`. Seat Invitation is an Event Management & Operations
 Platform (organizer + guest + venue + operations team; individuals
 with personal occasions beside companies, organizers and venues;
 self-serve). Account authority + team workspaces ship default-ON
 (`ORGANIZER_ACCOUNT_AUTHORITY`, `TEAM_WORKSPACES` unset = on;
-explicit `off`/`0`/`false` rolls back); the remaining staged flags
-ship OFF (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`,
-`LINK_LIFETIME_MODE`, `AGENT_TOOLS`,
-`AGENT_AUTOMATION`, `PHOTO_OBJECT_STORAGE`, `AI_ORG_QUERY_PHRASING`;
-`SENTRY_DSN`
-unset, deferred by Shady until development finishes).
+explicit `off`/`0`/`false` rolls back); link-lifetime enforcement
+(`LINK_LIFETIME_MODE`), AI phrasing (`AI_ORG_QUERY_PHRASING`) and the
+deterministic agent-tools core (`AGENT_TOOLS`) also ship default-ON
+with the same explicit rollback. Still OFF: `ACCESS_LOCK_MODE`
+enforcing stages, `AUTH_BETTER_ENABLED` providers,
+`AGENT_AUTOMATION`, and `PHOTO_OBJECT_STORAGE` until its R2 config is
+complete; `SENTRY_DSN` unset, deferred by Shady until development
+finishes.
 
 Current reality (live head; flag-off surfaces marked):
 
@@ -45,7 +47,8 @@ Current reality (live head; flag-off surfaces marked):
   (access, ai, ai-assistant, auth, checkin, demo-samples, door,
   door-rush, events, guests, halls, host-calm, organizer, seating,
   team, templates, wedding-film, account-data); migrations run
-  `000`–`045` (043 separate halls, 044 agent tasks, 045 automation outbox). The boundary gate is
+  `000`–`047` (043 separate halls, 044 agent tasks, 045 automation
+  outbox, 046 tables.straight venue geometry, 047 scale indexes). The boundary gate is
   AST-based (`scripts/check-feature-boundaries.mjs`, TypeScript
   compiler API; rules R0–R7 in its header) with 11 registered legacy
   re-export shims as recorded exceptions — inventory and deletion
@@ -89,13 +92,14 @@ Current reality (live head; flag-off surfaces marked):
   (`src/features/ai/`, `src/features/ai-assistant/`), host approves,
   nothing sent automatically; team permission holes closed and
   proven (viewer cannot download guest data/entry codes, removed
-  member loses access immediately), team still flag-OFF.
+  member loses access immediately), team workspaces default-ON
+  (`TEAM_WORKSPACES` unset = on; explicit off rolls back).
 - **Account data** — owner export + operator-queued erasure +
   support break-glass (`src/features/account-data/`, migrations
   038–039, `docs/account-data-erasure.md`); hot-path/FK indexes
   (migrations 040–042); query load proven down with numbers
   (approvals 5,318→≤12, invite 149→≤16, ceremony2 record).
-- **Agentic layer, flag OFF** — deny-by-default tool registry,
+- **Agentic layer, deterministic core default-ON** — deny-by-default tool registry,
   human approval bound to exact input for sensitive operations,
   tenant isolation, idempotency, audit hashes, durable task
   persistence (migration 044), deterministic event/seating
@@ -106,7 +110,7 @@ Current reality (live head; flag-off surfaces marked):
   outbox rows only, executes/sends nothing) (`docs/agentic-tools.md`,
   `docs/analytics-intelligence.md`,
   `docs/agent-automation-events.md`); proposer/approval/analytics
-  routes answer 404 while `AGENT_TOOLS` is off, and agents never
+  routes answer 404 while `AGENT_TOOLS` is explicitly off, and agents never
   bypass business rules or permissions. MCP is preparation only:
   manifest + pure protocol handler, no endpoint/transport, every
   `tools/call` refused (`docs/mcp-server.md`). SEO/AEO/GEO,
@@ -196,7 +200,8 @@ this model, and there is no parallel authority or standing back
 door. Enforcement lives behind `ORGANIZER_ACCOUNT_AUTHORITY`
 (`src/lib/shared/account-authority-mode.ts`) and ships **default-ON**
 (unset = on; explicit `off`/`0`/`false` = legacy rollback): a legacy
-UNOWNED event is still reached by its per-event secret until saved into an account
+UNOWNED event is still reached by its per-event secret until it is
+saved into an account
 (exchanged once into an HttpOnly cookie, see `SECURITY.md`); account + team
 roles are the only organizer authority, no new host
 secret/recovery/helper secret is issued, and legacy secrets retire
@@ -327,7 +332,7 @@ trips a checksum mismatch and stops the run.
    indexes, 041 = FK hot indexes, 042 = FK cascade indexes,
    043 = separate halls, 044 = agent tasks/approvals/audit,
    045 = automation outbox, 046 = tables.straight venue
-   geometry);
+   geometry, 047 = scale indexes);
    the next free number is `048`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration

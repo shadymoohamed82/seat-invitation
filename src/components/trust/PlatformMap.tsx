@@ -38,7 +38,7 @@ export function PlatformMap({
 }) {
   const ar = lang === "ar";
   return (
-    <section className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
+    <section id="system-map" className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
       <h2 className="chrome-title text-2xl">{ar ? TITLE.ar : TITLE.en}</h2>
       <div className="mt-5 space-y-7">
         {PLATFORM_MAP.map((door) => {

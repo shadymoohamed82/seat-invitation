@@ -1,0 +1,390 @@
+{
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Seat Invitation — one Next.js app",
+      "wraps": [
+        "doors-worlds",
+        "editor",
+        "guest-journey",
+        "venue",
+        "api",
+        "events-guests",
+        "seating",
+        "door-qr",
+        "account-team",
+        "agent",
+        "mcp",
+        "automation",
+        "privacy",
+        "cost",
+        "seo"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Tenant + permission boundary",
+      "wraps": [
+        "account-team",
+        "api",
+        "agent"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "items": [
+        "Left: who arrives (organizer, guest, door team, crawlers). Middle: the one Next.js app. Right/bottom: data and storage.",
+        "Every node carries source evidence from base 9897a07 (wellarch tree + versioning overlay); click a node for its sources.",
+        "Dashed = prepared but not live: MCP draft, automation outbox (flag off), R2 photo adapter.",
+        "Structured Archify source pins need the full 40-char revision, not supplied (only 9897a07); evidence paths are in each node's explanation and in evidence.json beside the candidate."
+      ],
+      "title": "How to read this map"
+    },
+    {
+      "dot": "emerald",
+      "items": [
+        "Hall, meals, seating and QR are independent opt-ins; an off feature leaves no ghost step.",
+        "Organizer, guest seat-pick and AI edits obey the same booking, seat-lock and permission rules — no parallel logic.",
+        "Guest and door never see price, lock or registration."
+      ],
+      "title": "One engine, nothing forced"
+    },
+    {
+      "dot": "rose",
+      "items": [
+        "Account-based access; no secret host link as a permission mechanism.",
+        "Agent writes need human approval bound to exact input; MCP execution is refused until its operating requirements ship.",
+        "No automatic sending, ever; privacy minimisation across logs, analytics, prompts and audit."
+      ],
+      "title": "Trust boundaries"
+    },
+    {
+      "dot": "amber",
+      "items": [
+        "Internal engines first; AI spend measured per function and per event in the cost ledger.",
+        "SEO/AEO/GEO from one leaf: canonical, EN/AR hreflang, truthful JSON-LD, sitemap, robots, llms.txt — public pages only."
+      ],
+      "title": "Cost + discovery"
+    }
+  ],
+  "components": [
+    {
+      "id": "organizer",
+      "label": "Organizer",
+      "sublabel": "couple/company/hall",
+      "type": "external",
+      "explanation": "couple / company / hall / conference. Evidence (base 9897a07): docs/platform-map.md:13-20."
+    },
+    {
+      "id": "guest",
+      "label": "Guest",
+      "sublabel": "link only, no account",
+      "type": "external",
+      "explanation": "link only, no account. Evidence (base 9897a07): docs/platform-map.md:21-23."
+    },
+    {
+      "id": "door-team",
+      "label": "Door team",
+      "sublabel": "scan or name, offline",
+      "type": "external",
+      "explanation": "scan or name, offline. Evidence (base 9897a07): docs/platform-map.md:24-26."
+    },
+    {
+      "id": "search-ai",
+      "label": "Search + AI",
+      "sublabel": "public pages only",
+      "type": "external",
+      "explanation": "public pages only. Evidence (base 9897a07): src/app/sitemap.ts:4-9."
+    },
+    {
+      "explanation": "Three plain doors named by who you are; each occasion and persona (weddings, companies, conferences, halls) is its own world with its own composition, type voice and copy — never one template recoloured, never mixed. Evidence (base 9897a07): src/lib/platform-map.ts:1-12; src/lib/shared/occasion-worlds.ts:1-10.",
+      "id": "doors-worlds",
+      "label": "Doors + worlds",
+      "sublabel": "organising / guest / door",
+      "type": "frontend"
+    },
+    {
+      "explanation": "Section-by-section editor with live preview beside it; templates are editable starters (names, sections, photos) that flow choose → edit → invitation → manage. Features are independent opt-ins: confirmation-only, hall view, or full flagship. Evidence (base 9897a07): src/components/settings/InvitationEditor.tsx:3-10; src/features/templates/index.ts:1-10.",
+      "id": "editor",
+      "label": "Editor + templates",
+      "sublabel": "sections, preview, share",
+      "type": "frontend"
+    },
+    {
+      "explanation": "One link for all guests or a private named link; RSVP, meal, seat and QR entry card. Guest never sees price, lock or registration. Evidence (base 9897a07): src/components/InviteFlow.tsx:3-12.",
+      "id": "guest-journey",
+      "label": "Guest journey",
+      "sublabel": "open, reply, entry card",
+      "type": "frontend"
+    },
+    {
+      "explanation": "2D seat map drawn from venue layout data (tables, stage, dance floor, entrance); 3D is lazy-loaded only when a guest opens 3D mode and falls back to 2D with a reason on failure. Separate men's/women's halls supported. Evidence (base 9897a07): src/components/SeatMap.tsx:3-10; src/components/hall3d/Hall3DView.tsx:3-12.",
+      "id": "venue",
+      "label": "Venue 2D twin + 3D",
+      "sublabel": "layout data is the venue",
+      "type": "frontend"
+    },
+    {
+      "explanation": "Every mutation route passes rate limiting, zod validation and one central error-code registry. OpenAPI contract is generated from the same schemas. Evidence (base 9897a07): src/lib/api.ts:1-9; src/app/api.",
+      "id": "api",
+      "label": "Next.js API routes",
+      "sublabel": "rate-limit, validate, error codes",
+      "type": "backend"
+    },
+    {
+      "id": "events-guests",
+      "label": "Events + guests",
+      "sublabel": "feature modules",
+      "type": "backend",
+      "explanation": "feature modules, index-only imports. Evidence (base 9897a07): src/features/events/index.ts:1-8; src/features/guests/index.ts:1-8."
+    },
+    {
+      "explanation": "One geometric data model for venue, tables, chairs, capacity and guest distribution; organizer, guest seat-pick and AI edits obey the same booking/seat-lock rules. Evidence (base 9897a07): src/features/seating/index.ts:1-12.",
+      "id": "seating",
+      "label": "Seating + booking",
+      "sublabel": "holds, rules, keep-apart",
+      "type": "backend"
+    },
+    {
+      "explanation": "Door team holds its own credential, independent of anything a guest holds. Offline scans append to a FIFO device outbox with operation ids and drain on reconnect — never silently dropped. Evidence (base 9897a07): src/lib/checkin-queue.ts:1-9; src/lib/door-credential.ts:1-9.",
+      "id": "door-qr",
+      "label": "Door QR + offline sync",
+      "sublabel": "device outbox, own credential",
+      "type": "backend"
+    },
+    {
+      "explanation": "Account-based organizer access — no secret host link as a permission mechanism. Team members use independent accounts with per-member permissions; tenant isolation is enforced per account. Evidence (base 9897a07): src/lib/host-accounts.ts:1-9; src/features/team/index.ts:1-6.",
+      "id": "account-team",
+      "label": "Account + team",
+      "sublabel": "one account, permissions",
+      "type": "security"
+    },
+    {
+      "explanation": "One tool catalog is the allowlist every AI surface reads. Writes are proposals: a signed-in account owner approves, bound to tenant + tool + exact input, expiring and single-use; the requester can never self-approve. Evidence (base 9897a07): src/lib/agent-catalog.ts:1-10; src/lib/agent-approvals.ts:1-12.",
+      "id": "agent",
+      "label": "Agent + approval",
+      "sublabel": "allowlist, human approves",
+      "type": "backend"
+    },
+    {
+      "explanation": "Preparation only: read manifest, draft-creation contract, protocol handler and OAuth contract. No transport, no route, no execution, nothing published; tools/call is refused. Evidence (base 9897a07): src/lib/mcp/index.ts:1-7.",
+      "id": "mcp",
+      "label": "MCP draft (not exposed)",
+      "sublabel": "no transport, no execution",
+      "tag": "draft",
+      "type": "backend"
+    },
+    {
+      "explanation": "Domain events/outbox (migration 045) with deterministic rules, approval-gated runs, retries/dead-letter/recovery and audit. Flag AGENT_AUTOMATION off by default; no routes, no automatic sending. Evidence (base 9897a07): src/lib/automation/index.ts:1-2.",
+      "id": "automation",
+      "label": "Automation outbox",
+      "sublabel": "domain events, flag off",
+      "tag": "flag off",
+      "type": "messagebus"
+    },
+    {
+      "explanation": "Production PostgreSQL and local SQLite sit behind one asynchronous repository interface; schema evolves through numbered migrations. Evidence (base 9897a07): src/lib/db.ts:1-4; migrations.",
+      "id": "db",
+      "label": "PostgreSQL / SQLite",
+      "sublabel": "one async repository, migrations",
+      "type": "database"
+    },
+    {
+      "explanation": "Venue photos live in the database as data URLs today; a zero-dependency Cloudflare R2 (S3-compatible, SigV4) adapter is prepared behind a flag and not yet the live path. Evidence (base 9897a07): src/lib/photo-storage.ts:1-10; src/lib/object-storage.ts:1-7.",
+      "id": "storage",
+      "label": "Photo storage",
+      "sublabel": "DB data-URL, R2 adapter ready",
+      "type": "cloud"
+    },
+    {
+      "explanation": "Guest/client data is not copied into logs, analytics, prompts or audit beyond its purpose; account owners get data export and a safe erasure path. Evidence (base 9897a07): docs/privacy-minimization.md:1-9; src/features/account-data/index.ts:1-6.",
+      "id": "privacy",
+      "label": "Privacy + erasure",
+      "sublabel": "minimise, export, erase",
+      "type": "security"
+    },
+    {
+      "explanation": "Per-function and per-event cost units plus in-process operational metrics, operator-gated only; cost never reaches guest or door. Product version has one runtime source of truth (versioning overlay). Evidence (base 9897a07): src/lib/cost-ledger.ts:1-9; src/lib/version.ts:1-8.",
+      "id": "cost",
+      "label": "Cost ledger + metrics",
+      "sublabel": "per-function, per-event",
+      "type": "backend"
+    },
+    {
+      "explanation": "One SEO leaf builds canonical, EN/AR hreflang and truthful structured data for layout, sitemap, robots and llms.txt — public pages only, never an event or invite surface, no invented price/rating. Evidence (base 9897a07): src/lib/shared/seo.ts:1-12; src/app/llms.txt/route.ts:3-9.",
+      "id": "seo",
+      "label": "SEO / AEO / GEO",
+      "sublabel": "canonical, hreflang, llms.txt",
+      "type": "frontend"
+    }
+  ],
+  "connections": [
+    {
+      "from": "organizer",
+      "id": "org-doors",
+      "label": "organises",
+      "to": "doors-worlds",
+      "variant": "emphasis"
+    },
+    {
+      "from": "guest",
+      "id": "guest-journey-in",
+      "label": "invitation link",
+      "to": "guest-journey",
+      "variant": "emphasis"
+    },
+    {
+      "from": "door-team",
+      "id": "door-in",
+      "label": "door credential",
+      "to": "door-qr",
+      "variant": "security"
+    },
+    {
+      "from": "search-ai",
+      "id": "crawl-seo",
+      "label": "sitemap / robots",
+      "to": "seo"
+    },
+    {
+      "from": "doors-worlds",
+      "id": "doors-editor",
+      "label": "choose world",
+      "to": "editor"
+    },
+    {
+      "from": "editor",
+      "id": "editor-api",
+      "label": "save / publish",
+      "to": "api"
+    },
+    {
+      "from": "guest-journey",
+      "id": "journey-api",
+      "label": "RSVP / seat",
+      "to": "api"
+    },
+    {
+      "from": "guest-journey",
+      "id": "journey-venue",
+      "label": "see hall 2D/3D",
+      "to": "venue"
+    },
+    {
+      "from": "venue",
+      "id": "venue-seating",
+      "label": "layout data",
+      "to": "seating"
+    },
+    {
+      "from": "api",
+      "id": "api-events",
+      "label": "events / guests",
+      "to": "events-guests"
+    },
+    {
+      "from": "api",
+      "id": "api-seating",
+      "label": "book / hold",
+      "to": "seating"
+    },
+    {
+      "from": "api",
+      "id": "api-door",
+      "label": "check-in sync",
+      "to": "door-qr"
+    },
+    {
+      "from": "account-team",
+      "id": "account-api",
+      "label": "authorizes",
+      "to": "api",
+      "variant": "security"
+    },
+    {
+      "from": "events-guests",
+      "id": "events-db",
+      "label": "read / write",
+      "to": "db"
+    },
+    {
+      "from": "seating",
+      "id": "seating-db",
+      "label": "seat locks",
+      "to": "db"
+    },
+    {
+      "from": "door-qr",
+      "id": "door-db",
+      "label": "check-ins",
+      "to": "db"
+    },
+    {
+      "from": "venue",
+      "id": "venue-storage",
+      "label": "hall photos",
+      "to": "storage",
+      "variant": "dashed"
+    },
+    {
+      "from": "agent",
+      "id": "agent-api",
+      "label": "approved only",
+      "to": "api",
+      "variant": "security"
+    },
+    {
+      "from": "mcp",
+      "id": "mcp-agent",
+      "label": "refused now",
+      "to": "agent",
+      "variant": "dashed"
+    },
+    {
+      "from": "events-guests",
+      "id": "events-automation",
+      "label": "domain events",
+      "to": "automation",
+      "variant": "dashed"
+    },
+    {
+      "from": "automation",
+      "id": "automation-agent",
+      "label": "gated runs",
+      "to": "agent",
+      "variant": "dashed"
+    },
+    {
+      "from": "privacy",
+      "id": "privacy-db",
+      "label": "export / erase",
+      "to": "db",
+      "variant": "security"
+    },
+    {
+      "from": "cost",
+      "id": "cost-agent",
+      "label": "spend measured",
+      "to": "agent"
+    },
+    {
+      "from": "seo",
+      "id": "seo-doors",
+      "label": "public face",
+      "to": "doors-worlds"
+    }
+  ],
+  "diagram_type": "architecture",
+  "layout": {
+    "mode": "auto"
+  },
+  "meta": {
+    "locale": "en",
+    "output": "system-map.html",
+    "quality_profile": "standard",
+    "title": "Seat Invitation — Whole System Map (base 9897a07)"
+  },
+  "schema_version": 1
+}
