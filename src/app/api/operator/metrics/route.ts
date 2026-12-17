@@ -4,6 +4,8 @@ import { enforceRateLimit, errorResponse, json } from "@/lib/api";
 import { deployedCommit } from "@/lib/health";
 import { costSnapshot } from "@/lib/cost-ledger";
 import { metricsSnapshot } from "@/lib/metrics";
+import { poolHealth } from "@/lib/pg-pool";
+import { rateLimitStoreHealth } from "@/lib/rate-limit";
 
 /**
  * GET /api/operator/metrics — operational metrics basics
@@ -31,7 +33,7 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return auth.response;
   const commit = deployedCommit();
   return json({
-    metrics: { ...metricsSnapshot(), cost: costSnapshot() },
+    metrics: { ...metricsSnapshot(), cost: costSnapshot(), pool: poolHealth(), rateLimitStore: rateLimitStoreHealth() },
     ...(commit ? { commit } : {}),
   });
 }

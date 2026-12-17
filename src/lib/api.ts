@@ -410,6 +410,15 @@ const KNOWN_PLAIN_ERROR_PATTERNS: RegExp[] = [
 
 /** Route, when the caller knows it (for the structured log line). */
 export function handleError(err: unknown, route?: string): NextResponse {
+  // Well-Architected: shed load honestly — pool saturation / open
+  // circuit is transient capacity, not a 500 bug. 503 + Retry-After
+  // lets clients back off instead of hammering a recovering DB.
+  if (err instanceof Error && (err.name === "PoolSaturatedError" || err.name === "CircuitOpenError")) {
+    logError("api.error", { route, code: "INTERNAL_ERROR", message: err.name });
+    const res = errorResponse("We are briefly at capacity — please try again in a moment.", 503, "INTERNAL_ERROR");
+    res.headers.set("Retry-After", "2");
+    return res;
+  }
   if (err instanceof StorageQuotaError) {
     return errorResponse(err.message, 413, err.code);
   }

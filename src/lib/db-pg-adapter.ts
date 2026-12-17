@@ -7,6 +7,7 @@
  */
 import { translateSqliteToPg } from "./db-sql-translate";
 import { validateParams } from "./db-guards";
+import { recordDbQuery } from "./metrics";
 import type {
   DbAdapter,
   PgClientLike,
@@ -54,10 +55,17 @@ export class PgAdapter implements DbAdapter {
     }
     const translated = translateSqliteToPg(sql);
     const bound = validateParams(sql, params, "pg");
-    const res = this.client
-      ? await this.client.query(translated, bound)
-      : await this.pool.query(translated, bound);
-    return { rows: res.rows, rowCount: res.rowCount ?? 0 };
+    const started = Date.now();
+    try {
+      const res = this.client
+        ? await this.client.query(translated, bound)
+        : await this.pool.query(translated, bound);
+      recordDbQuery({ operation: `pg.${sql.trim().split(/\s+/)[0]?.toLowerCase() ?? "query"}`, durationMs: Date.now() - started, ok: true });
+      return { rows: res.rows, rowCount: res.rowCount ?? 0 };
+    } catch (err) {
+      recordDbQuery({ operation: `pg.${sql.trim().split(/\s+/)[0]?.toLowerCase() ?? "query"}`, durationMs: Date.now() - started, ok: false });
+      throw err;
+    }
   }
 
   prepare(sql: string): Statement {

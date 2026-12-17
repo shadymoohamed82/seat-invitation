@@ -22,6 +22,19 @@
 import pg from "pg";
 
 import { stripPgTlsUrlParams } from "./db-guards";
+import {
+  CircuitBreaker,
+  CircuitOpenError,
+  isReadOnlySql,
+  isTransientPgError,
+  onSlowOperation,
+  operationMetricsSnapshot,
+  recordOperation,
+  sqlVerb,
+  timedOperation,
+  withRetry,
+  type OpStats,
+} from "./resilience";
 
 /**
  * Per-instance connection budget. `max: 2` (Neon recommends 1–2
@@ -48,7 +61,48 @@ export const PG_POOL_BUDGET = Object.freeze({
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 10_000,
   queryTimeoutMillis: 120_000,
+  /**
+   * Well-Architected A backpressure: callers already queued for a
+   * client when a new query/connect arrives. At/over this, new
+   * work is shed immediately (PoolSaturatedError) instead of
+   * queueing behind up to connectionTimeoutMillis and then failing
+   * anyway — a bounded queue that drains (24 waiters × ~50 ms
+   * queries ÷ 2 clients ≈ 600 ms) vs an unbounded pileup that
+   * ties up the instance. 12× the pool size: far above one page's
+   * legitimate parallelism, far below a cascade.
+   */
+  maxWaiting: 24,
+  /**
+   * Per-query client-side timeout for standalone (non-transaction,
+   * non-DDL) pool queries. The pool-level 120 s exists for
+   * migration rebuilds; a request-path query still running at
+   * 60 s has outlived its caller and must stop holding the
+   * caller's lifecycle open. Honest limit: node-postgres'
+   * query_timeout bounds the caller's wait and errors the query;
+   * it does not guarantee the server stops or the client is
+   * reusable instantly (see docs/well-architected-a.md).
+   * Transaction-client queries keep 120 s (migration txs), DDL
+   * keeps 120 s.
+   */
+  requestQueryTimeoutMillis: 60_000,
+  /** Slow-query metrics/log threshold (verb + duration only). */
+  slowQueryMillis: 1_000,
+  /** TCP keepalive probe delay: detect a dead pooled socket in
+   *  ~10 s instead of discovering it on the next door scan. */
+  keepAliveInitialDelayMillis: 10_000,
 });
+
+/** Shed-load error: pool queue full. Callers should map to 503. */
+export class PoolSaturatedError extends Error {
+  readonly code = "PG_POOL_SATURATED";
+  constructor(readonly waiting: number) {
+    super(
+      `Postgres pool saturated: ${waiting} callers already waiting ` +
+        `for ${PG_POOL_BUDGET.max} clients; shedding instead of queueing`,
+    );
+    this.name = "PoolSaturatedError";
+  }
+}
 
 export type PgEndpointKind = "neon-pooled" | "neon-direct" | "other" | "invalid";
 
@@ -130,6 +184,7 @@ export function createPgPool(
     idleTimeoutMillis: PG_POOL_BUDGET.idleTimeoutMillis,
     connectionTimeoutMillis: PG_POOL_BUDGET.connectionTimeoutMillis,
     keepAlive: true,
+    keepAliveInitialDelayMillis: PG_POOL_BUDGET.keepAliveInitialDelayMillis,
     query_timeout: PG_POOL_BUDGET.queryTimeoutMillis,
     // Maturity B: an idle pool must not pin the process open.
     // Scripts (backup/restore/drill/load) used to linger up to
@@ -144,7 +199,129 @@ export function createPgPool(
   pool.on("error", (err) => {
     console.error("[db] idle Postgres client error (evicted from pool):", err.message);
   });
+  instrumentPool(pool);
   return pool;
+}
+
+/* ---- Well-Architected A: saturation, circuit, retry, slow metrics -- */
+
+const poolCircuits = new WeakMap<pg.Pool, CircuitBreaker>();
+let slowHookInstalled = false;
+const DDL_VERBS = new Set(["create", "alter", "drop", "vacuum", "reindex", "comment", "grant", "revoke"]);
+
+function installSlowHook(): void {
+  if (slowHookInstalled) return;
+  slowHookInstalled = true;
+  // Label + duration only — never SQL text, params, or ids.
+  onSlowOperation((label, ms) => {
+    console.warn(`[resilience] slow operation ${label} took ${ms} ms`);
+  });
+}
+
+function queryTextOf(args: unknown[]): string {
+  const first = args[0];
+  if (typeof first === "string") return first;
+  if (first && typeof first === "object" && "text" in first) {
+    return String((first as { text?: unknown }).text ?? "");
+  }
+  return "";
+}
+
+function hasCallback(args: unknown[]): boolean {
+  return typeof args[args.length - 1] === "function";
+}
+
+/** Normalise to a config object carrying the request query timeout. */
+function withRequestTimeout(args: unknown[], verb: string): unknown[] {
+  if (DDL_VERBS.has(verb)) return args;
+  const first = args[0];
+  if (typeof first === "string") {
+    return [{
+      text: first,
+      values: args[1] as unknown[] | undefined,
+      query_timeout: PG_POOL_BUDGET.requestQueryTimeoutMillis,
+    }];
+  }
+  if (first && typeof first === "object" && !("query_timeout" in first)) {
+    return [{ ...first, query_timeout: PG_POOL_BUDGET.requestQueryTimeoutMillis }];
+  }
+  return args;
+}
+
+function assertNotSaturated(pool: pg.Pool): void {
+  if (pool.waitingCount >= PG_POOL_BUDGET.maxWaiting) {
+    recordOperation("pg.saturated", 0, { error: true, slowThresholdMs: Infinity });
+    throw new PoolSaturatedError(pool.waitingCount);
+  }
+}
+
+/**
+ * Wrap pool.query / pool.connect (and checked-out client.query)
+ * with the resilience layer. Callback-form calls delegate
+ * unwrapped — correctness over metrics for a form no current
+ * caller uses. Behaviour:
+ * - saturation shed before queueing (pool.query + connect only;
+ *   a transaction already holding a client is never shed mid-tx);
+ * - circuit breaker on transient failures only (a constraint
+ *   violation proves the DB is up and resets the count);
+ * - ONE retry, standalone READ-ONLY statements only, transient
+ *   errors only, full-jitter backoff. Writes are never retried:
+ *   a drop after commit is indistinguishable from one before it;
+ * - every query timed into the slow-op registry as pg.<verb>.
+ */
+function instrumentPool(pool: pg.Pool): void {
+  installSlowHook();
+  const circuit = new CircuitBreaker("pg-pool", {
+    failureThreshold: 5,
+    resetTimeoutMs: 5_000,
+    isFailure: isTransientPgError,
+  });
+  poolCircuits.set(pool, circuit);
+  const origQuery = pool.query.bind(pool) as (...a: unknown[]) => Promise<unknown>;
+  const origConnect = pool.connect.bind(pool) as (...a: unknown[]) => Promise<pg.PoolClient>;
+
+  pool.query = (async (...args: unknown[]) => {
+    if (hasCallback(args)) return origQuery(...args);
+    const text = queryTextOf(args);
+    const verb = sqlVerb(text);
+    const attempt = () => {
+      assertNotSaturated(pool);
+      return circuit.run(() =>
+        timedOperation(`pg.${verb}`, PG_POOL_BUDGET.slowQueryMillis, () =>
+          origQuery(...withRequestTimeout(args, verb)),
+        ),
+      );
+    };
+    if (!isReadOnlySql(text)) return attempt();
+    return withRetry(attempt, {
+      idempotent: true,
+      maxAttempts: 2,
+      baseDelayMs: 50,
+      maxDelayMs: 250,
+      maxElapsedMs: 2_000,
+      isRetryable: (err) =>
+        isTransientPgError(err)
+        && !(err instanceof CircuitOpenError)
+        && !(err instanceof PoolSaturatedError),
+    });
+  }) as typeof pool.query;
+
+  pool.connect = (async (...args: unknown[]) => {
+    if (hasCallback(args)) return origConnect(...args);
+    assertNotSaturated(pool);
+    const client = await circuit.run(() =>
+      timedOperation("pg.connect", PG_POOL_BUDGET.slowQueryMillis, () => origConnect()),
+    );
+    const origClientQuery = client.query.bind(client) as (...a: unknown[]) => Promise<unknown>;
+    client.query = (async (...qArgs: unknown[]) => {
+      if (hasCallback(qArgs)) return origClientQuery(...qArgs);
+      const verb = sqlVerb(queryTextOf(qArgs));
+      return timedOperation(`pg.tx.${verb}`, PG_POOL_BUDGET.slowQueryMillis, () =>
+        origClientQuery(...qArgs),
+      );
+    }) as typeof client.query;
+    return client;
+  }) as typeof pool.connect;
 }
 
 /**
@@ -210,5 +387,29 @@ export function poolStats(pool: pg.Pool): {
     total: pool.totalCount,
     idle: pool.idleCount,
     waiting: pool.waitingCount,
+  };
+}
+
+/**
+ * Operator view (Well-Architected A): occupancy + saturation +
+ * circuit state + per-verb slow-query metrics. Counts/durations
+ * only. Not yet composed into /api/operator/metrics (that route
+ * is outside this slice's ownership — named in
+ * docs/well-architected-a.md as the follow-up wiring).
+ */
+export function poolHealth(pool: pg.Pool | null = shared?.pool ?? null): {
+  total: number;
+  idle: number;
+  waiting: number;
+  saturated: boolean;
+  circuit: { name: string; state: string; consecutiveFailures: number } | null;
+  operations: Record<string, OpStats>;
+} {
+  const stats = pool ? poolStats(pool) : { total: 0, idle: 0, waiting: 0 };
+  return {
+    ...stats,
+    saturated: stats.waiting >= PG_POOL_BUDGET.maxWaiting,
+    circuit: pool ? poolCircuits.get(pool)?.snapshot() ?? null : null,
+    operations: operationMetricsSnapshot(),
   };
 }

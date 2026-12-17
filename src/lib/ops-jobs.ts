@@ -205,3 +205,166 @@ export function assessQueueHealth(input: {
   if (input.pending >= BACKLOG_CRITICAL) raise("critical", "backlog_large");
   return { level, reasons };
 }
+
+/* ------------------------------------------------------------------ */
+/* Background admission + fairness (Well-Architected slice B)          */
+/* ------------------------------------------------------------------ */
+
+export const JOB_TENANT_INFLIGHT_CAP = 2;
+export const JOB_GLOBAL_INFLIGHT_CAP = 16;
+export const JOB_CLAIM_BATCH_MAX = 50;
+/** Checkpoint progress at least this often in a long job. */
+export const JOB_CHECKPOINT_EVERY_MS = 30_000;
+/** Aging: +1 effective priority per this wait, capped. */
+export const JOB_AGING_STEP_MS = 5 * 60 * 1000;
+export const JOB_AGING_CAP = 10;
+
+export type JobAdmission =
+  | { action: "admit" }
+  | { action: "queue"; reason: "tenant-cap" | "global-cap" }
+  | { action: "shed"; reason: "queue-full"; retryAfterSeconds: number };
+
+/**
+ * Noisy-neighbor admission for background work: one tenant may
+ * hold at most JOB_TENANT_INFLIGHT_CAP running slots and never
+ * every global slot, so a bulk import/export flood queues behind
+ * itself instead of starving other tenants' jobs. Queueing is
+ * bounded too — past maxQueued the caller sheds with Retry-After
+ * instead of growing an unbounded backlog.
+ */
+export function admitJob(input: {
+  tenantInFlight: number;
+  globalInFlight: number;
+  queued: number;
+  tenantCap?: number;
+  globalCap?: number;
+  maxQueued?: number;
+}): JobAdmission {
+  const tenantCap = input.tenantCap ?? JOB_TENANT_INFLIGHT_CAP;
+  const globalCap = input.globalCap ?? JOB_GLOBAL_INFLIGHT_CAP;
+  const maxQueued = input.maxQueued ?? 500;
+  assertInt("tenantInFlight", input.tenantInFlight, 0, 1_000_000);
+  assertInt("globalInFlight", input.globalInFlight, 0, 1_000_000);
+  assertInt("queued", input.queued, 0, 1_000_000);
+  assertInt("tenantCap", tenantCap, 1, 64);
+  assertInt("globalCap", globalCap, 1, 1_024);
+  assertInt("maxQueued", maxQueued, 0, 100_000);
+  const effectiveTenantCap = Math.min(tenantCap, Math.max(1, globalCap - 1));
+  if (input.tenantInFlight < effectiveTenantCap
+    && input.globalInFlight < globalCap) {
+    return { action: "admit" };
+  }
+  if (input.queued >= maxQueued) {
+    return { action: "shed", reason: "queue-full", retryAfterSeconds: 60 };
+  }
+  return {
+    action: "queue",
+    reason: input.tenantInFlight >= effectiveTenantCap
+      ? "tenant-cap" : "global-cap",
+  };
+}
+
+/** Claim batch size, clamped: a worker never claims a flood at once. */
+export function claimBatchSize(requested: number): number {
+  if (!Number.isFinite(requested)) return 1;
+  return Math.min(JOB_CLAIM_BATCH_MAX, Math.max(1, Math.floor(requested)));
+}
+
+export interface QueuedJobRef {
+  id: string;
+  /** Hashed tenant key (never a raw id in ordering/logs). */
+  tenantKey: string;
+  priority: number;
+  enqueuedAtMs: number;
+}
+
+/** Priority + waiting-time aging, so low priority never starves. */
+export function effectivePriority(
+  job: QueuedJobRef, nowMs: number,
+): number {
+  const waited = Math.max(0, nowMs - job.enqueuedAtMs);
+  const aging = Math.min(JOB_AGING_CAP,
+    Math.floor(waited / JOB_AGING_STEP_MS));
+  return job.priority + aging;
+}
+
+/**
+ * Fair dispatch order: round-robin across tenants (each tenant's
+ * jobs first sorted by effective priority, then oldest), so one
+ * tenant's 200 queued jobs interleave with everyone else's
+ * instead of running as a single blocking block. Deterministic:
+ * ties break by enqueuedAt then id. Pure — input is not mutated.
+ */
+export function fairDispatchOrder(
+  jobs: readonly QueuedJobRef[], nowMs: number, limit?: number,
+): QueuedJobRef[] {
+  const byTenant = new Map<string, QueuedJobRef[]>();
+  for (const job of jobs) {
+    const list = byTenant.get(job.tenantKey) ?? [];
+    list.push(job);
+    byTenant.set(job.tenantKey, list);
+  }
+  for (const list of byTenant.values()) {
+    list.sort((a, b) =>
+      effectivePriority(b, nowMs) - effectivePriority(a, nowMs)
+      || a.enqueuedAtMs - b.enqueuedAtMs
+      || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
+  // Tenant order: by their head job's effective priority/age.
+  const tenants = [...byTenant.values()].sort((a, b) =>
+    effectivePriority(b[0], nowMs) - effectivePriority(a[0], nowMs)
+    || a[0].enqueuedAtMs - b[0].enqueuedAtMs);
+  const out: QueuedJobRef[] = [];
+  const cap = limit === undefined ? jobs.length : claimBatchSize(limit);
+  let progressed = true;
+  while (out.length < cap && progressed) {
+    progressed = false;
+    for (const list of tenants) {
+      if (out.length >= cap) break;
+      const next = list.shift();
+      if (next) { out.push(next); progressed = true; }
+    }
+  }
+  return out;
+}
+
+/**
+ * Long-job checkpoint rule: persist progress when either the
+ * chunk count or the time budget since the last checkpoint is
+ * reached, so a crashed worker resumes near where it died
+ * instead of restarting a 200k-row job from zero.
+ */
+export function shouldCheckpoint(input: {
+  chunksSinceCheckpoint: number;
+  lastCheckpointAtMs: number;
+  nowMs: number;
+  everyChunks?: number;
+  everyMs?: number;
+}): boolean {
+  const everyChunks = input.everyChunks ?? 10;
+  const everyMs = input.everyMs ?? JOB_CHECKPOINT_EVERY_MS;
+  assertInt("everyChunks", everyChunks, 1, 10_000);
+  assertInt("everyMs", everyMs, 1_000, 3_600_000);
+  return input.chunksSinceCheckpoint >= everyChunks
+    || input.nowMs - input.lastCheckpointAtMs >= everyMs;
+}
+
+/**
+ * Lease + heartbeat sizing for a job kind's expected runtime:
+ * lease = 3× heartbeat, heartbeat well under the attempt budget,
+ * so a dead worker is detected in bounded time (isLeaseStale).
+ */
+export function leasePlan(expectedRuntimeMs: number): {
+  heartbeatMs: number; leaseMs: number; attemptBudgetMs: number;
+} {
+  assertInt("expectedRuntimeMs", Math.round(expectedRuntimeMs),
+    1_000, 3_600_000);
+  const heartbeatMs = Math.min(60_000,
+    Math.max(5_000, Math.round(expectedRuntimeMs / 10)));
+  return {
+    heartbeatMs,
+    leaseMs: heartbeatMs * 3,
+    attemptBudgetMs: Math.min(3_600_000,
+      Math.max(60_000, Math.round(expectedRuntimeMs * 2))),
+  };
+}

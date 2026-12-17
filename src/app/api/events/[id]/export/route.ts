@@ -35,6 +35,8 @@ export async function GET(
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="${safeName}-guests.csv"`,
+        // Entry codes + phones: never cached anywhere.
+        "Cache-Control": "no-store",
       },
     });
   } catch (err) {

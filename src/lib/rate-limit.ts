@@ -90,6 +90,12 @@
  */
 import crypto from "node:crypto";
 import { getDb, type DbAdapter } from "./db";
+import {
+  RequestBudget,
+  TenantFairBulkhead,
+  recordOperation,
+  withTimeout,
+} from "./resilience";
 
 /**
  * Hash a credential before it enters a rate-limit scope (eng-B):
@@ -116,6 +122,7 @@ interface Bucket {
 }
 
 const buckets = new Map<string, Bucket>();
+export const MAX_MEMORY_BUCKETS = 10_000;
 
 /** DDL for the counters table — identical to migrations/002-rate-limit-counters.sql
  * as widened by migrations/004-rate-limit-window-bigint.sql: window_start
@@ -193,6 +200,46 @@ async function pruneStaleCounters(db: DbAdapter, now: number): Promise<void> {
   }
 }
 
+/**
+ * Well-Architected A bounds for the shared-store claim. The claim
+ * used to wait unboundedly behind a hung DB (pool query_timeout
+ * was the only bound: 120 s of request lifecycle spent deciding a
+ * 429). Now: one 5 s budget covering queue + claim (long enough
+ * for a Neon scale-to-zero resume, short enough to fail closed
+ * usefully), and a tenant-fair bulkhead so counter claims can
+ * never occupy the whole pool queue ahead of booking/door work:
+ * at most 4 claims in flight per instance (pool max is 2, so at
+ * most 2 claimants queue in the pool), at most 2 per bucket,
+ * queue 64, then shed to the preset's fail mode. Fairness unit
+ * is the bucket key (hashed — the raw key carries IP/account and
+ * is never logged); aggregate per-account fairness needs uniform
+ * account identity from routes and is named as follow-up in
+ * docs/well-architected-a.md. The claim is NEVER retried: the
+ * upsert increments, a retry would double-count.
+ */
+export const RATE_LIMIT_STORE_BUDGET_MS = 5_000;
+export const RATE_LIMIT_SLOW_MS = 500;
+const storeBulkhead = new TenantFairBulkhead("rate-limit-store", {
+  maxConcurrent: 4,
+  maxQueue: 64,
+  maxPerTenant: 2,
+});
+export function rateLimitStoreHealth() {
+  return storeBulkhead.snapshot();
+}
+
+type SharedCheck = (
+  key: string,
+  limit: number,
+  windowMs: number,
+  now: number,
+) => Promise<RateLimitResult>;
+let sharedCheckOverride: SharedCheck | null = null;
+/** Test seam (the __setDbForTests precedent): swap the store claim. */
+export function __setRateLimitStoreForTests(fn: SharedCheck | null): void {
+  sharedCheckOverride = fn;
+}
+
 /** Shared-store check: one atomic upsert on the shared DB. */
 async function checkShared(
   key: string,
@@ -252,12 +299,24 @@ function checkMemory(
     return { allowed: false, remaining: 0, retryAfterSeconds };
   }
   bucket.hits.push(now);
-  // Opportunistic pruning so the map stays bounded.
-  if (buckets.size > 10000) {
+  // Hard memory bound (Well-Architected A): the old prune only
+  // removed EXPIRED buckets, so key rotation (fresh IP/scope per
+  // request) grew the map without bound inside one window — a
+  // memory-exhaustion vector on the memory-first presets. Now:
+  // expired buckets first, then oldest-inserted until at cap.
+  // Evicting a live bucket resets its count (the accepted trade:
+  // bounded memory over perfect per-instance counting, and only
+  // under >10k distinct live buckets on one instance).
+  if (buckets.size > MAX_MEMORY_BUCKETS) {
     for (const [k, b] of buckets) {
+      if (buckets.size <= MAX_MEMORY_BUCKETS) break;
       if (b.hits.length === 0 || b.hits[b.hits.length - 1] < cutoff) {
         buckets.delete(k);
       }
+    }
+    for (const k of buckets.keys()) {
+      if (buckets.size <= MAX_MEMORY_BUCKETS) break;
+      if (k !== key) buckets.delete(k);
     }
   }
   return {
@@ -271,7 +330,12 @@ export async function checkRateLimit(
   key: string,
   limit: number,
   windowMs: number,
-  opts?: { failClosed?: boolean; memoryFirst?: boolean },
+  opts?: {
+    failClosed?: boolean;
+    memoryFirst?: boolean;
+    /** Test/override seam for the store budget; routes use the default. */
+    storeBudgetMs?: number;
+  },
 ): Promise<RateLimitResult> {
   const now = Date.now();
   if (opts?.memoryFirst) {
@@ -287,7 +351,26 @@ export async function checkRateLimit(
     return checkMemory(key, limit, windowMs, now);
   }
   try {
-    return await checkShared(key, limit, windowMs, now);
+    // One budget for queue + claim. On timeout the underlying
+    // upsert may still land and count the hit — conservative
+    // (never under-counts abuse), and the preset fail mode below
+    // decides the response. Bulkhead shed/timeout lands in the
+    // same catch: fail-closed presets 429, `import` degrades to
+    // the memory limiter. No retry (increment is not idempotent).
+    const budget = new RequestBudget(opts?.storeBudgetMs ?? RATE_LIMIT_STORE_BUDGET_MS);
+    const claim = sharedCheckOverride ?? checkShared;
+    return await withTimeout("rate-limit-store", budget.remainingMs(), () =>
+      storeBulkhead.run(
+        rateLimitScopeHash(key).slice(0, 16),
+        () => {
+          budget.assertAlive("rate-limit-store");
+          return claim(key, limit, windowMs, now);
+        },
+        // Queue wait is bounded by the same budget, and the entry
+        // is REMOVED on timeout — no zombie claim executing later.
+        { queueTimeoutMs: budget.remainingMs() },
+      ),
+    );
   } catch {
     if (opts?.failClosed) {
       // Abuse-sensitive preset + unreachable store: refuse rather
@@ -423,9 +506,15 @@ export async function isRateLimited(
   // (booking, checkin, checkinGlobal, auth, authEvent, doorPin,
   // resendEvent, and import) keeps the shared-store path with its
   // fail-closed / fail-open behaviour unchanged.
+  const startedAt = performance.now();
   const result = await checkRateLimit(key, limit, windowMs, {
     failClosed,
     memoryFirst: preset === "read" || preset === "asset",
+  });
+  // Slow-check metrics hook: preset label + duration only, never the key.
+  recordOperation(`ratelimit.${preset}`, performance.now() - startedAt, {
+    error: result.failedClosed === true,
+    slowThresholdMs: RATE_LIMIT_SLOW_MS,
   });
   return {
     limited: !result.allowed,

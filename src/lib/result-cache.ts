@@ -43,11 +43,20 @@ const PII_KEYS = new Set([
 const MAX_VALUE_BYTES = 16_384;
 const DEFAULT_MAX_ENTRIES = 256;
 const DEFAULT_TTL_MS = 5 * 60_000;
+/** Total retained bytes across all tenants (noisy-neighbor bound). */
+const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
+/** Stale-while-revalidate grace past TTL (explicit opt-in read). */
+const DEFAULT_STALE_GRACE_MS = 60_000;
 
 export interface CacheStats {
   size: number; maxEntries: number;
   hits: number; misses: number; sets: number;
   refusals: number; evictions: number; expirations: number;
+  /** Retained serialized bytes + budget (slice B isolation). */
+  bytes: number; maxBytes: number;
+  /** Per-tenant entry ceiling; one tenant cannot fill the cache. */
+  maxEntriesPerTenant: number;
+  staleHits: number;
 }
 
 export type CacheSetResult =
@@ -58,6 +67,7 @@ interface Entry {
   value: unknown;
   expiresAt: number;
   tenantHash: string;
+  bytes: number;
 }
 
 function stableStringify(value: unknown): string {
@@ -96,21 +106,55 @@ function hasPiiKey(value: unknown, depth = 0): boolean {
 export class ResultCache {
   private entries = new Map<string, Entry>();
   private maxEntries: number;
+  private maxBytes: number;
+  private maxPerTenant: number;
+  private staleGraceMs: number;
+  private totalBytes = 0;
   private ttlMs: number;
   private now: () => number;
   private counters = {
     hits: 0, misses: 0, sets: 0,
-    refusals: 0, evictions: 0, expirations: 0,
+    refusals: 0, evictions: 0, expirations: 0, staleHits: 0,
   };
 
   constructor(opts: {
     maxEntries?: number; ttlMs?: number; now?: () => number;
+    maxBytes?: number; maxEntriesPerTenant?: number;
+    staleGraceMs?: number;
   } = {}) {
     this.maxEntries = Math.min(4096, Math.max(1,
       Math.floor(opts.maxEntries ?? DEFAULT_MAX_ENTRIES)));
     this.ttlMs = Math.min(60 * 60_000, Math.max(1,
       Math.floor(opts.ttlMs ?? DEFAULT_TTL_MS)));
+    this.maxBytes = Math.min(64 * 1024 * 1024, Math.max(MAX_VALUE_BYTES,
+      Math.floor(opts.maxBytes ?? DEFAULT_MAX_BYTES)));
+    // Default: a quarter of the cache per tenant (floor of 8 so
+    // small test caches still behave), never above the whole.
+    this.maxPerTenant = Math.min(this.maxEntries, Math.max(1,
+      Math.floor(opts.maxEntriesPerTenant
+        ?? Math.max(Math.min(8, this.maxEntries),
+          Math.ceil(this.maxEntries / 4)))));
+    this.staleGraceMs = Math.min(10 * 60_000, Math.max(0,
+      Math.floor(opts.staleGraceMs ?? DEFAULT_STALE_GRACE_MS)));
     this.now = opts.now ?? Date.now;
+  }
+
+  private drop(key: string): void {
+    const entry = this.entries.get(key);
+    if (!entry) return;
+    this.entries.delete(key);
+    this.totalBytes = Math.max(0, this.totalBytes - entry.bytes);
+  }
+
+  private evictOldestWhere(pred: (e: Entry) => boolean): boolean {
+    for (const [key, entry] of this.entries) {
+      if (pred(entry)) {
+        this.drop(key);
+        this.counters.evictions += 1;
+        return true;
+      }
+    }
+    return false;
   }
 
   private refuse(reason: "kind" | "tenant" | "pii" | "size" | "value"):
@@ -132,17 +176,30 @@ export class ResultCache {
     if (serialized === undefined) return this.refuse("value");
     if (serialized.length > MAX_VALUE_BYTES) return this.refuse("size");
     const key = resultCacheKey(tenantId, kind, input);
-    this.entries.delete(key);
+    const tenantHash = sha256(tenantId);
+    this.drop(key);
     this.entries.set(key, {
       value: JSON.parse(serialized) as unknown,
       expiresAt: this.now() + this.ttlMs,
-      tenantHash: sha256(tenantId),
+      tenantHash,
+      bytes: serialized.length,
     });
+    this.totalBytes += serialized.length;
     this.counters.sets += 1;
-    while (this.entries.size > this.maxEntries) {
-      const oldest = this.entries.keys().next().value as string;
-      this.entries.delete(oldest);
-      this.counters.evictions += 1;
+    // Noisy-neighbor isolation first: a tenant over its own ceiling
+    // evicts ITS oldest entries, never another tenant's.
+    let tenantCount = 0;
+    for (const entry of this.entries.values()) {
+      if (entry.tenantHash === tenantHash) tenantCount += 1;
+    }
+    while (tenantCount > this.maxPerTenant) {
+      if (!this.evictOldestWhere((e) => e.tenantHash === tenantHash)) break;
+      tenantCount -= 1;
+    }
+    // Then global bounds: entry count and total retained bytes.
+    while (this.entries.size > this.maxEntries
+      || this.totalBytes > this.maxBytes) {
+      if (!this.evictOldestWhere(() => true)) break;
     }
     return { ok: true, key };
   }
@@ -160,7 +217,7 @@ export class ResultCache {
     const entry = this.entries.get(key);
     if (!entry) { this.counters.misses += 1; return undefined; }
     if (entry.expiresAt <= this.now()) {
-      this.entries.delete(key);
+      this.drop(key);
       this.counters.expirations += 1;
       this.counters.misses += 1;
       return undefined;
@@ -171,25 +228,67 @@ export class ResultCache {
     return JSON.parse(JSON.stringify(entry.value)) as T;
   }
 
+  /**
+   * Stale-while-revalidate read: inside the grace window past TTL
+   * the stale proposal is returned flagged `stale: true` so the
+   * caller can serve it while refreshing in the background,
+   * instead of every concurrent request stampeding the model.
+   * Past grace it is a plain miss (and the entry is dropped).
+   * Fresh hits behave exactly like get().
+   */
+  getStale<T = unknown>(
+    tenantId: string, kind: string, input: unknown,
+  ): { value: T; stale: boolean } | undefined {
+    if (!tenantId?.trim()
+      || !(CACHEABLE_KINDS as readonly string[]).includes(kind)) {
+      this.counters.misses += 1;
+      return undefined;
+    }
+    const key = resultCacheKey(tenantId, kind, input);
+    const entry = this.entries.get(key);
+    if (!entry) { this.counters.misses += 1; return undefined; }
+    const nowMs = this.now();
+    if (entry.expiresAt > nowMs) {
+      this.entries.delete(key);
+      this.entries.set(key, entry);
+      this.counters.hits += 1;
+      return {
+        value: JSON.parse(JSON.stringify(entry.value)) as T, stale: false,
+      };
+    }
+    if (entry.expiresAt + this.staleGraceMs > nowMs) {
+      this.counters.staleHits += 1;
+      return {
+        value: JSON.parse(JSON.stringify(entry.value)) as T, stale: true,
+      };
+    }
+    this.drop(key);
+    this.counters.expirations += 1;
+    this.counters.misses += 1;
+    return undefined;
+  }
+
   /** Drop every entry for one tenant (e.g. on erasure/rename). */
   invalidateTenant(tenantId: string): number {
     const hash = sha256(tenantId);
     let dropped = 0;
-    for (const [key, entry] of this.entries) {
+    for (const [key, entry] of [...this.entries]) {
       if (entry.tenantHash === hash) {
-        this.entries.delete(key);
+        this.drop(key);
         dropped += 1;
       }
     }
     return dropped;
   }
 
-  clear(): void { this.entries.clear(); }
+  clear(): void { this.entries.clear(); this.totalBytes = 0; }
 
   stats(): CacheStats {
     return {
       size: this.entries.size, maxEntries: this.maxEntries,
       ...this.counters,
+      bytes: this.totalBytes, maxBytes: this.maxBytes,
+      maxEntriesPerTenant: this.maxPerTenant,
     };
   }
 }

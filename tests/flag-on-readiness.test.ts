@@ -7,6 +7,7 @@
  * refuses while enforcing, never touches paid passes), and
  * flag-off = today's product for guest/door copy surfaces.
  */
+import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -206,7 +207,7 @@ describe("provider readiness gate (checklist refinement)", () => {
     delete process.env.BETTER_AUTH_URL;
     try {
       const status = await import("@/app/api/auth/better/status/route");
-      const res = await status.GET();
+      const res = await status.GET(new NextRequest("http://localhost/api/auth/better/status"));
       expect(res.status).toBe(200);
       expect((await res.json()).providers).toEqual([]);
     } finally {
