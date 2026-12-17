@@ -19,6 +19,8 @@ import {
   solutionsIndexStructuredData,
   PRIVATE_PATHS,
   PUBLIC_PATHS,
+  SEARCH_CRAWLERS,
+  TRAINING_CRAWLERS,
   SOLUTION_PATHS,
 } from "@/lib/shared/seo";
 import {
@@ -55,7 +57,7 @@ describe("routes exist and are discoverable", () => {
       expect(langs.en).toBe(langUrl(p, "en"));
       expect(langs.ar).toBe(langUrl(p, "ar"));
       expect(langs["x-default"]).toBe(langs.en);
-      expect(entry.priority).toBeGreaterThan(0);
+      expect(entry.priority).toBeUndefined(); // priority/changeFrequency removed: engines ignore both
     }
   });
 
@@ -71,8 +73,8 @@ describe("routes exist and are discoverable", () => {
 
   it("robots allows solutions for every named crawler, private stays private", () => {
     const rules = robots().rules as { userAgent: string; allow?: string[]; disallow?: string[] }[];
-    expect(rules.map((r) => r.userAgent)).toEqual(["Googlebot", "Bingbot", "OAI-SearchBot", "*"]);
-    for (const rule of rules) {
+    expect(rules.map((r) => r.userAgent)).toEqual([...SEARCH_CRAWLERS, ...TRAINING_CRAWLERS, "*"]);
+    for (const rule of rules.filter((r) => !(TRAINING_CRAWLERS as readonly string[]).includes(r.userAgent))) {
       for (const p of SOLUTION_PATHS) expect(rule.allow).toContain(p);
       for (const p of PRIVATE_PATHS) {
         expect(rule.disallow).toContain(p);

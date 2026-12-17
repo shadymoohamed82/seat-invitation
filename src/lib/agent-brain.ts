@@ -107,3 +107,5 @@ export function estimateCostUsd(
 export { agentActivation, type AgentActivation } from "./agent-registry";
 
 export * from "./agent-plan";
+
+export * from "./agent-design";

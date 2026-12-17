@@ -2,7 +2,9 @@
  * Pure MCP JSON-RPC handler — preparation only (agentic slice B).
  *
  * It answers discovery (server/discover, initialize, ping, tools/list)
- * from the manifest and refuses every tools/call: execution stays
+ * from the read manifest and refuses every tools/call — including
+ * create_invitation_draft, which is not advertised in tools/list:
+ * execution stays
  * disabled until an OAuth resource-server layer can bind a call to a
  * signed-in organizer account (docs/mcp-server.md). There is no
  * transport and no route wired to this handler, so nothing here is
@@ -14,6 +16,10 @@ import {
   MCP_SERVER_INFO,
   validateToolArguments,
 } from "./manifest";
+import {
+  MCP_CREATE_INVITATION_TOOL,
+  validateCreateInvitationArguments,
+} from "./create-invitation";
 import type { JsonObject, McpManifest } from "./types";
 
 export type JsonRpcId = string | number | null;
@@ -117,6 +123,22 @@ export function handleMcpMessage(
 
     case "tools/call": {
       const name = params.name;
+      // The draft-creation write tool is deliberately NOT in
+      // tools/list (separate write manifest, unadvertised until
+      // the exposure gate flips), but a call naming it gets the
+      // same honest refusal as every read tool — after the same
+      // strict argument validation — never execution.
+      if (name === MCP_CREATE_INVITATION_TOOL.name) {
+        const check = validateCreateInvitationArguments(params.arguments ?? {});
+        if (!check.ok) return error(id, -32602, check.error);
+        return error(id, -32000, "Tool execution is not enabled", {
+          code: "MCP_EXECUTION_NOT_ENABLED",
+          tool: MCP_CREATE_INVITATION_TOOL.name,
+          auth: MCP_CREATE_INVITATION_TOOL._meta["seat-invitation/auth"],
+          scope: MCP_CREATE_INVITATION_TOOL._meta["seat-invitation/scope"],
+          draftOnly: true,
+        });
+      }
       const tool = manifest.tools.find((t) => t.name === name);
       if (!tool) {
         return error(id, -32602, `Unknown tool: ${String(name)}`);

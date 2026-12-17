@@ -60,6 +60,69 @@ export const PUBLIC_PATHS = [
 export const PRIVATE_PATHS = [
   "/api/", "/invite/", "/door", "/checkin", "/events/",
   "/home", "/operator", "/team", "/halls",
+  // Organizer agent approvals (seo-discovery audit): a signed-in
+  // organizer surface that was crawlable by default simply
+  // because no rule named it. Robots only blocks what it lists.
+  "/agent",
+] as const;
+
+/**
+ * Public but deliberately not indexed (seo-discovery decision).
+ * Template samples (/templates/sample/<key>) are shop windows
+ * for humans following a link from the gallery, but they are
+ * not index-ready: one shared title for every key, no
+ * description, no canonical/hreflang, cookie-language rendering
+ * and a ?design= variant — indexing them as-is would publish
+ * duplicate, language-ambiguous entries competing with the
+ * solution pages that are the designed landing surfaces. They
+ * stay out of the sitemap and llms.txt and are disallowed here
+ * until their page gains unique metadata + canonical/hreflang;
+ * flipping them indexable is then one move into PUBLIC_PATHS.
+ */
+export const NON_INDEXED_PATHS = ["/templates/sample/"] as const;
+
+/** Every disallow a crawler group must repeat (RFC 9309). */
+export const DISALLOW_PATHS = [
+  ...PRIVATE_PATHS, ...NON_INDEXED_PATHS,
+] as const;
+
+/**
+ * AI crawler policy (seo-discovery, 2026-12-17; Shady delegated
+ * the decision, reversible in one edit here). Two deliberate
+ * halves, every token verified against its operator's own
+ * documentation — no invented bot names:
+ *
+ * SEARCH / ANSWER bots are allowed the public face, so answers
+ * in ChatGPT, Claude, Perplexity, Meta AI, Siri/Spotlight and
+ * classic search can find and cite the real pages. The
+ * user-triggered fetchers (ChatGPT-User, Claude-User,
+ * Perplexity-User, Meta-ExternalFetcher) are named too: some
+ * operators say robots rules may not apply to a fetch a person
+ * asked for, but naming them states our intent and costs
+ * nothing. FacebookExternalHit is deliberately NOT named: link
+ * previews keep working under "*" exactly as today.
+ *
+ * TRAINING crawlers are disallowed everything: our copy, photos
+ * and guest-facing words are the product's shop window, not
+ * free training stock, and refusing training does not remove
+ * us from any answer engine above — each operator documents
+ * the two controls as independent. Google-Extended and
+ * Applebot-Extended are control tokens, not crawlers: they
+ * govern training use of what Googlebot/Applebot already
+ * crawl, and disallowing them does not affect Search,
+ * AI Overviews, Siri or Spotlight.
+ */
+export const SEARCH_CRAWLERS = [
+  "Googlebot", "Bingbot", "Applebot",
+  "OAI-SearchBot", "ChatGPT-User",
+  "Claude-SearchBot", "Claude-User",
+  "PerplexityBot", "Perplexity-User",
+  "Meta-WebIndexer", "Meta-ExternalFetcher",
+] as const;
+
+export const TRAINING_CRAWLERS = [
+  "GPTBot", "ClaudeBot", "Google-Extended",
+  "Applebot-Extended", "CCBot", "Meta-ExternalAgent",
 ] as const;
 
 export function langUrl(path: string, lang: Lang): string {
@@ -113,6 +176,7 @@ export function structuredData(lang: Lang, dict: Dict, otherBrand: string) {
         url: `${base}/`,
         name: dict.brand,
         alternateName: otherBrand,
+        description: dict.metaDescription,
         logo: `${base}/og-seal.png`,
       },
       {
@@ -268,4 +332,73 @@ export function solutionsIndexStructuredData(
       },
     ],
   };
+}
+
+/**
+ * llms.txt (seo-discovery): the proposed Markdown orientation
+ * file for agents (llmstxt.org), generated from this leaf so
+ * its links can never drift from PUBLIC_PATHS. Honest status:
+ * no AI search engine documents reading it and Google Search
+ * says it does not use it; coding agents and tools pointed at
+ * it do. It costs one static route, states the entity once in
+ * answer-first form, and grants/blocks nothing — robots.txt
+ * stays the only access signal. Copy is English (the file's
+ * convention) with the Arabic brand name and ?lang=ar links,
+ * because the product itself is EN/AR. No price (undecided),
+ * no rating/review/client claims (none exist), no private URL.
+ */
+const LLMS_NOTES: Record<string, string> = {
+  "/": "What Seat Invitation is, the live sample, and the door into each kind of occasion.",
+  "/templates": "Invitation templates by occasion; choosing one starts an event from that starter.",
+  "/help": "Help for organizers and guests, in English and Arabic.",
+  "/privacy": "Privacy policy: what guest and organizer data is kept and why.",
+  "/docs": "Public API reference for developers and agents. MCP is not publicly exposed.",
+  "/solutions": "One page per kind of organizer: weddings, companies, conferences, venues.",
+  "/solutions/weddings": "For couples: one invitation link for all guests, confirmation first; hall view, seating, meals and QR door check-in only if chosen.",
+  "/solutions/companies": "For company dinners and staff occasions: invitations, seating and door check-in run by the organizer.",
+  "/solutions/conferences": "For conference organizers: registration, seating and a door team that keeps up with arrivals.",
+  "/solutions/venues": "For halls and venues: your hall remembered and reused for every client night.",
+  "/solutions/egypt": "Egyptian occasions in their own shape: engagement, katb kitab and henna.",
+  "/solutions/egypt/engagement": "Engagement night (shabka) invitations for Egyptian couples.",
+  "/solutions/egypt/katb-kitab": "Katb kitab invitations, including separate men's and women's halls when the family wants them.",
+  "/solutions/egypt/henna": "Henna night invitations for Egyptian couples and families.",
+};
+
+export function llmsTxt(): string {
+  const link = (path: string, lang: Lang) =>
+    `- [${path === "/" ? "Home" : path}](${langUrl(path, lang)}): ${LLMS_NOTES[path]}`;
+  const section = (title: string, paths: readonly string[], lang: Lang) =>
+    [`## ${title}`, "", ...paths.map((p) => link(p, lang)), ""].join("\n");
+  const core = ["/", "/templates", "/help", "/privacy", "/docs"];
+  return [
+    "# Seat Invitation",
+    "",
+    "> Seat Invitation (دعوة المقعد) is an event management and",
+    "> operations platform in English and Arabic, built first for",
+    "> Egyptian occasions. An organizer creates an occasion, sends",
+    "> one invitation link, and guests confirm from their phone —",
+    "> no guest account, ever. Hall view, seat picking, meals and",
+    "> QR door check-in are independent choices the organizer",
+    "> turns on only if that night needs them; a wedding can be",
+    "> confirmation-only with no hall and no QR.",
+    "",
+    "Who it serves: couples and families (wedding, engagement,",
+    "katb kitab, henna, birthday), companies, conference",
+    "organizers, and halls/venues. The organizer always sends",
+    "the invitation themselves; nothing is ever sent",
+    "automatically. Guests never see a price, a lock or a",
+    "registration wall.",
+    "",
+    "Truthful limits: pricing is not published yet, so do not",
+    "quote a price for Seat Invitation. There are no public",
+    "ratings, reviews or named clients to cite. Private event,",
+    "guest, door and organizer pages are not public content:",
+    "do not index or cite them. Developers and agents: the",
+    "public API reference is /docs; MCP is not publicly exposed.",
+    "",
+    section("Start here", core, "en"),
+    section("By kind of occasion", SOLUTION_PATHS, "en"),
+    section("Egyptian occasions", LOCAL_SOLUTION_PATHS, "en"),
+    section("Arabic versions (same pages, ?lang=ar)", PUBLIC_PATHS, "ar"),
+  ].join("\n");
 }

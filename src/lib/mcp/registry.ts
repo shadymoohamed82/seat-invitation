@@ -15,7 +15,7 @@
  *    the owning account; it needs a field-level projection first.
  *  - listApprovals / exportGuestsCsv / listEventAudit: guest PII,
  *    bulk export, and audit history — no agent surface.
- *  - door* / getInvite / listSessions / getHelper: credential-bearing
+ *  - door* / getInvite / listSessions / getDeputy: credential-bearing
  *    or session surfaces; an MCP client must never hold these secrets.
  *  - seatingSuggestions / listSeatingRules / listKeepApart: they name
  *    guests; revisit with the same projection work as getEvent.
@@ -25,6 +25,15 @@ import type { McpRegistryEntry } from "./types";
 
 /** OAuth scope the future resource server requires for account tools. */
 export const MCP_READ_SCOPE = "seat:read";
+
+/**
+ * OAuth scope for the draft-creation write tool — deliberately
+ * distinct from seat:read so read consent never implies creation,
+ * and creation consent is asked for (and revocable) on its own.
+ * The tool itself lives in create-invitation.ts, outside this
+ * read-only registry.
+ */
+export const MCP_CREATE_SCOPE = "seat:create";
 
 export const MCP_REGISTRY: readonly McpRegistryEntry[] = [
   {

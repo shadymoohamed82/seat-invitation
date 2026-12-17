@@ -65,6 +65,30 @@ export interface McpTool {
   };
 }
 
+/** Write-tool annotations: honest hints, never guarantees. A write
+ *  tool is a separate type from McpTool so it can never ride in the
+ *  read manifest whose builder proves GET-only/readOnlyHint. */
+export interface McpWriteToolAnnotations {
+  readOnlyHint: false;
+  destructiveHint: false;
+  idempotentHint: true;
+  openWorldHint: false;
+}
+
+export interface McpWriteTool {
+  name: string;
+  title: string;
+  description: string;
+  inputSchema: JsonObject;
+  outputSchema: JsonObject;
+  annotations: McpWriteToolAnnotations;
+  _meta: {
+    "seat-invitation/auth": "account";
+    "seat-invitation/scope": string;
+    "seat-invitation/draftOnly": true;
+  };
+}
+
 export interface McpManifest {
   server: { name: string; version: string };
   /** Protocol revisions the pure handler in protocol.ts can speak. */

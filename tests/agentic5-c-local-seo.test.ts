@@ -21,6 +21,8 @@ import {
   LOCAL_SOLUTION_PATHS,
   PRIVATE_PATHS,
   PUBLIC_PATHS,
+  SEARCH_CRAWLERS,
+  TRAINING_CRAWLERS,
 } from "@/lib/shared/seo";
 import { SOLUTIONS, SOLUTIONS_CHROME } from "@/lib/shared/solutions";
 import {
@@ -49,7 +51,7 @@ describe("routes exist and are discoverable", () => {
     expect(PUBLIC_PATHS).toContain(EGYPT_OCCASIONS_PATH);
   });
 
-  it("sitemap lists every local page with reciprocal hreflang and priority", () => {
+  it("sitemap lists every local page with reciprocal hreflang", () => {
     const entries = sitemap();
     expect(entries.map((e) => new URL(e.url).pathname)).toEqual([...PUBLIC_PATHS]);
     for (const p of LOCAL_SOLUTION_PATHS) {
@@ -58,7 +60,7 @@ describe("routes exist and are discoverable", () => {
       expect(langs.en).toBe(langUrl(p, "en"));
       expect(langs.ar).toBe(langUrl(p, "ar"));
       expect(langs["x-default"]).toBe(langs.en);
-      expect(entry.priority).toBeGreaterThan(0);
+      expect(entry.priority).toBeUndefined(); // priority/changeFrequency removed: engines ignore both
     }
   });
 
@@ -78,10 +80,8 @@ describe("routes exist and are discoverable", () => {
       allow?: string[];
       disallow?: string[];
     }[];
-    expect(rules.map((r) => r.userAgent)).toEqual([
-      "Googlebot", "Bingbot", "OAI-SearchBot", "*",
-    ]);
-    for (const rule of rules) {
+expect(rules.map((r) => r.userAgent)).toEqual([...SEARCH_CRAWLERS, ...TRAINING_CRAWLERS, "*"]);
+    for (const rule of rules.filter((r) => !(TRAINING_CRAWLERS as readonly string[]).includes(r.userAgent))) {
       for (const p of LOCAL_SOLUTION_PATHS) expect(rule.allow).toContain(p);
       for (const p of PRIVATE_PATHS) {
         expect(rule.disallow).toContain(p);

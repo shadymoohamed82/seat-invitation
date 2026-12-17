@@ -15,8 +15,8 @@
  * invented issuer would be a lie clients would act on. A caller must
  * supply both explicitly, and invalid input throws (fail-closed).
  */
-import { MCP_READ_SCOPE } from "./registry";
-import type { McpTool } from "./types";
+import { MCP_CREATE_SCOPE, MCP_READ_SCOPE } from "./registry";
+import type { McpTool, McpWriteTool } from "./types";
 
 /**
  * Exposure gate. Nothing reads this to enable anything; it exists so
@@ -27,9 +27,16 @@ import type { McpTool } from "./types";
  */
 export const MCP_OAUTH_EXPOSURE_ENABLED = false as const;
 
-/** The only OAuth scope this resource ever requires. Read-only. */
+/**
+ * Scopes advertised by default: read-only. seat:create exists in
+ * the contract (draft creation, create-invitation.ts) but is only
+ * advertised when a caller explicitly opts the write surface in —
+ * which no transport may do before the exposure gate flips.
+ */
 export const MCP_OAUTH_SCOPES = [MCP_READ_SCOPE] as const;
-export type McpOAuthScope = (typeof MCP_OAUTH_SCOPES)[number];
+export const MCP_OAUTH_WRITE_SCOPES = [MCP_CREATE_SCOPE] as const;
+export const MCP_OAUTH_ALL_SCOPES = [MCP_READ_SCOPE, MCP_CREATE_SCOPE] as const;
+export type McpOAuthScope = (typeof MCP_OAUTH_ALL_SCOPES)[number];
 
 /**
  * Canonical path of the future MCP resource on the site origin. The
@@ -142,12 +149,15 @@ export function validateMcpOAuthConfig(config: McpOAuthConfig): McpOAuthConfig {
  */
 export function buildMcpProtectedResourceMetadata(
   config: McpOAuthConfig,
+  options?: { includeCreateScope?: boolean },
 ): McpProtectedResourceMetadata {
   const valid = validateMcpOAuthConfig(config);
   return {
     resource: valid.resource,
     authorization_servers: [...valid.authorizationServers],
-    scopes_supported: [...MCP_OAUTH_SCOPES],
+    scopes_supported: options?.includeCreateScope
+      ? [...MCP_OAUTH_ALL_SCOPES]
+      : [...MCP_OAUTH_SCOPES],
     bearer_methods_supported: ["header"],
     resource_name: "Seat Invitation",
   };
@@ -183,7 +193,7 @@ export function buildMcpWwwAuthenticateChallenge(input: {
   scope?: McpOAuthScope;
 }): string {
   const scope = input.scope ?? MCP_READ_SCOPE;
-  if (!(MCP_OAUTH_SCOPES as readonly string[]).includes(scope)) {
+  if (!(MCP_OAUTH_ALL_SCOPES as readonly string[]).includes(scope)) {
     throw new Error(`MCP OAuth: unsupported scope "${String(scope)}"`);
   }
   const parts = [
@@ -210,11 +220,23 @@ export function requiredScopeForMcpTool(tool: McpTool): McpOAuthScope | null {
   throw new Error(`MCP OAuth: tool ${tool.name} names unknown scope`);
 }
 
+/**
+ * The scope a write tool requires. seat:create only — a write tool
+ * claiming seat:read (or anything else) is drift and throws, so
+ * read consent can never be stretched into creation.
+ */
+export function requiredScopeForMcpWriteTool(tool: McpWriteTool): McpOAuthScope {
+  const scope = tool._meta["seat-invitation/scope"];
+  if (scope === MCP_CREATE_SCOPE) return MCP_CREATE_SCOPE;
+  throw new Error(`MCP OAuth: write tool ${tool.name} names unknown scope`);
+}
+
 /** Exact scope membership: no wildcards, no prefixes, case-sensitive. */
 export function hasMcpScope(
   granted: string | readonly string[] | undefined,
   required: McpOAuthScope = MCP_READ_SCOPE,
 ): boolean {
+  // Exact membership below: seat:read never satisfies seat:create.
   if (!granted) return false;
   const scopes = typeof granted === "string" ? granted.split(/\s+/) : granted;
   return scopes.some((scope) => scope === required);
@@ -349,15 +371,21 @@ function claimScopes(claims: Record<string, unknown>): string[] {
 /**
  * Check decoded access-token claims against this resource: issuer on
  * the allowlist, audience exactly this resource (RFC 8707 binding),
- * live expiry, a subject to bind the account to, and the seat:read
- * scope. This assumes a future layer has ALREADY verified the token
+ * live expiry, a subject to bind the account to, and the required
+ * scope (seat:read by default; seat:create for draft creation). This assumes a future layer has ALREADY verified the token
  * signature against the issuer's JWKS — claims alone authenticate
  * nobody, and nothing here executes a tool.
  */
 export function validateMcpAccessTokenClaims(
   claims: Record<string, unknown>,
   config: McpOAuthConfig,
-  options: { nowSeconds: number; clockSkewSeconds?: number },
+  options: {
+    nowSeconds: number;
+    clockSkewSeconds?: number;
+    /** Scope this call needs; defaults to seat:read. The create
+     *  tool passes seat:create — a read-only token is refused. */
+    requiredScope?: McpOAuthScope;
+  },
 ): McpTokenClaimsResult {
   const valid = validateMcpOAuthConfig(config);
   const skew = options.clockSkewSeconds ?? 60;
@@ -398,7 +426,9 @@ export function validateMcpAccessTokenClaims(
       : undefined;
   if (!subject) reasons.push("subject-missing");
   const scopes = claimScopes(claims);
-  if (!hasMcpScope(scopes)) reasons.push("scope-missing");
+  if (!hasMcpScope(scopes, options.requiredScope ?? MCP_READ_SCOPE)) {
+    reasons.push("scope-missing");
+  }
   return {
     ok: reasons.length === 0,
     ...(reasons.length === 0 ? { subject } : {}),

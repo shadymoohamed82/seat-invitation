@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { alternatesFor, langUrl, structuredData, PUBLIC_PATHS, PRIVATE_PATHS } from "@/lib/shared/seo";
+import { alternatesFor, langUrl, structuredData, PUBLIC_PATHS, PRIVATE_PATHS, NON_INDEXED_PATHS, SEARCH_CRAWLERS, TRAINING_CRAWLERS } from "@/lib/shared/seo";
 import { getDict } from "@/lib/i18n";
 import { siteBase } from "@/lib/shared/site-url";
 
@@ -71,12 +71,16 @@ describe("hreflang EN/AR — reciprocal and backed by ?lang=", () => {
 });
 
 describe("robots + sitemap — named search crawlers, private stays private", () => {
-  it("Googlebot, Bingbot, OAI-SearchBot and * each disallow every private path", () => {
+  it("search/answer crawlers and * disallow every private path; training crawlers get nothing", () => {
     const rules = robots().rules as { userAgent: string; allow?: string[]; disallow?: string[] }[];
-    expect(rules.map((r) => r.userAgent)).toEqual(["Googlebot", "Bingbot", "OAI-SearchBot", "*"]);
-    for (const rule of rules) {
-      for (const p of PRIVATE_PATHS) expect(rule.disallow).toContain(p);
+    expect(rules.map((r) => r.userAgent)).toEqual([...SEARCH_CRAWLERS, ...TRAINING_CRAWLERS, "*"]);
+    for (const rule of rules.filter((r) => !(TRAINING_CRAWLERS as readonly string[]).includes(r.userAgent))) {
+      for (const p of [...PRIVATE_PATHS, ...NON_INDEXED_PATHS]) expect(rule.disallow).toContain(p);
       expect(rule.allow).toEqual([...PUBLIC_PATHS]);
+    }
+    for (const rule of rules.filter((r) => (TRAINING_CRAWLERS as readonly string[]).includes(r.userAgent))) {
+      expect(rule.disallow).toEqual(["/"]);
+      expect(rule.allow ?? []).toEqual([]);
     }
     expect(String(robots().sitemap)).toMatch(/\/sitemap\.xml$/);
   });
