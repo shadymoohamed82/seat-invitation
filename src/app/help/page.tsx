@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { TrustSection, TrustShell } from "@/components/trust/TrustChrome";
+import { PlatformMap } from "@/components/trust/PlatformMap";
 import { alternatesFor, ogLocale } from "@/lib/shared/seo";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,10 @@ export default async function HelpPage() {
   const dict = getDict(lang);
   return (
     <TrustShell dict={dict} title={dict.trustHelpTitle} what={dict.trustHelpWhat}>
+      {/* Platform map first (2026-12-17): a lost visitor's first
+          question is "where do I start?", not refunds. The map is
+          the canonical one in src/lib/platform-map.ts. */}
+      <PlatformMap lang={lang} />
       <TrustSection
         title={dict.trustHelpStartTitle}
         what={dict.trustHelpStartWhat}
