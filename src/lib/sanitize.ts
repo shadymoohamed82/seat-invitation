@@ -9,6 +9,12 @@
  * - Control characters and markup are stripped, never stored.
  */
 import { z } from "@/lib/zod";
+import {
+  canonicalPhone, normalizeDateTimeInput, normalizeEntryCode,
+  isRealDateTime, normalizePin, stripInvisible,
+} from "@/lib/shared/input-normalize";
+
+export { isRealDateTime };
 
 /**
  * Strip markup, scripts, styles and control characters, collapse
@@ -19,7 +25,7 @@ import { z } from "@/lib/zod";
  */
 export function cleanText(input: string): string {
   return (
-    input
+    stripInvisible(input)
       // Remove script/style blocks INCLUDING their content — stripping
       // only the tags would leave `alert("x")` behind as stored text.
       .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "")
@@ -49,6 +55,9 @@ export const nameSchema = z
   .string()
   .transform((v) => cleanText(v))
   .refine((v) => v.length >= 1, { message: "Name is required" })
+  // A name of only emoji/punctuation/invisibles is not a name the
+  // door can call — refuse it instead of storing an invisible guest.
+  .refine((v) => /[\p{L}\p{N}]/u.test(v), { message: "Name is required" })
   .refine((v) => v.length <= 120, {
     message: "Name is too long — at most 120 characters",
   });
@@ -79,37 +88,12 @@ export const idSchema = z
     message: "Invalid id",
   });
 
-/** Strict date-time check: `Date.parse` alone is not enough — V8 rolls
- * an impossible date forward silently ("2027-02-30" becomes 2 March).
- * This parses the components and round-trips them, so an impossible
- * date is REJECTED, never silently turned into a different day. */
-export function isRealDateTime(v: string): boolean {
-  const m = v.match(
-    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/,
-  );
-  if (!m) return false;
-  const [, y, mo, d, h = "0", mi = "0", s = "0"] = m;
-  const dt = new Date(
-    Number(y),
-    Number(mo) - 1,
-    Number(d),
-    Number(h),
-    Number(mi),
-    Number(s),
-  );
-  return (
-    dt.getFullYear() === Number(y) &&
-    dt.getMonth() === Number(mo) - 1 &&
-    dt.getDate() === Number(d) &&
-    dt.getHours() === Number(h) &&
-    dt.getMinutes() === Number(mi)
-  );
-}
 
 /** A date-time the system can actually schedule (ISO or datetime-local). */
 export const eventDateSchema = z
   .string()
-  .min(1, "A date and time is required")
+  .transform((v) => normalizeDateTimeInput(v))
+  .refine((v) => v.length >= 1, { message: "A date and time is required" })
   .refine(isRealDateTime, {
     message: "That date could not be read — pick it from the calendar",
   });
@@ -175,9 +159,37 @@ export const tokenSchema = z
 
 export const entryCodeSchema = z
   .string()
-  .transform((v) => v.trim().toUpperCase().replace(/[^A-Z0-9-]/g, ""))
-  .refine((v) => /^[A-Z]{2}-[A-Z0-9]{4}-[A-Z0-9]{2}$/.test(v), {
-    message: "Invalid entry code format",
+  .transform((v) => normalizeEntryCode(v) ?? "")
+  .refine((v) => v.length > 0, {
+    message: "Invalid entry code — check it and try again",
+  });
+
+/**
+ * A guest phone, canonicalized (input-normalize): every Egyptian /
+ * international shape a human types lands on one stored form, so
+ * the resend lookup matches however it was typed. Empty string
+ * stays empty (the set-phone clear signal); anything unparseable
+ * refuses calmly instead of storing a number nobody can match.
+ */
+export const phoneInputSchema = z
+  .string()
+  .max(32)
+  .superRefine((v, ctx) => {
+    if (v.trim() !== "" && canonicalPhone(v) === null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "That phone number doesn't look right — check it and try again",
+      });
+    }
+  })
+  .transform((v) => (v.trim() === "" ? "" : (canonicalPhone(v) as string)));
+
+/** Door PIN as set/typed: Arabic-Indic digits are the same PIN. */
+export const doorPinSchema = z
+  .string()
+  .transform((v) => normalizePin(v) ?? "")
+  .refine((v) => /^\d{4,8}$/.test(v), {
+    message: "A door PIN is 4 to 8 digits",
   });
 
 /**
@@ -243,7 +255,7 @@ export const customQuestionsSchema = z
  */
 export const emailSchema = z
   .string()
-  .transform((v) => v.trim().toLowerCase())
+  .transform((v) => stripInvisible(v).trim().toLowerCase())
   .refine((v) => v.length >= 3 && v.length <= 254, {
     message: "Enter an email address.",
   })
@@ -275,13 +287,15 @@ export const hostSecretSchema = z
  */
 export function extractHostSecret(input: string | null | undefined): string {
   if (!input) return "";
-  const trimmed = input.trim();
+  const trimmed = stripInvisible(input).trim();
   try {
     const url = new URL(trimmed);
     const fromParam = url.searchParams.get("host");
-    if (fromParam) return fromParam;
+    if (fromParam) return fromParam.replace(/\s+/g, "");
   } catch {
     // Not a URL — treat the whole input as the secret.
   }
-  return trimmed;
+  // A secret pasted from a wrapped WhatsApp line carries spaces /
+  // newlines inside it; the secret itself never contains any.
+  return trimmed.replace(/\s+/g, "");
 }

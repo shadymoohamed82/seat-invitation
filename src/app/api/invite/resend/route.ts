@@ -44,11 +44,11 @@ export async function POST(req: NextRequest) {
   const scope = body.data.entryCode
     ? `resend:code:${crypto
         .createHash("sha256")
-        .update(body.data.entryCode.trim().toUpperCase(), "utf8")
+        .update(body.data.entryCode, "utf8")
         .digest("hex")}`
     : `resend:phone:${body.data.eventId}:${crypto
         .createHash("sha256")
-        .update(body.data.phone!.trim(), "utf8")
+        .update(body.data.phone!, "utf8")
         .digest("hex")}`;
   const limited = await enforceRateLimit(req, "authEvent", scope);
   if (limited) return limited;

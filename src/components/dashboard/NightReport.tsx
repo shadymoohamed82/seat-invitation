@@ -6,6 +6,7 @@
  * for the boss; no-show follow-up is a wa.me link the host taps and
  * sends themselves — nothing is ever sent automatically.
  */
+import { whatsappDigits } from "@/lib/shared/input-normalize";
 import { useMemo, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { nightReport } from "@/lib/shared/host-needs";
@@ -61,7 +62,7 @@ export default function NightReport({ event, guests, theme }: {
       {r.noShows.length === 0 ? <p className="mt-1 text-sm chrome-ink-2">{dict.hnNoShowsNone}</p> : (
         <ul className="mt-2 space-y-2">
           {r.noShows.map((g) => {
-            const digits = (g.phone ?? "").replace(/\D/g, "");
+            const digits = whatsappDigits(g.phone) ?? "";
             const href = digits ? `https://wa.me/${digits}` : "https://wa.me/";
             return (
               <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">

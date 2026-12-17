@@ -16,6 +16,7 @@
  */
 import { isWeddingDesignId, type WeddingDesignId } from "./wedding-design";
 import { normalizeFocalAxis, type PhotoFocal } from "./photo-focal";
+import { normalizeHttpsUrl } from "./input-normalize";
 
 export const MAX_WEDDING_PHOTOS = 7;
 export const MAX_WEDDING_PHOTO_BYTES = 180 * 1024;
@@ -228,12 +229,11 @@ export function weddingPhotoBytes(dataUrl: string): number | null {
   return Math.floor((m[2].length * 3) / 4);
 }
 
-function isHttpsUrl(value: string): boolean {
-  try {
-    return new URL(value).protocol === "https:";
-  } catch {
-    return false;
-  }
+/** A pasted link, normalized (input-normalize): a bare short link
+ * gains https://, http:// upgrades; javascript:/data:/credential
+ * URLs refuse. Returns the stored form, or null to refuse. */
+function httpsUrlOrNull(value: string): string | null {
+  return normalizeHttpsUrl(value);
 }
 
 export type WeddingFilmValidation =
@@ -307,8 +307,12 @@ export function validateWeddingFilm(input: unknown): WeddingFilmValidation {
   film.thankYouEn = text(raw.thankYouEn, 1200);
   film.thankYouAr = text(raw.thankYouAr, 1200);
 
-  film.mapsUrl = text(raw.mapsUrl, 500);
-  if (film.mapsUrl && !isHttpsUrl(film.mapsUrl)) return { ok: false, reason: "maps-url-not-https" };
+  const mapsUrl = text(raw.mapsUrl, 500);
+  if (mapsUrl) {
+    const normalized = httpsUrlOrNull(mapsUrl);
+    if (!normalized) return { ok: false, reason: "maps-url-not-https" };
+    film.mapsUrl = normalized;
+  }
 
   const links = Array.isArray(raw.giftLinks) ? raw.giftLinks : [];
   if (links.length > MAX_GIFT_LINKS) return { ok: false, reason: "too-many-gift-links" };
@@ -317,8 +321,9 @@ export function validateWeddingFilm(input: unknown): WeddingFilmValidation {
     const label = text(link.label, 80);
     const url = text(link.url, 500);
     if (!label && !url) continue;
-    if (!isHttpsUrl(url)) return { ok: false, reason: "gift-link-not-https" };
-    film.giftLinks.push({ label: label || url, url });
+    const normalized = httpsUrlOrNull(url);
+    if (!normalized) return { ok: false, reason: "gift-link-not-https" };
+    film.giftLinks.push({ label: label || normalized, url: normalized });
   }
 
   const choice = raw.hallChoice;

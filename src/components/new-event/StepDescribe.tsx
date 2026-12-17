@@ -10,6 +10,7 @@ import Image from "next/image";
 import { ErrorNotice } from "@/components/ui";
 import { NightProgress } from "@/components/shared/loading";
 import { translateKnownMessage } from "@/lib/i18n-client";
+import { PHOTO_ACCEPT } from "@/lib/photo";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { NewEventFormState } from "./useNewEventForm";
 
@@ -123,7 +124,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
         <input
           ref={customFileRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+          accept={PHOTO_ACCEPT}
           className="hidden"
           onChange={(e) => onCustomPhoto(e.target.files?.[0])}
         />

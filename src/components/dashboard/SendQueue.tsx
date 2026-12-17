@@ -7,6 +7,7 @@
  * host taps and sends themselves — nothing is ever sent automatically.
  * "Link opened" is labelled honestly: opened, not read. Host-only.
  */
+import { whatsappDigits } from "@/lib/shared/input-normalize";
 import { useMemo, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import SampleBadge from "@/components/SampleBadge";
@@ -49,7 +50,7 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
       .replace("{date}", dateText)
       .replace("{time}", formatEventTime(new Date(event.date), lang))
       .replace("{link}", `${origin}/invite/${g.token}`);
-    const digits = (g.phone ?? "").replace(/\D/g, "");
+    const digits = whatsappDigits(g.phone) ?? "";
     return digits ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`
       : `https://wa.me/?text=${encodeURIComponent(msg)}`;
   }

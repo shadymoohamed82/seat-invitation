@@ -8,7 +8,12 @@
  * and are documentation-only (no transforms, never runtime-parsed).
  */
 import { z } from "@/lib/zod";
-import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
+import { entryCodeSchema, idSchema, isRealDateTime, nameSchema } from "@/lib/sanitize";
+import { normalizePin } from "@/lib/shared/input-normalize";
+
+/** PIN as typed at the door: Arabic-Indic digits = the same PIN.
+ * Unparseable passes through untouched and simply does not match. */
+const pinInputSchema = z.string().max(20).transform((v) => normalizePin(v) ?? v);
 
 export const manualCheckinBodySchema = z.object({
   operationId: idSchema,
@@ -18,7 +23,7 @@ export const manualCheckinBodySchema = z.object({
     message: "scannedAt must be a valid date-time",
   }),
   deviceLabel: z.string().max(80).optional(),
-  pin: z.string().max(20).optional(),
+  pin: pinInputSchema.optional(),
   // Close-round security A: the door credential (header preferred;
   // body accepted so the offline outbox can carry it per entry).
   doorCredential: z.string().max(200).optional(),
@@ -51,7 +56,7 @@ export const checkinBodySchema = z.object({
   eventId: idSchema.optional(),
   // v2.5 (B): the door PIN, when the host set one for this event.
   // Wrong or missing PIN → 403, before the code is even looked up.
-  pin: z.string().max(20).optional(),
+  pin: pinInputSchema.optional(),
   // Full-team round, Phase 2, door mode — design §5: how the guest
   // entered. The camera scan passes 'qr', the typed code passes
   // 'typed-code'; the server records it on checkin_events.method.
@@ -86,14 +91,14 @@ export const checkinSyncBodySchema = z.object({
           // a queued scan from one event's door stays scoped to it.
           eventId: idSchema.optional(),
           // v2.5 (B): the door PIN rides with the queued scan.
-          pin: z.string().max(20).optional(),
+          pin: pinInputSchema.optional(),
           // Security A: the door credential rides with the queued
           // entry too — sync is a door API, credential mandatory.
           doorCredential: z.string().max(200).optional(),
           // Wave 4 Slice 4: offline walk-in entry (name + party).
           sectionId: z.enum(["men", "women"]).optional(),
           walkin: z.object({
-            name: z.string().trim().min(1).max(120),
+            name: nameSchema,
             partySize: z.number().int().min(1).max(20),
           }).optional(),
         })
@@ -111,12 +116,12 @@ export const checkinSyncBodySchema = z.object({
 export const checkinWalkinBodySchema = z.object({
   operationId: idSchema,
   eventId: idSchema,
-  name: z.string().trim().min(1).max(120),
+  name: nameSchema,
   partySize: z.number().int().min(1).max(20),
   scannedAt: z.string().refine(isRealDateTime, {
     message: "scannedAt must be a valid date-time",
   }),
-  pin: z.string().max(20).optional(),
+  pin: pinInputSchema.optional(),
   doorCredential: z.string().max(200).optional(),
   // E11: which separated hall this walk-in belongs to (the door's
   // choice, default its gate lane). Required server-side when the

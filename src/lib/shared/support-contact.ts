@@ -17,6 +17,7 @@
  * the settings slice's wiring; this leaf is the one tested rule
  * every surface reads.
  */
+import { whatsappDigits } from "./input-normalize";
 
 export interface SupportContact {
   email: string | null;
@@ -31,7 +32,7 @@ export function supportContactFromEnv(env: {
   NEXT_PUBLIC_SUPPORT_WHATSAPP?: string;
 }): SupportContact {
   const email = env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() ?? "";
-  const digits = (env.NEXT_PUBLIC_SUPPORT_WHATSAPP ?? "").replace(/\D/g, "");
+  const digits = whatsappDigits(env.NEXT_PUBLIC_SUPPORT_WHATSAPP) ?? "";
   return {
     email: EMAIL_RE.test(email) ? email : null,
     // E.164 without the plus: 7–15 digits.

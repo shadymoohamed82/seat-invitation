@@ -114,11 +114,15 @@ export default function GuestManager({ eventId, isDemo = false }: { eventId: str
 
   async function onExcel(file: File | undefined) {
     if (!file) return;
-    // Validate before reading: only Excel/CSV, at most 5 MB.
+    // Validate before reading: spreadsheet / CSV / TSV / text list,
+    // at most 5 MB. .numbers is let through so the parser can refuse
+    // it by name with the way out, instead of a generic dead end.
     const okType =
-      /\.(xlsx|xls|csv)$/i.test(file.name) ||
+      /\.(xlsx|xls|xlsb|ods|csv|tsv|txt|numbers)$/i.test(file.name) ||
       file.type.includes("spreadsheet") ||
-      file.type.includes("csv");
+      file.type.includes("csv") ||
+      file.type.includes("tab-separated") ||
+      file.type === "text/plain";
     if (!okType) {
       setNotice({
         title: dict.badFileTitle,
@@ -151,10 +155,15 @@ export default function GuestManager({ eventId, isDemo = false }: { eventId: str
           .map((r) => `${r.source}: ${translateKnownMessage(r.warning as string, dict)}`),
       );
       setError(null);
-    } catch {
+    } catch (err) {
+      // The parser names its refusal (damaged, password, Numbers,
+      // no guests…); show that reason, translated, not a generic why.
       setNotice({
         title: dict.badFileTitle,
-        reason: dict.badFileWhy,
+        reason:
+          err instanceof Error
+            ? translateKnownMessage(err.message, dict)
+            : dict.badFileWhy,
         action: dict.badFileNext,
       });
     }

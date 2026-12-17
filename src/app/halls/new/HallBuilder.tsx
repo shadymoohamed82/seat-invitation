@@ -14,7 +14,8 @@ import { useLang } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
 import PhotoTwinCompare from "@/components/hall-twin/PhotoTwinCompare";
 import { csrfHeaders } from "@/lib/host-client";
-import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
+import { translateKnownMessage } from "@/lib/i18n-client";
+import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import {
   parseVenueDescription, type EntrancePosition, type HallSpec,
 } from "@/lib/shared/venue-parsing";
@@ -67,9 +68,13 @@ export default function HallBuilder() {
   async function onPhoto(file: File | undefined) {
     if (!file) return;
     const problem = validatePhotoFile(file);
-    if (problem) { setError(problem); return; }
-    const resized = await resizePhotoFile(file);
-    setPhoto(await fileToDataUrl(resized));
+    if (problem) { setError(translateKnownMessage(problem, dict)); return; }
+    try {
+      const resized = await resizePhotoFile(file);
+      setPhoto(await fileToDataUrl(resized));
+    } catch (err) {
+      setError(err instanceof Error ? translateKnownMessage(err.message, dict) : dict.customDrawFailed);
+    }
   }
   async function onReadPhoto() {
     if (!photo || busy) return;
@@ -174,7 +179,7 @@ export default function HallBuilder() {
         <p className="text-sm opacity-80">{dict.hallPhotoWhat}</p>
         <p className="mt-1 text-sm opacity-70">{dict.hallVisionWhat}</p>
         <input
-          ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+          ref={fileRef} type="file" accept={PHOTO_ACCEPT}
           className="hidden"
           onChange={(e) => void onPhoto(e.target.files?.[0])}
         />

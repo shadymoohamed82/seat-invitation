@@ -155,7 +155,11 @@ export const aiChatBodySchema = z
   .object({
     /** The one capability this step ships. Unknown values → 400. */
     capability: z.enum(["writing"]),
-    message: z.string().min(1).max(2000),
+    // Whitespace-only is empty (it must not burn quota); huge
+    // refuses calmly at the same cap the panel enforces.
+    message: z.string().transform((v) => v.trim())
+      .refine((v) => v.length >= 1, { message: "Write a few words first." })
+      .refine((v) => v.length <= 2000, { message: "That is too long — shorten it a little." }),
     pageKind: z.enum(["home", "dashboard", "new", "settings", "guests", "duplicate"]),
     language: z.enum(["en", "ar"]),
     /** Authorization target only, never the scope. */

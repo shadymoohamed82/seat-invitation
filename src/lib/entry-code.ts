@@ -10,8 +10,17 @@
  * class of bug as the v2.2 live pg-require failure. Server code
  * imports it from here too (src/features/checkin re-exports it).
  */
+import { normalizeEntryCode } from "@/lib/shared/input-normalize";
+
 export const ENTRY_CODE_RE = /^[A-Z]{2}-[A-Z0-9]{4}-[A-Z0-9]{2}$/;
 
+/** Shape check the way a human types it: lower case, spaces,
+ * missing dashes and Arabic-Indic digits are the same code. */
 export function isEntryCodeFormat(code: string): boolean {
-  return ENTRY_CODE_RE.test(code.trim().toUpperCase());
+  return normalizeEntryCode(code) !== null;
+}
+
+/** The canonical code to send/queue, or null when it cannot be one. */
+export function canonicalEntryCode(code: string): string | null {
+  return normalizeEntryCode(code);
 }

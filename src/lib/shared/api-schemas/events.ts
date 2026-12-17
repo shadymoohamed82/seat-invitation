@@ -8,7 +8,7 @@
  * and are documentation-only (no transforms, never runtime-parsed).
  */
 import { z } from "@/lib/zod";
-import { customQuestionsSchema, eventDateSchema, hostSecretSchema, idSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
+import { customQuestionsSchema, doorPinSchema, eventDateSchema, hostSecretSchema, idSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 
 /** E11 separated halls: exactly the men/women pair, each hall's own
  * name/time/gate/note. Service validation (hall-sections.ts) is the
@@ -70,7 +70,8 @@ export const clientLabelBodySchema = z.object({
   label: z.string().max(200).nullable(),
 });
 
-export const deputyBodySchema = z.object({ name: z.string().min(1).max(120) });
+// A deputy name is a name: spaces/invisibles-only refuses.
+export const deputyBodySchema = z.object({ name: nameSchema });
 
 export const duplicateEventBodySchema = z.object({
   name: nameSchema,
@@ -133,20 +134,13 @@ export const eventSettingsBodySchema = z.object({
   inviteText: inviteTextSchema.nullable().optional(),
   themeOverride: eventThemeSchema.optional(),
   // v2.5 (B): door PIN — 4–8 digits, or null to clear it.
-  doorPin: z
-    .string()
-    .regex(/^\d{4,8}$/, "A door PIN is 4 to 8 digits")
-    .nullable()
-    .optional(),
+  // Arabic-Indic digits are the same PIN (doorPinSchema).
+  doorPin: doorPinSchema.nullable().optional(),
   // v2.6 (P1-4): venue-numbers deadline (ISO date-time, null clears
   // it). Moving it names the confirmed guests it affects.
-  numbersDeadline: z
-    .string()
-    .refine((v) => !Number.isNaN(new Date(v).getTime()), {
-      message: "That deadline is not a valid date and time.",
-    })
-    .nullable()
-    .optional(),
+  // Same strict calendar as the event date: Feb 30 refuses, it
+  // does not roll into March (eventDateSchema / isRealDateTime).
+  numbersDeadline: eventDateSchema.nullable().optional(),
   // v2.7 (control dial): how guests pick seats — instant (default)
   // or approval (picks wait for the host).
   pickMode: z.enum(["instant", "approval"]).optional(),

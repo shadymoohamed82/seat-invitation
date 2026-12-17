@@ -27,6 +27,7 @@ import crypto from "node:crypto";
 import { getDb, row, withTransaction } from "./db";
 import { newToken } from "./tokens";
 import { recordAudit } from "./audit";
+import { normaliseAllDigits } from "@/lib/shared/input-normalize";
 
 /**
  * SHA-256 of a secret, hex — the same hash host-auth.ts stores for
@@ -46,7 +47,8 @@ export function newRecoveryCode(): string {
 }
 
 export function hashRecoveryCode(code: string): string {
-  const normalised = code.replace(/[\s-]/g, "").toUpperCase();
+  // Arabic-Indic digits typed for the code's digits are the same code.
+  const normalised = normaliseAllDigits(code).replace(/[\s-]/g, "").toUpperCase();
   return crypto.createHash("sha256").update(normalised, "utf8").digest("hex");
 }
 

@@ -13,12 +13,13 @@
  * The client resizes before upload, but a direct API call can
  * store any data URL the zod schema lets through, so the server
  * enforces the SAME limits the client does (organizer-logo.ts):
- * - type: PNG / JPEG / WebP / SVG only;
+ * - type: PNG / JPEG / WebP / SVG only (the STORED types — source
+ *   files may be any decodable format, re-encoded client-side);
  * - raster images: at least 256 px on the short side, aspect at
  *   most 3:1 either way;
- * - SVG: vector, so there is nothing to measure — accepted as-is
- *   when the file fits the char cap (the cap itself is the zod
- *   schema's job, not this module's).
+ * - SVG: vector, so there is nothing to measure — accepted when
+ *   the file fits the char cap (the zod schema's job) AND carries
+ *   no active content (all-inputs A hardening).
  *
  * Dimensions are read from the image bytes (PNG IHDR, JPEG SOF,
  * WebP VP8 / VP8L / VP8X) with no dependency — the server has no
@@ -41,12 +42,18 @@ import {
   LOGO_MIN_SHORT_SIDE_PX,
   type LogoErrorCode,
 } from "@/lib/shared/organizer-logo";
+import {
+  sniffImageFormat,
+  svgActiveContentProblem,
+} from "@/lib/shared/image-format";
 
 /** The server message for each gate refusal — the EN dict sentence, verbatim. */
 export const LOGO_SERVER_MESSAGES: Record<LogoErrorCode, string> = {
   "wrong-type":
     "That file is not an image. Choose a PNG, JPG, WebP or SVG file.",
-  "too-big": "That file is over 5 MB. Choose a smaller one.",
+  // Source cap raised to 25 MB (all-inputs A); the dict sentence
+  // still says 5 MB — mapped calmly in i18n-known-messages.ts.
+  "too-big": "That file is over 25 MB. Choose a smaller one.",
   "too-small":
     "That logo is too small — at least 256 px on the short side, or it turns blurry.",
   "too-wide":
@@ -157,14 +164,22 @@ export function validateLogoDataUrl(dataUrl: string): LogoErrorCode | null {
   if (!(LOGO_ALLOWED_TYPES as readonly string[]).includes(mime)) {
     return "wrong-type";
   }
-  // SVG is vector: nothing to measure, no dimension to check —
-  // the client accepts it as-is, and so does the server.
-  if (mime === "image/svg+xml") return null;
   let bytes: Buffer;
   try {
     bytes = Buffer.from(match[2], "base64");
   } catch {
     return "unreadable";
+  }
+  if (bytes.length === 0) return "unreadable";
+  // SVG is vector: nothing to measure, no dimension to check —
+  // but HARDENED (all-inputs A): the bytes must really be SVG and
+  // carry no active content (script, handlers, javascript: links,
+  // foreignObject, external references). The stored logo renders
+  // on public invitations; it must stay inert on every surface.
+  if (mime === "image/svg+xml") {
+    if (sniffImageFormat(bytes)?.format !== "svg") return "unreadable";
+    const text = bytes.toString("utf-8");
+    return svgActiveContentProblem(text) ? "unreadable" : null;
   }
   const dims = readImageDimensions(mime, bytes);
   if (!dims) return "unreadable";

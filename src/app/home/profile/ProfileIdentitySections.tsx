@@ -12,7 +12,7 @@ import type { RefObject } from "react";
 import type { Dict } from "@/lib/i18n-client";
 import type { ProfileDraft } from "@/lib/shared/organizer-profile-draft";
 import { ACCENT_MIN_CONTRAST_ON_BLACK } from "@/lib/shared/organizer-identity";
-import type { LogoErrorCode } from "@/lib/shared/organizer-logo";
+import { LOGO_ACCEPT, type LogoErrorCode } from "@/lib/shared/organizer-logo";
 import {
   LOGO_ERROR_KEY,
   darkFieldStyle,
@@ -171,7 +171,7 @@ export default function ProfileIdentitySections({
               ref={fileRef}
               id="profile-logo-file"
               type="file"
-              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              accept={LOGO_ACCEPT}
               className="sr-only"
               onChange={(e) => void onLogoFile(e.target.files?.[0])}
             />

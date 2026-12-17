@@ -14,6 +14,9 @@ import { recordAudit, type AuditEntry } from "@/lib/audit";
 import { assertGuestCapInTransaction } from "@/lib/shared/guest-cap";
 import { isHallSectionId, type HallSectionId } from "@/lib/shared/hall-sections";
 import { emitGuestRsvpDeclined } from "@/lib/automation/agent-events-domain";
+import { canonicalPhone, normalizeEntryCode, storedPhone } from "@/lib/shared/input-normalize";
+import { normalizeSearchText } from "@/lib/shared/guest-filter";
+
 
 export interface GuestRowInput {
   name: string;
@@ -77,7 +80,7 @@ export async function saveGuests(
         Math.max(1, Math.min(20, Math.floor(r.partySize) || 1)),
         token,
         entryCode,
-        r.phone ? sanitizeText(r.phone, 20) : null,
+        storedPhone(r.phone),
         r.group ? sanitizeText(r.group, 40) : null,
         nowIso(),
       );
@@ -349,7 +352,7 @@ export async function updateGuestAnswers(
 /** Set (or clear) a guest's phone number (v2.5, A13/A14). */
 export async function setGuestPhone(guestId: string, phone: string | null): Promise<Guest> {
   await (await getDb()).prepare(`UPDATE guests SET phone = ? WHERE id = ?`)
-    .run(phone ? sanitizeText(phone, 20) : null, guestId);
+    .run(storedPhone(phone), guestId);
   const guest = await getGuestById(guestId);
   if (!guest) throw new Error("Guest not found");
   return guest;
@@ -517,28 +520,45 @@ export interface ResendRequest {
  */
 export async function findGuestForResend(req: ResendRequest): Promise<Guest | undefined> {
   const db = await getDb();
-  const name = req.name.trim();
-  if (!name) return undefined;
+  // Name compares folded (ة/ه, ي/ى, diacritics, case, extra spaces —
+  // the guest-search folding): a guest re-typing their own name on
+  // another keyboard is still themselves. The code/phone remains
+  // the proof; folding only forgives spelling dress.
+  const nameKey = normalizeSearchText(req.name);
+  if (!nameKey) return undefined;
+  const nameMatches = (guest: Guest) =>
+    normalizeSearchText(guest.name) === nameKey;
   if (req.entryCode) {
-    const guest = await getGuestByEntryCode(req.entryCode.trim().toUpperCase());
-    if (!guest) return undefined;
-    // Name must match (case-insensitive, trimmed) — the code alone
-    // is not enough to hand out a link to a different name.
-    if (guest.name.trim().toLowerCase() !== name.toLowerCase()) return undefined;
+    const code = normalizeEntryCode(req.entryCode);
+    if (!code) return undefined;
+    const guest = await getGuestByEntryCode(code);
+    if (!guest || !nameMatches(guest)) return undefined;
     return guest;
   }
   if (req.phone && req.eventId) {
-    const found = row<Record<string, unknown>>(
+    // Phone compares canonical on BOTH sides, so a legacy row
+    // stored as "0100 123 4567" matches "+20 100 123 4567" typed
+    // today (and Arabic digits either way). Exact-string SQL used
+    // to fail every differently-dressed number silently.
+    const wanted = canonicalPhone(req.phone);
+    if (!wanted) return undefined;
+    const candidates = rows<Record<string, unknown>>(
       await db
         .prepare(
-          `SELECT * FROM guests WHERE event_id = ? AND phone = ?`,
+          `SELECT * FROM guests WHERE event_id = ? AND phone IS NOT NULL`,
         )
-        .get(req.eventId, req.phone.trim()),
-    );
-    if (!found) return undefined;
-    const guest = mapGuest(found);
-    if (guest.name.trim().toLowerCase() !== name.toLowerCase()) return undefined;
-    return guest;
+        .all(req.eventId),
+    )
+      .map(mapGuest)
+      .filter(
+        (guest) =>
+          guest.phone !== null &&
+          canonicalPhone(guest.phone) === wanted &&
+          nameMatches(guest),
+      );
+    // Two different guests, same phone + folded name: ambiguous —
+    // hand out neither link rather than the wrong person's.
+    return candidates.length === 1 ? candidates[0] : undefined;
   }
   return undefined;
 }

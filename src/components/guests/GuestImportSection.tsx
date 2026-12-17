@@ -111,7 +111,7 @@ export default function GuestImportSection({
           <input
             ref={fileRef}
             type="file"
-            accept=".xlsx,.xls,.csv"
+            accept=".xlsx,.xls,.xlsb,.ods,.csv,.tsv,.txt,.numbers,text/csv,text/tab-separated-values,text/plain"
             className="hidden"
             onChange={(e) => onExcelFile(e.target.files?.[0])}
           />

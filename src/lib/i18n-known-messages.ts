@@ -43,6 +43,37 @@ function translateKnown(text: string, dict: Dict): string | null {
     case "This name appears more than once — check it isn't the same guest twice.":
     case "This phone number appears more than once — check it isn't the same guest twice.":
       return dict.warnDuplicateName;
+    // Guest-file refusals + file-level warnings (all-inputs B).
+    case "Guest file is empty.":
+      return dict.fileEmpty;
+    case "Guest file expands too large to import safely.":
+      return dict.fileExpands;
+    case "Unsupported guest file format: expected a spreadsheet (.xlsx, .xls, .xlsb, .ods), CSV, TSV or a text list.":
+      return dict.fileUnsupported;
+    case "That file is damaged and could not be read.":
+      return dict.fileDamaged;
+    case "No guests found in that file — check it holds the guest list.":
+      return dict.fileNoGuests;
+    case "That workbook is password-protected. Remove the password, or export it as CSV, and try again.":
+      return dict.filePassword;
+    case "That is an Apple Numbers file, which we cannot read yet. In Numbers, export it as Excel (.xlsx) or CSV and try again.":
+      return dict.fileNumbers;
+    case "That is a PDF file, not a guest list. Export the list as a spreadsheet or CSV and try again.":
+      return dict.filePdf;
+    case "That is a photo, not a guest list. Choose a spreadsheet, CSV or text file instead.":
+      return dict.fileIsPhoto;
+    case "Guest file has too many rows (limit 10,000). Split the list and import in parts.":
+      return dict.fileTooManyRows;
+    case "This file has more than one sheet with guests — only the first was read. Import the other sheets separately.":
+      return dict.warnExtraSheets;
+    case "Some columns or very long cells were cut to fit — check the imported rows.":
+      return dict.warnFileCut;
+    case "Too many rows — only the first 10,000 lines were read. Paste the rest separately.":
+      return dict.warnPasteCap;
+    case "This name looks like a spreadsheet formula — check it before saving.":
+      return dict.warnFormulaName;
+    case "The seats value could not be read — counted as 1 seat.":
+      return dict.warnSeatsUnreadable;
     // Guest import, skipped rows (src/app/api/events/[id]/guests/route.ts).
     case "Name is too long — at most 120 characters":
       return dict.guestNameTooLong;
@@ -125,6 +156,15 @@ function translateKnown(text: string, dict: Dict): string | null {
       return dict.photoTooBigServer;
     case "Could not process this photo.":
       return dict.photoProcessFailed;
+    // All-inputs A: empty / bomb-size photo refusals and the raised
+    // logo source cap. No new dict keys (dicts at cap): Arabic gets
+    // the existing calm sentence, English keeps the precise one.
+    case "That photo file is empty. Please choose another one.":
+      return dictIsArabic(dict) ? dict.photoNotPhoto : text;
+    case "That photo is too large to open here. Please choose a smaller one.":
+      return dictIsArabic(dict) ? dict.photoTooBig : text;
+    case "That file is over 25 MB. Choose a smaller one.":
+      return dictIsArabic(dict) ? dict.profileLogoTooBig : text;
     // Custom venue (v2.3): the description parser + the generator.
     case "That description is too long — at most 500 characters.":
       return dict.venueDescTooLong;
@@ -208,6 +248,9 @@ function translateKnown(text: string, dict: Dict): string | null {
       // v2.5 (A1): three refusal reasons carry numbers baked in —
       // match them by shape and rebuild from the dictionary, so the
       // Arabic UI shows Arabic instead of the English sentence.
+      if (/^Guest file is too large: \d+ bytes \(limit \d+\)\.$/.test(text)) {
+        return dict.fileTooBig;
+      }
       const roundRange = text.match(
         /^Round tables must be between 0 and (\d+)\.$/,
       );
@@ -297,6 +340,15 @@ function translateKnown(text: string, dict: Dict): string | null {
           .replaceAll("{max}", longClamp[2])
           .replace("{kept}", longClamp[3])
           .replace("{dropped}", longClamp[4]);
+      }
+      // All-inputs A: format-naming refusals. English names the
+      // format and the next step; Arabic gets the existing calm
+      // dictionary sentence (no new keys — dicts at cap).
+      if (/^That [A-Z0-9 ]+ file can't be opened here\. Please export it as JPG or PNG first\.$/.test(text)) {
+        return dictIsArabic(dict) ? dict.photoNotPhoto : text;
+      }
+      if (/^That (HEIC|HEIF|TIFF|AVIF) photo could not be opened in this browser\. Please export it as JPG or PNG and try again\.$/.test(text)) {
+        return dictIsArabic(dict) ? dict.photoProcessFailed : text;
       }
       return null;
   }

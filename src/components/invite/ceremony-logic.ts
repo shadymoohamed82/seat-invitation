@@ -36,6 +36,7 @@ export type CeremonySection =
   | "gallery";
 
 import { hallRecord } from "@/lib/shared/hall-identity";
+import { normalizeHttpsUrl } from "@/lib/shared/input-normalize";
 import { resolveSectionOrder } from "@/lib/shared/invitation-editor";
 import type { EditorSectionId } from "@/lib/shared/wedding-film";
 
@@ -91,8 +92,10 @@ export function ceremonyDirectionsUrl(input: {
   venueName?: string | null;
   venueCity?: string | null;
 }): string | null {
-  const own = input.mapsUrl?.trim();
-  if (own && own.startsWith("https://")) return own;
+  // Legacy rows may hold a bare/http link saved before save-time
+  // normalization; normalize on read, refuse non-web schemes.
+  const own = input.mapsUrl ? normalizeHttpsUrl(input.mapsUrl) : null;
+  if (own) return own;
   const place = input.mapQuery?.trim();
   if (place) {
     return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;

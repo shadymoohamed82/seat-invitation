@@ -8,7 +8,7 @@
  * and are documentation-only (no transforms, never runtime-parsed).
  */
 import { z } from "@/lib/zod";
-import { idSchema } from "@/lib/sanitize";
+import { idSchema, phoneInputSchema } from "@/lib/sanitize";
 
 export const guestActionBodySchema = z.object({
   action: z.enum([
@@ -24,7 +24,9 @@ export const guestActionBodySchema = z.object({
     "set-phone",
   ]),
   // Phone for "set-phone" (empty string clears it).
-  phone: z.string().max(20).optional(),
+  // Canonicalized (input-normalize): +20/0020/0/Arabic digits all
+  // store as one form; unparseable refuses, never stores junk.
+  phone: phoneInputSchema.optional(),
 });
 
 export const guestBulkBodySchema = z.object({
@@ -46,7 +48,9 @@ export const guestImportBodySchema = z.object({
         partySize: z.number().int().min(1).max(20),
         group: z.string().max(80).nullable().optional(),
         // v2.5 (A13): the phone rides with the row now.
-        phone: z.string().max(20).nullable().optional(),
+        // Formatted pastes ("+20 100 123 4567") exceed 20 chars;
+        // storage canonicalizes what parses (guests.ts).
+        phone: z.string().max(32).nullable().optional(),
         // W2-08: meal hint from the review card; validated below
         // against the event's own options, never trusted as-is.
         meal: z.string().max(60).nullable().optional(),

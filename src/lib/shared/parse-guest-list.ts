@@ -1,32 +1,23 @@
 /**
  * Guest-list parsing — the hardest input problem in the product.
- *
- * Hosts paste messy lists (copied from WhatsApp, Notes, spreadsheets) or
- * upload an Excel file. The parser is deliberately deterministic and
- * conservative: it never guesses a name, it strips what is clearly not a
- * name, and anything it cannot understand is returned as a warning row for
- * the host to fix on the review screen — never silently dropped, never
- * silently invented.
- *
- * Accepted per line:
- *   "Ahmed Hassan"                    -> { name: "Ahmed Hassan", partySize: 1 }
- *   "Ahmed Hassan, 4"                -> partySize 4
- *   "Ahmed ٣" / "محمد علي ٣"         -> partySize 3 (Arabic-Indic digits)
- *   "Mona Ali, 3, Work"              -> partySize 3, group "Work"
- *   "Nour; 2"                        -> partySize 2 (semicolon separator)
- *   "Hana 2 seats"                   -> partySize 2
- *   "Family of Omar (4) people"      -> { name: "Family of Omar", partySize: 4 }
- *   "Sara Ali x2" / "Sara Ali - 2"   -> partySize 2
- *   "Mona | VIP"                     -> group "VIP"
- *   "01012345678 Ahmed"              -> phone captured, name "Ahmed"
- * Arabic-Indic digits (٠-٩) are converted to Latin digits first.
- *
- * Client-safe pure leaf in src/lib/shared (feature boundaries row 4,
- * D-4-2): GuestManager imports it directly; it must never sit behind
- * the guests server barrel. The dead normaliseDigits re-export was
- * dropped in the move (zero importers; tests import shared directly).
+ * Hosts paste messy lists (WhatsApp, Notes, spreadsheets) or upload
+ * a file. Deterministic and conservative: never guesses a name,
+ * strips what is clearly not a name, and anything it cannot read
+ * returns as a warning row for the review screen — never silently
+ * dropped, never silently invented. Per line: "Ahmed Hassan",
+ * "Ahmed Hassan, 4", "محمد علي ٣" (Arabic-Indic digits), "Mona Ali,
+ * 3, Work", "Nour; 2", "Hana 2 seats", "Family of Omar (4) people",
+ * "Sara Ali x2", "Mona | VIP", "01012345678 Ahmed" (phone captured),
+ * tab-separated spreadsheet rows, and a pasted header row read by
+ * column name. Client-safe pure leaf in src/lib/shared (feature
+ * boundaries row 4, D-4-2): GuestManager imports it directly; it
+ * must never sit behind the guests server barrel.
  */
 import { normaliseDigits } from "./normalise-digits";
+import {
+  decodeGuestText, findGuestHeader, parseDelimitedText,
+  TOO_MANY_ROWS_MESSAGE, type GuestField,
+} from "./guest-file-text";
 
 export interface ParsedGuestRow {
   name: string;
@@ -43,6 +34,17 @@ export interface ParsedGuestRow {
 /** The biggest party one invitation covers — above this the parser
  * caps and warns instead of silently inventing seats (v2.5, B). */
 export const PARTY_SIZE_CAP = 20;
+
+/** Paste cap warning — never a silent truncation. */
+const PASTE_CAP_WARNING =
+  "Too many rows — only the first 10,000 lines were read. Paste the rest separately.";
+
+/** Attach a file/paste-level warning to a real row (no blank guest). */
+function attachWarning(rows: ParsedGuestRow[], warning: string): void {
+  const target = rows[rows.length - 1];
+  if (!target) return;
+  target.warning = target.warning ? `${target.warning} ${warning}` : warning;
+}
 
 /** Words that can follow a seat count ("2 seats", "3 guests", "٤ أفراد"). */
 const COUNT_WORDS =
@@ -81,15 +83,58 @@ function warnDuplicates(rows: ParsedGuestRow[]): void {
   }
 }
 
+/** Strip WhatsApp/Notes dressing (bold markers, confirmation
+ * ticks) from a pasted line's ends only — inside is host data. */
+function stripLineDressing(line: string): string {
+  return line
+    .replace(/[\u200B-\u200F\uFEFF]/g, "")
+    .replace(/\u00A0/g, " ")
+    .replace(/^[✅✔☑✓]\uFE0F?\s*/, "")
+    .replace(/\s*[✅✔☑✓]\uFE0F?$/, "")
+    .replace(/^[\s*_~]+/, "")
+    .replace(/[\s*_~]+$/, "")
+    .replace(/\s*[✅✔☑✓]\uFE0F?$/, "")
+    .trim();
+}
+
+/** A pasted spreadsheet block carries its header row: read the
+ * rest by header (any order) via the file grid path, instead of
+ * importing "Name" as a guest. */
+function parseHeaderDelimitedPaste(lines: string[]): ParsedGuestRow[] | null {
+  const first = lines.findIndex((l) => l.trim());
+  if (first === -1 || lines.filter((l) => l.trim()).length < 2) return null;
+  for (const delimiter of ["\t", ";", ",", "|"]) {
+    if (!lines[first].includes(delimiter)) continue;
+    const grid = lines
+      .slice(first)
+      .filter((l) => l.trim())
+      .map((l) => l.split(delimiter).map((c) => stripLineDressing(c)));
+    if (findGuestHeader(grid)) return gridToRows(grid).rows;
+  }
+  return null;
+}
+
 export function parseGuestListText(input: string): ParsedGuestRow[] {
-  const lines = input.split(/\r?\n/);
+  const allLines = input.split(/\r\n|\r|\n/);
+  const capped = allLines.length > MAX_GUEST_ROWS;
+  const lines = capped ? allLines.slice(0, MAX_GUEST_ROWS) : allLines;
+  const headerRows = parseHeaderDelimitedPaste(lines);
+  if (headerRows) {
+    if (capped) attachWarning(headerRows, PASTE_CAP_WARNING);
+    warnDuplicates(headerRows);
+    return headerRows;
+  }
   const rows: ParsedGuestRow[] = [];
 
   for (const rawLine of lines) {
     const source = rawLine.trim();
     if (!source) continue;
 
-    let line = normaliseDigits(source);
+    // Tabs are spreadsheet columns pasted as text; the Arabic comma
+    // is a separator too. Both read like the comma form below.
+    let line = normaliseDigits(stripLineDressing(source))
+      .replace(/\t/g, ", ")
+      .replace(/،/g, ",");
     // Split off an explicit group: "Name | VIP".
     let group: string | null = null;
     const pipeParts = line.split("|").map((p) => p.trim());
@@ -217,23 +262,22 @@ export function parseGuestListText(input: string): ParsedGuestRow[] {
     });
   }
 
+  if (capped) attachWarning(rows, PASTE_CAP_WARNING);
   warnDuplicates(rows);
   return rows;
 }
 
 /**
- * Guest-file bounds (hardening slice C). The 5 MB cap used to live
- * only in the upload UI; the parser itself accepted anything, and
- * SheetJS will happily parse HTML tables, expand zip bombs and
- * materialise a million rows in the host's tab. The bounds now live
- * here, at the parser boundary, so every caller inherits them:
- * size, format sniff (xlsx zip / xls OLE / plain-text CSV only —
- * never HTML), zip expansion ceiling read from the central
- * directory BEFORE inflation, and row/column/cell caps after.
- * The library itself is SheetJS 0.20.3 (Apache-2.0, vendored —
- * see vendor/README.md): the npm registry copy is frozen at
- * 0.18.5 with CVE-2023-30533 (prototype pollution) and
- * CVE-2024-22363 (ReDoS); both are fixed in the vendored release.
+ * Guest-file bounds (hardening C, widened all-inputs B) live at the
+ * parser boundary: size, content sniff (never file name), zip
+ * expansion ceiling from the central directory BEFORE inflation,
+ * row/column/cell caps after. Workbooks (xlsx/xlsb/ods/xls) go
+ * through vendored SheetJS 0.20.3 (Apache-2.0; npm 0.18.5 carries
+ * CVE-2023-30533 + CVE-2024-22363, both fixed there). Text
+ * (csv/tsv/txt, every encoding/delimiter) is decoded in
+ * guest-file-text — SheetJS misreads UTF-8 Arabic as mojibake and
+ * eats phone leading zeros. Every refusal names its reason in a
+ * known message; cut columns/cells and unread sheets warn on a row.
  */
 export const MAX_GUEST_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_GUEST_ROWS = 10_000;
@@ -242,11 +286,22 @@ const MAX_CELL_CHARS = 500;
 const MAX_ZIP_ENTRIES = 256;
 const MAX_ZIP_EXPANDED_BYTES = 64 * 1024 * 1024;
 
-/** Refuse a zip whose declared expansion is a bomb, pre-inflation. */
-function assertZipExpansionBounded(bytes: Uint8Array): void {
+const UNSUPPORTED_MESSAGE =
+  "Unsupported guest file format: expected a spreadsheet (.xlsx, .xls, .xlsb, .ods), CSV, TSV or a text list.";
+const DAMAGED_MESSAGE = "That file is damaged and could not be read.";
+const NO_GUESTS_MESSAGE = "No guests found in that file — check it holds the guest list.";
+const PASSWORD_MESSAGE =
+  "That workbook is password-protected. Remove the password, or export it as CSV, and try again.";
+const NUMBERS_MESSAGE =
+  "That is an Apple Numbers file, which we cannot read yet. In Numbers, export it as Excel (.xlsx) or CSV and try again.";
+const EXTRA_SHEETS_MESSAGE =
+  "This file has more than one sheet with guests — only the first was read. Import the other sheets separately.";
+const CUT_MESSAGE =
+  "Some columns or very long cells were cut to fit — check the imported rows.";
+
+/** Zip central directory: names + expansion bound, pre-inflation. */
+function readZipDirectory(bytes: Uint8Array): string[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  // End-of-central-directory record: scan back over an optional
-  // zip comment (max 64 KiB) for its signature.
   let eocd = -1;
   const floor = Math.max(0, bytes.length - 22 - 65_536);
   for (let i = bytes.length - 22; i >= floor; i--) {
@@ -255,7 +310,7 @@ function assertZipExpansionBounded(bytes: Uint8Array): void {
       break;
     }
   }
-  if (eocd === -1) throw new Error("Unsupported guest file format (damaged zip).");
+  if (eocd === -1) throw new Error(DAMAGED_MESSAGE);
   const entries = view.getUint16(eocd + 10, true);
   const cdSize = view.getUint32(eocd + 12, true);
   const cdOffset = view.getUint32(eocd + 16, true);
@@ -267,11 +322,13 @@ function assertZipExpansionBounded(bytes: Uint8Array): void {
   ) {
     throw new Error("Guest file expands too large to import safely.");
   }
+  const names: string[] = [];
+  const decoder = new TextDecoder("utf-8", { fatal: false });
   let expanded = 0;
   let cursor = cdOffset;
   for (let n = 0; n < entries; n++) {
     if (cursor + 46 > bytes.length || view.getUint32(cursor, true) !== 0x02014b50) {
-      throw new Error("Unsupported guest file format (damaged zip).");
+      throw new Error(DAMAGED_MESSAGE);
     }
     const uncompressed = view.getUint32(cursor + 24, true);
     if (uncompressed === 0xffffffff) {
@@ -281,120 +338,56 @@ function assertZipExpansionBounded(bytes: Uint8Array): void {
     if (expanded > MAX_ZIP_EXPANDED_BYTES) {
       throw new Error("Guest file expands too large to import safely.");
     }
+    const nameLength = view.getUint16(cursor + 28, true);
+    names.push(decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength)));
     cursor +=
       46 +
-      view.getUint16(cursor + 28, true) +
+      nameLength +
       view.getUint16(cursor + 30, true) +
       view.getUint16(cursor + 32, true);
   }
+  return names;
 }
 
-function assertGuestFileShape(buffer: ArrayBuffer): void {
-  if (buffer.byteLength === 0) throw new Error("Guest file is empty.");
-  if (buffer.byteLength > MAX_GUEST_FILE_BYTES) {
-    throw new Error(
-      `Guest file is too large: ${buffer.byteLength} bytes (limit ${MAX_GUEST_FILE_BYTES}).`,
-    );
-  }
-  const bytes = new Uint8Array(buffer);
-  const isZip =
-    bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
-  if (isZip) {
-    assertZipExpansionBounded(bytes);
-    return;
-  }
-  const isOleXls =
-    bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
-  if (isOleXls) return;
-  // Otherwise it must be plain-text CSV: no NUL bytes, and never
-  // markup (SheetJS parses HTML tables — a renamed .html file is
-  // not a guest list).
-  const head = bytes.subarray(0, Math.min(bytes.length, 8192));
-  const text = new TextDecoder("utf-8", { fatal: false }).decode(head);
-  if (head.includes(0) || /^\uFEFF?\s*</.test(text)) {
-    throw new Error(
-      "Unsupported guest file format: expected Excel (.xlsx, .xls) or CSV.",
-    );
-  }
-}
-
-/**
- * Column headers the import understands, English and Arabic. Hosts
- * bring the sheet they already have (family wedding list phone-first,
- * company sheet with first/last + email + company, conference export)
- * — columns are read by header name in any order, never by position
- * alone. Unmapped/known-but-unused columns (email, meal, hall, note,
- * status, table) are ignored, never folded into the group label.
- * Meal/hall values are NOT imported yet: the review/save path has no
- * field for them today (named leftover in docs/worlds-forgotten-details.md).
- */
-type GuestField = "name" | "first" | "last" | "seats" | "phone" | "group" | "company" | "ignore";
-const HEADER_FIELDS: Record<string, GuestField> = {};
-function mapHeaders(field: GuestField, names: string[]): void {
-  for (const n of names) HEADER_FIELDS[n] = field;
-}
-mapHeaders("name", ["name", "guest", "guest name", "full name", "attendee", "الاسم", "اسم الضيف", "الضيف", "اسم المدعو", "المدعو"]);
-mapHeaders("first", ["first", "first name", "given name", "الاسم الاول", "الاسم الأول"]);
-mapHeaders("last", ["last", "last name", "surname", "family name", "اسم العائلة", "اللقب"]);
-mapHeaders("seats", ["seats", "seat", "party size", "guests", "count", "quantity", "عدد الأفراد", "عدد الافراد", "العدد", "المقاعد", "عدد المقاعد", "عدد الضيوف", "الأفراد", "الافراد"]);
-mapHeaders("phone", ["phone", "mobile", "cell", "whatsapp", "telephone", "phone number", "mobile number", "رقم الهاتف", "الهاتف", "الموبايل", "رقم الموبايل", "واتساب", "رقم الواتساب", "الجوال", "رقم الجوال"]);
-mapHeaders("group", ["group", "category", "side", "tag", "المجموعة", "الفئة", "التصنيف", "الجهة"]);
-mapHeaders("company", ["company", "organization", "organisation", "org", "الشركة", "المؤسسة", "جهة العمل"]);
-mapHeaders("ignore", ["email", "e mail", "email address", "البريد الإلكتروني", "البريد الالكتروني", "الإيميل", "الايميل", "meal", "الوجبة", "hall", "القاعة", "note", "notes", "الملاحظات", "ملاحظة", "status", "rsvp", "response", "الحالة", "table", "الطاولة", "الترابيزة", "seat number", "رقم المقعد", "title", "المسمى الوظيفي", "الوظيفة"]);
-
-function headerField(cell: string): GuestField | null {
-  const key = normaliseDigits(cell).toLowerCase()
-    .replace(/[\u0640\u064B-\u0652]/g, "")
-    .replace(/[_\-./]+/g, " ").replace(/\s+/g, " ").trim();
-  return HEADER_FIELDS[key] ?? null;
-}
-
-/** The header row within the first rows (a title row above it is not
- * a guest), or null for a headerless sheet read positionally. A row
- * qualifies only when it names the guest column (name or first). */
-function findHeader(rows: string[][]): { index: number; fields: (GuestField | null)[] } | null {
-  for (let i = 0; i < Math.min(rows.length, 5); i++) {
-    const fields = rows[i].map(headerField);
-    if (fields.includes("name") || fields.includes("first")) return { index: i, fields };
-  }
+/** A seats cell readable as a count ("3", "+1", "3.0", "3 people"). */
+function readableCount(cell: string): string | null {
+  const text = normaliseDigits(cell).trim();
+  if (!text) return "";
+  const plain = text.match(/^(\+?\d{1,3})(?:\.0+)?$/);
+  if (plain) return plain[1];
+  if (new RegExp(`^\\d{1,3}\\s*${COUNT_WORDS}$`, "i").test(text)) return text;
   return null;
 }
 
-/** Parse an Excel/CSV file: header-mapped when a header row exists,
- * otherwise first column = name, second = seats (the old reading). */
-export async function parseGuestListExcel(
-  buffer: ArrayBuffer,
-): Promise<ParsedGuestRow[]> {
-  assertGuestFileShape(buffer);
-  const XLSX = await import("xlsx");
-  const workbook = XLSX.read(buffer, {
-    type: "array",
-    // One row past the cap so overflow is detected, not truncated.
-    sheetRows: MAX_GUEST_ROWS + 1,
-    cellFormula: false,
-    cellHTML: false,
-    cellStyles: false,
-    cellDates: false,
+/** Name cell: strip the spreadsheet text-marker apostrophe; a
+ * formula-shaped name is kept as data but warned, never silent. */
+function cleanNameCell(raw: string): { name: string; warning: string | null } {
+  let name = raw.trim();
+  if (/^'[=+@-]/.test(name)) name = name.slice(1);
+  const warning = /^[=+@]/.test(name) || /^[-+][^0-9\s]/.test(name)
+    ? "This name looks like a spreadsheet formula — check it before saving."
+    : null;
+  return { name, warning };
+}
+
+function cleanPhoneCell(raw: string): string | null {
+  const phone = normaliseDigits(raw).trim().replace(/^'/, "").replace(/[\s-]/g, "");
+  return phone || null;
+}
+
+/** Grid -> rows, shared by workbook / delimited / pasted-header
+ * paths. Header-mapped, else positional. Data rows with no name
+ * stay as warning rows. */
+function gridToRows(rawGrid: string[][]): { rows: ParsedGuestRow[]; cut: boolean } {
+  let cut = false;
+  const grid = rawGrid.map((rawRow) => {
+    if (rawRow.slice(MAX_GUEST_COLUMNS).some((c) => c.trim())) cut = true;
+    return rawRow.slice(0, MAX_GUEST_COLUMNS).map((cell) => {
+      if (cell.length > MAX_CELL_CHARS) cut = true;
+      return cell.slice(0, MAX_CELL_CHARS);
+    });
   });
-  const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  if (!sheet) return [];
-  const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-    header: 1,
-    defval: "",
-  });
-  if (aoa.length > MAX_GUEST_ROWS) {
-    throw new Error(
-      `Guest file has too many rows (limit ${MAX_GUEST_ROWS}). Split the list and import in parts.`,
-    );
-  }
-  // Column/cell caps: a guest list needs name/seats/group/phone;
-  // anything past that is ignored, and no cell may be a novel.
-  const grid = aoa.map((rawRow) =>
-    (Array.isArray(rawRow) ? rawRow : [])
-      .slice(0, MAX_GUEST_COLUMNS)
-      .map((cell) => String(cell ?? "").slice(0, MAX_CELL_CHARS)),
-  );
-  const header = findHeader(grid);
+  const header = findGuestHeader(grid);
   const rows: ParsedGuestRow[] = [];
   for (let i = header ? header.index + 1 : 0; i < grid.length; i++) {
     const row = grid[i];
@@ -404,30 +397,35 @@ export async function parseGuestListExcel(
       const at = header.fields.indexOf(field);
       return at >= 0 ? (row[at] ?? "").trim() : "";
     };
-    let name: string, count: string, phone: string | null, group: string | null;
+    let rawName: string, count: string, phone: string | null, group: string | null;
+    let seatsWarning: string | null = null;
     if (header) {
-      name = cellOf("name") || [cellOf("first"), cellOf("last")].filter(Boolean).join(" ");
-      count = cellOf("seats");
-      const rawPhone = cellOf("phone");
-      phone = rawPhone ? rawPhone.replace(/[\s-]/g, "") : null;
+      rawName = cellOf("name") || [cellOf("first"), cellOf("last")].filter(Boolean).join(" ");
+      const read = readableCount(cellOf("seats"));
+      if (read === null) {
+        count = "";
+        seatsWarning = "The seats value could not be read — counted as 1 seat.";
+      } else count = read;
+      phone = cleanPhoneCell(cellOf("phone"));
       group = cellOf("group") || cellOf("company") || null;
     } else {
-      name = (row[0] ?? "").trim();
-      count = (row[1] ?? "").trim();
-      phone = null; group = null;
+      rawName = (row[0] ?? "").trim();
+      const read = readableCount(row[1] ?? "");
+      count = read ?? "";
+      phone = null;
+      group = read === null ? (row[1] ?? "").trim() || null : null;
       for (const cell of row.slice(2)) {
         const text = cell.trim();
         if (!text) continue;
-        if (/^\+?\d[\d\s-]{5,}\d$/.test(text)) {
-          phone = phone ?? text.replace(/[\s-]/g, "");
+        if (/^\+?\d[\d\s-]{5,}\d$/.test(normaliseDigits(text))) {
+          phone = phone ?? cleanPhoneCell(text);
         } else if (!group && !text.includes("@")) {
           group = text;
         }
       }
     }
+    const { name, warning: formulaWarning } = cleanNameCell(rawName);
     if (!name) {
-      // Never silently drop a row that carried data (a phone with no
-      // name is a guest the host must fix, not a blank line).
       rows.push({
         name: "", partySize: 1, group, phone,
         warning: "Could not read a name from this line.",
@@ -435,11 +433,160 @@ export async function parseGuestListExcel(
       });
       continue;
     }
-    const parsed = parseGuestListText(count ? `${name}, ${count}` : name);
+    // A separator inside a name CELL is data ("Ali, Mona"), not a
+    // segment break — shield it from the text parser, then restore.
+    const shielded = name.replace(/[,;|\t]/g, "\u0001");
+    const parsed = parseGuestListText(count ? `${shielded}, ${count}` : shielded);
     const first = parsed[0];
     if (!first) continue;
-    rows.push({ ...first, phone: phone ?? first.phone, group: group ?? first.group });
+    first.name = first.name.replace(/\u0001/g, ",");
+    const extra = [formulaWarning, seatsWarning].filter(Boolean).join(" ");
+    rows.push({
+      ...first,
+      phone: phone ?? first.phone,
+      group: group ?? first.group,
+      warning: [first.warning, extra].filter(Boolean).join(" ") || null,
+      source: row.filter((c) => c.trim()).join(", "),
+    });
   }
+  return { rows, cut };
+}
+
+function finishRows(rows: ParsedGuestRow[], warnings: string[]): ParsedGuestRow[] {
+  if (rows.length === 0) throw new Error(NO_GUESTS_MESSAGE);
+  if (rows.length > MAX_GUEST_ROWS) throw new Error(TOO_MANY_ROWS_MESSAGE);
+  for (const warning of warnings) attachWarning(rows, warning);
   warnDuplicates(rows);
   return rows;
+}
+
+/** Workbook path: first sheet holding data; others warn. */
+async function parseWorkbook(buffer: ArrayBuffer): Promise<ParsedGuestRow[]> {
+  const XLSX = await import("xlsx");
+  let workbook;
+  try {
+    workbook = XLSX.read(buffer, {
+      type: "array",
+      // One row past the cap so overflow is detected, not truncated.
+      sheetRows: MAX_GUEST_ROWS + 1,
+      cellFormula: false,
+      cellHTML: false,
+      cellStyles: false,
+      cellDates: false,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    throw new Error(/password/i.test(message) ? PASSWORD_MESSAGE : DAMAGED_MESSAGE);
+  }
+  let chosen: string[][] | null = null;
+  let extraSheets = false;
+  for (const sheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets[sheetName];
+    if (!sheet) continue;
+    const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "" });
+    const grid = aoa.map((rawRow) =>
+      (Array.isArray(rawRow) ? rawRow : []).map((cell) =>
+        typeof cell === "number" && Number.isInteger(cell)
+          ? String(cell)
+          : String(cell ?? ""),
+      ),
+    );
+    if (!grid.some((row) => row.some((c) => c.trim()))) continue;
+    if (chosen) extraSheets = true;
+    else chosen = grid;
+  }
+  if (!chosen) throw new Error(NO_GUESTS_MESSAGE);
+  if (chosen.length > MAX_GUEST_ROWS) throw new Error(TOO_MANY_ROWS_MESSAGE);
+  const { rows, cut } = gridToRows(chosen);
+  const warnings = [
+    ...(extraSheets ? [EXTRA_SHEETS_MESSAGE] : []),
+    ...(cut ? [CUT_MESSAGE] : []),
+  ];
+  return finishRows(rows, warnings);
+}
+
+/** Text path: delimited grid, else one-guest-per-line. */
+function parseTextFile(text: string): ParsedGuestRow[] {
+  if (!text.trim()) throw new Error(NO_GUESTS_MESSAGE);
+  const trimmed = text.replace(/^\uFEFF/, "").trimStart();
+  // Markup and JSON are not guest lists, however they are named.
+  if (trimmed.startsWith("<") || trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    throw new Error(UNSUPPORTED_MESSAGE);
+  }
+  const delimited = parseDelimitedText(text, MAX_GUEST_ROWS + 1);
+  if (!delimited) {
+    if (text.split(/\r\n|\r|\n/).filter((l) => l.trim()).length > MAX_GUEST_ROWS) {
+      throw new Error(TOO_MANY_ROWS_MESSAGE);
+    }
+    const rows = parseGuestListText(text);
+    if (rows.length === 0) throw new Error(NO_GUESTS_MESSAGE);
+    return rows;
+  }
+  if (delimited.grid.length > MAX_GUEST_ROWS + 1) {
+    throw new Error(TOO_MANY_ROWS_MESSAGE);
+  }
+  const { rows, cut } = gridToRows(delimited.grid);
+  return finishRows(rows, cut || delimited.cutColumns ? [CUT_MESSAGE] : []);
+}
+
+/** Parse a guest-list file by content, never by name. Numbers,
+ * PDF, photos, markup, password and damaged files refuse by name. */
+export async function parseGuestListExcel(
+  buffer: ArrayBuffer,
+): Promise<ParsedGuestRow[]> {
+  if (buffer.byteLength === 0) throw new Error("Guest file is empty.");
+  if (buffer.byteLength > MAX_GUEST_FILE_BYTES) {
+    throw new Error(
+      `Guest file is too large: ${buffer.byteLength} bytes (limit ${MAX_GUEST_FILE_BYTES}).`,
+    );
+  }
+  const bytes = new Uint8Array(buffer);
+  const startsWith = (...magic: number[]) =>
+    magic.every((b, i) => bytes[i] === b);
+  if (startsWith(0x50, 0x4b, 0x03, 0x04)) {
+    const entries = readZipDirectory(bytes);
+    const isNumbers = entries.some(
+      (n) => n.startsWith("Index/") || n.startsWith("Metadata/") || n.endsWith(".iwa"),
+    );
+    if (isNumbers) throw new Error(NUMBERS_MESSAGE);
+    const isWorkbook = entries.some(
+      (n) =>
+        n.startsWith("xl/") ||
+        n === "content.xml" ||
+        n === "mimetype" ||
+        n.startsWith("META-INF/"),
+    );
+    if (!isWorkbook) throw new Error(UNSUPPORTED_MESSAGE);
+    return parseWorkbook(buffer);
+  }
+  if (startsWith(0xd0, 0xcf, 0x11, 0xe0)) {
+    // Encrypted OOXML and legacy .xls share the OLE container; the
+    // EncryptionInfo stream (UTF-16LE name) names the password case.
+    const label = "EncryptionInfo";
+    const needle = new Uint8Array(label.length * 2);
+    for (let i = 0; i < label.length; i++) needle[i * 2] = label.charCodeAt(i);
+    const scan = bytes.subarray(0, 262_144);
+    const hasEncryption = scan.some((_, i) =>
+      needle.every((b, j) => scan[i + j] === b),
+    );
+    if (hasEncryption) throw new Error(PASSWORD_MESSAGE);
+    return parseWorkbook(buffer);
+  }
+  if (startsWith(0x25, 0x50, 0x44, 0x46)) {
+    throw new Error(
+      "That is a PDF file, not a guest list. Export the list as a spreadsheet or CSV and try again.",
+    );
+  }
+  if (
+    startsWith(0x89, 0x50, 0x4e, 0x47) ||
+    startsWith(0xff, 0xd8, 0xff) ||
+    startsWith(0x47, 0x49, 0x46, 0x38)
+  ) {
+    throw new Error(
+      "That is a photo, not a guest list. Choose a spreadsheet, CSV or text file instead.",
+    );
+  }
+  const text = decodeGuestText(bytes);
+  if (text === null) throw new Error(UNSUPPORTED_MESSAGE);
+  return parseTextFile(text);
 }

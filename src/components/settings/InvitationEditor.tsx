@@ -18,7 +18,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
-import { fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
+import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import {
   MAX_WEDDING_PHOTOS,
   MAX_WEDDING_PHOTO_BYTES,
@@ -350,7 +350,7 @@ export default function InvitationEditor({
           <div>
             <span className="block text-sm font-bold">{dict.editorCoverPhoto}</span>
             <span className="mt-1 block text-xs chrome-ink-3">{dict.editorCoverPhotoWhat}</span>
-            <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" className="hidden"
+            <input ref={coverRef} type="file" accept={PHOTO_ACCEPT} className="hidden"
               onChange={(e) => { void onCoverPhoto(e.target.files?.[0]); e.target.value = ""; }} />
             {film.coverPhoto ? (
               <div className="mt-3 w-36">
@@ -414,7 +414,7 @@ export default function InvitationEditor({
             </div>
             {film.photos.length < galleryPhotoCap(film) && (
               <>
-                <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" className="hidden"
+                <input ref={fileRef} type="file" multiple accept={PHOTO_ACCEPT} className="hidden"
                   onChange={(e) => { void onPhotos(e.target.files); e.target.value = ""; }} />
                 {photoNote && <p className="mt-2 text-xs font-semibold chrome-ink-2" role="status">{photoNote}</p>}
                 <button id="film-add-photo" type="button" onClick={() => fileRef.current?.click()}

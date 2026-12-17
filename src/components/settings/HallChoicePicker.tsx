@@ -12,7 +12,7 @@
  */
 import { useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
+import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import {
   MAX_WEDDING_PHOTO_BYTES,
   hallChoiceNeedsAsset,
@@ -113,7 +113,7 @@ export default function HallChoicePicker({
             </div>
           ) : (
             <>
-              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" className="hidden"
+              <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="hidden"
                 onChange={(e) => onHallPhoto(e.target.files?.[0])} />
               <button type="button" onClick={() => fileRef.current?.click()}
                 className="rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--chrome-line-strong)" }}>

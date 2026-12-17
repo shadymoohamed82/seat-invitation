@@ -8,7 +8,8 @@
  * and are documentation-only (no transforms, never runtime-parsed).
  */
 import { z } from "@/lib/zod";
-import { idSchema, mealOptionSchema, nameSchema, noteSchema } from "@/lib/sanitize";
+import { cleanText, idSchema, mealOptionSchema, nameSchema, noteSchema } from "@/lib/sanitize";
+import { canonicalPhone, normalizeEntryCode } from "@/lib/shared/input-normalize";
 
 export const inviteChangeBodySchema = z.object({
   // New seats (same count as the booking holds). Empty = meal-only change.
@@ -20,8 +21,13 @@ export const inviteConfirmBodySchema = z.object({
   meal: mealOptionSchema.nullable(),
   note: noteSchema.nullable().optional(),
   // v2.5 (A4): the guest's answers to the host's custom questions.
+  // Answers are guest free text shown to the host: cleaned like
+  // every other stored text (markup/bidi/invisibles never stored).
   answers: z
-    .record(z.string().max(100), z.string().max(200))
+    .record(
+      z.string().max(100),
+      z.string().max(200).transform((v) => cleanText(v)),
+    )
     .optional(),
   // v2.5 (A2): fewer people are coming than the invitation covers —
   // the party size shrinks to this number, explicitly.
@@ -45,10 +51,19 @@ export const generalRegisterBodySchema = z.object({
 
 export const inviteResendBodySchema = z
   .object({
-    name: z.string().min(1).max(120),
-    entryCode: z.string().min(1).max(20).optional(),
-    phone: z.string().min(1).max(20).optional(),
-    eventId: z.string().min(1).max(80).optional(),
+    // Name/code/phone normalize exactly as stored/looked up, so a
+    // guest typing spaces, lower case or Arabic digits still
+    // matches. An unparseable code/phone passes through raw and
+    // simply finds nobody — the same calm 404 as a wrong one,
+    // never a 400/404 oracle about which half was malformed.
+    name: nameSchema,
+    entryCode: z.string().max(32)
+      .transform((v) => normalizeEntryCode(v) ?? v.trim())
+      .optional(),
+    phone: z.string().max(32)
+      .transform((v) => canonicalPhone(v) ?? v.trim())
+      .optional(),
+    eventId: idSchema.optional(),
   })
   .refine((v) => !!v.entryCode || (!!v.phone && !!v.eventId), {
     message: "Give your name and entry code, or your name, phone and event.",

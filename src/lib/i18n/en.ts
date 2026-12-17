@@ -8,10 +8,8 @@ export const en = {
   taglineSub:
     "A beautiful invitation for every guest. They reply in seconds — and choose their seat, if you offer one — while you watch it all come together.",
   // Guest counts on the home cards (v1.5 P1-7) — English has one plural.
-  guestCountZero: "0 guests", guestCountOne: "1 guest",
-  guestCountTwo: "2 guests", guestCountFew: "{count} guests",
-  guestCountMany: "{count} guests", events: "Events",
-  newEvent: "New event",
+  guestCountZero: "0 guests", guestCountOne: "1 guest", guestCountTwo: "2 guests", guestCountFew: "{count} guests",
+  guestCountMany: "{count} guests", events: "Events", newEvent: "New event",
   // Home guidance (v2.2): a first-time host must see what to do first.
   homeGuideTitle: "How it works",
   homeGuideIntro:
@@ -21,10 +19,8 @@ export const en = {
   // the night-progress 4-segment motif. The old host steps
   // (homeGuideStep1..5) were deleted in the Step 9 polish: the
   // journey frames replaced the list, and nothing read them.
-  homeJourneyInvite: "Invitation", homeJourneyHall: "The hall",
-  homeJourneyConfirm: "Confirm", homeJourneyCard: "Your card",
-  exploreDemo: "See a sample evening", createEvent: "Create event",
-  eventName: "Event name", eventDate: "Date & time",
+  homeJourneyInvite: "Invitation", homeJourneyHall: "The hall", homeJourneyConfirm: "Confirm", homeJourneyCard: "Your card",
+  exploreDemo: "See a sample evening", createEvent: "Create event", eventName: "Event name", eventDate: "Date & time",
   continue: "Continue", venueNote: "The invitation and seat map will take this venue's look.",
   // Details Wave 1 (audit H12): benefit copy — what the guest
   // gets, not how the upload is processed.
@@ -44,8 +40,7 @@ export const en = {
   nightBeginsTonight: "The night begins tonight",
   // v2.4 (item 2): at zero check-ins "The hall is filling up" is a
   // lie — the dashboard says so plainly instead.
-  noCheckInsYet: "No one has arrived yet", live: "Live",
-  invited: "Invited", confirmed: "Confirmed",
+  noCheckInsYet: "No one has arrived yet", live: "Live", invited: "Invited", confirmed: "Confirmed",
   declined: "Declined",
   // R13b (Step 9 polish): "Waiting for a reply" (20 letterspaced
   // caps ≈ 194px) broke mid-phrase in the 2-column stat grid
@@ -53,10 +48,8 @@ export const en = {
   // 135px) fits one line. The AR label was already the short
   // "بانتظار الرد" — it stays. Regression: the 390px dashboard
   // screenshots (browser pass) + the pin below.
-  pending: "Awaiting reply", attendance: "Attendance",
-  statShareOfInvited: "of invited", hallMap: "Hall map",
-  free: "Available", booked: "Booked",
-  vipReserved: "VIP reserved",
+  pending: "Awaiting reply", attendance: "Attendance", statShareOfInvited: "of invited", hallMap: "Hall map",
+  free: "Available", booked: "Booked", vipReserved: "VIP reserved",
   // Living Demo (D-LD2): the sample label + the two alive touches.
   // The badge rides on every sample guest row; the counts note sits
   // under the dashboard counts (never a footer or tooltip); the
@@ -65,37 +58,25 @@ export const en = {
   sampleGuest: "Sample guest",
   demoSampleCountsNote:
     "Includes {count} sample guests so you can see the hall fill — demo resets daily.",
-  demoHallLegend: "Gold is free · Burgundy is taken — {taken} taken so far.",
-  stillWaiting: "Still waiting",
+  demoHallLegend: "Gold is free · Burgundy is taken — {taken} taken so far.", stillWaiting: "Still waiting",
   // v1.5 (P1-5): "Still waiting" shows only the first 20 — say so, and
   // let the host see them all.
-  showingOf: "Showing {shown} of {total}",
-  showAll: "Show all",
-  showLess: "Show less",
-  remind: "Remind",
-  reminded: "Reminder noted",
-  guests: "Guests",
-  importGuests: "Import guests",
-  pasteList: "Paste your guest list",
+  showingOf: "Showing {shown} of {total}", showAll: "Show all",
+  showLess: "Show less", remind: "Remind",
+  reminded: "Reminder noted", guests: "Guests",
+  importGuests: "Import guests", pasteList: "Paste your guest list",
   pasteHint:
     "One guest per line: name, optional seat count, optional group after |. Example: Sara — 2 | Family. A group is just a label — VIP seats are reserved from the dashboard.",
-  uploadExcel: "Upload an Excel file",
-  parse: "Review list",
-  reviewTitle: "Review before saving",
-  saveGuests: "Save guests",
-  name: "Name",
-  partySize: "Seats", stepperFewer: "One fewer", stepperMore: "One more",
-  group: "Group",
-  groupLabel: "Group",
-  warning: "Needs attention",
-  invitationLinks: "Invitation links",
+  uploadExcel: "Upload a spreadsheet or list file", parse: "Review list",
+  reviewTitle: "Review before saving", saveGuests: "Save guests",
+  name: "Name", partySize: "Seats", stepperFewer: "One fewer", stepperMore: "One more",
+  group: "Group", groupLabel: "Group",
+  warning: "Needs attention", invitationLinks: "Invitation links",
   // Details Wave 1 (audit H11): one term everywhere — the chip
   // said "Private per guest" while the section said "Private
   // links"; Arabic already read "private link per guest".
-  privatePerGuest: "A link for each guest",
-  generalLink: "One link for everyone",
-  generalLinkOpen: "This link is open to everyone",
-  generalLinkClosed: "This link is closed to everyone",
+  privatePerGuest: "A link for each guest", generalLink: "One link for everyone",
+  generalLinkOpen: "This link is open to everyone", generalLinkClosed: "This link is closed to everyone",
   // What a guest sees when they open a general link that is no longer
   // open: say so BEFORE they type their name, not after they submit.
   // (v1.1 — the register form used to accept a name and then fail.)
@@ -111,14 +92,10 @@ export const en = {
     "The host hasn't confirmed you yet.",
   waitingApprovalNext:
     "Keep this page open — it will update as soon as you're confirmed. Or message the host.",
-  copyLink: "Copy link",
-  copyCode: "Copy code",
-  copied: "Copied",
-  seatCap: "How many guests can join through this link",
-  approve: "Approve",
-  remove: "Remove",
-  fromGeneralLink: "joined through the shared link",
-  vip: "VIP",
+  copyLink: "Copy link", copyCode: "Copy code",
+  copied: "Copied", seatCap: "How many guests can join through this link",
+  approve: "Approve", remove: "Remove",
+  fromGeneralLink: "joined through the shared link", vip: "VIP",
   assignSeat: "Assign seat",
   // VIP, explained in one line: the host books FOR the guest in advance —
   // the guest's link never asks them to choose. (v1.1)
@@ -127,14 +104,10 @@ export const en = {
   vipPickGuest: "Choose a guest to reserve a seat for",
   vipTapSeat:
     "Then tap a free gold seat on the map above — it will show as reserved on their invitation.",
-  getSuggestions: "Get suggestions",
-  swapSeats: "Swap seats",
-  swapSeatsHint: "Pick two guests who already have seats, then swap them.",
-  swapFirstGuest: "First guest to swap",
-  swapSecondGuest: "Second guest to swap",
-  suggestions: "Seating suggestions",
-  apply: "Apply",
-  noSuggestions: "No suggestions right now.",
+  getSuggestions: "Get suggestions", swapSeats: "Swap seats",
+  swapSeatsHint: "Pick two guests who already have seats, then swap them.", swapFirstGuest: "First guest to swap",
+  swapSecondGuest: "Second guest to swap", suggestions: "Seating suggestions",
+  apply: "Apply", noSuggestions: "No suggestions right now.",
   checkIn: "Check-in",
   // Door check-in, explained in one line: what it is, when it happens,
   // and what the host does. A first-time host must get it at a glance —
@@ -148,14 +121,12 @@ export const en = {
   // a seated name-list event says the same thing.
   doorCheckInWhatNameList:
     "On the day, guests give their name at the door — you find them on the list to let them in.",
-  checkInStep1: "The guest shows their QR card at the door",
-  checkInStep2: "You scan it here, or type the entry code",
+  checkInStep1: "The guest shows their QR card at the door", checkInStep2: "You scan it here, or type the entry code",
   checkInStep3: "You see their name and table — green means they're in",
   // M7-FIX (D2): name-list steps — step 1/2 follow doorMode, step 3
   // follows seating (a seatless event has no table to promise, in
   // either door mode).
-  checkInStep1NameList: "The guest tells you their name at the door",
-  checkInStep2NameList: "You find them on the list — or type their entry code",
+  checkInStep1NameList: "The guest tells you their name at the door", checkInStep2NameList: "You find them on the list — or type their entry code",
   checkInStep3NoTable: "You see their name — green means they're in",
   // Step 8 (F P11): the 1-2-3 how-to list collapses to one line
   // under the camera. (The old step keys stay — unused — so a
@@ -163,8 +134,7 @@ export const en = {
   checkInHowTo: "Point the camera at a QR code, or type the code below.",
   checkInHowToNameList:
     "Point the camera at a QR code, or type the code below — or find the guest by name at the door.",
-  scanCamera: "Scan with camera",
-  scanOrType: "Scan a QR or type the entry code",
+  scanCamera: "Scan with camera", scanOrType: "Scan a QR or type the entry code",
   entryCode: "Your code",
   checkInButton: "Check in",
   alreadyEntered: "Already entered",
@@ -277,7 +247,7 @@ export const en = {
   rateLimitedNext: "Wait a few seconds and try again.",
   badFileTitle: "That file couldn't be read",
   badFileWhy:
-    "It may be the wrong type or damaged. We accept Excel (.xlsx, .xls) and CSV files up to 5 MB.",
+    "It may be the wrong type or damaged. We accept spreadsheets (.xlsx, .xls, .xlsb, .ods), CSV, TSV and text lists up to 5 MB.",
   badFileNext: "Check the file and try again, or paste the list as text instead.",
   offlineTitle: "You're offline",
   offlineWhy:
@@ -763,6 +733,34 @@ export const en = {
   warnPartyCap: "Party size over 20 — capped at 20 seats.",
   warnDuplicateName:
     "This name appears more than once — check it isn't the same guest twice.",
+  // Guest-file refusals/warnings (all-inputs B): the parser produces
+  // these in English; translated at render via known-messages.
+  fileEmpty: "Guest file is empty.",
+  fileExpands: "Guest file expands too large to import safely.",
+  fileUnsupported:
+    "Unsupported guest file format: expected a spreadsheet (.xlsx, .xls, .xlsb, .ods), CSV, TSV or a text list.",
+  fileDamaged: "That file is damaged and could not be read.",
+  fileNoGuests: "No guests found in that file — check it holds the guest list.",
+  filePassword:
+    "That workbook is password-protected. Remove the password, or export it as CSV, and try again.",
+  fileNumbers:
+    "That is an Apple Numbers file, which we cannot read yet. In Numbers, export it as Excel (.xlsx) or CSV and try again.",
+  filePdf:
+    "That is a PDF file, not a guest list. Export the list as a spreadsheet or CSV and try again.",
+  fileIsPhoto:
+    "That is a photo, not a guest list. Choose a spreadsheet, CSV or text file instead.",
+  fileTooManyRows:
+    "Guest file has too many rows (limit 10,000). Split the list and import in parts.",
+  warnExtraSheets:
+    "This file has more than one sheet with guests — only the first was read. Import the other sheets separately.",
+  warnFileCut:
+    "Some columns or very long cells were cut to fit — check the imported rows.",
+  warnPasteCap:
+    "Too many rows — only the first 10,000 lines were read. Paste the rest separately.",
+  warnFormulaName:
+    "This name looks like a spreadsheet formula — check it before saving.",
+  warnSeatsUnreadable:
+    "The seats value could not be read — counted as 1 seat.",
   skippedNameReason:
     "The name is empty or unreadable after removing markup — fix it on the review screen.",
   guestNameTooLong: "Name is too long — at most 120 characters",

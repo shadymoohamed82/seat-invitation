@@ -34,6 +34,7 @@ import { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { Event, TableSpec, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import { venueName, seatNoun } from "@/lib/i18n-client";
+import { PHOTO_ACCEPT } from "@/lib/photo";
 import { hostFetch } from "@/lib/host-client";
 import LayoutConsequenceSheet from "@/components/hall-twin/LayoutConsequenceSheet";
 import type {
@@ -362,7 +363,7 @@ export default function SettingsHallSection({
           <input
             ref={photoFileRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+            accept={PHOTO_ACCEPT}
             className="hidden"
             onChange={(e) => onPhoto(e.target.files?.[0])}
           />

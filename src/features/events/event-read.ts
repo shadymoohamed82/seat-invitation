@@ -12,6 +12,7 @@
 import crypto from "node:crypto";
 import { getDb, row } from "@/lib/db";
 import { mapEvent } from "@/lib/shared/event-row";
+import { normalizePin } from "@/lib/shared/input-normalize";
 import type { Event } from "@/lib/types";
 
 export async function getEvent(id: string): Promise<Event | undefined> {
@@ -25,7 +26,9 @@ export async function getEvent(id: string): Promise<Event | undefined> {
 
 /** Store a door PIN as `sha256:<hex>` — never plaintext (v2.5.1). */
 export function hashDoorPin(pin: string): string {
-  return `sha256:${crypto.createHash("sha256").update(pin, "utf8").digest("hex")}`;
+  // Arabic-Indic digits hash as the same PIN the host set.
+  const normalized = normalizePin(pin) ?? pin;
+  return `sha256:${crypto.createHash("sha256").update(normalized, "utf8").digest("hex")}`;
 }
 
 /**
@@ -41,5 +44,5 @@ export function doorPinMatches(stored: string | null, pin: string | undefined): 
     const b = Buffer.from(stored, "utf8");
     return a.length === b.length && crypto.timingSafeEqual(a, b);
   }
-  return stored === pin;
+  return (normalizePin(stored) ?? stored) === (normalizePin(pin) ?? pin);
 }

@@ -10,6 +10,7 @@
 import Image from "next/image";
 import { isDataPhoto } from "@/lib/photo-storage";
 import { venueName } from "@/lib/i18n-client";
+import { PHOTO_ACCEPT } from "@/lib/photo";
 import type { NewEventFormState } from "./useNewEventForm";
 
 export default function VenuePhotoSection({ form }: { form: NewEventFormState }) {
@@ -70,7 +71,7 @@ export default function VenuePhotoSection({ form }: { form: NewEventFormState })
       <input
         ref={fileRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+        accept={PHOTO_ACCEPT}
         className="hidden"
         onChange={(e) => onPhoto(e.target.files?.[0])}
       />

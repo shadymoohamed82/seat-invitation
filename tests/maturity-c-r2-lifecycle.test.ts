@@ -21,9 +21,8 @@ import {
 import { accountPhotoBytes, eventPhotoBytes } from "@/lib/storage-quota";
 import { dumpDatabase, readBackup, restoreDatabase } from "@/lib/backup";
 import {
-  executeErasureRequest, reviewErasureRequest,
+  executeErasureRequest, requestErasure, reviewErasureRequest,
 } from "@/features/account-data";
-import { requestErasure } from "@/features/account-data";
 import { makeEvent, useTempDb } from "./setup";
 import fs from "node:fs";
 import os from "node:os";

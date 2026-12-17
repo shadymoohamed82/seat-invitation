@@ -7,6 +7,7 @@
  * helpers are exported here only for its session/account code.
  * Passwords and hashes are never logged.
  */
+import { normaliseAllDigits } from "@/lib/shared/input-normalize";
 import crypto from "node:crypto";
 import { promisify } from "node:util";
 
@@ -94,7 +95,7 @@ export function newResetCode(): string {
 }
 
 export function hashResetCode(code: string): string {
-  return sha256Hex(code.replace(/[\s-]/g, "").toUpperCase());
+  return sha256Hex(normaliseAllDigits(code).replace(/[\s-]/g, "").toUpperCase());
 }
 
 export function verifyResetCode(code: string, storedHash: string | null): boolean {

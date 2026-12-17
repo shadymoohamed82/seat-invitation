@@ -11,7 +11,8 @@
  *   the unified date format are not words.
  * - {placeholders} in message templates (remindMessage) — replaced at
  *   render with user data / a URL, never shown as words.
- * - File-format codes: .xlsx / .xls / .csv / .ics and JPG / PNG / WebP
+ * - File-format codes: .xlsx / .xls / .xlsb / .ods / .csv / .tsv /
+ *   .txt / .pdf / .ics and JPG / PNG / WebP
  *   — technical identifiers, not words (the words around them, like
  *   "Excel" or "CSV", must still be translated). QR is the same
  *   class: the machine-readable code format (design-door-mode §2).
@@ -54,7 +55,7 @@ const PLACEHOLDERS = /\{[^}]*\}/g;
 // File-format codes — technical identifiers, not words. QR is the
 // same class: the machine-readable code format (design-door-mode §2
 // Arabic confirm line names it: "ورّي رمز الـQR عند الباب").
-const FORMAT_CODES = /\.(xlsx|xls|csv|ics)\b|\b(JPG|PNG|WebP|QR)\b/g;
+const FORMAT_CODES = /\.(xlsx|xlsb|xls|ods|csv|tsv|txt|pdf|ics)\b|\b(JPG|PNG|WebP|QR)\b/g;
 // Entry-code shapes (QW-XXXX-XX) — code shapes, not words (v2.5, A7:
 // the invalid-code message shows the shape as an example, and the
 // entry-code input's placeholder IS the shape).
@@ -169,6 +170,22 @@ describe("messages produced outside the dictionary", () => {
     "Could not read a name from this line.",
     "This line is only a number — no name found.",
     "Name looks too short — please check it.",
+    // Guest-file refusals/warnings (all-inputs B).
+    "Guest file is empty.",
+    "Guest file expands too large to import safely.",
+    "Unsupported guest file format: expected a spreadsheet (.xlsx, .xls, .xlsb, .ods), CSV, TSV or a text list.",
+    "That file is damaged and could not be read.",
+    "No guests found in that file — check it holds the guest list.",
+    "That workbook is password-protected. Remove the password, or export it as CSV, and try again.",
+    "That is an Apple Numbers file, which we cannot read yet. In Numbers, export it as Excel (.xlsx) or CSV and try again.",
+    "That is a PDF file, not a guest list. Export the list as a spreadsheet or CSV and try again.",
+    "That is a photo, not a guest list. Choose a spreadsheet, CSV or text file instead.",
+    "Guest file has too many rows (limit 10,000). Split the list and import in parts.",
+    "This file has more than one sheet with guests — only the first was read. Import the other sheets separately.",
+    "Some columns or very long cells were cut to fit — check the imported rows.",
+    "Too many rows — only the first 10,000 lines were read. Paste the rest separately.",
+    "This name looks like a spreadsheet formula — check it before saving.",
+    "The seats value could not be read — counted as 1 seat.",
     // Guest import, skipped rows (src/app/api/events/[id]/guests/route.ts).
     "The name is empty or unreadable after removing markup — fix it on the review screen.",
     // General-link registration (src/features/guests/guests.ts).
@@ -182,6 +199,13 @@ describe("messages produced outside the dictionary", () => {
     "That photo is over 5 MB. Please choose a smaller one.",
     "That photo is too big (over 2 MB). Please choose a smaller one.",
     "Could not process this photo.",
+    // All-inputs A (src/lib/photo.ts, organizer-logo-server.ts):
+    // empty/bomb/format-naming refusals + raised logo source cap.
+    "That photo file is empty. Please choose another one.",
+    "That photo is too large to open here. Please choose a smaller one.",
+    "That DNG file can't be opened here. Please export it as JPG or PNG first.",
+    "That HEIC photo could not be opened in this browser. Please export it as JPG or PNG and try again.",
+    "That file is over 25 MB. Choose a smaller one.",
     // Custom venue (v2.3): the description parser + the generator.
     "That description is too long — at most 500 characters.",
     "No dance floor fits with this many tables.",

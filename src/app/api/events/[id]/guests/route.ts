@@ -48,7 +48,8 @@ export async function POST(
         name: parsed.data,
         partySize: row.partySize,
         group: row.group ? sanitizeText(row.group, 80) : null,
-        phone: row.phone ? sanitizeText(row.phone, 20) : null,
+        // Whole formatted paste; saveGuests canonicalizes storage.
+        phone: row.phone ? sanitizeText(row.phone, 32) : null,
         meal: row.meal && event.mealOptions.includes(row.meal) ? row.meal : null,
       });
     }

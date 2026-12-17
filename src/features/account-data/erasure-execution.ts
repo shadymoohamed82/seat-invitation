@@ -62,7 +62,8 @@ export interface ErasureExecutionCounts {
   photoObjectsDeleted: number; photoObjectsFailed: number;
   /** Maturity slice C: unreferenced objects not deleted (flag off /
    *  DELETE failed); keys ride the result photoObjectCleanup and
-   *  the orphan sweep is the backstop — never assumed deleted. */
+   *  the orphan sweep is the backstop — never assumed deleted.
+   *  Older stored counts may carry only this spelling. */
   photoObjectsPending?: number;
 }
 
@@ -463,7 +464,8 @@ export async function executeErasureRequest(input: {
 
   // Object-photo candidates BEFORE the transaction deletes the
   // events/venues referencing them (maturity slice C); deleted
-  // only after commit, only if globally unreferenced.
+  // only after commit, only if globally unreferenced
+  // (privacy B union).
   const photoCandidates = await collectErasurePhotoObjectRefs(req.account_id);
   const outcome = await withTransaction(async (tx) => {
     if (!(await isOperator(tx, input.operatorAccountId))) {

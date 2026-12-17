@@ -19,6 +19,7 @@
  * and per-hall counts. Capability branches on this data only —
  * never on the event-type label (persona-true defaults).
  */
+import { isRealDateTime, normalizeDateTimeInput } from "./input-normalize";
 
 export type HallSectionId = "men" | "women";
 
@@ -88,8 +89,8 @@ export function validateHallSections(input: unknown): HallSection[] | null {
     }
     const startsAt = r.startsAt === null || r.startsAt === undefined || r.startsAt === ""
       ? null
-      : clean(r.startsAt, 40);
-    if (startsAt !== null && Number.isNaN(new Date(startsAt).getTime())) {
+      : normalizeDateTimeInput(clean(r.startsAt, 40));
+    if (startsAt !== null && !isRealDateTime(startsAt)) {
       throw new Error("Each hall's time must be a valid date and time.");
     }
     const gateAr = clean(r.gateAr, 80);

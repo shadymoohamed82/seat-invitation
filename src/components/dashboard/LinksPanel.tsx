@@ -17,11 +17,13 @@
  * - General: the one link, Copy, the open/close switch and the seat
  *   cap — all inline, as before, now with the explainer line.
  */
+import { whatsappDigits } from "@/lib/shared/input-normalize";
 import Link from "next/link";
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import ShareLinkSheet from "./ShareLinkSheet";
 import { buildShareLink } from "@/lib/shared/share-link";
+import { parseCountInput } from "@/lib/shared/input-normalize";
 import SampleBadge from "@/components/SampleBadge";
 import { formatEventDate, formatEventTime } from "@/lib/i18n-client";
 import type { Event, GuestView, VenueTheme } from "@/lib/types";
@@ -79,7 +81,7 @@ export default function LinksPanel({
   }
 
   function whatsAppHref(guest: GuestView): string {
-    const digits = (guest.phone ?? "").replace(/\D/g, "");
+    const digits = whatsappDigits(guest.phone) ?? "";
     const text = encodeURIComponent(inviteMessage(guest));
     return digits
       ? `https://wa.me/${digits}?text=${text}`
@@ -216,17 +218,35 @@ export default function LinksPanel({
             {hasSeating && (
               <label className="flex items-center gap-2 text-sm">
                 {dict.seatCap}
+                {/* Text + numeric keypad, not type="number": a native
+                    number input swallows Arabic-Indic digits into ""
+                    (silently clearing the cap) and accepts decimals.
+                    Commit on blur/Enter; an unreadable value reverts
+                    instead of patching a guess. Empty = no cap. */}
                 <input
-                  type="number"
-                  min={0}
-                  max={1000}
-                  value={event.seatCap ?? ""}
+                  type="text"
+                  inputMode="numeric"
+                  dir="ltr"
+                  key={event.seatCap ?? "none"}
+                  defaultValue={event.seatCap ?? ""}
                   placeholder="—"
-                  onChange={(e) =>
-                    onPatchSettings({
-                      seatCap: e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
+                  onBlur={(e) => {
+                    const raw = e.target.value.trim();
+                    if (raw === "") {
+                      if (event.seatCap !== null) onPatchSettings({ seatCap: null });
+                      return;
+                    }
+                    const parsed = parseCountInput(raw);
+                    if (parsed === null || parsed > 1000) {
+                      e.target.value = event.seatCap === null ? "" : String(event.seatCap);
+                      return;
+                    }
+                    if (parsed !== event.seatCap) onPatchSettings({ seatCap: parsed });
+                    e.target.value = String(parsed);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
                   className="w-20 rounded-lg border px-2 py-1"
                   style={{ borderColor: `${theme.gold}66` }}
                 />

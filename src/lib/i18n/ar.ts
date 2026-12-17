@@ -11,20 +11,16 @@ export const ar: Dict = {
     "دعوة جميلة لكل ضيف. بيردّ في ثواني — وبيختار مقعده لو حابب تقدّم له الاختيار — وانت شايف كل حاجة بتكتمل قدامك.",
   // عدد الضيوف على بطاقات الرئيسية (v1.5 P1-7) — العربية لها صيغ جمع
   // مختلفة حسب العدد: واحد، اثنان، ٣–١٠، ١١ فأكثر.
-  guestCountZero: "0 ضيوف", guestCountOne: "ضيف واحد",
-  guestCountTwo: "ضيفان", guestCountFew: "{count} ضيوف",
-  guestCountMany: "{count} ضيفاً", events: "الفعاليات",
-  newEvent: "فعالية جديدة",
+  guestCountZero: "0 ضيوف", guestCountOne: "ضيف واحد", guestCountTwo: "ضيفان", guestCountFew: "{count} ضيوف",
+  guestCountMany: "{count} ضيفاً", events: "الفعاليات", newEvent: "فعالية جديدة",
   // Home guidance (v2.2): a first-time host must see what to do first.
   homeGuideTitle: "بيشتغل إزاي؟",
   homeGuideIntro:
     "ابعت لضيوفك دعوة جميلة. بيردّوا في ثواني، وانت شايف مين جاي أول بأول.",
   // Step 7 (integration round, F P1): the guest journey as 4
   // frames — invitation → hall → confirm → entry card.
-  homeJourneyInvite: "الدعوة", homeJourneyHall: "القاعة",
-  homeJourneyConfirm: "التأكيد", homeJourneyCard: "بطاقتك",
-  exploreDemo: "شوف نموذج لليلة حقيقية", createEvent: "اعمل الفعالية",
-  eventName: "اسم الفعالية", eventDate: "التاريخ والوقت",
+  homeJourneyInvite: "الدعوة", homeJourneyHall: "القاعة", homeJourneyConfirm: "التأكيد", homeJourneyCard: "بطاقتك",
+  exploreDemo: "شوف نموذج لليلة حقيقية", createEvent: "اعمل الفعالية", eventName: "اسم الفعالية", eventDate: "التاريخ والوقت",
   continue: "كمّل", venueNote: "الدعوة وخريطة المقاعد هياخدوا شكل المكان ده.",
   venuePhotoHint:
     "اختياري — صورة واحدة لمكانك، عشان الضيوف يعرفوا المكان قبل ما يوصلوا. بتظهر في دعوتهم.",
@@ -34,78 +30,54 @@ export const ar: Dict = {
   dashboard: "لوحة التحكم", hallFillingUp: "القاعة بتمتلئ",
   // الخطوة ٨ (F P2، D7 — الخيار ١، العناوين حسب الحالة).
   nightHeadlineEveryone: "الكل جوه", nightHeadlineArriving: "الضيوف بيوصلوا",
-  nightBeginsIn: "الليلة بتبدأ بعد {days} يوم", nightBeginsTomorrow: "الليلة بتبدأ بكرة",
-  nightBeginsTonight: "الليلة بتبدأ النهاردة",
+  nightBeginsIn: "الليلة بتبدأ بعد {days} يوم", nightBeginsTomorrow: "الليلة بتبدأ بكرة", nightBeginsTonight: "الليلة بتبدأ النهاردة",
   // v2.4 (item 2): عند عدم تسجيل دخول أحد، جملة "القاعة تمتلئ" كذب —
   // اللوحة تقول ذلك بوضوح بدلاً منها.
-  noCheckInsYet: "لم يصل أحد بعد", live: "مباشر",
-  invited: "مدعو", confirmed: "مؤكّد",
-  declined: "معتذر", pending: "بانتظار الرد",
-  attendance: "نسبة الحضور", statShareOfInvited: "من المدعوين",
-  hallMap: "خريطة القاعة", free: "متاح",
-  booked: "محجوز",
+  noCheckInsYet: "لم يصل أحد بعد", live: "مباشر", invited: "مدعو", confirmed: "مؤكّد",
+  declined: "معتذر", pending: "بانتظار الرد", attendance: "نسبة الحضور", statShareOfInvited: "من المدعوين",
+  hallMap: "خريطة القاعة", free: "متاح", booked: "محجوز",
   vipReserved: "محجوز لكبار الضيوف",
   // Living Demo (D-LD2): the sample label + the two alive touches.
   // {count} / {taken} are rendered from live data, never hardcoded.
   sampleGuest: "ضيف تجريبي",
   demoSampleCountsNote:
     "منهم {count} ضيف تجريبي عشان تشوف القاعة وهي بتتملي — الديمو بيتجدد كل يوم.",
-  demoHallLegend: "الدهبي فاضي · النبيتي محجوز — {taken} محجوزين لحد دلوقتي.",
-  stillWaiting: "لسه مستنيين",
+  demoHallLegend: "الدهبي فاضي · النبيتي محجوز — {taken} محجوزين لحد دلوقتي.", stillWaiting: "لسه مستنيين",
   // v1.5 (P1-5): "ما زلنا بانتظار" تعرض أول ٢٠ فقط — نقول ذلك، ونترك
   // للمضيف رؤية الجميع.
-  showingOf: "عرض {shown} من {total}",
-  showAll: "عرض الكل",
-  showLess: "عرض أقل",
-  remind: "ذكّر",
-  reminded: "اتسجّل التذكير",
-  guests: "الضيوف",
-  importGuests: "استيراد الضيوف",
-  pasteList: "الصق قائمة الضيوف",
+  showingOf: "عرض {shown} من {total}", showAll: "عرض الكل",
+  showLess: "عرض أقل", remind: "ذكّر",
+  reminded: "اتسجّل التذكير", guests: "الضيوف",
+  importGuests: "استيراد الضيوف", pasteList: "الصق قائمة الضيوف",
   pasteHint: "ضيف في كل سطر: الاسم، وعدد مقاعد اختياري، ومجموعة اختيارية بعد |. مثال: سارة — 2 | العائلة. المجموعة مجرد اسم — ومقاعد كبار الضيوف بتتحجز من اللوحة",
-  uploadExcel: "ارفع ملف جدول بيانات",
-  parse: "مراجعة القائمة",
-  reviewTitle: "راجع قبل الحفظ",
-  saveGuests: "حفظ الضيوف",
-  name: "الاسم",
-  partySize: "المقاعد", stepperFewer: "واحد أقل", stepperMore: "واحد أكثر",
-  group: "المجموعة",
-  groupLabel: "المجموعة",
-  warning: "يحتاج مراجعة",
-  invitationLinks: "روابط الدعوة",
-  privatePerGuest: "رابط لكل ضيف",
-  generalLink: "رابط واحد للكل",
-  generalLinkOpen: "الرابط ده مفتوح للكل",
-  generalLinkClosed: "الرابط ده مقفول عن الكل",
+  uploadExcel: "ارفع ملف جدول بيانات", parse: "مراجعة القائمة",
+  reviewTitle: "راجع قبل الحفظ", saveGuests: "حفظ الضيوف",
+  name: "الاسم", partySize: "المقاعد", stepperFewer: "واحد أقل", stepperMore: "واحد أكثر",
+  group: "المجموعة", groupLabel: "المجموعة",
+  warning: "يحتاج مراجعة", invitationLinks: "روابط الدعوة",
+  privatePerGuest: "رابط لكل ضيف", generalLink: "رابط واحد للكل",
+  generalLinkOpen: "الرابط ده مفتوح للكل", generalLinkClosed: "الرابط ده مقفول عن الكل",
   generalLinkClosedTitle: "هذه الدعوة مغلقة",
   generalLinkClosedWhy:
     "لم تعد هذه الدعوة متاحة.",
-  generalLinkClosedNext: "اطلب من المضيف رابط دعوتك الخاص.",
-  waitingApprovalTitle: "اسمك على القائمة",
+  generalLinkClosedNext: "اطلب من المضيف رابط دعوتك الخاص.", waitingApprovalTitle: "اسمك على القائمة",
   waitingApprovalWhy:
     "المضيف لسه مأكّدش حضورك.",
   waitingApprovalNext:
     "خلّي الصفحة دي مفتوحة — هتتحدث أول ما حضورك يتأكد. أو كلّم المضيف.",
-  copyLink: "انسخ الرابط",
-  copyCode: "انسخ الرمز",
-  copied: "اتنسخ",
-  seatCap: "كام ضيف يقدر يدخل من الرابط ده",
-  approve: "موافقة",
-  remove: "شيل",
-  fromGeneralLink: "دخل من الرابط المشترك",
-  vip: "كبار الضيوف",
+  copyLink: "انسخ الرابط", copyCode: "انسخ الرمز",
+  copied: "اتنسخ", seatCap: "كام ضيف يقدر يدخل من الرابط ده",
+  approve: "موافقة", remove: "شيل",
+  fromGeneralLink: "دخل من الرابط المشترك", vip: "كبار الضيوف",
   assignSeat: "حجز مقعد",
   vipWhat:
     "كبار الضيوف — انت بتحجز مقعدهم بنفسك. رابطهم بيعرض المقعد المحجوز بس وبيطلب منهم يأكدوا ويختاروا الوجبة.",
   vipPickGuest: "اختار ضيف عشان تحجز له مقعد",
   vipTapSeat:
     "وبعدين اضغط على مقعد ذهبي متاح في الخريطة اللي فوق — وهيظهر محجوز في دعوتهم.",
-  getSuggestions: "هات الاقتراحات",
-  swapSeats: "بدّل المقاعد",
-  swapSeatsHint: "اختار ضيفين ليهم مقاعد خلاص، وبعدين بدّل بينهم.",
-  swapFirstGuest: "اختار الضيف الأول للتبديل",
-  swapSecondGuest: "اختار الضيف التاني للتبديل",
-  suggestions: "اقتراحات الجلوس",
+  getSuggestions: "هات الاقتراحات", swapSeats: "بدّل المقاعد",
+  swapSeatsHint: "اختار ضيفين ليهم مقاعد خلاص، وبعدين بدّل بينهم.", swapFirstGuest: "اختار الضيف الأول للتبديل",
+  swapSecondGuest: "اختار الضيف التاني للتبديل", suggestions: "اقتراحات الجلوس",
   apply: "طبّق",
   noSuggestions: "مفيش اقتراحات دلوقتي.",
   checkIn: "تسجيل الحضور",
@@ -236,7 +208,7 @@ export const ar: Dict = {
   rateLimitedNext: "استنى ثواني وحاول تاني.",
   badFileTitle: "مقدرناش نقرأ الملف ده",
   badFileWhy:
-    "ممكن يكون نوعه غلط أو بايظ. بنقبل ملفات جداول البيانات (.xlsx، .xls، .csv) لحد 5 ميغابايت.",
+    "ممكن يكون نوعه غلط أو بايظ. بنقبل ملفات جداول البيانات (.xlsx، .xls، .xlsb، .ods) و .csv و .tsv والقوائم النصية لحد 5 ميغابايت.",
   badFileNext: "راجع الملف وحاول تاني، أو الصق القائمة كنص بدل كده.",
   offlineTitle: "انت مش متصل",
   offlineWhy:
@@ -681,6 +653,32 @@ export const ar: Dict = {
   warnPartyCap: "عدد المقاعد فوق 20 — اتحدد بـ 20 مقعد.",
   warnDuplicateName:
     "الاسم ده بيظهر أكتر من مرة — اتأكد إنه مش نفس الضيف مرتين.",
+  fileEmpty: "الملف فاضي.",
+  fileExpands: "الملف ده بيفتح على حجم كبير أوي ومش آمن نستورده.",
+  fileUnsupported:
+    "نوع الملف ده مش مدعوم: اختار ملف جدول بيانات (.xlsx، .xls، .xlsb، .ods) أو .csv أو .tsv أو قائمة نصية.",
+  fileDamaged: "الملف ده بايظ ومقدرناش نقراه.",
+  fileNoGuests: "ملقيناش ضيوف في الملف ده — اتأكد إنه فيه قائمة الضيوف.",
+  filePassword:
+    "الملف ده محمي بكلمة سر. شيل كلمة السر، أو صدّره كملف .csv، وحاول تاني.",
+  fileNumbers:
+    "ده ملف نمبرز من آبل، ولسه مش بنقدر نقراه. من نمبرز صدّره كملف .xlsx أو .csv وحاول تاني.",
+  filePdf:
+    "ده ملف .pdf مش قائمة ضيوف. صدّر القائمة كجدول بيانات أو .csv وحاول تاني.",
+  fileIsPhoto:
+    "دي صورة مش قائمة ضيوف. اختار ملف جدول بيانات أو .csv أو ملف نصي.",
+  fileTooManyRows:
+    "الملف فيه صفوف كتيرة أوي (الحد 10,000). قسّم القائمة واستوردها على أجزاء.",
+  warnExtraSheets:
+    "الملف ده فيه أكتر من ورقة فيها ضيوف — قرينا الأولى بس. استورد باقي الورق لوحده.",
+  warnFileCut:
+    "فيه أعمدة أو خلايا طويلة أوي اتقصّت عشان تناسب — راجع الصفوف المستوردة.",
+  warnPasteCap:
+    "صفوف كتيرة أوي — قرينا أول 10,000 سطر بس. الصق الباقي لوحده.",
+  warnFormulaName:
+    "الاسم ده شكله معادلة جدول بيانات — راجعه قبل ما تحفظ.",
+  warnSeatsUnreadable:
+    "مقدرناش نقرأ عدد المقاعد — اتحسب كمقعد واحد.",
   skippedNameReason:
     "الاسم فاضي أو مش مقروء بعد ما شلنا التنسيق — صحّحه في شاشة المراجعة.",
   guestNameTooLong: "الاسم طويل أوي — 120 حرف بالكتير",

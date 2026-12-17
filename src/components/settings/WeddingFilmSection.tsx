@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
-import { fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
+import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import {
   MAX_WEDDING_PHOTOS,
   MAX_WEDDING_PHOTO_BYTES,
@@ -270,7 +270,7 @@ function HostCeremonySection({
             <input
               ref={fileRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+              accept={PHOTO_ACCEPT}
               className="hidden"
               onChange={(e) => onPhoto(e.target.files?.[0])}
             />
