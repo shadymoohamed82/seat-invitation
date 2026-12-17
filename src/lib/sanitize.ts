@@ -187,6 +187,12 @@ export const phoneInputSchema = z
 /** Door PIN as set/typed: Arabic-Indic digits are the same PIN. */
 export const doorPinSchema = z
   .string()
+  .regex(/^[\d\u0660-\u0669\u06F0-\u06F9\s]+$/, {
+    message: "A door PIN is 4 to 8 digits",
+  })
+  // Spec pattern stays the canonical PIN shape (oasdiff baseline);
+  // Arabic-Indic digits/spaces are accepted and normalised to it.
+  .meta({ pattern: "^\\d{4,8}$" })
   .transform((v) => normalizePin(v) ?? "")
   .refine((v) => /^\d{4,8}$/.test(v), {
     message: "A door PIN is 4 to 8 digits",

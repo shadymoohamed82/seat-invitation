@@ -135,7 +135,7 @@ export const eventSettingsBodySchema = z.object({
   themeOverride: eventThemeSchema.optional(),
   // v2.5 (B): door PIN — 4–8 digits, or null to clear it.
   // Arabic-Indic digits are the same PIN (doorPinSchema).
-  doorPin: doorPinSchema.nullable().optional(),
+  doorPin: z.union([doorPinSchema, z.null()]).optional(),
   // v2.6 (P1-4): venue-numbers deadline (ISO date-time, null clears
   // it). Moving it names the confirmed guests it affects.
   // Same strict calendar as the event date: Feb 30 refuses, it
