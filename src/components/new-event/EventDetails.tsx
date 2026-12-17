@@ -39,8 +39,6 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
     step,
     specError,
     signedIn,
-    saveToAccount,
-    setSaveToAccount,
     saving,
     create,
     selected,
@@ -381,23 +379,11 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           )}
         </>
       )}
-      {/* v2.11 (Phase 3): a signed-in host may save the event to
-          their account as well as the host link. Anonymous hosts
-          never see this — creation stays secret-link-first. */}
-      {signedIn && (
-        <label className="mt-4 flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={saveToAccount}
-            onChange={(e) => setSaveToAccount(e.target.checked)}
-            className="mt-0.5"
-          />
-          <span>
-            <span className="font-semibold">{dict.accountSaveToAccount}</span>
-            <span className="block text-xs opacity-60">{dict.accountSaveToAccountWhat}</span>
-          </span>
-        </label>
-      )}
+      {/* Account authority default-on: a signed-in organizer's
+          event is always born owned by their account — there is
+          no save-or-not choice and no management link to keep.
+          (Anonymous visitors meet the ACCOUNT_REQUIRED wall
+          above with its register verb.) */}
       {/* v2.4 (item 3): the created-host-link panel moved to the top
           of the page (early return above) — this is only the Create
           button now. */}

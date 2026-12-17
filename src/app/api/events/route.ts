@@ -7,7 +7,7 @@ import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@
 // transactional core live in the shared module — this route is the
 // thin HTTP shell (rate limit, body parse, 201 body). The AI
 // confirm route calls the same functions; no second create path.
-import { executeEventCreation } from "@/features/events";
+import { AccountRequiredForCreationError, executeEventCreation } from "@/features/events";
 import { createSchema, isRetiredVenueId } from "@/lib/shared/event-create-schema";
 // Access-control slice 2 (account-to-create) + slice 5 staged
 // flip: behind ACCESS_LOCK_MODE — off = env check only, zero
@@ -74,10 +74,10 @@ export async function POST(req: NextRequest) {
     if (!auth.ok) return auth.response;
     saveAccount = auth.account;
   }
-  // Slice 6 account authority: the account is the front door.
-  // Flag on, a signed-in organizer's event is always born owned
+  // Account authority (default-on): the account is the front
+  // door. A signed-in organizer's event is always born owned
   // (no secret issued); anonymous creation is refused — there is
-  // no losable link to fall back on. Flag off: untouched.
+  // no losable link to fall back on. Explicit off = rollback.
   if (accountAuthorityEnabled() && !saveAccount) {
     const auth = await requireAccount(req, { mutating: true });
     if (!auth.ok) {
@@ -162,6 +162,9 @@ export async function POST(req: NextRequest) {
     );
   } catch (err) {
     if (err instanceof DraftLimitError) {
+      return errorResponse(err.message, 403, err.code);
+    }
+    if (err instanceof AccountRequiredForCreationError) {
       return errorResponse(err.message, 403, err.code);
     }
     return handleError(err);

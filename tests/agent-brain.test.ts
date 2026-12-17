@@ -30,8 +30,10 @@ describe("own agent brain", () => {
     expect(estimateCostUsd("gemini-2.5-flash-lite", 1e6, 1e6)).toBeCloseTo(0.5);
     expect(estimateCostUsd("unknown", 1, 1)).toBeNull();
   });
-  it("activation needs flag + ack + budget cap", () => {
-    expect(agentActivation({}).ready).toBe(false);
+  it("deterministic core default-on; ack gates only the model path", () => {
+    expect(agentActivation({}).ready).toBe(true);
+    expect(agentActivation({ AGENT_TOOLS: "off" }).ready).toBe(false);
+    expect(agentActivation({ AGENT_MODEL: "on" }).ready).toBe(false);
     expect(agentActivation({
       AGENT_TOOLS: "on",
       AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed",
@@ -43,8 +45,10 @@ describe("own agent brain", () => {
       AGENT_DAILY_BUDGET_USD: "99",
     }).ready).toBe(false);
   });
-  it("half-on AGENT_TOOLS alone exposes nothing", () => {
-    expect(agentToolsEnabled({ AGENT_TOOLS: "on" })).toBe(false);
+  it("AGENT_TOOLS on (or unset) enables the deterministic core", () => {
+    expect(agentToolsEnabled({ AGENT_TOOLS: "on" })).toBe(true);
+    expect(agentToolsEnabled({})).toBe(true);
+    expect(agentToolsEnabled({ AGENT_TOOLS: "ON" })).toBe(false);
     expect(agentToolsEnabled({
       AGENT_TOOLS: "on",
       AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed",

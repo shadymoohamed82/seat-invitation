@@ -1,5 +1,5 @@
 /**
- * Agentic slice A — core types (flag OFF by default, see
+ * Agentic slice A — core types (flag on by default (deterministic core), see
  * agent-registry). An agent tool is a named, tenant-scoped wrapper
  * around an existing domain function. The runtime never mutates
  * product data itself and never bypasses the domain function:

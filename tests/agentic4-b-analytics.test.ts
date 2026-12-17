@@ -313,7 +313,7 @@ describe("events.analyze agent tool", () => {
   });
 
   it("flag off refuses before any analysis", async () => {
-    await expect(runtime({}).propose(
+    await expect(runtime({ AGENT_TOOLS: "off" }).propose(
       ctx(accountA), "events.analyze", { eventId: eventA }, "off-1",
     )).rejects.toMatchObject({ code: "AGENT_DISABLED" });
   });

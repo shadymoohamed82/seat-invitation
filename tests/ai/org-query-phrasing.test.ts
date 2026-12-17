@@ -119,10 +119,13 @@ describe("phrasing validator (numbers never from the model)", () => {
     }
   });
 
-  it("phrasing flag OFF by default: no provider, template answers", () => {
+  it("phrasing default ON with key; explicit off = template answers", () => {
     const prev = process.env.AI_ORG_QUERY_PHRASING;
     delete process.env.AI_ORG_QUERY_PHRASING;
     try {
+      // Key present in this env: provider engages by default.
+      expect(orgQueryPhrasingProvider()).not.toBeNull();
+      process.env.AI_ORG_QUERY_PHRASING = "off";
       expect(orgQueryPhrasingProvider()).toBeNull();
     } finally {
       if (prev !== undefined) process.env.AI_ORG_QUERY_PHRASING = prev;

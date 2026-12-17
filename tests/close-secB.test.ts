@@ -176,8 +176,8 @@ describe("5 — host secret exchange to HttpOnly cookie", () => {
   });
 });
 
-describe("6 — team invite accept requires verified email (flag on)", () => {
-  it("leaked token + unverified bound account refused, invite not consumed; verified accepts", async () => {
+describe("6 — team invite accept: bound token + matching account (no verified-email gate)", () => {
+  it("unverified bound account accepts; wrong account flat-refused, invite not consumed by refusal", async () => {
     process.env.TEAM_WORKSPACES = "on";
     const { account: owner } = await createAccount("owner6@example.com", PW);
     const { account: mate } = await createAccount("mate6@example.com", PW);
@@ -185,17 +185,22 @@ describe("6 — team invite accept requires verified email (flag on)", () => {
     if (!ws.ok) throw new Error("ws failed");
     const inv = await createInvite(owner.id, ws.value.id, "member", "mate6@example.com");
     if (!inv.ok) throw new Error("invite failed");
-    // Unverified (default for every legacy account): refused.
-    expect(await acceptInvite(mate.id, "mate6@example.com", inv.value.token))
-      .toEqual({ ok: false, reason: "unverified" });
-    // Invite NOT consumed by the refusal.
+    // Wrong bound email: flat not-found, invite NOT consumed.
+    const { account: stranger } = await createAccount("stranger6@example.com", PW);
+    expect(await acceptInvite(stranger.id, "stranger6@example.com", inv.value.token))
+      .toEqual({ ok: false, reason: "not-found" });
     const db = await getDb();
     const rowAfter = await db.prepare("SELECT accepted_at FROM workspace_invites WHERE id = ?")
       .get(inv.value.inviteId) as { accepted_at: string | null };
     expect(rowAfter.accepted_at).toBeNull();
-    // Once verified, the same token accepts.
-    await db.prepare("UPDATE host_accounts SET email_verified = ? WHERE id = ?").run(1, mate.id);
+    // Unverified (default for every password account — no
+    // verification flow exists): bound token + matching email
+    // proves control for this invite and accepts.
     expect((await acceptInvite(mate.id, "mate6@example.com", inv.value.token)).ok).toBe(true);
+    // Acceptance does not falsely mark the mailbox verified.
+    const mateRow = await db.prepare("SELECT email_verified FROM host_accounts WHERE id = ?")
+      .get(mate.id) as { email_verified: unknown };
+    expect([0, false]).toContain(mateRow.email_verified);
   });
 
   it("invalid token stays flat not-found even for unverified accounts (no oracle)", async () => {

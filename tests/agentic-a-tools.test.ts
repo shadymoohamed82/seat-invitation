@@ -43,14 +43,15 @@ function fixture(env: Record<string, string | undefined> = { AGENT_TOOLS: "on", 
 }
 
 describe("flag safety", () => {
-  it("only exact 'on' engages", () => {
+  it("unset/on engage the deterministic core; off/typo refuse", () => {
     expect(agentToolsEnabled({ AGENT_TOOLS: "on", AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed", AGENT_DAILY_BUDGET_USD: "1" })).toBe(true);
-    for (const v of [undefined, "", "ON", "true", "1", " on"]) {
+    expect(agentToolsEnabled({})).toBe(true);
+    for (const v of ["off", "", "ON", "true", "1", " on"]) {
       expect(agentToolsEnabled({ AGENT_TOOLS: v })).toBe(false);
     }
   });
   it("flag off refuses before touching the store", async () => {
-    const { runtime, store } = fixture({});
+    const { runtime, store } = fixture({ AGENT_TOOLS: "off" });
     await expect(runtime.propose(agent, "guests.list", {}, "k"))
       .rejects.toMatchObject({ code: "AGENT_DISABLED" });
     expect(await store.listTasks("tenant-a")).toEqual([]);

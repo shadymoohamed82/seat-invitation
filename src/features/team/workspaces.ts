@@ -1,8 +1,8 @@
 /**
  * Team workspace store (slice 3 thin slice; design §3/§5/§6).
- * Flag OFF by default: every function refuses when
- * TEAM_WORKSPACES is not exactly "on" (routes answer 404, no UI
- * entry) — live behaviour is unchanged while off. Isolation: the
+ * Default-ON (activate slice A): every function refuses only
+ * under the explicit TEAM_WORKSPACES=off/0/false rollback
+ * (routes answer 404). Isolation: the
  * caller's account id (from the session, never a request body)
  * scopes every query; non-members get not-found shapes. Invite
  * tokens are 256-bit, stored hashed, shown once; the host sends
@@ -21,7 +21,7 @@ import {
 
 export type TeamResult<T> =
   | { ok: true; value: T }
-  | { ok: false; reason: "disabled" | "not-found" | "forbidden" | "invalid" | "demo" | "unverified" };
+  | { ok: false; reason: "disabled" | "not-found" | "forbidden" | "invalid" | "demo" };
 const disabled = { ok: false, reason: "disabled" } as const;
 const notFound = { ok: false, reason: "not-found" } as const;
 const forbidden = { ok: false, reason: "forbidden" } as const;
@@ -244,17 +244,21 @@ export async function acceptInvite(accountId: string, accountEmail: string, toke
   // everyone, verified or not — no state oracle.
   if (invite.accepted_at || invite.revoked_at || invite.expires_at <= now()) return notFound;
   if (invite.bound_email && invite.bound_email !== accountEmail.trim().toLowerCase()) return notFound;
-  // Verified email required (flag-on gate): a leaked invite token
-  // must not let an attacker who registered the bound address
-  // first (unverified — they never proved they own the mailbox)
-  // claim the seat. Checked AFTER invite/bound-email validity so
-  // an invalid token stays a flat not-found (no oracle), and
-  // BEFORE the atomic claim so the invite is not consumed.
-  const acct = row<{ email_verified: unknown }>(await db.prepare(
-    "SELECT email_verified FROM host_accounts WHERE id = ?").get(accountId));
-  if (!acct || !(acct.email_verified === true || acct.email_verified === 1)) {
-    return { ok: false, reason: "unverified" };
-  }
+  // Proof model (activate slice A): possession of the 256-bit
+  // single-use token the host handed over themselves (nothing is
+  // ever sent automatically), plus — for a bound invite — a
+  // signed-in account whose email matches the binding, proves
+  // control FOR THIS INVITE. There is deliberately no
+  // email_verified gate: password registration has no verification
+  // flow and no mail is sent, so that gate made every invite
+  // un-acceptable by the very accounts it was built for. Nor does
+  // acceptance mark the email verified — the host may hand the
+  // link over any channel, so mailbox ownership was not proved.
+  // The residual risk is the invite-link model itself: whoever
+  // holds a live unbound token (or a bound token plus an account
+  // registered under the bound address) can take the seat, which
+  // is why tokens are single-use, expiring, revocable, rank-capped
+  // and die with their creator's removal/demotion.
   if (await workspaceRole(accountId, invite.workspace_id)) return forbidden;
   let claimed = false;
   await withTransaction(async (tx) => {

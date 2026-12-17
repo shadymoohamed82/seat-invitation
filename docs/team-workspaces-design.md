@@ -1,7 +1,7 @@
 # Team / Companies Foundation — Design on Paper (Slice 3, next round)
 
 Base: live head f6d5436 (tree c01499e), CI #201 green. Migrations 000–034 gapless; this slice adds 035.
-Status: DESIGN + THIN SLICE + WIRING (premium slice 3), feature-flagged OFF (`TEAM_WORKSPACES=on` engages; anything else = off).
+Status: SHIPPED DEFAULT-ON (activate slice A, 2026-12-17): unset `TEAM_WORKSPACES` = on; explicit `off`/`0`/`false` rolls back (routes 404, tables dormant). Invite accept = bound token + matching signed-in email (no verified-email gate — no verification flow exists; nothing is sent automatically).
 Flag off = zero behaviour change, proven by tests/team-wiring.test.ts: team routes and /team answer 404, no home entry, `authorizeEvent` never resolves a team caller. Flag on: routes/UI wired, team caller last in precedence behind owner/secret/helper, deny-by-default matrix, cookie-auth CSRF, door-PIN stays owner-only inside settings.
 
 ## 1. What exists today (verified in tree)

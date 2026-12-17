@@ -53,8 +53,17 @@ function req(method: string, url: string, a?: Actor, body?: unknown, extra?: Rec
 }
 const P = <T extends object>(o: T) => ({ params: Promise.resolve(o) });
 
-beforeEach(async () => { await useTempDb(); process.env.TEAM_WORKSPACES = "on"; });
-afterEach(() => { delete process.env.TEAM_WORKSPACES; });
+// Shipped product: team + account authority default-on (delete
+// the suite rollback baseline for authority; team set on).
+beforeEach(async () => {
+  await useTempDb();
+  process.env.TEAM_WORKSPACES = "on";
+  delete process.env.ORGANIZER_ACCOUNT_AUTHORITY;
+});
+afterEach(() => {
+  delete process.env.TEAM_WORKSPACES;
+  process.env.ORGANIZER_ACCOUNT_AUTHORITY = "off";
+});
 
 async function setup() {
   const owner = await actor();
@@ -106,9 +115,14 @@ describe("handler matrix: owner/admin/member/viewer/deputy/door/guest/anon/outsi
       expect(data.guests).toEqual([]);
       expect(data.stats).toBeNull();
     }
+    // Account authority default-on: a deputy secret on an OWNED
+    // event is retired authority — helpers join the team with
+    // their own account. (Deputy still works on legacy UNOWNED
+    // events until claim; see account-based-entry.)
     const deputyData = await get(deputyReq("GET", withHost(`http://x/api/events/${s.event.id}`, s.deputySecret), s.deputySecret));
-    expect(deputyData.callerRole).toBe("deputy");
-    expect(deputyData.guests).toHaveLength(1);
+    expect(deputyData.callerRole).toBeNull();
+    expect(deputyData.host).toBe(false);
+    expect(deputyData.guests).toEqual([]);
   });
 
   it("manage/settings/credential/destructive gates per role", async () => {
@@ -141,7 +155,7 @@ describe("handler matrix: owner/admin/member/viewer/deputy/door/guest/anon/outsi
     expect((await exportRoute(req("GET", `http://x/api/events/${s.event.id}/export`, s.outsider), P({ id: s.event.id }))).status).toBe(403);
   });
 
-  it("duplicate by member/deputy hands over no secret and the copy belongs to the event owner", async () => {
+  it("duplicate by member hands over no secret and the copy belongs to the event owner; deputy secret is retired", async () => {
     const s = await setup();
     const body = { name: "Copy Night", date: "2027-06-01T19:00:00", withGuests: true };
     const byMember = await duplicateRoute(req("POST", `http://x/api/events/${s.event.id}/duplicate`, s.member, body), P({ id: s.event.id }));
@@ -151,10 +165,7 @@ describe("handler matrix: owner/admin/member/viewer/deputy/door/guest/anon/outsi
     expect(memberCopy.recoveryCode).toBeNull();
     expect(await getEventOwnerAccountId(memberCopy.event.id)).toBe(s.owner.accountId);
     const byDeputy = await duplicateRoute(req("POST", withHost(`http://x/api/events/${s.event.id}/duplicate`, s.deputySecret), undefined, body), P({ id: s.event.id }));
-    expect(byDeputy.status).toBe(201);
-    const deputyCopy = await byDeputy.json();
-    expect(deputyCopy.hostSecret).toBeNull();
-    expect(await getEventOwnerAccountId(deputyCopy.event.id)).toBe(s.owner.accountId);
+    expect(byDeputy.status).toBe(403); // retired deputy authority, owned event
     expect((await duplicateRoute(req("POST", `http://x/api/events/${s.event.id}/duplicate`, s.viewer, body), P({ id: s.event.id }))).status).toBe(403);
   });
 
@@ -206,14 +217,14 @@ describe("team escalation + invite rules", () => {
     expect((await revokeInviteRoute(req("DELETE", `http://x/api/team/workspaces/${s.ws.id}/invites/${memberInvite.inviteId}`, s.admin), P({ id: s.ws.id, inviteId: memberInvite.inviteId }))).status).toBe(200);
   });
 
-  it("invite accept requires verified email and bound-email match; refusal does not consume the invite", async () => {
+  it("invite accept: bound token + matching signed-in email proves control (no verified-email gate)", async () => {
     const s = await setup();
     const unverified = await actor(false);
     const inv = await (await createInviteRoute(req("POST", `http://x/api/team/workspaces/${s.ws.id}/invites`, s.owner, { role: "member", email: unverified.email }), P({ id: s.ws.id }))).json();
-    expect((await acceptRoute(req("POST", "http://x/api/team/invites/accept", unverified, { token: inv.token }))).status).toBe(403);
-    // Wrong bound email: flat 404 even for a verified account.
+    // Wrong bound email: flat 404, invite not consumed.
     expect((await acceptRoute(req("POST", "http://x/api/team/invites/accept", s.outsider, { token: inv.token }))).status).toBe(404);
-    await (await getDb()).prepare("UPDATE host_accounts SET email_verified = 1 WHERE id = ?").run(unverified.accountId);
+    // Password-registered, email unverified (no verification flow
+    // exists): the bound invite still accepts.
     expect((await acceptRoute(req("POST", "http://x/api/team/invites/accept", unverified, { token: inv.token }))).status).toBe(200);
     // Single-use: replay is flat 404.
     const replay = await actor();
@@ -272,9 +283,9 @@ describe("revocation is immediate", () => {
     expect(byCookie.host).toBe(false);
   });
 
-  it("flag off: team surface does not exist and members get nothing", async () => {
+  it("explicit rollback: team surface does not exist and members get nothing", async () => {
     const s = await setup();
-    delete process.env.TEAM_WORKSPACES;
+    process.env.TEAM_WORKSPACES = "off";
     expect((await createWs(req("POST", "http://x/api/team/workspaces", s.owner, { name: "X" }))).status).toBe(404);
     const data = await (await getEvent(req("GET", `http://x/api/events/${s.event.id}`, s.admin), P({ id: s.event.id }))).json();
     expect(data.host).toBe(false);

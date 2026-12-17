@@ -14,10 +14,17 @@
  * Backblaze B2 (10 GB free, egress free only to 3x stored) is the
  * runner-up and this same SigV4 code could target it later.
  *
- * SAFETY CONTRACT — flag OFF by default, current behaviour exact:
- * - Enabled ONLY when PHOTO_OBJECT_STORAGE=1 AND endpoint, bucket,
- *   access key and secret are all present and well-formed. Any
- *   missing/malformed value = disabled, never a half-wired branch.
+ * SAFETY CONTRACT — config-gated, no second flip (activation
+ * round, 2026-12-17): adding complete R2 credentials IS the
+ * operator decision, so a separate flag flip after it was pure
+ * lock-in. Still external-gated: no credentials exist until
+ * Shady creates the bucket (payment method on file).
+ * - Enabled when endpoint, bucket, access key and secret are
+ *   all present and well-formed AND PHOTO_OBJECT_STORAGE is
+ *   unset or "1". Explicit off/0/false is the hold/rollback
+ *   (staged creds stay inert); a typo'd value reads off and is
+ *   named ignored. Any missing/malformed config = disabled,
+ *   never a half-wired branch.
  * - The endpoint host must be *.r2.cloudflarestorage.com over
  *   https, so a tampered env value cannot turn uploads into an
  *   SSRF/exfiltration channel (same rule as sentry.ts's DSN guard).
@@ -106,7 +113,8 @@ function endpointHost(raw: string): string | null {
 export function objectStorageConfig(
   env: Record<string, string | undefined> = process.env,
 ): ObjectStorageConfig | null {
-  if (env.PHOTO_OBJECT_STORAGE !== "1") return null;
+  const flag = env.PHOTO_OBJECT_STORAGE;
+  if (flag !== undefined && flag !== "1") return null;
   const endpoint = env.R2_ENDPOINT?.trim();
   const bucket = env.R2_BUCKET?.trim();
   const accessKeyId = env.R2_ACCESS_KEY_ID?.trim();
@@ -121,18 +129,17 @@ export function objectStorageConfig(
 export type ObjectStorageEnvState =
   /** Flag off, nothing staged — today's production shape. */
   | "off-clean"
-  /** Flag off, complete valid config staged — ready to review, not live. */
+  /** Explicit off hold, complete valid config staged — inert. */
   | "off-staged"
-  /** Flag off, partial/malformed leftovers — harmless, named. */
+  /** Explicit off hold, partial/malformed leftovers — harmless, named. */
   | "off-partial"
   /** Flag set to a value that engages nothing (typo, e.g. "on"). */
   | "flag-ignored"
-  /** Flag ON but vars missing: uploads silently stay data URLs. */
+  /** Engaged (flag 1 or config-present) but vars missing: data URLs. */
   | "on-incomplete"
-  /** Flag ON, vars present but malformed: same silent fallback. */
+  /** Engaged, vars present but malformed: same silent fallback. */
   | "on-malformed"
-  /** Flag ON and config engages. NOT a flip verdict: the manual
-   *  pre-flip blockers (quota/backup/erasure) still gate it. */
+  /** Config engages (flag 1, or unset with complete config). */
   | "on-configured";
 
 /**
@@ -161,7 +168,9 @@ export function diagnoseObjectStorageEnv(
   }
   const flag = env.PHOTO_OBJECT_STORAGE;
   const anyStaged = REQUIRED_VARS.some(present) || present("R2_REGION");
-  if (flag === "1") {
+  // Unset flag + staged config engages (config-present default);
+  // unset + nothing staged is the clean off below.
+  if (flag === "1" || (flag === undefined && anyStaged)) {
     if (issues.some((i) => i.startsWith("MISSING_"))) {
       return { state: "on-incomplete", issues };
     }

@@ -176,16 +176,18 @@ export function buildFlagOnReport(input: FlagOnReportInput): FlagOnReport {
     ? ["AUTH_BETTER_ON_PROVIDERS_NOT_READY", ...input.providers.blockers]
     : input.authBetterEnabled ? [] : [...input.providers.blockers];
   const aa = input.accountAuthority ?? { enabled: false, legacyUnownedEvents: null };
-  // Order is the gate (docs/flag-on-readiness.md): account
-  // authority flips AFTER auth — accounts become the only
-  // organizer authority, so the sessions people sign in with must
-  // exist first. Team is "after team IF team is in use", which no
-  // automated check can know: warning, not blocker.
+  // Activate slice A (2026-12-17): account authority + team are
+  // default-on core, not a pending flip. Legacy email/password
+  // sessions ARE account authority — Better Auth providers are an
+  // optional sign-in upgrade, never a prerequisite, so authority
+  // on without them is the normal shipped shape, not a blocker.
+  // The named abnormal state is an explicit rollback (off/0/false
+  // in env): report it loudly so nobody mistakes it for default.
   const aaBlockers = aa.enabled
-    ? (input.authBetterEnabled ? [] : ["ORGANIZER_ACCOUNT_AUTHORITY_ON_WITHOUT_AUTH_BETTER"])
-    : input.authBetterEnabled ? [] : ["AUTH_BETTER_NOT_ON"];
+    ? []
+    : ["ORGANIZER_ACCOUNT_AUTHORITY_ROLLED_BACK"];
   const aaWarnings: string[] = [];
-  if (!aa.enabled && !input.teamWorkspacesEnabled) {
+  if (!input.teamWorkspacesEnabled) {
     aaWarnings.push("TEAM_WORKSPACES_OFF_CONFIRM_NOT_IN_USE");
   }
   if (aa.legacyUnownedEvents === null) aaWarnings.push("LEGACY_UNOWNED_COUNT_UNKNOWN");
@@ -208,9 +210,11 @@ export function buildFlagOnReport(input: FlagOnReportInput): FlagOnReport {
   // (photo-object-lifecycle), but no live bucket round-trip is
   // proven, so readiness
   // stays a manual review, never an automated green.
-  const photoBlockers = photo.flagOn && !(photo.configPresent && photo.configValid)
-    ? ["PHOTO_STORAGE_HALF_CONFIGURED"]
-    : ["PHOTO_STORAGE_MANUAL_PREFLIP_REVIEW"];
+  const photoBlockers = photo.flagOn && photo.configValid
+    ? [] // already engaged (config-present default): no flip owed
+    : (photo.flagOn || photo.configPresent) && !photo.configValid
+      ? ["PHOTO_STORAGE_HALF_CONFIGURED"]
+      : ["PHOTO_STORAGE_MANUAL_PREFLIP_REVIEW"];
   const agent = input.agent ?? {
     toolsEnabled: false, automationEnabled: false, modelEnabled: false,
     activationReady: false, modelKeyPresent: false,
@@ -248,7 +252,8 @@ export function buildFlagOnReport(input: FlagOnReportInput): FlagOnReport {
     team: { enabled: input.teamWorkspacesEnabled, automatedGate: false },
     accountAuthority: {
       enabled: aa.enabled,
-      ready: !aa.enabled && aaBlockers.length === 0,
+      // Activated = ready; rolled back = not the shipped product.
+      ready: aa.enabled,
       legacyUnownedEvents: aa.legacyUnownedEvents,
       blockers: aaBlockers,
       warnings: aaWarnings,
@@ -277,7 +282,6 @@ export function buildFlagOnReport(input: FlagOnReportInput): FlagOnReport {
     anyFlipReady:
       lockReady ||
       (!input.authBetterEnabled && input.providers.ready) ||
-      (!aa.enabled && aaBlockers.length === 0) ||
       llReady ||
       (!ai.enabled && aiBlockers.length === 0),
   };
@@ -311,12 +315,14 @@ export function formatFlagOnReport(report: FlagOnReport): string {
           : "NOT READY"),
     ...report.auth.blockers.map((code) => `  blocker ${code}`),
     ...report.auth.warnings.map((code) => `  warning ${code}`),
-    `TEAM_WORKSPACES: ${report.team.enabled ? "on" : "off"} — manual gate ` +
-      "(docs/flag-on-readiness.md team flip; no automated verdict)",
+    `TEAM_WORKSPACES: ${report.team.enabled ? "on" : "off"} — ` +
+      (report.team.enabled
+        ? "default-on activated core (explicit off/0/false rolls back)"
+        : "ROLLED BACK by explicit env (team routes 404; confirm not in use)"),
     `ORGANIZER_ACCOUNT_AUTHORITY: ${report.accountAuthority.enabled ? "on" : "off"} — ` +
       (report.accountAuthority.enabled
-        ? "already on"
-        : report.accountAuthority.ready ? "READY" : "NOT READY") +
+        ? "default-on activated core (explicit off/0/false rolls back)"
+        : "ROLLED BACK by explicit env (legacy secret product)") +
       ` (legacyUnowned=${report.accountAuthority.legacyUnownedEvents ?? "unknown"})`,
     ...report.accountAuthority.blockers.map((code) => `  blocker ${code}`),
     ...report.accountAuthority.warnings.map((code) => `  warning ${code}`),

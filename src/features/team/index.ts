@@ -1,8 +1,8 @@
 /**
- * Team feature — public API (slice 3 thin slice, flag OFF).
+ * Team feature — public API (default-on; explicit off rolls back).
  * Only import surface (feature-boundaries rule). Wired into
  * routes/authorizeEvent/UI behind the flag (premium slice 3);
- * flag off = every function refuses, routes 404, no UI entry.
+ * explicit off = every function refuses, routes 404.
  */
 export {
   canInviteRole, canRemoveMember, canTeamEvent, canWorkspace, isWorkspaceRole,

@@ -30,10 +30,10 @@ events in one place, team members on their own independent accounts
 with per-member permissions set by the organizer. There is **no
 secret management link as a permission mechanism** in the target model —
 no standing back door, no parallel authority. Enforcement is built
-behind `ORGANIZER_ACCOUNT_AUTHORITY` and ships **OFF** today (see
-the flag-OFF row and the open list below): while off, a legacy event not yet saved into an
-account is still reached by its per-event secret, exchanged
-once into an HttpOnly cookie; when saved into an account under the flag, the legacy
+behind `ORGANIZER_ACCOUNT_AUTHORITY`, **default-on** since activate
+slice A (2026-12-17; explicit `off`/`0`/`false` is the rollback): a
+legacy UNOWNED event is still reached by its per-event secret until
+claimed, exchanged once into an HttpOnly cookie; when saved into an account, the legacy
 secret/recovery/helper retire in one transaction and account + team
 roles are the only organizer authority. Any legacy migration or
 recovery path is explicit, time-bound and audited. Guest invitation
@@ -82,25 +82,25 @@ Out of scope for this file: the hosting platform's own security
 | Demo isolation | The demo event is the only public explore target; `DEMO_EVENT_ID` is the only id with explore-mode access. | `tests/demo-explore.test.ts` |
 | Host secret out of URL | Old `?host=` links exchange once (`POST /api/events/[id]/host-exchange`) for a signed, expiring HttpOnly cookie (`si_host_access`, Secure on https/production, SameSite=Lax, 7 days, renewable, DELETE clears); the client scrubs `?host=` via `history.replaceState` and stops appending it to API calls. The cookie MAC is bound to the current stored secret hash, so regenerating the host secret (or removing the helper) revokes every outstanding cookie at once. Cookie-auth mutations require CSRF double-submit. The `?host=` path remains as the exchange/fallback for old links. | `tests/close-secB.test.ts` |
 | Password reset single-use | Conditional UPDATE on `reset_code_hash` (`changes = 1` wins): concurrent double-resets land exactly one password, and only the winner revokes sessions. | `tests/close-secB.test.ts` |
-| Team invite verified email | Flag-on (`TEAM_WORKSPACES`, off shipped): invite accept requires a verified email, so a leaked token cannot be taken up by an unverified account that registered the bound address first; the invite is not consumed by the refusal. | `tests/close-secB.test.ts` |
+| Team invite proof | Team workspaces default-on. Invite accept = possession of the 256-bit single-use expiring token the host handed over themselves (nothing sent automatically) plus, for a bound invite, a signed-in account matching the bound email — that proves control for this invite. No email-verified gate: password registration has no verification flow, so the old gate made invites un-acceptable; acceptance does not mark the mailbox verified. Wrong bound email is a flat 404 and does not consume the invite; revocation/rank/expiry discipline unchanged. | `tests/close-secB.test.ts`, `tests/activate-account-team-default.test.ts` |
 | Upload body bounds | Photo upload and JSON bodies are size-capped BEFORE buffering: Content-Length over cap rejects without reading, chunked bodies are cut off mid-stream; photo magic bytes must match the declared MIME and EXIF is stripped. | `tests/close-secB.test.ts`, `tests/venue-photo-upload.test.ts` |
 | CI supply chain | Workflows declare `permissions: contents: read` (top-level + per job), actions pinned to full commit SHAs (oasdiff included), checkout `persist-credentials: false`; CodeQL + Dependabot files are in the repo. Private-repo CodeQL results need GitHub Advanced Security; secret scanning/push protection are repo settings, checked by the operator. | `.github/workflows/` |
-| Account authority (flag OFF) | `ORGANIZER_ACCOUNT_AUTHORITY` off shipped = today's product unchanged. On: organizer account + team roles are the only organizer authority; no new host secret/recovery/helper secret issued; legacy secret's one job is proving ownership when saving into an account, then secret + recovery + helper retire in one transaction; unowned legacy events keep their secret until saved into an account (nobody locked out mid-migration). Guest links and door credential untouched. | `tests/account-based-entry.test.ts` |
+| Account authority (default ON) | `ORGANIZER_ACCOUNT_AUTHORITY` unset = on: organizer account + team roles are the only organizer authority; anonymous creation refused; no new host secret/recovery/helper secret issued in any flow (create, duplicate incl. demo, deputy, recover, host-secret); legacy secret's one job is proving ownership when saving into an account, then secret + recovery + helper retire in one transaction; unowned legacy events keep their secret until saved into an account (nobody locked out mid-migration). Explicit `off`/`0`/`false` rolls back; retired secrets stay retired. Guest links and door credential untouched. | `tests/activate-account-team-default.test.ts`, `tests/account-based-entry.test.ts` |
 | Health endpoint | `GET /api/health` is public and data-free: status word, DB boolean, short deployed commit only when the platform reports a well-formed SHA. Probe errors are discarded (never serialised — they can carry connection details); no-store; memory-first rate limit. | `tests/health.test.ts` |
-| Permissions revocation | Team role rank discipline: a viewer cannot download guest data or entry codes; removing a member revokes access immediately (no surviving session path); rank changes are constrained so an admin cannot escalate past their own rank. Team surfaces stay flag-OFF (`TEAM_WORKSPACES`) until the flip chain verifies. | `tests/team-workspaces.test.ts`, `tests/team-wiring.test.ts`, `tests/security-isolation-engb.test.ts` |
+| Permissions revocation | Team role rank discipline: a viewer cannot download guest data or entry codes; removing a member revokes access immediately (no surviving session path); rank changes are constrained so an admin cannot escalate past their own rank. Team surfaces are default-on (`TEAM_WORKSPACES` unset = on; explicit off rolls back to 404s). | `tests/team-workspaces.test.ts`, `tests/team-wiring.test.ts`, `tests/security-isolation-engb.test.ts` |
 | Cross-account isolation | One account cannot read, resurrect or take over another account's data: a deleted guest of another account cannot be restored to obtain its invite token/entry code/phone (guest-restore IDOR closed); guest tokens are hashed in rate-limit keys so keys never carry a usable credential. | `tests/security-isolation-engb.test.ts`, `tests/event-list-privacy.test.ts` |
 | Structured logging | JSON logs with request id, route, code, latency — no secrets, passwords, tokens or PINs are ever logged. | `tests/api-contract.test.ts` |
 
 ## What is NOT yet protected (open, by decision)
 
-- **Management links still forward authority while the flag is off.**
-  Account-based authority is built (`ORGANIZER_ACCOUNT_AUTHORITY`)
-  but ships OFF, so today an event not yet saved into an account is still managed by its
-  per-event management link: anyone who HAS the link can manage that
-  event. Mitigations today: secret exchanged out of the URL into an
-  HttpOnly cookie (below), recovery code, helper, audit trail, secret
-  regeneration. The flip retires the secret when the event is saved into an account; until then this
-  stays named, not hidden.
+- **Legacy management links still forward authority until claimed.**
+  Account authority is default-on, but a legacy UNOWNED event is
+  still managed by its per-event management link until its host
+  saves it into an account (then the secret retires in the same
+  transaction): anyone who HAS that link can manage that event.
+  Mitigations: secret exchanged out of the URL into an HttpOnly
+  cookie (below), recovery code, audit trail. No new secret is
+  issued in any flow; this stays named, not hidden.
 - **CSRF protection covers cookie-auth mutations** (double-submit):
   account session and the host-access cookie both require it. The
   legacy `?host=` exchange/fallback for old links is the remaining

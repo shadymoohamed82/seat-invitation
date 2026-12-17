@@ -24,13 +24,17 @@ describe("diagnoseObjectStorageEnv — states", () => {
     expect(diagnoseObjectStorageEnv({})).toEqual({ state: "off-clean", issues: [] });
     expect(diagnoseObjectStorageEnv({ PHOTO_OBJECT_STORAGE: "off" }).state).toBe("off-clean");
   });
-  it("off-staged: complete valid config, flag still off — staged, not live", () => {
-    expect(diagnoseObjectStorageEnv(FULL)).toEqual({ state: "off-staged", issues: [] });
-    expect(objectStorageConfig(FULL)).toBeNull(); // flag off = no behaviour
+  it("config-present default: complete config engages; explicit off holds staged", () => {
+    expect(diagnoseObjectStorageEnv(FULL)).toEqual({ state: "on-configured", issues: [] });
+    expect(objectStorageConfig(FULL)).not.toBeNull();
+    const held = { PHOTO_OBJECT_STORAGE: "off", ...FULL };
+    expect(diagnoseObjectStorageEnv(held)).toEqual({ state: "off-staged", issues: [] });
+    expect(objectStorageConfig(held)).toBeNull(); // explicit hold = inert
   });
-  it("off-partial: some vars set, flag off — leftover, named per variable", () => {
+  it("partial config named per variable, never engages", () => {
     const d = diagnoseObjectStorageEnv({ R2_BUCKET: "seat-photos" });
-    expect(d.state).toBe("off-partial");
+    expect(d.state).toBe("on-incomplete");
+    expect(objectStorageConfig({ R2_BUCKET: "seat-photos" })).toBeNull();
     expect(d.issues).toContain("MISSING_R2_ENDPOINT");
     expect(d.issues).toContain("MISSING_R2_ACCESS_KEY_ID");
     expect(d.issues).toContain("MISSING_R2_SECRET_ACCESS_KEY");

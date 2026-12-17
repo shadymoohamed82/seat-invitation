@@ -1,13 +1,26 @@
 # Flag-On Final Checklist — the whole gate list on one page
 
-Status verified 2026-12-14 at base `cf0ad62` (CI #220): all three (flags remain OFF by default at base `36d19ca`, CI #319 green, head given in brief; flip order unchanged)
-flags ship **OFF** (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`,
-`TEAM_WORKSPACES`, `ORGANIZER_ACCOUNT_AUTHORITY`,
-`LINK_LIFETIME_MODE`, `AGENT_TOOLS`, `AGENT_AUTOMATION`,
-`AGENT_MODEL`, `PHOTO_OBJECT_STORAGE`, `AI_ORG_QUERY_PHRASING`;
-MCP exposure is a code constant, not a flag), nothing is
-configured live, and this document
-flips nothing. It is the ordered final gate list; the detail lives
+> **Activation round (Shady 2026-12-17): core is DEFAULT-ON** —
+> no clients/data exist, so completed core activated instead of
+> shipping dark. ON by default: `ORGANIZER_ACCOUNT_AUTHORITY`,
+> `TEAM_WORKSPACES` (unset = on; only explicit `off`/`0`/`false`
+> rolls back, retired secrets stay retired), `LINK_LIFETIME_MODE`
+> (enforce), `AI_ORG_QUERY_PHRASING`, `AGENT_TOOLS` deterministic
+> core; config-gated: `PHOTO_OBJECT_STORAGE` (complete R2 config
+> engages, explicit `off` holds). Better Auth providers are NOT
+> a prerequisite for account authority (legacy email/password
+> sessions are account authority). Still OFF: `ACCESS_LOCK_MODE`
+> enforcing stages (pricing undecided; shadow only logs
+> would-blocks, guest/door never see lock copy),
+> `AUTH_BETTER_ENABLED` (providers/domain),
+
+Status verified 2026-12-14 at base `cf0ad62` (CI #220); the
+activation round above supersedes the old all-OFF status for the
+flags it names. Still OFF —
+`AGENT_AUTOMATION` (no worker/rules surface), `AGENT_MODEL`
+(no wired model call, ack + key required); MCP exposure is a
+code constant, not a flag. This checklist remains the ordered
+gate list for the flags still off. It is the ordered final gate list; the detail lives
 in `docs/provider-setup-checklist.md` (Shady's console work),
 `docs/flag-on-readiness.md` (backfill + flip sequence),
 `docs/operator-passkey-design.md` (≥2 keys), and

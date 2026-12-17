@@ -73,7 +73,7 @@ afterEach(() => {
 });
 
 describe("flag off: the analytics read does not exist", () => {
-  it.each([undefined, "ON", "true", "1", ""])(
+  it.each(["off", "ON", "true", "1", ""])(
     "AGENT_TOOLS=%s answers 404 even signed in, POST too",
     async (value) => {
       if (value === undefined) delete process.env.AGENT_TOOLS;

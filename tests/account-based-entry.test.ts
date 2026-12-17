@@ -105,9 +105,9 @@ describe("shared-with-you list (account home)", () => {
     expect(await listSharedWithMe(owner.id)).toEqual([]); // own ≠ shared
     expect(await listSharedWithMe(outsider.id)).toEqual([]); // IDOR: nothing
   });
-  it("flag off: empty even for a real member", async () => {
+  it("explicit rollback: empty even for a real member", async () => {
     const { mate } = await teamFixture();
-    delete process.env.TEAM_WORKSPACES;
+    process.env.TEAM_WORKSPACES = "off";
     expect(await listSharedWithMe(mate.id)).toEqual([]);
   });
 });
@@ -133,7 +133,7 @@ describe("per-member role change (deny-by-default)", () => {
     expect((await changeMemberRole(owner.id, wsId, mate.id, "owner")).ok).toBe(false);
     expect((await changeMemberRole(owner.id, wsId, owner.id, "viewer")).ok).toBe(false);
     expect((await changeMemberRole(owner.id, wsId, outsider.id, "member")).ok).toBe(false);
-    delete process.env.TEAM_WORKSPACES;
+    process.env.TEAM_WORKSPACES = "off";
     expect(await changeMemberRole(owner.id, wsId, mate.id, "member"))
       .toEqual({ ok: false, reason: "disabled" });
   });
@@ -164,7 +164,8 @@ describe("account authority (ORGANIZER_ACCOUNT_AUTHORITY)", () => {
     expect(rowDb.recovery_hash).toBeNull();
   });
 
-  it("flag off: creation still issues the legacy secret (unchanged)", async () => {
+  it("explicit rollback: creation still issues the legacy secret", async () => {
+    process.env.ORGANIZER_ACCOUNT_AUTHORITY = "off";
     const { account } = await createAccount("legacy@example.com", PW);
     const created = await executeEventCreation(input, { saveAccount: account });
     expect(typeof created.hostSecret).toBe("string");
@@ -172,6 +173,7 @@ describe("account authority (ORGANIZER_ACCOUNT_AUTHORITY)", () => {
   });
 
   it("claim-then-retire: legacy secret proves once, then dies", async () => {
+    process.env.ORGANIZER_ACCOUNT_AUTHORITY = "off";
     const legacy = await executeEventCreation(input, { saveAccount: null });
     const secret = legacy.hostSecret as string;
     expect(await verifyHostSecret(legacy.event.id, secret)).toBe(true);
@@ -191,6 +193,7 @@ describe("account authority (ORGANIZER_ACCOUNT_AUTHORITY)", () => {
   });
 
   it("flag on: unowned legacy secret still resolves until claimed", async () => {
+    process.env.ORGANIZER_ACCOUNT_AUTHORITY = "off";
     const legacy = await executeEventCreation(input, { saveAccount: null });
     process.env.ORGANIZER_ACCOUNT_AUTHORITY = "on";
     const req = new NextRequest(

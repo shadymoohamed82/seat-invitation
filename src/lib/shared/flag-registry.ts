@@ -15,11 +15,21 @@
  * registry must agree with it, pinned by
  * tests/market-flags-registry.test.ts.
  *
- * Market default for every entry is OFF = today's product:
- * a paying organizer, guest and door team are never blocked by
- * an unflipped flag. No flag flips before its operating
- * requirements are verified (docs/flag-on-readiness.md).
+ * Defaults after the activation round (2026-12-17, no clients
+ * or client data yet): core whose operating requirements are
+ * complete in code is ON by default (defaultOn) — account
+ * authority, team workspaces, link lifetime, AI phrasing,
+ * deterministic agent tools; photo storage engages when
+ * complete R2 config appears. The rest stay OFF for named
+ * external/incomplete reasons (pricing, providers/domain,
+ * automation worker, model spend, MCP transport) in
+ * docs/flag-on-readiness.md. Explicit off is always the
+ * rollback for a default-on flag; for account authority/team
+ * any non-rollback value engages (typo fails toward the
+ * activated core, see default-on-flag.ts), while other
+ * default-on flags name a typo ignored.
  */
+import { isDefaultOnRollback } from "./default-on-flag";
 export type FlagGate =
   /** Readiness script can verdict the flip. */
   | "automated"
@@ -30,22 +40,27 @@ export type FlagGate =
 
 export interface StagedFlag {
   env: string;
-  /** Exact values that engage; anything else is off or ignored. */
+  /** Exact values that engage; anything else is off or ignored.
+   *  For defaultOn flags unset engages too; account/team engage
+   *  on every non-rollback value (default-on-flag.ts). */
   engaging: readonly string[];
   gate: FlagGate;
   /** Named rollback for every stage, no exceptions. */
   rollback: string;
+  /** Activated core: unset env = engaged; only explicit
+   *  off/0/false rolls back. Absent = default-off staged flag. */
+  defaultOn?: boolean;
 }
 
 export const STAGED_FLAGS: readonly StagedFlag[] = [
   { env: "ACCESS_LOCK_MODE", engaging: ["shadow", "enforce-publish", "enforce"], gate: "automated", rollback: "set off (any stage, instant; grandfather/paid rows sit harmless)" },
   { env: "AUTH_BETTER_ENABLED", engaging: ["on"], gate: "external", rollback: "set off (existing password/secret/door flows unchanged)" },
-  { env: "TEAM_WORKSPACES", engaging: ["on"], gate: "manual", rollback: "set off (team tables dormant, no data loss)" },
-  { env: "ORGANIZER_ACCOUNT_AUTHORITY", engaging: ["on"], gate: "automated", rollback: "set off (retired secrets stay retired; born-owned events stay owned)" },
-  { env: "LINK_LIFETIME_MODE", engaging: ["shadow", "enforce"], gate: "automated", rollback: "set off (links stop closing; nothing already closed reopens wrongly)" },
-  { env: "PHOTO_OBJECT_STORAGE", engaging: ["1"], gate: "external", rollback: "unset (new photos return to data URLs; stored objects keep resolving)" },
-  { env: "AI_ORG_QUERY_PHRASING", engaging: ["on"], gate: "automated", rollback: "set off (deterministic phrasing returns)" },
-  { env: "AGENT_TOOLS", engaging: ["on"], gate: "manual", rollback: "set off (agent routes 404; approvals/audit rows dormant)" },
+  { env: "TEAM_WORKSPACES", engaging: ["on"], gate: "manual", defaultOn: true, rollback: "set off/0/false (team routes 404, team tables dormant, no data loss)" },
+  { env: "ORGANIZER_ACCOUNT_AUTHORITY", engaging: ["on"], gate: "automated", defaultOn: true, rollback: "set off/0/false (retired secrets stay retired; born-owned events stay owned)" },
+  { env: "LINK_LIFETIME_MODE", engaging: ["shadow", "enforce"], gate: "automated", defaultOn: true, rollback: "set off (links stop closing; nothing already closed reopens wrongly)" },
+  { env: "PHOTO_OBJECT_STORAGE", engaging: ["1"], gate: "external", rollback: "set off (new photos return to data URLs; stored objects keep resolving); unset + complete R2 config engages" },
+  { env: "AI_ORG_QUERY_PHRASING", engaging: ["on"], gate: "automated", defaultOn: true, rollback: "set off (deterministic phrasing returns)" },
+  { env: "AGENT_TOOLS", engaging: ["on"], gate: "manual", defaultOn: true, rollback: "set off (agent routes 404; approvals/audit rows dormant)" },
   { env: "AGENT_AUTOMATION", engaging: ["on"], gate: "manual", rollback: "set off (emit/worker stop; outbox rows dormant)" },
   { env: "AGENT_MODEL", engaging: ["on"], gate: "manual", rollback: "set off (deterministic planner only, zero model cost)" },
 ];
@@ -63,9 +78,12 @@ export type FlagState = "engaged" | "off" | "ignored";
 
 const OFF_VALUES: ReadonlySet<string> = new Set(["", "off", "0", "false"]);
 
-/** engaged = exact engaging value; off = unset or an explicit
- *  off value; ignored = set to something that engages nothing —
- *  almost always a typo the operator believes took effect. */
+/** Default-off flag: engaged = exact engaging value; off = unset
+ *  or an explicit off value; ignored = set to something that
+ *  engages nothing — almost always a typo the operator believes
+ *  took effect. Default-on (activated) flag: engaged unless the
+ *  value is an explicit rollback (off/0/false) — a typo fails
+ *  toward the activated core, so there is no ignored state. */
 export function flagState(
   envName: string,
   env: Record<string, string | undefined> = process.env,
@@ -73,7 +91,19 @@ export function flagState(
   const flag = STAGED_FLAGS.find((f) => f.env === envName);
   if (!flag) throw new Error(`unknown staged flag: ${envName}`);
   const value = env[envName];
-  if (value === undefined || OFF_VALUES.has(value)) return "off";
+  // Account authority/team: any non-rollback value engages.
+  if (flag.defaultOn && (envName === "TEAM_WORKSPACES" || envName === "ORGANIZER_ACCOUNT_AUTHORITY"))
+    return isDefaultOnRollback(value) ? "off" : "engaged";
+  if (value === undefined) {
+    if (flag.defaultOn) return "engaged";
+    // Photo storage: complete R2 config present = engaged
+    // (names only; validity is object-storage.ts's truth).
+    if (envName === "PHOTO_OBJECT_STORAGE" &&
+      ["R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]
+        .every((n) => Boolean(env[n]?.trim()))) return "engaged";
+    return "off";
+  }
+  if (OFF_VALUES.has(value)) return "off";
   return flag.engaging.includes(value) ? "engaged" : "ignored";
 }
 

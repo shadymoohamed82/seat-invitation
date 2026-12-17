@@ -95,7 +95,7 @@ afterEach(() => {
 });
 
 describe("flag off: the proposer does not exist", () => {
-  it.each([undefined, "ON", "true", "1", ""])(
+  it.each(["off", "ON", "true", "1", ""])(
     "AGENT_TOOLS=%s answers 404 even signed in, and creates nothing",
     async (value) => {
       if (value === undefined) delete process.env.AGENT_TOOLS;
@@ -288,7 +288,7 @@ describe("service: allowlist gates run before the runtime", () => {
     }, {
       store: new MemoryAgentStore(),
       registry: new AgentToolRegistry(),
-      env: {},
+      env: { AGENT_TOOLS: "off" },
     })).rejects.toMatchObject({ code: "AGENT_DISABLED" });
   });
 });

@@ -16,10 +16,10 @@
  *   GET one starter), keeps the 401 for the private list without
  *   the flag, and refuses every mutation of a starter with 404 —
  *   read-only holds at the API layer, not just in the UI.
- * - The demo duplicate authorizes anonymous visitors (the D4 claim,
- *   verified in code in auth-middleware.ts: resolveEventCaller
- *   short-circuits the demo id to role host): POST duplicate with
- *   no secret returns 201 with the demo's setup and zero guests.
+ * - Demo explore is open to anonymous visitors, but CREATING from
+ *   it needs an account (account authority default-on): anonymous
+ *   duplicate refuses ACCOUNT_REQUIRED; a signed-in duplicate
+ *   returns 201 born owned, secretless, demo setup, zero guests.
  */
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
@@ -72,13 +72,18 @@ const PASSWORD = "correct-horse-battery-staple";
 function req(
   method: string,
   path: string,
-  opts?: { body?: unknown; sessionToken?: string },
+  opts?: { body?: unknown; sessionToken?: string; csrfToken?: string },
 ): NextRequest {
   const headers: Record<string, string> = {};
   if (opts?.body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
-  if (opts?.sessionToken) headers.Cookie = `si_session=${opts.sessionToken}`;
+  if (opts?.sessionToken) {
+    headers.Cookie = opts.csrfToken
+      ? `si_session=${opts.sessionToken}; si_csrf=${opts.csrfToken}`
+      : `si_session=${opts.sessionToken}`;
+  }
+  if (opts?.csrfToken) headers["x-csrf-token"] = opts.csrfToken;
   return new NextRequest(new URL(`http://localhost${path}`), {
     method,
     headers,
@@ -406,25 +411,38 @@ describe("starter templates — API routes", () => {
   });
 });
 
-describe("demo funnel — anonymous duplicate authorizes (D4 claim)", () => {
-  it("POST duplicate on the demo with no secret returns 201 with the demo setup and zero guests", async () => {
+describe("demo funnel — explore open, creating needs an account", () => {
+  it("anonymous duplicate refuses; signed-in duplicate is born owned + secretless with demo setup, zero guests", async () => {
+    // Shipped default-on (suite baseline is explicit rollback).
+    delete process.env.ORGANIZER_ACCOUNT_AUTHORITY;
     await ensureDemoSeeded();
+    const anon = await duplicatePost(
+      req("POST", `/api/events/${DEMO_EVENT_ID}/duplicate`, {
+        body: { name: "Copy of the demo dinner", date: FUTURE },
+      }),
+      { params: Promise.resolve({ id: DEMO_EVENT_ID }) },
+    );
+    expect(anon.status).toBe(403);
+    expect((await anon.json()).code).toBe("ACCOUNT_REQUIRED");
+    const { account } = await createAccount("demo-copy@example.com", PASSWORD);
+    const { token, csrfToken } = await createSession(account.id, "test");
     const res = await duplicatePost(
       req("POST", `/api/events/${DEMO_EVENT_ID}/duplicate`, {
         body: { name: "Copy of the demo dinner", date: FUTURE },
+        sessionToken: token, csrfToken,
       }),
       { params: Promise.resolve({ id: DEMO_EVENT_ID }) },
     );
     expect(res.status).toBe(201);
     const data = (await res.json()) as {
       event?: { id: string; venueId?: string | null };
-      hostSecret?: string;
-      hostLink?: string;
+      hostSecret?: string | null;
+      hostLink?: string | null;
     };
     expect(data.event?.id).toBeTruthy();
     expect(data.event?.id).not.toBe(DEMO_EVENT_ID);
-    expect(data.hostSecret).toBeTruthy();
-    expect(data.hostLink).toContain(data.event!.id);
+    expect(data.hostSecret).toBeNull();
+    expect(data.hostLink).toBeNull();
     const copy = (await getEvent(data.event!.id))!;
     expect(copy.venueId).toBe("grand-hall");
     expect(copy.mealOptions).toEqual(["Meat dish", "Vegetarian dish"]);
@@ -450,6 +468,7 @@ describe("demo funnel — anonymous duplicate authorizes (D4 claim)", () => {
     const demo = (await getEvent(DEMO_EVENT_ID))!;
     expect(demo.name).toBe("Meridian Labs Annual Dinner");
     expect((await listTablesWithSeats(DEMO_EVENT_ID)).length).toBe(10);
+    process.env.ORGANIZER_ACCOUNT_AUTHORITY = "off";
   });
 
   it("the demo's own duplicate page would carry no guests to copy", async () => {

@@ -11,6 +11,7 @@ import {
 import { GEMINI_MODEL, geminiApiKey } from "@/lib/shared/vision-gemini";
 import { guestQaTestProvider, orgQueryTestProvider } from "@/lib/ai-test-seam";
 import { recordGeminiUsage } from "@/lib/ai-cost";
+import { aiOrgQueryPhrasingEnabled } from "@/lib/shared/ai-phrasing-mode";
 
 // ---------------------------------------------------------------------------
 // (4) Gemini text provider — raw fetch, the vision pattern
@@ -140,14 +141,14 @@ export function guestQaProvider(): TextProvider {
 }
 
 /** Organizer-query phrasing provider: test seam when set; in
- * production only behind AI_ORG_QUERY_PHRASING=on (default OFF —
- * staged rollout, zero behaviour/quota change until flipped) with
+ * production default ON (AI_ORG_QUERY_PHRASING unset/on; explicit
+ * off disables — activation round 2026-12-17) with
  * a key present. Otherwise null and the query answers from the
  * deterministic template (numbers still cited). Same free-tier
  * model (D-AI3). */
 export function orgQueryPhrasingProvider(): TextProvider | null {
   const test = orgQueryTestProvider();
   if (test) return test;
-  if (process.env.AI_ORG_QUERY_PHRASING !== "on") return null;
+  if (!aiOrgQueryPhrasingEnabled()) return null;
   return geminiApiKey() ? defaultTextProvider() : null;
 }

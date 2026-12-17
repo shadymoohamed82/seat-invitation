@@ -39,8 +39,9 @@ async function join(ownerId: string, wsId: string, mate: { id: string }, email: 
   if (!accepted.ok) throw new Error("accept failed");
 }
 
-describe("flag off = today's product", () => {
+describe("explicit rollback (TEAM_WORKSPACES=off)", () => {
   it("lifecycle functions refuse and routes answer 404", async () => {
+    process.env.TEAM_WORKSPACES = "off";
     const owner = await verified("off@example.com");
     expect(await renameWorkspace(owner.id, "ws", "New"))
       .toEqual({ ok: false, reason: "disabled" });

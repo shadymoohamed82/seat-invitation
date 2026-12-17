@@ -6,8 +6,8 @@ import { createWorkspace, listMyAssignableEvents, listMyWorkspaces } from "@/fea
 import { teamDisabledResponse, teamErrorResponse } from "@/features/team";
 
 /**
- * Team workspaces (premium slice 3, TEAM_WORKSPACES off default =
- * 404, zero behaviour change). Account session only; the caller's
+ * Team workspaces (default-on; explicit TEAM_WORKSPACES=off/0/false
+ * rolls back to 404). Account session only; the caller's
  * account scopes every query. GET lists only workspaces the caller
  * belongs to plus their own assignable events. Nothing is ever
  * sent automatically — invites are links the host sends themselves.

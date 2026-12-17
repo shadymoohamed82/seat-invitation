@@ -58,7 +58,7 @@ until development finishes — prepared, not raised.)
 | `GEMINI_API_KEY` | AI writing assistant; unset → 503 + manual compose fallback. Server-only |
 | `GEMINI_MODEL` | Model override |
 | `AI_DAILY_BUDGET_RPD` | AI daily budget guard (default 500) |
-| `AI_ORG_QUERY_PHRASING` | `on` enables AI phrasing of organizer answers (default OFF) |
+| `AI_ORG_QUERY_PHRASING` | AI phrasing of organizer answers, default ON (unset/`on`, key-gated, template fallback); `off` disables |
 | `NEXT_PUBLIC_SITE_URL` | Canonical base for OG/metadata URLs |
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | Public support inbox shown in product (unset → hidden) |
 | `NEXT_PUBLIC_SUPPORT_WHATSAPP` | Public support number, digits with country code (unset → hidden) |
@@ -75,12 +75,12 @@ until development finishes — prepared, not raised.)
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google provider, set with the flag |
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | Microsoft provider, set with the flag |
 | `ACCESS_LOCK_MODE` | Access lock stages: `off` (default) / `shadow` / `enforce-publish` / `enforce` |
-| `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority (`on` only) |
-| `TEAM_WORKSPACES` | Team workspaces (`on` only) |
-| `LINK_LIFETIME_MODE` | Invitation link-lifetime stages: `off` (default) / `shadow` / `enforce` |
-| `AGENT_TOOLS` | Agentic tools runtime (migration 044): exact `on` only, off by default; proposer/approval/analytics routes 404 while off (`docs/agentic-tools.md`) |
+| `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority (default-on; explicit `off`/`0`/`false` rolls back) |
+| `TEAM_WORKSPACES` | Team workspaces (default-on; explicit `off`/`0`/`false` rolls back) |
+| `LINK_LIFETIME_MODE` | Invitation link-lifetime: `enforce` (default, unset) / `shadow` / `off` rollback |
+| `AGENT_TOOLS` | Agentic tools runtime (migration 044): deterministic core ON by default (unset/`on`); explicit `off` = routes 404 (`docs/agentic-tools.md`) |
 | `AGENT_AUTOMATION` | Event-driven automation core + durable outbox (migration 045): exact `on` only, off by default; domain emit wired flag-off, no scheduled worker, no route (`docs/agent-automation-events.md`) |
-| `PHOTO_OBJECT_STORAGE` | R2 photo object storage: `1` + complete R2 config only, off by default; data-URL fallback (`docs/object-storage-r2.md`) |
+| `PHOTO_OBJECT_STORAGE` | R2 photo object storage: complete R2 config engages (unset or `1`); explicit `off` holds; data-URL fallback (`docs/object-storage-r2.md`) |
 
 ### Platform-provided (Vercel sets these; never set by hand)
 

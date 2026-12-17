@@ -62,20 +62,20 @@ function baseInput(patch: Record<string, unknown> = {}) {
 }
 
 describe("flag readiness covers every staged flag", () => {
-  it("account authority: blocked until auth on; legacy-unowned + team-off named as warnings", () => {
+  it("account authority: default-on activated; explicit rollback + legacy-unowned + team-off named", () => {
     const blocked = buildFlagOnReport(baseInput({
       accountAuthority: { enabled: false, legacyUnownedEvents: 3 },
     }));
     expect(blocked.accountAuthority.ready).toBe(false);
-    expect(blocked.accountAuthority.blockers).toContain("AUTH_BETTER_NOT_ON");
+    expect(blocked.accountAuthority.blockers).toContain("ORGANIZER_ACCOUNT_AUTHORITY_ROLLED_BACK");
     expect(blocked.accountAuthority.warnings).toEqual(expect.arrayContaining([
       "TEAM_WORKSPACES_OFF_CONFIRM_NOT_IN_USE", "LEGACY_UNOWNED_EVENTS_PRESENT",
     ]));
     expect(blocked.accountAuthority.legacyUnownedEvents).toBe(3);
 
     const ready = buildFlagOnReport(baseInput({
-      authBetterEnabled: true, teamWorkspacesEnabled: true,
-      accountAuthority: { enabled: false, legacyUnownedEvents: 0 },
+      teamWorkspacesEnabled: true,
+      accountAuthority: { enabled: true, legacyUnownedEvents: 0 },
     }));
     expect(ready.accountAuthority.ready).toBe(true);
     expect(ready.accountAuthority.warnings).toEqual([]);

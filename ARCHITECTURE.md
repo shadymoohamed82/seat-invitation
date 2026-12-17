@@ -5,9 +5,11 @@ https://seat-invitation.vercel.app (git auto-deploy ON); migrations
 `000`–`045`. Seat Invitation is an Event Management & Operations
 Platform (organizer + guest + venue + operations team; individuals
 with personal occasions beside companies, organizers and venues;
-self-serve). All flags ship OFF (`ACCESS_LOCK_MODE`,
-`AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`,
-`ORGANIZER_ACCOUNT_AUTHORITY`, `LINK_LIFETIME_MODE`, `AGENT_TOOLS`,
+self-serve). Account authority + team workspaces ship default-ON
+(`ORGANIZER_ACCOUNT_AUTHORITY`, `TEAM_WORKSPACES` unset = on;
+explicit `off`/`0`/`false` rolls back); the remaining staged flags
+ship OFF (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`,
+`LINK_LIFETIME_MODE`, `AGENT_TOOLS`,
 `AGENT_AUTOMATION`, `PHOTO_OBJECT_STORAGE`, `AI_ORG_QUERY_PHRASING`;
 `SENTRY_DSN`
 unset, deferred by Shady until development finishes).
@@ -55,11 +57,13 @@ Current reality (live head; flag-off surfaces marked):
   PostgreSQL 16 TLS cluster; any inconsistent final state fails the
   build. SQLite serialises writers and pg-mem has no row locking,
   so neither can prove these races.
-- **Account-based organizer authority, flag OFF** —
+- **Account-based organizer authority, default ON** —
   `ORGANIZER_ACCOUNT_AUTHORITY` (`src/lib/shared/account-authority-mode.ts`):
-  off = today's product unchanged; on = organizer account + team roles
-  are the only organizer authority, no new host secret/recovery/helper
-  secret is issued, legacy secrets retire when the event is saved into an account. Guest links and
+  unset = organizer account + team roles are the only organizer
+  authority, anonymous creation refused, no new host
+  secret/recovery/helper secret is issued, legacy secrets retire
+  when the event is saved into an account; explicit off/0/false =
+  legacy rollback. Guest links and
   the door credential are separate and stay. Identity layers and the
   operator surface: `docs/account-model.md`.
 - **Operator platform admin** — aggregate-only overview
@@ -183,17 +187,17 @@ tombstones (`EVENT_DELETED`, `GUEST_REMOVED`), generic
 (`VALIDATION_FAILED`, `NOT_FOUND`, `FORBIDDEN`, `RATE_LIMITED`,
 `INTERNAL_ERROR`). Contract tests: `tests/api-contract.test.ts`.
 
-## Auth model (current — account-based organizer; flag OFF shipped)
+## Auth model (current — account-based organizer; default ON)
 
 Current model: organizer access is account-based — one account, all
 their events, team members on independent accounts with per-member
 permissions. **No secret management link is a permission mechanism** in
 this model, and there is no parallel authority or standing back
-door. Enforcement is built behind `ORGANIZER_ACCOUNT_AUTHORITY`
-(`src/lib/shared/account-authority-mode.ts`) and ships **OFF**:
-while off, today's product is unchanged and a legacy event not yet
-saved into an account is still reached by its per-event secret (exchanged once into
-an HttpOnly cookie, see `SECURITY.md`); when on, account + team
+door. Enforcement lives behind `ORGANIZER_ACCOUNT_AUTHORITY`
+(`src/lib/shared/account-authority-mode.ts`) and ships **default-ON**
+(unset = on; explicit `off`/`0`/`false` = legacy rollback): a legacy
+UNOWNED event is still reached by its per-event secret until claimed
+(exchanged once into an HttpOnly cookie, see `SECURITY.md`); account + team
 roles are the only organizer authority, no new host
 secret/recovery/helper secret is issued, and legacy secrets retire
 when the event is saved into an account, in one transaction. Guest invitation links and the door

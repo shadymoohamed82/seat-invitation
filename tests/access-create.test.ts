@@ -60,6 +60,9 @@ async function eventCount(): Promise<number> {
 beforeEach(async () => {
   await useTempDb();
   delete process.env.ACCESS_LOCK_MODE;
+  // ACCESS_LOCK enforcing stages do NOT flip with activation;
+  // authority rollback is the suite baseline (vitest.setup.ts),
+  // so lock stages are the only thing varying here.
 });
 afterEach(() => {
   delete process.env.ACCESS_LOCK_MODE;

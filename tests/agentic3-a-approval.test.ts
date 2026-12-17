@@ -115,7 +115,7 @@ afterEach(() => {
 });
 
 describe("flag off: the surface does not exist", () => {
-  it.each([undefined, "ON", "true", "1", ""])(
+  it.each(["off", "ON", "true", "1", ""])(
     "AGENT_TOOLS=%s answers 404 on list and decide, even signed in",
     async (value) => {
       if (value === undefined) delete process.env.AGENT_TOOLS;
@@ -348,7 +348,7 @@ describe("service: no blind approval", () => {
     const deps = {
       store: new MemoryAgentStore(),
       registry: createDefaultAgentRegistry(),
-      env: {},
+      env: { AGENT_TOOLS: "off" },
     };
     await expect(listPendingAgentApprovals("acct-1", deps))
       .rejects.toMatchObject({ code: "AGENT_DISABLED" });

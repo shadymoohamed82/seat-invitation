@@ -1,5 +1,18 @@
 # Flag-On Readiness — lock / auth / team / account authority
 
+> **Activate slice A (Shady 2026-12-17): account authority + team
+> workspaces are DEFAULT-ON core** — no clients/data exist, so the
+> core completed and activated instead of shipping dark. Unset
+> `ORGANIZER_ACCOUNT_AUTHORITY` / `TEAM_WORKSPACES` = on; only an
+> explicit `off`/`0`/`false` rolls back (retired secrets stay
+> retired). They leave this flip chain: the readiness report now
+> names an explicit rollback as the abnormal state, and Better
+> Auth providers are NOT a prerequisite (legacy email/password
+> sessions are account authority). `ACCESS_LOCK_MODE` enforcing
+> stages and `AUTH_BETTER_ENABLED` do NOT flip with this — shadow
+> still only logs would-blocks, guest/door never see lock copy.
+> The historical gate text below stays for those remaining flags.
+
 Status re-verified 2026-12-14 at base `cf0ad62` (CI #220), (flags remain OFF by default at base `36d19ca`, CI #319 green, head given in brief; flip order unchanged)
 design3 slice 3: scratch backfill dry-run → execute → idempotent
 re-run and the honest `--check-flip=enforce-publish` refusal
@@ -10,10 +23,28 @@ the one read-only verdict over the lock/auth/team flags
 its verdict is manual until the script covers it — named below). The ordered
 final gate list is `docs/flag-on-final-checklist.md`.
 
-All four flags ship **OFF** and stay off until each gate below
-passes in order. Nothing in this document flips anything; flips are
-Vercel env changes by the coordinator, one stage at a time, each
-preceded by its readiness check and followed by live verification.
+The four flags in the table below ship **OFF** and stay off until
+each gate passes in order. Activation round 2026-12-17 (no clients
+or client data; core functions must not sit flag-locked, no unsafe
+flip): flags whose operating requirements are complete in code are
+now ON by default in code — `LINK_LIFETIME_MODE=enforce` (unset;
+grandfathered/demo/bad-date fail-open), `AI_ORG_QUERY_PHRASING`
+(unset/on, key-gated, validated with template fallback),
+`AGENT_TOOLS` deterministic core (unset/on; ack re-scoped to the
+model path, default budget cap $1) — and `PHOTO_OBJECT_STORAGE`
+engages when complete R2 config appears (explicit `off` holds it).
+Staying OFF, each for a named reason, not inertia:
+`ACCESS_LOCK_MODE` (pricing undecided; even shadow exposes the
+activation funnel + price preview; enforce needs grandfather
+backfill + operator passkey), `AUTH_BETTER_ENABLED` (provider
+credentials + custom domain are external; default-on would render
+sign-in buttons that fail), `AGENT_AUTOMATION` (no worker or rules
+surface — emit-only would accumulate outbox rows on hot paths),
+`AGENT_MODEL` (no wired model call; budget cap not spend-enforced;
+ack + key still required), MCP (no transport/OAuth; code constant).
+Explicit `off` is the rollback for every default-on flag. Remaining
+flips are Vercel env changes by the coordinator, one stage at a
+time, each preceded by its readiness check and live verification.
 Guest and door surfaces never show price, lock, or registration in
 any mode — that is a constant, screenshot-proven in scratch for
 this slice (EN+AR) and re-proven at every flip.
@@ -22,12 +53,14 @@ this slice (EN+AR) and re-proven at every flip.
 |---|---|---|---|
 | `ACCESS_LOCK_MODE` | unset/`off` = today's product, no gate DB reads | `shadow` → `enforce-publish` → `enforce`, one stage at a time | set `off` (any stage, instant) |
 | `AUTH_BETTER_ENABLED` | existing email+password/secret/helper/PIN only | Google/Microsoft + Better Auth sessions | set `off` |
-| `TEAM_WORKSPACES` | team routes + `/team` 404, no home entry | workspace roles wired, deny-by-default | set `off` |
-| `ORGANIZER_ACCOUNT_AUTHORITY` | today's product byte-for-byte: secret issued at creation, saving into an account is additive | account + team roles are the ONLY organizer authority; no new host secret/recovery/helper secret; legacy secret retires when saved into an account | set `off` (retired secrets stay retired — rollback never resurrects a credential) |
+| `TEAM_WORKSPACES` | **default-on**: workspace roles wired, deny-by-default | (activated) | explicit `off`/`0`/`false` = team routes + `/team` 404, tables dormant |
+| `ORGANIZER_ACCOUNT_AUTHORITY` | **default-on**: account + team roles are the ONLY organizer authority; anonymous creation refused; no new host secret/recovery/helper secret; legacy secret retires when saved into an account | (activated) | explicit `off`/`0`/`false` = legacy secret product (retired secrets stay retired — rollback never resurrects a credential) |
 
-Three agentic flags sit outside this flip order and stay OFF:
-`AGENT_TOOLS` (proposer/approval/analytics routes 404 while off;
-`docs/agentic-tools.md`), `AGENT_AUTOMATION` (automation core +
+Three agentic flags sit outside this flip order:
+`AGENT_TOOLS` deterministic core is ON by default since the
+activation round (proposer/approval/analytics routes 404 only on
+explicit off; `docs/agentic-tools.md`), `AGENT_AUTOMATION` stays
+OFF (automation core +
 durable outbox, migration 045; domain emit wired flag-off, no worker or route;
 `docs/agent-automation-events.md`) and `AGENT_MODEL` (deterministic
 planner is the default; the model only proposes, inside a daily
@@ -47,14 +80,17 @@ set to something that engages nothing (e.g.
 `SET_BUT_IGNORED`, never silently read as off.
 
 Three further staged flags are verdicted by the same report
-(hardening round 2 slice B): `LINK_LIFETIME_MODE`
-(`off`→`shadow`→`enforce`, rollback `off`), `PHOTO_OBJECT_STORAGE`
-(`1` + complete R2 config; flip = manual pre-flip review) and
-`AI_ORG_QUERY_PHRASING` (`on` + provider key present).
+(hardening round 2 slice B), defaults since the activation round:
+`LINK_LIFETIME_MODE` (unset = `enforce`; `shadow`/`off` explicit),
+`PHOTO_OBJECT_STORAGE` (complete R2 config engages; explicit `off`
+holds staged creds inert) and `AI_ORG_QUERY_PHRASING` (unset/`on`
++ provider key present; explicit `off` = template).
 
 Only exact strings engage (`on`, `shadow`, `enforce-publish`,
-`enforce`); unset/typo/wrong-case = off — a mis-set env fails toward
-today's product, never toward blocking a live night. Sign-in method
+`enforce`); a typo/wrong-case value reads off and is named
+`SET_BUT_IGNORED` — a mis-set env fails toward the live night,
+never toward blocking it. Unset means the flag's code default
+above, not automatically off. Sign-in method
 never proves entitlement; team membership never proves paid; a
 management link never proves paid.
 

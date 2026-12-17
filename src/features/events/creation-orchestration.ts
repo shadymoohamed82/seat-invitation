@@ -138,6 +138,18 @@ async function findMatchingCustomVenue(
   return null;
 }
 
+/** Account authority (default-on) creation with no account: the
+ *  route answers 403 ACCOUNT_REQUIRED before reaching here; this
+ *  is the core refusing to mint a secret event for any future
+ *  caller that forgets the gate. */
+export class AccountRequiredForCreationError extends Error {
+  readonly code = "ACCOUNT_REQUIRED";
+  constructor() {
+    super("Sign in to create your event — your account holds all your events.");
+    this.name = "AccountRequiredForCreationError";
+  }
+}
+
 export interface CreatedEventCore {
   event: Event;
   hostSecret: string | null;
@@ -175,6 +187,9 @@ export async function createEventInTransaction(
   opts: { saveAccount: { id: string } | null; tx: DbAdapter },
 ): Promise<CreatedEventCore> {
   const { saveAccount, tx } = opts;
+  if (accountAuthorityEnabled() && !saveAccount) {
+    throw new AccountRequiredForCreationError();
+  }
   // Step 2 (W6) server fallback — meals + door only (see above).
   let fallbackMealOptions: string[] | undefined;
   let fallbackMealOptionsAr: string[] | undefined;

@@ -7,7 +7,6 @@
  * refuses while enforcing, never touches paid passes), and
  * flag-off = today's product for guest/door copy surfaces.
  */
-import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -52,14 +51,18 @@ async function operatorWithPasskeys(labels: (string | null)[]) {
   return account;
 }
 
-describe("flag-off zero behaviour change (defaults + typos fail toward today)", () => {
-  it("all three flags are off when unset or mis-set", () => {
+describe("flag defaults (lock/auth default-off; team activated default-on)", () => {
+  it("lock + auth are off when unset or mis-set; team is on unless explicit rollback", () => {
     expect(accessLockMode({})).toBe("off");
     expect(accessLockMode({ ACCESS_LOCK_MODE: "ENFORCE" })).toBe("off");
     expect(authBetterEnabled({})).toBe(false);
     expect(authBetterEnabled({ AUTH_BETTER_ENABLED: "yes" })).toBe(false);
-    expect(teamWorkspacesEnabled({})).toBe(false);
-    expect(teamWorkspacesEnabled({ TEAM_WORKSPACES: "ON" })).toBe(false);
+    // Activate slice A: team workspaces are shipped core.
+    expect(teamWorkspacesEnabled({})).toBe(true);
+    expect(teamWorkspacesEnabled({ TEAM_WORKSPACES: "ON" })).toBe(true);
+    expect(teamWorkspacesEnabled({ TEAM_WORKSPACES: "off" })).toBe(false);
+    expect(teamWorkspacesEnabled({ TEAM_WORKSPACES: "0" })).toBe(false);
+    expect(teamWorkspacesEnabled({ TEAM_WORKSPACES: "false" })).toBe(false);
   });
 });
 
@@ -203,7 +206,7 @@ describe("provider readiness gate (checklist refinement)", () => {
     delete process.env.BETTER_AUTH_URL;
     try {
       const status = await import("@/app/api/auth/better/status/route");
-      const res = await status.GET(new NextRequest("http://localhost/api/auth/better/status"));
+      const res = await status.GET();
       expect(res.status).toBe(200);
       expect((await res.json()).providers).toEqual([]);
     } finally {
@@ -343,7 +346,7 @@ describe("flag-on final report (design3: one verdict, codes only)", () => {
     const text = formatFlagOnReport(report);
     expect(text).toMatch(/AUTH_BETTER_ENABLED: off — NOT READY/);
     expect(text).toMatch(/operator passkeys: 0\/2/);
-    expect(text).toMatch(/TEAM_WORKSPACES: off — manual gate/);
+    expect(text).toMatch(/TEAM_WORKSPACES: off — ROLLED BACK/);
   });
 
   it("ready shape: providers + >=2 passkeys + clean backfill flip green, no secret values", async () => {

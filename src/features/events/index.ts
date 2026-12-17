@@ -55,6 +55,7 @@
 export { createEvent, createEventWithHostSecret } from "./creation";
 export type { CreateEventInput } from "./creation";
 export {
+  AccountRequiredForCreationError,
   createEventInTransaction,
   executeEventCreation,
   finalizeEventCreation,

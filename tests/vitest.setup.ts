@@ -25,6 +25,18 @@ import path from "node:path";
 import "../src/lib/zod";
 import { migrateDatabase } from "../src/lib/migrations";
 
+// Activate slice A: account authority + team workspaces are
+// DEFAULT-ON in production (unset env = on). The suite baseline
+// pins the explicit rollback instead, so the hundreds of
+// creation-mechanics / legacy-matrix tests keep testing the one
+// variable they name. This does NOT hide the shipped default:
+// tests/activate-account-team-default.test.ts deletes both vars
+// and proves the default-on journey end to end, and the journey
+// files that delete every flag run default-on too. A test that
+// wants the shipped product must delete these vars itself.
+process.env.ORGANIZER_ACCOUNT_AUTHORITY = "off";
+process.env.TEAM_WORKSPACES = "off";
+
 delete process.env.DATABASE_URL;
 const setupDir = fs.mkdtempSync(path.join(os.tmpdir(), "seat-test-setup-"));
 const file = path.join(setupDir, "test.db");

@@ -1,6 +1,6 @@
 /**
  * Team workspaces wiring (premium slice 3): routes + authorizeEvent
- * + UI entry behind TEAM_WORKSPACES (OFF default = zero change).
+ * + UI entry behind TEAM_WORKSPACES (default-on; explicit off = 404).
  * Scratch DB only. Roles owner>admin>member>viewer, deny-by-default;
  * manual hashed-token invite, nothing sent automatically.
  */
@@ -78,12 +78,12 @@ async function joinAs(owner: Actor, wsId: string, role: string): Promise<Actor> 
   return mate;
 }
 
-describe("flag off = zero behaviour change", () => {
+describe("explicit rollback = team surface gone", () => {
   it("team routes answer 404 and authorizeEvent denies members", async () => {
     on();
     const { owner, ws, event } = await setupTeam();
     const mate = await joinAs(owner, ws.id, "admin");
-    delete process.env.TEAM_WORKSPACES;
+    process.env.TEAM_WORKSPACES = "off";
     expect((await listWs(req("GET", "http://x/api/team/workspaces", owner))).status).toBe(404);
     expect((await createWs(req("POST", "http://x/api/team/workspaces", owner, { name: "X" }))).status).toBe(404);
     expect((await getWs(req("GET", `http://x/api/team/workspaces/${ws.id}`, mate),

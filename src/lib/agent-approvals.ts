@@ -1,6 +1,6 @@
 /**
  * Agent approval surface — the human side of the agent runtime
- * (flag AGENT_TOOLS, off by default; routes answer 404 while off,
+ * (flag AGENT_TOOLS, deterministic core on by default; routes answer 404 while off,
  * the team-workspaces precedent, and the organizer page 404s too).
  *
  * Who may approve: the signed-in account owner of the tenant, and

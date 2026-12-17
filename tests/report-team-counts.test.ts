@@ -115,7 +115,8 @@ describe("counts report access per role", () => {
     expect((await access(DEMO_EVENT_ID)).allowed).toBe(true);
   });
 
-  it("host secret and deputy keep access while authority flag is off", async () => {
+  it("host secret and deputy keep access under explicit authority rollback", async () => {
+    process.env.ORGANIZER_ACCOUNT_AUTHORITY = "off";
     const { event } = await setup();
     const hostSecret = await provisionHostSecret(event.id);
     const { deputySecret } = await provisionDeputy(event.id, "Deputy");
@@ -137,10 +138,10 @@ describe("counts report access per role", () => {
     expect((await access(event.id, viewer)).allowed).toBe(true);
   });
 
-  it("team flag off: viewer denied (today's behaviour), owner kept", async () => {
+  it("team rollback: viewer denied, owner kept", async () => {
     const { owner, event, joinAs } = await setup();
     const viewer = await joinAs("viewer");
-    delete process.env.TEAM_WORKSPACES;
+    process.env.TEAM_WORKSPACES = "off";
     expect((await access(event.id, viewer)).allowed).toBe(false);
     expect((await access(event.id, owner)).allowed).toBe(true);
   });

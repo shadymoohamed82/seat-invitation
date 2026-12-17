@@ -53,7 +53,7 @@ const assert = (cond: boolean, msg: string) => { if (!cond) throw new Error(msg)
 export async function runAgentEvals(): Promise<AgentEvalResult[]> {
   return Promise.all([
     scenario("flag-off-refuses", async () => {
-      const { runtime } = fixture({});
+      const { runtime } = fixture({ AGENT_TOOLS: "off" });
       const err = await runtime.propose(agent, "guests.list", {}, "k1").catch((e) => e);
       assert(err?.code === "AGENT_DISABLED", "flag off must refuse");
       return "AGENT_DISABLED";

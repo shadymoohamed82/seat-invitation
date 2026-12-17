@@ -1,33 +1,54 @@
 /**
- * Agent tools registry — deny by default. Only the exact string
- * "on" engages AGENT_TOOLS (the team-mode precedent): unset, typo,
- * or wrong case = off, so a mis-set environment fails toward
- * today's product and no route may call the runtime while off.
+ * Agent tools registry — deterministic core ON by default
+ * (activation round, 2026-12-17): unset or exact "on" engages
+ * AGENT_TOOLS; explicit off/0/false is the rollback; a typo'd
+ * value reads off and is named ignored by the flag registry.
+ * Why safe as a default: account-owner-only surfaces, tenant =
+ * session account, writes/sensitive always human-approved,
+ * proposer never executes, no sending, audit hashes only, and
+ * task rows joined account erasure. The model path is NOT part
+ * of this default — AGENT_MODEL stays off (no wired model call,
+ * budget cap not yet spend-enforced) and turning it on still
+ * requires the activation ack + provider key below.
  */
 import { AgentError, type AgentRisk, type AgentToolDefinition } from "./agent-types";
 
 export interface AgentActivation { ready: boolean; blockers: string[] }
 
-/** Activation conditions, checked in code not memory. The flag
- *  alone never suffices: ack + daily budget cap + model gate.
- *  Every entry point (routes, proposer, approvals, analytics,
- *  runtime) goes through agentToolsEnabled, so there is no
- *  half-on state where AGENT_TOOLS=on exposes a surface before
- *  activation is complete (market round, 2026-12-17). */
+/** Activation conditions, checked in code not memory. The
+ *  deterministic core needs no ack (its approvals/budget/audit
+ *  substance is in code and tests; an env attestation for it
+ *  would be theatre) and carries a safe default budget cap.
+ *  The ack is re-scoped to where it means something: enabling
+ *  the MODEL path (spend + provider data terms). Every entry
+ *  point (routes, proposer, approvals, analytics, runtime) goes
+ *  through agentToolsEnabled, so there is no half-on state. */
 export function agentActivation(
   env: Record<string, string | undefined> = process.env,
 ): AgentActivation {
   const blockers: string[] = [];
-  if (env.AGENT_TOOLS !== "on") blockers.push("AGENT_TOOLS is not on");
-  if (env.AGENT_ACTIVATION_ACK !== "approvals-budget-audit-reviewed") {
-    blockers.push("activation acknowledgement missing");
+  const tools = env.AGENT_TOOLS;
+  if (tools !== undefined && tools !== "on") {
+    blockers.push(
+      ["off", "0", "false"].includes(tools)
+        ? "AGENT_TOOLS is off"
+        : "AGENT_TOOLS value ignored (exact on/off only)",
+    );
   }
-  const cap = Number(env.AGENT_DAILY_BUDGET_USD ?? "");
+  // Safe default cap; an explicitly set cap must still be sane.
+  const cap = env.AGENT_DAILY_BUDGET_USD === undefined
+    ? 1
+    : Number(env.AGENT_DAILY_BUDGET_USD);
   if (!Number.isFinite(cap) || cap <= 0 || cap > 5) {
     blockers.push("AGENT_DAILY_BUDGET_USD must be >0 and <=5");
   }
-  if (env.AGENT_MODEL === "on" && !env.GEMINI_API_KEY?.trim()) {
-    blockers.push("AGENT_MODEL on without GEMINI_API_KEY");
+  if (env.AGENT_MODEL === "on") {
+    if (env.AGENT_ACTIVATION_ACK !== "approvals-budget-audit-reviewed") {
+      blockers.push("activation acknowledgement missing (AGENT_MODEL)");
+    }
+    if (!env.GEMINI_API_KEY?.trim()) {
+      blockers.push("AGENT_MODEL on without GEMINI_API_KEY");
+    }
   }
   return { ready: blockers.length === 0, blockers };
 }

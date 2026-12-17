@@ -7,9 +7,10 @@
  * door close the day after the event for every persona.
  *
  * Safety shape, same discipline as the access lock:
- * - LINK_LIFETIME_MODE off (default): no database read, zero
- *   behaviour change. Shadow: evaluate + log would-blocks, block
- *   nothing. Enforce: refuse past the close. Rollback = flag off.
+ * - LINK_LIFETIME_MODE unset = enforce (default since the
+ *   activation round): refuse past the close. Shadow: evaluate +
+ *   log would-blocks, block nothing. Explicit off = rollback,
+ *   no database read, zero behaviour change.
  * - Grandfathered events (migration 037 default 1: everything
  *   that existed before this code, plus any writer that does not
  *   name the column) are NEVER refused — no sudden lockout.

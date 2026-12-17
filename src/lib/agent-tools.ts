@@ -1,7 +1,7 @@
 /**
  * Agent tools — read-only / low-risk wrappers over
  * existing domain functions. Registration alone exposes nothing:
- * the AGENT_TOOLS flag is off by default, the only routes into
+ * the AGENT_TOOLS deterministic core is on by default, the only routes into
  * the runtime are the proposer + owner approval surfaces (404 while off),
  * and every call still passes flag -> tenant ->
  * validate -> idempotency -> approval -> handler -> audit.

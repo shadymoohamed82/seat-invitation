@@ -3,7 +3,7 @@ import { duplicateEventBodySchema as duplicateSchema } from "@/lib/shared/api-sc
 import { duplicateEventWithFilm } from "./duplicate-composition";
 import { publicEvent } from "@/features/events";
 import { hostLink } from "@/lib/host-auth";
-import { authorizeEvent, resolveAccountSession } from "@/lib/auth-middleware";
+import { authorizeEvent, checkCsrf, resolveAccountSession } from "@/lib/auth-middleware";
 import {
   accessLockMode,
   createGateEnforced,
@@ -41,8 +41,14 @@ export async function POST(
   // keeps their existing night untouched; the new event needs
   // an account (slice A §3.2). Off = no session read, as today.
   const lockMode = accessLockMode();
+  // Account authority (default-on): a duplicate is a creation, so
+  // the session matters even with the access lock off — a signed-in
+  // organizer repeating the demo (or a legacy secret event) gets a
+  // copy born owned by their account, never a fresh secret event.
   const session =
-    lockMode === "off" ? null : await resolveAccountSession(req).catch(() => null);
+    lockMode === "off" && !accountAuthorityEnabled()
+      ? null
+      : await resolveAccountSession(req).catch(() => null);
   // RoundPerm: a team member or deputy duplicating the organizer's
   // night is doing the organizer's work — the copy belongs to the
   // EVENT OWNER and no host secret/recovery code is handed to the
@@ -61,7 +67,39 @@ export async function POST(
   try {
     // Slice 6: an account caller's copy is born owned, no secret.
     const accountCopy = accountAuthorityEnabled() && auth.caller.via === "account";
-    const secretlessCopy = accountCopy || (helperCopy && sourceOwnerId !== null);
+    // Activate slice A: under account authority a duplicate must
+    // never mint a fresh secret event — that was anonymous
+    // creation through the side door (anonymous demo duplicate,
+    // legacy-secret duplicate, deputy of an unowned event). A
+    // signed-in caller takes the copy into their own account
+    // (demo explore stays free; CREATING from it needs the
+    // account); with no account and no event owner to claim for,
+    // refuse ACCOUNT_REQUIRED and create nothing.
+    const sessionCopy = accountAuthorityEnabled() && !accountCopy
+      && !(helperCopy && sourceOwnerId !== null) && session !== null;
+    if (accountAuthorityEnabled() && !accountCopy && !sessionCopy
+        && !(helperCopy && sourceOwnerId !== null)) {
+      return errorResponse(
+        "Sign in to repeat this event — your account holds the copy.",
+        403, "ACCOUNT_REQUIRED",
+      );
+    }
+    // The copy is claimed through the ambient session cookie
+    // while the event caller may be demo/secret (no CSRF pair
+    // checked yet) — verify the pair explicitly, or a cross-site
+    // POST could mint events into a signed-in organizer's account.
+    if (sessionCopy && session && !(await checkCsrf(req, {
+      role: "host", via: "account", accountId: session.account.id,
+      accountEmail: session.account.email, sessionId: session.session.id,
+      teamRole: null, hostAccess: null,
+    }))) {
+      return errorResponse(
+        "That change could not be verified as coming from this page — reload and try again.",
+        403, "CSRF_FAILED",
+      );
+    }
+    const secretlessCopy = accountCopy || sessionCopy
+      || (helperCopy && sourceOwnerId !== null);
     const dupInput = {
       name: body.data.name,
       date: body.data.date,
@@ -80,6 +118,8 @@ export async function POST(
     // secret/deputy caller claims nothing.
     if (auth.caller.via === "account" && auth.caller.accountId) {
       await claimEvent(event.id, auth.caller.accountId);
+    } else if (sessionCopy && session) {
+      await claimEvent(event.id, session.account.id);
     } else if (helperCopy && sourceOwnerId) {
       await claimEvent(event.id, sourceOwnerId);
     }

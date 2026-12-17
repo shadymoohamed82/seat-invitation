@@ -34,16 +34,21 @@ and data review for fractions of a cent per proposal
 
 ## Activation conditions (enforced in `agentActivation`)
 
-1. `AGENT_TOOLS=on` (exact string; anything else = off).
-2. `AGENT_ACTIVATION_ACK=approvals-budget-audit-reviewed` —
-   set only after approvals UI, budget cap and audit review.
-3. `AGENT_DAILY_BUDGET_USD` > 0 and ≤ 5 (hard ceiling).
-4. `AGENT_MODEL=on` additionally requires `GEMINI_API_KEY`;
-   model off = deterministic brain only, still useful.
-5. Who approves: account owner only, never the proposer;
-   writes/sensitive always human-approved (existing runtime).
-6. Retention: audit hashes only; task rows join erasure
-   before flip (named open item, flag stays off until done).
+Activation round 2026-12-17 split the core from the model:
+the deterministic core is ON by default; the model path is not.
 
-Flag remains OFF in production until every condition is met
-and verified live; flipping is Shady's word, not a default.
+1. `AGENT_TOOLS` unset/`on` = deterministic core on; explicit
+   `off` is the rollback; typo reads off (named ignored).
+2. `AGENT_DAILY_BUDGET_USD` defaults to 1; if set, > 0 and ≤ 5
+   (hard ceiling). NOTE: the cap is an activation check, not yet
+   spend-enforced — one reason the model stays off.
+3. `AGENT_MODEL=on` additionally requires
+   `AGENT_ACTIVATION_ACK=approvals-budget-audit-reviewed` (set
+   only after approvals UI, budget cap and audit review) AND
+   `GEMINI_API_KEY`; model off = deterministic brain only.
+   There is also no wired model call yet — `AGENT_MODEL` gates
+   nothing in the brain today, so default-on would be fake.
+4. Who approves: account owner only, never the proposer;
+   writes/sensitive always human-approved (existing runtime).
+5. Retention: audit hashes only; task rows joined account
+   erasure (verified in code, activation round).

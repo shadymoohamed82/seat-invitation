@@ -69,6 +69,7 @@ export {
   cleanupLiveVerificationEvents,
   cleanupLiveVerificationVenues,
   createEventInTransaction,
+  AccountRequiredForCreationError,
   executeEventCreation,
   finalizeEventCreation,
 } from "@/features/events";

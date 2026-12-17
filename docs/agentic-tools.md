@@ -1,11 +1,12 @@
 # Agentic tools — registry, approvals, audit, idempotency, durable persistence
 
-Status: implemented behind `AGENT_TOOLS`, **off by default**
-(base `36d19ca`, CI #319 green, brief-given). Only the exact
-string `on` engages it (unset/typo/wrong case = off, the team-mode
-precedent). The proposer and approval API/UI below are the only routes
-into the runtime and answer 404 while off, as does the owner
-analytics read; flipping the flag before the operating requirements
+Status: deterministic core **ON by default** since the activation
+round 2026-12-17 (unset or exact `on` engages; explicit
+`off`/`0`/`false` is the rollback; typo reads off and is named
+ignored). The proposer and approval API/UI below are the only routes
+into the runtime and answer 404 while explicitly off, as does the
+owner analytics read. `AGENT_MODEL` stays off — ack + provider key
+still required there (docs/agent-model-costs.md). Operating requirements
 below are verified is not allowed.
 
 ## What exists

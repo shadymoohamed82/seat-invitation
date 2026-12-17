@@ -7,7 +7,8 @@ import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@
 /**
  * POST /api/auth/register — create a host account (v2.11, Phase 3).
  *
- * Accounts are OPTIONAL — nobody must register to run a dinner.
+ * The account is the organizer's front door (account authority
+ * default-on): register once, every event lives in the account.
  * The response carries the reset code ONCE (the no-email password
  * bridge — see host-accounts.ts): the host must save it, only its
  * hash is stored. A session is created at once, so registration

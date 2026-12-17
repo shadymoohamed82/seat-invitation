@@ -270,7 +270,7 @@ describe("durable store", () => {
     await store.putTask({ ...task, status: "running" });
 
     const off = new AgentRuntime({
-      registry: createDefaultAgentRegistry(), store, env: {},
+      registry: createDefaultAgentRegistry(), store, env: { AGENT_TOOLS: "off" },
     });
     await expect(off.recoverInterrupted())
       .rejects.toMatchObject({ code: "AGENT_DISABLED" });

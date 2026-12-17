@@ -13,7 +13,7 @@ import {
 /**
  * POST /api/agent/propose — the signed-in account owner asks the
  * deterministic organizer assistant to propose one allowlisted
- * write (AGENT_TOOLS, off by default: 404 while off, exactly like
+ * write (AGENT_TOOLS, on by default: 404 while explicitly off, exactly like
  * a route that does not exist). Session + CSRF, rate-limited on
  * the strict preset. Tenant = the session account; there is no
  * account-id parameter, and a foreign or missing event answers

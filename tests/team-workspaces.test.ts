@@ -44,13 +44,14 @@ describe("permission matrix (pure, deny-by-default)", () => {
   });
 });
 
-describe("flag off = today's product", () => {
+describe("explicit rollback (TEAM_WORKSPACES=off)", () => {
   it("every team function refuses and lists are empty", async () => {
+    process.env.TEAM_WORKSPACES = "off";
     const { account } = await createAccount("off@example.com", PW);
     expect(await createWorkspace(account.id, "Acme")).toEqual({ ok: false, reason: "disabled" });
     expect(await listMyWorkspaces(account.id)).toEqual([]);
     expect(await resolveTeamEventRole(account.id, "any-event")).toBeNull();
-    process.env.TEAM_WORKSPACES = "ON"; // wrong case stays off
+    process.env.TEAM_WORKSPACES = "0"; // every rollback spelling refuses
     expect(await createWorkspace(account.id, "Acme")).toEqual({ ok: false, reason: "disabled" });
   });
 });

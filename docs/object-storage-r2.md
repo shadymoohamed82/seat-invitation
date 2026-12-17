@@ -1,10 +1,13 @@
 # Photo storage — R2 decision (hardening slice C, 2026-12-16)
 
-Status: adapter implemented behind `PHOTO_OBJECT_STORAGE=1`, **OFF by
-default**; with the flag off (or any config missing) uploads store
-data URLs exactly as before. No credentials exist yet and none are
-needed to ship this code. Flipping it on is Shady's decision plus the
-pre-flip blockers below.
+Status: adapter config-gated since the activation round
+2026-12-17 — complete R2 config engages it (flag unset or `1`);
+explicit `PHOTO_OBJECT_STORAGE=off` holds staged credentials
+inert. With any config missing, uploads store data URLs exactly
+as before. No credentials exist yet: creating the bucket
+(payment method on file) is Shady's decision, and that act is
+now the only flip. Pre-flip blockers below still apply to that
+decision (first live round-trip especially).
 
 ## What we store today
 

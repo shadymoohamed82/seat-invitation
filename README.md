@@ -88,12 +88,13 @@ in [`docs/leftovers-audit.md`](docs/leftovers-audit.md).
   or entry codes.
 - **Bilingual, properly** — English and Arabic are both first-class, with
   full RTL layout and language purity in the UI.
-- **Roles & isolation** — account-based organizer authority is built
-  behind `ORGANIZER_ACCOUNT_AUTHORITY` (**off** shipped: today's product
-  unchanged; when on, the organizer account + team roles are the only
-  organizer authority and no host secret is issued — guest links and the
-  door credential are separate and stay). Strict per-account isolation;
-  team workspaces behind `TEAM_WORKSPACES` (off). See
+- **Roles & isolation** — account-based organizer authority is the
+  shipped default (`ORGANIZER_ACCOUNT_AUTHORITY` unset = on; explicit
+  `off`/`0`/`false` is the legacy rollback): the organizer account +
+  team roles are the only organizer authority and no host secret is
+  issued — guest links and the door credential are separate and stay.
+  Strict per-account isolation; team workspaces (`TEAM_WORKSPACES`)
+  are likewise default-on. See
   [`docs/account-model.md`](docs/account-model.md).
 - **Platform admin** — operator-only aggregate overview (accounts/events/
   usage counts, demo excluded, no guest data), entitlement ledger and
@@ -234,8 +235,8 @@ npm run start
 | `NEXT_PUBLIC_SITE_URL` | Canonical site URL for links and previews. |
 | `ACCESS_LOCK_MODE` | Access-lock stage. **Off by default and off in production** — no lock or price walls. Do not set an enforcing stage until the grandfather backfill has run and the operator passkey gate verifies. |
 | `LINK_LIFETIME_MODE` | Link-lifetime stage (`off`/`shadow`/`enforce`). **Off by default and off in production** — guest view/reply/door close dates are stated but not enforced. Existing events are grandfathered (migration 037) and never refused; flip to `shadow` first and read would-block logs before `enforce`. |
-| `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **Off by default and off in production** — while off, today's management-link product is byte-for-byte unchanged. When on, account + team roles are the only organizer authority; legacy secrets retire when the event is saved into an account. |
-| `TEAM_WORKSPACES` | Team workspaces (migration 035). **Off by default and off in production** — team routes answer 404 while off. |
+| `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **On by default** (unset = on): account + team roles are the only organizer authority, anonymous creation is refused, no host secret is issued, legacy secrets retire when the event is saved into an account. Explicit `off`/`0`/`false` rolls back to the legacy management-link product (retired secrets stay retired). |
+| `TEAM_WORKSPACES` | Team workspaces (migration 035). **On by default** (unset = on). Explicit `off`/`0`/`false` rolls back: team routes answer 404, tables dormant, no data loss. |
 | `SENTRY_DSN` | Optional error reporting (free tier, scrubbed, server-only). **Unset by default and in production** — deferred by Shady's decision until development finishes; no DSN is committed. |
 | `AGENT_TOOLS` | Agentic tools runtime (registry, approvals, audit, durable tasks — migration 044). **Off by default and off in production** — only the exact string `on` engages it; proposer/approval/analytics routes answer 404 while off. Flip only after the operating requirements in `docs/agentic-tools.md` verify. |
 | `AGENT_AUTOMATION` | Event-driven automation core + durable outbox (migration 045). **Off by default and off in production** — only the exact string `on` engages it; domain emit points are wired flag-off (zero behaviour change), no worker is scheduled and no route exists, so flipping it today only ingests outbox rows and it must not flip before the operating requirements in `docs/agent-automation-events.md` verify. Separate from `AGENT_TOOLS` on purpose. |

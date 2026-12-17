@@ -1,8 +1,8 @@
 /**
  * Team route plumbing (premium slice 3): the flag gate and the
  * TeamResult → HTTP mapping every /api/team route shares, so no
- * route invents its own shape. Flag off answers 404 (the Better
- * Auth staged precedent): the surface does not exist while off,
+ * route invents its own shape. Explicit rollback answers 404:
+ * the surface does not exist while rolled back,
  * and nothing about workspaces leaks. Non-member = 404 (no
  * existence leak); a member without the role = 403.
  */
@@ -16,7 +16,7 @@ export function teamDisabledResponse(): NextResponse | null {
     : errorResponse("Not found", 404, "NOT_FOUND");
 }
 
-type TeamFailure = { ok: false; reason: "disabled" | "not-found" | "forbidden" | "invalid" | "demo" | "unverified" };
+type TeamFailure = { ok: false; reason: "disabled" | "not-found" | "forbidden" | "invalid" | "demo" };
 export function teamErrorResponse(result: TeamFailure): NextResponse {
   switch (result.reason) {
     case "disabled":
@@ -26,8 +26,6 @@ export function teamErrorResponse(result: TeamFailure): NextResponse {
       return errorResponse("Your team role does not allow this.", 403, "FORBIDDEN");
     case "demo":
       return errorResponse("The demo event cannot join a team.", 400, "VALIDATION_FAILED");
-    case "unverified":
-      return errorResponse("Verify your email address before joining a team.", 403, "FORBIDDEN");
     case "invalid":
       return errorResponse("That team name is not valid.", 400, "VALIDATION_FAILED");
   }

@@ -78,8 +78,9 @@ describe("persona matrix (pure policy)", () => {
     expect(doorClosesAt("not-a-date")).toBeNull();
     expect(linkClosesAt("not-a-date", "conference")).toBeNull();
   });
-  it("flag: only exact shadow/enforce engage, typo is off", () => {
-    expect(linkLifetimeMode({})).toBe("off");
+  it("flag: unset defaults enforce, explicit off/shadow honored, typo is off", () => {
+    expect(linkLifetimeMode({})).toBe("enforce");
+    expect(linkLifetimeMode({ LINK_LIFETIME_MODE: "off" })).toBe("off");
     expect(linkLifetimeMode({ LINK_LIFETIME_MODE: "shadow" })).toBe("shadow");
     expect(linkLifetimeMode({ LINK_LIFETIME_MODE: "enforce" })).toBe("enforce");
     expect(linkLifetimeMode({ LINK_LIFETIME_MODE: "ENFORCE" })).toBe("off");
@@ -99,6 +100,7 @@ describe("enforcement gate", () => {
   });
 
   it("flag off: nothing blocks, even long after close", async () => {
+    process.env.LINK_LIFETIME_MODE = "off";
     const ev = await makeTyped("conference");
     for (const action of ["guest_view", "guest_reply", "door"] as const) {
       expect(await gateLinkLifetime({ eventId: ev.id, action, now: at(400 * DAY) })).toBeNull();

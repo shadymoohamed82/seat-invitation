@@ -1,6 +1,6 @@
 /**
  * Request-body schemas for the team workspace routes (premium
- * slice 3, flag TEAM_WORKSPACES off default). Strict objects:
+ * TEAM_WORKSPACES default-on). Strict objects:
  * no mass assignment — account/workspace ids in a body are never
  * trusted; the caller comes from the session, ids from the path
  * inside caller-scoped queries (guardrails §3/§4).

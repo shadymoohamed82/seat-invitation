@@ -25,7 +25,7 @@
  *
  * This leaf is the ONE policy source: host surfaces state it and
  * the server gate (features/access/link-lifetime) enforces
- * exactly it, behind LINK_LIFETIME_MODE (default off).
+ * exactly it, behind LINK_LIFETIME_MODE (default enforce).
  * Host/visitor surfaces only: guests and the door never import
  * this (no price, lock or registration copy lives here at all).
  */

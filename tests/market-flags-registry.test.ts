@@ -53,10 +53,25 @@ describe("canonical flag registry", () => {
     expect(flagState("ACCESS_LOCK_MODE", { ACCESS_LOCK_MODE: "enforce_publish" }))
       .toBe("ignored");
     expect(flagState("AGENT_TOOLS", { AGENT_TOOLS: "ON" })).toBe("ignored");
-    expect(flagState("AGENT_TOOLS", {})).toBe("off");
+    // Activation round: default-on flags read engaged when unset.
+    expect(flagState("AGENT_TOOLS", {})).toBe("engaged");
+    expect(flagState("LINK_LIFETIME_MODE", {})).toBe("engaged");
+    expect(flagState("AI_ORG_QUERY_PHRASING", {})).toBe("engaged");
+    expect(flagState("ACCESS_LOCK_MODE", {})).toBe("off");
+    expect(flagState("PHOTO_OBJECT_STORAGE", {})).toBe("off");
     expect(flagState("AGENT_TOOLS", { AGENT_TOOLS: "off" })).toBe("off");
-    expect(auditFlagEnv({ TEAM_WORKSPACES: "yes", AGENT_MODEL: "on" }))
-      .toEqual({ engaged: ["AGENT_MODEL"], ignored: ["TEAM_WORKSPACES"] });
+    // Default-on account/team engage on any non-rollback value
+    // (typo fails toward the activated core); other default-on
+    // typos are still named ignored, never silently off.
+    const audit = auditFlagEnv({ TEAM_WORKSPACES: "yes", AGENT_MODEL: "on" });
+    expect(audit.engaged).toContain("TEAM_WORKSPACES");
+    expect(audit.engaged).toContain("AGENT_MODEL");
+    expect(audit.engaged).toContain("AGENT_TOOLS"); // default-on
+    expect(audit.ignored).toEqual([]);
+    expect(auditFlagEnv({ AGENT_TOOLS: "yes" }).ignored).toEqual(["AGENT_TOOLS"]);
+    expect(flagState("TEAM_WORKSPACES", {})).toBe("engaged");
+    expect(flagState("ORGANIZER_ACCOUNT_AUTHORITY", {})).toBe("engaged");
+    expect(flagState("TEAM_WORKSPACES", { TEAM_WORKSPACES: "off" })).toBe("off");
   });
 });
 
@@ -88,20 +103,29 @@ describe("report verdicts agent + MCP flags and half-on states", () => {
     expect(text).toMatch(/MCP: not exposed/);
   });
 
-  it("auth on without providers and authority on without auth are named", () => {
+  it("auth on without providers is named; authority on without Better Auth is the shipped shape", () => {
     const r = buildFlagOnReport(baseInput({
       authBetterEnabled: true,
       accountAuthority: { enabled: true, legacyUnownedEvents: 0 },
     }));
     expect(r.auth.blockers).toContain("AUTH_BETTER_ON_PROVIDERS_NOT_READY");
     expect(r.auth.ready).toBe(false);
-    // authority on + auth on is the correct order: no blocker.
+    // Authority on (default) + legacy sessions: no blocker, ready.
     expect(r.accountAuthority.blockers).toEqual([]);
-    const wrong = buildFlagOnReport(baseInput({
+    expect(r.accountAuthority.ready).toBe(true);
+    const shipped = buildFlagOnReport(baseInput({
       accountAuthority: { enabled: true, legacyUnownedEvents: 0 },
+      teamWorkspacesEnabled: true,
     }));
-    expect(wrong.accountAuthority.blockers)
-      .toContain("ORGANIZER_ACCOUNT_AUTHORITY_ON_WITHOUT_AUTH_BETTER");
+    expect(shipped.accountAuthority.blockers).toEqual([]);
+    expect(shipped.accountAuthority.warnings).toEqual([]);
+    // Explicit rollback is the named abnormal state.
+    const rolled = buildFlagOnReport(baseInput({
+      accountAuthority: { enabled: false, legacyUnownedEvents: 0 },
+    }));
+    expect(rolled.accountAuthority.blockers)
+      .toContain("ORGANIZER_ACCOUNT_AUTHORITY_ROLLED_BACK");
+    expect(rolled.accountAuthority.ready).toBe(false);
   });
 
   it("ignored flag values surface as warnings in the report", () => {

@@ -3,7 +3,8 @@ import { claimEventBodySchema as claimSchema } from "@/lib/shared/api-schemas/ev
 import { getEvent, publicEvent } from "@/features/events";
 import { isDemoEvent, verifyHostSecret } from "@/lib/host-auth";
 import { verifyRecoveryCode } from "@/lib/host-recovery";
-import { claimEvent } from "@/lib/host-accounts";
+import { claimEvent, getEventOwnerAccountId } from "@/lib/host-accounts";
+import { accountAuthorityEnabled } from "@/lib/shared/account-authority-mode";
 import { requireAccount } from "@/lib/auth-middleware";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
@@ -14,16 +15,21 @@ import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@
  * Proof first: the host proves the secret link OR the recovery code
  * for this event — the same proof that opens the dashboard today.
  * Then the claim is the atomic conditional UPDATE in claimEvent:
- * exactly one account can win an unowned event. Claiming is
- * ADDITIVE — the secret link, recovery code and deputy keep working
- * afterwards; claiming never retires them. The demo event can never
- * be claimed (it belongs to everyone). An event owned by another
- * account answers 409 ALREADY_CLAIMED without naming the owner.
+ * exactly one account can win an unowned event. Under account
+ * authority (default-on) the claim RETIRES the secret link,
+ * recovery code and deputy in the same transaction — the account
+ * is the authority from then on; only under the explicit
+ * ORGANIZER_ACCOUNT_AUTHORITY=off rollback is claiming additive.
+ * An event the caller already owns needs no proof re-typed: the
+ * signed-in owner re-claiming is how a pre-activation claim's
+ * still-live secret retires. The demo event can never be claimed
+ * (it belongs to everyone). An event owned by another account
+ * answers 409 ALREADY_CLAIMED without naming the owner.
  *
- * Cookie-auth mutation (CSRF required). An event with no secret and
- * no recovery code cannot be proved — its host provisions a link
- * from the dashboard gate first (POST /api/events/[id]/host-secret),
- * then claims with it.
+ * Cookie-auth mutation (CSRF required). An unowned event with no
+ * secret and no recovery code cannot be proved here — that locked
+ * legacy shape is the operator break-glass path, never a
+ * self-serve link mint under account authority.
  */
 
 export async function POST(
@@ -42,6 +48,19 @@ export async function POST(
     if (!event) return errorResponse("Event not found", 404);
     if (isDemoEvent(id)) {
       return errorResponse("The demo event cannot be claimed — it belongs to everyone.", 403);
+    }
+    // Already the caller's own event: the session is the proof.
+    // claimEvent's already_mine path retires any legacy secret
+    // hashes still standing under account authority, so a rollback
+    // can never resurrect them.
+    if (accountAuthorityEnabled()
+        && (await getEventOwnerAccountId(id)) === auth.account.id) {
+      const owned = await claimEvent(id, auth.account.id);
+      return json({
+        claimed: true,
+        alreadyOwned: owned.outcome === "already_mine",
+        event: publicEvent(event),
+      });
     }
     // Proof: secret link or recovery code — one of them must check out.
     if (body.data.secret !== undefined) {

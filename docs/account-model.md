@@ -19,10 +19,11 @@ records what the platform admin (operator) can and cannot see.
 Precedence when rendering identity: event override > organizer
 profile > venue theme > built-in. Precedence when authorizing
 (`authorizeEvent`): demo explore (named exception) > owner
-account > team role (flag `TEAM_WORKSPACES`) — with the legacy
-management/helper secret still accepted ONLY while
-`ORGANIZER_ACCOUNT_AUTHORITY` is off, and only until the event is saved
-into an account once it is on (account-based organizer, Shady 2026-12-14: no
+account > team role (`TEAM_WORKSPACES` default-on) — with the legacy
+management/helper secret accepted ONLY for a legacy UNOWNED event
+until it is saved into an account (then it retires), or under the
+explicit `ORGANIZER_ACCOUNT_AUTHORITY=off` rollback
+(account-based organizer, Shady 2026-12-14, activated 2026-12-17: no
 secret management link as a permission mechanism; guest links and
 door credentials are separate and stay).
 
@@ -83,14 +84,15 @@ at market launch — plus this model doc and its invariant tests.
 
 Already present, not rebuilt: operator mutations/ledger/audit/
 search/activation/recovery, staged access lock + backfill +
-reconcile, team workspaces + per-member roles (flag off),
-organizer profiles + occasion overrides, verified-email team
-gate, passkey step-up machinery.
+reconcile, team workspaces + per-member roles (default-on),
+organizer profiles + occasion overrides, bound-invite proof,
+passkey step-up machinery.
 
 Deferrable, named with owners in the slice report: support
 break-glass into a client's data (D8 decision), subscription
 producer + payment provider, operator multi-admin roles,
 account suspension/deletion + data export/erasure tooling,
 per-account storage quotas, charts/time-series, flipping
-`ACCESS_LOCK_MODE` / `ORGANIZER_ACCOUNT_AUTHORITY` /
-`TEAM_WORKSPACES` / `AUTH_BETTER_ENABLED` (each its own gate).
+`ACCESS_LOCK_MODE` enforcing stages / `AUTH_BETTER_ENABLED`
+(each its own gate; account authority + team are already
+default-on, explicit off is rollback only).

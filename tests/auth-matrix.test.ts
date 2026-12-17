@@ -51,6 +51,9 @@ import { POST as postResetCode } from "@/app/api/auth/reset-code/route";
 import { GET as getSessions } from "@/app/api/auth/sessions/route";
 import { DELETE as deleteSession } from "@/app/api/auth/sessions/[id]/route";
 
+// This file proves the LEGACY secret/deputy matrix under the
+// explicit rollback baseline (vitest.setup.ts); the default-on
+// account matrix is proven in activate-account-team-default.
 await useTempDb();
 
 const PASSWORD = "correct-horse-battery-staple";

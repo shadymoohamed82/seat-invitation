@@ -1,6 +1,6 @@
 /**
  * Deterministic organizer-assistant proposer — the asking side of
- * the agent runtime (flag AGENT_TOOLS, off by default; the route
+ * the agent runtime (flag AGENT_TOOLS, deterministic core on by default; the route
  * answers 404 while off, the approval-surface precedent).
  *
  * No model runs here: a structured proposal goes in, a pending

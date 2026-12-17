@@ -36,6 +36,7 @@ import { authBetterEnabled } from "../src/lib/shared/auth-better-mode";
 import { teamWorkspacesEnabled } from "../src/lib/shared/team-mode";
 import { accountAuthorityEnabled } from "../src/lib/shared/account-authority-mode";
 import { linkLifetimeMode } from "../src/lib/shared/link-lifetime-mode";
+import { aiOrgQueryPhrasingEnabled } from "../src/lib/shared/ai-phrasing-mode";
 import {
   diagnoseObjectStorageEnv,
   objectStorageConfig,
@@ -108,7 +109,7 @@ async function main(): Promise<number> {
         "--link-lifetime-shadow-reviewed",
       ),
       photoStorage: {
-        flagOn: process.env.PHOTO_OBJECT_STORAGE === "1",
+        flagOn: objectStorageConfig() !== null,
         configPresent: photoConfigPresent,
         // The adapter's own guards are the validity truth; probe
         // with the flag forced on in a COPY of env (read-only).
@@ -116,7 +117,7 @@ async function main(): Promise<number> {
           objectStorageConfig({ ...process.env, PHOTO_OBJECT_STORAGE: "1" }) !== null,
       },
       aiPhrasing: {
-        enabled: process.env.AI_ORG_QUERY_PHRASING === "on",
+        enabled: aiOrgQueryPhrasingEnabled(),
         providerKeyPresent: present("GEMINI_API_KEY"),
       },
       agent: {

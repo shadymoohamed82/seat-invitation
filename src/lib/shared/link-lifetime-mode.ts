@@ -1,18 +1,25 @@
 /**
- * Link-lifetime rollout flag — shared leaf (market2 slice A).
- * Same staged discipline as ACCESS_LOCK_MODE: off (default) =
- * today's product, no database read on gates; shadow = evaluate
- * + log would-blocks, block nothing; enforce = guest view /
- * reply / door refuse past their persona-true close, for
- * non-grandfathered events only. Rollback is always flag off.
- * Only exact strings engage; a typo fails toward today's
- * product, never toward closing a live night.
+ * Link-lifetime flag — shared leaf (market2 slice A; default-on
+ * activation round, 2026-12-17).
+ * enforce (DEFAULT, unset) = guest view / reply / door refuse
+ * past their persona-true close, for non-grandfathered events
+ * only: pre-existing events are grandfathered by migration 037,
+ * the demo is exempt, a bad date or gate error fails toward the
+ * guest, and host surfaces are never gated — so the default
+ * cannot suddenly lock out an existing night, and no external
+ * requirement (provider, payment, pricing) gates it.
+ * shadow = evaluate + log would-blocks, block nothing.
+ * off = explicit rollback, no database read on gates.
+ * A typo'd value reads off (fail toward the live night) and is
+ * named ignored by the flag registry audit.
  */
 export type LinkLifetimeMode = "off" | "shadow" | "enforce";
 
 export function linkLifetimeMode(
   env: Record<string, string | undefined> = process.env,
 ): LinkLifetimeMode {
-  if (env.LINK_LIFETIME_MODE === "enforce") return "enforce";
-  return env.LINK_LIFETIME_MODE === "shadow" ? "shadow" : "off";
+  const v = env.LINK_LIFETIME_MODE;
+  if (v === undefined || v === "enforce") return "enforce";
+  if (v === "shadow") return "shadow";
+  return "off";
 }
