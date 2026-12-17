@@ -129,7 +129,22 @@ jitter spreads that wave over ~0.9 s instead of one instant.
   past pool max 2 while latency grows linearly (invite
   fingerprint ~64 ops/s at c=16, p95 344 ms emulator time) —
   the queueing shape only, never quoted as Postgres numbers.
-  Real-PG and preview-deployment runs remain the open proof.
+- **Real-PG load run 2026-12-17** (base `6f2f5d4`, same free
+  loopback PostgreSQL 16.16 scratch cluster as the backup
+  drill, `seat_load_scratch`, 300 guests, pool max 2,
+  200 ops/level, this shared-CPU machine under parallel
+  load): zero errors at every level. inviteVersionByToken
+  67→166 ops/s from c=1→16 (p95 67→178 ms),
+  eventVersionIfExists 101→180 ops/s (p95 60→171 ms),
+  stillOutside 32→83 ops/s (p95 88→286 ms);
+  poolWaitingMax 0 at c≤2, 2/6/14 at c=4/8/16 — queueing
+  exactly at the pool budget, as designed, with no errors.
+  Honest scope: local loopback Postgres on a contended
+  machine; these prove correctness under concurrency and
+  the queueing shape on real PG, and are **not** a
+  Neon/Vercel night p95. The preview-deployment run
+  (preview + scratch Neon branch) remains the open
+  production-shaped proof.
 - Rate limits shape every load test: booking/check-in buckets
   are per-token/per-event, reads 120/min per identity
   (memory-first per instance). A single-IP load generator that

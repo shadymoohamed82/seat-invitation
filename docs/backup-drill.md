@@ -73,9 +73,26 @@ Postgres RTO (pg-mem executes the restore's batched inserts
 interpretively; quoting 46 s as PG restore time would be
 fiction). Local SQLite scratch re-run same day, +10,000 guests
 (10,137 rows, 9.2 MB): backup 815 ms, restore+verify 5,030 ms,
-verified. The real-PG drill remains to be run where a scratch
-Postgres exists (CI service or operator machine) before any
-Postgres RTO is quoted; the script's real mode is that run.
+verified.
+
+**Real-PG drill run 2026-12-17** (base `6f2f5d4`): a free,
+local, loopback-only PostgreSQL 16.16 scratch cluster
+(`initdb` under `/var/tmp`, port 55432, `listen_addresses`
+127.0.0.1 only, shared_buffers 64 MB, fsync defaults — no
+paid service, no production data, synthetic guests only).
+Source `seat_drill_src_scratch` → target
+`seat_drill_dst_scratch`, +10,000 synthetic guests:
+53 tables, 10,137 rows, 6,050,786 backup bytes;
+seed+migrate 3,887 ms, **backup 911 ms,
+restore+verify 8,272 ms**, total 13,070 ms,
+checksum verified, 0 mismatches, 10,000 guests in target —
+`PG BACKUP DRILL: PASS (REAL Postgres …)`. Honest scope:
+this is that Postgres on this shared-CPU machine; it proves
+the real-PG dump/restore path end to end and gives a local
+restore-time order of magnitude. It is **not** a Neon RTO
+(network, branch provisioning, redeploy and smoke checks
+add on top) and the Neon instant-restore drill below
+remains undrilled.
 
 ## Real backup / real restore (operator procedure)
 
