@@ -198,10 +198,10 @@ describe("Step 9 item 8 — seating-off hides the table map on Step 2", () => {
     );
     expect(html).not.toContain("T-01");
     expect(html).toContain(dicts.en.seatingOffWhat.replace(/'/g, "&#x27;")); // React-escaped apostrophe
-    // The choice survives: the halls are still named and pickable.
+    // The choice survives: generic halls are still named and
+    // pickable; hall-type Charity Gala stays out of the generic
+    // grid (persona purity — it lives on the shape step).
     expect(html).toContain("The Grand Hall");
-    // Persona purity: hall-type halls never leak into the generic
-    // grid (Charity Gala is hall-type — its own branch above).
     expect(html).not.toContain("Charity Gala");
   });
 

@@ -34,6 +34,7 @@ import {
 import * as coreNs from "@/lib/i18n-core";
 import * as serverNs from "@/lib/i18n";
 import * as clientNs from "@/lib/i18n-client";
+import * as partyNs from "@/lib/i18n-party";
 import { useLang } from "@/components/LanguageProvider";
 
 const root = path.resolve(__dirname, "..");
@@ -133,12 +134,16 @@ describe("S-16: the split holds at the import boundary", () => {
     expect(coreFmt(1, "en")).toBe("1 seat");
   });
 
-  it("server + client re-export exactly core's names", () => {
+  it("server + client re-export exactly core + party names", () => {
     // A helper added to i18n-core without a matching explicit
     // re-export would silently vanish from one entry point — fail
     // loudly here instead. (getDict / loadDict / getCachedDict are
     // entry-only and excluded.)
-    const coreNames = Object.keys(coreNs).sort();
+    // Party/day counters live in i18n-party (extracted for the
+    // file-size ratchet; it imports the registry from core one-way,
+    // so core cannot re-export it without a cycle). Entries must
+    // carry core ∪ party — nothing more, nothing missing.
+    const coreNames = [...Object.keys(coreNs), ...Object.keys(partyNs)].sort();
     const entryOnly = ["getDict", "loadDict", "getCachedDict"];
     const serverNames = Object.keys(serverNs)
       .filter((n) => !entryOnly.includes(n))

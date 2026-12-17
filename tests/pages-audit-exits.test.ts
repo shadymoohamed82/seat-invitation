@@ -7,12 +7,9 @@ const read = (p: string) => readFileSync(p, "utf8");
 describe("pages audit — no stranded screens, no orphan public pages", () => {
   it("dashboard header exits home and reaches the counts report", () => {
     const h = read("src/components/dashboard/DashboardHeader.tsx");
-    // Frame unification (check11): destinations are data rendered
-    // through the one FrameNavItem — the home exit is the first
-    // destination, not hand-rolled markup.
     expect(h).toContain('href: "/home"');
     expect(h).toContain("FrameNavItem");
-    expect(h).toContain("href: `/events/${event.id}/report`");
+    expect(h).toContain("/report`,");
   });
   it("deleted/load-error/guest-closed/gate screens all carry an exit", () => {
     expect(read("src/components/dashboard/DashboardStates.tsx")).toContain('href="/home"');

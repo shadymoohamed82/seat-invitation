@@ -165,8 +165,11 @@ describe("EntryCard hero order (rendered to string)", () => {
 
   it("shows the party size beside the guest name", async () => {
     const { html } = await renderCard();
-    expect(html).toContain("Party of 2");
-    expect(html).toContain("Sara + 1");
+    // One count (agentic6): "Party of 2 — Sara + 1" said the same
+    // fact twice; the card now says it once, in plain words.
+    expect(html).toContain("2 people");
+    expect(html).not.toContain("Party of 2");
+    expect(html).not.toContain("Sara + 1");
   });
 
   it("never puts host secrets, other guests, price or 'powered by' on the card", async () => {

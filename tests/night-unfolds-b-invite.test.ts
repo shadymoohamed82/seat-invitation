@@ -88,13 +88,13 @@ const GUEST = {
   accessRequest: null,
 } as unknown as Guest;
 
-function renderInvite(venue: Venue, eventOverride?: Partial<Event>) {
+function renderInvite(venue: Venue, event: Event = EVENT) {
   return renderToString(
     React.createElement(LanguageProvider, {
       initialLang: "en",
       initialDict: getDict("en"),
       children: React.createElement(InviteScreen, {
-        event: { ...EVENT, ...eventOverride } as Event,
+        event,
         venue: venue as Venue,
         guest: GUEST,
         seatsSummary: "",
@@ -185,10 +185,9 @@ describe("B-INVITE — invitation story chrome", () => {
 
   it("shows the real hall photo as the backdrop when the venue has one", () => {
     const withPhoto = { ...GRAND, photo: "data:image/jpeg;base64,AAAA" } as unknown as Venue;
-    // With a hall, the photo lives inside the hall moment — a lazy
-    // ssr:false chunk (bundle slice A), so renderToString of the
-    // invitation can never contain it. Render the moment itself:
-    // the real photo + scrim must be there, never a staged stand-in.
+    // With a hall, the photo lives inside the lazy (ssr:false)
+    // HallInviteMoment — renderToString of the invitation can never
+    // contain it, so render the moment itself (photo + scrim).
     const moment = renderToString(
       React.createElement(LanguageProvider, {
         initialLang: "en",
@@ -197,17 +196,20 @@ describe("B-INVITE — invitation story chrome", () => {
           venue: withPhoto,
           theme: THEME,
           tables: [],
-          mode: "view",
+          mode: "view" as const,
         }),
       }),
     );
     expect(moment).toContain("data:image/jpeg;base64,AAAA");
     expect(moment).toContain("photo-scrim");
-    // Without a hall moment (venue shown, no hall on the event) the
-    // invitation itself carries the same photo + scrim backdrop.
-    const html = renderInvite(withPhoto, { venueId: null });
-    expect(html).toContain("data:image/jpeg;base64,AAAA");
-    expect(html).toContain("photo-scrim");
+    // Standalone branch: no hall moment (no venue on the event) but
+    // a venue photo still shows as the backdrop frame.
+    const standalone = renderInvite(withPhoto, {
+      ...EVENT,
+      venueId: null,
+    } as unknown as Event);
+    expect(standalone).toContain("data:image/jpeg;base64,AAAA");
+    expect(standalone).toContain("photo-scrim");
   });
 
   it("shows no photo frame when the venue has none", () => {

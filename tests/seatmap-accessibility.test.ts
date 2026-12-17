@@ -189,6 +189,7 @@ describe("SeatMap render pins — tables focusable, seats stay buttons", () => {
     expect(html).toContain("T-01, 2 — Booked");
     expect(html).toContain("T-01, 3 — Held");
     expect(html).toContain("T-01, 4 — Reserved for you");
+    expect(html).not.toContain("Held for you");
     // The booked seat is a DISABLED button, not a span (v2.5 B).
     expect(html).toMatch(/<button[^>]*disabled[^>]*aria-label="T-01, 2 — Booked"/);
   });

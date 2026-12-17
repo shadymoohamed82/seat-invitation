@@ -235,7 +235,7 @@ describe("split render pins (no effects run, no fetch)", () => {
     ).toContain("This event no longer exists");
     expect(
       renderToString(React.createElement(DeletedInviteScreen, { eventName: "Gala Night" })),
-    ).toContain("removed “Gala Night”");
+    ).toContain("The host removed");
     expect(renderToString(React.createElement(InvalidLinkScreen))).toContain(
       "This invitation link doesn",
     );

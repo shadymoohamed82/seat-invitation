@@ -103,14 +103,14 @@ describe("StatsSection — attendance card without seating", () => {
       createElement(StatsSection, { stats: BASE_STATS, theme: GRAND, hasSeating: false }),
       "en",
     );
-    expect(htmlEn).toContain("3 of 8 guests have arrived");
+    expect(htmlEn).toContain("3 of 8 expected guests have arrived");
     expect(htmlEn).not.toContain("The hall is filling up");
     expect(htmlEn).not.toContain("hall");
     const htmlAr = render(
       createElement(StatsSection, { stats: BASE_STATS, theme: GRAND, hasSeating: false }),
       "ar",
     );
-    expect(htmlAr).toContain("وصل 3 من 8 ضيف");
+    expect(htmlAr).toContain("اللي وصلوا 3 من 8 متوقعين");
     expect(htmlAr).not.toContain("القاعة بتمتلئ");
   });
 
@@ -173,7 +173,7 @@ describe("StatsSection — attendance card without seating", () => {
       createElement(StatsSection, { stats, theme: GRAND, hasSeating: false }),
       "en",
     );
-    expect(html).toContain("1 of 6 guests have arrived");
+    expect(html).toContain("1 of 6 expected guests have arrived");
     expect(html).not.toContain("hall");
   });
 });
