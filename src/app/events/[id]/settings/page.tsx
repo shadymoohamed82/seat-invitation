@@ -5,6 +5,8 @@ import { DEMO_EVENT_ID, getEvent } from "@/features/events";
 import { getVenue, listBuiltInVenues } from "@/features/seating";
 import SettingsForm from "@/components/SettingsForm";
 import { EditAnytimeNote } from "@/components/SelfServeJourney";
+import InvitationJourneyGuide from "@/components/settings/InvitationJourneyGuide";
+import { OCCASION_SETTINGS_KEYS } from "@/components/settings/ceremony-settings-logic";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import {
   DeletedEventExit,
@@ -73,7 +75,20 @@ export default async function SettingsPage({
       {/* Slice B: editing after opening updates the same guest
           link; link lifetime stated by occasion. */}
       <section className="chrome-card mx-auto mt-8 max-w-3xl p-5" aria-label={dict.journeyStepAnytime}>
-        <EditAnytimeNote dict={dict} eventType={event?.eventType} />
+        {/* UX-B: plain numbered map first — a first-time host
+            jumps straight to names, design/photos, replies,
+            preview or share instead of hunting the long form. */}
+        <InvitationJourneyGuide
+          lang={lang}
+          editorHost={
+            event?.eventType === "wedding" ||
+            (event?.eventType != null &&
+              (OCCASION_SETTINGS_KEYS as readonly string[]).includes(event.eventType))
+          }
+        />
+        <div className="hairline-rule mt-4 pt-1">
+          <EditAnytimeNote dict={dict} eventType={event?.eventType} />
+        </div>
       </section>
       <SettingsForm eventId={id} venues={venues} isDemo={id === DEMO_EVENT_ID} />
     </>

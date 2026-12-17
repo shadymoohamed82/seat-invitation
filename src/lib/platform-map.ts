@@ -35,6 +35,10 @@ export interface MapDestination {
   whatAr: string;
   /** Show on the public map (help page). Private/deep pages stay off. */
   listed: boolean;
+  /** UX-A: the ONE start for this kind of person. Exactly one per
+   * door (pinned in tests/ux-entry-ia.test.ts) — a stranger is
+   * never offered three competing "start here" destinations. */
+  primary?: boolean;
 }
 
 export interface MapDoor {
@@ -54,16 +58,16 @@ export const PLATFORM_MAP: MapDoor[] = [
     whatEn: "Create the occasion, invite people, and watch replies come in.",
     whatAr: "اعمل المناسبة، ادعُ الناس، وشوف الردود وهي بتوصل.",
     destinations: [
-      { route: "/", href: "/", en: "Start here", ar: "ابدأ من هنا", whatEn: "See what the platform does and pick your occasion.", whatAr: "شوف المنصة بتعمل إيه واختار مناسبتك.", listed: true },
-      { route: "/templates", href: "/templates", en: "Ready-made invitations", ar: "دعوات جاهزة", whatEn: "Pick a design, then make it yours: names, photos, sections.", whatAr: "اختار تصميم وخليه بتاعك: الأسماء والصور والأقسام.", listed: true },
+      { route: "/", href: "/", en: "Start here", ar: "ابدأ من هنا", whatEn: "See what the platform does and pick your occasion.", whatAr: "شوف المنصة بتعمل إيه واختار مناسبتك.", listed: false },
+      { route: "/templates", href: "/templates", en: "Ready-made invitations", ar: "دعوات جاهزة", whatEn: "Pick a design, then make it yours: names, photos, sections.", whatAr: "اختار تصميم وخليه بتاعك: الأسماء والصور والأقسام.", listed: true, primary: true },
       { route: "/templates/sample/[key]", href: null, en: "See an invitation as guests see it", ar: "شوف الدعوة زي ما الضيوف هيشوفوها", whatEn: "A live example before you commit to anything.", whatAr: "مثال حي قبل ما تلتزم بأي حاجة.", listed: false },
+      { route: "/home", href: "/home", en: "My occasions", ar: "مناسباتي", whatEn: "Sign in and find everything you created in one place.", whatAr: "ادخل بحسابك وهتلاقي كل اللي عملته في مكان واحد.", listed: true },
       { route: "/solutions", href: "/solutions", en: "What fits my occasion?", ar: "إيه اللي يناسب مناسبتي؟", whatEn: "Weddings, companies, conferences and venues, explained plainly.", whatAr: "أفراح وشركات ومؤتمرات وقاعات، بشرح بسيط.", listed: true },
       { route: "/solutions/[slug]", href: null, en: "One kind of occasion, explained", ar: "نوع مناسبة واحد، مشروح", whatEn: "What you get and how it works for this kind.", whatAr: "هتاخد إيه وبيشتغل إزاي للنوع ده.", listed: false },
       { route: "/solutions/egypt", href: "/solutions/egypt", en: "Occasions in Egypt", ar: "مناسبات في مصر", whatEn: "Engagements, katb kitab and henna, the way they happen here.", whatAr: "خطوبة وكتب كتاب وحنة، زي ما بتحصل عندنا.", listed: false },
       { route: "/solutions/egypt/[occasion]", href: null, en: "One Egyptian occasion, explained", ar: "مناسبة مصرية واحدة، مشروحة", whatEn: "What you get and how it works for this occasion.", whatAr: "هتاخد إيه وبيشتغل إزاي للمناسبة دي.", listed: false },
-      { route: "/home", href: "/home", en: "My occasions", ar: "مناسباتي", whatEn: "Sign in and find everything you created in one place.", whatAr: "ادخل بحسابك وهتلاقي كل اللي عملته في مكان واحد.", listed: true },
       { route: "/home/profile", href: null, en: "My account", ar: "حسابي", whatEn: "Your name, your data, and leaving if you ever want to.", whatAr: "اسمك وبياناتك، والمغادرة لو حبيت في أي وقت.", listed: false },
-      { route: "/events/new", href: "/events/new", en: "Create a new occasion", ar: "اعمل مناسبة جديدة", whatEn: "Answer a few questions; nothing is forced on you.", whatAr: "جاوب على كام سؤال، ومفيش حاجة مفروضة عليك.", listed: true },
+      { route: "/events/new", href: "/events/new", en: "Create a new occasion", ar: "اعمل مناسبة جديدة", whatEn: "Answer a few questions; nothing is forced on you.", whatAr: "جاوب على كام سؤال، ومفيش حاجة مفروضة عليك.", listed: false },
       { route: "/events", href: "/home", en: "My occasions", ar: "مناسباتي", whatEn: "Takes you to your occasions.", whatAr: "بيوديك لمناسباتك.", listed: false },
       { route: "/events/[id]", href: null, en: "One occasion, at a glance", ar: "مناسبة واحدة، في لمحة", whatEn: "Who replied, who is coming, and what needs you.", whatAr: "مين رد، ومين جاي، وإيه اللي محتاجك.", listed: false },
       { route: "/events/[id]/guests", href: null, en: "Guests and replies", ar: "الضيوف والردود", whatEn: "The guest list, invitations, and every reply.", whatAr: "قائمة الضيوف والدعوات وكل الردود.", listed: false },
@@ -75,7 +79,7 @@ export const PLATFORM_MAP: MapDoor[] = [
       { route: "/halls/new", href: null, en: "Add your hall", ar: "ضيف قاعتك", whatEn: "Draw or upload your hall once, reuse it every time.", whatAr: "ارسم قاعتك أو ارفعها مرة، واستخدمها كل مرة.", listed: false },
       { route: "/team", href: null, en: "People who help me", ar: "الناس اللي بتساعدني", whatEn: "Helpers with their own accounts and clear permissions.", whatAr: "مساعدين بحساباتهم وصلاحيات واضحة.", listed: false },
       { route: "/agent/approvals", href: null, en: "Assistant requests waiting for you", ar: "طلبات المساعد اللي مستنياك", whatEn: "Nothing runs until you approve it.", whatAr: "مفيش حاجة بتتنفذ قبل ما توافق.", listed: false },
-      { route: "/help", href: "/help", en: "Help, without the runaround", ar: "مساعدة، من غير لف ودوران", whatEn: "Plain answers and this map.", whatAr: "إجابات بسيطة والخريطة دي.", listed: true },
+      { route: "/help", href: "/help", en: "Help, without the runaround", ar: "مساعدة، من غير لف ودوران", whatEn: "Plain answers and this map.", whatAr: "إجابات بسيطة والخريطة دي.", listed: false },
       { route: "/privacy", href: "/privacy", en: "Your data stays yours", ar: "بياناتك بتفضل بتاعتك", whatEn: "What we keep, why, and how to take it or erase it.", whatAr: "بنحتفظ بإيه وليه، وإزاي تاخده أو تمسحه.", listed: false },
       { route: "/docs", href: "/docs", en: "For developers", ar: "للمطورين", whatEn: "The public interface, documented.", whatAr: "الواجهة العامة، موثقة.", listed: false },
     ],
@@ -90,7 +94,7 @@ export const PLATFORM_MAP: MapDoor[] = [
       { route: "/invite/[token]", href: null, en: "Your invitation", ar: "دعوتك", whatEn: "Opens from the link you were sent; no account needed.", whatAr: "بتتفتح من الرابط اللي وصلك، من غير حساب.", listed: false },
       { route: "/invite/general/[eventId]", href: null, en: "The invitation everyone shares", ar: "الدعوة اللي الكل بيشاركها", whatEn: "One link for all guests; write your name and reply.", whatAr: "رابط واحد لكل الضيوف، اكتب اسمك ورد.", listed: false },
       { route: "/invite", href: "/invite/recover", en: "Lost your invitation link?", ar: "رابط دعوتك ضاع؟", whatEn: "Get back to your invitation.", whatAr: "ارجع لدعوتك.", listed: false },
-      { route: "/invite/recover", href: "/invite/recover", en: "Lost your invitation link?", ar: "رابط دعوتك ضاع؟", whatEn: "Recover your invitation without an account.", whatAr: "استرجع دعوتك من غير حساب.", listed: true },
+      { route: "/invite/recover", href: "/invite/recover", en: "Lost your invitation link?", ar: "رابط دعوتك ضاع؟", whatEn: "Recover your invitation without an account.", whatAr: "استرجع دعوتك من غير حساب.", listed: true, primary: true },
     ],
   },
   {
@@ -100,7 +104,7 @@ export const PLATFORM_MAP: MapDoor[] = [
     whatEn: "Welcome guests in: scan their card or find their name. Works offline.",
     whatAr: "استقبل الضيوف: امسح بطاقتهم أو دور على اسمهم. بيشتغل من غير نت.",
     destinations: [
-      { route: "/door", href: null, en: "The door screen", ar: "شاشة الباب", whatEn: "Opens from the door link the organiser gives you.", whatAr: "بتتفتح من رابط الباب اللي المنظم يديهولك.", listed: false },
+      { route: "/door", href: "/door", en: "The door screen", ar: "شاشة الباب", whatEn: "Start here on the night; if the organiser gave you a door link, open that instead.", whatAr: "ابدأ من هنا في الليلة، ولو المنظم اداك رابط باب افتحه هو.", listed: true, primary: true },
       { route: "/checkin", href: null, en: "The door screen", ar: "شاشة الباب", whatEn: "Older address; takes you to the same door screen.", whatAr: "عنوان قديم، بيوديك لنفس شاشة الباب.", listed: false },
     ],
   },
@@ -158,7 +162,7 @@ export function breadcrumbForPath(pathname: string): Crumb[] {
   const found = destinationForPath(pathname);
   if (!found) return [];
   const { door, destination } = found;
-  const home = door.destinations.find((d) => d.href && d.listed);
+  const home = primaryStartFor(door.id) ?? door.destinations.find((d) => d.href && d.listed);
   const crumbs: Crumb[] = [
     {
       labelEn: door.en,
@@ -179,4 +183,10 @@ export function breadcrumbForPath(pathname: string): Crumb[] {
     crumbs[0].href = null;
   }
   return crumbs;
+}
+
+/** UX-A: the one start for a kind of person, from the map itself. */
+export function primaryStartFor(doorId: DoorId): MapDestination | null {
+  const door = PLATFORM_MAP.find((d) => d.id === doorId);
+  return door?.destinations.find((d) => d.primary && d.listed && d.href) ?? null;
 }

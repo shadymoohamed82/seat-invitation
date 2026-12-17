@@ -44,6 +44,10 @@ export interface DashboardGroupDef {
     | "dashGroupAccess";
   /** Tonight never collapses. */
   alwaysOpen: boolean;
+  /** One plain line: what this section does (UX-C). Component-local
+   *  bilingual copy — dict caps; EN/AR purity pinned in tests. */
+  purposeEn: string;
+  purposeAr: string;
   /** Section component names, in render order. Exactly-once is tested. */
   sections: readonly string[];
 }
@@ -54,6 +58,8 @@ export const DASHBOARD_GROUPS: readonly DashboardGroupDef[] = [
     anchor: "dashboard-tonight",
     titleKey: "dashGroupTonight",
     alwaysOpen: true,
+    purposeEn: "The night at a glance — who needs you, the numbers, the hall.",
+    purposeAr: "الليلة في لمحة — من يحتاجك، والأعداد، والقاعة.",
     sections: ["ExceptionInbox", "StatsSection", "HallMapSection", "MealCounts", "CateringFreeze"],
   },
   {
@@ -61,6 +67,8 @@ export const DASHBOARD_GROUPS: readonly DashboardGroupDef[] = [
     anchor: "dashboard-guests",
     titleKey: "dashGroupGuests",
     alwaysOpen: false,
+    purposeEn: "Replies, approvals and reminders — chase who has not answered yet.",
+    purposeAr: "الردود والموافقات والتذكيرات — تابع من لم يرد بعد.",
     sections: ["ApprovalQueue", "SendQueue", "NightReport", "AccessRequests"],
   },
   {
@@ -68,6 +76,8 @@ export const DASHBOARD_GROUPS: readonly DashboardGroupDef[] = [
     anchor: "dashboard-seating",
     titleKey: "dashGroupSeating",
     alwaysOpen: false,
+    purposeEn: "Who sits where — assign seats, take suggestions, swap guests.",
+    purposeAr: "من يجلس أين — عيّن المقاعد وخذ الاقتراحات وبادل الضيوف.",
     sections: ["VipAssign", "SuggestionsSection", "SeatingRulesPanel", "BulkSeating", "SwapSection"],
   },
   {
@@ -75,6 +85,8 @@ export const DASHBOARD_GROUPS: readonly DashboardGroupDef[] = [
     anchor: "dashboard-share",
     titleKey: "dashGroupShare",
     alwaysOpen: false,
+    purposeEn: "The invitation link you send, and printing for the night.",
+    purposeAr: "رابط الدعوة الذي ترسله، والطباعة لليلة المناسبة.",
     sections: ["LinksPanel", "PrintSection", "TemplatesSection"],
   },
   {
@@ -82,6 +94,8 @@ export const DASHBOARD_GROUPS: readonly DashboardGroupDef[] = [
     anchor: "dashboard-access",
     titleKey: "dashGroupAccess",
     alwaysOpen: false,
+    purposeEn: "Who can help you run this event, and the door-team setup.",
+    purposeAr: "من يساعدك في إدارة المناسبة، وتجهيز فريق الباب.",
     sections: ["HostAccessPanel", "AccountPanel", "DoorSetupChecklist"],
   },
 ];

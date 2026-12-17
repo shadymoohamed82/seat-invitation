@@ -32,10 +32,11 @@ function InvitationLookCard({label,theme,selected,onSelect,lookId}:{label:string
 
 export function SettingsNameDateSection({name,setName,date,setDate,originalDate}:{name:string;setName:Dispatch<SetStateAction<string>>;date:string;setDate:Dispatch<SetStateAction<string>>;originalDate:string}) {
   const {dict}=useLang();
-  return <div className="chrome-card mt-4 space-y-6 p-5"><label id="settings-name" className="block">
+  return <div className="chrome-card mt-4 space-y-6 p-5"><label id="settings-name" className="block scroll-mt-24">
             <span className="eyebrow chrome-ink-2">{dict.eventName}</span>
             <input
               value={name}
+              dir="auto"
               onChange={(e) => setName(e.target.value)}
               maxLength={120}
               className="mt-2 w-full rounded-xl border px-4 py-3 text-xl"
@@ -47,7 +48,7 @@ export function SettingsNameDateSection({name,setName,date,setDate,originalDate}
             <span className="mt-1 block text-xs chrome-ink-3">{dict.nameLimitHint}</span>
           </label>
 
-          <label id="settings-date" className="block">
+          <label id="settings-date" className="block scroll-mt-24">
             <span className="eyebrow chrome-ink-2">{dict.eventDate}</span>
             <input
               type="datetime-local"
@@ -93,7 +94,7 @@ export function SettingsInvitationLookSection({venue,previewTheme,themeKey,setTh
 
 export function SettingsMealsQuestionsSection({meals,setMeals,mealCounts,mealDeleteArmed,setMealDeleteArmed,setRemovedMealNames,seatingNow,inviteText,setInviteText,questions,setQuestions}:{meals:{en:string;ar:string}[];setMeals:Dispatch<SetStateAction<{en:string;ar:string}[]>>;mealCounts:Record<string,number>;mealDeleteArmed:number|null;setMealDeleteArmed:Dispatch<SetStateAction<number|null>>;setRemovedMealNames:Dispatch<SetStateAction<string[]>>;seatingNow:boolean;inviteText:string;setInviteText:Dispatch<SetStateAction<string>>;questions:string[];setQuestions:Dispatch<SetStateAction<string[]>>}) {
   const {dict,lang}=useLang();
-  return <div className="chrome-card mt-4 space-y-6 p-5"><label id="settings-invite" className="block">
+  return <div className="chrome-card mt-4 space-y-6 p-5"><label id="settings-invite" className="block scroll-mt-24">
             <span className="eyebrow chrome-ink-2">{dict.inviteText}</span>
             <input
               value={inviteText}

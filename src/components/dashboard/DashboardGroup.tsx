@@ -112,7 +112,7 @@ export default function DashboardGroup({
   theme: VenueTheme;
   children: ReactNode;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const def = DASHBOARD_GROUPS.find((g) => g.id === groupId)!;
   const headingId = `${def.anchor}-heading`;
   const bodyId = `${def.anchor}-body`;
@@ -164,6 +164,11 @@ export default function DashboardGroup({
           </button>
         )}
       </h2>
+      {/* UX-C: what this section does, in one plain line — visible
+          even collapsed, so opening a group is an informed tap. */}
+      <p className="chrome-ink-2 mt-1 ps-10 text-sm leading-relaxed sm:ps-12">
+        {lang === "ar" ? def.purposeAr : def.purposeEn}
+      </p>
       <div id={bodyId} hidden={!open} className={`host-group-body ${open ? "" : "print:block"}`}>
         {children}
       </div>

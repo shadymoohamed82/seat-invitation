@@ -18,11 +18,14 @@ export function TrustShell({
   title,
   what,
   children,
+  currentPath,
 }: {
   dict: Dict;
   title: string;
   what: string;
   children: ReactNode;
+  /** UX-A: the page showing this shell never links to itself. */
+  currentPath?: string;
 }) {
   return (
     <main className="trust-screen rise core-motion mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8">
@@ -31,8 +34,12 @@ export function TrustShell({
       <TrustContact dict={dict} />
       <footer className="hairline-rule mt-16 pt-8">
         <nav aria-label={dict.menuMore} className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <Link href="/privacy" className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
-          <Link href="/help" className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
+          {currentPath !== "/privacy" && (
+            <Link href="/privacy" className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
+          )}
+          {currentPath !== "/help" && (
+            <Link href="/help" className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
+          )}
           <Link href="/home" className="quiet-link font-semibold">{dict.landingHostSignIn}</Link>
           <Link href="/" className="quiet-link font-semibold">{dict.notFoundBack}</Link>
         </nav>

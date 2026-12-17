@@ -48,6 +48,34 @@ import { deriveHomePersona, resolveHomeView } from "@/lib/shared/home-persona";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * UX-A local copy (platform-map pattern; dicts at cap, one
+ * language rendered): the signed-out home used to present the
+ * professional shells (organiser tools / halls / templates) as
+ * equal divisions beside start + sign-in, and offered the sample
+ * with no explanation. Simple first now: start or sign in; the
+ * professional preview is one collapsed disclosure; the sample
+ * says what it is where it is offered.
+ */
+const UX_A = {
+  en: {
+    demoExplained:
+      "The sample is a sample company dinner — not a real event. Look around as its organiser; anything you try resets every day.",
+    professionalPreview: "Organising often? See the tools inside your account",
+    emptyStart: "Pick your occasion and start",
+    readyWhat:
+      "Ready-made invitations you make yours — names, photos, sections. Pick one and it becomes your occasion.",
+  },
+  ar: {
+    demoExplained:
+      "النموذج ده عشاء شركة تجريبي — مش مناسبة حقيقية. اتفرج عليه كمنظّم، وأي حاجة تجربها بتتصفّر كل يوم.",
+    professionalPreview: "بتنظّم كتير؟ شوف الأدوات اللي جوه حسابك",
+    emptyStart: "اختار مناسبتك وابدأ",
+    readyWhat:
+      "دعوات جاهزة تخليها بتاعتك — الأسماء والصور والأقسام. اختار واحدة وتبقى مناسبتك.",
+  },
+} as const;
+
 // v2.5 (B): every page has its own title, in the active language.
 export async function generateMetadata(): Promise<Metadata> {
   const cookieStore = await cookies();
@@ -108,9 +136,6 @@ export default async function OrganizerHomePage({
             items={[
               { href: "#start", label: dict.newEvent },
               { href: "#signin", label: dict.homeSignInHeading },
-              { href: "#organizer-tools", label: dict.organizerBandEyebrow },
-              { href: "#my-halls", label: dict.homeHallsTitle },
-              { href: "#home-templates", label: dict.templatesTitle },
             ]}
           />
           {/* Division 1 — start. The ceremony line is this
@@ -135,6 +160,9 @@ export default async function OrganizerHomePage({
               {/* CmdK accelerator — signed-out items are public places only. */}
               <HomeCommandPalette signedIn={false} />
             </div>
+            <p data-home-demo-explained className="mt-3 max-w-xl text-sm leading-relaxed chrome-ink-2">
+              {UX_A[lang].demoExplained}
+            </p>
           </section>
           {/* Division 2 — sign in (returning hosts), with the
               claim explanation grouped under it: sign in here,
@@ -153,6 +181,14 @@ export default async function OrganizerHomePage({
           {/* Division 4 — organizer tools preview: each row IS its
               anchor (#clients #calendar #team #repeat), named,
               with sign-in as the one next step. */}
+          {/* UX-A progressive disclosure: professional tools are
+              available, not forced on a first-time simple host.
+              One collapsed door; anchors inside keep working. */}
+          <details data-professional-preview className="chrome-card mt-10 p-5">
+            <summary className="cursor-pointer list-none text-sm font-bold [&::-webkit-details-marker]:hidden">
+              {UX_A[lang].professionalPreview}
+              <span aria-hidden="true" className="ms-2">⌄</span>
+            </summary>
           <Reveal><HomeSignedOutAnchors dict={dict} /></Reveal>
           {/* Division 5 — saved things (halls, templates): equal
               cards, each saying plainly they live in the account
@@ -182,6 +218,7 @@ export default async function OrganizerHomePage({
               </p>
             </section>
           </div>
+          </details>
           <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <Link href="/help" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
             <Link href="/privacy" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
@@ -397,6 +434,15 @@ async function SignedInHome({
             <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
               {dict.homeNoEventsWhat}
             </p>
+            <p className="mt-4">
+              <Link
+                href="/templates"
+                data-empty-start
+                className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
+              >
+                {UX_A[lang].emptyStart}
+              </Link>
+            </p>
           </section>
           <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} personal={!business} />
           {business && <HomeHalls dict={dict} lang={lang} halls={halls} />}
@@ -508,6 +554,9 @@ function HomeTemplatesSlot({
       <h2 className="chrome-title text-2xl">
         {dict.homeReadyTemplatesTitle}
       </h2>
+      <p data-ready-templates-what className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">
+        {UX_A[lang].readyWhat}
+      </p>
       <Link
         href="/templates"
         className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"

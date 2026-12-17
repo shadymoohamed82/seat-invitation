@@ -4,6 +4,8 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { TrustSection, TrustShell } from "@/components/trust/TrustChrome";
 import { PlatformMap } from "@/components/trust/PlatformMap";
 import { alternatesFor, ogLocale } from "@/lib/shared/seo";
+import Link from "next/link";
+import { breadcrumbForPath } from "@/lib/platform-map";
 
 export const dynamic = "force-dynamic";
 
@@ -28,16 +30,37 @@ export default async function HelpPage() {
   const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
   return (
-    <TrustShell dict={dict} title={dict.trustHelpTitle} what={dict.trustHelpWhat}>
+    <TrustShell dict={dict} title={dict.trustHelpTitle} what={dict.trustHelpWhat} currentPath="/help">
       {/* Platform map first (2026-12-17): a lost visitor's first
           question is "where do I start?", not refunds. The map is
           the canonical one in src/lib/platform-map.ts. */}
-      <PlatformMap lang={lang} />
-      <TrustSection
-        title={dict.trustHelpStartTitle}
-        what={dict.trustHelpStartWhat}
-        action={{ href: "/templates", label: dict.trustHelpStartAction }}
-      />
+      {/* UX-A: where am I — the map's breadcrumb, rendered at last
+          (it existed in platform-map.ts but no page showed it).
+          Current page marked, never a link to itself. */}
+      <nav data-where-am-i aria-label={dict.trustFooterHelp} className="text-sm">
+        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {breadcrumbForPath("/help").map((crumb) => (
+            <li key={crumb.labelEn} className="flex items-center gap-2">
+              {crumb.href && !crumb.current ? (
+                <Link href={crumb.href} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+                  {lang === "ar" ? crumb.labelAr : crumb.labelEn}
+                </Link>
+              ) : (
+                <span aria-current="page" className="chrome-ink-2 inline-flex min-h-11 items-center">
+                  {lang === "ar" ? crumb.labelAr : crumb.labelEn}
+                </span>
+              )}
+              {!crumb.current && <span aria-hidden="true" className="chrome-ink-2">→</span>}
+            </li>
+          ))}
+        </ol>
+      </nav>
+      {/* UX-A: the map IS the start/guest answer (one primary start
+          per door); the old start + guest sections below it said
+          the same thing a second time, so they are gone. What
+          stays is what the map cannot say: cost principle,
+          password, refunds, developers. */}
+      <PlatformMap lang={lang} currentPath="/help" />
       {/* Market weirdness (2026-12-17): the buyer's first
           question — what does starting cost — had no answer on
           this page; the refund principle below implied paid
@@ -49,11 +72,6 @@ export default async function HelpPage() {
         title={dict.pricePreviewTitle}
         what={dict.journeyStepStartWhat}
         action={{ href: "#refunds", label: dict.trustRefundTitle }}
-      />
-      <TrustSection
-        title={dict.trustHelpGuestTitle}
-        what={dict.trustHelpGuestWhat}
-        action={{ href: "/invite/recover", label: dict.trustHelpGuestAction }}
       />
       <TrustSection
         title={dict.trustHelpPasswordTitle}

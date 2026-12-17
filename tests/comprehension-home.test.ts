@@ -32,8 +32,15 @@ describe("signed-out /home: labelled divisions in reading order", () => {
     // The division map names every division before any of them.
     expect(at("<HomeBusinessNav")).toBeGreaterThan(-1);
     expect(at("<HomeBusinessNav")).toBeLessThan(at('id="start"'));
-    for (const href of ["#start", "#signin", "#organizer-tools", "#my-halls", "#home-templates"])
+    // UX-A (stronger): the signed-out map names only the two simple
+    // doors — start and sign-in. Professional divisions survive
+    // below, behind one collapsed disclosure, never as equal nav.
+    for (const href of ["#start", "#signin"])
       expect(signedOut, href).toContain(`href: "${href}"`);
+    for (const href of ["#organizer-tools", "#my-halls", "#home-templates"])
+      expect(signedOut, href).not.toContain(`href: "${href}"`);
+    expect(at("data-professional-preview")).toBeGreaterThan(at("<SelfServeJourney"));
+    expect(at("data-professional-preview")).toBeLessThan(at("<HomeSignedOutAnchors"));
     // Start (one gold) before the sign-in form (actions-first pin).
     expect(at('id="start"')).toBeLessThan(at("<HomeSignInForm"));
     expect(at("dict.newEvent")).toBeLessThan(at("<HomeSignInForm"));

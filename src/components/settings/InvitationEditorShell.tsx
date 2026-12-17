@@ -259,7 +259,7 @@ export default function InvitationEditorShell({
   return (
     <section
       id="settings-wedding-film"
-      className="mt-6 rounded-2xl border p-5"
+      className="mt-6 scroll-mt-24 rounded-2xl border p-5"
       style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
       onKeyDown={onEditorKeyDown}
     >
@@ -306,6 +306,7 @@ export default function InvitationEditorShell({
         {saveState === "failed" && dict.filmSaveFailed}
       </p>
 
+      <div id="editor-preview" className="scroll-mt-24">
       {occasion && previewEvent && eventDate && (
         <div className="mt-6 border-t pt-2" style={{ borderColor: "var(--chrome-line)" }}>
           <p className="mt-2 text-center text-xs font-semibold">{dict.editorPreview}</p>
@@ -352,10 +353,12 @@ export default function InvitationEditorShell({
         </div>
       )}
 
+      </div>
       {/* One plain send step after the preview — present even
           when the film preview is off, so editing never ends in
           a dead end. Manual only; see EditorGuestEntry. */}
       {loaded && (
+        <div id="editor-share" className="scroll-mt-24">
         <EditorGuestEntry
           eventId={eventId}
           eventName={displayName}
@@ -366,6 +369,7 @@ export default function InvitationEditorShell({
           variant={occasion ? "occasion" : "wedding"}
           filmOff={!occasion && !film.enabled}
         />
+        </div>
       )}
     </section>
   );

@@ -31,6 +31,24 @@ const ORGANISING_DOOR = {
   ar: "أنا بنظّم مناسبة",
 } as const;
 
+/**
+ * UX-A: the four doors are the core, not the whole platform. A
+ * birthday / henna / graduation host used to find no door that fit
+ * and had to scroll past the demo, the organiser band and the
+ * journey to a collapsed section. One quiet row at the choice
+ * point names those occasions and jumps to them; "not sure" goes
+ * to the plain explanation. Choice diet: two quiet links, the
+ * four doors stay the distinct element.
+ */
+const MORE_OCCASIONS = {
+  en: "A birthday, henna, graduation or another occasion?",
+  ar: "عيد ميلاد أو حنة أو تخرج أو مناسبة تانية؟",
+} as const;
+const NOT_SURE = {
+  en: "Not sure what fits your occasion?",
+  ar: "مش متأكد إيه اللي يناسب مناسبتك؟",
+} as const;
+
 export default function PersonaCards({ dict, lang = "en" }: { dict: Dict; lang?: Lang }) {
   // Check6-C rhythm: proof -> choice without a 96/128px void;
   // 64/80px keeps premium air, stranger reaches doors sooner.
@@ -78,6 +96,22 @@ export default function PersonaCards({ dict, lang = "en" }: { dict: Dict; lang?:
           );
         })}
       </div>
+      <p className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm">
+        <a
+          href="#more-occasions"
+          data-more-occasions-link
+          className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+        >
+          {MORE_OCCASIONS[lang]}
+        </a>
+        <Link
+          href="/solutions"
+          data-unsure-link
+          className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+        >
+          {NOT_SURE[lang]}
+        </Link>
+      </p>
     </section>
   );
 }

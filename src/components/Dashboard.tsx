@@ -47,6 +47,8 @@ import ApprovalQueue from "./dashboard/ApprovalQueue";
 import DoorSetupChecklist from "./dashboard/DoorSetupChecklist";
 import SeatingSections from "./dashboard/SeatingSections";
 import PublishDraftBanner from "./dashboard/PublishDraftBanner";
+import EventReadiness from "./dashboard/EventReadiness";
+import { eventReadiness } from "./dashboard/eventReadiness";
 import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { useDashboard } from "./dashboard/useDashboard";
 import DashboardHeader from "./dashboard/DashboardHeader";
@@ -143,6 +145,23 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         )}
 
         {publishHref && <PublishDraftBanner href={publishHref} />}
+        {/* UX-C: the sections as one journey — add guests, share,
+            replies, then only the opted-in seating/door steps.
+            Persona-true + honest signals (eventReadiness.ts);
+            hidden on demo and once the night starts. */}
+        <EventReadiness eventId={eventId} readiness={eventReadiness({
+          linkMode: event.linkMode,
+          generalLinkOpens: event.generalLinkOpens,
+          hasSeating: d.seating,
+          simpleConfirmation: isSimpleConfirmation({
+            eventType: event.eventType, doorMode: event.doorMode,
+            hasSeating: d.seating, mealCount: event.mealOptions.length,
+          }),
+          phase: eventPhase(event.date, new Date()),
+          isDemo,
+          seatRequests: d.seatRequests,
+          guests,
+        })} />
         {/* Slice J: producer verb + ask/write/create, named above the night. */}
         <AiJourneyStrip scope="dashboard" eventId={eventId} producerHref="#exception-inbox" />
         <DashboardGroup {...groupProps("tonight")}>

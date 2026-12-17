@@ -117,7 +117,9 @@ export default async function Home() {
           {JUDGE_COPY[lang].arc.map((beat, i) => (
             <li key={beat} className="flex items-center gap-2">
               {i > 0 && <span aria-hidden="true" className="chrome-ink-2">→</span>}
-              <span className="chrome-card rounded-full px-3.5 py-1.5">{beat}</span>
+              {/* UX-A: plain journey text — card pills read as
+                  tappable navigation and went nowhere. */}
+              <span className="px-1 py-1.5">{beat}</span>
             </li>
           ))}
         </ol>

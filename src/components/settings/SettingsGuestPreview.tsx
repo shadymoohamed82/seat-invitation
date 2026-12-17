@@ -148,7 +148,7 @@ export default function SettingsGuestPreview(props: Props) {
     );
   }
 
-  const tappable = "block w-full cursor-pointer rounded-lg px-2 py-1 text-center outline-offset-4 hover:underline focus-visible:outline-2";
+  const tappable = "flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg px-2 py-1 text-center outline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:outline-2";
 
   return (
     <aside className="chrome-card host-keep-card order-first p-5 lg:order-last lg:sticky lg:top-24" aria-label={dict.profilePreviewTitle}>
@@ -167,7 +167,7 @@ export default function SettingsGuestPreview(props: Props) {
           {editing === "name" ? editor("name") : (
             <button type="button" data-inline-edit="name" onClick={() => start("name")}
               aria-label={dict.inlineEditLabel.replace("{field}", dict.eventName)}
-              className={`${tappable} font-script mt-3 break-words text-4xl leading-tight`}>
+              className={`${tappable} font-script mt-3 break-words leading-tight ${props.name.length > 40 ? "text-2xl" : "text-4xl"}`}>
               <bdi>{props.name || dict.profilePreviewEvent}</bdi>
             </button>
           )}

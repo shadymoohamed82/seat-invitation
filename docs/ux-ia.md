@@ -1,0 +1,136 @@
+# Entry, navigation and information architecture (UX-A)
+
+Shady's complaint, binding: entering the platform, a person does not
+understand what it offers, where to start, or who goes where; the
+doors/worlds words confuse; the first page feels strange; the demo is
+unexplained. Prior slices already landed the platform-map three plain
+doors on `/help`, the comprehension landing story, and the judged
+landing (classification + five-step arc + demo explained). This round
+audited what remained and implemented the fixes below — it does not
+redo those slices.
+
+## Diagnosis (remaining confusion found in code)
+
+1. **Three competing starts.** The canonical map listed, for the
+   organiser, "Start here" (`/`), ready-made invitations
+   (`/templates`), "Create a new occasion" (`/events/new`) and
+   "My occasions" (`/home`) as equals, plus a Help link shown on the
+   help page itself. A stranger cannot tell which one is *the* start.
+2. **A dead door.** The door-team door on `/help` listed no link at
+   all (both destinations `listed: false`) — a heading, a sentence,
+   nowhere to tap. The guest door listed only recovery.
+3. **Simple occasions buried.** The landing's four doors are
+   weddings / halls / conferences / companies. A birthday, henna or
+   graduation host found no door that fit, and their occasions sat
+   collapsed after the demo, the organiser band and the journey.
+4. **Fake affordance.** The five arc beats were card pills that read
+   as tappable navigation and went nowhere.
+5. **Signed-out `/home` sold the business first.** Its division nav
+   offered organiser tools, halls and templates as equal divisions
+   beside start and sign-in; those sections were shells saying
+   "sign in". The sample was offered ("See a sample evening") with no
+   explanation of what it is.
+6. **Empty states without a next step.** Signed-in with no occasions:
+   a card saying so, no action inside it. "Ready-made templates" was
+   a title and a link with no purpose line.
+7. **Where-am-I existed but was never shown.** `breadcrumbForPath`
+   was implemented and tested, and rendered by no page. Help also
+   re-told, in two sections under the map, exactly what the map had
+   just said (starting, lost guest), and its footer linked to itself.
+8. **Terminology drift** (named, partly leftover): "My events" /
+   "My occasions", "Templates" / "Ready-made invitations" /
+   "Ready-made templates" name the same places differently across
+   landing, home and map. Owned surfaces now say occasions /
+   ready-made invitations in their local copy; dict-owned labels are
+   a leftover (below), because dicts are at their cap.
+
+## Research accounting (study, never copy)
+
+Brief web research, 2026-12-17, entry patterns only:
+
+- **Partiful** — one loud create action on the homepage; guests need
+  no app/account, just the link; the event page is the single place
+  for details and updates. *Transfers:* one unmistakable start per
+  kind of person; guest link needs nothing. *Does not transfer:*
+  casual-party voice and social graph (mutuals, explore) — our
+  occasions are private, formal and formal-adjacent, and discovery
+  of strangers' events is not our product.
+- **Luma** — homepage is two entry points (create your first event /
+  discover), create is a short essential-details form, advanced
+  management appears after creation. *Transfers:* create-vs-return
+  split; progressive disclosure of professional tools until after
+  the simple start. *Does not transfer:* public discover/calendar
+  community model and ticketing-first framing; our guests arrive by
+  invitation, not browsing.
+- **Paperless Post** — entry is by occasion category, then browse
+  designs, then customise; category choice comes before account
+  pressure. *Transfers:* occasion-first choice (our persona doors +
+  more-occasions row), design/sample before commitment.
+  *Does not transfer:* design-catalogue-as-product (thousands of
+  cards, coins, sending service) — we are the whole occasion
+  (replies, hall, door, report), not stationery, and we never send
+  automatically.
+
+Honest accounting: the research confirmed the shape (one start,
+occasion-first, disclose professional depth later) rather than
+supplying a new idea; the concrete defects above came from auditing
+our own code. No layout, copy or identity was taken from any of them.
+
+## IA map (after this round)
+
+One primary start per kind of person, enforced on the canonical map
+(`src/lib/platform-map.ts`, `primary` flag, exactly one per door):
+
+| Who | Primary start | Quiet alternatives |
+|---|---|---|
+| I am organising an occasion | Ready-made invitations (`/templates`) — pick your occasion | My occasions (`/home`, returning), What fits my occasion? (`/solutions`, unsure) |
+| I am a guest | Lost your invitation link? (`/invite/recover`) | — (the invitation itself opens from its link) |
+| I am on the door | The door screen (`/door`) | — (an organiser-given door link replaces it) |
+
+Landing order (unchanged, pinned): what it is (masthead + arc as
+plain journey text) → who row (returning organiser / lost guest /
+door team) → occasion choice (four doors + quiet
+more-occasions/not-sure row) → sample explained, then shown →
+organiser band (the one gold) → how starting works → more occasions
+(collapsed, anchor target of the choice-point row) → season → footer.
+
+`/help`: where-am-I breadcrumb → the map (primary start marked per
+door, current page never self-linked) → cost principle → password →
+refunds → developers. The duplicated start/guest sections are gone.
+
+`/home` signed out: start (new occasion, sample explained beneath)
+or sign in — nav names only those two; how-it-works; professional
+preview (organiser tools, halls, templates) behind one collapsed
+disclosure. Signed in: one gold new-occasion action, needs-you,
+occasions; empty state carries its own start; ready-made invitations
+say what they are for. Simple vs professional stays persona-true:
+nothing professional is forced on a couple/family account.
+
+Waheed check: emotion first (masthead/arch unchanged), 60-30-10
+(accent only on the primary-start marker and the one gold), one
+distinct element + one next step per screen (doors on landing,
+primary start per door on help, start/sign-in on signed-out home),
+choice diet (listed destinations cut from six to three for the
+organiser; signed-out nav from five to two).
+
+## Merge order
+
+Base `3f4b189` + SaaS package first, then this UX-A package. The
+package is disjoint from the SaaS package files (no shared paths),
+so sequential application is clean in either order; if CI340's fix
+touches `src/app/page.tsx` or `src/app/home/page.tsx`, apply it
+before UX-A and re-run `tests/ux-entry-ia.test.ts`.
+
+## Leftovers (named, not touched)
+
+- Dict-owned label drift ("My events" vs "My occasions",
+  "Templates" vs "Ready-made invitations") — needs a dict-cap
+  decision, not another local copy.
+- Demo is still explained in three stacked lines on the landing
+  (dict lines pinned by earlier tests); consolidating to one needs
+  those pins updated stronger in the same round.
+- `/privacy` footer still self-links (TrustShell now supports
+  `currentPath`; the privacy page is outside UX-A ownership).
+- Breadcrumb is rendered on `/help` only; event/guest/door pages
+  are other slices' surfaces.
+- Verdict: FIX-closer, not PASS. Shady's eyes and phone are the PASS.
