@@ -1,6 +1,6 @@
 # Flag-On Readiness — lock / auth / team / account authority
 
-Status re-verified 2026-12-14 at base `cf0ad62` (CI #220), (flags remain OFF by default at base `16e0653`, CI #317 green, head given in brief; flip order unchanged)
+Status re-verified 2026-12-14 at base `cf0ad62` (CI #220), (flags remain OFF by default at base `36d19ca`, CI #319 green, head given in brief; flip order unchanged)
 design3 slice 3: scratch backfill dry-run → execute → idempotent
 re-run and the honest `--check-flip=enforce-publish` refusal
 re-proven; flag-on scratch guest/door screenshots (EN+AR, zero
@@ -25,6 +25,13 @@ this slice (EN+AR) and re-proven at every flip.
 | `TEAM_WORKSPACES` | team routes + `/team` 404, no home entry | workspace roles wired, deny-by-default | set `off` |
 | `ORGANIZER_ACCOUNT_AUTHORITY` | today's product byte-for-byte: secret issued at creation, saving into an account is additive | account + team roles are the ONLY organizer authority; no new host secret/recovery/helper secret; legacy secret retires when saved into an account | set `off` (retired secrets stay retired — rollback never resurrects a credential) |
 
+Two agentic flags sit outside this flip order and stay OFF:
+`AGENT_TOOLS` (proposer/approval/analytics routes 404 while off;
+`docs/agentic-tools.md`) and `AGENT_AUTOMATION` (automation core +
+durable outbox, migration 045; domain emit wired flag-off, no worker or route;
+`docs/agent-automation-events.md`). Neither flips on this page's
+chain; each has its own operating requirements.
+
 Three further staged flags are verdicted by the same report
 (hardening round 2 slice B): `LINK_LIFETIME_MODE`
 (`off`→`shadow`→`enforce`, rollback `off`), `PHOTO_OBJECT_STORAGE`
@@ -35,7 +42,7 @@ Only exact strings engage (`on`, `shadow`, `enforce-publish`,
 `enforce`); unset/typo/wrong-case = off — a mis-set env fails toward
 today's product, never toward blocking a live night. Sign-in method
 never proves entitlement; team membership never proves paid; a
-secret link never proves paid.
+management link never proves paid.
 
 ## (a) Grandfather backfill — plan, dry-run, idempotence, rollback
 

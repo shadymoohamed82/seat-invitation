@@ -1,13 +1,14 @@
 # Event-driven automation — domain events, outbox, deterministic rules
 
 Status: core + durable outbox implemented behind `AGENT_AUTOMATION`,
-**off by default**. Only the exact string `on` engages it
+**off by default** (base `36d19ca`, CI #319 green, brief-given;
+migrations `000`–`045`, next free `046`). Only the exact string `on` engages it
 (unset/typo/wrong case = off, the `AGENT_TOOLS` precedent). It is a
 separate flag on purpose: enabling agent tools must never silently
-enable automation. No domain call site emits yet, no worker is
-scheduled, and no route exists — flipping the flag today changes
-nothing in the product, and it must not be flipped before the
-operating requirements below are verified.
+enable automation. Domain emit points are wired (below) but the
+flag is off, so every wired mutation behaves exactly as before;
+no worker is scheduled and no route exists. The flag must not be
+flipped before the operating requirements below are verified.
 
 ## What exists (`src/lib/automation/`, behind `index.ts`)
 
@@ -39,13 +40,31 @@ operating requirements below are verified.
   atomic across instances. The adapter honours the ambient
   transaction, so an emit inside a business transaction commits or
   rolls back with the business change.
-- `agent-events-emit.ts` — the emit-point contract domain code will
-  call: flag off returns `{ emitted: false, reason: "disabled" }`
-  before validating or touching the database (wiring a call site
-  while off is zero behaviour change); flag on validates against
-  the catalog and ingests idempotently, throwing on a producer bug
+- `agent-events-emit.ts` — the emit-point contract: flag off
+  returns `{ emitted: false, reason: "disabled" }` before
+  validating or touching the database (wiring a call site while
+  off is zero behaviour change); flag on validates against the
+  catalog and ingests idempotently, throwing on a producer bug
   rather than silently dropping promised work. Emit never
   evaluates rules, executes, or sends.
+- `agent-events-domain.ts` — typed emit helpers per catalog type,
+  wired into the real mutations inside their existing
+  transactions, transition-only (first confirm / decline / entry;
+  re-confirm, re-decline and duplicate scans emit nothing):
+  `event.created` (creation orchestration — form, AI and hall
+  create paths; tenant is the creating account, anonymous
+  creation emits nothing), `event.published` (publish stamp),
+  `guest.rsvp_confirmed` + `seating.capacity_reached` on the
+  exact seat-cap crossing (confirmBooking), `guest.rsvp_declined`
+  (declineInvitation, general-link declining household, walk-in
+  decline), `guest.checked_in` (check-in first entry, walk-in
+  admit / door-admits record). Tenant is the event's owner
+  account; an unowned event has no tenant and emits nothing —
+  never a guessed tenant. Deliberately NOT wired: event renamed
+  (not in the catalog — adding a type is a catalog review),
+  duplicate/demo-seed creation (no single transaction / no owner
+  claim in scope), layout-restore re-confirm and host approval /
+  VIP assign (not a guest RSVP transition).
 - `agent-events-worker.ts` — the worker contract: one bounded
   sweep (`runAutomationWorkerOnce`). Flag off returns a disabled
   summary without touching store or port; flag on recovers stale
@@ -58,7 +77,8 @@ operating requirements below are verified.
   database; the injected port is its only exit.
 
 ## Safety properties (proven in `tests/agentic5-b-events.test.ts`
-and `tests/agentic7-a-automation-durable.test.ts`)
+and `tests/agentic7-a-automation-durable.test.ts`; emit wiring in
+`tests/agentic8-b-emit-wiring.test.ts`)
 
 - **No automatic sending, ever.** There is no send action kind; a
   send-shaped kind is refused at rule registration, not held for
@@ -113,12 +133,17 @@ and `tests/agentic7-a-automation-durable.test.ts`)
 
 ## Not done — required before any flag flip
 
-1. **Emit-point wiring.** The emit helper and durable store exist;
-   no domain file calls them yet. Each call site (RSVP, check-in,
-   publish, capacity) is wired by its file owner inside its
-   existing transaction, with the tenant mapping reviewed per
-   point — deliberately not done from the automation slice, to
-   avoid cross-owner edits.
+1. **Emit-point wiring — done, flag off** (agentic8-b;
+   `tests/agentic8-b-emit-wiring.test.ts`: flag-off zero writes,
+   flag-on ingest/idempotent/tenant-isolated, rollback with the
+   caller transaction). Remaining emit gaps are named above
+   (renamed needs a catalog review; duplicate creation needs a
+   single-transaction owner claim first). One caveat to close
+   before a flip: `event.created` is emitted under the creating
+   account inside the creation transaction while the owner claim
+   lands post-commit — if that claim fails, an inert row
+   references an occasion the account does not own, so the
+   action port must re-verify ownership before acting.
 2. **Action port implementations.** Organizer-task and draft
    creation through existing domain paths; `propose_tool` wired to
    the agent runtime proposer allowlist. Each needs its own risk

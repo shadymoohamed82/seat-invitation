@@ -242,8 +242,9 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
           // on its own light chip — dark red on a dark Gala surface
           // is unreadable in light mode. The light chip is the
           // claim warning's pattern (CreatedPanel): the same
-          // #FDF0F0 / #8A1A2D pair, readable in both modes.
-          <p className="mt-2 rounded-xl border p-3 text-sm font-semibold" style={{ borderColor: "#8A1A2D", background: "#FDF0F0", color: "#8A1A2D" }}>{visionError}</p>
+          // --danger / --danger-bg token pair, readable in both modes
+          // without a light card in dark.
+          <p className="mt-2 rounded-xl border p-3 text-sm font-semibold" style={{ borderColor: "var(--chrome-danger-hairline)", background: "var(--danger-bg)", color: "var(--danger)" }}>{visionError}</p>
         )}
       </div>
       {error && (

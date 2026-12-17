@@ -1,7 +1,7 @@
 # MCP server — preparation, not exposure
 
 Status: **manifest + pure protocol handler + OAuth resource-server
-contract only.** There is no MCP endpoint, no transport, no
+contract only** (base `36d19ca`, CI #319 green, brief-given). There is no MCP endpoint, no transport, no
 published metadata document, and no tool execution in the product
 today. Nothing in this slice is reachable by an external agent, and
 no existing credential (account session cookie, host secret, door

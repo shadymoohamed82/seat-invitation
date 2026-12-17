@@ -18,6 +18,9 @@ import {
   decideWalkIn, normalizeWalkinPolicy, type WalkinOutcome,
 } from "@/lib/shared/door-rush";
 import { isHallSectionId, parseHallSections, type HallSectionId } from "@/lib/shared/hall-sections";
+import {
+  emitGuestCheckedIn, emitGuestRsvpDeclined,
+} from "@/lib/automation/agent-events-domain";
 
 export interface WalkInResult {
   outcome: WalkinOutcome;
@@ -179,6 +182,8 @@ export async function recordWalkIn(
         `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label, method)
          VALUES (?, ?, ?, ?, ?, 'door', 'walk-in')`,
       ).run(newId(), id, input.operationId, input.scannedAt, nowIso());
+      // Automation emit (off by default): auto-admitted = arrived.
+      await emitGuestCheckedIn(eventId, id);
     }
     return {
       outcome: decision.outcome, reason: decision.reason, guestId: id,
@@ -250,6 +255,8 @@ export async function admitWalkIn(eventId: string, guestId: string): Promise<Wal
         ).run(newId(), guestId, `walkin-admit-${guestId}`, enteredAt, enteredAt);
       }
     }
+    // Automation emit (off by default): the admit transition only.
+    if (upd.changes === 1) await emitGuestCheckedIn(eventId, guestId);
     return { g, outcome: "admitted" as const, enteredAt, replayed: upd.changes !== 1, changed: upd.changes === 1 };
   });
   if (result.changed) {
@@ -272,6 +279,8 @@ export async function declineWalkIn(eventId: string, guestId: string): Promise<W
       `UPDATE guests SET status = 'DECLINED', approved = 0
        WHERE id = ? AND status != 'ARRIVED' AND status != 'DECLINED'`,
     ).run(guestId);
+    // Automation emit (off by default): the decline transition only.
+    if (upd.changes === 1) await emitGuestRsvpDeclined(eventId, guestId);
     return { g, changed: upd.changes === 1 };
   });
   if (result.changed) {

@@ -86,10 +86,10 @@ file is the decision record for both halves.
    detail shape.
 4. **Workspace ownership.** A workspace creator leaving orphans
    members. Ownership transfer does not exist yet.
-5. **Legacy secret-link events.** Events not owned by the account
-   are untouched by account erasure; their secret links keep
+5. **Legacy management-link events.** Events not owned by the account
+   are untouched by account erasure; their management links keep
    working. The preview counts owned events only — execution
-   copy must say this plainly so nobody believes a secret-link
+   copy must say this plainly so nobody believes a management-link
    night was erased when it was not.
 6. **Backups.** Live-DB erasure does not reach backups; they age
    out on rotation. Promising instant total erasure would be a

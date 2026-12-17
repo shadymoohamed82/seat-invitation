@@ -1,12 +1,18 @@
 # Lighthouse CI
 
-GitHub Actions runs Lighthouse CI on every push/PR against a
-scratch production build: landing, templates gallery, and the
-wedding sample — the public surfaces a stranger judges first.
+GitHub Actions runs Lighthouse CI on every push/PR (base
+`36d19ca`, CI #319 green, brief-given) against a scratch
+production build seeded with the demo: landing (`/`),
+templates gallery (`/templates`), and the wedding sample
+(`/templates/sample/wedding`) — the public surfaces a stranger
+judges first. One desktop-preset run per URL
+(`.lighthouserc.json`, `numberOfRuns: 1`).
 
-Gates: accessibility and best-practices are errors (regression
-fails the job); performance and SEO are warnings until a stable
-baseline exists, then they tighten. Reports upload as artifacts.
+Gates: accessibility (error, minScore 0.90) and best-practices
+(error, minScore 0.85) fail the job on regression; performance
+(warn, 0.75) and SEO (warn, 0.85) are warnings until a stable
+baseline exists, then they tighten. Reports upload as workflow
+artifacts; nothing goes to public storage.
 
 **Lighthouse is not load proof.** It measures one lab page load.
 Whether the platform survives a real event night (hundreds of

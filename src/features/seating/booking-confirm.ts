@@ -4,6 +4,9 @@ import { BookingError } from "@/lib/error-codes";
 import { newId } from "@/lib/tokens";
 import { getGuestById } from "@/lib/guests";
 import {
+  emitGuestRsvpConfirmed, emitGuestRsvpDeclined,
+} from "@/lib/automation/agent-events-domain";
+import {
   assertGuestCanBook,
   bookingsHasEventId,
   eventHasNoTables,
@@ -180,6 +183,16 @@ export async function confirmBooking(
         guestId,
       );
     }
+    // Automation emit (off by default): transition into
+    // CONFIRMED only — a re-confirm (already CONFIRMED/ARRIVED)
+    // emits nothing, so counts in the payload stay stable.
+    if (locked.status !== "CONFIRMED" && locked.status !== "ARRIVED") {
+      await emitGuestRsvpConfirmed(
+        locked.eventId, guestId,
+        partyComing !== undefined && partyComing < locked.partySize
+          ? partyComing : locked.partySize,
+      );
+    }
     return { seats };
   });
   return result;
@@ -204,12 +217,15 @@ export async function declineInvitation(guestId: string): Promise<void> {
     // counts and the night record disagreed. No-op success, like
     // declining twice.
     if (locked.status === "ARRIVED") return;
+    const wasDeclined = locked.status === "DECLINED";
     await tx.prepare(
       `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL
        WHERE held_by_guest_id = ? OR booked_by_guest_id = ?`,
     ).run(guestId, guestId);
     await tx.prepare(`DELETE FROM bookings WHERE guest_id = ?`).run(guestId);
     await tx.prepare(`UPDATE guests SET status = 'DECLINED' WHERE id = ?`).run(guestId);
+    // Automation emit (off by default): first decline only.
+    if (!wasDeclined) await emitGuestRsvpDeclined(locked.eventId, guestId);
   });
 }
 

@@ -1,7 +1,7 @@
 # Activation Runbook — manual activation, end to end
 
 Status: machinery built and scratch-proven, re-verified
-2026-12-14 at base `cf0ad62` (CI #220) — tiers/bands re-checked (flags remain OFF by default at base `16e0653`, CI #317 green, head given in brief; flip order unchanged)
+2026-12-14 at base `cf0ad62` (CI #220) — tiers/bands re-checked (flags remain OFF by default at base `36d19ca`, CI #319 green, head given in brief; flip order unchanged)
 against `src/lib/shared/pricing.ts` (120/300/600,
 $49–79/$99–149/$199–299) and the 30-day code life against
 `ACTIVATION_CODE_TTL_MS`; flags ship **OFF**
@@ -26,7 +26,7 @@ every message below is typed and sent by a human.
   (`src/lib/shared/pricing.ts` is the one source; a list that
   outgrows 600 is said before payment, cap raised by hand).
 - The pass attaches to the **event**, not the person: helper,
-  door team, and guests inherit it. A secret link never proves
+  door team, and guests inherit it. A management link never proves
   paid; sign-in method never proves paid; team membership never
   proves paid.
 - Channels v1: InstaPay / bank / Fiverr / PayPal, manual only

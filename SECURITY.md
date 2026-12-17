@@ -1,12 +1,14 @@
 # Security
 
-**Current state:** head `16e0653`, CI #317 green, migrations
+**Current state:** head `36d19ca`, CI #319 green, migrations
 `000`–`045`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
 `tests/csp-nonce.test.ts`: script-src nonce + strict-dynamic, no
 unsafe-inline/eval in production; style-src unsafe-inline is the one
 pinned exception); all flags OFF (access lock, Better Auth, team
 workspaces, account-based organizer authority, link-lifetime,
-`AGENT_TOOLS` — proposer/approval/analytics routes 404 while off,
+`AGENT_TOOLS` — proposer/approval/analytics routes 404 while off;
+`AGENT_AUTOMATION` — automation core/outbox, domain emit wired flag-off,
+no scheduled worker and no route;
 MCP unexposed with every `tools/call` refused; Sentry DSN unset). The control
 table below was written for v2.28 + Phase 2 §1 (2026-12-05) and remains
 the record for those controls; where it names old surfaces (a separate
@@ -63,7 +65,7 @@ Out of scope for this file: the hosting platform's own security
 | Entry code | Unguessable, unique per guest, event-scoped; the door page rejects other events' codes. QR entry by entry code is the guest's own credential, separate from the door credential. | `tests/checkin.test.ts` |
 | Booking atomicity | Conditional UPDATEs + UNIQUE(`bookings.seat_id`); 24 parallel processes → exactly 1 winner. | `npm run test:concurrency` |
 | Input validation | zod on every mutation body; `sanitize.ts` strips markup; every SQL query is parameterised. | `tests/validation.test.ts`, `tests/injection.test.ts` (SQL injection impossible — proven by test) |
-| Host accounts | Optional, additive (v2.11): email + scrypt password, opaque DB sessions (30-day, sliding), httpOnly `si_session` cookie + double-submit CSRF, RBAC matrix (`EVENT_PERMISSIONS`). Saving into an account never retires the secret link, recovery code or helper. Password reset via the no-email bridge (documented as weaker). | `tests/host-accounts.test.ts`, `tests/auth-matrix.test.ts` |
+| Host accounts | Optional, additive (v2.11): email + scrypt password, opaque DB sessions (30-day, sliding), httpOnly `si_session` cookie + double-submit CSRF, RBAC matrix (`EVENT_PERMISSIONS`). Saving into an account never retires the management link, recovery code or helper. Password reset via the no-email bridge (documented as weaker). | `tests/host-accounts.test.ts`, `tests/auth-matrix.test.ts` |
 | Rate limiting | Postgres atomic counters (`rate_limit_counters`, one `INSERT … ON CONFLICT … RETURNING` claim per check, v2.9; BIGINT `window_start` since v2.9.1); booking 20/min, check-in 60/min, import 10/min, read 120/min, auth 10/min, authEvent 5/min, doorPin 10/min (S-8), resendEvent 10/min per event (S-9, second tier after the per-credential authEvent pre-limit); 429 + `Retry-After`. Abuse-sensitive presets fail closed on DB outage; import/read fall back to in-memory. The dead `rate_limit_hits` table's drop (migration 006, S-11) is written and tested in the tree; its push waits on coordinator sequencing (shared files, see `ARCHITECTURE.md`). | `tests/rate-limit-v28.test.ts`, `tests/rate-limit-spoof.test.ts`, `tests/door-pin-rate-limit.test.ts`, `tests/invite-resend-rate-limit.test.ts` |
 | Demo-reset cron auth | `CRON_SECRET` Bearer <redacted> compared with `crypto.timingSafeEqual`, never `===` (S-12 / P2-6, Phase 2 §1); an unset secret never matches, and a cron-authenticated reset is never rate-limited. | `tests/demo-reset-auth.test.ts` |
 | Event-list privacy | Anonymous callers see the demo event only (v2.13); a signed-in account sees the demo + the events it owns; a dead session cookie is treated as anonymous, never an error. | `tests/event-list-privacy.test.ts` |
@@ -91,10 +93,10 @@ Out of scope for this file: the hosting platform's own security
 
 ## What is NOT yet protected (open, by decision)
 
-- **Secret links still forward authority while the flag is off.**
+- **Management links still forward authority while the flag is off.**
   Account-based authority is built (`ORGANIZER_ACCOUNT_AUTHORITY`)
   but ships OFF, so today an event not yet saved into an account is still managed by its
-  per-event secret link: anyone who HAS the link can manage that
+  per-event management link: anyone who HAS the link can manage that
   event. Mitigations today: secret exchanged out of the URL into an
   HttpOnly cookie (below), recovery code, helper, audit trail, secret
   regeneration. The flip retires the secret when the event is saved into an account; until then this
@@ -130,7 +132,7 @@ Out of scope for this file: the hosting platform's own security
 - **Secrets in URLs (residual).** Old `?host=` links still exchange
   once for the HttpOnly host-access cookie and the client scrubs the
   URL; `Referrer-Policy: no-referrer` and log redaction are the
-  backstops. The account-authority flip removes new secret links
+  backstops. The account-authority flip removes new management links
   entirely.
 
 ## Rules for anyone changing this code

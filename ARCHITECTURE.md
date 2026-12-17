@@ -1,13 +1,14 @@
 # Architecture
 
-**Current state:** head `16e0653`, CI #317 green, live at
+**Current state:** head `36d19ca`, CI #319 green, live at
 https://seat-invitation.vercel.app (git auto-deploy ON); migrations
 `000`–`045`. Seat Invitation is an Event Management & Operations
 Platform (organizer + guest + venue + operations team; individuals
 with personal occasions beside companies, organizers and venues;
 self-serve). All flags ship OFF (`ACCESS_LOCK_MODE`,
 `AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`,
-`ORGANIZER_ACCOUNT_AUTHORITY`, `LINK_LIFETIME_MODE`, `AGENT_TOOLS`;
+`ORGANIZER_ACCOUNT_AUTHORITY`, `LINK_LIFETIME_MODE`, `AGENT_TOOLS`,
+`AGENT_AUTOMATION`, `PHOTO_OBJECT_STORAGE`, `AI_ORG_QUERY_PHRASING`;
 `SENTRY_DSN`
 unset, deferred by Shady until development finishes).
 
@@ -42,7 +43,7 @@ Current reality (live head; flag-off surfaces marked):
   (access, ai, ai-assistant, auth, checkin, demo-samples, door,
   door-rush, events, guests, halls, host-calm, organizer, seating,
   team, templates, wedding-film, account-data); migrations run
-  `000`–`045` (043 separate halls, 044 agent tasks). The boundary gate is
+  `000`–`045` (043 separate halls, 044 agent tasks, 045 automation outbox). The boundary gate is
   AST-based (`scripts/check-feature-boundaries.mjs`, TypeScript
   compiler API; rules R0–R7 in its header) with 11 registered legacy
   re-export shims as recorded exceptions — inventory and deletion
@@ -94,7 +95,11 @@ Current reality (live head; flag-off surfaces marked):
   human approval bound to exact input for sensitive operations,
   tenant isolation, idempotency, audit hashes, durable task
   persistence (migration 044), deterministic event/seating
-  analytics, automation-event catalogue (`docs/agentic-tools.md`,
+  analytics, event-driven automation core + durable outbox
+  (migration 045, behind the separate `AGENT_AUTOMATION` flag OFF;
+  domain emit points wired flag-off (zero behaviour change),
+  no scheduled worker, no route — flipping it today ingests
+  outbox rows only, executes/sends nothing) (`docs/agentic-tools.md`,
   `docs/analytics-intelligence.md`,
   `docs/agent-automation-events.md`); proposer/approval/analytics
   routes answer 404 while `AGENT_TOOLS` is off, and agents never
@@ -149,7 +154,7 @@ for measured First Load JS per round).
 | Data layer | `src/lib/db.ts`, `src/lib/migrations.ts` | Async interface; SQLite dialect translated to Postgres (`?` → `$n`, `INSERT OR IGNORE` → `ON CONFLICT DO NOTHING`). Schema comes from versioned migrations (`migrations/`, see below) — `getDb()` fails fast on an unmigrated database instead of creating schema. Pg via a real `pg` Pool (`max: 2`); SQLite via `DatabaseSync` with `busy_timeout` set before `journal_mode = WAL` (see REPORT.md §v2.10 for why the order matters). |
 | Booking engine | `src/lib/booking.ts` | hold (5-min server-timed) → confirm + meal in one transaction; VIP assign, swap, suggestions, seat/meal change. All rules server-side. |
 | Events / guests / check-in | `src/features/events`, `src/features/guests`, `src/features/checkin`, `src/features/door` | Event CRUD + settings, guest import/approve/remove, QR check-in (idempotent scans, offline outbox). |
-| Host access | `src/lib/host-auth.ts`, `src/lib/host-recovery.ts`, `src/lib/host-accounts.ts`, `src/lib/auth-middleware.ts` | Per-event 256-bit secret link (SHA-256 stored), recovery code, one named helper — PLUS optional host accounts (v2.11, migration 001): scrypt passwords, opaque DB sessions (30-day, sliding), httpOnly cookie + double-submit CSRF, RBAC matrix (`EVENT_PERMISSIONS`). Accounts are additive: saving an event into an account never retires the secret link, recovery code or helper. Demo event is open in explore mode. |
+| Host access | `src/lib/host-auth.ts`, `src/lib/host-recovery.ts`, `src/lib/host-accounts.ts`, `src/lib/auth-middleware.ts` | Per-event 256-bit management link (SHA-256 stored), recovery code, one named helper — PLUS optional host accounts (v2.11, migration 001): scrypt passwords, opaque DB sessions (30-day, sliding), httpOnly cookie + double-submit CSRF, RBAC matrix (`EVENT_PERMISSIONS`). Accounts are additive: saving an event into an account never retires the management link, recovery code or helper. Demo event is open in explore mode. |
 | Hall geometry | `src/lib/layout.ts`, `src/lib/custom-venue.ts`, `src/lib/parse-venue.ts` | Single source of truth + `checkLayout` gate: a failing layout is never drawn or stored. Five hall types + custom-venue generator. |
 | Seating rules | `src/lib/seating-rules.ts`, `src/lib/keep-apart.ts` | Graded rules (must_together / prefer_near / must_apart / vip_near_stage); must_apart is enforced via keep_apart on every seating path. |
 | Control dial | `src/lib/hold-requests.ts`, `events.pick_mode` | `instant` (default) or `approval` — approval mode queues seat picks for the host. |
@@ -187,7 +192,7 @@ when the event is saved into an account, in one transaction. Guest invitation li
 credential are separate and stay in both models. The v2.11 record
 below is the history this model supersedes.
 
-- Host: per-event secret link (256-bit, hashed) OR an account that
+- Host: per-event management link (256-bit, hashed) OR an account that
   owns the event. Helper: one named person, own revocable secret,
   cannot manage helpers / recover / regenerate the host secret /
   delete the event / read the audit trail (the last two are v2.11
@@ -199,9 +204,9 @@ below is the history this model supersedes.
   enforced only for cookie-auth mutations). Password reset is the
   no-email bridge: a 12-char code shown once at registration,
   single-use, revokes all sessions. Saving ties an event to an
-  account (proof: secret link or recovery code; atomic conditional
+  account (proof: management link or recovery code; atomic conditional
   UPDATE; the demo can never be saved into an account) and never retires the
-  secret link, recovery code or helper.
+  management link, recovery code or helper.
 - RBAC matrix (`EVENT_PERMISSIONS` in `auth-middleware.ts`):
   view/manage/settings: host + helper; deleteEvent/manageDeputy/
   regenerateSecret/viewAudit: host only. CSRF is enforced only
@@ -211,7 +216,7 @@ below is the history this model supersedes.
   check-in page; changing it is host-only even for helpers. The
   offline outbox carries no host secret by design.
 - Guest: invitation token, scoped to one guest.
-- Roles today: host / helper / door / guest. The secret-link path
+- Roles today: host / helper / door / guest. The management-link path
   stays as the save-into-account mechanism — the matrix builds on it, it does
   not replace it.
 - Migration path (hard constraint, kept in v2.11): existing events
@@ -308,7 +313,8 @@ trips a checksum mismatch and stops the run.
    grandfathering, 038 = account-data erasure, 039 = erasure
    execution queue + support break-glass D8, 040 = hot-path
    indexes, 041 = FK hot indexes, 042 = FK cascade indexes,
-   043 = separate halls, 044 = agent tasks/approvals/audit);
+   043 = separate halls, 044 = agent tasks/approvals/audit,
+   045 = automation outbox);
    the next free number is `046`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration

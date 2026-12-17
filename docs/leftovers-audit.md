@@ -7,6 +7,17 @@ where not superseded here. Classification: **DONE**, **OPEN**,
 **DEFERRED** (parked by a recorded decision, with its trigger),
 **SHADY** (only Shady can do/decide it).
 
+## Follow-up 2026-12-17 — agentic8 slice C (base `36d19ca`, CI #319)
+
+Current base is `36d19ca` (CI #319 green, brief-given); migrations
+`000`–`045` (next free `046`). Docs current-state lines and flag
+inventories refreshed to this base, including `AGENT_AUTOMATION`
+(separate from `AGENT_TOOLS`; automation core + durable outbox,
+migration 045, domain emit wired flag-off, no worker/route — the follow-up
+below wrongly grouped it under `AGENT_TOOLS`). Every flag stays
+OFF; MCP unexposed; Lighthouse is not load proof. Historical
+sections below keep their own heads; classification unchanged.
+
 ## Follow-up 2026-12-17 — agentic7 slice D (base `16e0653`, CI #317)
 
 Current base is `16e0653` (CI #317 green, brief-given); migrations

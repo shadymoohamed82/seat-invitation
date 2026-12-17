@@ -3,7 +3,7 @@
 One page that says what is actually wired, what is OFF, and what
 only Shady can switch on. Names only for env vars — values live
 in Vercel, never in this repo or chat. Last verified against
-base `16e0653` (2026-12-17, agentic7 slice D refresh of the base line only; CI #317 green, head given in brief). Migrations `000`–`045`.
+base `36d19ca` (2026-12-17, agentic8 slice C docs refresh; CI #319 green, head given in brief). Migrations `000`–`045` (next free `046`).
 
 ## Checklist
 
@@ -76,6 +76,8 @@ structured logs exist, nobody is paged automatically.
 | `TEAM_WORKSPACES` | Team workspaces (`on` only) |
 | `LINK_LIFETIME_MODE` | Invitation link-lifetime stages: `off` (default) / `shadow` / `enforce` |
 | `AGENT_TOOLS` | Agentic tools runtime (migration 044): exact `on` only, off by default; proposer/approval/analytics routes 404 while off (`docs/agentic-tools.md`) |
+| `AGENT_AUTOMATION` | Event-driven automation core + durable outbox (migration 045): exact `on` only, off by default; domain emit wired flag-off, no scheduled worker, no route (`docs/agent-automation-events.md`) |
+| `PHOTO_OBJECT_STORAGE` | R2 photo object storage: `1` + complete R2 config only, off by default; data-URL fallback (`docs/object-storage-r2.md`) |
 
 ### Platform-provided (Vercel sets these; never set by hand)
 

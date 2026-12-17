@@ -479,7 +479,7 @@ html[dir="rtl"] .world-count span { letter-spacing: 0; }
   color: var(--w-accent); box-shadow: 0 8px 24px -12px rgb(22 17 12 / 0.45);
 }
 .ds-door-num { color: var(--w-accent); }
-html.dark .ds-door-num { filter: brightness(1.55); }
+html.dark .ds-door-num { color: color-mix(in srgb, var(--w-accent) 55%, var(--chrome-ink)); }
 .ds-door:focus-visible, .world-preview:focus-visible, .ds-occ-thumb:focus-visible {
   outline: 2px solid var(--chrome-focus); outline-offset: 2px;
 }

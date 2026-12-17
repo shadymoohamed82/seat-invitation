@@ -1,0 +1,104 @@
+/**
+ * agentic8-a — screens matrix dark (EN/AR x 390/1280 x dark).
+ * Defects measured in the dark audit (contrast computed from the
+ * token values, WCAG 2.2 AA):
+ *  1. Guest-review flag chips: text-amber-900 (#78350f) had no dark
+ *     override — 1.83:1 on the dark surface, unreadable. The amber
+ *     text family now resolves through --amber-text in dark, and
+ *     the bg-black/10 chip gets a visible dark ground.
+ *  2. Report stat numerals + home client-label chip hardcoded the
+ *     light gold #8A6D1B as text — 3.39–3.77:1 on dark grounds
+ *     (and a raw hex in a component). They now use --gold-text,
+ *     the verified pair that re-derives per theme.
+ *  3. verify:screens DARK=1 set localStorage but never asserted
+ *     the dark class actually applied — a silent light render
+ *     would have passed as a "dark" screenshot. The harness now
+ *     asserts theme + direction on every matrix cell.
+ */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const read = (p: string) => readFileSync(p, "utf8");
+const globals = read("src/app/globals.css");
+
+describe("agentic8-a dark matrix defects", () => {
+  it("amber flag-chip text resolves through the dark amber token", () => {
+    expect(globals).toMatch(
+      /html\.dark \.text-amber-900[^{]*\{[^}]*color: var\(--amber-text\)/,
+    );
+    expect(globals).toMatch(
+      /html\.dark \.bg-black\\\/10 \{[^}]*background-color: rgb\(255 255 255 \/ 0\.08\)/,
+    );
+  });
+
+  it("report numerals and client-label chip use --gold-text, no raw light gold", () => {
+    for (const f of [
+      "src/app/events/[id]/report/page.tsx",
+      "src/app/home/ClientLabelEditor.tsx",
+    ]) {
+      const src = read(f);
+      expect(src).not.toContain('color: "#8A6D1B"');
+      expect(src).toContain('color: "var(--gold-text)"');
+    }
+    // Creation stepper current-step label: measured 3.77:1 in the
+    // dark matrix (11px gold-deep on the night ground).
+    const stepper = read("src/components/new-event/CreationStepper.tsx");
+    expect(stepper).not.toContain('"#8A6D1B"');
+    expect(stepper).toContain('current ? "var(--gold-text)" : undefined');
+  });
+
+  it("persona-door numerals mix toward ink in dark, no brightness filter", () => {
+    const ds = read("src/app/design-system.css");
+    expect(ds).not.toContain("filter: brightness(1.55)");
+    expect(ds).toMatch(
+      /html\.dark \.ds-door-num \{[^}]*color: color-mix\(in srgb, var\(--w-accent\) 55%, var\(--chrome-ink\)\)/,
+    );
+  });
+
+  it("design-picker chip text mixes goldDeep toward the design ink", () => {
+    // Suggested chip measured 2.9:1 (goldDeep on ivory paper);
+    // mixing toward ink darkens on paper, lightens on Winter Arch.
+    const picker = read("src/components/design/WeddingDesignPicker.tsx");
+    expect(picker).not.toContain("color: design.theme.goldDeep");
+    expect(picker).toContain(
+      "color-mix(in srgb, ${design.theme.goldDeep} 60%, ${design.theme.ink})",
+    );
+  });
+
+  it("error boxes ride danger tokens, no light-pink leak in dark", () => {
+    for (const f of [
+      "src/components/new-event/CreatedPanel.tsx",
+      "src/components/new-event/StepDescribe.tsx",
+    ]) {
+      const src = read(f);
+      expect(src).not.toContain("#FDF0F0");
+      expect(src).not.toContain('color: "#8A1A2D"');
+      expect(src).toContain("var(--danger-bg)");
+      expect(src).toContain("var(--danger)");
+    }
+  });
+
+  it("global-error honours the stored dark theme (no light flash)", () => {
+    const src = read("src/app/global-error.tsx");
+    expect(src).toContain('localStorage.getItem("theme")');
+    expect(src).toContain('dark ? "#171310" : "#faf6ef"');
+  });
+
+  it("verify:screens asserts theme and direction on every cell", () => {
+    const script = read("scripts/verify-screens.ts");
+    expect(script).toContain("checkThemeAndDir");
+    expect(script).toContain('classList.contains("dark")');
+    // EN cells ltr, AR cells rtl — both asserted, not assumed.
+    expect(script).toContain('checkThemeAndDir(page, `${p.name} @${tag}`, "ltr")');
+    expect(script).toContain('checkThemeAndDir(page, `${p.name} @${tag}`, "rtl")');
+  });
+
+  it("no new hardcoded colour enters the dark overrides", () => {
+    const block = globals.slice(
+      globals.indexOf("html.dark .text-amber-900"),
+      globals.indexOf("/* Inputs inherit"),
+    );
+    expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(block).not.toContain("!important");
+  });
+});

@@ -1,9 +1,10 @@
 /**
  * Emit points — the minimal safe way domain code records a domain
- * event. This is the ONLY function a future RSVP / check-in /
- * publish call site should call; no domain file is wired yet in
- * this slice (those files belong to their owners), and wiring one
- * is a one-line call inside its existing transaction.
+ * event. Domain mutations call the typed helpers in
+ * agent-events-domain.ts (wired flag-off: create / publish /
+ * confirm / decline / general-link decline / check-in / walk-in
+ * admit+decline), which funnel into this function inside the
+ * caller's existing transaction.
  *
  * Safety contract:
  * - Flag OFF (today, and until the operating requirements in

@@ -70,7 +70,7 @@ export default function CreationStepper({
             <li
               key={String(s)}
               aria-current={current ? "step" : undefined}
-              style={{ color: current ? "#8A6D1B" : undefined, opacity: current ? 1 : 0.6 }}
+              style={{ color: current ? "var(--gold-text)" : undefined, opacity: current ? 1 : 0.6 }}
             >
               {stepTitleFor(s, dict)}
             </li>

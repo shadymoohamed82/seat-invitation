@@ -235,6 +235,28 @@ async function checkMapGeometry(
   return problems.length === 0;
 }
 
+/** Assert the matrix cell is what it claims to be (agentic8-a):
+ * DARK=1 only seeds localStorage — if next-themes ever stops
+ * honouring it, every "-dark" screenshot would silently be light
+ * and still pass. Likewise the AR pass must really be RTL and the
+ * EN pass LTR. Fail the cell, never screenshot a lie. */
+async function checkThemeAndDir(
+  page: import("playwright-core").Page,
+  where: string,
+  dir: "ltr" | "rtl",
+) {
+  const got = await page.evaluate(() => ({
+    dark: document.documentElement.classList.contains("dark"),
+    dir: document.documentElement.dir,
+  }));
+  if (got.dark !== DARK)
+    failures.push(
+      `${where}: theme mismatch — DARK=${DARK ? "1" : "0"} but html.dark=${got.dark}`,
+    );
+  if (got.dir !== dir)
+    failures.push(`${where}: direction mismatch — expected ${dir}, got ${got.dir}`);
+}
+
 async function checkNoHorizontalOverflow(page: import("playwright-core").Page, where: string) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -329,6 +351,7 @@ async function main() {
     for (const p of pages) {
       await measure(page, p.url, p.name);
       await shot(page, `${p.name}-${tag}`);
+      await checkThemeAndDir(page, `${p.name} @${tag}`, "ltr");
       await checkNoHorizontalOverflow(page, `${p.name} @${tag}`);
       await checkNoSerifDigits(page, `${p.name} @${tag}`);
       if (errors.length > 0) {
@@ -564,6 +587,7 @@ async function main() {
       for (const p of arPages) {
         await measure(page, p.url, p.name);
         await shot(page, `${p.name}-${tag}`);
+        await checkThemeAndDir(page, `${p.name} @${tag}`, "rtl");
         await checkNoHorizontalOverflow(page, `${p.name} @${tag}`);
         await checkNoSerifDigits(page, `${p.name} @${tag}`);
       }

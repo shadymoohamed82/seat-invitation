@@ -4,12 +4,22 @@ All notable changes to the Seat Invitation System. The full story of
 each round — root causes, evidence, files changed — lives in
 `REPORT.md`. This file is the short version: what changed, in order.
 
+## Docs reality refresh (2026-12-17, base `36d19ca`, CI #319)
+
+Current-state lines refreshed to this base; migrations `000`–`045`
+(next free `046`); flag inventories completed (`AGENT_AUTOMATION`
+separate from `AGENT_TOOLS`, plus `PHOTO_OBJECT_STORAGE` and
+`AI_ORG_QUERY_PHRASING`) — every flag still OFF, MCP still
+unexposed with every `tools/call` refused, Lighthouse still a lab
+measure and not load proof. Historical entries below keep their
+own heads.
+
 ## Agentic rounds + screens depth + docs reality (2026-12-17, base `16e0653`, CI #317)
 
 **Agentic layer (flag OFF)** — deny-by-default agent-tools registry
 with human approval bound to exact input, tenant isolation,
 idempotency, audit hashes and durable task persistence (migration
-044; migrations now `000`–`045`, next free `045`); owner proposer /
+044; migrations now `000`–`045`, next free `046`); owner proposer /
 approval panels and deterministic event/seating analytics behind
 `AGENT_TOOLS` (exact `on` only, routes 404 while off); automation-
 event catalogue. **MCP preparation, not exposure** — manifest +

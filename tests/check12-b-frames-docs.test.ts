@@ -38,7 +38,7 @@ describe("check12-b frames markup merge: one item, every frame", () => {
   });
 });
 
-describe("check12-b root docs insider purge + reality 16e0653/CI317", () => {
+describe("check12-b root docs insider purge + reality 36d19ca/CI319", () => {
   const rootMd = readdirSync(".").filter((f) => f.endsWith(".md"));
   it("no host link / deputy prose in root *.md (identifiers kept verbatim)", () => {
     for (const f of rootMd) {
@@ -53,10 +53,10 @@ describe("check12-b root docs insider purge + reality 16e0653/CI317", () => {
       expect(s, f).not.toMatch(/until claim|at claim|claim retires|claiming never|unclaimed|claim path|account claim|failed claim|failed-claim|claim mechanism|claims cleanly|can never be claimed|after claim|before claim/i);
     }
   });
-  it("current-state lines match base 16e0653 / CI #317, migrations 000-045", () => {
+  it("current-state lines match base 36d19ca / CI #319, migrations 000-045", () => {
     for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DESIGN.md", "DEPLOYMENT.md"]) {
-      expect(read(f), f).toContain("16e0653");
-      expect(read(f), f).toContain("CI #317");
+      expect(read(f), f).toContain("36d19ca");
+      expect(read(f), f).toContain("CI #319");
       expect(read(f), f).not.toContain("8a16536");
       expect(read(f), f).not.toContain("CI #302");
     }
@@ -71,9 +71,26 @@ describe("check12-b root docs insider purge + reality 16e0653/CI317", () => {
       .filter((n) => Number.isInteger(n));
     expect(Math.max(...shipped)).toBe(45);
     expect(read("ARCHITECTURE.md")).not.toMatch(/000[`–-]041/);
-    // The agentic flag is part of current reality everywhere flags
-    // are inventoried, and it ships OFF.
-    for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DEPLOYMENT.md", "docs/production-readiness.md"])
+    // The agentic flags are part of current reality everywhere
+    // flags are inventoried, and they ship OFF. AGENT_AUTOMATION
+    // is separate from AGENT_TOOLS (automation core + durable
+    // outbox, migration 045, no wiring/worker/route).
+    for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DEPLOYMENT.md", "docs/production-readiness.md"]) {
       expect(read(f), f).toContain("AGENT_TOOLS");
+      expect(read(f), f).toContain("AGENT_AUTOMATION");
+    }
+    for (const f of ["README.md", "ARCHITECTURE.md", "DEPLOYMENT.md", "docs/production-readiness.md"]) {
+      expect(read(f), f).toContain("PHOTO_OBJECT_STORAGE");
+      expect(read(f), f).toContain("AI_ORG_QUERY_PHRASING");
+    }
+    // Insider prose purge extends to current docs: the legacy
+    // per-event link is a "management link" in prose (identifiers
+    // like manageDeputy / x-host-secret stay verbatim). Dated
+    // history (CHANGELOG entries, REVIEW-*, dated audits) keeps
+    // its own wording.
+    for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DEPLOYMENT.md",
+      "docs/account-data-erasure.md", "docs/activation-runbook.md",
+      "docs/flag-on-readiness.md", "docs/team-workspaces-design.md"])
+      expect(read(f), f).not.toMatch(/secret[- ]link/i);
   });
 });

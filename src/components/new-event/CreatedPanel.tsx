@@ -71,7 +71,7 @@ export default function CreatedPanel({
           <p
             data-testid="created-claim-warning"
             className="rounded-xl border p-3 text-sm font-bold"
-            style={{ borderColor: "#8A1A2D", background: "#FDF0F0", color: "#8A1A2D" }}
+            style={{ borderColor: "var(--chrome-danger-hairline)", background: "var(--danger-bg)", color: "var(--danger)" }}
           >
             {dict.claimNotSavedWarning}
           </p>
@@ -103,8 +103,9 @@ export default function CreatedPanel({
               is unreadable in light mode (the text-red-800 it
               replaces went dim there, and only dark mode lifted it).
               The light chip is the claim warning's pattern above:
-              the same #FDF0F0 / #8A1A2D pair, readable in both modes. */}
-          <p className="mt-1 rounded-xl border p-3 text-sm font-bold" style={{ borderColor: "#8A1A2D", background: "#FDF0F0", color: "#8A1A2D" }}>
+              the --danger / --danger-bg token pair on its own ground,
+              readable in both modes without a light card in dark. */}
+          <p className="mt-1 rounded-xl border p-3 text-sm font-bold" style={{ borderColor: "var(--chrome-danger-hairline)", background: "var(--danger-bg)", color: "var(--danger)" }}>
             {dict.hostLinkSaveWarning}
           </p>
           <p className="mt-1 text-xs opacity-80">
@@ -195,7 +196,7 @@ export default function CreatedPanel({
             // F-A (v2.24): same light chip as the save warning above
             // — dark red on the dark surface is unreadable in light
             // mode (see the save-warning comment).
-            <p className="mt-2 rounded-xl border p-3 text-sm font-semibold" style={{ borderColor: "#8A1A2D", background: "#FDF0F0", color: "#8A1A2D" }}>{deputyError}</p>
+            <p className="mt-2 rounded-xl border p-3 text-sm font-semibold" style={{ borderColor: "var(--chrome-danger-hairline)", background: "var(--danger-bg)", color: "var(--danger)" }}>{deputyError}</p>
           )}
         </div>
         )}

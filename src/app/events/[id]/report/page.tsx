@@ -131,7 +131,7 @@ export default async function EventReportPage({
               <dt className="text-xs font-bold uppercase tracking-wide opacity-70">
                 {label}
               </dt>
-              <dd className="mt-1 text-4xl font-bold" style={{ color: "#8A6D1B" }}>
+              <dd className="mt-1 text-4xl font-bold" style={{ color: "var(--gold-text)" }}>
                 {value}
               </dd>
             </div>
@@ -140,7 +140,7 @@ export default async function EventReportPage({
             <dt className="text-xs font-bold uppercase tracking-wide opacity-70">
               {dict.reportAttendance}
             </dt>
-            <dd className="mt-1 text-4xl font-bold" style={{ color: "#8A6D1B" }}>
+            <dd className="mt-1 text-4xl font-bold" style={{ color: "var(--gold-text)" }}>
               {report.attendancePct}%
             </dd>
           </div>

@@ -2,7 +2,7 @@
 
 Status: design + readiness counting built; enrolment/verification
 ceremony NOT built — it waits for the custom domain. Re-verified
-2026-12-14 at base `cf0ad62` (CI #220): scratch readiness honestly (flags remain OFF by default at base `16e0653`, CI #317 green, head given in brief; flip order unchanged)
+2026-12-14 at base `cf0ad62` (CI #220): scratch readiness honestly (flags remain OFF by default at base `36d19ca`, CI #319 green, head given in brief; flip order unchanged)
 reads 0/2 with no operator account, and
 `npm run flag-on:readiness` surfaces the count + ceremony
 attestation beside every other flip gate. Flags stay OFF; nothing

@@ -29,6 +29,7 @@
 import { randomUUID } from "node:crypto";
 import { getDb, nowIso, row, withTransaction, type DbAdapter } from "@/lib/db";
 import { countBillableGuests } from "@/lib/shared/billable-guests";
+import { emitEventPublished } from "@/lib/automation/agent-events-domain";
 
 export type PublishResult =
   | {
@@ -184,6 +185,9 @@ async function publishInTransaction(
       JSON.stringify({ publishedAt: now, guestCap: pass.guest_cap, billableGuests: billable }),
       now,
     );
+  // Automation emit (off by default): same transaction as the
+  // stamp; the already-published path above never reaches here.
+  await emitEventPublished(accountId, eventId);
   return {
     ok: true, alreadyPublished: false, publishedAt: now,
     passId: pass.id, guestCap: pass.guest_cap,

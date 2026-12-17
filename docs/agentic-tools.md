@@ -1,6 +1,7 @@
 # Agentic tools — registry, approvals, audit, idempotency, durable persistence
 
-Status: implemented behind `AGENT_TOOLS`, **off by default**. Only the exact
+Status: implemented behind `AGENT_TOOLS`, **off by default**
+(base `36d19ca`, CI #319 green, brief-given). Only the exact
 string `on` engages it (unset/typo/wrong case = off, the team-mode
 precedent). The proposer and approval API/UI below are the only routes
 into the runtime and answer 404 while off, as does the owner
@@ -42,6 +43,11 @@ below are verified is not allowed.
   - `events.rename` (write, human approval required) — renames one
     owned event through `updateEventSettings`; its validation and
     audit remain final. Strict input shape, no extra fields.
+  - `events.analyze` (read) — deterministic event analytics for one
+    owned event, counts only; the same computation
+    (`analyzeOwnedEvent`) backs the owner analytics read below.
+  - `seating.analyze` (read) — deterministic seating intelligence,
+    detailed with the evals bullet below.
 - `src/lib/agent-evals.ts` — golden scenarios (flag off, sensitive held,
   no self-approval, cross-tenant invisibility, business rules stand,
   idempotent replay). Any failure blocks enabling the flag.

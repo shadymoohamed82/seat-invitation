@@ -1,6 +1,6 @@
 # Design — Arch, Night & the Real Room
 
-**Current state (base `16e0653`, CI #317 green):** screens-depth passes (landing/dashboard/editor/invitation/door/solutions/trust — one distinct element + one next step, 60-30-10, calm; `src/app/screens-depth.css`), solution + Egyptian local occasion pages, explained counters, personalized named invitations beside the one-link choice, clarity wayfinding frame, one gold landing CTA, CmdK accelerator on /home, per-route loading skeletons, worlds-purity halls (no hall repeated under another name/colour), template finder, guided demo try-it, teddy AI support (nameless), 3D aisle breathing room, and one
+**Current state (base `36d19ca`, CI #319 green):** screens-depth passes (landing/dashboard/editor/invitation/door/solutions/trust — one distinct element + one next step, 60-30-10, calm; `src/app/screens-depth.css`), solution + Egyptian local occasion pages, explained counters, personalized named invitations beside the one-link choice, clarity wayfinding frame, one gold landing CTA, CmdK accelerator on /home, per-route loading skeletons, worlds-purity halls (no hall repeated under another name/colour), template finder, guided demo try-it, teddy AI support (nameless), 3D aisle breathing room, and one
 Arch-in-the-Night identity system across the whole platform —
 landing, organizer home, templates gallery, editor, invitation and
 door (`src/app/identity.css`). The Winter Arch (Christmas) look is

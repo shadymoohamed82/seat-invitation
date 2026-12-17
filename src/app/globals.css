@@ -310,8 +310,12 @@ html.dark .text-red-900\/80,
 html.dark .text-red-800 {
   color: var(--danger);
 }
-html.dark .text-amber-800 {
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
   color: var(--amber-text);
+}
+html.dark .bg-black\/10 {
+  background-color: rgb(255 255 255 / 0.08);
 }
 html.dark .border-amber-300 {
   border-color: rgb(252 211 77 / 0.45);

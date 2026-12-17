@@ -38,6 +38,9 @@ them into chat or docs.
 | `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **Off by default and off in production** — while off, today's product is unchanged. Flip only in the readiness order (`docs/flag-on-readiness.md`); legacy secrets retire when the event is saved into an account when on. |
 | `TEAM_WORKSPACES` | Team workspaces (migration 035). **Off by default and off in production** — while off, team routes answer 404 and nothing changes. Invite accept requires a verified email when on. |
 | `AGENT_TOOLS` | Agentic tools runtime (migration 044). **Off by default and off in production** — only exact `on` engages it; proposer/approval/analytics routes answer 404 while off. Operating requirements: `docs/agentic-tools.md`. |
+| `AGENT_AUTOMATION` | Event-driven automation core + durable outbox (migration 045). **Off by default and off in production** — only exact `on` engages it; domain emit points wired but flag-off (zero behaviour change), no worker is scheduled, no route exists. Operating requirements: `docs/agent-automation-events.md`. |
+| `PHOTO_OBJECT_STORAGE` | R2 photo object storage. **Off by default and off in production** — only `1` plus complete R2 config engages it; data-URL fallback otherwise (`docs/object-storage-r2.md`). |
+| `AI_ORG_QUERY_PHRASING` | AI phrasing of organizer answers. **Off by default and off in production** — only exact `on` with a provider key present. |
 | `LINK_LIFETIME_MODE` | Link-lifetime stage (`off`/`shadow`/`enforce`, migration 037). **Off by default and off in production** — dates stated, not enforced; existing events grandfathered. |
 
 Local development needs none of these: without `DATABASE_URL` the app uses
@@ -84,10 +87,11 @@ the cron secret; unauthenticated calls are rejected.
    `degraded` answer means the database is unreachable — check Neon
    before anything else. Point any uptime monitor here.
 
-Current base `16e0653`, CI #317 green;
+Current base `36d19ca`, CI #319 green;
 migrations `000`–`045` apply additively at deploy and every flag
 (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`,
-`ORGANIZER_ACCOUNT_AUTHORITY`, `LINK_LIFETIME_MODE`, `AGENT_TOOLS`)
+`ORGANIZER_ACCOUNT_AUTHORITY`, `LINK_LIFETIME_MODE`, `AGENT_TOOLS`,
+`AGENT_AUTOMATION`, `PHOTO_OBJECT_STORAGE`, `AI_ORG_QUERY_PHRASING`)
 stays off until its readiness chain
 verifies. CI also runs a `pg-race` job
 (real PostgreSQL 16 on the runner, throwaway TLS cluster) proving

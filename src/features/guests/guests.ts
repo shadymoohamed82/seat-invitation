@@ -13,6 +13,7 @@ import { getEvent } from "@/lib/events";
 import { recordAudit, type AuditEntry } from "@/lib/audit";
 import { assertGuestCapInTransaction } from "@/lib/shared/guest-cap";
 import { isHallSectionId, type HallSectionId } from "@/lib/shared/hall-sections";
+import { emitGuestRsvpDeclined } from "@/lib/automation/agent-events-domain";
 
 export interface GuestRowInput {
   name: string;
@@ -186,6 +187,11 @@ export async function registerGeneralGuest(
     if (isHallSectionId(family?.sectionId)) {
       await tx.prepare(`UPDATE guests SET section_id = ? WHERE id = ?`).run(family.sectionId, id);
     }
+    // Automation emit (off by default): a declining household is
+    // born DECLINED — that registration IS the decline transition.
+    // An attending household is INVITED/unapproved, not confirmed;
+    // its confirm emits later through confirmBooking.
+    if (!attending) await emitGuestRsvpDeclined(eventId, id);
   });
   const guest = await getGuestById(id);
   if (!guest) throw new Error("Registration failed");

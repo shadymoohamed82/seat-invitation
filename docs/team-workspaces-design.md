@@ -6,7 +6,7 @@ Flag off = zero behaviour change, proven by tests/team-wiring.test.ts: team rout
 
 ## 1. What exists today (verified in tree)
 - Identity: `host_accounts` (email+password, per-device sessions); Better Auth staged, flag OFF, mapped onto our tables (034). `host_accounts.id` is identity forever.
-- Per-event authority (`src/lib/auth-middleware.ts`, EVENT_PERMISSIONS): host (owner account / 256-bit secret link / demo explore) = everything; helper (one per event, secret) = view/manage/settings, CANNOT delete event, name a helper, regenerate secret, use recovery, read audit, change door PIN (route-enforced), or use AI. Door = PIN, event-scoped, read-only check-in. Guest = token, own record only.
+- Per-event authority (`src/lib/auth-middleware.ts`, EVENT_PERMISSIONS): host (owner account / 256-bit management link / demo explore) = everything; helper (one per event, secret) = view/manage/settings, CANNOT delete event, name a helper, regenerate secret, use recovery, read audit, change door PIN (route-enforced), or use AI. Door = PIN, event-scoped, read-only check-in. Guest = token, own record only.
 - Isolation: `events.owner_account_id`; a signed-in non-owner falls through to secret/helper checks and is otherwise nobody. Client label (029) = private tag, grants nothing, deliberately NOT a company entity.
 - Operator (D8 partial): `is_operator` DB-only flag (Shady alone), step-up stamp (025), grant/revoke/refund with reason+audit, counts-only reads. Passkey mandatory before lock enforces; lock flag OFF.
 
@@ -19,7 +19,7 @@ Flag off = zero behaviour change, proven by tests/team-wiring.test.ts: team rout
 - **Workspace** = the company/team entity: owns memberships, optionally groups events. OPTIONAL BY DATA (house rule): `events.workspace_id IS NULL` = personal event, exactly today's product. No existing event is migrated, forced, or re-owned; `owner_account_id` stays the event's owner forever.
 - **Client label stays** what it is: a private tag for an organizer serving many clients. Label ≠ workspace: a label grants nothing and has no members; a workspace grants its members scoped access to events explicitly assigned to it. An organizer can use both (label = which client, workspace = my team).
 - One account may belong to many workspaces; one event belongs to at most one workspace. Assigning an event requires BOTH: caller owns the event AND is workspace owner (v1; admin-assign is a later, separately-reviewed widening — an admin must never pull someone else's event into a team).
-- Entitlement unchanged: pass attaches to the EVENT, not the workspace/person (access design). Team membership never proves paid; secret link never proves paid; guest/door never see price/lock/team.
+- Entitlement unchanged: pass attaches to the EVENT, not the workspace/person (access design). Team membership never proves paid; management link never proves paid; guest/door never see price/lock/team.
 
 ## 4. Roles & permissions matrix (deny-by-default)
 Workspace roles: `owner` > `admin` > `member` > `viewer`. Existing helper/door/guest/operator are NOT workspace roles and are unchanged.

@@ -1,6 +1,6 @@
 # Comprehensive real testing — pre-marketing gate plan
 
-Base: `16e0653` (CI #317 green, head given in brief; plan first written at `8a16536` / CI #302). This is the
+Base: `36d19ca` (CI #319 green, head given in brief; plan first written at `8a16536` / CI #302; executed record below keeps its own dated base). This is the
 ordered plan that must pass **before marketing the platform**: real
 persona journeys, concurrency, backup/restore, load, Lighthouse,
 the screens matrix, and flag-on readiness — each with its exact
@@ -260,7 +260,9 @@ demo event (400 by design) and a refused exchange is not retried
 within the page load, so the 5/min authEvent budget is no longer
 burned by the client itself — rate limits unchanged. The screens
 gate itself still needs its rerun; serif digits and the 3D-return
-affordance remain open with their owners.
+affordance remain open with their owners. Those ci318-b fixes are
+in base `36d19ca` / CI #319; the screens gate rerun is still owed
+and is not claimed green here.
 
 NOT run (honest list): screens dark pass (36 cells — light gate
 already red; rerun both after src fixes), pg-race (needs scratch

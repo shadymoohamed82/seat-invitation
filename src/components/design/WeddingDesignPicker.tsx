@@ -102,7 +102,7 @@ export default function WeddingDesignPicker({
               {design.id === "winter-arch" && (
                 <span
                   className="mt-3 rounded-full border px-2.5 py-1 text-[11px] font-bold"
-                  style={{ borderColor: `${design.theme.gold}88`, color: design.theme.goldDeep }}
+                  style={{ borderColor: `${design.theme.gold}88`, color: `color-mix(in srgb, ${design.theme.goldDeep} 60%, ${design.theme.ink})` }}
                 >
                   {dict.christmasEyebrow}
                 </span>
@@ -110,7 +110,7 @@ export default function WeddingDesignPicker({
               {suggestedId === design.id && (
                 <span
                   className="mt-3 rounded-full border px-2.5 py-1 text-[11px] font-bold"
-                  style={{ borderColor: `${design.theme.gold}88`, color: design.theme.goldDeep }}
+                  style={{ borderColor: `${design.theme.gold}88`, color: `color-mix(in srgb, ${design.theme.goldDeep} 60%, ${design.theme.ink})` }}
                 >
                   {dict.designSuggested}
                 </span>

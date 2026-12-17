@@ -23,6 +23,7 @@ import { getGuestByEntryCode, getGuestById } from "@/lib/guests";
 import type { CheckInMethod } from "@/lib/types";
 import type { CheckInEvent, CheckInResult } from "@/lib/shared/checkin-types";
 import { doorSectionDecision, parseHallSections } from "@/lib/shared/hall-sections";
+import { emitGuestCheckedIn } from "@/lib/automation/agent-events-domain";
 
 const CONFLICT_RESULT: CheckInResult = {
   ok: false,
@@ -341,6 +342,9 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
       event.deviceLabel ?? null,
       method,
     );
+    // Automation emit (off by default): first entry only — the
+    // duplicate-scan paths above return before this point.
+    await emitGuestCheckedIn(guest.eventId, guest.id);
     const seat = row<Record<string, unknown>>(
       await tx
         .prepare(

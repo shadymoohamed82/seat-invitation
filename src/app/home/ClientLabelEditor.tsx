@@ -53,7 +53,7 @@ export default function ClientLabelEditor({
         {label && (
           <span
             className="rounded-full border px-3 py-1 text-xs font-bold"
-            style={{ borderColor: "#C9A22788", color: "#8A6D1B" }}
+            style={{ borderColor: "#C9A22788", color: "var(--gold-text)" }}
           >
             <bdi>{label}</bdi>
           </span>

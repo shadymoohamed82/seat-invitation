@@ -2,8 +2,16 @@
  * File-size ratchet — clean-architecture guard (2026-12-16 audit).
  *
  * Standing bar: src files ≤600 lines (target ≤500), functions small,
- * no god modules. 4 legacy files exceed 600 today; each is named
- * below with its current size as a shrink-only cap. A named file may
+ * no god modules. 2 legacy files exceed 600 today (the i18n
+ * dictionaries, data); each is named below with its current size
+ * as a shrink-only cap. Splitting the dictionaries into spread-
+ * merged chunks was assessed in agentic8 slice D and rejected as
+ * not zero-risk: 14 test files read en.ts/ar.ts as source text
+ * and pin keys inside them, the documented append-a-key-to-BOTH-
+ * files workflow (src/lib/i18n.ts header) assumes one literal per
+ * language, and a duplicate key across chunks would silently
+ * override instead of failing in one literal. The caps stay,
+ * shrink-only, until that workflow is redesigned deliberately. A named file may
  * only get smaller — when it drops to ≤600 its entry must be deleted
  * (the stale-entry assertion enforces that). Any other src file over
  * 600 fails, so new god modules cannot be born and old ones cannot
@@ -18,8 +26,6 @@ const LIMIT = 600;
 
 /** Legacy files over the limit at audit time — shrink only. */
 const LEGACY_CAPS: Record<string, number> = {
-  "src/components/wedding-film/WeddingFilmSection.tsx": 618,
-  "src/lib/i18n-core.ts": 739,
   "src/lib/i18n/ar.ts": 3317,
   "src/lib/i18n/en.ts": 3485,
 };

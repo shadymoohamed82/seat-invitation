@@ -37,7 +37,7 @@ describe("extracted files leave the ratchet (≤600, caps deleted)", () => {
     }
   });
 
-  it("ratchet names none of the three (4 legacy caps remain after check12 slice A)", () => {
+  it("ratchet names none of the three (2 legacy caps remain after agentic8 slice D, none raised)", () => {
     const ratchet = readFileSync(
       join(process.cwd(), "tests/eng-file-size-ratchet.test.ts"),
       "utf8",
@@ -46,7 +46,7 @@ describe("extracted files leave the ratchet (≤600, caps deleted)", () => {
     expect(ratchet).not.toContain('"src/lib/host-accounts.ts"');
     expect(ratchet).not.toContain('"src/components/TemplatePicker.tsx"');
     const caps = ratchet.match(/"src\/[^"]+": \d+,/g) ?? [];
-    expect(caps).toHaveLength(4);
+    expect(caps).toHaveLength(2);
   });
 });
 

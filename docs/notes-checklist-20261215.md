@@ -1,8 +1,8 @@
 # Shady notes checklist — every prior note, closed or named open
 
 Date: 2026-12-15, refreshed 2026-12-16 (check11 slice B), base
-line refreshed 2026-12-17 (agentic7 slice D).
-Base head: `16e0653`, CI #317 green (given in brief; this tree is
+line refreshed 2026-12-17 (agentic8 slice C).
+Base head: `36d19ca`, CI #319 green (given in brief; this tree is
 not a git repo, so the head/CI pair is recorded as brief-given).
 Migrations `000`–`045`. Rows below keep their dated evidence;
 rounds since (separate halls, persona home, agentic rounds) are

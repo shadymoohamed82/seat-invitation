@@ -33,8 +33,22 @@ export default function GlobalError({
   reset: () => void;
 }) {
   const [lang, setLang] = useState<"en" | "ar">("en");
+  // Dark-mode users must not crash onto a light page: read the same
+  // stored theme next-themes writes (inline hexes are the token
+  // values — no stylesheet can be trusted here, see header).
+  const [dark, setDark] = useState(false);
   useEffect(() => {
     if (document.cookie.includes("seat-invitation-lang=ar")) setLang("ar");
+    try {
+      const stored = localStorage.getItem("theme");
+      setDark(
+        stored === "dark" ||
+          (stored !== "light" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches),
+      );
+    } catch {
+      /* private mode — the light ground still renders */
+    }
   }, []);
   const copy = COPY[lang];
   return (
@@ -46,7 +60,7 @@ export default function GlobalError({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#faf6ef",
+          background: dark ? "#171310" : "#faf6ef",
           fontFamily: "system-ui, sans-serif",
           padding: "1rem",
           boxSizing: "border-box",
