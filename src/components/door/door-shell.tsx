@@ -25,7 +25,7 @@ export function doorShell(ctx: DoorCtx, blocks: DoorBlocks) {
   const { rushBlock, scanBlock, typeCodeBlock, noticeBlock, resultBlock,
     searchBlock, detailBlock, listBlock } = blocks;
 return (
-  <main className="mx-auto max-w-xl px-4 pb-16 pt-8">
+  <main className="door-screen mx-auto max-w-xl px-4 pb-16 pt-8">
     <header className="flex items-start justify-between gap-4">
       <div>
         <p className="eyebrow eyebrow-gold">

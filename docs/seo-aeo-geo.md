@@ -1,7 +1,8 @@
 # SEO / AEO / GEO — how search and AI answers find Seat Invitation
 
 Base 22b9b94, slice agentic-c; solution pages added agentic3-c
-(base 38a8436). One leaf builds every public signal:
+(base 38a8436); Egyptian local occasion pages added agentic5-c
+(base 6dfccf9). One leaf builds every public signal:
 `src/lib/shared/seo.ts` (canonical, hreflang, structured data),
 consumed by the root layout, public-page metadata, `robots.ts`
 and `sitemap.ts`, so the four can never drift apart.
@@ -100,6 +101,46 @@ beyond the QR code format).
   h3 questions, ordered steps, labelled breadcrumb/footer
   navs, `aria-current` on the breadcrumb leaf.
 
+## Egyptian local occasion pages (agentic5-c)
+
+The four worlds answer "what kind of organizer am I?"; an
+Egyptian couple searches for the night itself. Three pages under
+`/solutions/egypt/` — `engagement`, `katb-kitab`, `henna` — plus
+their quiet index, copy in `src/lib/shared/local-solutions.ts`
+(page-local; i18n caps untouched at en 3485 / ar 3317, same
+purity rule enforced by `tests/agentic5-c-local-seo.test.ts`).
+
+- **Each night its own world.** Own starter, live sample, photo
+  band and occasion shape; one gold step into creation with that
+  occasion's starter pre-loaded, sample quiet beside it. The
+  shared `SolutionView` renders worlds and local occasions, so
+  semantics and persona purity cannot drift. Other worlds appear
+  only in the quiet footer switch, which now also links the
+  Egypt index from every solution page.
+- **Local means occasions and language, not a fake address.**
+  No city pages and no city claims: the product serves Egypt
+  from the web and keeps no office in any city, so per-city
+  pages would be doorway pages claiming a presence that does
+  not exist. `Service.areaServed` stays Egypt, in the served
+  language; still no offers/price, rating/review, address,
+  phone or `sameAs`.
+- **Persona truth.** Confirmation-only default and one link the
+  couple sends themselves on all three; hall view, seating,
+  meals and QR named only as independent choices; guests never
+  need an account. The weddings and katb kitab pages now also
+  answer the separate men's/women's halls question — a real
+  feature (own name, guests and door team per hall, wrong-hall
+  guests guided), stated in the visible FAQ and therefore in
+  the FAQ schema verbatim.
+- **Signals.** Same leaf as every public page: self-canonical
+  in the served language, reciprocal EN/AR/x-default hreflang
+  in head and sitemap (priority 0.8 per occasion, 0.7 index),
+  OG/Twitter `ar_EG`/`en_US`, robots allow via `PUBLIC_PATHS`
+  for every named crawler, private disallows unchanged.
+  Breadcrumbs run Home › Solutions › Occasions in Egypt › the
+  night, visible and in JSON-LD alike; the index carries
+  `WebPage` + `ItemList` + `BreadcrumbList`.
+
 ## Canonical host
 
 Every absolute URL above is built from `siteBase()`
@@ -139,7 +180,8 @@ tests in `tests/agentic-c-seo.test.ts`.
 ## Verify after push
 
 Fetch `/robots.txt` and `/sitemap.xml` live; view source on `/`,
-`/solutions/weddings` and `/solutions/weddings?lang=ar` for
+`/solutions/weddings`, `/solutions/egypt/katb-kitab?lang=ar` and
+`/solutions/weddings?lang=ar` for
 canonical/hreflang/JSON-LD and Arabic
 `<html lang="ar" dir="rtl">`; run Google's Rich Results Test
 (expect WebSite/Organization and the solution FAQ/Breadcrumb

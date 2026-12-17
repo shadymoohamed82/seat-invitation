@@ -37,7 +37,8 @@ async function api(path: string, init?: RequestInit): Promise<Response> {
 }
 
 export default function ApprovalsPanel(
-  { dict, lang }: { dict: Dict; lang: Lang },
+  { dict, lang, refreshKey = 0 }:
+  { dict: Dict; lang: Lang; refreshKey?: number },
 ) {
   const [approvals, setApprovals] = useState<PendingApproval[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -50,7 +51,9 @@ export default function ApprovalsPanel(
     const data = (await res.json()) as { approvals: PendingApproval[] };
     setApprovals(data.approvals);
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  // Reloads when a proposal was just prepared above, so the new
+  // request is waiting here without a page refresh.
+  useEffect(() => { void load(); }, [load, refreshKey]);
 
   async function decide(item: PendingApproval, decision: "approve" | "reject") {
     setBusyId(item.taskId);
@@ -94,7 +97,11 @@ export default function ApprovalsPanel(
   };
 
   return (
-    <div className="mt-8 space-y-4">
+    <section aria-labelledby="agent-approvals-title">
+      <h2 id="agent-approvals-title" className="text-lg font-bold">
+        {dict.agentApprovalsTitle}
+      </h2>
+      <div className="mt-4 space-y-4">
       {error && (
         <p className="text-sm font-semibold" role="alert">
           {dict.agentApprovalsError}
@@ -102,6 +109,11 @@ export default function ApprovalsPanel(
       )}
       {notice && (
         <p className="text-sm font-semibold" role="status">{notice}</p>
+      )}
+      {approvals === null && !error && (
+        <p className="text-sm chrome-ink-2" role="status">
+          {dict.loading}
+        </p>
       )}
       {approvals !== null && approvals.length === 0 && !error && (
         <p className="text-sm leading-relaxed chrome-ink-2">
@@ -124,7 +136,7 @@ export default function ApprovalsPanel(
                 <button
                   type="button"
                   disabled={busyId !== null}
-                  className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
+                  className="btn-gold min-h-11 rounded-full px-5 py-3 text-sm font-bold"
                   onClick={() => void decide(item, "approve")}
                 >
                   {dict.agentApprovalsApprove}
@@ -133,7 +145,7 @@ export default function ApprovalsPanel(
               <button
                 type="button"
                 disabled={busyId !== null}
-                className="chrome-btn-secondary rounded-full px-5 py-3 text-sm font-bold"
+                className="chrome-btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
                 onClick={() => void decide(item, "reject")}
               >
                 {dict.agentApprovalsReject}
@@ -142,6 +154,7 @@ export default function ApprovalsPanel(
           </section>
         );
       })}
-    </div>
+      </div>
+    </section>
   );
 }

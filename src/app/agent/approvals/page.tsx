@@ -6,7 +6,7 @@ import { agentToolsEnabled } from "@/lib/agent-registry";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import HostHeader from "@/components/HostHeader";
-import ApprovalsPanel from "./ApprovalsPanel";
+import OrganizerAgentPanels from "./OrganizerAgentPanels";
 import { signInHref } from "@/lib/shared/self-serve-journey";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +49,7 @@ export default async function AgentApprovalsPage() {
           </Link>
         </p>
       ) : (
-        <ApprovalsPanel dict={dict} lang={lang} />
+        <OrganizerAgentPanels dict={dict} lang={lang} />
       )}
     </main>
   );

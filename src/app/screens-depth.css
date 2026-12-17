@@ -33,6 +33,9 @@
   --screen-touch: 44px;
   --screen-focus: 2px solid var(--chrome-accent-strong);
   --screen-lift: 0 28px 56px -24px rgb(59 42 30 / 0.34);
+  /* Wide, short cards take a measured arch, not the full
+     999px dome the tall invitation paper carries. */
+  --screen-arch-card: 3rem 3rem 1rem 1rem;
 }
 html.dark {
   --screen-lift: 0 28px 56px -24px rgb(0 0 0 / 0.78);
@@ -273,13 +276,182 @@ html[dir="rtl"] .stat-ledger .tabular-nums { letter-spacing: 0; }
   color: var(--chrome-ink-3);
 }
 
+/* ============================================================
+   Agentic5 slice D — invitation / door / editor / dashboard
+   depth (base 6dfccf9, CI312). Same contract as above: cascade
+   over existing hooks + two named screen hooks (door-screen,
+   editor-preview-well), tokens only, no copy/i18n, logical
+   properties, one gold next step per screen state.
+   Screens imagined before code (Waheed applied, not recorded):
+   - Invitation: arch-topped paper, the names are the one
+     distinct element, date numeral tabular, ONE gold CTA at
+     thumb height; entry ticket keeps paper ground in both
+     modes, foil is a thread, never a fill (60-30-10).
+   - Door: one loud lane — progress number leads, scan/code/
+     search states each keep a single 56px gold step, guest
+     rows are full-height targets, result card lifts.
+   - Editor: preview sits in an arch well so the host sees
+     the guest artefact framed; focused field is the distinct
+     element (foil border + label, from the block above).
+   - Dashboard: chapter rail threads group bodies to their
+     index chip; masthead photo takes the arch silhouette.
+   Persona-true: nothing here adds a step, ghost or feature;
+   OFF capabilities stay absent on guest and door surfaces.
+   ============================================================ */
+
+/* ---- Invitation: arch paper, names lead, one gold step ---- */
+.night-curtain {
+  border-radius: var(--arch-radius);
+  padding-inline: clamp(1.25rem, 6vw, 2.5rem);
+  box-shadow: var(--depth-elev-2);
+}
+.night-curtain .font-script {
+  text-wrap: balance;
+  font-optical-sizing: auto;
+}
+html[dir="rtl"] .night-curtain .font-script { line-height: 1.5; }
+.night-curtain .tabular-nums,
+.entry-ticket .tabular-nums { font-variant-numeric: tabular-nums; }
+.divider-diamond > span { line-height: 1; }
+.night-progress i { height: 4px; border-radius: 999px; }
+
+/* The guest's one next step: thumb-height, visible focus on
+   every venue ground, press answers the finger. The gold
+   fill itself is untouched (night-unfolds owns it). */
+.night-cta-gold {
+  min-height: 3.5rem;
+  cursor: pointer;
+}
+.night-cta-gold:focus-visible {
+  outline: var(--screen-focus);
+  outline-offset: 3px;
+}
+.night-cta-gold:disabled { box-shadow: none; cursor: default; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .night-cta-gold { transition: transform 160ms ease, box-shadow 160ms ease; }
+  .night-cta-gold:hover:not(:disabled) { transform: translateY(-1px); }
+  .night-cta-gold:active:not(:disabled) { transform: translateY(0) scale(0.99); }
+}
+
+/* Entry ticket: arch silhouette + foil thread; the paper
+   ground and dark ink are deliberately NOT restated here —
+   globals .entry-ticket owns them in light and dark. */
+.entry-ticket {
+  position: relative;
+  border-radius: var(--screen-arch-card);
+  box-shadow: var(--screen-lift);
+}
+.entry-ticket::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.9rem;
+  inset-inline: 1.5rem;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--depth-hairline);
+  pointer-events: none;
+}
+
+/* ---- Door: one loud lane, 56px gold step, honest targets -- */
+.door-screen h1 {
+  font-size: clamp(1.9rem, 6vw, 2.5rem);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+html[dir="rtl"] .door-screen h1 { line-height: 1.35; }
+/* Progress is the distinct element until a result lands:
+   the arrived/expected number reads across the doorway. */
+.door-screen > section.card-live:not(.sticky) {
+  border-radius: var(--screen-arch-card);
+  box-shadow: var(--depth-elev-2);
+}
+.door-screen > section.card-live:not(.sticky) p.font-serif {
+  font-size: clamp(2rem, 7vw, 2.6rem);
+  font-variant-numeric: tabular-nums;
+}
+/* The sticky result card lifts above the lane it answers. */
+.door-screen section.card-live.sticky {
+  border-radius: var(--screen-arch-card);
+  box-shadow: var(--screen-lift);
+}
+/* Scanner frame takes the arch; video geometry unchanged. */
+.door-screen video { border-radius: var(--screen-arch-card); }
+/* Code/PIN/search fields and the one gold step per state
+   clear a gloved thumb; secondary pills stay quieter. */
+.door-screen input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+  min-height: 3.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.door-screen .btn-gold { min-height: 3.5rem; }
+.door-screen .pill-action { min-height: 3rem; }
+.door-screen li > button { min-height: 3.5rem; }
+.door-screen button:focus-visible,
+.door-screen a:focus-visible,
+.door-screen input:focus-visible {
+  outline: var(--screen-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .door-screen li > button { transition: border-color 160ms ease, transform 160ms ease; }
+  .door-screen li > button:active { transform: scale(0.995); }
+}
+
+/* ---- Editor: preview artefact in an arch well ------------- */
+.editor-preview-well {
+  border: 1px solid var(--foil-hairline-soft);
+  border-radius: var(--screen-arch-card);
+  background: color-mix(in srgb, var(--chrome-surface) 72%, transparent);
+  box-shadow: var(--depth-well), var(--depth-elev-1);
+  padding: 0.75rem;
+  overflow: hidden;
+}
+.host-interior input:focus-visible,
+.host-interior select:focus-visible,
+.host-interior textarea:focus-visible {
+  outline: var(--screen-focus);
+  outline-offset: 1px;
+  border-color: var(--foil-hairline);
+}
+.host-interior input[type="range"] {
+  accent-color: var(--chrome-accent-solid);
+  min-height: var(--screen-touch);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .host-interior .card-admin,
+  .host-interior .chrome-card:not(.host-keep-card) {
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+}
+
+/* ---- Dashboard: chapter rail + arch masthead photo -------- */
+.host-shell .host-group-body {
+  border-inline-start: 1px solid var(--foil-hairline-soft);
+  margin-inline-start: 0.9rem;
+  padding-inline-start: 1rem;
+}
+@media (max-width: 640px) {
+  .host-shell .host-group-body {
+    margin-inline-start: 0.35rem;
+    padding-inline-start: 0.65rem;
+  }
+}
+.host-masthead-photo { border-radius: var(--screen-arch-card); }
+.host-tonight-grid > *:focus-within { border-color: var(--foil-hairline); }
+
 /* ---- Stillness, forced colours, print ---------------------- */
 @media (prefers-reduced-motion: reduce) {
   .landing-secondary-cta,
-  .ds-door { transition: none; }
+  .ds-door,
+  .night-cta-gold,
+  .door-screen li > button,
+  .host-interior .card-admin,
+  .host-interior .chrome-card:not(.host-keep-card) { transition: none; }
   .landing-secondary-cta:hover,
   .landing-secondary-cta:active,
-  .ds-door:active { transform: none; }
+  .ds-door:active,
+  .night-cta-gold:hover:not(:disabled),
+  .night-cta-gold:active:not(:disabled),
+  .door-screen li > button:active { transform: none; }
 }
 @media (forced-colors: active) {
   .landing-nav,
@@ -291,8 +463,16 @@ html[dir="rtl"] .stat-ledger .tabular-nums { letter-spacing: 0; }
   }
   .stat-ledger > div::before { background: CanvasText; }
   .proof-trust { background: none; border-top: 1px solid CanvasText; }
+  .entry-ticket::before { background: CanvasText; }
+  .editor-preview-well,
+  .host-shell .host-group-body { border-color: CanvasText; box-shadow: none; }
+  .night-cta-gold:focus-visible,
+  .door-screen button:focus-visible { outline-color: Highlight; }
 }
 @media print {
   .landing-nav { position: static; backdrop-filter: none; }
   .ds-door, .stat-ledger > div { box-shadow: none; }
+  .night-curtain, .entry-ticket, .editor-preview-well,
+  .door-screen section.card-live.sticky { box-shadow: none; }
+  .host-shell .host-group-body { border-inline-start: none; }
 }

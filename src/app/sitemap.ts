@@ -13,6 +13,12 @@ const PRIORITY: Record<string, number> = {
   "/solutions": 0.7,
   "/solutions/weddings": 0.8, "/solutions/companies": 0.8,
   "/solutions/conferences": 0.8, "/solutions/venues": 0.8,
+  // Egyptian local occasions (agentic5-c): converting pages for
+  // the nights couples search for, just under the weddings world.
+  "/solutions/egypt": 0.7,
+  "/solutions/egypt/engagement": 0.8,
+  "/solutions/egypt/katb-kitab": 0.8,
+  "/solutions/egypt/henna": 0.8,
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {

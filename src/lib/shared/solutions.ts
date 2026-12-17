@@ -79,19 +79,27 @@ export function isSolutionSlug(value: string): value is SolutionSlug {
 /** Shared chrome labels for the solution pages, both languages. */
 export const SOLUTIONS_CHROME: Record<
   Lang,
-  { home: string; solutions: string; otherWorlds: string; sample: string }
+  {
+    home: string;
+    solutions: string;
+    otherWorlds: string;
+    sample: string;
+    egyptOccasions: string;
+  }
 > = {
   en: {
     home: "Home",
     solutions: "Solutions",
     otherWorlds: "Planning something else?",
     sample: "See the sample",
+    egyptOccasions: "Occasions in Egypt",
   },
   ar: {
     home: "الرئيسية",
     solutions: "الحلول",
     otherWorlds: "بتخطط لحاجة تانية؟",
     sample: "شوف النموذج",
+    egyptOccasions: "مناسبات في مصر",
   },
 };
 
@@ -172,6 +180,10 @@ const WEDDINGS: Solution = {
           q: "Is seating required?",
           a: "No. Seating, meals and the hall view are independent choices. Many couples run confirmation only, and that is a complete wedding here.",
         },
+        {
+          q: "Can men's and women's halls stay separate?",
+          a: "Yes, when your celebration is arranged that way. Each hall keeps its own name, guests and door team, and a guest who arrives at the other hall is guided to the right one.",
+        },
       ],
       localNote:
         "Made for weddings in Egypt, in Arabic and English — from the katb kitab to the wedding night, each occasion keeps its own shape.",
@@ -222,6 +234,10 @@ const WEDDINGS: Solution = {
         {
           q: "المقاعد إجبارية؟",
           a: "لا. المقاعد والوجبات وعرض القاعة اختيارات مستقلة. عرسان كتير بيشتغلوا بالتأكيد بس، وده فرح كامل هنا.",
+        },
+        {
+          q: "ممكن قاعة الرجال وقاعة النساء يفضلوا منفصلين؟",
+          a: "أيوه، لو احتفالكم مترتب كده. كل قاعة لها اسمها وضيوفها وفريق بابها، والضيف اللي يوصل للقاعة التانية يتوجه للصح.",
         },
       ],
       localNote:

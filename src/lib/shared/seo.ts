@@ -36,8 +36,24 @@ export const SOLUTION_PATHS = [
   "/solutions/venues",
 ] as const;
 
+/**
+ * Egyptian local occasion pages (agentic5-c): engagement, katb
+ * kitab and henna under /solutions/egypt — the nights an Egyptian
+ * couple actually searches for, each its own world. Spelled here
+ * like SOLUTION_PATHS; a test pins this list to
+ * local-solutions.ts. No city paths, ever: no office exists in
+ * any city to claim (see local-solutions.ts).
+ */
+export const LOCAL_SOLUTION_PATHS = [
+  "/solutions/egypt",
+  "/solutions/egypt/engagement",
+  "/solutions/egypt/katb-kitab",
+  "/solutions/egypt/henna",
+] as const;
+
 export const PUBLIC_PATHS = [
-  "/", "/help", "/privacy", "/templates", "/docs", ...SOLUTION_PATHS,
+  "/", "/help", "/privacy", "/templates", "/docs",
+  ...SOLUTION_PATHS, ...LOCAL_SOLUTION_PATHS,
 ] as const;
 
 /** Private surfaces: never indexed, for every crawler group. */
@@ -140,6 +156,7 @@ export function solutionStructuredData(
   lang: Lang,
   copy: SolutionSchemaCopy,
   labels: { home: string; solutions: string },
+  parent?: { name: string; path: string },
 ) {
   const base = siteBase();
   const url = langUrl(path, lang);
@@ -189,7 +206,10 @@ export function solutionStructuredData(
         itemListElement: [
           crumb(1, labels.home, langUrl("/", lang)),
           crumb(2, labels.solutions, langUrl("/solutions", lang)),
-          crumb(3, copy.eyebrow, url),
+          ...(parent
+            ? [crumb(3, parent.name, langUrl(parent.path, lang))]
+            : []),
+          crumb(parent ? 4 : 3, copy.eyebrow, url),
         ],
       },
     ],
@@ -206,9 +226,10 @@ export function solutionsIndexStructuredData(
   copy: { title: string; metaDescription: string },
   labels: { home: string; solutions: string },
   items: { name: string; path: string }[],
+  path: string = "/solutions",
 ) {
   const base = siteBase();
-  const url = langUrl("/solutions", lang);
+  const url = langUrl(path, lang);
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -236,7 +257,13 @@ export function solutionsIndexStructuredData(
         "@id": `${url}#breadcrumb`,
         itemListElement: [
           { "@type": "ListItem", position: 1, name: labels.home, item: langUrl("/", lang) },
-          { "@type": "ListItem", position: 2, name: labels.solutions, item: url },
+          {
+            "@type": "ListItem", position: 2, name: labels.solutions,
+            item: langUrl("/solutions", lang),
+          },
+          ...(path === "/solutions"
+            ? []
+            : [{ "@type": "ListItem", position: 3, name: copy.title, item: url }]),
         ],
       },
     ],

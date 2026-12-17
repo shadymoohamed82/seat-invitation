@@ -308,7 +308,7 @@ export default function InvitationEditorShell({
           {!film.showInCeremony && (
             <p className="mt-1 text-center text-xs chrome-ink-3" role="status">{dict.editorPreviewPrivate}</p>
           )}
-          <div className="mt-4">
+          <div className="editor-preview-well mt-4">
             <OccasionCeremony
               event={{ ...previewEvent, name: displayName || previewEvent.name, date: eventDate }}
               venue={previewVenue}
@@ -328,6 +328,7 @@ export default function InvitationEditorShell({
         <div className="mt-6 border-t pt-2" style={{ borderColor: "var(--chrome-line)" }}>
           <p className="mt-2 text-center text-xs font-semibold">{dict.editorPreview}</p>
           <p className="mt-1 text-center text-xs chrome-ink-3">{dict.designPreviewTapHint}</p>
+          <div className="editor-preview-well mt-4">
           <GuestWeddingFilmSection
             eventId={eventId}
             eventName={displayName}
@@ -340,6 +341,7 @@ export default function InvitationEditorShell({
             onPreviewTap={previewTap}
             phaseOverride={resolveWeddingPhase(film, eventDate, new Date())}
           />
+          </div>
         </div>
       )}
     </section>

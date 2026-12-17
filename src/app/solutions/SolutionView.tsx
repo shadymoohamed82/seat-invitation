@@ -20,6 +20,7 @@ import Link from "next/link";
 import type { Dict, Lang } from "@/lib/i18n";
 import HostHeader from "@/components/HostHeader";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
+import type { AtmospherePersona } from "@/components/design/Atmosphere";
 import Reveal from "@/components/design/Reveal";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 import { sampleHref } from "@/lib/shared/template-sample";
@@ -27,17 +28,37 @@ import {
   SOLUTIONS,
   SOLUTIONS_CHROME,
   SOLUTION_SLUGS,
-  type Solution,
+  type SolutionCopy,
 } from "@/lib/shared/solutions";
+import type { WorldKey } from "@/lib/shared/occasion-worlds";
+import type { SampleKey } from "@/lib/shared/template-sample";
+
+/**
+ * What a solution page renders — the four persona worlds and the
+ * Egyptian local occasions (agentic5-c) share this one view, so
+ * semantics, the one gold step and persona purity cannot drift
+ * between them. `slug` is set only for a persona world (footer
+ * switch); `parent` only for a local occasion (breadcrumb).
+ */
+export interface SolutionViewData {
+  slug?: string;
+  persona: AtmospherePersona;
+  world: WorldKey;
+  sample: SampleKey;
+  ctaHref: string;
+  copy: Record<Lang, SolutionCopy>;
+}
 
 export function SolutionBreadcrumb({
   dict,
   lang,
   current,
+  parent,
 }: {
   dict: Dict;
   lang: Lang;
   current?: string;
+  parent?: { label: string; href: string };
 }) {
   const labels = SOLUTIONS_CHROME[lang];
   return (
@@ -60,6 +81,16 @@ export function SolutionBreadcrumb({
             </span>
           )}
         </li>
+        {parent && (
+          <>
+            <li aria-hidden="true">›</li>
+            <li>
+              <Link href={parent.href} className="quiet-link font-semibold">
+                {parent.label}
+              </Link>
+            </li>
+          </>
+        )}
         {current && (
           <>
             <li aria-hidden="true">›</li>
@@ -80,7 +111,7 @@ export function SolutionFooter({
 }: {
   dict: Dict;
   lang: Lang;
-  current?: Solution["slug"];
+  current?: string;
 }) {
   const labels = SOLUTIONS_CHROME[lang];
   return (
@@ -97,6 +128,9 @@ export function SolutionFooter({
               {SOLUTIONS[slug].copy[lang].eyebrow}
             </Link>
           ))}
+          <Link href="/solutions/egypt" className="quiet-link font-semibold">
+            {labels.egyptOccasions}
+          </Link>
           <Link href="/templates" className="quiet-link font-semibold">
             {dict.galleryTitle}
           </Link>
@@ -116,17 +150,19 @@ export default function SolutionView({
   solution,
   dict,
   lang,
+  parent,
 }: {
-  solution: Solution;
+  solution: SolutionViewData;
   dict: Dict;
   lang: Lang;
+  parent?: { label: string; href: string };
 }) {
   const copy = solution.copy[lang];
   const labels = SOLUTIONS_CHROME[lang];
   const world = occasionWorld(solution.world)!;
   return (
     <main className="rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
-      <SolutionBreadcrumb dict={dict} lang={lang} current={copy.eyebrow} />
+      <SolutionBreadcrumb dict={dict} lang={lang} current={copy.eyebrow} parent={parent} />
       <HostHeader display eyebrow={copy.eyebrow} title={copy.title} subline={copy.intro} />
 
       <div
