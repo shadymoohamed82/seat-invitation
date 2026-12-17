@@ -150,9 +150,11 @@ describe("CSV formula injection (P2-11)", () => {
     expect(csv).not.toContain("'+442071234567");
   });
 
-  it("keeps spaced / parenthesised phones and signed decimals verbatim (E3)", async () => {
-    // Plan E3: the + / - exception covers the plain number / phone
-    // shapes a host actually exports — spaces, parens, dashes, dots.
+  it("exports canonical phones and signed decimals verbatim (E3)", async () => {
+    // Plan E3: the + / - exception covers plain numbers / phones.
+    // Phones canonicalize to E.164 at save (all-inputs), so the
+    // export carries the one stored form — still verbatim, never
+    // quote-prefixed as a formula.
     const event = await makeEvent(`CSV phone shapes ${Date.now()}`);
     await saveGuests(event.id, [
       { name: "Spaced Phone", partySize: 1, phone: "+44 20 7123 4567" },
@@ -160,8 +162,9 @@ describe("CSV formula injection (P2-11)", () => {
       { name: "-5.5", partySize: 1 },
     ]);
     const csv = await buildGuestCsv(event.id);
-    expect(csv).toContain(",+44 20 7123 4567,");
-    expect(csv).toContain(",+1 (202) 555-0147,");
+    expect(csv).toContain(",+442071234567,");
+    expect(csv).toContain(",+12025550147,");
+    expect(csv).not.toContain("+44 20");
     expect(csv).toContain("\r\n-5.5,1,INVITED");
     expect(csv).not.toContain("'+44");
     expect(csv).not.toContain("'+1");

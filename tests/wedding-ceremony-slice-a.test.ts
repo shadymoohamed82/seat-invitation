@@ -58,7 +58,12 @@ describe("directions + calendar derive from real facts only", () => {
     expect(ceremonyDirectionsUrl({ venueName: "The Grand Hall", venueCity: "Cairo" }))
       .toContain(encodeURIComponent("The Grand Hall, Cairo"));
     expect(ceremonyDirectionsUrl({})).toBeNull();
-    expect(ceremonyDirectionsUrl({ mapsUrl: "http://insecure.example" })).toBeNull();
+    // http upgrades to https (same host, never plain http for guests);
+    // non-web schemes refuse instead of winning.
+    expect(ceremonyDirectionsUrl({ mapsUrl: "http://insecure.example" }))
+      .toBe("https://insecure.example/");
+    expect(ceremonyDirectionsUrl({ mapsUrl: "javascript:alert(1)" })).toBeNull();
+    expect(ceremonyDirectionsUrl({ mapsUrl: "https://user:pass@x.example" })).toBeNull();
   });
 
   it("calendar template carries name, instant and place", () => {

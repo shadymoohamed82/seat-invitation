@@ -379,8 +379,6 @@
                     "type": "string"
                   },
                   "message": {
-                    "maxLength": 2000,
-                    "minLength": 1,
                     "type": "string"
                   },
                   "pageKind": {
@@ -2715,8 +2713,6 @@
                         "walkin": {
                           "properties": {
                             "name": {
-                              "maxLength": 120,
-                              "minLength": 1,
                               "type": "string"
                             },
                             "partySize": {
@@ -2881,8 +2877,6 @@
                     "type": "string"
                   },
                   "name": {
-                    "maxLength": 120,
-                    "minLength": 1,
                     "type": "string"
                   },
                   "operationId": {
@@ -3315,7 +3309,6 @@
                     "type": "object"
                   },
                   "date": {
-                    "minLength": 1,
                     "type": "string"
                   },
                   "designId": {
@@ -3903,7 +3896,6 @@
                     "type": "array"
                   },
                   "date": {
-                    "minLength": 1,
                     "type": "string"
                   },
                   "deadlineDisposition": {
@@ -3921,14 +3913,9 @@
                     "type": "string"
                   },
                   "doorPin": {
-                    "anyOf": [
-                      {
-                        "pattern": "^\\d{4,8}$",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "generalOpen": {
@@ -5690,8 +5677,6 @@
               "schema": {
                 "properties": {
                   "name": {
-                    "maxLength": 120,
-                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -6047,7 +6032,6 @@
               "schema": {
                 "properties": {
                   "date": {
-                    "minLength": 1,
                     "type": "string"
                   },
                   "inviteText": {
@@ -6345,7 +6329,7 @@
                         "phone": {
                           "anyOf": [
                             {
-                              "maxLength": 20,
+                              "maxLength": 32,
                               "type": "string"
                             },
                             {
@@ -6916,7 +6900,7 @@
                     "type": "string"
                   },
                   "phone": {
-                    "maxLength": 20,
+                    "maxLength": 32,
                     "type": "string"
                   }
                 },
@@ -11846,7 +11830,6 @@
                     "type": "string"
                   },
                   "date": {
-                    "minLength": 1,
                     "type": "string"
                   },
                   "doorMode": {
@@ -13151,23 +13134,19 @@
               "schema": {
                 "properties": {
                   "entryCode": {
-                    "maxLength": 20,
-                    "minLength": 1,
+                    "maxLength": 32,
                     "type": "string"
                   },
                   "eventId": {
-                    "maxLength": 80,
+                    "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "name": {
-                    "maxLength": 120,
-                    "minLength": 1,
                     "type": "string"
                   },
                   "phone": {
-                    "maxLength": 20,
-                    "minLength": 1,
+                    "maxLength": 32,
                     "type": "string"
                   }
                 },

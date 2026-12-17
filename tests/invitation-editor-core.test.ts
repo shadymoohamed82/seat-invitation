@@ -148,7 +148,14 @@ describe("wrong-map fix", () => {
       venueId: "custom-123", venueName: "Nile Hall", venueCity: "Cairo",
     })).toContain(encodeURIComponent("Nile Hall, Cairo"));
   });
-  it("non-https link never wins", () => {
-    expect(ceremonyDirectionsUrl({ mapsUrl: "http://x.example" })).toBeNull();
+  it("http link upgrades to https, non-web schemes never win", () => {
+    // Normalization (all-inputs): the host-typed destination is kept
+    // but the scheme is upgraded — guests are never sent over plain
+    // http, and script/data/credential URLs refuse outright.
+    expect(ceremonyDirectionsUrl({ mapsUrl: "http://x.example" }))
+      .toBe("https://x.example/");
+    expect(ceremonyDirectionsUrl({ mapsUrl: "javascript:alert(1)" })).toBeNull();
+    expect(ceremonyDirectionsUrl({ mapsUrl: "data:text/html,hi" })).toBeNull();
+    expect(ceremonyDirectionsUrl({ mapsUrl: "https://user:pass@x.example" })).toBeNull();
   });
 });
