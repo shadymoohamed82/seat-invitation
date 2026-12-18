@@ -24,6 +24,7 @@
               "PARTY_LIMIT",
               "PARTY_SHORTFALL",
               "GUEST_DECLINED",
+              "ALREADY_REPLIED",
               "NOT_APPROVED",
               "NOT_YOUR_SEAT",
               "FROZEN",
@@ -121,6 +122,7 @@
               "PARTY_LIMIT",
               "PARTY_SHORTFALL",
               "GUEST_DECLINED",
+              "ALREADY_REPLIED",
               "NOT_APPROVED",
               "NOT_YOUR_SEAT",
               "FROZEN",
@@ -7450,8 +7452,13 @@
                       "regenerate-token",
                       "revoke-link",
                       "restore",
-                      "set-phone"
+                      "set-phone",
+                      "rename"
                     ],
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 120,
                     "type": "string"
                   },
                   "phone": {
@@ -13458,6 +13465,9 @@
               "schema": {
                 "properties": {
                   "attending": {
+                    "type": "boolean"
+                  },
+                  "confirmDistinct": {
                     "type": "boolean"
                   },
                   "name": {

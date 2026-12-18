@@ -3,8 +3,10 @@
 **Seat Invitation is an Event Management & Operations Platform** —
 cinematic, bilingual (English / Arabic) — linking organizer, guest,
 venue and operations team. It serves individuals with personal
-occasions (wedding, engagement, katb kitab, henna, birthday,
-graduation, baby) beside companies, wedding/conference/recurring
+occasions (the launch invitation set is wedding, engagement,
+birthday and graduation; the architecture and starters also carry
+katb kitab, henna and baby, which are not launch occasions) beside
+companies, wedding/conference/recurring
 organizers and venues, and it is self-serve: register, choose, edit
 yourself, publish — never confined to manual done-for-you service.
 (The invitation that seats itself is one module inside it, not the
@@ -15,12 +17,18 @@ confirmation-only on one shared link with no hall and no QR, while a
 company dinner runs the full flagship. One engine, every capability an
 independent opt-in, defaults true to each persona.
 
-**Current release:** `3.0.0-beta.1` (pre-market release candidate based on
-head `8ebb0c8`; see [`docs/versioning.md`](docs/versioning.md) and
-[`CHANGELOG.md`](CHANGELOG.md)). Account-based ownership, teams and
-permissions are the activated core; pricing/access lock, Better Auth
-providers, agent automation/model execution and MCP exposure remain off
-for the named external or incomplete prerequisites in the changelog.
+**Current release:** `3.0.0-beta.1` (pre-market release candidate; the
+`8ebb0c8` base named in the changelog is historical — work since then
+is listed under Unreleased there, and the live head is whatever
+`/api/health` reports; see [`docs/versioning.md`](docs/versioning.md)
+and [`CHANGELOG.md`](CHANGELOG.md)). Account-based ownership, teams,
+permissions, deterministic agent tools and rule-gated automation
+(`/automation`: the system prepares reminders/drafts for the
+organizer's approval, nothing is sent automatically) are the
+activated core, on by default with explicit-off rollback. Pricing/
+access lock, Better Auth providers, agent model execution and MCP
+exposure remain off for the named external or incomplete
+prerequisites in the changelog.
 The Git tag and GitHub Release are created only after final-head CI is
 green and live health reports the same commit.
 
@@ -75,7 +83,10 @@ guests at the door, not a burden forced on every guest.
 - **Templates & organizer home** — private saved templates plus **ten
   built-in occasion starters** (annual dinner, wedding, engagement, katb
   kitab, henna, birthday, graduation, baby shower, standing reception,
-  conference), organizer identity and defaults that flow into new events.
+  conference — the launch invitation set is wedding, engagement,
+  birthday, graduation; the rest are starters the architecture
+  carries, not launch occasions), organizer identity and defaults
+  that flow into new events.
   Occasion starters (wedding/engagement/katb kitab/henna/birthday/
   graduation/baby shower) default to confirmation-only: one shared link
   for all guests, no hall, no meals, no QR — each remains an explicit
@@ -250,14 +261,14 @@ npm run start
 | `HOLD_MINUTES` | Seat-hold length (default 5). |
 | `NEXT_PUBLIC_SITE_URL` | Canonical site URL for links and previews. |
 | `ACCESS_LOCK_MODE` | Access-lock stage. **Off by default and off in production** — no lock or price walls. Do not set an enforcing stage until the grandfather backfill has run and the operator passkey gate verifies. |
-| `LINK_LIFETIME_MODE` | Link-lifetime stage (`off`/`shadow`/`enforce`). **Off by default and off in production** — guest view/reply/door close dates are stated but not enforced. Existing events are grandfathered (migration 037) and never refused; flip to `shadow` first and read would-block logs before `enforce`. |
+| `LINK_LIFETIME_MODE` | Link-lifetime stage (`off`/`shadow`/`enforce`). **Enforce by default** (unset = enforce) for non-grandfathered events; existing events are grandfathered (migration 037) and never refused, the demo is exempt. `shadow` evaluates/logs only; explicit `off` is the rollback. |
 | `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **On by default** (unset = on): account + team roles are the only organizer authority, anonymous creation is refused, no host secret is issued, legacy secrets retire when the event is saved into an account. Explicit `off`/`0`/`false` rolls back to the legacy management-link product (retired secrets stay retired). |
 | `TEAM_WORKSPACES` | Team workspaces (migration 035). **On by default** (unset = on). Explicit `off`/`0`/`false` rolls back: team routes answer 404, tables dormant, no data loss. |
 | `SENTRY_DSN` | Optional error reporting (free tier, scrubbed, server-only). **Unset by default and in production** — deferred by Shady's decision until development finishes; no DSN is committed. |
-| `AGENT_TOOLS` | Agentic tools runtime (registry, approvals, audit, durable tasks — migration 044). **Off by default and off in production** — only the exact string `on` engages it; proposer/approval/analytics routes answer 404 while off. Flip only after the operating requirements in `docs/agentic-tools.md` verify. |
-| `AGENT_AUTOMATION` | Event-driven automation core + durable outbox (migration 045). **Off by default and off in production** — only the exact string `on` engages it; domain emit points are wired flag-off (zero behaviour change), no worker is scheduled and no route exists, so flipping it today only ingests outbox rows and it must not flip before the operating requirements in `docs/agent-automation-events.md` verify. Separate from `AGENT_TOOLS` on purpose. |
+| `AGENT_TOOLS` | Agentic tools runtime (registry, approvals, audit, durable tasks — migration 044). **On by default** (deterministic core; unset = on). Explicit `off` rolls back: proposer/approval/analytics routes answer 404, rows dormant. Model execution stays behind `AGENT_MODEL` (off). See `docs/agentic-tools.md`. |
+| `AGENT_AUTOMATION` | Event-driven automation core + durable outbox (migration 045) + organizer inbox (migration 049). **On by default** (unset = on): `/automation` is live, rules prepare reminders/drafts for the organizer's approval, nothing is ever sent automatically. Explicit `off` rolls back (emit/worker stop, page+API 404, rows dormant). Separate from `AGENT_TOOLS` on purpose. See `docs/agent-automation-events.md` and `docs/reminder-proactivity.md`. |
 | `PHOTO_OBJECT_STORAGE` | R2 photo object storage. **Complete valid R2 config engages it** (unset or `1`); explicit `off` holds it staged; no live bucket round-trip is claimed; data-URL storage stays the fallback (`docs/object-storage-r2.md`). |
-| `AI_ORG_QUERY_PHRASING` | AI phrasing of organizer answers. **Off by default and off in production** — only exact `on` (with a provider key present) engages it. |
+| `AI_ORG_QUERY_PHRASING` | AI phrasing of organizer answers. **On by default** (unset or exact `on`, provider key still required; no key = deterministic template answer). Explicit `off`/`0`/`false` disables. |
 | `AUTH_BETTER_ENABLED` | Better Auth stage. **Off by default and off in production** — handler/status answer 404, legacy sign-in untouched. Provider names when flipped: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`. |
 
 Never commit real values; `.env.local` is git-ignored.
@@ -308,7 +319,7 @@ Architecture decisions: [`ARCHITECTURE.md`](ARCHITECTURE.md). Security model:
 
 ## Current state & what remains
 
-Historical base `36d19ca` (CI #319; superseded by release `3.0.0-beta.1` — see CHANGELOG.md): the agentic rounds — agent-tools registry/approvals/audit/idempotency with durable task persistence (migration 044) and owner approval panels, deterministic event/seating analytics, event-driven automation core with durable outbox (migration 045; domain emit wired flag-off, no scheduled worker, no route), MCP preparation with no exposure (manifest + pure handler + OAuth contract, every `tools/call` refused), SEO/AEO/GEO with solution and Egyptian local occasion pages, privacy-safe growth measurement, explained counters, personalized named invitations beside the one-link choice, and screens-depth passes over landing/dashboard/editor/invitation/door/solutions/trust — agent tools behind `AGENT_TOOLS` **OFF**, automation behind its separate `AGENT_AUTOMATION` **OFF**, no agent execution exposed; plus clarity wayfinding + one gold landing CTA + CmdK on /home + loading skeletons + on-device draft persistence, full nonce CSP, hardening rounds 1–2, R2 photo adapter behind its OFF flag, team lifecycle + role UI (flag OFF), /privacy + /help trust pages, stranger-alone rehearsal, worlds-purity halls, template finder, guided demo try-it, teddy AI support, 3D aisle breathing room, plus persona front door with
+Built since historical base `36d19ca` (CI #319), through release `3.0.0-beta.1` and the Unreleased rounds in CHANGELOG.md — the agentic rounds: agent-tools registry/approvals/audit/idempotency with durable task persistence (migration 044) and owner approval panels, deterministic event/seating analytics, event-driven automation core with durable outbox (migration 045) and organizer inbox (migration 049; `/automation` live, drafts wait for organizer approval), MCP preparation with no exposure (manifest + pure handler + OAuth contract, every `tools/call` refused), SEO/AEO/GEO with solution and Egyptian local occasion pages, privacy-safe growth measurement, explained counters, personalized named invitations beside the one-link choice, and screens-depth passes over landing/dashboard/editor/invitation/door/solutions/trust — deterministic agent tools (`AGENT_TOOLS`) and automation (`AGENT_AUTOMATION`) **on by default** with explicit-off rollback, model execution (`AGENT_MODEL`) and MCP exposure still off; plus clarity wayfinding + one gold landing CTA + CmdK on /home + loading skeletons + on-device draft persistence, full nonce CSP, hardening rounds 1–2, R2 photo adapter engaging only with complete R2 config, team lifecycle + role UI (on by default), /privacy + /help trust pages, stranger-alone rehearsal, worlds-purity halls, template finder, guided demo try-it, teddy AI support, 3D aisle breathing room, plus persona front door with
 separated worlds, ten occasion starters, eleven occasion ceremony
 worlds with the seal tap-to-enter wedding, confirmation-only occasion
 defaults, organizer front centre (clients/calendar/my halls/team/
@@ -322,9 +333,10 @@ in the organizer journey (never automatic sending), wedding film,
 host calm, door-rush recovery, night producer, OpenAPI contract,
 operator platform-admin overview, account export/erasure, one
 Arch-in-the-Night identity with the Winter Arch edition, and the
-access lock / Better Auth / team workspaces / account-based authority
-/ link-lifetime all built behind flags that ship **OFF** (no price,
-lock or registration walls for guests or door team). Design verdict
+account-based authority, team workspaces and link-lifetime
+**activated on by default**; access lock / pricing and Better Auth
+providers remain **OFF** for their named external prerequisites
+(no price, lock or registration walls for guests or door team). Design verdict
 is honestly FIX-closer, not PASS, until Shady's phone pass.
 
 ## Roadmap (current)

@@ -88,6 +88,9 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   // open) folds into the post-event notice instead.
   const [linkClosed, setLinkClosed] = useState(false);
   const [serverRepliesClosed, setServerRepliesClosed] = useState(false);
+  // Name-system: calm already-replied guard — same folded name
+  // already replied; a distinct same-name person confirms once.
+  const [alreadyReplied, setAlreadyReplied] = useState(false);
 
   useEffect(() => {
     fetch(`/api/events/${eventId}/public`, { cache: "no-store" })
@@ -134,7 +137,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     fetch(`/api/invite/general/${eventId}/open`, { method: "POST" }).catch(() => {});
   }, [eventId]);
 
-  async function register() {
+  async function register(confirmDistinct = false) {
     if (!name.trim()) {
       setError({
         title: dict.nameRequired,
@@ -149,7 +152,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
       const res = await fetch(`/api/invite/general/${eventId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), partySize, attending, ...(sectionId ? { sectionId } : {}) }),
+        body: JSON.stringify({ name: name.trim(), partySize, attending, ...(sectionId ? { sectionId } : {}), ...(confirmDistinct ? { confirmDistinct: true } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -164,6 +167,10 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             eventName:
               typeof data.eventName === "string" ? data.eventName : "",
           });
+          return;
+        }
+        if (data.code === "ALREADY_REPLIED") {
+          setAlreadyReplied(true);
           return;
         }
         if (data.code === "REPLIES_CLOSED") {
@@ -459,6 +466,21 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                 <button type="button" onClick={() => setAttending(false)} aria-pressed={!attending} className={!attending ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"} style={!attending ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>{dict.filmCantCome}</button>
               </div>
             </div>
+            {alreadyReplied && (
+              <div className="mt-4 rounded-2xl border p-4 text-center" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>
+                <p className="text-sm font-bold">{dict.alreadyRepliedTitle}</p>
+                <p className="mt-1 text-sm opacity-80">{dict.alreadyRepliedWhy}</p>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => { setAlreadyReplied(false); void register(true); }}
+                  className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                  style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}
+                >
+                  {dict.alreadyRepliedDistinct}
+                </button>
+              </div>
+            )}
             {error && (
               <ErrorNotice
                 title={error.title}
@@ -469,7 +491,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             )}
             <button
               type="button"
-              onClick={register}
+              onClick={() => void register()}
               disabled={busy || !name.trim() || (!!event.hallSections && attending && !sectionId)}
               className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
             >

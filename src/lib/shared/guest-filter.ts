@@ -313,6 +313,37 @@ function oneEditFallback<T extends FilterableGuest>(
   );
 }
 
+/**
+ * Folded name search for surfaces whose rows are not FilterableGuest
+ * (door online/offline lists, seating-rules picker). Same one
+ * folding as the organizer filter, so فاطمه finds فاطمة everywhere.
+ * Literal = every query token inside the folded name. The one-edit
+ * fallback runs ONLY when nothing matched literally and the caller
+ * opted in (door: a misspelling must not strand a guest in the
+ * queue; the human still picks the row — search never checks
+ * anyone in). Empty query matches nothing.
+ */
+export function searchNamesFolded<T>(
+  items: readonly T[],
+  query: string,
+  nameOf: (item: T) => string,
+  opts: { oneEdit?: boolean } = {},
+): T[] {
+  const tokens = normalizeSearchText(query).split(" ").filter(Boolean);
+  if (tokens.length === 0) return [];
+  const literal = items.filter((item) => {
+    const name = normalizeSearchText(nameOf(item));
+    return tokens.every((token) => name.includes(token));
+  });
+  if (literal.length > 0 || !opts.oneEdit) return literal;
+  if (tokens.length !== 1 || tokens[0].length < 4) return [];
+  return items.filter((item) =>
+    normalizeSearchText(nameOf(item))
+      .split(" ")
+      .some((word) => withinOneEdit(tokens[0], word)),
+  );
+}
+
 /* --- Filtering                                                           --- */
 
 function valueMatches(value: string | null, wanted: string | null): boolean {

@@ -28,6 +28,7 @@
  * verbatim, behaviour identical; this file keeps state, load,
  * add/remove and composition.
  */
+import { searchNamesFolded } from "@/lib/shared/guest-filter";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { formatRulesCount } from "@/lib/i18n-client";
@@ -155,12 +156,11 @@ export default function SeatingRulesPanel({
     .filter((g): g is GuestView => g !== undefined);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return eligible.filter(
-      (g) =>
-        !pickedIds.includes(g.id) &&
-        (q === "" || g.name.toLowerCase().includes(q)),
-    );
+    // Name-system: folded literal search (فاطمه finds فاطمة) — no
+    // one-edit widening here; picking a rule's guest stays exact.
+    const pool = eligible.filter((g) => !pickedIds.includes(g.id));
+    if (search.trim() === "") return pool;
+    return searchNamesFolded(pool, search, (g) => g.name);
   }, [eligible, pickedIds, search]);
 
   const explain =

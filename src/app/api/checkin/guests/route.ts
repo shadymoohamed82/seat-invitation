@@ -5,6 +5,7 @@ import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { getGuestByEntryCode, listGuests } from "@/features/guests";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
 import { requireDoorCredential } from "@/lib/door-credential";
+import { searchNamesFolded } from "@/lib/shared/guest-filter";
 
 /**
  * GET /api/checkin/guests?event=<id>[&pin=...][&q=...][&guestId=...]
@@ -132,10 +133,11 @@ export async function GET(req: NextRequest) {
       if (byCode && byCode.eventId === eventId) {
         guests = guests.filter((g) => g.guestId === byCode.id);
       } else {
-        const needle = q.toLocaleLowerCase();
-        guests = guests.filter((g) =>
-          g.guestName.toLocaleLowerCase().includes(needle),
-        );
+        // Name-system: the one Arabic folding (فاطمه finds فاطمة),
+        // with a one-edit fallback only when nothing matches
+        // literally — the door human still picks the row; search
+        // itself never checks anyone in.
+        guests = searchNamesFolded(guests, q, (g) => g.guestName, { oneEdit: true });
       }
     }
     return json({ eventId, guests: guests.slice(0, 100) });

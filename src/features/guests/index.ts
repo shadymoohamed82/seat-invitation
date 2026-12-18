@@ -84,6 +84,7 @@ export {
   guestStatusCounts,
   isGuestFilterActive,
   normalizeSearchText,
+  searchNamesFolded,
 } from "@/lib/shared/guest-filter";
 export type {
   FilterableGuest,
@@ -112,6 +113,8 @@ export {
   regenerateToken,
   revokeGuestLink,
   registerGeneralGuest,
+  renameGuest,
+  AlreadyRepliedError,
   removeGuest,
   restoreGuest,
   saveGuests,

@@ -9,6 +9,7 @@ import {
   removeGuest,
   restoreGuest,
   setGuestPhone,
+  renameGuest,
 } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
@@ -80,6 +81,15 @@ export async function PATCH(
         // audit row records which of them did it.
         const actor = auth.caller.role === "deputy" ? "deputy" : "host";
         return json({ guest: await revokeGuestLink(guestId, actor), revoked: true });
+      }
+      case "rename": {
+        // Name-system: fix a spelling in place. A sample guest's
+        // name is demo content, not the host's to rewrite.
+        if (guest.isSample) {
+          return errorResponse("A sample guest cannot be renamed.", 400);
+        }
+        const actor = auth.caller.role === "deputy" ? "deputy" : "host";
+        return json({ guest: await renameGuest(guestId, body.data.name ?? "", actor) });
       }
       case "set-phone":
         return json({

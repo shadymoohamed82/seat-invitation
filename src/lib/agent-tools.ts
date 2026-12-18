@@ -30,6 +30,7 @@ import { listKeepApart } from "./keep-apart";
 import { listSeatingRules } from "./seating-rules";
 import { listTablesWithSeats } from "./venues";
 import { analyzeSeating } from "./shared/seating-intelligence";
+import { normalizeSearchText } from "./shared/guest-filter";
 import {
   analyzeEvent, type EventAnalytics,
 } from "./shared/analytics-intelligence";
@@ -153,10 +154,9 @@ function analyzeEventSnapshot(
  * is not revealed.
  */
 function normalizeName(name: string): string {
-  return name.normalize("NFKC").toLowerCase()
-    // Arabic vowel marks + tatweel: spelling decoration, not identity.
-    .replace(/[\u064b-\u065f\u0670\u0640]/g, "")
-    .replace(/\s+/g, " ").trim();
+  // The ONE folding (guest-filter): ة/ه and ي/ى variants are the
+  // same name for duplicate detection, exactly as search sees them.
+  return normalizeSearchText(name);
 }
 
 function phoneDigits(phone: string | null): string {

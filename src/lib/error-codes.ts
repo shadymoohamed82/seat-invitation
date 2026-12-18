@@ -90,6 +90,7 @@ export const ERROR_CODES = {
   PARTY_LIMIT: def("PARTY_LIMIT", 409, "This invitation covers only that many seats."),
   PARTY_SHORTFALL: def("PARTY_SHORTFALL", 409, "The seats picked are fewer than this invitation covers."),
   GUEST_DECLINED: def("GUEST_DECLINED", 409, "This guest declined the invitation."),
+  ALREADY_REPLIED: def("ALREADY_REPLIED", 409, "A reply under this name is already recorded for this event."),
   NOT_APPROVED: def("NOT_APPROVED", 409, "The host hasn't approved this invitation yet."),
   NOT_YOUR_SEAT: def("NOT_YOUR_SEAT", 409, "That seat isn't yours to change."),
   FROZEN: def("FROZEN", 409, "Meal and seat choices are closed — ask the host."),

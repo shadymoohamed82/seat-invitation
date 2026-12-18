@@ -65,31 +65,31 @@
   },
   {
     "path": "/api/team/workspaces",
-    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+    "reason": "Team workspaces behind TEAM_WORKSPACES (on by default since the activation round; answers 404 only while explicitly off). Account-internal, not a public client contract; documented with the MCP Phase 0 contract work; membership-scoped account routes, manual invite link only, nothing sent automatically."
   },
   {
     "path": "/api/team/workspaces/{id}",
-    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+    "reason": "Team workspaces behind TEAM_WORKSPACES (on by default since the activation round; answers 404 only while explicitly off). Account-internal, not a public client contract; documented with the MCP Phase 0 contract work; membership-scoped account routes, manual invite link only, nothing sent automatically."
   },
   {
     "path": "/api/team/workspaces/{id}/invites",
-    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+    "reason": "Team workspaces behind TEAM_WORKSPACES (on by default since the activation round; answers 404 only while explicitly off). Account-internal, not a public client contract; documented with the MCP Phase 0 contract work; membership-scoped account routes, manual invite link only, nothing sent automatically."
   },
   {
     "path": "/api/team/workspaces/{id}/invites/{inviteId}",
-    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+    "reason": "Team workspaces behind TEAM_WORKSPACES (on by default since the activation round; answers 404 only while explicitly off). Account-internal, not a public client contract; documented with the MCP Phase 0 contract work; membership-scoped account routes, manual invite link only, nothing sent automatically."
   },
   {
     "path": "/api/team/workspaces/{id}/members/{accountId}",
-    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+    "reason": "Team workspaces behind TEAM_WORKSPACES (on by default since the activation round; answers 404 only while explicitly off). Account-internal, not a public client contract; documented with the MCP Phase 0 contract work; membership-scoped account routes, manual invite link only, nothing sent automatically."
   },
   {
     "path": "/api/team/invites/accept",
-    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+    "reason": "Team workspaces behind TEAM_WORKSPACES (on by default since the activation round; answers 404 only while explicitly off). Account-internal, not a public client contract; documented with the MCP Phase 0 contract work; membership-scoped account routes, manual invite link only, nothing sent automatically."
   },
   {
     "path": "/api/team/events/{eventId}/workspace",
-    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+    "reason": "Team workspaces behind TEAM_WORKSPACES (on by default since the activation round; answers 404 only while explicitly off). Account-internal, not a public client contract; documented with the MCP Phase 0 contract work; membership-scoped account routes, manual invite link only, nothing sent automatically."
   },
   {
     "path": "/api/events/{id}/host-exchange",
@@ -121,19 +121,19 @@
   },
   {
     "path": "/api/agent/approvals",
-    "reason": "Agent approvals behind AGENT_TOOLS (default OFF, answers 404 while off). Documented when the flag flips; owner-account session + CSRF, tenant-scoped, nothing sent automatically."
+    "reason": "Agent approvals behind AGENT_TOOLS (deterministic core on by default; answers 404 only while explicitly off). Account-internal, not a public client contract; documented with the MCP Phase 0 contract work; owner-account session + CSRF, tenant-scoped, nothing sent automatically."
   },
   {
     "path": "/api/agent/approvals/{taskId}",
-    "reason": "Agent approvals behind AGENT_TOOLS (default OFF, answers 404 while off). Documented when the flag flips; owner-account session + CSRF, tenant-scoped, nothing sent automatically."
+    "reason": "Agent approvals behind AGENT_TOOLS (deterministic core on by default; answers 404 only while explicitly off). Account-internal, not a public client contract; documented with the MCP Phase 0 contract work; owner-account session + CSRF, tenant-scoped, nothing sent automatically."
   },
   {
     "path": "/api/agent/propose",
-    "reason": "Agent proposer behind AGENT_TOOLS (default OFF, answers 404 while off). Documented when the flag flips; owner-account session + CSRF, tenant-scoped, creates pending approvals only and never executes or sends."
+    "reason": "Agent proposer behind AGENT_TOOLS (deterministic core on by default; answers 404 only while explicitly off). Account-internal, not a public client contract; documented with the MCP Phase 0 contract work; owner-account session + CSRF, tenant-scoped, creates pending approvals only and never executes or sends."
   },
   {
     "path": "/api/agent/analytics/{eventId}",
-    "reason": "Agent analytics read behind AGENT_TOOLS (default OFF, answers 404 while off). Documented when the flag flips; owner-account session, tenant-scoped, counts only."
+    "reason": "Agent analytics read behind AGENT_TOOLS (deterministic core on by default; answers 404 only while explicitly off). Account-internal, not a public client contract; documented with the MCP Phase 0 contract work; owner-account session, tenant-scoped, counts only."
   },
   {
     "path": "/api/agent/checks/{eventId}",

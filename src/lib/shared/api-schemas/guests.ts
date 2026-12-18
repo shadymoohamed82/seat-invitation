@@ -22,11 +22,20 @@ export const guestActionBodySchema = z.object({
     // v2.5 (B): undo a removal. v2.5 (A13/A14): set a guest's phone.
     "restore",
     "set-phone",
+    // Name-system: correct a misspelled guest name in place.
+    "rename",
   ]),
   // Phone for "set-phone" (empty string clears it).
   // Canonicalized (input-normalize): +20/0020/0/Arabic digits all
   // store as one form; unparseable refuses, never stores junk.
   phone: phoneInputSchema.optional(),
+  // Name for "rename": required and non-blank for that action
+  // (refined below), ignored otherwise. Same 120 cap as storage.
+  name: z.string().max(120).optional(),
+}).superRefine((body, ctx) => {
+  if (body.action === "rename" && !body.name?.trim()) {
+    ctx.addIssue({ code: "custom", path: ["name"], message: "A name is required to rename a guest." });
+  }
 });
 
 export const guestBulkBodySchema = z.object({

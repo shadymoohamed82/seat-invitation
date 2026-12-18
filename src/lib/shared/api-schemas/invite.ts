@@ -47,6 +47,9 @@ export const generalRegisterBodySchema = z.object({
   attending: z.boolean().optional(),
   // E11: the guest's hall on a separated-halls general link.
   sectionId: z.enum(["men", "women"]).optional(),
+  // Name-system: set only after the calm already-replied guard —
+  // "I am a different person with the same name", never a block.
+  confirmDistinct: z.boolean().optional(),
 });
 
 export const inviteResendBodySchema = z

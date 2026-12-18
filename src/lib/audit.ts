@@ -77,6 +77,10 @@ export type AuditAction =
   // ATLAS W2-11: the host/deputy revoked a guest's forwarded link
   // from the Guests row (token + entry code rotated together).
   | "guest_link_revoked"
+  // Name-system: organizer corrected a guest's spelling. Detail
+  // carries the guest id only — never either spelling, so an
+  // erased guest's name does not live on in the trail.
+  | "guest_renamed"
   // Wave 4 Slice 4: host walk-in decisions from the exception inbox.
   | "walkin_admitted"
   | "walkin_declined"

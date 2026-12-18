@@ -54,8 +54,8 @@ describe("extracted files leave the ratchet (≤600, caps deleted)", () => {
     );
     expect(ratchet).not.toContain('"src/components/wedding-film/WeddingFilmSection.tsx"');
     expect(ratchet).not.toContain('"src/lib/i18n-core.ts"');
-    expect(ratchet).toContain('"src/lib/i18n/ar.ts": 3410,');
-    expect(ratchet).toContain('"src/lib/i18n/en.ts": 3579,');
+    expect(ratchet).toContain('"src/lib/i18n/ar.ts": 3415,');
+    expect(ratchet).toContain('"src/lib/i18n/en.ts": 3584,');
     const caps = ratchet.match(/"src\/[^"]+": \d+,/g) ?? [];
     expect(caps).toHaveLength(2);
   });

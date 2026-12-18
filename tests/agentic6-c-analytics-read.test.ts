@@ -210,8 +210,8 @@ describe("panel wiring (existing keys only, no ghost while off)", () => {
   });
 
   it("no new i18n keys: dict line caps stay exact", () => {
-    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3579) // +30 S5b webhook keys;
-    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3410) // +30 S5b webhook keys;
+    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3584) // +30 S5b, +5 name-system keys;
+    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3415) // +30 S5b, +5 name-system keys;
     expect(loader).toContain("dict.agentProposeEvent");
     expect(loader).toContain("dict.loading");
   });

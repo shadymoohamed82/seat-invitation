@@ -21,6 +21,7 @@ import { translateKnownMessage } from "@/lib/i18n-client";
 import GuestImportSection, { type GuestImportNotice } from "@/components/guests/GuestImportSection";
 import GuestReviewSection from "@/components/guests/GuestReviewSection";
 import GuestListSection from "@/components/guests/GuestListSection";
+import { runGuestAction } from "@/components/guests/guest-action";
 import { parseGuestListExcel } from "@/lib/shared/parse-guest-list";
 import {
   buildModelPayload,
@@ -234,13 +235,11 @@ export default function GuestManager({ eventId, isDemo = false }: { eventId: str
   }
 
   async function guestAction(guestId: string, action: string, extra?: Record<string, unknown>) {
-    await hostFetch(`/api/events/${eventId}/guests/${guestId}`, eventId, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, ...(extra ?? {}) }),
-    });
+    setNotice(await runGuestAction(eventId, guestId, action, extra, dict));
     await load();
   }
+
+
 
   // v2.5 (A13): CSV export of the guest list / attendance, host-gated
   // (the page itself is host-only, and the route checks the secret).

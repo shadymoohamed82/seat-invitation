@@ -16,8 +16,10 @@ import { isHallSectionId, type HallSectionId } from "@/lib/shared/hall-sections"
 import { emitGuestRsvpDeclined } from "@/lib/automation/agent-events-domain";
 import { canonicalPhone, normalizeEntryCode, storedPhone } from "@/lib/shared/input-normalize";
 import { normalizeSearchText } from "@/lib/shared/guest-filter";
-
-
+import { assertGeneralNameNotReplied } from "./guest-rename";
+import { mapGuest } from "./guest-map";
+export { mapGuest } from "./guest-map";
+export { renameGuest, AlreadyRepliedError } from "./guest-rename";
 export interface GuestRowInput {
   name: string;
   partySize: number;
@@ -110,7 +112,7 @@ export async function saveGuests(
 export async function registerGeneralGuest(
   eventId: string,
   rawName: string,
-  family?: { partySize?: number; attending?: boolean; sectionId?: HallSectionId | null },
+  family?: { partySize?: number; attending?: boolean; sectionId?: HallSectionId | null; confirmDistinct?: boolean },
 ): Promise<Guest> {
   // Wave 4 W4-04 family RSVP: on the ONE wedding link a household
   // replies together — how many are coming, or a kind "can't make
@@ -146,6 +148,7 @@ export async function registerGeneralGuest(
     if (ev.link_mode !== "general" || ev.general_open !== 1) {
       throw new Error("General link is closed for this event");
     }
+    if (!family?.confirmDistinct) await assertGeneralNameNotReplied(tx, eventId, name);
     // E11: separated halls — the guest chooses their hall on the
     // general link (the couple sends each hall its own link, but a
     // shared link must still land each guest in exactly one hall).
@@ -451,54 +454,6 @@ export async function regenerateToken(
   return revokeGuestLink(guestId, actor);
 }
 
-export function mapGuest(r: Record<string, unknown>): Guest {
-  let answers: Record<string, string> | null = null;
-  const rawAnswers = r.answers as string | null;
-  if (rawAnswers) {
-    try {
-      answers = JSON.parse(rawAnswers) as Record<string, string>;
-    } catch {
-      answers = null;
-    }
-  }
-  return {
-    id: r.id as string,
-    eventId: r.event_id as string,
-    name: r.name as string,
-    partySize: r.party_size as number,
-    token: (r.token as string | null) ?? null,
-    entryCode: (r.entry_code as string | null) ?? null,
-    status: r.status as Guest["status"],
-    meal: (r.meal as string | null) ?? null,
-    note: (r.note as string | null) ?? null,
-    mode: r.mode as Guest["mode"],
-    // v2.12 (Wave 3, Worker C): a database migrated with only 000
-    // (migration tests) has no such column — SELECT * simply omits
-    // it, so false is the honest read there (same pattern as
-    // ownerAccountId on the event).
-    isVip: (r.is_vip as number | null) === 1,
-    // Living Demo (migration 020): a database migrated with only
-    // 019 or earlier has no such column — SELECT * simply omits
-    // it, so false is the honest read there (the is_vip precedent).
-    isSample: (r.is_sample as number | null) === 1,
-    source: r.source as Guest["source"],
-    isWalkin: (r.is_walkin as number | null) === 1,
-    waitlistAt: (r.waitlist_at as string | null) ?? null,
-    approved: (r.approved as number) === 1,
-    reminderSentAt: (r.reminder_sent_at as string | null) ?? null,
-    inviteSentAt: (r.invite_sent_at as string | null) ?? null,
-    linkOpenedAt: (r.link_opened_at as string | null) ?? null,
-    linkOpenCount: (r.link_open_count as number | null) ?? 0,
-    reminderCount: (r.reminder_count as number | null) ?? 0,
-    checkedInAt: (r.checked_in_at as string | null) ?? null,
-    createdAt: r.created_at as string,
-    phone: (r.phone as string | null) ?? null,
-    group: (r.group_name as string | null) ?? null,
-    answers,
-    accessRequest: (r.access_request as "entrance" | "step-free" | null) ?? null,
-    sectionId: isHallSectionId(r.section_id) ? r.section_id : null,
-  };
-}
 
 /* v2.6 (P0-3) — "resend my link": the guest recovers their own
  * link by name + entry code (or phone); every resend is recorded

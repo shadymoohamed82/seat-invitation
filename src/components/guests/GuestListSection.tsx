@@ -304,6 +304,33 @@ export default function GuestListSection({
                 {/* v2.5 (A13/A14): the phone, editable in place — it
                     feeds the WhatsApp invite. */}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {/* Name-system: the name, editable in place — a
+                      typo is fixable; link/seat/history untouched. */}
+                  {!g.isSample && (
+                    <label className="flex items-center gap-1 text-xs opacity-70">
+                      {dict.guestNameLabel}
+                      <input
+                        key={g.name}
+                        defaultValue={g.name}
+                        maxLength={120}
+                        aria-label={`${dict.guestNameLabel}: ${g.name}`}
+                        title={dict.guestRenameHint}
+                        onBlur={(e) => {
+                          const value = e.target.value.trim();
+                          if (value && value !== g.name) {
+                            void onGuestAction(g.id, "rename", { name: value });
+                          } else {
+                            e.target.value = g.name;
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                        }}
+                        className="w-44 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1 text-xs"
+                        style={{ borderColor: "var(--gold-hairline-strong)" }}
+                      />
+                    </label>
+                  )}
                   <label className="flex items-center gap-1 text-xs opacity-70">
                     {dict.phoneLabel}
                     <input

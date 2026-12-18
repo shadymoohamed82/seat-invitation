@@ -17,6 +17,8 @@
  */
 import { parseGuestListText, type ParsedGuestRow } from "@/lib/shared/parse-guest-list";
 import { normaliseDigits } from "@/lib/shared/normalise-digits";
+import { normalizeSearchText } from "@/lib/shared/guest-filter";
+import { canonicalPhone } from "@/lib/shared/input-normalize";
 
 export type PasteFlag =
   | "duplicate-in-list"
@@ -36,12 +38,18 @@ export interface OrganizeContext {
   existing: { name: string; phone: string | null }[];
 }
 
-const fold = (s: string) =>
-  normaliseDigits(s).toLowerCase().replace(/\s+/g, " ").trim();
+// The ONE folding (guest-filter): ة/ه, ي/ى, hamza, diacritics and
+// Latin accents fold, so a re-import spelled فاطمه warns against
+// the فاطمة already on the list instead of doubling her.
+const fold = (s: string) => normalizeSearchText(s);
 
 /** Last-10-digits phone key: 01012345678 ≡ +201012345678. */
 function phoneKey(phone: string | null): string | null {
   if (!phone) return null;
+  // Canonical first (010… ≡ +20 10… ≡ 0020…), last-10 fallback for
+  // shapes canonicalPhone refuses but a human plainly meant.
+  const canonical = canonicalPhone(phone);
+  if (canonical) return canonical;
   const digits = normaliseDigits(phone).replace(/\D/g, "");
   return digits.length >= 7 ? digits.slice(-10) : null;
 }

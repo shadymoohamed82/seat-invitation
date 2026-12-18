@@ -7,6 +7,22 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Name-system correctness (2026-12-18): a misspelled guest name is
+  fixable in place (inline edit on the guests page; link, entry
+  code, RSVP, seats and history untouched; audit-logged by guest
+  id only). Door search (online and offline) and the seating-rules
+  picker use the one Arabic folding, so فاطمه finds فاطمة, with a
+  one-edit fallback at the door only when nothing matches literally
+  — the human still picks, search never checks anyone in. Import
+  review warns already-on-list across spelling variants and phone
+  dress (warn, never merge). A second general-link reply under the
+  same folded name gets a calm already-replied guard; a different
+  person with the same name confirms once and registers. Agent
+  duplicate detection uses the same folding. README/OpenAPI flag
+  claims unified with the flag registry (automation, agent tools,
+  team, link-lifetime, AI phrasing on by default); reminder
+  proactivity audited in `docs/reminder-proactivity.md`.
+
 - Studio (2026-12-17 night): /studio — pick a design, write
   your names, watch the real guest invitation change as you
   edit; entered from the templates gallery. Team working aids

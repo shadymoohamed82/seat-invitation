@@ -53,8 +53,8 @@ describe("agentic6-d screens depth: solutions", () => {
     }
     expect(slice).toMatch(/\.solutions-screen \.ds-band \{[^}]*border-radius: var\(--screen-arch-card\)/);
     expect(slice).toMatch(/\.solution-faq-item \{[^}]*border-inline-start: 1px solid var\(--foil-hairline-soft\)/);
-    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3579) // +30 S5b webhook keys;
-    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3410) // +30 S5b webhook keys;
+    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3584) // +30 S5b, +5 name-system keys;
+    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3415) // +30 S5b, +5 name-system keys;
   });
 
   it("stillness, forced colours and print cover the new surface", () => {

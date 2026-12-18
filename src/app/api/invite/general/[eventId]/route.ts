@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { generalRegisterBodySchema as registerSchema } from "@/lib/shared/api-schemas/invite";
-import { registerGeneralGuest } from "@/features/guests";
+import { registerGeneralGuest, AlreadyRepliedError } from "@/features/guests";
 import { getWeddingFilm } from "@/features/wedding-film";
 import { resolveGuestInvitation } from "@/features/invitation-design";
 import { resolveWeddingPhase } from "@/lib/shared/wedding-film";
@@ -46,9 +46,15 @@ export async function POST(
       partySize: body.data.partySize,
       attending: body.data.attending,
       sectionId: body.data.sectionId ?? null,
+      confirmDistinct: body.data.confirmDistinct === true,
     });
     return json({ guest, token: guest.token }, 201);
   } catch (err) {
+    // Calm already-replied guard: the form offers "a different
+    // person with the same name" (confirmDistinct) — never a block.
+    if (err instanceof AlreadyRepliedError) {
+      return errorResponse(err.message, 409, err.code);
+    }
     return handleError(err);
   }
 }

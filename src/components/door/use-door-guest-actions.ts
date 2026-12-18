@@ -4,6 +4,7 @@ import { queueManualCheckIn, queueWalkIn } from "@/lib/checkin-queue";
 import { newOperationId } from "@/lib/operation-id";
 import { doorCredentialHeaders, storedDoorCredential, type DoorGuest, type StillOutsideRow } from "@/lib/shared/door-types";
 import type { DoorCtx } from "./door-ctx";
+import { searchNamesFolded } from "@/lib/shared/guest-filter";
 
 export function useDoorGuestActions(ctx: DoorCtx) {
   const { eventId, dict, online, pin, setPin, setUnlocked, setPinError, progress, code,
@@ -45,11 +46,11 @@ function findLocalGuest(guestId: string): DoorGuest | null {
  * the typed-code box is the offline route for codes.
  */
 function searchLocal(q: string): DoorGuest[] {
-  const needle = q.trim().toLocaleLowerCase();
-  if (!needle) return [];
-  return (progress?.list ?? [])
-    .filter((g) => g.guestName.toLocaleLowerCase().includes(needle))
-    .map(doorGuestFromRow);
+  // Same folded search as online (name-system): offline spelling
+  // variants and a one-edit typo find the guest; the human picks.
+  return searchNamesFolded(progress?.list ?? [], q, (g) => g.guestName, {
+    oneEdit: true,
+  }).map(doorGuestFromRow);
 }
 
 async function searchGuests() {
