@@ -24,6 +24,8 @@ import {
   occasionPaletteForDesign,
   type GuestDesign,
 } from "@/lib/shared/guest-design";
+import { guestCompositionFor } from "@/lib/shared/guest-layout";
+import pattern from "./pattern-layout.module.css";
 
 export default function OccasionCeremonySections({
   design,
@@ -62,11 +64,12 @@ export default function OccasionCeremonySections({
   const config = occasionCeremonyConfig(occasion);
   const world = OCCASION_WORLDS[occasion];
   const palette = design ? occasionPaletteForDesign(design) : null;
+  const composition = guestCompositionFor(design);
   const accentText = palette?.accentText ?? config.accentText;
   const muted = palette?.muted ?? config.mutedText ?? world.palette.muted;
   const blocks: Partial<Record<OccasionSection, React.ReactNode>> = {
     programme: sections.includes("programme") ? (
-  <section data-reveal className="mt-12" aria-label={onPreviewTap ? dict.designEditProgramme : dict.worldProgrammeTitle} {...tap("programme")}>
+  <section data-reveal data-part="section" className="mt-12" aria-label={onPreviewTap ? dict.designEditProgramme : dict.worldProgrammeTitle} {...tap("programme")}>
     <h2 className="eyebrow" style={{ color: accentText }}>{dict.worldProgrammeTitle}</h2>
     <ol
       className={`mx-auto mt-6 max-w-xs text-start ${
@@ -121,7 +124,7 @@ export default function OccasionCeremonySections({
   </section>
     ) : null,
     location: sections.includes("location") && (venue || placeLabel || locationNote || directions) ? (
-  <section data-reveal className="mt-12" aria-label={onPreviewTap ? dict.designEditPlace : dict.worldLocationTitle} {...tap("location")}>
+  <section data-reveal data-part="section" className="mt-12" aria-label={onPreviewTap ? dict.designEditPlace : dict.worldLocationTitle} {...tap("location")}>
     <h2 className="eyebrow" style={{ color: accentText }}>{dict.worldLocationTitle}</h2>
     {(venue || placeLabel) && (
       <p className="mt-4 font-serif text-2xl font-semibold">
@@ -171,7 +174,7 @@ export default function OccasionCeremonySections({
   </section>
     ) : null,
     gallery: sections.includes("gallery") ? (
-  <section data-reveal className="mt-12" aria-label={onPreviewTap ? dict.designEditPhoto : dict.ceremonyMoments} {...tap("photo")}>
+  <section data-reveal data-part="section" className="mt-12" aria-label={onPreviewTap ? dict.designEditPhoto : dict.ceremonyMoments} {...tap("photo")}>
     <h2 className="eyebrow" style={{ color: accentText }}>{dict.ceremonyMoments}</h2>
     <div className="mt-6 flex snap-x gap-4 overflow-x-auto pb-2">
       {photos.slice(1).map((photo, i) => (
@@ -183,7 +186,7 @@ export default function OccasionCeremonySections({
             height={560}
             loading="lazy"
             unoptimized={photo.src.startsWith("data:")}
-            className="aspect-[4/5] w-full rounded-md object-cover"
+            data-part="gallery-photo" className="aspect-[4/5] w-full rounded-md object-cover"
             style={{ objectPosition: focalObjectPosition(photo) }}
           />
           {photo.caption && (
@@ -199,5 +202,9 @@ export default function OccasionCeremonySections({
   };
   // Host editor order (slice A): render exactly the sequence
   // they arranged; hero/countdown live in the card above.
-  return <>{sections.map((id) => <div key={id}>{blocks[id] ?? null}</div>)}</>;
+  return (
+    <div className={pattern.root} data-layout={composition?.layout ?? undefined}>
+      {sections.map((id) => <div key={id}>{blocks[id] ?? null}</div>)}
+    </div>
+  );
 }

@@ -43,10 +43,13 @@ import {
 import { OPENING_MS } from "./motion/motion-logic";
 import { focalObjectPosition } from "@/lib/shared/photo-focal";
 import {
+  catalogueGuestDesign,
   guestDesignNameFontClass,
   guestDesignThemeFor,
   type GuestDesign,
 } from "@/lib/shared/guest-design";
+import { guestCompositionFor } from "@/lib/shared/guest-layout";
+import pattern from "./pattern-layout.module.css";
 import { useReveal } from "./motion/useReveal";
 import motion from "./motion/motion.module.css";
 import styles from "./wedding-ceremony.module.css";
@@ -108,6 +111,12 @@ export default function WeddingCeremony({
   const theme = rich?.design
     ? guestDesignThemeFor(rich.design, themeProp)
     : themeProp;
+  // S6: the pattern recomposes the guest layout, not just its
+  // colours; no design = house composition, untouched.
+  const composition = guestCompositionFor(
+    rich?.design ?? catalogueGuestDesign(rich?.designId));
+  const recomposed = composition != null
+    && composition.layout !== "centered-arch";
   const nameFont = rich?.design
     ? guestDesignNameFontClass(rich.design.shape.nameStyle, lang)
     : "font-script";
@@ -227,11 +236,12 @@ export default function WeddingCeremony({
   if (state !== "open") {
     const cover = photos[0];
     return (
-      <div className="mx-auto w-full max-w-md" style={vars} data-design={rich?.designId ?? undefined} data-seal={rich?.design?.shape.seal ?? undefined} data-motif={rich?.design?.shape.motif ?? undefined}>
+      <div className={`${pattern.root} mx-auto w-full max-w-md`} style={vars} data-layout={composition?.layout ?? undefined} data-design={rich?.designId ?? undefined} data-seal={rich?.design?.shape.seal ?? undefined} data-motif={rich?.design?.shape.motif ?? undefined}>
         {rich?.musicSrc && <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />}
         <button
           type="button"
           data-ceremony-seal
+          data-part="card"
           onClick={open}
           aria-label={dict.filmTapToOpen}
           className={`${styles.envelope} ${styles.paper} ${styles.innerFrame} ${winter ? styles.winter : ""} ${state === "opening" ? styles.opening : ""} flex w-full flex-col items-center overflow-hidden border px-6 pb-12 shadow-sm`}
@@ -239,7 +249,7 @@ export default function WeddingCeremony({
             borderColor: `${theme.gold}59`,
             backgroundColor: theme.surface,
             color: theme.ink,
-            borderRadius: "999px 999px 18px 18px",
+            borderRadius: recomposed ? undefined : "999px 999px 18px 18px",
             boxShadow: "0 24px 54px -28px rgba(59,42,30,.55)",
           }}
         >
@@ -247,7 +257,7 @@ export default function WeddingCeremony({
               or layered arch line-art when they share no photo —
               either way the sealed object is the one distinct
               element and the seal sits on its boundary. */}
-          <span aria-hidden className="relative -mx-6 -mt-0 block h-60 w-[calc(100%+3rem)] shrink-0 overflow-hidden">
+          <span aria-hidden data-part="cover" className="relative -mx-6 -mt-0 block h-60 w-[calc(100%+3rem)] shrink-0 overflow-hidden">
             {cover ? (
               <Image src={cover.src} alt="" width={720} height={540} unoptimized={cover.src.startsWith("data:")} className={`${styles.kenburns} h-full w-full object-cover`} style={{ objectPosition: focalObjectPosition(cover) }} />
             ) : (
@@ -256,30 +266,31 @@ export default function WeddingCeremony({
             <span className={`${styles.veil} absolute inset-0`} />
             {winter && <span aria-hidden className={`${styles.winterSnow} absolute inset-0`} />}
             {winter && <span aria-hidden className={`${styles.candleGlow} absolute inset-0`} />}
-            <span aria-hidden className="absolute inset-x-10 top-8 bottom-0 border border-b-0 opacity-50" style={{ borderColor: `${theme.gold}80`, borderRadius: "999px 999px 0 0" }} />
+            <span aria-hidden data-part="cover-frame" className="absolute inset-x-10 top-8 bottom-0 border border-b-0 opacity-50" style={{ borderColor: `${theme.gold}80`, borderRadius: "999px 999px 0 0" }} />
           </span>
           {!cover && <span aria-hidden className={styles.flap} />}
-          <span aria-hidden className={`${styles.seal} ${styles.sealPulse} relative z-10 -mt-9`}>
+          <span aria-hidden data-part="seal" className={`${styles.seal} ${styles.sealPulse} relative z-10 -mt-9`}>
             <span className={`${styles.sealRing} ${styles.sealWax}`} />
             <span className={`${styles.sealInitials} relative font-serif text-lg font-bold`} style={{ color: "#fffaf0" }}>
               {sealInitials(event.name)}
             </span>
             <span aria-hidden className={styles.sealStud} />
           </span>
-          <span className={`${styles.eyebrowRow} relative mt-7`} style={{ color: gold }}>
+          <span data-part="eyebrow" className={`${styles.eyebrowRow} relative mt-7`} style={{ color: gold }}>
             <span aria-hidden className={styles.eyebrowLine} />
             <span className="eyebrow">{dict.cordiallyInvited}</span>
             <span aria-hidden className={styles.eyebrowLine} />
           </span>
           <span
             dir="auto"
+            data-part="names"
             className={`${styles.names} ${nameFont} relative mt-4 break-words [overflow-wrap:anywhere]`}
           >
             <SansDigits text={event.name} />
           </span>
-          <span aria-hidden className="relative mt-5 flex items-center gap-3" style={{ color: theme.gold }}>
+          <span aria-hidden data-part="divider" className="relative mt-5 flex items-center gap-3" style={{ color: theme.gold }}>
             <span className="h-px w-12" style={{ background: `linear-gradient(to right, transparent, ${theme.gold})` }} />
-            <span className="text-[9px]">◆</span>
+            <span data-part="divider-glyph" className="text-[9px]">◆</span>
             <span className="h-px w-12" style={{ background: `linear-gradient(to left, transparent, ${theme.gold})` }} />
           </span>
           <span className={`${styles.dateLine} relative mt-4 text-[13px] font-semibold uppercase`} style={{ color: theme.muted }}>
@@ -312,17 +323,18 @@ export default function WeddingCeremony({
 
   const hero = photos[0];
   return (
-    <div ref={rootRef} data-wedding-ceremony data-design={rich?.designId ?? undefined} data-seal={rich?.design?.shape.seal ?? undefined} data-motif={rich?.design?.shape.motif ?? undefined} className={`${instant ? "" : styles.reveal} ${winter ? styles.winter : ""} mx-auto flex w-full max-w-md flex-col`} style={vars}>
+    <div ref={rootRef} data-wedding-ceremony data-design={rich?.designId ?? undefined} data-seal={rich?.design?.shape.seal ?? undefined} data-motif={rich?.design?.shape.motif ?? undefined} data-layout={composition?.layout ?? undefined} className={`${pattern.root} ${instant ? "" : styles.reveal} ${winter ? styles.winter : ""} mx-auto flex w-full max-w-md flex-col`} style={vars}>
       {rich?.musicSrc && <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />}
 
       {/* Hero: the names are the one distinct element. */}
       <div
+        data-part="hero"
         className={`${motion.stagger} ${styles.paper} ${styles.innerFrame} relative overflow-hidden border px-5 pb-9 pt-12`}
         style={{
           borderColor: `${theme.gold}59`,
           background: theme.surface,
           color: theme.ink,
-          borderRadius: "999px 999px 18px 18px",
+          borderRadius: recomposed ? undefined : "999px 999px 18px 18px",
           boxShadow: "0 18px 44px -28px rgba(59,42,30,.45)",
         }}
       >
@@ -334,17 +346,18 @@ export default function WeddingCeremony({
           </span>
         )}
         {winter && <span aria-hidden className={`${styles.candleGlow} ${styles.heroGlow}`} />}
-        <p className="eyebrow relative" style={{ color: gold }}>
+        <p data-part="eyebrow" className="eyebrow relative" style={{ color: gold }}>
           {dict.cordiallyInvited}
         </p>
         <h1
           dir="auto"
+          data-part="names"
           className={`${styles.names} ${nameFont} mt-5 break-words [overflow-wrap:anywhere]`}
         >
           <SansDigits text={event.name} />
         </h1>
-        <div className="divider-diamond mx-auto mt-6 max-w-[180px]" aria-hidden>
-          <span className="text-xs" style={{ color: theme.gold }}>◆</span>
+        <div data-part="divider" className="divider-diamond mx-auto mt-6 max-w-[180px]" aria-hidden>
+          <span data-part="divider-glyph" className="text-xs" style={{ color: theme.gold }}>◆</span>
         </div>
         {guestName && (
           <p dir="auto" className="mt-6 break-words font-serif text-2xl font-semibold [overflow-wrap:anywhere]">
@@ -361,7 +374,7 @@ export default function WeddingCeremony({
           </p>
         )}
         {hero && (
-          <figure className="relative mx-auto mt-8 max-w-[19rem] p-2" style={{ border: `1px solid ${theme.gold}66`, borderRadius: "999px 999px 16px 16px" }}>
+          <figure data-part="photo" className="relative mx-auto mt-8 max-w-[19rem] p-2" style={recomposed && composition.layout !== "night-arch" ? undefined : { border: `1px solid ${theme.gold}66`, borderRadius: "999px 999px 16px 16px" }}>
             <Image
               src={hero.src}
               alt={hero.caption || event.name}
@@ -378,7 +391,7 @@ export default function WeddingCeremony({
             )}
           </figure>
         )}
-        <div className="mt-8 flex items-center justify-center gap-4">
+        <div data-part="date-block" className="mt-8 flex items-center justify-center gap-4">
           <span className={`${styles.foil} text-7xl font-light leading-none tracking-tight`}>
             {date.toLocaleDateString(locale, { day: "numeric" })}
           </span>
@@ -427,7 +440,7 @@ export default function WeddingCeremony({
       </div>
 
       {sections.includes("programme") && (
-        <section data-reveal className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("programme"), backgroundColor: theme.surface }} aria-label={dict.choiceProgram}>
+        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("programme"), backgroundColor: theme.surface }} aria-label={dict.choiceProgram}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.choiceProgram}</h2>
           <ol className="relative mx-auto mt-8 max-w-xs">
             <span
@@ -462,7 +475,7 @@ export default function WeddingCeremony({
       )}
 
       {sections.includes("location") && venue && (
-        <section data-reveal className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("location"), backgroundColor: theme.surface }} aria-label={dict.filmWhere}>
+        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("location"), backgroundColor: theme.surface }} aria-label={dict.filmWhere}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.filmWhere}</h2>
           <p className="mt-4 font-serif text-2xl font-semibold">
             <bdi>{venueName(venue, lang)}</bdi>
@@ -508,7 +521,7 @@ export default function WeddingCeremony({
       )}
 
       {sections.includes("story") && rich?.story && (
-        <section data-reveal className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("story"), backgroundColor: theme.surface }} aria-label={dict.filmOurStory}>
+        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("story"), backgroundColor: theme.surface }} aria-label={dict.filmOurStory}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.filmOurStory}</h2>
           <p dir="auto" className="mx-auto mt-5 max-w-sm font-serif text-lg leading-relaxed">
             {rich.story}
@@ -517,7 +530,7 @@ export default function WeddingCeremony({
       )}
 
       {sections.includes("gallery") && (
-        <section data-reveal className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("gallery"), backgroundColor: theme.surface }} aria-label={dict.ceremonyMoments}>
+        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("gallery"), backgroundColor: theme.surface }} aria-label={dict.ceremonyMoments}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.ceremonyMoments}</h2>
           <div className="mt-7 flex snap-x gap-4 overflow-x-auto pb-2">
             {photos.slice(1).map((photo, i) => (
@@ -529,7 +542,7 @@ export default function WeddingCeremony({
                   height={560}
                   loading="lazy"
                   unoptimized={photo.src.startsWith("data:")}
-                  className={`${styles.archPhoto} aspect-[4/5] w-full object-cover`}
+                  data-part="gallery-photo" className={`${styles.archPhoto} aspect-[4/5] w-full object-cover`}
                   style={{ objectPosition: focalObjectPosition(photo) }}
                 />
                 {photo.caption && (

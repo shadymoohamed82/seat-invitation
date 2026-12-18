@@ -18,6 +18,9 @@ import {
   resolveWeddingDesign,
 } from "@/lib/shared/wedding-design";
 import { guestDesignForPattern } from "@/lib/shared/design-studio";
+import { catalogueGuestDesign } from "@/lib/shared/guest-design";
+import { guestCompositionFor } from "@/lib/shared/guest-layout";
+import pattern from "@/components/invite/pattern-layout.module.css";
 
 function formatDate(value: string, lang: "en" | "ar"): string {
   const d = new Date(value);
@@ -56,6 +59,9 @@ export default function StudioPreview({
   const nameClass = patternDesign
     ? nameStyleClass(patternDesign.shape.nameStyle, lang, "envelope")
     : designNameClass(design, lang, "envelope");
+  // S6: preview recomposes exactly as guests will open it.
+  const composition = guestCompositionFor(
+    patternDesign ?? catalogueGuestDesign(draft.designId));
   const days = daysUntil(model.date);
   const has = (s: string) => model.sections.includes(s as never);
 
@@ -63,7 +69,8 @@ export default function StudioPreview({
     <figure
       aria-label={dict.editorPreview}
       data-studio-preview={draft.occasion}
-      className="mx-auto w-full max-w-sm overflow-hidden rounded-[2rem] border shadow-xl"
+      data-layout={composition?.layout ?? undefined}
+      className={`${pattern.root} mx-auto w-full max-w-sm overflow-hidden rounded-[2rem] border shadow-xl`}
       style={{ background: t.bg, color: t.ink, borderColor: `${t.gold}66` }}
     >
       <figcaption
@@ -78,10 +85,10 @@ export default function StudioPreview({
         <img
           src={model.coverPhoto}
           alt=""
-          className="h-52 w-full object-cover"
+          data-part="studio-photo" className="h-52 w-full object-cover"
         />
       )}
-      <div className="px-6 pb-7 pt-6 text-center">
+      <div data-part="hero" className="px-6 pb-7 pt-6 text-center">
         <svg
           aria-hidden
           viewBox="0 0 120 34"
@@ -95,6 +102,7 @@ export default function StudioPreview({
         </svg>
         <p
           aria-live="polite"
+          data-part="names"
           className={`mt-3 break-words ${nameClass} !text-4xl leading-tight`}
         >
           {model.names}

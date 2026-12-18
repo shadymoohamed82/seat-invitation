@@ -1,0 +1,434 @@
+/* S6 per-pattern guest layout recomposition.
+   One composition per design layout, in our Arch identity: the
+   same sections, phase law and copy, recomposed — alignment, seal
+   placement, cover, photo treatment, frame, divider, section
+   rhythm, name scale. Waheed per screen: names the one distinct
+   element, one next step, 60-30-10 from the pattern tokens,
+   calm real imagery. Start/end use logical properties so RTL
+   mirrors the composition instead of breaking it. No design
+   chosen = no data-layout = house composition, untouched.
+   centered-arch IS the house composition: no overrides. */
+
+.root[data-layout] { --pattern-line: var(--ceremony-line, var(--occ-accent, currentColor)); }
+
+/* ---------- shared recomposition mechanics ---------- */
+.root[data-layout="letter-column"],
+.root[data-layout="editorial-grid"],
+.root[data-layout="split-arch"],
+.root[data-layout="manuscript-column"] { text-align: start; }
+.root[data-layout="letter-column"] [data-part="card"],
+.root[data-layout="editorial-grid"] [data-part="card"],
+.root[data-layout="split-arch"] [data-part="card"],
+.root[data-layout="manuscript-column"] [data-part="card"] {
+  align-items: flex-start; text-align: start;
+}
+.root[data-layout="letter-column"] [data-part="hero"],
+.root[data-layout="editorial-grid"] [data-part="hero"],
+.root[data-layout="split-arch"] [data-part="hero"],
+.root[data-layout="manuscript-column"] [data-part="hero"] {
+  display: flex; flex-direction: column; align-items: flex-start;
+  text-align: start;
+}
+.root[data-layout] [data-part="divider"] { position: relative; }
+.root[data-layout] [data-part="photo"] img { display: block; }
+.root[data-layout] [data-part="hero"] > * { min-width: 0; max-width: 100%; }
+.root[data-layout] [data-part="section"] { position: relative; }
+.root[data-layout] [data-part="section"]::before { position: absolute; }
+
+/* ---------- letter-column: a letter from the start edge ---------- */
+.root[data-layout="letter-column"] [data-part="card"] { border-radius: 20px; }
+.root[data-layout="letter-column"] [data-part="hero"] { border-radius: 20px; }
+.root[data-layout="letter-column"] [data-part="card"]::after,
+.root[data-layout="letter-column"] [data-part="hero"]::after {
+  border-radius: 14px;
+}
+.root[data-layout="letter-column"] [data-part="cover"] { height: 9.5rem; }
+.root[data-layout="letter-column"] [data-part="cover-frame"] {
+  inset-inline: 1.25rem; border-radius: 14px 14px 0 0;
+}
+.root[data-layout="letter-column"] [data-part="seal"] {
+  align-self: flex-start; margin-inline-start: 0.5rem;
+}
+.root[data-layout="letter-column"] [data-part="names"] {
+  font-size: clamp(2.5rem, 11vw, 3.3rem); line-height: 1.14;
+}
+.root[data-layout="letter-column"] [data-part="divider"] {
+  margin-inline: 0; max-width: 7rem;
+}
+.root[data-layout="letter-column"] [data-part="divider-glyph"] {
+  font-size: 0;
+}
+.root[data-layout="letter-column"] [data-part="divider-glyph"]::after {
+  content: "❦"; font-size: 15px;
+}
+.root[data-layout="letter-column"] [data-part="photo"] {
+  max-width: none; width: 100%; border: none; padding: 0;
+}
+.root[data-layout="letter-column"] [data-part="photo"] img {
+  aspect-ratio: 4 / 3; border-radius: 16px;
+}
+.root[data-layout="letter-column"] [data-part="date-block"] {
+  justify-content: flex-start;
+}
+.root[data-layout="letter-column"] [data-part="section"] {
+  border-radius: 16px; text-align: start;
+  padding: 2rem 1.75rem 1.9rem; margin-top: 2.25rem;
+}
+.root[data-layout="letter-column"] [data-part="section"]::before {
+  content: "❦"; font-size: 13px; inset-inline-start: 1.75rem;
+  transform: none;
+}
+.root[data-layout="letter-column"] [data-part="gallery-photo"] {
+  border-radius: 12px;
+}
+
+/* ---------- editorial-grid: paper white, one hairline ---------- */
+.root[data-layout="editorial-grid"] [data-part="card"] { border-radius: 4px; }
+.root[data-layout="editorial-grid"] [data-part="hero"] { border-radius: 4px; }
+.root[data-layout="editorial-grid"] [data-part="card"]::after,
+.root[data-layout="editorial-grid"] [data-part="hero"]::after { display: none; }
+.root[data-layout="editorial-grid"] [data-part="cover"] { height: 7rem; }
+.root[data-layout="editorial-grid"] [data-part="cover-frame"] { display: none; }
+.root[data-layout="editorial-grid"] [data-part="seal"] {
+  align-self: flex-start; margin-inline-start: 0.25rem;
+  width: 3.6rem; height: 3.6rem;
+}
+.root[data-layout="editorial-grid"] [data-part="names"] {
+  font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1.16;
+}
+.root[data-layout="editorial-grid"] [data-part="divider"] {
+  margin-inline: 0; max-width: none; width: 100%;
+}
+.root[data-layout="editorial-grid"] [data-part="divider-glyph"] {
+  font-size: 0;
+}
+.root[data-layout="editorial-grid"] [data-part="photo"] {
+  max-width: none; width: 100%; border: none; padding: 0;
+}
+.root[data-layout="editorial-grid"] [data-part="photo"] img {
+  aspect-ratio: 16 / 10; border-radius: 2px;
+  filter: saturate(0.82) contrast(1.03);
+}
+.root[data-layout="editorial-grid"] [data-part="date-block"] {
+  justify-content: flex-start;
+}
+.root[data-layout="editorial-grid"] [data-part="section"] {
+  border-radius: 0; border-inline: none; border-bottom: none;
+  background-image: none; text-align: start;
+  padding: 1.9rem 0.25rem 0.5rem; margin-top: 2.75rem;
+}
+.root[data-layout="editorial-grid"] [data-part="section"]::before {
+  content: ""; display: none;
+}
+.root[data-layout="editorial-grid"] [data-part="gallery-photo"] {
+  border-radius: 2px;
+}
+
+/* ---------- night-arch: candlelit tall arch ---------- */
+.root[data-layout="night-arch"] [data-part="cover"] { height: 19rem; }
+.root[data-layout="night-arch"] [data-part="seal"] {
+  width: 5.1rem; height: 5.1rem; margin-top: -2.6rem;
+}
+.root[data-layout="night-arch"] [data-part="names"] {
+  font-size: clamp(3.4rem, 16.5vw, 4.8rem);
+}
+.root[data-layout="night-arch"] [data-part="divider-glyph"] {
+  font-size: 0;
+}
+.root[data-layout="night-arch"] [data-part="divider-glyph"]::after {
+  content: "✦"; font-size: 13px;
+}
+.root[data-layout="night-arch"] [data-part="photo"] {
+  outline: 1px solid var(--pattern-line); outline-offset: 5px;
+}
+.root[data-layout="night-arch"] [data-part="section"] {
+  border-radius: 220px 220px 18px 18px;
+  padding-top: 3rem; margin-top: 3.5rem;
+}
+.root[data-layout="night-arch"] [data-part="section"]::before {
+  content: "✦"; font-size: 10px; top: 1.1rem;
+}
+
+/* ---------- split-arch: photo first, arch window ---------- */
+.root[data-layout="split-arch"] [data-part="card"],
+.root[data-layout="split-arch"] [data-part="hero"] {
+  border-radius: 18px;
+  border-start-start-radius: 999px;
+}
+.root[data-layout="split-arch"] [data-part="card"]::after,
+.root[data-layout="split-arch"] [data-part="hero"]::after {
+  border-radius: 12px; border-start-start-radius: 999px;
+}
+.root[data-layout="split-arch"] [data-part="cover"] { height: 20rem; }
+/* Open hero: gentler window curve so words are never clipped;
+   the sealed card keeps the full arch over its tall cover. */
+.root[data-layout="split-arch"] [data-part="hero"] {
+  border-start-start-radius: 170px; padding-top: 4.75rem;
+  padding-inline-start: 2.25rem;
+}
+.root[data-layout="split-arch"] [data-part="hero"]::after {
+  border-start-start-radius: 160px;
+}
+.root[data-layout="split-arch"] [data-part="cover-frame"] {
+  inset-inline-start: 2.5rem; inset-inline-end: 0.75rem;
+  border-radius: 999px 12px 0 0;
+}
+:global(html[dir="rtl"]) .root[data-layout="split-arch"] [data-part="cover-frame"] {
+  border-radius: 12px 999px 0 0;
+}
+.root[data-layout="split-arch"] [data-part="seal"] {
+  align-self: flex-end; margin-inline-end: 0.75rem;
+}
+.root[data-layout="split-arch"] [data-part="names"] {
+  font-size: clamp(2.8rem, 12.5vw, 3.7rem); line-height: 1.12;
+}
+.root[data-layout="split-arch"] [data-part="divider"] {
+  margin-inline: 0; max-width: 8rem;
+}
+.root[data-layout="split-arch"] [data-part="divider-glyph"] {
+  font-size: 0;
+}
+.root[data-layout="split-arch"] [data-part="divider-glyph"]::after {
+  content: "◠"; font-size: 16px;
+}
+.root[data-layout="split-arch"] [data-part="photo"] {
+  width: 78%; max-width: 17rem; margin-inline-start: auto;
+  margin-inline-end: 0; padding: 0; border: none;
+}
+.root[data-layout="split-arch"] [data-part="photo"] img {
+  aspect-ratio: 3 / 4; border-radius: 999px 16px 16px 16px;
+}
+:global(html[dir="rtl"]) .root[data-layout="split-arch"] [data-part="photo"] img {
+  border-radius: 16px 999px 16px 16px;
+}
+.root[data-layout="split-arch"] [data-part="date-block"] {
+  justify-content: flex-start;
+}
+.root[data-layout="split-arch"] [data-part="section"] {
+  border-radius: 18px; border-start-start-radius: 140px;
+  text-align: start; padding: 2.4rem 1.75rem 2rem; margin-top: 2.5rem;
+}
+.root[data-layout="split-arch"] [data-part="section"]::before {
+  content: "◠"; font-size: 14px; inset-inline-start: 1.75rem;
+  transform: none; top: 0.7rem;
+}
+.root[data-layout="split-arch"] [data-part="gallery-photo"] {
+  border-radius: 999px 12px 12px 12px;
+}
+
+/* ---------- full-bleed-names: names fill the screen ---------- */
+.root[data-layout="full-bleed-names"] [data-part="card"] {
+  border-radius: 6px; padding-bottom: 3.5rem;
+}
+.root[data-layout="full-bleed-names"] [data-part="hero"] {
+  border-radius: 6px; padding-top: 3.5rem;
+}
+.root[data-layout="full-bleed-names"] [data-part="card"]::after,
+.root[data-layout="full-bleed-names"] [data-part="hero"]::after {
+  inset: 14px; border-radius: 3px;
+}
+.root[data-layout="full-bleed-names"] [data-part="cover"] { height: 5.5rem; }
+.root[data-layout="full-bleed-names"] [data-part="cover-frame"] {
+  display: none;
+}
+.root[data-layout="full-bleed-names"] [data-part="seal"] {
+  width: 3.4rem; height: 3.4rem; margin-top: -1.7rem;
+}
+.root[data-layout="full-bleed-names"] [data-part="eyebrow"] {
+  opacity: 0.72;
+}
+.root[data-layout="full-bleed-names"] [data-part="names"] {
+  font-size: clamp(3.7rem, 17vw, 5.4rem); line-height: 1.04;
+}
+.root[data-layout="full-bleed-names"] [data-part="divider"] {
+  max-width: 15rem;
+}
+.root[data-layout="full-bleed-names"] [data-part="divider-glyph"] {
+  font-size: 0;
+}
+.root[data-layout="full-bleed-names"] [data-part="photo"] {
+  max-width: 16rem; border-radius: 3px;
+  border: 1px solid var(--pattern-line);
+  outline: 1px solid var(--pattern-line); outline-offset: 6px;
+}
+.root[data-layout="full-bleed-names"] [data-part="photo"] img {
+  aspect-ratio: 1 / 1; border-radius: 2px;
+}
+.root[data-layout="full-bleed-names"] [data-part="section"] {
+  border-radius: 6px; margin-top: 2.25rem;
+  outline: 1px solid var(--pattern-line); outline-offset: -9px;
+  padding: 2.4rem 1.75rem 2.2rem;
+}
+.root[data-layout="full-bleed-names"] [data-part="section"]::before {
+  content: ""; display: none;
+}
+.root[data-layout="full-bleed-names"] [data-part="gallery-photo"] {
+  border-radius: 2px;
+}
+
+/* ---------- manuscript-column: ruled paper, margin rule ---------- */
+.root[data-layout="manuscript-column"] [data-part="card"],
+.root[data-layout="manuscript-column"] [data-part="hero"] {
+  border-radius: 12px;
+}
+.root[data-layout="manuscript-column"] [data-part="card"]::after,
+.root[data-layout="manuscript-column"] [data-part="hero"]::after {
+  display: none;
+}
+.root[data-layout="manuscript-column"] [data-part="hero"] {
+  border-inline-start: 2px solid var(--ceremony-gold, var(--pattern-line));
+  padding-inline-start: 2.25rem;
+  background-image: repeating-linear-gradient(
+    to bottom, transparent 0 2.05rem,
+    color-mix(in srgb, currentColor 11%, transparent) 2.05rem 2.1rem);
+}
+.root[data-layout="manuscript-column"] [data-part="cover"] {
+  height: 8rem;
+}
+.root[data-layout="manuscript-column"] [data-part="cover-frame"] {
+  display: none;
+}
+.root[data-layout="manuscript-column"] [data-part="seal"] {
+  align-self: flex-start; margin-inline-start: 0.5rem;
+}
+.root[data-layout="manuscript-column"] [data-part="names"] {
+  font-size: clamp(2.6rem, 11.5vw, 3.4rem); line-height: 1.16;
+}
+.root[data-layout="manuscript-column"] [data-part="divider"] {
+  margin-inline: 0; max-width: 6rem;
+}
+.root[data-layout="manuscript-column"] [data-part="divider-glyph"] {
+  font-size: 0;
+}
+.root[data-layout="manuscript-column"] [data-part="divider-glyph"]::after {
+  content: "❧"; font-size: 16px;
+}
+.root[data-layout="manuscript-column"] [data-part="photo"] {
+  width: 84%; max-width: none; margin-inline-start: auto;
+  margin-inline-end: 0; border: none; padding: 0;
+}
+.root[data-layout="manuscript-column"] [data-part="photo"] img {
+  aspect-ratio: 4 / 3; border-radius: 10px; filter: sepia(0.16);
+}
+.root[data-layout="manuscript-column"] [data-part="date-block"] {
+  justify-content: flex-start;
+}
+.root[data-layout="manuscript-column"] [data-part="section"] {
+  border-radius: 12px; border-inline-start: 2px solid var(--ceremony-gold, var(--pattern-line));
+  text-align: start; padding: 2rem 1.5rem 1.9rem 2.25rem;
+  padding-inline-start: 2.25rem; padding-inline-end: 1.5rem;
+  margin-top: 2.25rem; background-image: none;
+}
+.root[data-layout="manuscript-column"] [data-part="section"]::before {
+  content: "❧"; font-size: 15px; inset-inline-start: 0.8rem;
+  transform: none; top: 1.6rem;
+}
+.root[data-layout="manuscript-column"] [data-part="gallery-photo"] {
+  border-radius: 10px;
+}
+
+/* ---------- framed-card: rosewood salon, double frame ---------- */
+.root[data-layout="framed-card"] [data-part="card"],
+.root[data-layout="framed-card"] [data-part="hero"] {
+  border-radius: 14px;
+  outline: 1px solid var(--pattern-line); outline-offset: -18px;
+}
+.root[data-layout="framed-card"] [data-part="card"]::after,
+.root[data-layout="framed-card"] [data-part="hero"]::after {
+  inset: 8px; border-radius: 10px;
+}
+.root[data-layout="framed-card"] [data-part="cover"] { height: 13rem; }
+.root[data-layout="framed-card"] [data-part="cover-frame"] {
+  inset-inline: 1.5rem; border-radius: 10px 10px 0 0;
+}
+.root[data-layout="framed-card"] [data-part="names"] {
+  font-size: clamp(3.2rem, 14.5vw, 4.4rem);
+}
+.root[data-layout="framed-card"] [data-part="divider-glyph"] {
+  font-size: 0;
+}
+.root[data-layout="framed-card"] [data-part="divider-glyph"]::after {
+  content: "◆ ◆"; font-size: 7px; letter-spacing: 0.4em;
+}
+.root[data-layout="framed-card"] [data-part="photo"] {
+  max-width: 15rem; border-radius: 999px; padding: 0.4rem;
+  border: 1px solid var(--pattern-line);
+  outline: 1px solid var(--pattern-line); outline-offset: 5px;
+}
+.root[data-layout="framed-card"] [data-part="photo"] img {
+  aspect-ratio: 4 / 5; border-radius: 999px;
+}
+.root[data-layout="framed-card"] [data-part="section"] {
+  border-radius: 14px; margin-top: 2.5rem;
+  outline: 1px solid var(--pattern-line); outline-offset: -9px;
+  padding: 2.4rem 1.75rem 2.2rem;
+}
+.root[data-layout="framed-card"] [data-part="section"]::before {
+  content: "◆ ◆"; font-size: 6px; letter-spacing: 0.4em;
+}
+.root[data-layout="framed-card"] [data-part="gallery-photo"] {
+  border-radius: 999px 999px 12px 12px;
+}
+
+/* ---------- Arabic: Amiri needs air, never tracking ---------- */
+:global(html[dir="rtl"]) .root[data-layout="letter-column"] [data-part="names"] {
+  font-size: clamp(2.2rem, 10vw, 2.9rem); line-height: 1.34;
+}
+:global(html[dir="rtl"]) .root[data-layout="editorial-grid"] [data-part="names"] {
+  font-size: clamp(1.9rem, 8.5vw, 2.5rem); line-height: 1.36;
+}
+:global(html[dir="rtl"]) .root[data-layout="night-arch"] [data-part="names"] {
+  font-size: clamp(3rem, 14vw, 4.1rem); line-height: 1.3;
+}
+:global(html[dir="rtl"]) .root[data-layout="split-arch"] [data-part="names"] {
+  font-size: clamp(2.5rem, 11vw, 3.2rem); line-height: 1.32;
+}
+:global(html[dir="rtl"]) .root[data-layout="full-bleed-names"] [data-part="names"] {
+  font-size: clamp(3.2rem, 15vw, 4.6rem); line-height: 1.26;
+}
+:global(html[dir="rtl"]) .root[data-layout="manuscript-column"] [data-part="names"] {
+  font-size: clamp(2.3rem, 10.5vw, 3rem); line-height: 1.36;
+}
+:global(html[dir="rtl"]) .root[data-layout="framed-card"] [data-part="names"] {
+  font-size: clamp(2.8rem, 13vw, 3.8rem); line-height: 1.32;
+}
+
+/* ---------- occasion + film + studio surfaces ---------- */
+/* Motif (ritual object) follows the composition alignment. */
+.root[data-layout="letter-column"] [data-part="motif"],
+.root[data-layout="editorial-grid"] [data-part="motif"],
+.root[data-layout="split-arch"] [data-part="motif"],
+.root[data-layout="manuscript-column"] [data-part="motif"] {
+  margin-inline: 0;
+}
+.root[data-layout="split-arch"] [data-part="motif"] {
+  margin-inline-start: auto;
+}
+/* Film seal is absolutely placed; composition moves it. */
+.root[data-layout="letter-column"] [data-part="film-seal"],
+.root[data-layout="editorial-grid"] [data-part="film-seal"],
+.root[data-layout="manuscript-column"] [data-part="film-seal"] {
+  inset-inline-start: 1.75rem;
+}
+.root[data-layout="split-arch"] [data-part="film-seal"] {
+  inset-inline-end: 1.75rem;
+}
+.root[data-layout="full-bleed-names"] [data-part="film-seal"] {
+  width: 2.9rem; height: 2.9rem; top: 34%;
+}
+.root[data-layout="night-arch"] [data-part="film-seal"] {
+  width: 4.2rem; height: 4.2rem;
+}
+/* Studio preview photo follows the same treatment at card scale. */
+.root[data-layout="letter-column"] [data-part="studio-photo"],
+.root[data-layout="manuscript-column"] [data-part="studio-photo"] {
+  height: 9rem;
+}
+.root[data-layout="editorial-grid"] [data-part="studio-photo"],
+.root[data-layout="full-bleed-names"] [data-part="studio-photo"] {
+  height: 5.5rem;
+}
+.root[data-layout="split-arch"] [data-part="studio-photo"],
+.root[data-layout="night-arch"] [data-part="studio-photo"] {
+  height: 15rem;
+}

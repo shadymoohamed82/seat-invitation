@@ -42,9 +42,12 @@ import {
 import { countdownParts, filmSections, sealInitials } from "./film-sections";
 import type { CeremonyFeed } from "@/lib/shared/ceremony-feed";
 import {
+  catalogueGuestDesign,
   guestDesignThemeFor,
   type GuestDesign,
 } from "@/lib/shared/guest-design";
+import { guestCompositionFor } from "@/lib/shared/guest-layout";
+import pattern from "@/components/invite/pattern-layout.module.css";
 import styles from "./wedding-film.module.css";
 import { BotanicalSprigs } from "./film-ornaments";
 export { EnvelopeSkeleton } from "./film-ornaments";
@@ -218,6 +221,9 @@ export default function WeddingFilmSection({
   const nameStyle = guestDesign?.shape.nameStyle ?? design.nameStyle;
   const sealShape = guestDesign?.shape.seal ?? design.seal;
   const ornament = guestDesign?.shape.motif ?? design.ornament;
+  // S6: film wears the same composition guests open in the ceremony.
+  const composition = guestCompositionFor(
+    guestDesign ?? catalogueGuestDesign(film.designId));
   const track = weddingTrack(film.musicTrackId);
   const guestPhotos = effectivePhotos(film);
   const hero = guestPhotos[0];
@@ -291,11 +297,12 @@ export default function WeddingFilmSection({
     phase === "save-the-date" ? dict.filmSaveTheDate : phase === "thank-you" ? dict.filmThankYou : null;
 
   return (
-    <section data-wedding-design={design.id} className="mx-auto mt-10 w-full max-w-md pb-16 text-center" aria-label={dict.filmTheNight}>
+    <section data-wedding-design={design.id} data-layout={composition?.layout ?? undefined} className={`${pattern.root} mx-auto mt-10 w-full max-w-md pb-16 text-center`} aria-label={dict.filmTheNight}>
       {track && <audio ref={audioRef} src={track.src} preload="none" loop />}
       {state !== "open" ? (
         <button
           type="button"
+          data-part="card"
           onClick={openInvitation}
           aria-label={dict.filmTapToOpen}
           className={`${styles.envelope} ${ornament === "line" ? styles.designLine : ornament === "botanical" ? styles.designBotanical : ornament === "winter" ? styles.designWinter : ""} ${state === "opening" ? styles.opening : ""} mx-auto flex w-full max-w-sm flex-col items-center rounded-md border px-6 pb-10 pt-44 shadow-sm`}
@@ -332,6 +339,7 @@ export default function WeddingFilmSection({
           <span aria-hidden className={styles.flap} />
           <span
             aria-hidden
+            data-part="film-seal"
             className={`${styles.seal} absolute top-[40%] z-10 flex h-14 w-14 -translate-y-1/2 items-center justify-center ${sealShape === "square" ? "rounded-md" : "rounded-full"} font-serif text-base font-bold shadow-md`}
             style={{ background: theme.gold, color: theme.bg }}
           >
@@ -341,7 +349,7 @@ export default function WeddingFilmSection({
             <span className="relative z-10 eyebrow" style={{ color: eyebrowGold(theme) }}>{phaseEyebrow}</span>
           )}
           {ornament === "botanical" && <BotanicalSprigs colour={theme.gold} />}
-          <span className={`relative z-10 mt-3 break-words ${nameStyleClass(nameStyle, lang, "envelope")}`}>
+          <span data-part="names" className={`relative z-10 mt-3 break-words ${nameStyleClass(nameStyle, lang, "envelope")}`}>
             <SansDigits text={eventName} />
           </span>
           <span className="relative z-10 mt-3 font-serif text-base" style={{ color: theme.muted }}>
@@ -363,20 +371,20 @@ export default function WeddingFilmSection({
               page masthead no longer repeats them above it. */}
           {onPreviewTap ? (
             <button type="button" onClick={() => onPreviewTap("names")} aria-label={dict.designEditNames}
-              className={`mt-4 block w-full break-words [overflow-wrap:anywhere] ${nameStyleClass(nameStyle, lang, "opened")}`} style={{ color: theme.ink }}>
+              data-part="names" className={`mt-4 block w-full break-words [overflow-wrap:anywhere] ${nameStyleClass(nameStyle, lang, "opened")}`} style={{ color: theme.ink }}>
               <SansDigits text={eventName} />
             </button>
           ) : (
-            <p className={`mt-4 break-words [overflow-wrap:anywhere] ${nameStyleClass(nameStyle, lang, "opened")}`} style={{ color: theme.ink }}>
+            <p data-part="names" className={`mt-4 break-words [overflow-wrap:anywhere] ${nameStyleClass(nameStyle, lang, "opened")}`} style={{ color: theme.ink }}>
               <SansDigits text={eventName} />
             </p>
           )}
           {ornament === "botanical" && <BotanicalSprigs colour={theme.gold} />}
-          <div className="divider-diamond mx-auto mt-5 max-w-[180px]" aria-hidden>
-            <span className="text-xs" style={{ color: theme.gold }}>◆</span>
+          <div data-part="divider" className="divider-diamond mx-auto mt-5 max-w-[180px]" aria-hidden>
+            <span data-part="divider-glyph" className="text-xs" style={{ color: theme.gold }}>◆</span>
           </div>
           {hero ? (
-            <figure className="mx-auto mt-6" {...(onPreviewTap ? { onClick: () => onPreviewTap("photo"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditPhoto } : {})}>
+            <figure data-part="photo" className="mx-auto mt-6" {...(onPreviewTap ? { onClick: () => onPreviewTap("photo"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditPhoto } : {})}>
               <span className="block overflow-hidden rounded-md">
                 <Image
                   src={hero.dataUrl}

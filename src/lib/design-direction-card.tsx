@@ -7,6 +7,8 @@
  * precedent: feature leaves and components both consume it.
  */
 import type { DesignProposal } from "./agent-design";
+import { guestCompositionFor } from "./shared/guest-layout";
+import pattern from "@/components/invite/pattern-layout.module.css";
 
 /**
  * One direction as the invitation itself at card scale: pattern
@@ -40,6 +42,14 @@ export function DesignDirectionCard({
   const p = proposal;
   const theme = p.tokens.theme;
   const photoFirst = p.ritual === "photo-first" && coverPhoto;
+  // S6: card previews the guest composition truth at card scale.
+  const composition = guestCompositionFor({
+    theme, shape: {
+      ritual: p.ritual, layout: p.layout, motif: p.motif,
+      nameStyle: p.nameStyle, seal: p.seal, groundTone: p.groundTone,
+    },
+  });
+  const startAligned = composition?.align === "start";
   const nameClass = p.nameStyle === "script"
     ? "font-script text-3xl"
     : p.nameStyle === "serif"
@@ -52,12 +62,13 @@ export function DesignDirectionCard({
       : "999px 999px 14px 14px";
   return (
     <article
-      className="flex flex-col overflow-hidden rounded-2xl border shadow-sm"
+      className={`${pattern.root} flex flex-col overflow-hidden rounded-2xl border shadow-sm`}
       style={{ borderColor: `${theme.gold}66`, background: theme.bg }}
       data-direction={p.patternId}
+      data-layout={composition?.layout ?? undefined}
     >
       <div
-        className="mx-3 mt-3 flex flex-1 flex-col items-center px-4 pb-5 pt-6 text-center"
+        data-part="card" className={`mx-3 mt-3 flex flex-1 flex-col px-4 pb-5 pt-6 ${startAligned ? "items-start text-start" : "items-center text-center"}`}
         style={{
           background: theme.surface,
           color: theme.ink,
@@ -72,6 +83,7 @@ export function DesignDirectionCard({
         {photoFirst && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
+            data-part="photo"
             src={coverPhoto}
             alt=""
             className="mb-4 h-28 w-full object-cover"
@@ -80,6 +92,7 @@ export function DesignDirectionCard({
         )}
         <span
           aria-hidden
+          data-part="seal"
           className="flex h-9 w-9 items-center justify-center text-xs font-bold"
           style={{
             background: theme.gold,
@@ -89,7 +102,7 @@ export function DesignDirectionCard({
         >
           ◆
         </span>
-        <span dir="auto" className={`mt-3 break-words leading-tight ${nameClass}`}>
+        <span dir="auto" data-part="names" className={`mt-3 break-words leading-tight ${nameClass}`}>
           {names}
         </span>
         <span

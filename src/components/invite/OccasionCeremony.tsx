@@ -53,6 +53,8 @@ import {
   occasionPaletteForDesign,
   type GuestDesign,
 } from "@/lib/shared/guest-design";
+import { guestCompositionFor } from "@/lib/shared/guest-layout";
+import pattern from "./pattern-layout.module.css";
 
 export interface OccasionCeremonyRich {
   photos?: CeremonyPhoto[];
@@ -199,6 +201,8 @@ export default function OccasionCeremony({
   const palette = rich?.design
     ? occasionPaletteForDesign(rich.design)
     : null;
+  // S6: pattern recomposes around the occasion's ritual object.
+  const composition = guestCompositionFor(rich?.design);
   const muted = palette?.muted ?? config.mutedText ?? world.palette.muted;
   const vars = {
     "--occ-ground": palette?.ground ?? world.palette.ground,
@@ -289,24 +293,25 @@ export default function OccasionCeremony({
 
   if (state !== "open") {
     return (
-      <div className="mx-auto w-full max-w-md" style={vars}>
+      <div className={`${pattern.root} mx-auto w-full max-w-md`} data-layout={composition?.layout ?? undefined} style={vars}>
         {audio}
         <button
           type="button"
           data-occasion-sealed={occasion}
+          data-part="card"
           onClick={open}
           aria-label={dict.filmTapToOpen}
           className={`${styles.card} ${CARD_CLASS[occasion]} ${state === "opening" ? styles.opening : ""} w-full ${alignClass}`}
         >
           <CardVeil occasion={occasion} />
           <span className={`${styles.closedVeil} relative flex flex-col ${config.align === "start" ? "items-start px-8" : "items-center px-10"} pb-12 pt-12`}>
-            <span style={{ color: accentText }} className="block w-24">
+            <span data-part="motif" style={{ color: accentText }} className="block w-24">
               <OccasionMotif occasion={occasion} lit={false} />
             </span>
             <span className="eyebrow mt-7" style={{ color: accentText }}>
               {dict[config.eyebrowKey]}
             </span>
-            <span dir="auto" className={`${nameClass} mt-4 break-words [overflow-wrap:anywhere]`}>
+            <span dir="auto" data-part="names" className={`${nameClass} mt-4 break-words [overflow-wrap:anywhere]`}>
               <SansDigits text={event.name} />
             </span>
             <span className="mt-4 font-serif text-base" style={{ color: muted }}>
@@ -349,14 +354,16 @@ export default function OccasionCeremony({
     <div
       ref={rootRef}
       data-occasion-ceremony={occasion}
-      className={`${styles.reveal} mx-auto w-full max-w-md ${alignClass}`}
+      data-layout={composition?.layout ?? undefined}
+      className={`${pattern.root} ${styles.reveal} mx-auto w-full max-w-md ${alignClass}`}
       style={{ ...vars, color: palette?.ink ?? world.palette.ink }}
     >
       {audio}
-      <div className={`${styles.card} ${CARD_CLASS[occasion]}`}>
+      <div data-part="card" className={`${styles.card} ${CARD_CLASS[occasion]}`}>
         <CardVeil occasion={occasion} />
         <div className={`relative ${config.align === "start" ? "px-8" : "px-8"} pb-10 pt-10`}>
           <span
+            data-part="motif"
             style={{ color: accentText }}
             className={`block w-20 ${config.align === "start" ? "" : "mx-auto"}`}
           >
@@ -367,11 +374,11 @@ export default function OccasionCeremony({
           </p>
           {onPreviewTap ? (
             <button type="button" onClick={() => onPreviewTap("names")} aria-label={dict.designEditNames}
-              dir="auto" className={`${nameClass} mt-4 block w-full cursor-pointer break-words [overflow-wrap:anywhere] ${config.align === "start" ? "text-start" : "text-center"}`}>
+              dir="auto" data-part="names" className={`${nameClass} mt-4 block w-full cursor-pointer break-words [overflow-wrap:anywhere] ${config.align === "start" ? "text-start" : "text-center"}`}>
               <SansDigits text={event.name} />
             </button>
           ) : (
-            <h1 dir="auto" className={`${nameClass} mt-4 break-words [overflow-wrap:anywhere]`}>
+            <h1 dir="auto" data-part="names" className={`${nameClass} mt-4 break-words [overflow-wrap:anywhere]`}>
               <SansDigits text={event.name} />
             </h1>
           )}
@@ -390,7 +397,7 @@ export default function OccasionCeremony({
             </p>
           )}
           {hero && (
-            <figure className="mt-7 overflow-hidden rounded-2xl"
+            <figure data-part="photo" className="mt-7 overflow-hidden rounded-2xl"
               {...(onPreviewTap ? { onClick: () => onPreviewTap("photo"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditPhoto,
                 onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPreviewTap("photo"); } } } : {})}>
               <Image
