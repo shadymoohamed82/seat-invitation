@@ -7,6 +7,18 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Shape S3 gallery choice diet (2026-12-18): the public gallery
+  (/templates) is the launch-4 invitation worlds only (wedding,
+  engagement, birthday, graduation), each one working sample.
+  Professional starters live behind the Organizing entrance /
+  Create picker; quiet traditions stay starters in Create, not
+  sold on the public wall. Persona chips, template finder,
+  family shelves and the cross-persona switch left the gallery;
+  legacy ?persona= doors resolve to their own world only via
+  one key source (galleryKeysForPersona), so a couple path
+  shows zero conference/company surfaces by construction.
+  Pinned by `tests/shape-s3-gallery.test.ts`; see `docs/ux-ia.md`.
+
 - Shape S2 landing subtraction (2026-12-18): the landing is one
   promise + one working sample invitation artefact + two
   entrances (Invitations, launch-4 emotion-first; Organizing,

@@ -89,9 +89,10 @@ describe("entry surfaces use the map", () => {
     expect(preview).toContain("dict[startLabelKey]");
   });
 
-  it("weddings door folded shelf is named for the couple", () => {
+  it("S3: weddings door is the launch-4 shelf, no folded soup", () => {
     const page = read("src/app/templates/page.tsx");
-    expect(page).toContain('persona === "weddings" ? dict.occasionsCoupleTitle');
+    expect(page).toContain("galleryKeysForPersona(persona)");
+    expect(page).not.toContain("occasionsCoupleTitle");
   });
 
   it("masthead: company/conference open in modern voice, not script", () => {

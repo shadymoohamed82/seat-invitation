@@ -78,11 +78,10 @@ describe("persona door separation (pure)", () => {
 describe("door surfaces stay decluttered (structural)", () => {
   it("gallery: persona view filters starters, switch is quiet + below", () => {
     const page = read("src/app/templates/page.tsx");
-    expect(page).toContain("filterStartersForPersona");
-    // No chip-soup nav above a persona door: the all/persona chips
-    // render only in the deliberate all view.
-    expect(page).toContain("persona === null");
-    expect(page).toContain("doorSwitchTitle");
+    // S3: one key source; chips/finder/switch wall all gone.
+    expect(page).toContain("galleryKeysForPersona");
+    expect(page).not.toContain("doorSwitchTitle");
+    expect(page).not.toContain("TemplateFinder");
     // Exactly one gold primary style site for the starter action
     // (plus halls entry / all-view chips, gated by persona).
     expect(page.match(/btn-gold/g)?.length).toBeLessThanOrEqual(4);

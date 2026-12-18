@@ -6,7 +6,6 @@ import { getDict, LANG_COOKIE, parseLang, type Dict } from "@/lib/i18n";
 import { listBuiltinTemplates } from "@/features/templates";
 import {
   PERSONAS,
-  filterStartersForPersona,
   isPersonaId,
   type PersonaId,
 } from "@/lib/shared/persona-front-door";
@@ -14,18 +13,14 @@ import HostHeader from "@/components/HostHeader";
 import PersonaWorld from "./PersonaWorld";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import TemplateLiveCard from "@/components/templates/TemplateLiveCard";
-import TemplateFinder from "@/components/templates/TemplateFinder";
 import { siteBase } from "@/lib/shared/site-url";
 import { alternatesFor, ogLocale } from "@/lib/shared/seo";
-import { SOLUTIONS_CHROME } from "@/lib/shared/solutions";
 import WorldMotif from "@/components/templates/WorldMotif";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 import { sampleHref } from "@/lib/shared/template-sample";
 import Reveal from "@/components/design/Reveal";
-import EditionRibbon from "@/components/design/EditionRibbon";
-import { CORE_PERSONA_IDS } from "@/lib/shared/focus-order";
 import { worldJourney } from "@/lib/shared/world-journey";
-import { GALLERY_FAMILIES } from "@/lib/shared/reimagine";
+import { galleryKeysForPersona } from "@/lib/shared/reimagine";
 
 export const dynamic = "force-dynamic";
 
@@ -75,41 +70,30 @@ const STARTER_NAME_KEYS: Record<string, keyof Dict> = {
 };
 
 /**
- * Choice diet for the deliberate all-gallery (slice D): ten
- * starters were one stacked wall of full-size cards. They now
- * read as three families a visitor recognises — the couple,
- * the family, work & venues — each family a quiet heading and
- * a two-column shelf of miniature invitations wearing their
- * own worlds. Nothing is hidden or deleted (separation, not
- * deletion); the eye chooses a family first, then a card.
- * A persona door keeps its one lead card full-size, the rest
- * of its own world on the shelf below it.
+ * Shape S3 gallery choice diet (2026-12-18): the public gallery
+ * is the launch-4 invitation worlds only — wedding, engagement,
+ * birthday, graduation — each one working sample, one direction
+ * first view. Professional starters live behind the Organizing
+ * entrance / Create picker; quiet traditions stay starters in
+ * Create, not sold here. Legacy ?persona= doors resolve to
+ * their own world only (galleryKeysForPersona, one source), so
+ * a couple never meets a conference/company surface and the
+ * reverse — persona soup impossible by construction, no chips,
+ * no finder, no cross-persona switch wall. Local bilingual
+ * copy (dicts at cap).
  */
-// Reimagined (Shady 2026-12-17 evening): few masterpiece
-// invitations first — wedding, engagement, birthday,
-// graduation only, no baby on this niche surface (its starter
-// keeps working for existing events; it is not sold here) —
-// then the organizing shelf (company, conference, reception,
-// halls), then quiet traditions collapsed. Christmas is the
-// seasonal edition ribbon above, in season only. Family keys
-// live in lib/shared/reimagine (one source, behaviour-tested);
-// headings are local bilingual copy (dicts at cap).
-const FAMILY_COPY = {
+const GALLERY_COPY = {
   en: {
-    masterpieces: "Invitation masterpieces",
-    masterpiecesWhat:
-      "Few, on purpose — each one a real invitation you make fully yours: your names, your photos, section by section. One link for everyone, or a named invitation for each guest — your choice.",
-    organizing: "Organizing — companies, conferences, halls",
-    organizingWhat:
-      "The full occasion: guests, hall and seating, and the QR you give your ushers to verify guests at the door. Use only what your night needs.",
+    heading: "Invitation masterpieces",
+    what: "Few, on purpose — each one a real invitation you make fully yours: your names, your photos, section by section. One link for everyone, or a named invitation for each guest — your choice.",
+    organizing: "Organizing a company night, a conference, or a hall?",
+    invitations: "Looking for a wedding, engagement, birthday, or graduation invitation?",
   },
   ar: {
-    masterpieces: "تحف الدعوات",
-    masterpiecesWhat:
-      "قليلة، عن قصد — كل واحدة دعوة حقيقية تخلّيها بتاعتك بالكامل: أسمائكم، صوركم، قسم قسم. رابط واحد للكل، أو دعوة باسم كل ضيف — اختيارك انت.",
-    organizing: "التنظيم — شركات ومؤتمرات وقاعات",
-    organizingWhat:
-      "المناسبة كاملة: الضيوف، والقاعة والتسكين، ورمز QR اللي بتديه للمنظّمين على الباب عشان يتأكدوا من الضيوف. استخدم اللي ليلتك محتاجاه بس.",
+    heading: "تحف الدعوات",
+    what: "قليلة، عن قصد — كل واحدة دعوة حقيقية تخلّيها بتاعتك بالكامل: أسمائكم، صوركم، قسم قسم. رابط واحد للكل، أو دعوة باسم كل ضيف — اختيارك انت.",
+    organizing: "بتنظّم ليلة شركة أو مؤتمر أو قاعة؟",
+    invitations: "بتدور على دعوة فرح أو خطوبة أو عيد ميلاد أو تخرج؟",
   },
 } as const;
 
@@ -135,13 +119,11 @@ export default async function TemplatesGalleryPage({
   const persona: PersonaId | null = isPersonaId(rawPersona) ? rawPersona : null;
   const active = PERSONAS.find((p) => p.id === persona) ?? null;
 
-  // Declutter: a persona door shows ONLY its own world. The
-  // other personas' templates stay one deliberate tap away:
-  // the quiet switch at the bottom, or the all-templates
-  // gallery (no persona), which shows everything by family.
   const starters = listBuiltinTemplates();
-  const ordered = filterStartersForPersona(persona, starters);
   const byKey = new Map(starters.map((t) => [t.id.replace("builtin-", ""), t]));
+  const ordered = galleryKeysForPersona(persona)
+    .map((key) => byKey.get(key))
+    .filter((t): t is (typeof starters)[number] => t !== undefined);
 
   const card = (starter: (typeof starters)[number], i = 0) => {
     const key = starter.id.replace("builtin-", "");
@@ -211,38 +193,6 @@ export default async function TemplatesGalleryPage({
         </div>
       )}
 
-      {persona === null && <Reveal><EditionRibbon dict={dict} /></Reveal>}
-
-      {persona === null && (
-        <nav aria-label={dict.galleryTitle} className="mt-10 flex flex-wrap justify-center gap-2">
-          <Link
-            href="/templates"
-            aria-current="page"
-            className="btn-gold inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
-            style={{ borderColor: "var(--chrome-line-strong)" }}
-          >
-            {dict.galleryAllPersonas}
-          </Link>
-          {CORE_PERSONA_IDS.map((id) => PERSONAS.find((p) => p.id === id)!).map((p) => (
-            <Link
-              key={p.id}
-              href={`/templates?persona=${p.id}`}
-              className="chrome-ink-2 inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
-              style={{ borderColor: "var(--chrome-line-strong)" }}
-            >
-              {dict[p.titleKey]}
-            </Link>
-          ))}
-        </nav>
-      )}
-
-      {/* Check8-C: two taps to one template, for the stranger
-          who does not want to judge ten invitations at once.
-          All-gallery only — a persona door already knows whose
-          night it is, and its world stays pure and undisturbed.
-          Browsing below is untouched; the finder only points. */}
-      {persona === null && <Reveal><TemplateFinder dict={dict} /></Reveal>}
-
       {persona !== null && (
         <PersonaWorld persona={persona} dict={dict} lang={lang} />
       )}
@@ -250,98 +200,35 @@ export default async function TemplatesGalleryPage({
       {persona === "halls" && <div className="mt-8">{hallsEntry}</div>}
 
       {persona === null ? (
-        <>
-          {GALLERY_FAMILIES.filter((f) => !f.quiet).map((family) => (
-            <section key={family.id} data-gallery-family={family.id} aria-label={FAMILY_COPY[lang][family.id as "masterpieces" | "organizing"]} className="mt-14">
-              <h2 className="eyebrow eyebrow-gold text-center">{FAMILY_COPY[lang][family.id as "masterpieces" | "organizing"]}</h2>
-              <p className="chrome-ink-2 mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed">
-                {FAMILY_COPY[lang][`${family.id}What` as "masterpiecesWhat" | "organizingWhat"]}
-              </p>
-              <div className="gallery-shelf mt-6">
-                {family.keys
-                  .map((key) => byKey.get(key))
-                  .filter((t): t is (typeof starters)[number] => t !== undefined)
-                  .map(card)}
-                {family.id === "organizing" && hallsEntry}
-              </div>
-            </section>
-          ))}
-          <details className="chrome-card mx-auto mt-14 max-w-3xl p-5 sm:p-7">
-            <summary className="cursor-pointer list-none text-center [&::-webkit-details-marker]:hidden">
-              <span className="chrome-title block text-2xl">{dict.galleryQuietTitle}</span>
-              <span className="chrome-ink-2 mx-auto mt-2 block max-w-xl text-sm leading-relaxed">
-                {dict.galleryQuietWhat}
-              </span>
-              <span aria-hidden="true" className="mt-3 block text-lg leading-none">⌄</span>
-            </summary>
-            {GALLERY_FAMILIES.filter((f) => f.quiet).map((family) => (
-              <section key={family.id} data-gallery-family={family.id} aria-label={dict.occasionsCoupleTitle} className="mt-10">
-                <h2 className="eyebrow eyebrow-gold text-center">{dict.occasionsCoupleTitle}</h2>
-                <div className="gallery-shelf mt-6">
-                  {family.keys
-                    .map((key) => byKey.get(key))
-                    .filter((t): t is (typeof starters)[number] => t !== undefined)
-                    .map(card)}
-                </div>
-              </section>
-            ))}
-          </details>
-        </>
-      ) : (
-        <>
-          {ordered.length > 0 && <div className="mt-4">{card(ordered[0])}</div>}
-          {ordered.length > 1 && (
-            <details className="chrome-card mt-8 p-5">
-              <summary className="cursor-pointer list-none text-center [&::-webkit-details-marker]:hidden">
-                <span className="chrome-title block text-xl">{persona === "weddings" ? dict.occasionsCoupleTitle : dict.galleryQuietTitle}</span>
-                <span className="chrome-ink-2 mx-auto mt-2 block max-w-md text-sm leading-relaxed">
-                  {dict.galleryQuietWhat}
-                </span>
-                <span aria-hidden="true" className="mt-3 block text-lg leading-none">⌄</span>
-              </summary>
-              <div className="gallery-shelf mt-6">{ordered.slice(1).map(card)}</div>
-            </details>
-          )}
-        </>
-      )}
-
-      {active && (
-        <nav
-          aria-label={dict.doorSwitchTitle}
-          className="hairline-rule mt-14 pt-6 text-sm"
-        >
-          <p className="chrome-ink-2">{dict.doorSwitchTitle}</p>
-          <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-            {PERSONAS.filter((p) => p.id !== active.id).map((p) => (
-              <Link key={p.id} href={p.href} className="quiet-link inline-flex min-h-11 items-center font-semibold">
-                {dict[p.titleKey]}
-              </Link>
-            ))}
-            <Link href="/templates" className="quiet-link inline-flex min-h-11 items-center font-semibold">
-              {dict.doorSeeAllTemplates}
-            </Link>
-            {/* Agentic3-c: the solution worlds, one quiet tap
-                from the switch — never inside a persona world. */}
-            <Link href="/solutions" className="quiet-link inline-flex min-h-11 items-center font-semibold">
-              {SOLUTIONS_CHROME[lang].solutions}
-            </Link>
+        <section aria-label={GALLERY_COPY[lang].heading} className="mt-10">
+          <h2 className="eyebrow eyebrow-gold text-center">{GALLERY_COPY[lang].heading}</h2>
+          <p className="chrome-ink-2 mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed">
+            {GALLERY_COPY[lang].what}
           </p>
-        </nav>
+          <div className="gallery-shelf mt-6">{ordered.map(card)}</div>
+        </section>
+      ) : (
+        ordered.length > 0 && (
+          <div className="gallery-shelf mt-8">{ordered.map(card)}</div>
+        )
       )}
 
-      {persona === null && (
-        <nav
-          aria-label={SOLUTIONS_CHROME[lang].solutions}
-          className="hairline-rule mt-14 pt-6 text-center text-sm"
-        >
+      <nav aria-label={dict.menuMore} className="hairline-rule mt-14 pt-6 text-center text-sm">
+        <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           <Link href="/studio" data-studio-door className="quiet-link inline-flex min-h-11 items-center font-semibold">
             {lang === "ar" ? "اعمل دعوتك بنفسك" : "Make your invitation yourself"}
           </Link>
-          <Link href="/solutions" className="quiet-link inline-flex min-h-11 items-center font-semibold">
-            {SOLUTIONS_CHROME[lang].solutions}
-          </Link>
-        </nav>
-      )}
+          {persona === null || persona === "weddings" ? (
+            <Link href="/home" data-organizing-entrance className="quiet-link inline-flex min-h-11 items-center font-semibold">
+              {GALLERY_COPY[lang].organizing}
+            </Link>
+          ) : (
+            <Link href="/templates" data-invitations-entrance className="quiet-link inline-flex min-h-11 items-center font-semibold">
+              {GALLERY_COPY[lang].invitations}
+            </Link>
+          )}
+        </p>
+      </nav>
 
       {/* Market weirdness (2026-12-17): the gallery is where a
           stranger decides — help and privacy belong here too,

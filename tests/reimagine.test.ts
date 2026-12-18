@@ -56,7 +56,7 @@ describe("reimagined reference contract (2026-12-17 evening)", () => {
     const page = read("src/app/templates/page.tsx");
     expect(page).toContain("your names, your photos, section by section");
     expect(page).toContain("named invitation for each guest");
-    expect(page).toContain("data-gallery-family");
+    expect(page).toContain("galleryKeysForPersona"); // S3, families gone
   });
 
   it("plan state honest: no payment today, lock off, no invented price", () => {

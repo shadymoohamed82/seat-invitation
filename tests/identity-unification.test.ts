@@ -22,12 +22,10 @@ describe("one edition system, every surface", () => {
     expect(src).not.toContain("SeatMascot");
   });
 
-  it("organizer home and templates gallery mount the ribbon", () => {
+  it("organizer home mounts the ribbon; S3 gallery is launch-4 pure", () => {
     expect(read("src/app/home/page.tsx")).toContain("<EditionRibbon dict={dict} />");
     const tpl = read("src/app/templates/page.tsx");
-    expect(tpl).toContain("<EditionRibbon dict={dict} />");
-    // Persona worlds stay pure: ribbon only on the all-personas view.
-    expect(tpl).toContain("persona === null && <Reveal><EditionRibbon");
+    expect(tpl).not.toContain("EditionRibbon");
   });
 
   it("door gets the quiet mark only — no CTA, no mascot", () => {

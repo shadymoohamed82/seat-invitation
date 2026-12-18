@@ -264,7 +264,8 @@ describe("one next step, own world, internal linking", () => {
     expect(landing).toContain("landing-footer-link");
     expect(landing.split("btn-gold").length - 1).toBe(1); // visible leap: one gold primary
     const templates = read("src/app/templates/page.tsx");
-    expect(templates.split('href="/solutions"').length - 1).toBe(2);
+    // S3: solutions wall left the gallery; one quiet organizing entrance.
+    expect(templates).toContain('data-organizing-entrance');
     expect(templates).toContain("quiet-link");
   });
 });

@@ -117,9 +117,10 @@ describe("gallery: core family first, quiet families collapsed", () => {
     expect(at("MASTERPIECE_KEYS")).toBeLessThan(at("ORGANIZING_KEYS"));
     expect(at("ORGANIZING_KEYS")).toBeLessThan(at("QUIET_TRADITION_KEYS"));
     expect(lib).not.toContain('"baby-shower"');
-    expect(page).toContain("data-gallery-family");
-    expect(page).toContain("<details");
-    expect(page).toContain("galleryQuietTitle");
+    // S3: families/quiet shelf left the public gallery entirely.
+    expect(page).not.toContain("data-gallery-family");
+    expect(page).toContain("galleryKeysForPersona");
+    expect(page).toContain("data-organizing-entrance");
     // Organizer entry on the gallery too — clarity round: the
     // shared wayfinding frame inside HostHeader replaced the
     // duplicate OrganizerNav here (one nav system, not two).

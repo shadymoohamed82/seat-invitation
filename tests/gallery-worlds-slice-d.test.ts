@@ -99,9 +99,8 @@ describe("occasions door + persona doors wear their worlds (slice D)", () => {
 describe("gallery choice diet (slice D)", () => {
   it("all-gallery grouped by family on a shelf; persona lead + shelf", () => {
     const page = read("src/app/templates/page.tsx");
-    for (const needle of ["GALLERY_FAMILIES", "gallery-shelf",
-      "occasionsCoupleTitle", "data-gallery-family", // reimagined families (2026-12-17)
-      "filterStartersForPersona", "TemplateLiveCard", "sampleHref"]) {
+    for (const needle of ["gallery-shelf", // S3 launch-4 shelf
+      "galleryKeysForPersona", "TemplateLiveCard", "sampleHref"]) {
       expect(page).toContain(needle);
     }
     // Every sold starter key belongs to a family; baby is not

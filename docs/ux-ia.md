@@ -188,5 +188,24 @@ stacked doors, persona/occasion walls, agent band, organiser
 band, self-serve journey and season edition left the landing;
 the agent story lives inside where the agent works. SEO/AEO
 alternates unchanged. Pinned by `tests/shape-s2-landing.test.ts`.
-NOT done in S2: gallery choice diet (S3 — /templates still
-shows the wider catalogue), Studio step rhythm (S4).
+NOT done in S2: gallery choice diet (S3), Studio step rhythm (S4).
+
+## Shape S3 — gallery choice diet (2026-12-18)
+
+Public gallery `/templates` = launch-4 worlds only (wedding,
+engagement, birthday, graduation), one working sample card per
+occasion (one direction first view). Removed from the gallery:
+persona chips, TemplateFinder, masterpieces/organizing/quiet
+family shelves, halls entry on the public wall, edition ribbon,
+cross-persona switch, solutions wall. One quiet foot: Studio,
+Organizing entrance (`/home`), help/privacy. Professional
+starters (annual dinner, conference, standing reception) remain
+behind the Organizing entrance and in the Create picker
+(`/api/templates` unchanged); katb-kitab/henna/baby starters
+unchanged in Create, not sold publicly. Legacy `?persona=`
+links resolve: weddings = launch-4 shelf in the couple world;
+conferences/companies = own starter only; halls = halls entry
+only. Single source `galleryKeysForPersona` in
+`src/lib/shared/reimagine.ts` makes persona soup impossible by
+construction. Pinned by `tests/shape-s3-gallery.test.ts`.
+NOT done in S3: Studio step rhythm (S4), Today home (S5).

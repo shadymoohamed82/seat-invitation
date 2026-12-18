@@ -73,10 +73,10 @@ describe("template finder copy", () => {
 });
 
 describe("template finder placement + share preview", () => {
-  it("renders on the all-gallery only, never inside a persona world", () => {
+  it("S3: finder left the launch-4 gallery (choice diet, 4 worlds)", () => {
     const page = read("src/app/templates/page.tsx");
-    expect(page).toContain("persona === null && <Reveal><TemplateFinder");
-    expect(page.match(/<TemplateFinder/g)).toHaveLength(1);
+    expect(page).not.toContain("TemplateFinder");
+    expect(page).toContain("galleryKeysForPersona");
   });
 
   it("root layout and gallery preview with the seal PNG, never the SVG", () => {

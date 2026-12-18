@@ -57,3 +57,26 @@ export const PLAN_STATE = {
   paymentTakenToday: false,
   accessLockOn: false,
 } as const;
+
+/**
+ * Shape S3 gallery choice diet (2026-12-18): the public gallery
+ * is the launch-4 invitation worlds only. Professional starters
+ * live behind the Organizing entrance / Create picker; quiet
+ * traditions and baby keep working as starters in Create and
+ * are not sold on the public wall. One key source, so persona
+ * soup is impossible by construction: a couple path can only
+ * ever receive launch-4 keys, a professional legacy door only
+ * its own starter (halls: its halls entry, no starter card).
+ */
+export const PUBLIC_GALLERY_KEYS = MASTERPIECE_KEYS;
+
+export type GalleryPersona = "weddings" | "halls" | "conferences" | "companies";
+
+export function galleryKeysForPersona(
+  persona: GalleryPersona | null,
+): readonly string[] {
+  if (persona === null || persona === "weddings") return PUBLIC_GALLERY_KEYS;
+  if (persona === "conferences") return ["conference"];
+  if (persona === "companies") return ["annual-dinner"];
+  return [];
+}
