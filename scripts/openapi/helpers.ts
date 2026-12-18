@@ -40,17 +40,15 @@ export const errorResponseSchema = z
         "English developer-facing text. Never user copy and never matched on by clients — switch on `code`.",
       example: "Validation failed",
     }),
-    // The registry grows as features land and a shipped code is
-    // never renamed: x-extensible-enum declares that growth, and
-    // clients must tolerate unknown codes. CI369 root cause:
-    // adding NO_DESIGN_HEAD to this closed enum read as 416
-    // oasdiff breaking errors. Dropping the closed enum for
-    // x-extensible-enum alone is the permanent fix, but that
-    // widening itself flags vs the previous spec — it needs one
-    // intentional contract-widening push, never a silent
-    // severity downgrade. Until then both are declared and the
-    // enum stays exact.
-    code: z.enum(allCodes).meta({
+    // Intentional contract widening (2026-12-18, named push):
+    // the registry grows as features land and a shipped code is
+    // never renamed, so `code` is a string with x-extensible-enum
+    // listing known codes; clients must tolerate unknown codes.
+    // CI369/CI375 root cause: a closed enum made every new code
+    // (NO_DESIGN_HEAD, ALREADY_REPLIED) read as 421 oasdiff
+    // breaking errors. This widening flags once vs the previous
+    // spec; after it, new codes are non-breaking forever.
+    code: z.string().meta({
       description:
         "Stable machine code from the central registry (src/lib/error-codes.ts), plus the AI-local codes R-QUOTA / R-INJ / R-MODEL / TIMEOUT on AI operations. A code is stable forever once shipped; it is never renamed. The registry grows as features land, so clients must tolerate unknown codes (x-extensible-enum) — CI369: adding NO_DESIGN_HEAD read as 416 breaking changes without this declaration.",
       example: "VALIDATION_FAILED",

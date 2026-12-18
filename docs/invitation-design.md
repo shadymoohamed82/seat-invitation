@@ -188,8 +188,11 @@ not a chat facade, and never auto-publish/send/delete:
 
 ## OpenAPI error-code enum (evaluated in S4, coordinator decision)
 
-`ErrorResponse.code` ships a closed `enum` plus `x-extensible-enum`
-(CI369). The permanent fix — dropping the closed enum so a new
+`ErrorResponse.code` shipped a closed `enum` plus `x-extensible-enum`
+(CI369) until the intentional contract-widening push of
+2026-12-18 dropped the closed enum (CI375: ALREADY_REPLIED
+read as 421 breaking errors); it is now a string with
+`x-extensible-enum`, and new codes are non-breaking. The permanent fix — dropping the closed enum so a new
 error code never reads as breaking — is itself a contract widening
 that oasdiff flags once against the previous spec — measured in
 S4 with oasdiff 1.45.0: dropping the enum = 421

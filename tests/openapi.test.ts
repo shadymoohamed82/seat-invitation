@@ -138,12 +138,14 @@ describe("OpenAPI contract", () => {
     expect(schemes.GuestToken).toBeUndefined();
   });
 
-  it("ErrorResponse code enum + x-extensible-enum equal the registry plus AI-local codes", () => {
+  it("ErrorResponse code is extensible: x-extensible-enum equals the registry plus AI-local codes", () => {
     const code = spec.components.schemas.ErrorResponse.properties.code;
     const registry = new Set([...Object.keys(ERROR_CODES), ...AI_LOCAL_CODES]);
-    expect(new Set(code.enum)).toEqual(registry);
-    // Growth declared (CI369): clients tolerate unknown codes;
-    // dropping the closed enum is a named intentional widening.
+    // Intentional widening 2026-12-18 (CI375): no closed enum, so a
+    // new error code never reads as breaking; clients tolerate
+    // unknown codes and switch on the known set below.
+    expect(code.type).toBe("string");
+    expect(code.enum).toBeUndefined();
     expect(new Set(code["x-extensible-enum"])).toEqual(registry);
   });
 
