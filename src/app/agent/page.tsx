@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { agentToolsEnabled } from "@/lib/agent-registry";
+import { automationEnabled } from "@/lib/automation/automation-service";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import HostHeader from "@/components/HostHeader";
@@ -75,7 +76,22 @@ export default async function AgentPage() {
           </Link>
         </p>
       ) : (
-        <AgentSurface dict={dict} lang={lang} />
+        <>
+          {automationEnabled() && (
+            <Link
+              href="/automation"
+              className="chrome-card mt-6 block p-5"
+            >
+              <span className="block text-base font-bold">
+                {dict.automationTitle}
+              </span>
+              <span className="chrome-ink-2 mt-1 block text-sm leading-relaxed">
+                {dict.automationWhat}
+              </span>
+            </Link>
+          )}
+          <AgentSurface dict={dict} lang={lang} />
+        </>
       )}
     </main>
   );

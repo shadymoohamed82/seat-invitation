@@ -455,6 +455,10 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "table automation_outbox" ||
         key === "table automation_runs" ||
         key === "table automation_audit_log" ||
+        // 049 adds the automation inbox table + indexes.
+        key === "table automation_inbox" ||
+        key === "index idx_automation_inbox_tenant_status" ||
+        key === "index idx_automation_inbox_occasion" ||
         key === "index idx_automation_rules_tenant_trigger" ||
         key === "index idx_automation_outbox_due" ||
         key === "index idx_automation_outbox_tenant_status" ||
@@ -780,6 +784,10 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
         key === "table automation_outbox" ||
         key === "table automation_runs" ||
         key === "table automation_audit_log" ||
+        // 049 adds the automation inbox table + indexes.
+        key === "table automation_inbox" ||
+        key === "index idx_automation_inbox_tenant_status" ||
+        key === "index idx_automation_inbox_occasion" ||
         key === "index idx_automation_rules_tenant_trigger" ||
         key === "index idx_automation_outbox_due" ||
         key === "index idx_automation_outbox_tenant_status" ||
@@ -1020,6 +1028,9 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_automation_runs_tenant_status" ||
           name === "idx_automation_audit_tenant_subject" ||
           name === "idx_automation_audit_tenant_created" ||
+          name.startsWith("sqlite_autoindex_automation_inbox") ||
+          name === "idx_automation_inbox_tenant_status" ||
+          name === "idx_automation_inbox_occasion" ||
           // 047 scale indexes.
           name === "idx_erasure_status_requested" ||
           name === "idx_event_passes_granted" ||
@@ -1093,6 +1104,7 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("automation_outbox");
       parsed.columns.delete("automation_runs");
       parsed.columns.delete("automation_audit_log");
+      parsed.columns.delete("automation_inbox"); // 049
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both

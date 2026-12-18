@@ -5,12 +5,14 @@
  * nothing until a catalog review adds it.
  *
  * Contract, every helper:
- * - Flag OFF: returns `{ emitted: false, reason: "disabled" }`
- *   after the flag check only — no database read, no count query,
- *   no write. Wiring a call site while off is zero behaviour
- *   change beyond that check (persona-true: automation is an
- *   opt-in capability, never a forced step in a guest flow).
- * - Flag ON: tenant is the event's owner account
+ * - Flag explicitly OFF (rollback): returns
+ *   `{ emitted: false, reason: "disabled" }` after the flag
+ *   check only — no database read, no count query, no write.
+ * - Enabled (default) with no enabled rule for the trigger:
+ *   `reason: "no_rule"`, nothing recorded (persona-true:
+ *   automation is an opt-in capability, never a forced step or
+ *   a recording burden in a guest flow).
+ * - Enabled with a matching rule: tenant is the event's owner account
  *   (`events.owner_account_id`, the agent-tools tenant precedent).
  *   An unowned event (anonymous/legacy/demo — no account) has no
  *   tenant and emits NOTHING (`reason: "no_tenant"`): automation
@@ -71,12 +73,20 @@ interface EventTenant { ownerId: string | null; seatCap: number | null }
 /** Owner + seat cap on the ambient transaction; null = no event. */
 async function eventTenant(eventId: string): Promise<EventTenant | null> {
   const db = await getDb();
-  const r = row<{ owner_account_id: string | null; seat_cap: number | null }>(
-    await db.prepare(
-      `SELECT owner_account_id, seat_cap FROM events WHERE id = ?`,
-    ).get(eventId),
-  );
-  return r ? { ownerId: r.owner_account_id, seatCap: r.seat_cap } : null;
+  try {
+    const r = row<{ owner_account_id: string | null; seat_cap: number | null }>(
+      await db.prepare(
+        `SELECT owner_account_id, seat_cap FROM events WHERE id = ?`,
+      ).get(eventId),
+    );
+    return r ? { ownerId: r.owner_account_id, seatCap: r.seat_cap } : null;
+  } catch (err) {
+    // Pre-migration database (no owner column yet): automation has
+    // no tenant to act for — emit nothing, never break the guest
+    // flow (S-10 booking-writer tolerance precedent).
+    if (/no such column|does not exist/i.test(String(err))) return null;
+    throw err;
+  }
 }
 
 /** Party-size sum for guests in the given statuses, in-transaction. */

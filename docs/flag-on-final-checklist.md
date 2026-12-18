@@ -17,7 +17,7 @@
 Status verified 2026-12-14 at base `cf0ad62` (CI #220); the
 activation round above supersedes the old all-OFF status for the
 flags it names. Still OFF —
-`AGENT_AUTOMATION` (no worker/rules surface), `AGENT_MODEL`
+`AGENT_MODEL`
 (no wired model call, ack + key required); MCP exposure is a
 code constant, not a flag. This checklist remains the ordered
 gate list for the flags still off. It is the ordered final gate list; the detail lives

@@ -23,6 +23,7 @@ import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent, type DemoSeeder } from "@/features/events";
 import { seedDemoSamples } from "@/features/demo-samples";
 import { pruneAiRequests } from "@/features/ai";
+import { runAutomationWorkerOnce } from "@/lib/automation/agent-events-worker";
 import { verifyHostSecret } from "@/lib/host-auth";
 import { recordAudit } from "@/lib/audit";
 
@@ -99,6 +100,18 @@ async function handleReset(req: NextRequest) {
       await pruneAiRequests();
     } catch {
       // Pruning is housekeeping, not the reset.
+    }
+    // S5: the automation sweep backstop rides this daily cron
+    // (no second cron entry, credential handling untouched).
+    // Organizers who open /automation sweep their own tenant
+    // promptly; this bounded all-tenant sweep covers everyone
+    // else. Best-effort like the prune: a sweep failure must
+    // never fail the reset, and queued work simply waits for
+    // the next sweep — claims/leases make replay safe.
+    try {
+      await runAutomationWorkerOnce({});
+    } catch {
+      // Sweeping is housekeeping, not the reset.
     }
     // v2.7: demo resets are audited (actor "system" for the cron,
     // "host" for the dashboard button — the distinction is which

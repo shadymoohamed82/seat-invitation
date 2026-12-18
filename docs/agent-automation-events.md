@@ -1,14 +1,15 @@
 # Event-driven automation — domain events, outbox, deterministic rules
 
-Status: core + durable outbox implemented behind `AGENT_AUTOMATION`,
-**off by default** (base `36d19ca`, CI #319 green, brief-given;
-migrations `000`–`048`, next free `049`). Only the exact string `on` engages it
-(unset/typo/wrong case = off, the `AGENT_TOOLS` precedent). It is a
-separate flag on purpose: enabling agent tools must never silently
-enable automation. Domain emit points are wired (below) but the
-flag is off, so every wired mutation behaves exactly as before;
-no worker is scheduled and no route exists. The flag must not be
-flipped before the operating requirements below are verified.
+Status: **activated (S5)**. `AGENT_AUTOMATION` is ON by default
+(unset or exact `on` engages; explicit `off`/`0`/`false` is the
+rollback, a typo reads off — the `AGENT_TOOLS` precedent).
+Activation was safe only with all operating requirements in
+place, and S5 completed them: action port, worker scheduling,
+organizer surface, erasure/backup joining. The load-bearing
+condition is **rule-gated emit**: with no enabled rule for a
+trigger, a domain mutation records nothing — no outbox row, no
+guest id stored, no write cost on guest-facing paths for
+organizers who never opted in. Migrations `000`–`049`.
 
 ## What exists (`src/lib/automation/`, behind `index.ts`)
 
@@ -40,13 +41,14 @@ flipped before the operating requirements below are verified.
   atomic across instances. The adapter honours the ambient
   transaction, so an emit inside a business transaction commits or
   rolls back with the business change.
-- `agent-events-emit.ts` — the emit-point contract: flag off
-  returns `{ emitted: false, reason: "disabled" }` before
-  validating or touching the database (wiring a call site while
-  off is zero behaviour change); flag on validates against the
-  catalog and ingests idempotently, throwing on a producer bug
-  rather than silently dropping promised work. Emit never
-  evaluates rules, executes, or sends.
+- `agent-events-emit.ts` — the emit-point contract: explicit
+  off returns `{ emitted: false, reason: "disabled" }` before
+  validating or touching the database; enabled validates
+  against the catalog, then the opt-in gate — no enabled rule
+  for the trigger returns `reason: "no_rule"` and records
+  nothing. With a matching rule it ingests idempotently,
+  throwing on a producer bug rather than silently dropping
+  promised work. Emit never evaluates rules, executes, or sends.
 - `agent-events-domain.ts` — typed emit helpers per catalog type,
   wired into the real mutations inside their existing
   transactions, transition-only (first confirm / decline / entry;
@@ -65,12 +67,32 @@ flipped before the operating requirements below are verified.
   duplicate/demo-seed creation (no single transaction / no owner
   claim in scope), layout-restore re-confirm and host approval /
   VIP assign (not a guest RSVP transition).
-- `agent-events-worker.ts` — the worker contract: one bounded
-  sweep (`runAutomationWorkerOnce`). Flag off returns a disabled
-  summary without touching store or port; flag on recovers stale
+- `agent-events-worker.ts` — one bounded sweep
+  (`runAutomationWorkerOnce`). Explicit off returns a disabled
+  summary without touching store or port; enabled recovers stale
   claims, then claims/evaluates/executes one batch and reports
-  counts including standing dead letters. No route, cron entry or
-  secret handling exists in this slice.
+  counts including standing dead letters. `tenantId` scopes a
+  sweep to one organizer. Scheduling (S5): opening `/automation`
+  sweeps that tenant's due work (bounded 25) and run-now does the
+  same explicitly; a daily all-tenant backstop rides the
+  existing demo-reset cron best-effort (no second cron entry,
+  credential handling untouched).
+- `automation-port.ts` + `migrations/049-automation-inbox.sql` —
+  the action port. `organizer_task`/`draft_message` become one
+  `automation_inbox` row (UNIQUE tenant+idempotency key; no
+  recipient, no body column — a draft names template + channel
+  and the organizer sends personally). Occasion ownership is
+  re-verified at execution (not owned = permanent dead-letter;
+  closes the emit-before-owner-claim caveat). `propose_tool`
+  goes through the approval-gated proposer allowlist
+  (`proposeAgentTask`); a refusal dead-letters permanently.
+- `automation-service.ts` + `/api/automation` + `/automation` —
+  the organizer surface: preset rule creation (six triggers ×
+  reminder/draft, optional ask-me-first approval capability),
+  pause/resume kill switch, waiting approvals decided by exact
+  binding hash, inbox triage, recent runs and dead letters in
+  plain EN/AR. Session account is the tenant; explicit flag off
+  answers 404 for page and API.
 - `agent-events-engine.ts` — the one path: flag → tenant/actor →
   catalog → idempotent outbox → deterministic rules → approval →
   action port → audit. It imports no domain function and no
@@ -131,36 +153,39 @@ and `tests/agentic7-a-automation-durable.test.ts`; emit wiring in
   `propose_tool` port must go through `AgentRuntime.propose` (and
   its allowlist/approval surface), never around it.
 
-## Not done — required before any flag flip
+## Done since the core (S5) and what remains
 
-1. **Emit-point wiring — done, flag off** (agentic8-b;
-   `tests/agentic8-b-emit-wiring.test.ts`: flag-off zero writes,
-   flag-on ingest/idempotent/tenant-isolated, rollback with the
-   caller transaction). Remaining emit gaps are named above
-   (renamed needs a catalog review; duplicate creation needs a
-   single-transaction owner claim first). One caveat to close
-   before a flip: `event.created` is emitted under the creating
-   account inside the creation transaction while the owner claim
-   lands post-commit — if that claim fails, an inert row
-   references an occasion the account does not own, so the
-   action port must re-verify ownership before acting.
-2. **Action port implementations.** Organizer-task and draft
-   creation through existing domain paths; `propose_tool` wired to
-   the agent runtime proposer allowlist. Each needs its own risk
-   review; a draft surface must make "you send this yourself"
-   unmistakable in EN + AR.
-3. **Worker scheduling.** A scheduled sweep calling
-   `runAutomationWorkerOnce` (its authentication, per-tenant
-   rate/cost caps, dead-letter visibility for the organizer). The
-   claim/lease/batch contract exists; no cron or route does.
-4. **Organizer surface.** Rule CRUD + run/approval/dead-letter
-   list UI (EN + AR, persona worlds kept clean), reusing the
-   approval binding-hash pattern. No page, copy or i18n exists yet.
-5. **Retention/erasure.** Outbox payloads and run actions must
-   join account export/erasure and a retention window before real
-   data flows; audit survives anonymised by tenant, as with agent
-   tasks. The 045 tables are in the backup inventory
-   (`src/lib/backup-tables.ts`, the 044 precedent).
-6. **More event types / conditions**, each catalog-reviewed for PII
-   before adding. Deliberately absent: guest-list, payment,
-   credential, door-code and deletion events.
+Done: emit wiring (agentic8-b) with rule-gated recording;
+action port (inbox + proposer allowlist, ownership re-verify);
+worker scheduling (organizer sweep + daily cron backstop,
+tenant-scoped, bounded); organizer surface EN/AR (rules,
+approvals, runs, dead letters, inbox); erasure deletes
+automation rows by tenant and by occasion (inbox included),
+audit anonymised; backup inventory includes all five tables.
+
+Remaining, named with owners:
+
+1. **Webhook delivery** (owner: webhooks slice). The contract
+   exists (`src/lib/ops-webhooks.ts`: timestamped HMAC signing,
+   SSRF endpoint checks, approval-bound delivery decision, no
+   network code). Delivery still needs endpoint storage with
+   secret-at-rest handling, DNS resolve-and-pin at send time
+   (rebinding is not solved by literal-IP checks), redirect
+   refusal, subscription UI, and attempt recording through the
+   `ops-jobs` policy — only ever approved bodies, ids/counts
+   only. Not built ahead of a real integration need.
+2. **Entitlement metering** (owner: pricing/market slice). The
+   checker exists (`src/lib/ops-entitlements.ts`: off/shadow/
+   enforce, shrink-always-allowed, guest/door never see a lock,
+   no invented price or limit). Counters storage and any
+   commercial limit wait for the pricing decision (parked);
+   automation rule counts are a named meter candidate.
+3. **Retention window** for dispatched outbox/terminal runs
+   beyond erasure: rows are ids/counts only and bounded by
+   rule opt-in volume; a prune rides a future housekeeping
+   slice when volume is real, not before.
+4. **More event types / conditions**, each catalog-reviewed for
+   PII before adding. Deliberately absent: guest-list, payment,
+   credential, door-code and deletion events. `propose_tool`
+   rule authoring stays engine-level; the UI presets are
+   reminder/draft only (newcomer choice diet).

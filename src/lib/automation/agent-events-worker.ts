@@ -1,12 +1,12 @@
 /**
- * Worker contract — one bounded sweep, callable by a future
- * scheduler. There is deliberately NO route, cron entry or secret
- * handling in this slice: scheduling (and its authentication)
- * belongs to the slice that wires it, and nothing here may be
- * reached from a guest/door surface.
+ * Worker — one bounded sweep (S5 scheduling: the organizer's own
+ * sweep from /automation, plus a daily backstop riding the
+ * existing demo-reset cron; no new cron entry, no secret handling
+ * here, and nothing reachable from a guest/door surface).
  *
  * Contract:
- * - Flag OFF: returns `{ status: "disabled", ...zeros }` without
+ * - Flag explicitly OFF (rollback): returns
+ *   `{ status: "disabled", ...zeros }` without
  *   touching the store or the action port, so a scheduler wired
  *   early is a harmless no-op and queued work simply waits.
  * - Flag ON: recover stale claims first (dispatching outbox +
@@ -20,10 +20,12 @@
  *   Dead letters are surfaced, never silently retried: a human
  *   decides what happens to exhausted work.
  * - The port remains the only exit and still cannot send: it
- *   creates organizer tasks, message drafts or tool proposals
- *   through existing domain paths, deduping by idempotency key.
- *   Per-tenant rate/cost caps and dead-letter organizer UI are
- *   required before any flag flip (docs/agent-automation-events.md).
+ *   creates organizer tasks, message drafts or approval-gated
+ *   tool proposals (automation-port.ts), deduping by idempotency
+ *   key. `tenantId` scopes a sweep to one organizer — their
+ *   sweep can never process, recover or count another tenant's
+ *   work; the unscoped sweep is the daily cron backstop only,
+ *   bounded by the same batch limit.
  */
 import { agentAutomationEnabled } from "./agent-events-catalog";
 import {
@@ -32,9 +34,13 @@ import {
 import { DbAutomationStore } from "./agent-events-store-db";
 import type { AutomationStore } from "./agent-events-store";
 import type { AutomationActionPort } from "./agent-events-types";
+import { createAutomationPort } from "./automation-port";
 
 export interface AutomationWorkerOptions {
-  port: AutomationActionPort;
+  /** Default: the real inbox/proposer port. Tests inject fakes. */
+  port?: AutomationActionPort;
+  /** Scope the sweep to one organizer tenant. */
+  tenantId?: string;
   env?: Record<string, string | undefined>;
   /** Tests / explicit adapter; default is the durable DB store. */
   store?: AutomationStore;
@@ -66,14 +72,18 @@ export async function runAutomationWorkerOnce(
   if (!agentAutomationEnabled(opts.env)) return { ...ZERO };
   const store = opts.store ?? new DbAutomationStore();
   const engine = new AutomationEngine({
-    store, port: opts.port, env: opts.env, now: opts.now,
+    store, port: opts.port ?? createAutomationPort({ now: opts.now }),
+    env: opts.env, now: opts.now,
   });
-  const recovered = await engine.recoverStale(opts.leaseMs);
+  const recovered = await engine.recoverStale(opts.leaseMs, opts.tenantId);
   const { dispatched, executed, held } = await engine.processDue(
-    opts.batchLimit ?? AUTOMATION_BATCH_LIMIT);
+    opts.batchLimit ?? AUTOMATION_BATCH_LIMIT, opts.tenantId);
   const dead = await store.listDeadLetters();
+  const mine = (tenantId: string) =>
+    opts.tenantId === undefined || tenantId === opts.tenantId;
   return {
     status: "ran", recovered, dispatched, executed, held,
-    deadLetters: dead.outbox.length + dead.runs.length,
+    deadLetters: dead.outbox.filter((r) => mine(r.tenantId)).length
+      + dead.runs.filter((r) => mine(r.tenantId)).length,
   };
 }

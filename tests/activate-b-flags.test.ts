@@ -40,10 +40,13 @@ describe("activation defaults", () => {
     expect(flagState("PHOTO_OBJECT_STORAGE", {})).toBe("off");
   });
 
-  it("stay OFF: access lock (pricing), better auth (providers), automation (no worker), model (ack+key, unwired)", () => {
+  it("stay OFF: access lock (pricing), better auth (providers), model (ack+key, unwired); automation activated S5", () => {
     expect(accessLockMode({})).toBe("off");
     expect(authBetterEnabled({})).toBe(false);
-    expect(agentAutomationEnabled({})).toBe(false);
+    // S5: worker + port + organizer surface complete, emit is
+    // rule-gated, so automation joins the default-on core.
+    expect(agentAutomationEnabled({})).toBe(true);
+    expect(agentAutomationEnabled({ AGENT_AUTOMATION: "off" })).toBe(false);
     expect(flagState("AGENT_MODEL", {})).toBe("off");
     // Model path still gated: ack + key required, budget sane.
     expect(agentActivation({ AGENT_MODEL: "on" }).ready).toBe(false);

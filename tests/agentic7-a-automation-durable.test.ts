@@ -1,8 +1,8 @@
 /**
  * Agentic7 slice A — durable automation outbox (migration 045).
- * Flag AGENT_AUTOMATION stays OFF in product: emit/worker are
- * no-ops while off, and every engine here is constructed
- * explicitly with the flag on, exactly as a future call site must.
+ * S5 activated the flag (default on, rule-gated emit); explicit
+ * off is the rollback and emit/worker are no-ops while off.
+ * Engines here are constructed explicitly, as call sites must.
  * No automatic sending anywhere: the port only ever sees
  * organizer tasks / drafts / proposals.
  */
@@ -91,22 +91,23 @@ describe("migration 045", () => {
     expect(again.alreadyApplied).toContain("045");
   });
 
-  it("upgrade: a 044-shaped database gains the tables, data intact", async () => {
+  it("upgrade: a pre-automation database gains the tables, data intact", async () => {
     const db = await getDb();
+    await db.exec(`DROP TABLE automation_inbox`);
     await db.exec(`DROP TABLE automation_audit_log`);
     await db.exec(`DROP TABLE automation_runs`);
     await db.exec(`DROP TABLE automation_outbox`);
     await db.exec(`DROP TABLE automation_rules`);
     await db.prepare(
-      `DELETE FROM schema_migrations WHERE version = '045'`).run();
+      `DELETE FROM schema_migrations WHERE version IN ('045', '049')`).run();
     const report = await migrateDatabase();
-    expect(report.applied).toEqual(["045"]);
+    expect(report.applied).toEqual(["045", "049"]);
     const tables = (await db.prepare(
       `SELECT name FROM sqlite_master WHERE type = 'table'
        AND name LIKE 'automation_%' ORDER BY name`).all() as { name: string }[])
       .map((r) => r.name);
     expect(tables).toEqual([
-      "automation_audit_log", "automation_outbox",
+      "automation_audit_log", "automation_inbox", "automation_outbox",
       "automation_rules", "automation_runs",
     ]);
     expect((await getEvent(productEventId))?.name).toBe("Durable Night");
@@ -120,7 +121,8 @@ describe("flag OFF: emit and worker are no-ops", () => {
     // automation is not running for.
     const bad = event({ payload: { phone: "+20100" } as never });
     await expect(emitDomainEvent(
-      { ...system, actorKind: "agent" }, bad, { env: {} },
+      { ...system, actorKind: "agent" }, bad,
+      { env: { AGENT_AUTOMATION: "off" } },
     )).resolves.toEqual({ emitted: false, reason: "disabled" });
     await expect(emitDomainEvent(system, event(), { env: { AGENT_AUTOMATION: "ON" } }))
       .resolves.toEqual({ emitted: false, reason: "disabled" });
@@ -131,7 +133,7 @@ describe("flag OFF: emit and worker are no-ops", () => {
   it("worker returns disabled without touching store or port", async () => {
     const store = new MemoryAutomationStore();
     const summary = await runAutomationWorkerOnce({
-      env: {}, store,
+      env: { AGENT_AUTOMATION: "off" }, store,
       port: { execute: async () => { throw new Error("must not run"); } },
     });
     expect(summary).toEqual({
@@ -151,6 +153,8 @@ describe("flag OFF: emit and worker are no-ops", () => {
 describe("durable emit -> worker, transactional outbox", () => {
   it("emit rolls back with the business transaction, commits with it", async () => {
     const store = new DbAutomationStore();
+    // Rule-gated emit (S5): the watching rule exists first.
+    await engine(store).registerRule(human, rule());
     await expect(withTransaction(async () => {
       const out = await emitDomainEvent(system, event(), { env: ON, now });
       expect(out.emitted).toBe(true);
@@ -175,7 +179,6 @@ describe("durable emit -> worker, transactional outbox", () => {
   it("worker dispatches and executes once; audit is ordered, hashes only", async () => {
     const store = new DbAutomationStore();
     const { calls, port } = countingPort();
-    await engine(store, port).registerRule(human, rule());
     const summary = await runAutomationWorkerOnce(
       { env: ON, store, port, now });
     expect(summary).toEqual({
@@ -189,7 +192,7 @@ describe("durable emit -> worker, transactional outbox", () => {
     expect((await store.listOutbox("tenant-a"))[0].status).toBe("dispatched");
     const audit = await store.listAudit("tenant-a");
     expect(audit.map((a) => a.action)).toEqual([
-      "event_ingested", "event_replayed", "rule_registered",
+      "rule_registered", "event_ingested", "event_replayed",
       "run_created", "event_dispatched", "execution_started",
       "execution_succeeded",
     ]);

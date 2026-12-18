@@ -10,9 +10,9 @@ flips no flag, and adds no dependency.
 
 | Area | State in code | Verdict |
 |---|---|---|
-| Automation outbox | Migration `045` (rules/outbox/runs/audit), `src/lib/automation/*`: idempotent ingest `UNIQUE(tenant_id, idempotency_key)`, claim-as-lease (`dispatching` + `updated_at`), stale-claim recovery, bounded attempts (outbox 5, runs 1–5), deterministic exponential backoff capped at 1 h, `dead_letter` status, approval gate bound by hash, append-only audit with hashes only. Flag `AGENT_AUTOMATION` OFF. | Sound. The reliability core is already built. |
+| Automation outbox | Migration `045` (rules/outbox/runs/audit) + `049` inbox, `src/lib/automation/*`: idempotent ingest `UNIQUE(tenant_id, idempotency_key)`, claim-as-lease (`dispatching` + `updated_at`), stale-claim recovery, bounded attempts (outbox 5, runs 1–5), deterministic exponential backoff capped at 1 h, `dead_letter` status, approval gate bound by hash, append-only audit with hashes only. Flag `AGENT_AUTOMATION` ON by default since S5 (rule-gated emit; explicit off rolls back). | Sound and activated. |
 | Emit points | `agent-events-emit.ts` + domain helpers wired into create/publish/RSVP/check-in, flag-off no-op before any DB touch, transactional with the business write when on. | Sound. |
-| Worker | `runAutomationWorkerOnce` — one bounded sweep, flag-off zero summary, counts only. **No scheduler calls it**: no route, no cron entry (deliberate; scheduling auth is its own slice). | Gap = scheduling, not the worker. See below. |
+| Worker | `runAutomationWorkerOnce` — one bounded sweep, explicit-off zero summary, counts only, tenant-scopable. Scheduled since S5: organizer sweep on `/automation` read + run-now (own tenant, bounded 25), daily all-tenant backstop riding the demo-reset cron best-effort. | Done (S5). |
 | Agent tasks | Migration `044`: durable tasks/approvals/audit, idempotency anchor, single-use expiring approvals. Flag OFF. | Sound. |
 | Cron | Exactly one: daily demo reset (`vercel.json`), bearer-checked. Nothing else is scheduled. | By design so far. |
 | Entitlement (publish) | `src/features/access/*`: passes, guest-cap tiers, activation codes, shadow/enforce lock modes, operator overview counts. | Sound; pricing model still undecided, enforcement flag-off. |
@@ -93,11 +93,10 @@ then as the engine for *that* family, not a replacement.
 
 ## Remaining gaps, prioritized (NOT done here)
 
-1. **Worker scheduling** — nothing sweeps the outbox. Needs its own
-   slice: authenticated scheduler entry (never weaken the existing
-   cron secret handling), per-tenant rate/cost caps, and the
-   dead-letter organizer surface — all named preconditions for any
-   `AGENT_AUTOMATION` flip in `docs/agent-automation-events.md`.
+1. ~~**Worker scheduling**~~ — done in S5 (organizer sweep +
+   daily cron backstop, tenant-scoped, bounded; dead letters
+   visible on `/automation`). See
+   `docs/agent-automation-events.md`.
 2. **Webhook delivery wiring** — endpoint storage (secret at rest),
    subscription UI, sender that resolves-and-pins DNS at send time
    (rebinding is not solved by literal-IP checks), refuses

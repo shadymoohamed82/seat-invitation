@@ -99,10 +99,13 @@ export function conditionsMatch(
  * decides, and the agent runtime then applies its own gate.
  * Internal organizer tasks and recipient-less drafts may be
  * created unattended; sending a draft stays a manual human act.
+ * The human-chosen "approval" capability ("ask me first" on
+ * /automation) also forces the gate for any action kind.
  */
 export function ruleRequiresApproval(rule: AutomationRuleInput): boolean {
   if (rule.action.kind === "propose_tool") return true;
-  return rule.capabilities.some((c) => SENSITIVE_CAPABILITIES.has(c));
+  return rule.capabilities.some(
+    (c) => c === "approval" || SENSITIVE_CAPABILITIES.has(c));
 }
 
 /** Deterministic exponential backoff, capped at one hour. No jitter. */

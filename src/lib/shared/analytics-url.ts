@@ -68,6 +68,7 @@ const ROUTE_TEMPLATES: readonly (readonly string[])[] = [
   ["invite", "general", "[eventId]"],
   ["agent"], // leap agent surface (static, organizer)
   ["agent", "approvals"], // agentic3 approval surface (static, flag off)
+  ["automation"], // S5 organizer reminders surface (static, account)
   ["solutions"], // agentic3 solution pages (public, static)
   ["solutions", "egypt"], // agentic5 Egyptian occasions index (public, static; before [slug])
   ["solutions", "[slug]"], // agentic3 per-world solution (public slug redacted)

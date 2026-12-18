@@ -1,10 +1,15 @@
 /**
  * Flag + domain-event catalog + payload/action validation.
- * Only the exact string "on" engages AGENT_AUTOMATION (the
- * AGENT_TOOLS / team-mode precedent): unset, typo, or wrong case
- * is off, so a mis-set environment fails toward today's product.
- * It is a separate flag from AGENT_TOOLS on purpose — enabling
- * agent tools must never silently enable automation, and a
+ * AGENT_AUTOMATION is ON by default (S5 activation, the
+ * AGENT_TOOLS precedent): unset or exact "on" engages, explicit
+ * off/0/false is the rollback, a typo'd value reads off and is
+ * named ignored by the flag registry. Why safe as a default:
+ * emit is rule-gated (no enabled rule for a trigger = nothing is
+ * recorded, zero cost and zero guest data for non-users), rules
+ * are human-authored opt-ins, there is no send action kind,
+ * sensitive/propose runs wait for exact human approval, and the
+ * port only creates organizer tasks/drafts or approval-gated
+ * proposals. It stays a separate flag from AGENT_TOOLS: a
  * `propose_tool` run additionally needs the agent runtime's own
  * flag and approval before anything executes.
  */
@@ -16,7 +21,8 @@ import {
 export function agentAutomationEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  return env.AGENT_AUTOMATION === "on";
+  const v = env.AGENT_AUTOMATION;
+  return v === undefined || v === "on";
 }
 
 type FieldSpec = { kind: "id" | "count" | "party"; required: boolean };

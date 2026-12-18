@@ -246,13 +246,15 @@ export class DbAutomationStore implements AutomationStore {
     ).get(tenantId, key));
     return found ? outboxFromRow(found) : undefined;
   }
-  async listDueOutbox(nowIso: string, limit = 100) {
+  async listDueOutbox(nowIso: string, limit = 100, tenantId?: string) {
     const db = await this.db();
     return rows<Row>(await db.prepare(
       `SELECT * FROM automation_outbox
        WHERE status = 'pending' AND next_attempt_at <= ?
+         AND (? IS NULL OR tenant_id = ?)
        ORDER BY occurred_at, id LIMIT ?`,
-    ).all(nowIso, Math.max(0, limit))).map(outboxFromRow);
+    ).all(nowIso, tenantId ?? null, tenantId ?? null,
+      Math.max(0, limit))).map(outboxFromRow);
   }
   async transitionOutbox(
     record: OutboxRecord, expected: readonly OutboxStatus[],
@@ -356,14 +358,16 @@ export class DbAutomationStore implements AutomationStore {
     ).get(tenantId, key));
     return found ? runFromRow(found) : undefined;
   }
-  async listDueRuns(nowIso: string, limit = 100) {
+  async listDueRuns(nowIso: string, limit = 100, tenantId?: string) {
     const db = await this.db();
     return rows<Row>(await db.prepare(
       `SELECT * FROM automation_runs
        WHERE status IN ('queued', 'failed_retry')
          AND next_attempt_at <= ?
+         AND (? IS NULL OR tenant_id = ?)
        ORDER BY created_at, id LIMIT ?`,
-    ).all(nowIso, Math.max(0, limit))).map(runFromRow);
+    ).all(nowIso, tenantId ?? null, tenantId ?? null,
+      Math.max(0, limit))).map(runFromRow);
   }
   async transitionRun(
     run: AutomationRun, expected: readonly AutomationRunStatus[],

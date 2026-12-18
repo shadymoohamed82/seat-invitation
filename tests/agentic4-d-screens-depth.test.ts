@@ -79,8 +79,8 @@ describe("agentic4-d screens depth: landing/dashboard/editor hierarchy", () => {
     for (const banned of ["mascot", "seatmascot"]) {
       expect(lower).not.toContain(banned);
     }
-    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3485);
-    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3317);
+    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3549);
+    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3380);
     expect(css.split("\n").length).toBeLessThanOrEqual(600);
   });
 });

@@ -59,12 +59,13 @@ const event = (over: Partial<DomainEventInput> = {}): DomainEventInput => ({
 });
 
 describe("flag safety", () => {
-  it("only exact 'on' engages; off refuses everything, store untouched", async () => {
+  it("default-on (S5): unset/on engages; explicit off refuses everything, store untouched", async () => {
+    expect(agentAutomationEnabled({})).toBe(true);
     expect(agentAutomationEnabled({ AGENT_AUTOMATION: "on" })).toBe(true);
-    for (const v of [undefined, "", "ON", "true", "1", " on"]) {
+    for (const v of ["off", "0", "false", "", "ON", "true", "1", " on"]) {
       expect(agentAutomationEnabled({ AGENT_AUTOMATION: v })).toBe(false);
     }
-    const f = fixture({});
+    const f = fixture({ AGENT_AUTOMATION: "off" });
     await expect(f.engine.registerRule(human, rule()))
       .rejects.toMatchObject({ code: "AUTOMATION_DISABLED" });
     await expect(f.engine.ingest(system, event()))
@@ -80,7 +81,8 @@ describe("flag safety", () => {
     await f.engine.registerRule(human, rule());
     await f.engine.ingest(system, event());
     const off = new AutomationEngine({
-      store: f.store, env: {}, port: { execute: async () => ({ ref: "x" }) },
+      store: f.store, env: { AGENT_AUTOMATION: "off" },
+      port: { execute: async () => ({ ref: "x" }) },
     });
     await expect(off.processDue()).rejects.toMatchObject({ code: "AUTOMATION_DISABLED" });
     expect(f.calls).toEqual([]);

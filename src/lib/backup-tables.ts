@@ -142,4 +142,5 @@ export const BACKUP_TABLES = [
   "automation_outbox",
   "automation_runs",
   "automation_audit_log",
+  "automation_inbox",
 ] as const;

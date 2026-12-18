@@ -1,6 +1,6 @@
 /**
- * Event-driven automation core — types (flag AGENT_AUTOMATION, off
- * by default; see agent-events-catalog). Domain events land in an
+ * Event-driven automation core — types (flag AGENT_AUTOMATION on
+ * by default, rule-gated emit; see agent-events-catalog). Domain events land in an
  * outbox-style record, deterministic tenant rules turn them into
  * runs, and a run can only ever create an organizer task, a message
  * DRAFT, or an agent-tool PROPOSAL. There is deliberately no

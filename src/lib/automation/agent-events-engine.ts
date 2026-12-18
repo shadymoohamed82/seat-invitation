@@ -165,6 +165,7 @@ export class AutomationEngine {
    */
   async processDue(
     limit: number = AUTOMATION_BATCH_LIMIT,
+    tenantId?: string,
   ): Promise<{ dispatched: number; executed: number; held: number }> {
     if (!agentAutomationEnabled(this.opts.env)) {
       throw new AutomationError("AUTOMATION_DISABLED", "agent automation is off");
@@ -172,7 +173,7 @@ export class AutomationEngine {
     const batch = Math.max(0, Math.min(limit, AUTOMATION_BATCH_LIMIT));
     let dispatched = 0; let held = 0;
     for (const record of await this.opts.store.listDueOutbox(
-      this.now().toISOString(), batch)) {
+      this.now().toISOString(), batch, tenantId)) {
       // Claim first (pending -> dispatching, one conditional
       // write): a concurrent worker loses the claim and skips, so
       // a record is evaluated by exactly one worker. A crash
@@ -221,7 +222,7 @@ export class AutomationEngine {
     }
     let executed = 0;
     for (const run of await this.opts.store.listDueRuns(
-      this.now().toISOString(), batch)) {
+      this.now().toISOString(), batch, tenantId)) {
       if (await this.execute(run)) executed += 1;
     }
     return { dispatched, executed, held };
@@ -329,7 +330,7 @@ export class AutomationEngine {
    * lease requeue with attempts preserved. The port dedupes by
    * idempotency key, so a half-committed draft is not duplicated.
    */
-  async recoverStale(leaseMs = 5 * 60 * 1000): Promise<number> {
+  async recoverStale(leaseMs = 5 * 60 * 1000, tenantId?: string): Promise<number> {
     if (!agentAutomationEnabled(this.opts.env)) {
       throw new AutomationError("AUTOMATION_DISABLED", "agent automation is off");
     }
@@ -338,6 +339,7 @@ export class AutomationEngine {
     // lease return to pending; evaluation dedupes any runs the
     // dead worker already created, so nothing fires twice.
     for (const record of await this.opts.store.listDispatchingOutbox()) {
+      if (tenantId !== undefined && record.tenantId !== tenantId) continue;
       if (this.now().getTime() - Date.parse(record.updatedAt) < leaseMs) continue;
       const requeued: OutboxRecord = {
         ...record, status: "pending",
@@ -353,6 +355,7 @@ export class AutomationEngine {
         `attempts=${record.attempts} hash=${record.payloadHash.slice(0, 12)}`);
     }
     for (const run of await this.opts.store.listRunningRuns()) {
+      if (tenantId !== undefined && run.tenantId !== tenantId) continue;
       if (this.now().getTime() - Date.parse(run.updatedAt) < leaseMs) continue;
       run.status = "queued";
       run.nextAttemptAt = this.now().toISOString();

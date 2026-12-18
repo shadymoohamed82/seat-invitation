@@ -1,8 +1,8 @@
 /**
- * Agentic8 slice B — domain emit wiring (flag AGENT_AUTOMATION OFF
- * in product; tests flip it in-process only, never in env files).
- * Flag OFF: every wired mutation behaves exactly as before and
- * writes no automation row. Flag ON: catalog-validated, idempotent
+ * Agentic8 slice B — domain emit wiring (S5: flag on by default,
+ * emit rule-gated; tests flip it in-process only, never env files).
+ * Explicit OFF: every wired mutation behaves exactly as before and
+ * writes no automation row. Enabled + watching rule: catalog-validated, idempotent
  * ingest inside the caller's transaction, tenant = event owner
  * account, unowned events emit nothing, emit never executes/sends.
  */
@@ -17,6 +17,7 @@ import { confirmBooking, declineInvitation } from "@/features/seating";
 import { checkIn } from "@/features/checkin";
 import { admitWalkIn, declineWalkIn, recordWalkIn } from "@/features/door-rush";
 import { useTempDb } from "./setup";
+import { createAutomationRule } from "@/lib/automation/automation-service";
 
 const PW = "correct-horse-battery";
 let seq = 0;
@@ -44,9 +45,22 @@ async function auditRows() {
   ).all()) as { tenant_id: string; action: string; detail: string }[];
 }
 
-/** Owned seatless general-link event, born through the real create path. */
+/** Owned seatless general-link event, born through the real create path.
+ *  When the test flipped automation on, the account watches every
+ *  trigger first (rule-gated emit records nothing without a rule). */
 async function ownedEvent(seatCap: number | null = null) {
   const { account } = await createAccount(email(), PW);
+  if (process.env.AGENT_AUTOMATION === "on") {
+    for (const trigger of [
+      "event.created", "event.published", "guest.rsvp_confirmed",
+      "guest.rsvp_declined", "guest.checked_in", "seating.capacity_reached",
+    ] as const) {
+      await createAutomationRule(account.id, {
+        name: `watch ${trigger}`, trigger,
+        actionKind: "organizer_task", askFirst: false,
+      });
+    }
+  }
   const created = await executeEventCreation(
     {
       name: "Emit Night", date: "2027-05-01T19:00:00",
@@ -64,6 +78,7 @@ afterAll(async () => { await __setDbForTests(null); await closeDb(); });
 
 describe("flag OFF: zero behaviour change, zero automation writes", () => {
   it("create/confirm/decline/check-in/general-decline/publish write nothing", async () => {
+    process.env.AGENT_AUTOMATION = "off";
     const { accountId, eventId } = await ownedEvent(2);
     const [a, b, c] = await saveGuests(eventId, [
       { name: "Guest A", partySize: 2 },
@@ -128,7 +143,7 @@ describe("flag ON: ingest in the caller's transaction", () => {
     expect(blob).not.toContain("Guest A");
     expect(blob).not.toContain("Guest B");
     for (const entry of await auditRows()) {
-      if (entry.tenant_id === accountId) {
+      if (entry.tenant_id === accountId && entry.action !== "rule_registered") {
         expect(entry.action).toBe("event_ingested");
         expect(entry.detail).toMatch(/^type=[a-z._]+ hash=[0-9a-f]{12}$/);
       }
@@ -263,6 +278,10 @@ describe("flag ON: ingest in the caller's transaction", () => {
       "@/lib/automation/agent-events-domain");
     const tenant = `tenant-${randomUUID()}`;
     const occasion = randomUUID();
+    await createAutomationRule(tenant, {
+      name: "watch created", trigger: "event.created",
+      actionKind: "organizer_task", askFirst: false,
+    });
     const on = { env: { AGENT_AUTOMATION: "on" } };
     const first = await emitEventCreated(tenant, occasion, on);
     const replay = await emitEventCreated(tenant, occasion, on);
@@ -273,7 +292,8 @@ describe("flag ON: ingest in the caller's transaction", () => {
       expect(replay.record.id).toBe(first.record.id);
     }
     expect((await outbox(tenant)).length).toBe(1);
-    const off = await emitEventCreated(tenant, randomUUID(), { env: {} });
+    const off = await emitEventCreated(
+      tenant, randomUUID(), { env: { AGENT_AUTOMATION: "off" } });
     expect(off).toEqual({ emitted: false, reason: "disabled" });
     const noTenant = await emitEventCreated(null, occasion, on);
     expect(noTenant).toEqual({ emitted: false, reason: "no_tenant" });

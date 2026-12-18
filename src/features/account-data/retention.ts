@@ -138,6 +138,7 @@ export const ERASURE_COVERAGE = {
   automation_rules: "deleted",
   automation_outbox: "deleted",
   automation_runs: "deleted",
+  automation_inbox: "deleted",
   automation_audit_log: "retained anonymised (tenant/actor/detail scrubbed)",
 } as const;
 

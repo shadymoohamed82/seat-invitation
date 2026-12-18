@@ -221,7 +221,7 @@ async function eraseOwnedEvents(
          (SELECT id FROM agent_tasks WHERE event_id = ?)`).run(ev.id);
     counts.agentTasks += (await tx.prepare(
       `DELETE FROM agent_tasks WHERE event_id = ?`).run(ev.id)).changes;
-    for (const table of ["automation_outbox", "automation_runs"]) {
+    for (const table of ["automation_outbox", "automation_runs", "automation_inbox"]) {
       counts.automationRows += (await tx.prepare(
         `DELETE FROM ${table} WHERE occasion_id = ?`).run(ev.id)).changes;
     }
@@ -338,7 +338,7 @@ async function eraseAccountData(
   await tx.prepare(
     `UPDATE agent_audit_log SET actor_id = ? WHERE actor_id = ?`,
   ).run(ERASED_ACTOR_ID, accountId);
-  for (const table of ["automation_rules", "automation_outbox", "automation_runs"]) {
+  for (const table of ["automation_rules", "automation_outbox", "automation_runs", "automation_inbox"]) {
     counts.automationRows += (await tx.prepare(
       `DELETE FROM ${table} WHERE tenant_id = ?`).run(accountId)).changes;
   }

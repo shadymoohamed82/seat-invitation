@@ -281,7 +281,7 @@ describe("one next step, own world, internal linking", () => {
   });
 
   it("i18n dictionaries untouched at their exact caps", () => {
-    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3485);
-    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3317);
+    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3549);
+    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3380);
   });
 });

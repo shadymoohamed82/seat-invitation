@@ -101,9 +101,11 @@ describe("default-on flag semantics", () => {
       expect(flagState(env, { [env]: "0" })).toBe("off");
       expect(flagState(env, { [env]: "false" })).toBe("off");
     }
-    // Slice B defaults: agent tools on, automation still off.
+    // Slice B + S5 defaults: agent tools and rule-gated
+    // automation on (explicit off is the rollback for both).
     expect(flagState("AGENT_TOOLS", {})).toBe("engaged");
-    expect(flagState("AGENT_AUTOMATION", {})).toBe("off");
+    expect(flagState("AGENT_AUTOMATION", {})).toBe("engaged");
+    expect(flagState("AGENT_AUTOMATION", { AGENT_AUTOMATION: "off" })).toBe("off");
     expect(auditFlagEnv({}).engaged).toEqual(expect.arrayContaining([...FLAGS]));
     expect(auditFlagEnv({ TEAM_WORKSPACES: "off" }).engaged)
       .not.toContain("TEAM_WORKSPACES");

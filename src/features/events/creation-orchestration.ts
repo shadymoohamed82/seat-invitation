@@ -331,7 +331,7 @@ export async function createEventInTransaction(
   if (input.autoApproveClean !== undefined || input.approvalExpectation !== undefined) {
     event = (await getEvent(event.id)) ?? event;
   }
-  // Automation emit (AGENT_AUTOMATION, off by default): inside
+  // Automation emit (AGENT_AUTOMATION, rule-gated): inside
   // this creation transaction, tenant = the creating account
   // (the claim lands post-commit); anonymous emits nothing.
   await emitEventCreated(saveAccount?.id ?? null, event.id);

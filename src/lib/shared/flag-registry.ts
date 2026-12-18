@@ -19,10 +19,11 @@
  * or client data yet): core whose operating requirements are
  * complete in code is ON by default (defaultOn) — account
  * authority, team workspaces, link lifetime, AI phrasing,
- * deterministic agent tools; photo storage engages when
+ * deterministic agent tools, rule-gated automation (S5);
+ * photo storage engages when
  * complete R2 config appears. The rest stay OFF for named
  * external/incomplete reasons (pricing, providers/domain,
- * automation worker, model spend, MCP transport) in
+ * model spend, MCP transport) in
  * docs/flag-on-readiness.md. Explicit off is always the
  * rollback for a default-on flag; for account authority/team
  * any non-rollback value engages (typo fails toward the
@@ -61,7 +62,7 @@ export const STAGED_FLAGS: readonly StagedFlag[] = [
   { env: "PHOTO_OBJECT_STORAGE", engaging: ["1"], gate: "external", rollback: "set off (new photos return to data URLs; stored objects keep resolving); unset + complete R2 config engages" },
   { env: "AI_ORG_QUERY_PHRASING", engaging: ["on"], gate: "automated", defaultOn: true, rollback: "set off (deterministic phrasing returns)" },
   { env: "AGENT_TOOLS", engaging: ["on"], gate: "manual", defaultOn: true, rollback: "set off (agent routes 404; approvals/audit rows dormant)" },
-  { env: "AGENT_AUTOMATION", engaging: ["on"], gate: "manual", rollback: "set off (emit/worker stop; outbox rows dormant)" },
+  { env: "AGENT_AUTOMATION", engaging: ["on"], gate: "manual", defaultOn: true, rollback: "set off (emit/worker stop; rules/outbox/inbox rows dormant, page+API 404)" },
   { env: "AGENT_MODEL", engaging: ["on"], gate: "manual", rollback: "set off (deterministic planner only, zero model cost)" },
 ];
 

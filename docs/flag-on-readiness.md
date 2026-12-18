@@ -38,9 +38,7 @@ Staying OFF, each for a named reason, not inertia:
 activation funnel + price preview; enforce needs grandfather
 backfill + operator passkey), `AUTH_BETTER_ENABLED` (provider
 credentials + custom domain are external; default-on would render
-sign-in buttons that fail), `AGENT_AUTOMATION` (no worker or rules
-surface — emit-only would accumulate outbox rows on hot paths),
-`AGENT_MODEL` (no wired model call; budget cap not spend-enforced;
+sign-in buttons that fail), `AGENT_MODEL` (no wired model call; budget cap not spend-enforced;
 ack + key still required), MCP (no transport/OAuth; code constant).
 Explicit `off` is the rollback for every default-on flag. Remaining
 flips are Vercel env changes by the coordinator, one stage at a
@@ -59,9 +57,9 @@ this slice (EN+AR) and re-proven at every flip.
 Three agentic flags sit outside this flip order:
 `AGENT_TOOLS` deterministic core is ON by default since the
 activation round (proposer/approval/analytics routes 404 only on
-explicit off; `docs/agentic-tools.md`), `AGENT_AUTOMATION` stays
-OFF (automation core +
-durable outbox, migration 045; domain emit wired flag-off, no worker or route;
+explicit off; `docs/agentic-tools.md`), `AGENT_AUTOMATION` is ON
+by default since S5 (worker + action port + organizer surface
+complete; emit is rule-gated so non-users record nothing;
 `docs/agent-automation-events.md`) and `AGENT_MODEL` (deterministic
 planner is the default; the model only proposes, inside a daily
 budget cap). MCP is not a flag at all: exposure is a code constant

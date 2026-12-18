@@ -142,5 +142,9 @@
   {
     "path": "/api/operator/metrics",
     "reason": "Operator-only operational metrics (aggregate counts, no payloads). Not a public client contract."
+  },
+  {
+    "path": "/api/automation",
+    "reason": "Organizer automation surface (S5; AGENT_AUTOMATION on by default, answers 404 while explicitly off). Owner-account session + CSRF, tenant-scoped rules/runs/inbox; drafts wait for the organizer to send personally, nothing is sent automatically. Account-internal, not a public client contract."
   }
 ]

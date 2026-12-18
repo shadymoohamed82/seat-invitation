@@ -34,8 +34,8 @@ describe("agentic2-c stepper labels + ArchMark", () => {
     expect(getDict("en").stepperMore).toBe("One more");
     expect(getDict("ar").stepperFewer).toBe("واحد أقل");
     expect(getDict("ar").stepperMore).toBe("واحد أكثر");
-    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3485);
-    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3317);
+    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3549);
+    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3380);
     for (const f of [
       "src/components/door/DoorRush.tsx",
       "src/components/GeneralLinkForm.tsx",
