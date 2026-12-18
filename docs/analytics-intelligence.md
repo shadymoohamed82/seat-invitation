@@ -1,9 +1,8 @@
 # Analytics intelligence — deterministic event analytics
 
-Status: implemented behind `AGENT_TOOLS`, **off by default** (the
-agentic-tools flag; only the exact string `on` engages it). Nothing
-here is reachable in product while the flag is off, and flipping it
-stays gated on the operating requirements in `docs/agentic-tools.md`.
+Status: implemented behind `AGENT_TOOLS`, **on by default** since
+the activation round (unset or exact `on` engages; explicit
+`off`/`0`/`false` is the rollback — see `docs/agentic-tools.md`).
 
 ## What exists
 

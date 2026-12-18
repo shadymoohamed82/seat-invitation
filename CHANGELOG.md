@@ -7,6 +7,14 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- MCP Phase 0 docs truth (2026-12-18): OpenAPI exclusion reasons for
+  team/agent routes and `docs/agentic-tools.md` no longer claim
+  default-off / documented-at-flip for `TEAM_WORKSPACES` /
+  `AGENT_TOOLS` (on by default since activation); exclusion stands
+  because they are account-internal, not a public client contract.
+  Pinned by `tests/openapi-exclusion-truth.test.ts` against the flag
+  registry. No MCP exposure, no flag flip, `tools/call` still refused.
+
 - Proactive reminder defaults (2026-12-18): the system reminds the
   organizer from system state — five visible, pausable default
   rules seeded at account event creation (awaiting-reply draft

@@ -102,8 +102,9 @@ below are verified is not allowed.
   First list/decide per process runs `recoverInterrupted()` before
   accepting work, with `DbAgentStore` + `createDefaultAgentRegistry()`.
   Routes are declared `account` in the access inventory and excluded
-  from OpenAPI while the flag is off (documented at flip, team
-  precedent). Proposer identity must differ from the owner account —
+  from OpenAPI: on by default since the activation round, they stay
+  out of the spec because they are account-internal, not a public
+  client contract (MCP Phase 0 decision, below). Proposer identity must differ from the owner account —
   an agent proposing as the owner id can never be self-approved.
 - `src/lib/agent-proposer.ts` + `src/app/api/agent/propose/` — the
   deterministic organizer-assistant proposer (agentic4 slice A). No
@@ -124,8 +125,8 @@ below are verified is not allowed.
   created; a foreign or missing event answers 404 and leaves no
   task. Same key + same input replays the original task (200,
   `replayed: true`); same key + different input is a 409. Declared
-  `account` in the access inventory and excluded from OpenAPI while
-  the flag is off, like the approval routes. No page is added, so
+  `account` in the access inventory and excluded from OpenAPI on the
+  same account-internal ground as the approval routes. No page is added, so
   no copy/i18n or analytics route template is owed; an organizer UI
   that asks the assistant is still future work (below).
 
@@ -150,14 +151,18 @@ below are verified is not allowed.
   section (no ghost; the page itself 404s while the flag is off).
   Existing i18n keys only. Declared `account` in the access
   inventory.
-- **OpenAPI decision (agentic6 slice C):** the approval, proposer
-  and analytics routes stay excluded from the spec while the flag
-  is off (`scripts/openapi/exclusions.json`, one named reason
-  each). The spec is the public client contract; documenting
-  routes that answer 404 in production would misrepresent
-  availability to clients and agents alike. They are documented
-  in the same change that flips the flag — the team-workspaces
-  precedent — not before.
+- **OpenAPI decision (agentic6 slice C, reason corrected MCP
+  Phase 0):** the approval, proposer and analytics routes stay
+  excluded from the spec (`scripts/openapi/exclusions.json`, one
+  named reason each). The original ground — documenting routes
+  that answer 404 while the flag was off would misrepresent
+  availability — no longer holds: `AGENT_TOOLS` is on by default
+  since the activation round and these routes work today. The
+  standing ground is the one the team routes share: they are
+  first-party account surfaces, not a public client contract, so
+  the spec (the MCP exposure allowlist's input) does not advertise
+  them. Documenting them would be a deliberate public-contract
+  decision of its own, not a flag-flip rider.
 
 ## Safety properties (proven in `tests/agentic-a-tools.test.ts` +
 `tests/agentic-b-durable.test.ts`, SQLite and pg-mem, and the approval
@@ -202,15 +207,13 @@ surface, and the event untouched until the owner approves there)
   task so two recovering instances cannot both claim one) and is never
   silently re-run; a human decides.
 
-## Not done — required before any flag flip
+## Not done
 
 1. **Team-member approvers**: today only the account owner may
    approve. Letting team members approve (which roles, which tools)
    is still a product decision for the team-workspaces flag; until
-   then a team member's session sees only their own tenant. Also
-   still owed at flip time: documenting the approval, proposer and
-   analytics routes in OpenAPI (excluded while off — decision
-   above). A model-driven proposer, if one ever lands, must
+   then a team member's session sees only their own tenant. A
+   model-driven proposer, if one ever lands, must
    propose through this same allowlist — never around it.
 2. **Retention/erasure**: agent tasks hold canonical inputs; they must
    join the account export/erasure paths (and a retention window)

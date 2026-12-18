@@ -1,6 +1,7 @@
 # Agentic journeys — coherence audit and segment paths
 
-Flag state: `AGENT_TOOLS` stays **off**. Nothing in this slice
+Flag state at audit time: `AGENT_TOOLS` was off (since corrected:
+on by default after the activation round). Nothing in this slice
 sends, approves, edits or alerts on its own. Writes still wait
 for a human approval bound to the exact input (sha256); reads
 are tenant-scoped and a foreign event reads as not found.

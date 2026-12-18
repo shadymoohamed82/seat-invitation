@@ -3,7 +3,8 @@
 Status: pure library (`src/lib/agent-design.ts`, re-exported from
 `agent-brain.ts` like `agent-plan`), tests in
 `tests/agent-design.test.ts`. **No route, no UI surface, no flag
-flip**: `AGENT_TOOLS` stays off. The organizer panel that shows
+flip** (status since corrected: `AGENT_TOOLS` is on by default
+since the activation round). The organizer panel that shows
 these proposals and applies a chosen one is a flag-round step —
 named NOT done below.
 
