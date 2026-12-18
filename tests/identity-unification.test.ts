@@ -44,7 +44,7 @@ describe("one edition system, every surface", () => {
   });
 
   it("landing band and guest winter ceremony remain the same system", () => {
-    expect(read("src/app/page.tsx")).toContain("ChristmasEdition");
+    expect(read("src/app/page.tsx")).not.toContain("ChristmasEdition"); // S2: edition off landing, system intact elsewhere
     expect(read("src/lib/shared/wedding-design.ts")).toContain("winter-arch");
     const css = read("src/app/identity.css");
     expect(css).toContain(".edition-ribbon");

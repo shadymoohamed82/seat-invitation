@@ -166,7 +166,27 @@ same fixed bottom bar; menus open upward from it.
   `src/components/NavSpine.tsx`. New spine words are local
   EN/AR copy (dictionaries at cap, agent-copy precedent),
   language purity pinned by `tests/shape-s1-nav-spine.test.ts`.
-- NOT done in S1 (later shape slices): landing subtraction
-  (S2), gallery choice diet (S3), Studio step rhythm (S4),
+- NOT done in S1 (later shape slices): gallery choice diet
+  (S3), Studio step rhythm (S4),
   Today-home reshaping (S5 — Today currently lands on `/home`
   as it is), Prepared-for-you room unification (S6).
+
+## Shape S2 — landing subtraction (2026-12-18)
+
+Shady approved the two-entrance public shape. The landing is
+now: slim header (brand, quiet guest/door utilities, theme/
+language) -> one promise + one gold step (Make yours, into
+the Studio with your own names) beside the one distinct
+element, the working sample invitation artefact -> two
+entrances only (Invitations: wedding/engagement/birthday/
+graduation, emotion-first, confirmation-only named as
+complete; Organizing: companies, conference organisers and
+hall owners, proof-first with the live sample as organiser,
+no wedding imagery) -> trust row (three verifiable facts) ->
+footer (utilities, help, privacy, solutions). Platform arc,
+stacked doors, persona/occasion walls, agent band, organiser
+band, self-serve journey and season edition left the landing;
+the agent story lives inside where the agent works. SEO/AEO
+alternates unchanged. Pinned by `tests/shape-s2-landing.test.ts`.
+NOT done in S2: gallery choice diet (S3 — /templates still
+shows the wider catalogue), Studio step rhythm (S4).

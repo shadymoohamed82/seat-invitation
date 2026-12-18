@@ -35,8 +35,7 @@ describe("landing: exactly one live-sample proof moment", () => {
   it("proof is the hero distinct element (leap supersedes slice B order)", () => {
     const at = (s: string) => page.indexOf(s);
     expect(at("data-landing-hero")).toBeLessThan(at("data-live-demo-artefact"));
-    expect(at("data-live-demo-artefact")).toBeLessThan(at("<PersonaCards"));
-    expect(at("data-live-demo-artefact")).toBeLessThan(at("<OrganizerBand"));
+    expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
   });
 
   it("guest CTA once to the guest invitation, organizer quiet beside it", () => {

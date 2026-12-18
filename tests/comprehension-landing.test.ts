@@ -19,22 +19,18 @@ describe("landing comprehension: what, who, next, returning", () => {
   const page = read("src/app/page.tsx");
   const at = (s: string) => page.indexOf(s);
 
-  it("order: what -> who -> proof -> organizer -> how -> season -> occasions -> footer", () => {
+  it("order: promise -> artefact -> two entrances -> trust -> footer (shape S2)", () => {
     const order = [
       "data-landing-hero",
       "data-live-demo-artefact",
-      "data-who-row",
-      "<PersonaCards",
-      "<OrganizerBand",
-      "<SelfServeJourney",
-      "<OccasionsDoor",
-      "<ChristmasEdition",
+      "data-entrances",
+      "data-proof-trust",
       "trustFooterHelp",
     ];
     for (const m of order) expect(at(m), m).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i++)
       expect(at(order[i - 1]), `${order[i - 1]} < ${order[i]}`).toBeLessThan(at(order[i]));
-    for (const once of ["<PersonaCards", "data-live-demo-artefact", "<OrganizerBand", "<SelfServeJourney", "<ChristmasEdition", "<OccasionsDoor"])
+    for (const once of ["data-entrances", "data-live-demo-artefact", "data-proof-trust"])
       expect(count(page, once), once).toBe(1);
   });
 
@@ -42,16 +38,16 @@ describe("landing comprehension: what, who, next, returning", () => {
     expect(page).not.toContain("<OrganizerNav");
     expect(count(page, "btn-gold")).toBe(1); // leap: one gold, in the hero
     // Quiet returning link sits with the masthead, labelled in dict copy.
-    expect(page).toContain("data-returning-organizer");
-    expect(at("data-returning-organizer")).toBeLessThan(at("<PersonaCards"));
-    expect(page).toContain("dict.navOrganizerHome");
+    expect(page).toContain("data-organizing-step");
+    expect(at("data-utility-guest")).toBeLessThan(at("data-landing-hero"));
+    expect(page).toContain("Start organizing");
   });
 
   it("exactly one gold primary on the landing: the organizer band CTA", () => {
     const front = read("src/components/OrganizerFrontDoor.tsx");
     expect(count(front, "btn-gold")).toBe(0);
     expect(count(page, "data-landing-primary")).toBe(1);
-    expect(page).toContain("<OrganizerBand dict={dict} />");
+    expect(page).toContain('data-entrance="organizing"');
   });
 
   it("organizer band is one compact strip, not five competing tiles", () => {
@@ -75,15 +71,15 @@ describe("landing comprehension: what, who, next, returning", () => {
     const journey = read("src/components/SelfServeJourney.tsx");
     expect(count(journey, 'href="/templates"')).toBe(1);
     expect(count(journey, "data-journey-next-step")).toBe(1);
-    expect(page).toContain("<SelfServeJourney dict={dict} showOrganizer={false} showLifetime={false} />");
+    expect(page).not.toContain("<SelfServeJourney"); // S2: journey lives on /home, not landing
   });
 
   it("footer is calm doors only, no duplicate host sign-in", () => {
     for (const key of ["trustFooterHelp", "trustFooterPrivacy"])
       expect(page).toContain(`dict.${key}`);
     // Leap: guest/door doors are big cards in the who row, not the footer.
-    expect(page.indexOf("data-door-guest")).toBeLessThan(page.indexOf("<PersonaCards"));
-    expect(page.slice(page.indexOf("<footer"))).not.toContain("data-door-guest");
+    expect(page.indexOf("data-utility-guest")).toBeLessThan(page.indexOf("data-entrances"));
+    expect(page.slice(page.indexOf("<footer"))).not.toContain("data-utility-guest");
     expect(page).not.toContain("dict.landingHostSignIn");
     expect(page).toContain('href="/solutions"');
   });

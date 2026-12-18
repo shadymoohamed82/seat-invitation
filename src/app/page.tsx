@@ -6,110 +6,72 @@ import { LanguageToggle } from "@/components/LanguageProvider";
 import ArchMark from "@/components/design/ArchMark";
 import { cookies } from "next/headers";
 import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
-import PersonaCards from "@/components/PersonaCards";
 import { alternatesFor } from "@/lib/shared/seo";
 import { SOLUTIONS_CHROME } from "@/lib/shared/solutions";
-import OccasionsDoor from "@/components/OccasionsDoor";
-import SelfServeJourney from "@/components/SelfServeJourney";
-import { OrganizerBand } from "@/components/OrganizerFrontDoor";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
-import Reveal from "@/components/design/Reveal";
-import ChristmasEdition from "@/components/design/ChristmasEdition";
 import { SeatMascot } from "@/components/mascot";
-import { ArrowRight, BadgeCheck, CalendarHeart, Check, CircleHelp, Eye, Layers, LayoutDashboard, Link2, RotateCcw, ScanLine, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarHeart, CircleHelp, Eye, Layers, LayoutDashboard, Link2, RotateCcw, ScanLine, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Leap landing (Shady 2026-12-17: the exterior did not change).
- * Screens imagined before code — desktop: slim top bar, then a
- * split first screen. Left: what this is in one plain sentence,
- * the whole-occasion arc, the ONE gold next step. Right: the
- * real live sample invitation in its arch frame (proof beside
- * the words — real proof beside the promise), explained in
- * one line, tryable as guest or organiser. Phone: promise, gold
- * step, sample, then three big plain doors (organising / guest /
- * door team), the four occasion worlds, an honest assistant
- * band (it proposes, the organiser approves — nothing applies
- * itself, nothing is sent for you), organiser home, how
- * starting works, more occasions, season edition last.
- * Waheed: emotion first (the invitation itself), one distinct
- * element (the arch-framed sample), accent ~10% (gold step +
- * arc numerals), choice diet (three doors, then four worlds).
- * Local bilingual copy, one language rendered (dicts at cap).
+ * Shape S2 — landing subtraction (Shady approved the two-entrance
+ * shape 2026-12-18). One promise + one working invitation
+ * artefact + two entrances + trust row + quiet utilities +
+ * footer. Deleted/absorbed: platform arc, stacked doors,
+ * persona/occasion walls, agent band, organiser band,
+ * self-serve journey, season edition — the agent story
+ * lives inside where
+ * the agent works, occasion worlds behind the Invitations
+ * entrance. Waheed visible: emotion first (the invitation
+ * itself is the distinct element), one gold step (Make yours,
+ * into the Studio with your own names — the newcomer creative
+ * help entry), choice diet (two entrances), 60-30-10 (gold is
+ * the one step; eyebrows muted), persona worlds separated
+ * (Invitations = launch-4 emotion-first; Organizing =
+ * professional proof-first, no wedding imagery). Local
+ * bilingual copy, one language rendered (dicts at cap).
  */
 const COPY = {
   en: {
-    eyebrow: "Electronic invitations, halls and the door — one system",
     promise: "Your whole occasion, in one calm place.",
-    platform:
-      "For companies, organisers and hall owners: send an electronic invitation, run the occasion and the hall, and welcome guests at the door — then read the report after the night.",
-    arc: ["Electronic invitation", "Templates you edit", "Hall & 3D view", "QR for your ushers", "Organiser home & report"],
-    optional:
-      "Each part has its job in one system, and you use only what you need. The QR is yours to give your ushers so they can verify guests — a wedding can be invitation and replies only, with no QR at all.",
-    start: "Start your occasion",
-    startHint: "Pick your occasion first — we set it up to suit it, and you can change any of it.",
+    subline:
+      "Make an invitation your guests love to open — or run the whole occasion, hall and door included. You use only what your night needs, and nothing is ever sent for you.",
+    makeYours: "Make yours",
+    makeYoursHint: "New here? Start with your names and see your invitation take shape — look around before any account.",
     demoExplained:
       "A sample company dinner — not a real event, and nobody real is invited. Open it as a guest and reply, or as the organiser and watch the replies and the hall. Anything you try resets every day.",
-    doorsTitle: "Who are you tonight?",
-    doorOrganising: "I am organising an occasion",
-    doorOrganisingWhat: "Choose your occasion and start — electronic invitation, templates, hall and door, as much as you need.",
-    doorGuest: "I am a guest",
-    doorGuestWhat: "Lost your invitation link? Find your way back to it here.",
-    doorTeam: "I am on the door team",
-    doorTeamWhat: "Welcoming guests tonight? Open the door list or scanner your organiser sent you.",
-    doorsEarningTitle: "Two ways in — both fully yours",
-    doorInvitations: "Invitations",
-    doorInvitationsWhat:
-      "A few masterpiece templates for weddings, engagements, birthdays and graduations — your names, your photos, section by section. One link for everyone, or a named invitation for each guest.",
-    doorOrganizing: "Organizing",
-    doorOrganizingWhat:
-      "For organisers, companies and hall owners: occasions, guests, halls and seating, your team, and the report after the night — under your own account.",
-    agentEyebrow: "Your assistant, under your hand",
-    agentTitle: "It proposes. You approve.",
-    agentWhat:
-      "Ask the assistant to look at your occasion — who has not replied, how the hall is filling, what to change. It proposes each change plainly, and nothing moves until you approve the exact change. It never sends anything for you.",
-    agentExampleLabel: "Example proposal",
-    agentExample: "Seat the two guests who asked to sit together at the same table.",
-    agentApprove: "Approve",
-    agentDecline: "Not now",
-    agentCaption: "An example of the shape — your proposals come from your own occasion, and each one waits for your word.",
+    entrancesTitle: "Two ways in",
+    invitations: "Invitations",
+    invitationsWhat:
+      "Weddings, engagements, birthdays and graduations — a few beautiful starting designs, your names and photos, section by section. One link for everyone, or a named invitation for each guest. Confirmation only, with no hall and no entry code, is a complete way to do it.",
+    invitationsStep: "See the invitations",
+    organizing: "Organizing",
+    organizingWhat:
+      "For companies, conference organisers and hall owners: occasions, guests, halls and seating, your team at the door, and the report after the night — under your own account, reused across every occasion.",
+    organizingStep: "Start organizing",
+    guestUtility: "I have an invitation",
+    doorUtility: "Door team",
   },
   ar: {
-    eyebrow: "دعوات إلكترونية وقاعات وباب — نظام واحد",
     promise: "مناسبتك كلها، في مكان واحد هادي.",
-    platform:
-      "للشركات والمنظّمين وأصحاب القاعات: ابعت دعوة إلكترونية، وشغّل المناسبة والقاعة، واستقبل ضيوفك على الباب — وبعد الليلة اقرا التقرير.",
-    arc: ["دعوة إلكترونية", "قوالب تعدّلها", "القاعة وعرض ثلاثي الأبعاد", "رمز QR للمنظّمين على الباب", "بيت المنظّم والتقرير"],
-    optional:
-      "كل جزء له وظيفته في نظام واحد، وانت بتستخدم اللي تحتاجه بس. رمز QR ده بتاعك تديه للمنظّمين اللي على الباب عشان يتأكدوا من الضيوف — والفرح ممكن يكون دعوة وردود بس، من غير QR خالص.",
-    start: "ابدأ مناسبتك",
-    startHint: "اختار مناسبتك الأول — بنظبطها على مقاسها، وتقدر تغيّر أي حاجة فيها.",
+    subline:
+      "اعمل دعوة ضيوفك يحبوا يفتحوها — أو شغّل المناسبة كلها، بالقاعة والباب. بتستخدم اللي ليلتك محتاجاه بس، ومفيش حاجة بتتبعت مكانك أبدًا.",
+    makeYours: "اعمل دعوتك",
+    makeYoursHint: "جديد هنا؟ ابدأ بأسمائكم وشوف دعوتك وهي بتتكوّن — اتفرج براحتك قبل أي حساب.",
     demoExplained:
       "عشاء شركة تجريبي — مش مناسبة حقيقية، ومفيش حد حقيقي مدعو. افتحه كضيف ورد، أو كمنظّم وشوف الردود والقاعة. أي حاجة تجربها بتتصفّر كل يوم.",
-    doorsTitle: "انت مين الليلة دي؟",
-    doorOrganising: "أنا بنظّم مناسبة",
-    doorOrganisingWhat: "اختار مناسبتك وابدأ — دعوة إلكترونية وقوالب وقاعة وباب، على قد ما تحتاج.",
-    doorGuest: "أنا ضيف",
-    doorGuestWhat: "مش لاقي رابط دعوتك؟ ارجع له من هنا.",
-    doorTeam: "أنا من فريق الباب",
-    doorTeamWhat: "بتستقبل الضيوف الليلة؟ افتح قائمة الباب أو الماسح اللي المنظّم بعتهولك.",
-    doorsEarningTitle: "طريقين للدخول — والاتنين بتوعك بالكامل",
-    doorInvitations: "الدعوات",
-    doorInvitationsWhat:
-      "قوالب تحف قليلة للأفراح والخطوبة وأعياد الميلاد والتخرج — أسمائكم، صوركم، قسم قسم. رابط واحد للكل، أو دعوة باسم كل ضيف.",
-    doorOrganizing: "التنظيم",
-    doorOrganizingWhat:
-      "للمنظّمين والشركات وأصحاب القاعات: المناسبات والضيوف والقاعات والتسكين وفريقك، والتقرير بعد الليلة — تحت حسابك انت.",
-    agentEyebrow: "مساعدك، تحت إيدك",
-    agentTitle: "هو بيقترح، وانت اللي بتوافق.",
-    agentWhat:
-      "اطلب من المساعد يبص على مناسبتك — مين لسه ما ردّش، والقاعة بتمتلئ إزاي، وإيه اللي يتغيّر. بيقترح كل تغيير بوضوح، ومفيش حاجة بتتحرك غير لما توافق على التغيير نفسه. وعمره ما بيبعت حاجة مكانك.",
-    agentExampleLabel: "مثال على اقتراح",
-    agentExample: "اقعد الضيفين اللي طلبوا يقعدوا جنب بعض على نفس الترابيزة.",
-    agentApprove: "موافق",
-    agentDecline: "مش دلوقتي",
-    agentCaption: "ده مثال على الشكل — اقتراحاتك بتيجي من مناسبتك انت، وكل اقتراح بيستنى كلمتك.",
+    entrancesTitle: "طريقين للدخول",
+    invitations: "الدعوات",
+    invitationsWhat:
+      "أفراح وخطوبة وأعياد ميلاد وتخرج — تصميمات بداية جميلة وقليلة، أسمائكم وصوركم، قسم قسم. رابط واحد للكل، أو دعوة باسم كل ضيف. والتأكيد بس، من غير قاعة ومن غير رمز دخول، طريقة كاملة تمامًا.",
+    invitationsStep: "شوف الدعوات",
+    organizing: "التنظيم",
+    organizingWhat:
+      "للشركات ومنظّمي المؤتمرات وأصحاب القاعات: المناسبات والضيوف والقاعات والتسكين وفريقك على الباب، والتقرير بعد الليلة — تحت حسابك انت، وبيتكرر مع كل مناسبة.",
+    organizingStep: "ابدأ التنظيم",
+    guestUtility: "معايا دعوة",
+    doorUtility: "فريق الباب",
   },
 } as const;
 
@@ -139,52 +101,41 @@ export default async function Home() {
   const timeStr = demoDate ? formatEventTime(demoDate, lang) : "";
   const demoVenue = (demo?.venueId ? venues.get(demo.venueId) : undefined) ?? venues.get("grand-hall");
 
-
   return (
     <main className="ds-hero core-motion shape-shell pb-24 pt-5">
-      {/* Slim top bar: where am I, language/theme, and the quiet
-          returning-organiser door. No gold before a stranger
-          knows what this is — the gold step is in the hero. */}
+      {/* Slim top bar: where am I, quiet utilities, language and
+          theme. No gold before a stranger knows what this is. */}
       <header className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-bold">
           <ArchMark className="h-7 w-7 shrink-0" />
           <span>{dict.brand}</span>
         </p>
         <div className="flex items-center gap-1 sm:gap-2">
-          <Link href="/home" data-returning-organizer className="landing-footer-link">
-            <span><span className="hidden sm:inline">{dict.organizerBandEyebrow} · </span>{dict.navOrganizerHome}</span>
+          <span className="hidden items-center gap-1 md:flex"><Link href="/invite/recover" data-utility-guest className="landing-footer-link">
+            <Link2 className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <span>{copy.guestUtility}</span>
           </Link>
+          <Link href="/door" data-utility-door className="landing-footer-link">
+            <ScanLine className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <span>{copy.doorUtility}</span>
+          </Link></span>
           <ThemeToggle />
           <LanguageToggle />
         </div>
       </header>
 
-      {/* Split hero: words + one gold next step | real proof. */}
+      {/* One promise + one gold step | the working artefact. */}
       <section data-landing-hero className="shape-hero grid items-center lg:grid-cols-[1.05fr_0.95fr]">
         <div className="text-center lg:text-start">
-          <p className="eyebrow eyebrow-gold">{copy.eyebrow}</p>
-          <h1 className="display-promise mx-auto mt-4 max-w-xl lg:mx-0">{copy.promise}</h1>
-          <section data-platform-arc>
-            <p className="lede mx-auto mt-5 max-w-xl lg:mx-0">{copy.platform}</p>
-            <ol className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm font-semibold lg:justify-start">
-              {copy.arc.map((beat, i) => (
-                <li key={beat} className="flex items-center gap-2">
-                  <span aria-hidden="true" className="eyebrow-gold font-bold" dir="ltr">{String(i + 1).padStart(2, "0")}</span>
-                  <span>{beat}</span>
-                </li>
-              ))}
-            </ol>
-            <p data-arc-optional className="chrome-ink-2 mx-auto mt-4 max-w-xl text-sm leading-relaxed lg:mx-0">
-              {copy.optional}
-            </p>
-          </section>
+          <h1 className="display-promise mx-auto max-w-xl lg:mx-0">{copy.promise}</h1>
+          <p className="lede mx-auto mt-5 max-w-xl lg:mx-0">{copy.subline}</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
             <Link
-              href="/templates"
+              href="/studio"
               data-landing-primary
               className="btn-gold inline-flex min-h-[52px] items-center gap-2 rounded-full px-8 py-3.5 text-base font-bold"
             >
-              <span>{copy.start}</span>
+              <span>{copy.makeYours}</span>
               <ArrowRight className="door-arrow h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
             </Link>
             {demo && (
@@ -194,17 +145,17 @@ export default async function Home() {
               </Link>
             )}
           </div>
-          <p className="chrome-ink-2 mx-auto mt-3 max-w-md text-sm leading-relaxed lg:mx-0">{copy.startHint}</p>
+          <p className="chrome-ink-2 mx-auto mt-3 max-w-md text-sm leading-relaxed lg:mx-0">{copy.makeYoursHint}</p>
         </div>
 
-        {/* The distinct element: the real live sample, framed
-            like artwork in our arch + foil, explained above its
-            links, mascot keeping the seat warm beside it. */}
+        {/* The one distinct element: the real live sample,
+            framed in our arch, explained above its links,
+            mascot keeping the seat warm beside it. */}
         <div data-hero-proof className="relative mx-auto w-full max-w-md lg:max-w-none">
           {demo && demoDate && demoVenue ? (
             <section aria-label={dict.landingLiveDemo} data-live-demo-artefact>
               <div className="text-center">
-                <p className="eyebrow eyebrow-gold">{dict.landingLiveDemo}</p>
+                <p className="eyebrow">{dict.landingLiveDemo}</p>
                 <p data-demo-explained className="chrome-ink-2 mx-auto mt-2 max-w-md text-sm leading-relaxed">{copy.demoExplained}</p>
               </div>
               <div data-proof-frame className="proof-frame relative mt-5">
@@ -236,19 +187,6 @@ export default async function Home() {
                 </figure>
               </div>
               <p className="chrome-ink-2 mx-auto mt-5 max-w-md text-center text-sm leading-relaxed">{dict.heroDemoWhat}</p>
-              <div className="mt-3 text-center">
-                <Link href={`/events/${demo.id}`} data-demo-organizer-cta className="landing-secondary-cta">
-                  <LayoutDashboard className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                  <span>{dict.demoTryOrganizer}</span>
-                </Link>
-              </div>
-              {/* Trust, honestly: three verifiable facts about this
-                  sample — no invented clients, praise or scarcity. */}
-              <ul data-proof-trust className="proof-trust">
-                <li><ShieldCheck aria-hidden="true" strokeWidth={1.8} /><span>{dict.landingProofNoAccount}</span></li>
-                <li><BadgeCheck aria-hidden="true" strokeWidth={1.8} /><span>{dict.landingProofSampleLabelled}</span></li>
-                <li><RotateCcw aria-hidden="true" strokeWidth={1.8} /><span>{dict.landingProofResets}</span></li>
-              </ul>
             </section>
           ) : (
             <div className="ds-hero-panel ds-grain core-hero-in" data-hero-strip style={{ height: "22rem" }} aria-hidden="true">
@@ -258,102 +196,58 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* The two earning doors (Shady 2026-12-17 evening): the
-          invitations niche and full organizing, side by side,
-          neither a footnote to the other. Quiet cards — the
-          hero keeps the one gold step. */}
-      <section data-earning-doors aria-label={copy.doorsEarningTitle} className="shape-doors">
-        <h2 className="section-title text-center">{copy.doorsEarningTitle}</h2>
+      {/* The two entrances — the whole public shape. Quiet
+          cards; the hero keeps the one gold step. */}
+      <section data-entrances aria-label={copy.entrancesTitle} className="shape-doors">
+        <h2 className="section-title text-center">{copy.entrancesTitle}</h2>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 sm:gap-5">
-          <Link href="/templates" data-earning-door="invitations" className="chrome-card group block p-6 text-start sm:p-8">
+          <Link href="/templates" data-entrance="invitations" className="chrome-card group block p-6 text-start sm:p-8">
             <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
-            <span className="mt-4 block text-xl font-bold leading-snug">{copy.doorInvitations}</span>
-            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.doorInvitationsWhat}</span>
-            <ArrowRight className="door-arrow mt-4 h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <span className="mt-4 block text-xl font-bold leading-snug">{copy.invitations}</span>
+            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.invitationsWhat}</span>
+            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold">
+              <span>{copy.invitationsStep}</span>
+              <ArrowRight className="door-arrow h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </span>
           </Link>
-          <Link href="/home" data-earning-door="organizing" className="chrome-card group block p-6 text-start sm:p-8">
+          <div data-entrance="organizing" className="chrome-card block p-6 text-start sm:p-8">
             <LayoutDashboard className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
-            <span className="mt-4 block text-xl font-bold leading-snug">{copy.doorOrganizing}</span>
-            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.doorOrganizingWhat}</span>
-            <ArrowRight className="door-arrow mt-4 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-
-      {/* Three plain doors, big enough to tap without thinking. */}
-      <section data-who-row aria-label={copy.doorsTitle} className="shape-doors">
-        <h2 className="section-title text-center">{copy.doorsTitle}</h2>
-        <div className="shape-doors-grid mt-7 grid gap-4 sm:grid-cols-3 sm:gap-5">
-          <Link href="#plan" data-door-organising className="chrome-card group block p-6 text-start">
-            <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
-            <span className="mt-4 block text-lg font-bold leading-snug">{copy.doorOrganising}</span>
-            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.doorOrganisingWhat}</span>
-            <ArrowRight className="door-arrow mt-4 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          </Link>
-          <Link href="/invite/recover" data-door-guest className="chrome-card group block p-6 text-start">
-            <Link2 className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
-            <span className="mt-4 block text-lg font-bold leading-snug">{copy.doorGuest}</span>
-            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.doorGuestWhat}</span>
-            <ArrowRight className="door-arrow mt-4 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          </Link>
-          <Link href="/door" data-door-team className="chrome-card group block p-6 text-start">
-            <ScanLine className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
-            <span className="mt-4 block text-lg font-bold leading-snug">{copy.doorTeam}</span>
-            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.doorTeamWhat}</span>
-            <ArrowRight className="door-arrow mt-4 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-
-      {/* The four occasion worlds, each its own door. */}
-      <div id="plan" className="scroll-mt-6">
-        <PersonaCards dict={dict} lang={lang} />
-      </div>
-
-      {/* Assistant, honestly: proposals with organiser approval.
-          No fake external assistant, no automatic sending. */}
-      <Reveal>
-        <section data-agent-band aria-label={copy.agentTitle} className="chrome-card shape-agent mx-auto max-w-4xl">
-          <div className="shape-agent-grid grid items-center gap-8 sm:grid-cols-[1.1fr_0.9fr]">
-            <div className="text-center sm:text-start">
-              <p className="eyebrow eyebrow-gold inline-flex items-center gap-2">
-                <Sparkles className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                <span>{copy.agentEyebrow}</span>
-              </p>
-              <h2 className="section-title mt-3">{copy.agentTitle}</h2>
-              <p className="lede mx-auto mt-3 sm:mx-0">{copy.agentWhat}</p>
-            </div>
-            <figure className="mx-auto w-full max-w-sm">
-              <div className="rounded-3xl border p-5" style={{ borderColor: "var(--chrome-line-strong)", background: "var(--chrome-bg)" }}>
-                <p className="eyebrow eyebrow-gold">{copy.agentExampleLabel}</p>
-                <p className="mt-3 font-semibold leading-relaxed">{copy.agentExample}</p>
-                <p className="mt-5 flex flex-wrap gap-2 text-sm font-bold" aria-hidden="true">
-                  <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4" style={{ borderColor: "var(--chrome-line-strong)" }}>
-                    <Check className="h-4 w-4" strokeWidth={2} />{copy.agentApprove}
-                  </span>
-                  <span className="chrome-ink-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4" style={{ borderColor: "var(--chrome-line)" }}>
-                    <X className="h-4 w-4" strokeWidth={2} />{copy.agentDecline}
-                  </span>
-                </p>
-              </div>
-              <figcaption className="chrome-ink-2 mt-3 text-center text-sm leading-relaxed">{copy.agentCaption}</figcaption>
-            </figure>
+            <span className="mt-4 block text-xl font-bold leading-snug">{copy.organizing}</span>
+            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingWhat}</span>
+            <span className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Link href="/home" data-organizing-step className="inline-flex items-center gap-1.5 text-sm font-bold">
+                <span>{copy.organizingStep}</span>
+                <ArrowRight className="door-arrow h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </Link>
+              {demo && (
+                <Link href={`/events/${demo.id}`} data-demo-organizer-cta className="landing-secondary-cta">
+                  <Eye className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                  <span>{dict.demoTryOrganizer}</span>
+                </Link>
+              )}
+            </span>
           </div>
-        </section>
-      </Reveal>
+        </div>
+      </section>
 
-      {/* Returning organisers: quiet now that the hero carries
-          the one gold step. */}
-      <Reveal><OrganizerBand dict={dict} /></Reveal>
-
-      <Reveal><SelfServeJourney dict={dict} showOrganizer={false} showLifetime={false} /></Reveal>
-
-      <OccasionsDoor dict={dict} />
-
-      <Reveal><ChristmasEdition dict={dict} /></Reveal>
+      {/* Trust, honestly: three verifiable facts about the
+          sample — no invented clients, praise or scarcity. */}
+      <ul data-proof-trust className="proof-trust">
+        <li><ShieldCheck aria-hidden="true" strokeWidth={1.8} /><span>{dict.landingProofNoAccount}</span></li>
+        <li><BadgeCheck aria-hidden="true" strokeWidth={1.8} /><span>{dict.landingProofSampleLabelled}</span></li>
+        <li><RotateCcw aria-hidden="true" strokeWidth={1.8} /><span>{dict.landingProofResets}</span></li>
+      </ul>
 
       <footer className="hairline-rule mx-auto mt-12 max-w-3xl pt-8">
         <nav aria-label={dict.menuMore} className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
+          <Link href="/invite/recover" className="landing-footer-link">
+            <Link2 className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <span>{copy.guestUtility}</span>
+          </Link>
+          <Link href="/door" className="landing-footer-link">
+            <ScanLine className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <span>{copy.doorUtility}</span>
+          </Link>
           <Link href="/help" className="landing-footer-link">
             <CircleHelp className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{dict.trustFooterHelp}</span>

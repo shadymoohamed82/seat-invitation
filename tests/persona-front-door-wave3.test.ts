@@ -95,13 +95,13 @@ describe("persona front door (pure)", () => {
 
   it("homepage: personas first, demo proof below, /door not /checkin", () => {
     const page = read("src/app/page.tsx");
-    const personasAt = page.indexOf("PersonaCards");
+    const personasAt = page.indexOf("data-entrances");
     // R2-4: the demo is a labelled live-demo artefact below the
     // persona doors (night-curtain hero retired from the landing).
     const demoAt = page.indexOf("data-live-demo-artefact");
     expect(page).toContain("landingLiveDemo");
     expect(personasAt).toBeGreaterThan(-1);
-    expect(demoAt).toBeGreaterThan(personasAt);
+    expect(personasAt).toBeGreaterThan(demoAt); // S2: artefact first, entrances after
     expect(page).toContain('href="/door"');
     expect(page).not.toContain('href="/checkin"');
     // Demo stays reachable and open.

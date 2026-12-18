@@ -23,16 +23,11 @@ describe("landing: one clear story", () => {
 
   it("order: emotion, doors once, one proof, organizer, one how, season, quiet", () => {
     const order = [
-      "data-returning-organizer",
+      "data-utility-guest",
       "data-landing-hero",
       "data-live-demo-artefact",
-      "data-who-row",
-      "<PersonaCards",
-      "data-agent-band",
-      "<OrganizerBand",
-      "<SelfServeJourney",
-      "<OccasionsDoor",
-      "<ChristmasEdition",
+      "data-entrances",
+      "data-proof-trust",
       "trustFooterHelp",
     ];
     for (const marker of order) expect(at(marker), marker).toBeGreaterThan(-1);
@@ -40,7 +35,7 @@ describe("landing: one clear story", () => {
       expect(at(order[i - 1]), `${order[i - 1]} < ${order[i]}`).toBeLessThan(at(order[i]));
     }
     // Each told exactly once.
-    for (const once of ["<PersonaCards", "data-live-demo-artefact", "<OrganizerBand", "<SelfServeJourney", "<ChristmasEdition", "<OccasionsDoor"]) {
+    for (const once of ["data-entrances", "data-live-demo-artefact", "data-proof-trust"]) {
       expect(count(page, once), once).toBe(1);
     }
   });
@@ -66,7 +61,7 @@ describe("landing: one clear story", () => {
     // gone; the returning link is quiet, the band carries the one gold.
     expect(count(page, "btn-gold")).toBe(1); // leap: gold in hero
     expect(page).not.toContain("<OrganizerNav");
-    expect(page).toContain("<OrganizerBand dict={dict} />");
+    expect(page).toContain('data-entrance="organizing"');
     const frontDoor = read("src/components/OrganizerFrontDoor.tsx");
     expect(count(page, "data-landing-primary")).toBe(1);
     expect(count(frontDoor, "btn-gold")).toBe(0);
@@ -77,7 +72,7 @@ describe("landing: one clear story", () => {
     const band = read("src/components/design/ChristmasEdition.tsx");
     expect(band).toContain("winterEditionInSeason()");
     expect(band).toContain("if (!winterEditionInSeason()) return null;");
-    expect(at("<SelfServeJourney")).toBeLessThan(at("<ChristmasEdition"));
+    expect(page).not.toContain("<ChristmasEdition"); // S2: season edition off landing
   });
 
   it("no invented claims/prices introduced by the dedupe", () => {

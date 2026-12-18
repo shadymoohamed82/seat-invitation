@@ -18,8 +18,8 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
 
   it("masthead (what) precedes quiet returning link, then doors (who)", () => {
     expect(page.indexOf("data-landing-hero")).toBeGreaterThan(-1);
-    expect(page.indexOf("data-returning-organizer")).toBeLessThan(page.indexOf("data-landing-hero"));
-    expect(page.indexOf("data-returning-organizer")).toBeLessThan(page.indexOf("<PersonaCards"));
+    expect(page.indexOf("data-utility-guest")).toBeLessThan(page.indexOf("data-landing-hero"));
+    expect(page.indexOf("data-landing-hero")).toBeLessThan(page.indexOf("data-entrances"));
     expect(page).not.toContain("<OrganizerNav");
   });
 
@@ -28,7 +28,7 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
     expect(count(page, "btn-gold")).toBe(1);
     expect(count(page, "data-landing-primary")).toBe(1);
     expect(count(frontDoor, "btn-gold")).toBe(0);
-    expect(page).toContain("<OrganizerBand dict={dict} />");
+    expect(page).toContain('data-entrance="organizing"');
   });
 
   it("hero demo action is a quiet labelled secondary, not a rival gold", () => {

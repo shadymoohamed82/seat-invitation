@@ -57,14 +57,12 @@ describe("occasions door (pure)", () => {
     // band — supersedes the 2026-12-14 occasions-before-journey
     // order. Nothing deleted: sample + start stay inside.
     const page = read("src/app/page.tsx");
-    const doors = page.indexOf("<PersonaCards");
-    const band = page.indexOf("<OrganizerBand");
-    const journey = page.indexOf("<SelfServeJourney");
-    const occasions = page.indexOf("<OccasionsDoor");
-    expect(doors).toBeGreaterThan(-1);
-    expect(band).toBeGreaterThan(doors);
-    expect(journey).toBeGreaterThan(band);
-    expect(occasions).toBeGreaterThan(journey);
+    // S2: occasions wall absorbed into the Invitations entrance.
+    const entrances = page.indexOf("data-entrances");
+    const trust = page.indexOf("data-proof-trust");
+    expect(entrances).toBeGreaterThan(-1);
+    expect(trust).toBeGreaterThan(entrances);
+    expect(page).not.toContain("<OccasionsDoor");
   });
 
   it("EN/AR purity: occasion copy is one language per dict, no price/lock", () => {

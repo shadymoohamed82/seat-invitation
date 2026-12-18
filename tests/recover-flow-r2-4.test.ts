@@ -38,21 +38,21 @@ describe("R2-4 landing", () => {
     expect(page).toContain('href="/invite/recover"');
     expect(page).toContain('href="/home"');
     expect(page).toContain('href="/door"');
-    expect(page).toContain("data-door-guest"); // leap: guest door card
+    expect(page).toContain("data-utility-guest"); // S2: quiet guest utility
     // Returning organizer named under the masthead, not the footer.
-    expect(page).toContain("data-returning-organizer");
+    expect(page).toContain("data-organizing-step");
     expect(page).not.toContain("dict.landingHostSignIn");
-    expect(page).toContain("data-door-team");
+    expect(page).toContain("data-utility-door");
   });
   it("order: header/promise, persona doors, demo, journey, footer", () => {
     const at = (s: string) => page.indexOf(s);
-    expect(at("HostHeader")).toBeLessThan(at("PersonaCards"));
-    expect(at("PersonaCards")).toBeLessThan(at("landingLiveDemo"));
+    expect(at("data-utility-guest")).toBeLessThan(at("data-landing-hero"));
+    expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
     // Slice B: one how-it-works (SelfServeJourney); the old
     // 4-beat strip (homeJourney*) left the landing.
     expect(page).not.toContain("homeJourneyInvite");
-    expect(at("landingLiveDemo")).toBeLessThan(at("<SelfServeJourney"));
-    expect(at("data-door-guest")).toBeLessThan(at("<PersonaCards")); // leap: who doors, not footer
+    expect(at("data-entrances")).toBeLessThan(at("data-proof-trust"));
+    expect(at("data-utility-guest")).toBeLessThan(at("data-entrances"));
   });
   it("demo artefact uses registry identity, labelled live demo, no hardcoded black hero", () => {
     expect(page).toContain("demoVenue.theme.bg");

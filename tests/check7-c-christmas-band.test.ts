@@ -32,11 +32,11 @@ describe("christmas band is an edition, not an interruption", () => {
 
   it("core story completes before the season invites", () => {
     const at = (n: string) => page.indexOf(n);
-    expect(at("<PersonaCards")).toBeLessThan(at("<OrganizerBand"));
-    expect(at("<OrganizerBand")).toBeLessThan(at("<SelfServeJourney"));
-    expect(at("<SelfServeJourney")).toBeLessThan(at("<ChristmasEdition"));
-    expect(at("<OccasionsDoor")).toBeLessThan(at("<ChristmasEdition")); // judged: season closes
-    expect(count(page, "<ChristmasEdition")).toBe(1);
+    // S2: season edition leaves the landing; core story is
+    // promise -> artefact -> entrances -> trust -> footer.
+    expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
+    expect(at("data-entrances")).toBeLessThan(at("data-proof-trust"));
+    expect(count(page, "<ChristmasEdition")).toBe(0);
   });
 
   it("exactly one gold fill on the landing: the nav primary", () => {

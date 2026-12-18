@@ -45,13 +45,13 @@ describe("landing ease: organizer told once, journey ends on a next step", () =>
   const journey = read("src/components/SelfServeJourney.tsx");
 
   it("landing drops the repeated organizer bullets; /home keeps them", () => {
-    expect(page).toContain("<SelfServeJourney dict={dict} showOrganizer={false} showLifetime={false} />");
+    expect(page).not.toContain("<SelfServeJourney"); // S2: journey on /home only
     expect(read("src/app/home/page.tsx")).toContain("<SelfServeJourney dict={dict} />");
     // The bullets themselves survive for /home — separation, not deletion.
     expect(journey).toContain("dict.journeyOrganizerTitle");
     expect(journey).toContain("ORGANIZER_VALUE_KEYS");
     // Band still tells halls/repeat/team once, above the journey.
-    expect(page.indexOf("<OrganizerBand")).toBeLessThan(page.indexOf("<SelfServeJourney"));
+    expect(page.indexOf('data-entrance="organizing"')).toBeGreaterThan(page.indexOf("data-entrances"));
   });
 
   it("journey card ends on one quiet next step to the public gallery", () => {

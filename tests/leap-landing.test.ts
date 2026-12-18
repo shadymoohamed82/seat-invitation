@@ -28,17 +28,16 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     expect(count(page, "data-landing-primary")).toBe(1);
     const front = read("src/components/OrganizerFrontDoor.tsx");
     expect(count(front, "btn-gold")).toBe(0);
-    expect(at("data-landing-primary")).toBeLessThan(at("<PersonaCards"));
+    expect(at("data-landing-primary")).toBeLessThan(at("data-entrances"));
     // Plain what, both languages, one rendered at a time.
     expect(page).toContain("Your whole occasion, in one calm place.");
     expect(page).toContain("مناسبتك كلها، في مكان واحد هادي.");
-    expect(count(page, "data-platform-arc")).toBe(1);
-    expect(at("data-platform-arc")).toBeLessThan(at("<PersonaCards"));
+    expect(count(page, "data-platform-arc")).toBe(0); // S2 subtraction
   });
 
   it("real live sample is the hero proof, explained before its links", () => {
     expect(count(page, "data-live-demo-artefact")).toBe(1);
-    expect(at("data-live-demo-artefact")).toBeLessThan(at("<PersonaCards"));
+    expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
     expect(count(page, "data-demo-explained")).toBe(1);
     expect(at("data-demo-explained")).toBeLessThan(at("data-proof-frame"));
     expect(page).toContain("sample company dinner");
@@ -48,34 +47,29 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     expect(count(page, "data-proof-trust")).toBe(1);
   });
 
-  it("three plain doors are big tappable cards right after the hero", () => {
-    expect(count(page, "data-who-row")).toBe(1);
-    expect(at("data-who-row")).toBeGreaterThan(at("data-landing-hero"));
-    expect(at("data-who-row")).toBeLessThan(at("<PersonaCards"));
-    for (const key of ["data-door-organising", "data-door-guest", "data-door-team"])
+  it("two entrances + quiet utilities after the hero (S2)", () => {
+    expect(count(page, "data-entrances")).toBe(1);
+    expect(at("data-entrances")).toBeGreaterThan(at("data-landing-hero"));
+    for (const key of ["data-organizing-step", "data-utility-guest", "data-utility-door"])
       expect(count(page, key), key).toBe(1);
     expect(page).toContain('"/invite/recover"');
     expect(page).toContain('"/door"');
-    expect(count(page, "data-returning-organizer")).toBe(1);
+    expect(count(page, "data-organizing-step")).toBe(1);
   });
 
-  it("agent capability visible honestly: proposes, organiser approves", () => {
-    expect(count(page, "data-agent-band")).toBe(1);
-    expect(at("data-agent-band")).toBeGreaterThan(at("<PersonaCards"));
-    expect(at("data-agent-band")).toBeLessThan(at("<OrganizerBand"));
-    expect(page).toContain("proposes");
-    expect(page).toContain("you approve");
-    expect(page).toContain("بيقترح");
-    expect(page).toContain("انت اللي بتوافق");
-    // Never fake a live external assistant or automatic sending.
+  it("no agent band on landing; nothing-sent promise stays (S2)", () => {
+    expect(count(page, "data-agent-band")).toBe(0); // S2: agent story lives inside
+    expect(page).toContain("nothing is ever sent for you");
+        expect(page).toContain("ومفيش حاجة بتتبعت مكانك");
+        // Never fake a live external assistant or automatic sending.
     for (const banned of ["ChatGPT", "chatgpt", "sends automatically", "auto-send"])
       expect(page).not.toContain(banned);
   });
 
   it("order: hero -> doors -> worlds -> agent -> organiser -> how -> occasions -> season", () => {
     const order = [
-      "data-landing-hero", "data-who-row", "<PersonaCards", "data-agent-band",
-      "<OrganizerBand", "<SelfServeJourney", "<OccasionsDoor", "<ChristmasEdition", "<footer",
+      "data-landing-hero", "data-live-demo-artefact", "data-entrances",
+      "data-proof-trust", "<footer",
     ];
     for (const m of order) expect(at(m), m).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i++)
@@ -87,6 +81,6 @@ describe("leap landing: first screen what/who/next with real proof", () => {
       expect(page.toLowerCase()).not.toContain(banned);
     expect(page.toLowerCase()).not.toMatch(/discount|% off|\$\d|price:/);
     expect(page).toContain("dict.mascotWelcome");
-    expect(page).toContain("showLifetime={false}");
+    expect(page).not.toContain("showLifetime");
   });
 });

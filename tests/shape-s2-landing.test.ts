@@ -1,0 +1,59 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const page = readFileSync("src/app/page.tsx", "utf8");
+
+describe("shape S2 landing subtraction", () => {
+  it("one promise, one gold step to the studio, one distinct artefact", () => {
+    expect(page).toContain("Your whole occasion, in one calm place.");
+    expect(page.split("btn-gold").length - 1).toBe(1);
+    expect(page).toContain('href="/studio"');
+    expect(page).toContain("data-landing-primary");
+    expect(page.split("data-proof-frame").length - 1).toBe(1);
+    expect(page).toContain("data-live-demo-artefact");
+  });
+
+  it("stacked doors, arc, agent band and occasion walls are gone", () => {
+    for (const gone of [
+      "data-platform-arc", "data-who-row", "PersonaCards", "data-agent-band",
+      "OrganizerBand", "SelfServeJourney", "OccasionsDoor", "ChristmasEdition",
+      "data-earning-doors", "Who are you tonight?",
+    ]) expect(page, gone).not.toContain(gone);
+  });
+
+  it("exactly two entrances: invitations launch-4, organizing proof-first", () => {
+    expect(page.split("data-entrance=").length - 1).toBe(2);
+    expect(page).toContain('data-entrance="invitations"');
+    expect(page).toContain('data-entrance="organizing"');
+    for (const word of ["weddings", "engagements", "birthdays", "graduations"])
+      expect(page.toLowerCase()).toContain(word);
+    // Organizing entrance carries no wedding imagery component.
+    expect(page).not.toContain("PersonaPhoto persona=\"wedding\"");
+  });
+
+  it("trust row is three verifiable facts, no invented proof or price", () => {
+    expect(page.split("data-proof-trust").length - 1).toBe(1);
+    for (const k of ["landingProofNoAccount", "landingProofSampleLabelled", "landingProofResets"])
+      expect(page).toContain(`dict.${k}`);
+    expect(page.toLowerCase()).not.toMatch(/discount|% off|\$\d|testimonial/);
+  });
+
+  it("quiet utilities and footer remain; SEO alternates preserved", () => {
+    expect(page).toContain('"/invite/recover"');
+    expect(page).toContain('"/door"');
+    expect(page).toContain("data-utility-guest");
+    expect(page).toContain("data-utility-door");
+    expect(page).toContain('href="/help"');
+    expect(page).toContain('href="/privacy"');
+    expect(page).toContain('href="/solutions"');
+    expect(page).toContain("alternatesFor");
+  });
+
+  it("EN copy has no Arabic, AR copy has no Latin words", () => {
+    const en = page.slice(page.indexOf("en: {"), page.indexOf("ar: {"));
+    const ar = page.slice(page.indexOf("ar: {"), page.indexOf("} as const"));
+    expect(en).not.toMatch(/[\u0600-\u06FF]/);
+    const arStrings = [...ar.matchAll(/"([^"]*)"/g)].map((m) => m[1]).join(" ");
+    expect(arStrings).not.toMatch(/[A-Za-z]{2,}/);
+  });
+});

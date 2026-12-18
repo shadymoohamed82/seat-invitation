@@ -41,12 +41,12 @@ describe("reimagined reference contract (2026-12-17 evening)", () => {
       { id: "organizing", href: "/home" },
     ]);
     const page = read("src/app/page.tsx");
-    expect(page).toContain('data-earning-door="invitations"');
-    expect(page).toContain('data-earning-door="organizing"');
+    expect(page).toContain('data-entrance="invitations"');
+    expect(page).toContain('data-entrance="organizing"');
     // QR stays organizer-to-ushers internal, never the headline.
-    expect(page).toContain("QR for your ushers");
+    expect(page).toContain("no entry code"); // confirmation-only is complete
     // Christmas band is the seasonal edition component (gated).
-    expect(page).toContain("<ChristmasEdition");
+    expect(page).not.toContain("<ChristmasEdition"); // S2 off landing
     expect(read("src/components/design/ChristmasEdition.tsx")).toContain(
       "winterEditionInSeason()",
     );

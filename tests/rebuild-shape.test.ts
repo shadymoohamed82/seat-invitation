@@ -67,7 +67,7 @@ describe("rebuild shape: filled-gold primary, one per surface", () => {
     const page = read("src/app/page.tsx");
     expect(count(page, "btn-gold")).toBe(1);
     expect(count(page, "data-landing-primary")).toBe(1);
-    expect(page.indexOf("data-landing-primary")).toBeLessThan(page.indexOf("data-who-row"));
+    expect(page.indexOf("data-landing-primary")).toBeLessThan(page.indexOf("data-entrances"));
     // The bands below spend no second gold fill.
     expect(count(read("src/components/OrganizerFrontDoor.tsx"), "btn-gold")).toBe(0);
     expect(count(read("src/components/design/ChristmasEdition.tsx"), "btn-gold")).toBe(0);
@@ -146,20 +146,18 @@ describe("rebuild shape: adaptive layer", () => {
 
   it("landing and home wear the shell; vision wording in both languages", () => {
     const page = read("src/app/page.tsx");
-    for (const cls of ["shape-shell", "shape-hero", "shape-doors", "shape-agent"]) {
+    for (const cls of ["shape-shell", "shape-hero", "shape-doors"]) {
       expect(page, cls).toContain(cls);
     }
     // New vision, page-local copy (dicts at cap): electronic
     // invitations, companies/organisers/hall owners, QR given to
     // ushers to verify guests, hall + 3D + templates one system.
-    expect(page).toContain("Electronic invitation");
-    expect(page).toContain("companies, organisers and hall owners");
-    expect(page).toContain("QR for your ushers");
-    expect(page).toContain("verify guests");
-    expect(page).toContain("Hall & 3D view");
-    expect(page).toContain("دعوة إلكترونية");
-    expect(page).toContain("للشركات والمنظّمين وأصحاب القاعات");
-    expect(page).toContain("رمز QR للمنظّمين على الباب");
+    // S2 vision copy: invitations + organizing, nothing sent for you.
+    expect(page).toContain("Make an invitation your guests love to open");
+    expect(page).toContain("companies, conference organisers and hall owners");
+    expect(page).toContain("nothing is ever sent for you");
+    expect(page).toContain("اعمل دعوة ضيوفك يحبوا يفتحوها");
+    expect(page).toContain("للشركات ومنظّمي المؤتمرات وأصحاب القاعات");
     const home = read("src/app/home/page.tsx");
     expect(home).toContain("shape-shell shape-home");
     expect(home).toContain("shape-home-start");

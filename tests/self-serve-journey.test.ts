@@ -91,8 +91,8 @@ describe("journey copy", () => {
 });
 
 describe("surfaces wired; guest and door never see it", () => {
-  it("landing and signed-out home render the journey", () => {
-    expect(read("src/app/page.tsx")).toContain("<SelfServeJourney");
+  it("signed-out home renders the journey; landing subtracted (S2)", () => {
+    expect(read("src/app/page.tsx")).not.toContain("<SelfServeJourney"); // S2: /home only
     expect(read("src/app/home/page.tsx")).toContain("<SelfServeJourney");
   });
   it("publish funnel and Settings state edit-anytime by occasion", () => {

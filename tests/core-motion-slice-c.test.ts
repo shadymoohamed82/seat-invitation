@@ -63,7 +63,7 @@ describe("core surfaces adopt the motion", () => {
     const page = read("src/app/page.tsx");
     expect(page).toContain("core-motion");
     expect(page).toContain("core-hero-in");
-    expect(page.match(/<Reveal/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(page).not.toContain("<Reveal"); // S2: hero entrance only, no stacked sections
   });
   it("persona doors stagger by index", () => {
     expect(read("src/components/PersonaCards.tsx")).toContain("delay={i * 90}");

@@ -301,7 +301,7 @@ describe("step numerals + guest-row wrap (audit S4 / Wave 0 §4)", () => {
   it("homepage journey numeral badge is decorative for screen readers", () => {
     // Journey lives in SelfServeJourney (landing dedupe); badge stays decorative there.
     const page = read("src/app/page.tsx");
-    expect(page).toContain("<SelfServeJourney");
+    expect(page).not.toContain("<SelfServeJourney"); // S2: journey on /home
     const src = read("src/components/SelfServeJourney.tsx");
     expect(src).toMatch(/aria-hidden="true"[\s\S]*?>\s*\{i \+ 1\}/);
   });

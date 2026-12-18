@@ -20,9 +20,9 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
   const at = (s: string) => page.indexOf(s);
 
   it("category + whole-occasion arc sits under the masthead, before choice", () => {
-    expect(count(page, "data-platform-arc")).toBe(1);
-    expect(at("data-landing-hero")).toBeLessThan(at("data-platform-arc"));
-    expect(at("data-platform-arc")).toBeLessThan(at("<PersonaCards"));
+    expect(count(page, "data-platform-arc")).toBe(0); // S2: arc absorbed into entrances
+    expect(at("data-landing-hero")).toBeLessThan(at("data-live-demo-artefact"));
+    expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
     // The arc names the whole platform in both languages (local
     // copy pattern, dicts untouched): invitation/editor, replies,
     // hall/seating, door, organiser home/report.
@@ -31,19 +31,19 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
     for (const word of ["دعوة", "ردود", "قاعة", "باب", "تقرير"])
       expect(page).toContain(word);
     // Everything available, nothing forced — said once, plainly.
-    expect(page).toContain("data-arc-optional");
+    expect(page).toContain("nothing is ever sent for you");
   });
 
   it("who row reconciles the three plain doors before the persona choice", () => {
-    expect(count(page, "data-who-row")).toBe(1);
-    expect(at("data-who-row")).toBeLessThan(at("<PersonaCards"));
+    expect(count(page, "data-entrances")).toBe(1);
+    expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
     // Returning organiser, guest with a lost link, door team —
     // each exactly once on the page, none buried in the footer.
-    for (const key of ["data-returning-organizer", "data-door-guest", "data-door-team"])
+    for (const key of ["data-organizing-step", "data-utility-guest", "data-utility-door"])
       expect(count(page, key), key).toBe(1);
     const footer = page.slice(at("<footer"));
-    expect(footer).not.toContain("data-door-guest");
-    expect(footer).not.toContain("data-door-team");
+    expect(footer).not.toContain("data-utility-guest");
+    expect(footer).not.toContain("data-utility-door");
     for (const key of ["trustFooterHelp", "trustFooterPrivacy"])
       expect(footer).toContain(`dict.${key}`);
   });
@@ -53,7 +53,7 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
     expect(cards).toContain("data-organising-door");
     expect(cards).toContain("I am organising an occasion");
     expect(cards).toContain("أنا بنظّم مناسبة");
-    expect(page).toContain("<PersonaCards dict={dict} lang={lang} />");
+    expect(page).toContain('data-entrance="invitations"');
   });
 
   it("demo is explained before the artefact; instructions leave the invitation", () => {
@@ -71,9 +71,8 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
 
   it("order: what -> who -> choice -> proof -> organiser -> how -> occasions -> season -> footer", () => {
     const order = [
-      "data-landing-hero", "data-platform-arc", "data-live-demo-artefact", "data-who-row", "<PersonaCards",
-      "data-agent-band", "<OrganizerBand", "<SelfServeJourney",
-      "<OccasionsDoor", "<ChristmasEdition", "<footer",
+      "data-landing-hero", "data-live-demo-artefact", "data-entrances",
+      "data-proof-trust", "<footer",
     ];
     for (const m of order) expect(at(m), m).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i++)
@@ -90,7 +89,7 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
   });
 
   it("landing how-it-works drops link-lifetime detail (wrong place pre-start)", () => {
-    expect(page).toContain("showLifetime={false}");
+    expect(page).not.toContain("showLifetime"); // S2: no journey strip on landing
     const journey = read("src/components/SelfServeJourney.tsx");
     expect(journey).toContain("showLifetime = true");
     expect(journey).toContain("journeyLifetimeTitle");

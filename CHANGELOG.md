@@ -7,6 +7,17 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Shape S2 landing subtraction (2026-12-18): the landing is one
+  promise + one working sample invitation artefact + two
+  entrances (Invitations, launch-4 emotion-first; Organizing,
+  professional proof-first, no wedding imagery) + a trust row
+  of three verifiable facts + quiet guest/door utilities +
+  footer. Deleted/absorbed from the landing: platform arc,
+  stacked doors, persona/occasion walls, agent band, organiser
+  band, self-serve journey, season edition. One gold step
+  (Make yours, into the Studio). Pinned by
+  `tests/shape-s2-landing.test.ts`; see `docs/ux-ia.md`.
+
 - Shape S1 nav spine (2026-12-18): signed-in navigation is one
   spine in persona words — Today, My occasions/My events,
   Create, Places & people (business only, no ghost tab for a

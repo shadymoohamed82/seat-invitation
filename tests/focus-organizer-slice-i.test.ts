@@ -76,17 +76,13 @@ describe("landing + nav: organizer prominent, core first, occasions quiet", () =
     const page = read("src/app/page.tsx");
     const at = (s: string) => page.indexOf(s);
     expect(page).not.toContain("<OrganizerNav");
-    expect(at("data-returning-organizer")).toBeGreaterThan(-1);
-    expect(at("data-returning-organizer")).toBeLessThan(at("<PersonaCards"));
-    expect(at("<PersonaCards")).toBeLessThan(at("<OrganizerBand"));
-    expect(at("<OrganizerBand")).toBeLessThan(at("<SelfServeJourney"));
-    expect(at("<SelfServeJourney")).toBeLessThan(at("<OccasionsDoor"));
+    expect(at("data-organizing-step")).toBeGreaterThan(-1);
+    expect(at("data-entrances")).toBeLessThan(at("data-proof-trust"));
     // Slice B dedupe supersedes check5-B order: doors first,
     // then the one (company) proof; never repeated after occasions.
-    expect(at("data-live-demo-artefact")).toBeLessThan(at("<PersonaCards")); // leap: proof in hero
-    expect(at("data-live-demo-artefact")).toBeLessThan(at("<OrganizerBand"));
+    expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances")); // proof in hero
     // Returning organizer named under the masthead, not buried in footer.
-    expect(page).toContain("dict.navOrganizerHome");
+    expect(page).toContain("Start organizing"); // S2 organizing entrance
     expect(page).not.toContain("dict.landingHostSignIn");
   });
 
