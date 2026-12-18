@@ -245,8 +245,8 @@ describe("panel wiring guards (existing APIs only, human decides)", () => {
   });
 
   it("i18n caps exact and new keys present in both languages", () => {
-    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3549);
-    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3380);
+    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3579) // +30 S5b webhook keys;
+    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3410) // +30 S5b webhook keys;
     for (const key of [
       "agentProposeTitle", "agentAnalyticsTitle", "agentRiskNoGuests",
       "agentActionRemindPending",

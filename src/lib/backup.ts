@@ -37,7 +37,7 @@
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
  * Every table the migrations create, and what happens to it:
  *
- *   BACKED UP (55 tables, BACKUP_TABLES, parents first so a restore
+ *   BACKED UP (58 tables, BACKUP_TABLES, parents first so a restore
  *   inserts in FK order and deletes in reverse):
  *   - venues, events, tables, guests, seats, bookings,
  *     checkin_events, keep_apart, seating_rules, guest_link_resends,

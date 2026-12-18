@@ -1,6 +1,7 @@
 /**
  * Automation action port — the one exit from the automation core
- * into the product (S5). Three action kinds, nothing else:
+ * into the product (S5, webhook delivery S5b). Four action
+ * kinds, nothing else:
  *
  * - `organizer_task` / `draft_message` become one row in
  *   `automation_inbox` (migration 049): a task the organizer sees
@@ -8,6 +9,10 @@
  *   channel. There is no recipient and no message body anywhere
  *   in this path, so nothing here can send — the organizer writes
  *   and sends the real message themselves, outside this system.
+ * - `webhook_delivery` goes through the webhook service, which
+ *   re-validates the exact-body human approval at attempt time
+ *   before the resolve-and-pin sender may post ids/counts to the
+ *   organizer's own endpoint. No approval, no send — ever.
  * - `propose_tool` goes through `proposeAgentTask`, the existing
  *   approval-gated proposer allowlist: it can only ever create a
  *   pending approval for an allowlisted write, under the agent
@@ -39,6 +44,9 @@ import {
   AutomationError, type AutomationAction, type AutomationActionPort,
   type DomainEventType,
 } from "./agent-events-types";
+import {
+  executeWebhookDelivery, type WebhookDeps,
+} from "../webhooks/webhook-service";
 
 export interface AutomationInboxItem {
   id: string;
@@ -123,7 +131,7 @@ async function insertInbox(
 }
 
 export function createAutomationPort(
-  opts: { now?: () => Date } = {},
+  opts: { now?: () => Date; webhook?: WebhookDeps } = {},
 ): AutomationActionPort {
   const now = opts.now ?? (() => new Date());
   return {
@@ -136,6 +144,10 @@ export function createAutomationPort(
         case "draft_message":
           return insertInbox(ctx, action.kind, action.templateId,
             null, action.channel, now);
+        case "webhook_delivery":
+          return executeWebhookDelivery(ctx, action.endpointId, {
+            now, ...opts.webhook,
+          });
         case "propose_tool": {
           // The proposer's key space is 1-128 safe characters;
           // hash the deterministic run key into it.

@@ -466,6 +466,15 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_automation_runs_tenant_status" ||
         key === "index idx_automation_audit_tenant_subject" ||
         key === "index idx_automation_audit_tenant_created" ||
+        // 050 adds the webhook delivery tables + indexes (S5b).
+        key === "table webhook_endpoints" ||
+        key === "table webhook_deliveries" ||
+        key === "table webhook_audit_log" ||
+        key === "index idx_webhook_endpoints_tenant" ||
+        key === "index idx_webhook_deliveries_tenant_status" ||
+        key === "index idx_webhook_deliveries_occasion" ||
+        key === "index idx_webhook_audit_tenant_subject" ||
+        key === "index idx_webhook_audit_tenant_created" ||
         // 047 adds scale indexes (SaaS engineering slice).
         key === "index idx_erasure_status_requested" ||
         key === "index idx_event_passes_granted" ||
@@ -795,6 +804,15 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
         key === "index idx_automation_runs_tenant_status" ||
         key === "index idx_automation_audit_tenant_subject" ||
         key === "index idx_automation_audit_tenant_created" ||
+        // 050 adds the webhook delivery tables + indexes (S5b).
+        key === "table webhook_endpoints" ||
+        key === "table webhook_deliveries" ||
+        key === "table webhook_audit_log" ||
+        key === "index idx_webhook_endpoints_tenant" ||
+        key === "index idx_webhook_deliveries_tenant_status" ||
+        key === "index idx_webhook_deliveries_occasion" ||
+        key === "index idx_webhook_audit_tenant_subject" ||
+        key === "index idx_webhook_audit_tenant_created" ||
         // 047 adds scale indexes (SaaS engineering slice).
         key === "index idx_erasure_status_requested" ||
         key === "index idx_event_passes_granted" ||
@@ -1031,6 +1049,15 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name.startsWith("sqlite_autoindex_automation_inbox") ||
           name === "idx_automation_inbox_tenant_status" ||
           name === "idx_automation_inbox_occasion" ||
+          // 050's webhook delivery indexes (S5b).
+          name.startsWith("sqlite_autoindex_webhook_endpoints") ||
+          name.startsWith("sqlite_autoindex_webhook_deliveries") ||
+          name.startsWith("sqlite_autoindex_webhook_audit_log") ||
+          name === "idx_webhook_endpoints_tenant" ||
+          name === "idx_webhook_deliveries_tenant_status" ||
+          name === "idx_webhook_deliveries_occasion" ||
+          name === "idx_webhook_audit_tenant_subject" ||
+          name === "idx_webhook_audit_tenant_created" ||
           // 047 scale indexes.
           name === "idx_erasure_status_requested" ||
           name === "idx_event_passes_granted" ||
@@ -1105,6 +1132,10 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("automation_runs");
       parsed.columns.delete("automation_audit_log");
       parsed.columns.delete("automation_inbox"); // 049
+      // 050 adds the webhook delivery tables (S5b).
+      parsed.columns.delete("webhook_endpoints");
+      parsed.columns.delete("webhook_deliveries");
+      parsed.columns.delete("webhook_audit_log");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both

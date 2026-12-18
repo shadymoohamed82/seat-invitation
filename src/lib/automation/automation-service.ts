@@ -11,9 +11,10 @@
  *   Presets only (choice diet for newcomers): six triggers, two
  *   action kinds, optional "ask me first". propose_tool rules
  *   stay engine-level; they are not authored from this surface.
- * - Nothing is ever sent. Drafts land in the inbox naming a
- *   template + channel; the organizer writes and sends the real
- *   message themselves.
+ * - Nothing is ever sent automatically. Drafts land in the inbox
+ *   naming a template + channel; the organizer writes and sends
+ *   the real message themselves. A webhook delivery leaves only
+ *   after the organizer approves that exact body (S5b).
  * - Reading the overview first runs a bounded sweep of THIS
  *   tenant's due work (25), so opening the page is what makes
  *   queued work happen promptly; the daily cron is the backstop
@@ -37,6 +38,11 @@ import {
   AutomationError, type AutomationActor, type AutomationRule,
   type AutomationRun, type DomainEventType,
 } from "./agent-events-types";
+import {
+  getEndpoint, pinApprovedWebhookDelivery, webhookOverview,
+  type WebhookDeps, type WebhookOverview,
+} from "../webhooks";
+import { webhookMasterKey } from "../webhooks/webhook-secret";
 
 export const AUTOMATION_TRIGGERS: readonly DomainEventType[] = [
   "guest.rsvp_confirmed", "guest.rsvp_declined", "guest.checked_in",
@@ -50,6 +56,7 @@ export interface AutomationOverview {
   rules: AutomationRule[];
   runs: AutomationRun[];
   inbox: AutomationInboxItem[];
+  webhooks: WebhookOverview;
   counts: {
     enabledRules: number;
     waitingApproval: number;
@@ -91,12 +98,17 @@ export async function sweepMyAutomation(accountId: string) {
   });
 }
 
+const EMPTY_WEBHOOKS: WebhookOverview = {
+  configured: false, endpoints: [], deliveries: [], deadLetters: 0,
+};
+
 export async function automationOverview(
-  accountId: string,
+  accountId: string, deps: WebhookDeps = {},
 ): Promise<AutomationOverview> {
   if (!automationEnabled()) {
     return {
       enabled: false, rules: [], runs: [], inbox: [],
+      webhooks: EMPTY_WEBHOOKS,
       counts: { enabledRules: 0, waitingApproval: 0, openInbox: 0, deadLetters: 0 },
     };
   }
@@ -109,11 +121,12 @@ export async function automationOverview(
   const store = new DbAutomationStore();
   const actor = human(accountId);
   const eng = engine();
-  const [rules, runs, inbox, dead] = await Promise.all([
+  const [rules, runs, inbox, dead, webhooks] = await Promise.all([
     store.listRules(accountId),
     eng.listRuns(actor),
     listAutomationInbox(accountId),
     eng.listDeadLetters(actor),
+    webhookOverview(accountId, deps),
   ]);
   const recentRuns = [...runs]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -123,6 +136,7 @@ export async function automationOverview(
     rules: [...rules].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     runs: recentRuns,
     inbox,
+    webhooks,
     counts: {
       enabledRules: rules.filter((r) => r.enabled).length,
       waitingApproval: runs.filter((r) => r.status === "pending_approval").length,
@@ -135,17 +149,38 @@ export async function automationOverview(
 export interface CreateAutomationRuleInput {
   name: string;
   trigger: DomainEventType;
-  actionKind: "organizer_task" | "draft_message";
-  /** "Ask me first": every run waits for exact human approval. */
+  actionKind: "organizer_task" | "draft_message" | "webhook_delivery";
+  /** "Ask me first": every run waits for exact human approval.
+   *  Webhook delivery always asks, whatever this says. */
   askFirst: boolean;
   channel?: "whatsapp" | "email" | "sms";
+  endpointId?: string;
 }
 
 export async function createAutomationRule(
   accountId: string, input: CreateAutomationRuleInput,
+  deps: WebhookDeps = {},
 ): Promise<AutomationRule> {
   if (!AUTOMATION_TRIGGERS.includes(input.trigger)) {
     throw new AutomationError("RULE_INVALID", "unknown trigger");
+  }
+  if (input.actionKind === "webhook_delivery") {
+    // The endpoint must be this account's own, switched on, and
+    // the server must be configured to sign — fail closed here
+    // rather than queueing deliveries that can never leave.
+    if (!webhookMasterKey(deps.env ?? process.env)) {
+      throw new AutomationError(
+        "ACTION_FORBIDDEN",
+        "webhook delivery is not configured on this server", false);
+    }
+    const endpoint = input.endpointId
+      ? await getEndpoint(accountId, input.endpointId) : null;
+    if (!endpoint) {
+      throw new AutomationError("RUN_NOT_FOUND", "endpoint not found");
+    }
+    if (!endpoint.enabled) {
+      throw new AutomationError("RULE_INVALID", "endpoint is switched off");
+    }
   }
   return engine().registerRule(human(accountId), {
     id: `rule-${randomUUID().slice(0, 8)}`,
@@ -156,11 +191,15 @@ export async function createAutomationRule(
     conditions: [],
     action: input.actionKind === "organizer_task"
       ? { kind: "organizer_task", taskKind: "organizer-follow-up", priority: "normal" }
-      : {
-          kind: "draft_message", templateId: "guest-follow-up",
-          channel: input.channel ?? "whatsapp",
-        },
-    capabilities: input.askFirst ? ["approval"] : [],
+      : input.actionKind === "webhook_delivery"
+        ? { kind: "webhook_delivery", endpointId: input.endpointId! }
+        : {
+            kind: "draft_message", templateId: "guest-follow-up",
+            channel: input.channel ?? "whatsapp",
+          },
+    capabilities: input.actionKind === "webhook_delivery"
+      ? ["send", "approval"]
+      : input.askFirst ? ["approval"] : [],
     priority: 0,
     maxAttempts: 3,
     backoffBaseMs: 60_000,
@@ -182,6 +221,12 @@ export async function decideAutomationRun(
 ): Promise<AutomationRun> {
   const run = await engine().decideRun(
     human(accountId), runId, approve, bindingHash);
+  if (approve && run.action.kind === "webhook_delivery") {
+    // Pin the exact approved body hash before any attempt; a
+    // pin failure (payload may not leave) still dead-letters
+    // visibly in the sweep's refusal path, never sends.
+    try { await pinApprovedWebhookDelivery(accountId, runId); } catch { /* sweep refuses */ }
+  }
   if (approve) {
     // Execute the approved run promptly; the sweep is claim-
     // guarded and tenant-scoped, and a failure here leaves the

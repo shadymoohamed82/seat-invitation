@@ -127,8 +127,10 @@ export function assertNoForbiddenKeys(value: unknown, path = "input"): void {
 
 /**
  * Validate an action template. Unknown kinds — above all any
- * send-shaped kind — are refused outright, not held for approval:
- * there is no approval that makes automatic sending acceptable.
+ * unattended send-shaped kind — are refused outright, not held
+ * for approval: there is no approval that makes automatic
+ * sending acceptable. `webhook_delivery` is not automatic: it
+ * always waits for a human to approve the exact body.
  */
 export function validateAction(action: AutomationAction): AutomationAction {
   if (!action || typeof action !== "object") {
@@ -152,6 +154,14 @@ export function validateAction(action: AutomationAction): AutomationAction {
       }
       // Draft only: no recipient, no body, nothing to send with.
       return { kind: action.kind, templateId: action.templateId, channel: action.channel };
+    case "webhook_delivery":
+      // Endpoint ids are server-minted (whe_…); the endpoint row
+      // itself is tenant-checked again at rule creation and at
+      // attempt time. No URL rides in the action template.
+      if (!/^whe_[A-Za-z0-9]{8,64}$/.test(action.endpointId ?? "")) {
+        throw new AutomationError("RULE_INVALID", "endpointId is invalid");
+      }
+      return { kind: action.kind, endpointId: action.endpointId };
     case "propose_tool":
       if (!TOOL_NAME_RE.test(action.toolName ?? "")) {
         throw new AutomationError("RULE_INVALID", "toolName is invalid");

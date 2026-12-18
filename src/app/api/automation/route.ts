@@ -5,6 +5,10 @@ import {
   createAutomationRule, decideAutomationRun, setAutomationRuleEnabled,
   sweepMyAutomation, triageAutomationInbox,
 } from "@/lib/automation/automation-service";
+import {
+  createWebhookEndpoint, rotateWebhookEndpoint,
+  setWebhookEndpointEnabled,
+} from "@/lib/webhooks";
 import { requireAccount } from "@/lib/auth-middleware";
 import {
   enforceRateLimit, errorResponse, handleError, json, parseBody,
@@ -19,9 +23,11 @@ import {
  * tenant's due work (bounded), then returns rules, recent runs,
  * inbox tasks/drafts and plain counts. POST actions create/toggle
  * preset rules, decide a waiting run by its exact binding hash,
- * triage an inbox item, or run the sweep now. Nothing here sends
- * anything to a guest, ever: drafts wait in the inbox for the
- * organizer to write and send themselves.
+ * triage an inbox item, manage webhook endpoints, or run the
+ * sweep now. Nothing here sends anything to a guest, ever:
+ * drafts wait in the inbox for the organizer to write and send
+ * themselves, and a webhook delivery leaves only after the
+ * organizer approves that exact body in the waiting queue.
  */
 const bodySchema = z.discriminatedUnion("action", [
   z.strictObject({
@@ -31,9 +37,23 @@ const bodySchema = z.discriminatedUnion("action", [
       "guest.rsvp_confirmed", "guest.rsvp_declined", "guest.checked_in",
       "seating.capacity_reached", "event.created", "event.published",
     ]),
-    actionKind: z.enum(["organizer_task", "draft_message"]),
+    actionKind: z.enum(["organizer_task", "draft_message", "webhook_delivery"]),
     askFirst: z.boolean(),
     channel: z.enum(["whatsapp", "email", "sms"]).optional(),
+    endpointId: z.string().min(1).max(128).optional(),
+  }),
+  z.strictObject({
+    action: z.literal("create_webhook_endpoint"),
+    url: z.string().trim().min(1).max(2048),
+  }),
+  z.strictObject({
+    action: z.literal("set_webhook_endpoint_enabled"),
+    endpointId: z.string().min(1).max(128),
+    enabled: z.boolean(),
+  }),
+  z.strictObject({
+    action: z.literal("rotate_webhook_endpoint"),
+    endpointId: z.string().min(1).max(128),
   }),
   z.strictObject({
     action: z.literal("set_rule_enabled"),
@@ -106,6 +126,36 @@ export async function POST(req: NextRequest) {
           item: await triageAutomationInbox(
             accountId, body.data.itemId, body.data.status),
         });
+      case "create_webhook_endpoint": {
+        // The signing secret rides this response exactly once;
+        // it is derived server-side and never stored or listed.
+        const created = await createWebhookEndpoint(accountId, body.data.url);
+        return json({
+          endpoint: {
+            id: created.endpoint.id, url: created.endpoint.url,
+            enabled: created.endpoint.enabled,
+          },
+          secret: created.secret,
+        });
+      }
+      case "set_webhook_endpoint_enabled": {
+        const endpoint = await setWebhookEndpointEnabled(
+          accountId, body.data.endpointId, body.data.enabled);
+        return json({
+          endpoint: { id: endpoint.id, enabled: endpoint.enabled },
+        });
+      }
+      case "rotate_webhook_endpoint": {
+        const rotated = await rotateWebhookEndpoint(
+          accountId, body.data.endpointId);
+        return json({
+          endpoint: {
+            id: rotated.endpoint.id,
+            secretVersion: rotated.endpoint.secretVersion,
+          },
+          secret: rotated.secret,
+        });
+      }
       case "run_now":
         return json({ sweep: await sweepMyAutomation(accountId) });
     }

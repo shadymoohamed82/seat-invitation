@@ -140,6 +140,9 @@ export const ERASURE_COVERAGE = {
   automation_runs: "deleted",
   automation_inbox: "deleted",
   automation_audit_log: "retained anonymised (tenant/actor/detail scrubbed)",
+  webhook_endpoints: "deleted",
+  webhook_deliveries: "deleted",
+  webhook_audit_log: "retained anonymised (tenant/actor/detail scrubbed)",
 } as const;
 
 export type ErasureCoveredTable = keyof typeof ERASURE_COVERAGE;

@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { csrfHeaders } from "@/lib/host-client";
+import WebhookSection, { type WebhookOverviewData } from "./WebhookSection";
 
 interface Rule {
   id: string; name: string; enabled: boolean; trigger: string;
@@ -29,6 +30,7 @@ interface InboxItem {
 }
 interface Overview {
   enabled: boolean; rules: Rule[]; runs: Run[]; inbox: InboxItem[];
+  webhooks: WebhookOverviewData;
   counts: { enabledRules: number; waitingApproval: number;
     openInbox: number; deadLetters: number };
 }
@@ -68,17 +70,20 @@ export default function AutomationClient(
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  async function act(key: string, body: unknown, done?: string) {
+  async function act(
+    key: string, body: unknown, done?: string,
+  ): Promise<unknown> {
     setBusy(key); setError(false); setNotice(null);
     try {
       const res = await api({ method: "POST", body: JSON.stringify(body) });
-      if (!res.ok) { setError(true); return false; }
+      if (!res.ok) { setError(true); return null; }
+      const result: unknown = await res.json().catch(() => ({}));
       if (done) setNotice(done);
       await load();
-      return true;
+      return result;
     } catch {
       setError(true);
-      return false;
+      return null;
     } finally {
       setBusy(null);
     }
@@ -169,6 +174,11 @@ export default function AutomationClient(
                   {triggerLabel(run.eventType)}
                 </p>
                 <p className="mt-1 text-sm chrome-ink-2">{when(run.createdAt)}</p>
+                {run.action.kind === "webhook_delivery" && (
+                  <p className="mt-2 text-sm leading-relaxed">
+                    {dict.automationWebhookWaitingNote}
+                  </p>
+                )}
                 <div className="mt-4 flex flex-wrap gap-3">
                   <button
                     type="button" disabled={busy !== null}
@@ -279,7 +289,10 @@ export default function AutomationClient(
                 </p>
                 <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
                   {triggerLabel(rule.trigger)} — {rule.action.kind === "draft_message"
-                    ? dict.automationDraft : dict.automationTask}
+                    ? dict.automationDraft
+                    : rule.action.kind === "webhook_delivery"
+                      ? dict.automationWebhookRuleKind
+                      : dict.automationTask}
                   {rule.capabilities.includes("approval")
                     ? ` · ${dict.automationAskFirstBadge}` : ""}
                   {" · "}{rule.enabled ? dict.automationOn : dict.automationOff}
@@ -387,6 +400,14 @@ export default function AutomationClient(
           </button>
         </form>
       </section>
+
+      {data && (
+        <WebhookSection
+          dict={dict} lang={lang} webhooks={data.webhooks}
+          triggers={TRIGGERS} triggerLabel={triggerLabel}
+          busy={busy} act={act}
+        />
+      )}
 
       <section aria-labelledby="automation-runs-title">
         <h2 id="automation-runs-title" className="text-lg font-bold">

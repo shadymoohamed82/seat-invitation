@@ -1,0 +1,242 @@
+/**
+ * Webhook storage (S5b, migration 050) — tenant-scoped rows for
+ * endpoints, deliveries and the audit trail. Every query carries
+ * tenant_id: a foreign id reads as not found, never as data.
+ * No body and no secret exist in these tables (see the
+ * migration header); a delivery stores the pinned body hash and
+ * attempt bookkeeping only.
+ *
+ * Server-only: imports the database.
+ */
+import { randomUUID } from "node:crypto";
+import { getDb, row, rows } from "../db";
+
+export interface WebhookEndpoint {
+  id: string;
+  tenantId: string;
+  url: string;
+  enabled: boolean;
+  secretVersion: number;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  disabledAt: string | null;
+}
+
+export type WebhookDeliveryStatus =
+  | "pending" | "sending" | "succeeded" | "failed_retry" | "dead_letter";
+
+export interface WebhookDelivery {
+  id: string;
+  tenantId: string;
+  endpointId: string;
+  runId: string;
+  occasionId: string | null;
+  eventType: string;
+  bodyHash: string;
+  status: WebhookDeliveryStatus;
+  attempts: number;
+  nextAttemptAt: string | null;
+  lastStatus: number | null;
+  lastErrorCode: string | null;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+type Row = Record<string, unknown>;
+const endpointFromRow = (r: Row): WebhookEndpoint => ({
+  id: String(r.id), tenantId: String(r.tenant_id), url: String(r.url),
+  enabled: Number(r.enabled) === 1,
+  secretVersion: Number(r.secret_version),
+  createdBy: String(r.created_by), createdAt: String(r.created_at),
+  updatedAt: String(r.updated_at),
+  disabledAt: r.disabled_at == null ? null : String(r.disabled_at),
+});
+const deliveryFromRow = (r: Row): WebhookDelivery => ({
+  id: String(r.id), tenantId: String(r.tenant_id),
+  endpointId: String(r.endpoint_id), runId: String(r.run_id),
+  occasionId: r.occasion_id == null ? null : String(r.occasion_id),
+  eventType: String(r.event_type), bodyHash: String(r.body_hash),
+  status: r.status as WebhookDeliveryStatus,
+  attempts: Number(r.attempts),
+  nextAttemptAt: r.next_attempt_at == null ? null : String(r.next_attempt_at),
+  lastStatus: r.last_status == null ? null : Number(r.last_status),
+  lastErrorCode: r.last_error_code == null ? null : String(r.last_error_code),
+  approvedBy: r.approved_by == null ? null : String(r.approved_by),
+  approvedAt: r.approved_at == null ? null : String(r.approved_at),
+  createdAt: String(r.created_at), updatedAt: String(r.updated_at),
+});
+
+export async function insertEndpoint(e: WebhookEndpoint): Promise<void> {
+  await (await getDb()).prepare(
+    `INSERT INTO webhook_endpoints
+       (id, tenant_id, url, enabled, secret_version, created_by,
+        created_at, updated_at, disabled_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(e.id, e.tenantId, e.url, e.enabled ? 1 : 0, e.secretVersion,
+    e.createdBy, e.createdAt, e.updatedAt, e.disabledAt);
+}
+
+export async function getEndpoint(
+  tenantId: string, endpointId: string,
+): Promise<WebhookEndpoint | null> {
+  const found = row<Row>(await (await getDb()).prepare(
+    `SELECT * FROM webhook_endpoints WHERE id = ? AND tenant_id = ?`,
+  ).get(endpointId, tenantId));
+  return found ? endpointFromRow(found) : null;
+}
+
+export async function listEndpoints(
+  tenantId: string,
+): Promise<WebhookEndpoint[]> {
+  return rows<Row>(await (await getDb()).prepare(
+    `SELECT * FROM webhook_endpoints WHERE tenant_id = ?
+     ORDER BY created_at ASC, id ASC LIMIT 50`,
+  ).all(tenantId)).map(endpointFromRow);
+}
+
+export async function updateEndpoint(e: WebhookEndpoint): Promise<boolean> {
+  const { changes } = await (await getDb()).prepare(
+    `UPDATE webhook_endpoints
+     SET enabled = ?, secret_version = ?, updated_at = ?, disabled_at = ?
+     WHERE id = ? AND tenant_id = ?`,
+  ).run(e.enabled ? 1 : 0, e.secretVersion, e.updatedAt, e.disabledAt,
+    e.id, e.tenantId);
+  return changes === 1;
+}
+
+/** Insert the delivery anchor, or return the existing row (dedupe). */
+export async function ensureDelivery(
+  d: WebhookDelivery,
+): Promise<WebhookDelivery> {
+  const db = await getDb();
+  const existing = await getDeliveryByRun(d.tenantId, d.runId, d.endpointId);
+  if (existing) return existing;
+  try {
+    await db.prepare(
+      `INSERT INTO webhook_deliveries
+         (id, tenant_id, endpoint_id, run_id, occasion_id, event_type,
+          body_hash, status, attempts, next_attempt_at, last_status,
+          last_error_code, approved_by, approved_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(d.id, d.tenantId, d.endpointId, d.runId, d.occasionId,
+      d.eventType, d.bodyHash, d.status, d.attempts, d.nextAttemptAt,
+      d.lastStatus, d.lastErrorCode, d.approvedBy, d.approvedAt,
+      d.createdAt, d.updatedAt);
+    return d;
+  } catch (err) {
+    const winner = await getDeliveryByRun(d.tenantId, d.runId, d.endpointId);
+    if (winner) return winner;
+    throw err;
+  }
+}
+
+export async function getDeliveryByRun(
+  tenantId: string, runId: string, endpointId: string,
+): Promise<WebhookDelivery | null> {
+  const found = row<Row>(await (await getDb()).prepare(
+    `SELECT * FROM webhook_deliveries
+     WHERE tenant_id = ? AND run_id = ? AND endpoint_id = ?`,
+  ).get(tenantId, runId, endpointId));
+  return found ? deliveryFromRow(found) : null;
+}
+
+export async function listDeliveries(
+  tenantId: string, limit = 30,
+): Promise<WebhookDelivery[]> {
+  return rows<Row>(await (await getDb()).prepare(
+    `SELECT * FROM webhook_deliveries WHERE tenant_id = ?
+     ORDER BY created_at DESC, id DESC LIMIT ?`,
+  ).all(tenantId, Math.max(0, Math.min(limit, 100)))).map(deliveryFromRow);
+}
+
+/**
+ * Claim one attempt: pending/failed_retry -> sending in a single
+ * conditional write (attempts rides the same write). A `sending`
+ * row past its lease is reclaimable by naming its exact
+ * updated_at, so two workers can never both send one attempt.
+ */
+export async function claimDelivery(
+  tenantId: string, deliveryId: string, at: string, leaseMs: number,
+): Promise<boolean> {
+  const db = await getDb();
+  const fresh = await db.prepare(
+    `UPDATE webhook_deliveries
+     SET status = 'sending', attempts = attempts + 1, updated_at = ?
+     WHERE id = ? AND tenant_id = ?
+       AND status IN ('pending', 'failed_retry')`,
+  ).run(at, deliveryId, tenantId);
+  if (fresh.changes === 1) return true;
+  const staleBefore = new Date(Date.parse(at) - leaseMs).toISOString();
+  const reclaimed = await db.prepare(
+    `UPDATE webhook_deliveries
+     SET status = 'sending', attempts = attempts + 1, updated_at = ?
+     WHERE id = ? AND tenant_id = ? AND status = 'sending'
+       AND updated_at <= ?`,
+  ).run(at, deliveryId, tenantId, staleBefore);
+  return reclaimed.changes === 1;
+}
+
+export async function finishDelivery(
+  tenantId: string, deliveryId: string,
+  patch: {
+    status: WebhookDeliveryStatus; nextAttemptAt: string | null;
+    lastStatus: number | null; lastErrorCode: string | null; at: string;
+  },
+): Promise<void> {
+  await (await getDb()).prepare(
+    `UPDATE webhook_deliveries
+     SET status = ?, next_attempt_at = ?, last_status = ?,
+         last_error_code = ?, updated_at = ?
+     WHERE id = ? AND tenant_id = ? AND status = 'sending'`,
+  ).run(patch.status, patch.nextAttemptAt, patch.lastStatus,
+    patch.lastErrorCode, patch.at, deliveryId, tenantId);
+}
+
+/** Mark a delivery dead without an attempt (gate refusal). */
+export async function refuseDelivery(
+  tenantId: string, deliveryId: string, errorCode: string, at: string,
+): Promise<void> {
+  await (await getDb()).prepare(
+    `UPDATE webhook_deliveries
+     SET status = 'dead_letter', last_error_code = ?, updated_at = ?
+     WHERE id = ? AND tenant_id = ?
+       AND status IN ('pending', 'failed_retry')`,
+  ).run(errorCode, at, deliveryId, tenantId);
+}
+
+/** Exact dead-letter count for the tenant (not the bounded list). */
+export async function countDeadLetters(tenantId: string): Promise<number> {
+  const found = row<{ n: number }>(await (await getDb()).prepare(
+    `SELECT COUNT(*) AS n FROM webhook_deliveries
+     WHERE tenant_id = ? AND status = 'dead_letter'`,
+  ).get(tenantId));
+  return Number(found?.n ?? 0);
+}
+
+export type WebhookAuditAction =
+  | "endpoint_created" | "endpoint_enabled" | "endpoint_disabled"
+  | "endpoint_rotated" | "delivery_succeeded" | "delivery_failed"
+  | "delivery_dead_letter" | "delivery_refused";
+
+/** Append-only audit; detail is status/version/hash-prefix only. */
+export async function appendWebhookAudit(input: {
+  tenantId: string;
+  subjectKind: "endpoint" | "delivery";
+  subjectId: string;
+  action: WebhookAuditAction;
+  actorId: string;
+  detail: string;
+  at: string;
+}): Promise<void> {
+  await (await getDb()).prepare(
+    `INSERT INTO webhook_audit_log
+       (id, tenant_id, subject_kind, subject_id, action, actor_id,
+        detail, created_at, seq)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?,
+            COALESCE((SELECT MAX(seq) FROM webhook_audit_log), 0) + 1`,
+  ).run(randomUUID(), input.tenantId, input.subjectKind, input.subjectId,
+    input.action, input.actorId, input.detail, input.at);
+}

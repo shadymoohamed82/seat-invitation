@@ -3,7 +3,7 @@
 One page that says what is actually wired, what is OFF, and what
 only Shady can switch on. Names only for env vars — values live
 in Vercel, never in this repo or chat. Last verified against
-base `36d19ca` (2026-12-17, agentic8 slice C docs refresh; CI #319 green, head given in brief). Migrations `000`–`049` (next free `050`).
+base `36d19ca` (2026-12-17, agentic8 slice C docs refresh; CI #319 green, head given in brief). Migrations `000`–`050` (next free `051`).
 
 ## Checklist
 
@@ -63,6 +63,7 @@ until development finishes — prepared, not raised.)
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | Public support inbox shown in product (unset → hidden) |
 | `NEXT_PUBLIC_SUPPORT_WHATSAPP` | Public support number, digits with country code (unset → hidden) |
 | `PG_SSL_VERIFY` | Emergency rollback only: `0` disables Postgres TLS verification and logs a loud warning. Leave unset |
+| `WEBHOOK_MASTER_KEY` | Webhook signing master key (≥32 chars, operator-set, never `CRON_SECRET`). Unset/short → webhook delivery fails closed: no endpoint can be added and no delivery leaves (S5b) |
 | `SENTRY_DSN` | Enables scrubbed server-error alerts (above). Unset → complete no-op |
 | `SENTRY_ENVIRONMENT` | Sentry environment tag (default production) |
 

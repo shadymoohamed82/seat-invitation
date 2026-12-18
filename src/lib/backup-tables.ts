@@ -143,4 +143,12 @@ export const BACKUP_TABLES = [
   "automation_runs",
   "automation_audit_log",
   "automation_inbox",
+  // Webhook delivery (migration 050): endpoints (URL + secret
+  // version only — the secret is derived, never stored),
+  // deliveries (pinned body hash + attempt state; the dedupe
+  // anchor that stops a replayed run sending twice) and audit.
+  // No body, no secret in the backup either.
+  "webhook_endpoints",
+  "webhook_deliveries",
+  "webhook_audit_log",
 ] as const;

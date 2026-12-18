@@ -5,13 +5,15 @@
  * no automatic sending, ever, and a webhook must never become
  * the bypass around that law.
  *
- * How delivery is allowed to exist later (docs/ops-system.md):
- * a delivery is an automation run through the existing approval
- * path (src/lib/automation), and `webhookDeliveryDecision` is
- * the last pure gate before any future sender: feature enabled
- * explicitly, endpoint SSRF-checked, and a HUMAN approval bound
- * by sha256 to the exact body, fresh within 24h. An approval for
- * one body authorizes no other body.
+ * How delivery exists (S5b, src/lib/webhooks/): a delivery is
+ * an automation run through the existing approval path
+ * (src/lib/automation), and `webhookDeliveryDecision` is the
+ * last pure gate the sender re-validates at attempt time:
+ * endpoint enabled explicitly, endpoint SSRF-checked, and a
+ * HUMAN approval bound by sha256 to the exact body (pinned at
+ * approval), fresh within 24h. An approval for one body
+ * authorizes no other body, and there is no auto-fire
+ * subscription.
  *
  * Signing follows the widely adopted timestamped-HMAC pattern
  * (study, never copy — the scheme is an industry convention):
@@ -25,9 +27,9 @@
  *
  * Endpoint validation refuses literal private/loopback targets
  * and non-https URLs. It cannot stop DNS rebinding (a public
- * name resolving private at send time): the future sender MUST
- * resolve-and-pin / re-check at delivery and refuse redirects
- * to private targets. Named here so it is not forgotten.
+ * name resolving private at send time): the sender
+ * (webhook-sender.ts) resolves-and-pins at delivery, refuses
+ * any private answer, and never follows redirects.
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { classifyHttpStatus } from "./ops-jobs";

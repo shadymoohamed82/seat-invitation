@@ -58,11 +58,14 @@ export interface OutboxRecord extends DomainEventInput {
  * draft a human reviews and sends manually, outside this core.
  * `propose_tool` hands a proposal to the agent runtime, whose own
  * approval and business rules remain final — no bypass.
+ * `webhook_delivery` posts the approved ids/counts body to the
+ * organizer's own endpoint; it always requires human approval.
  */
 export type AutomationAction =
   | { kind: "organizer_task"; taskKind: string; priority: "low" | "normal" | "high" }
   | { kind: "draft_message"; templateId: string; channel: "whatsapp" | "email" | "sms" }
-  | { kind: "propose_tool"; toolName: string; input: unknown };
+  | { kind: "propose_tool"; toolName: string; input: unknown }
+  | { kind: "webhook_delivery"; endpointId: string };
 
 export type ConditionOp = "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "exists";
 

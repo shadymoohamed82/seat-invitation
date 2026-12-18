@@ -104,6 +104,9 @@ export function conditionsMatch(
  */
 export function ruleRequiresApproval(rule: AutomationRuleInput): boolean {
   if (rule.action.kind === "propose_tool") return true;
+  // A webhook is a send: every delivery waits for a human to
+  // approve that exact body, whatever capabilities were declared.
+  if (rule.action.kind === "webhook_delivery") return true;
   return rule.capabilities.some(
     (c) => c === "approval" || SENSITIVE_CAPABILITIES.has(c));
 }

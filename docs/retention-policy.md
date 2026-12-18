@@ -85,8 +85,11 @@ seeds a secret across all of these and scans every table after):
 - `agent_tasks` + `agent_approvals` (tenant or owned-event
   scope); `agent_audit_log` anonymised (tenant/actor → `erased`,
   detail scrubbed — a constant, never a linkable hash).
-- `automation_rules`/`automation_outbox`/`automation_runs`;
-  `automation_audit_log` anonymised the same way.
+- `automation_rules`/`automation_outbox`/`automation_runs`/
+  `automation_inbox`; `automation_audit_log` anonymised the
+  same way. Webhook endpoints/deliveries (050) deleted by
+  tenant (deliveries also by occasion); `webhook_audit_log`
+  anonymised the same way — no URL or body hash survives.
 - `event_client_labels` (already covered; verified per event
   and per owner).
 - Activation codes/requests at account scope (per-event rows

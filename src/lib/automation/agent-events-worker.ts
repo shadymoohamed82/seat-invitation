@@ -19,9 +19,10 @@
  *   executed / held for approval / dead letters now standing).
  *   Dead letters are surfaced, never silently retried: a human
  *   decides what happens to exhausted work.
- * - The port remains the only exit and still cannot send: it
- *   creates organizer tasks, message drafts or approval-gated
- *   tool proposals (automation-port.ts), deduping by idempotency
+ * - The port remains the only exit: it creates organizer tasks,
+ *   message drafts or approval-gated tool proposals, and posts a
+ *   webhook body only when a human approved that exact body
+ *   within 24h (automation-port.ts), deduping by idempotency
  *   key. `tenantId` scopes a sweep to one organizer — their
  *   sweep can never process, recover or count another tenant's
  *   work; the unscoped sweep is the daily cron backstop only,
@@ -35,6 +36,7 @@ import { DbAutomationStore } from "./agent-events-store-db";
 import type { AutomationStore } from "./agent-events-store";
 import type { AutomationActionPort } from "./agent-events-types";
 import { createAutomationPort } from "./automation-port";
+import type { WebhookDeps } from "../webhooks/webhook-service";
 
 export interface AutomationWorkerOptions {
   /** Default: the real inbox/proposer port. Tests inject fakes. */
@@ -49,6 +51,8 @@ export interface AutomationWorkerOptions {
   batchLimit?: number;
   /** Claim lease before a dispatching/running row is recovered. */
   leaseMs?: number;
+  /** Webhook sender deps (tests inject resolver/fetcher). */
+  webhook?: WebhookDeps;
 }
 
 export interface AutomationWorkerSummary {
@@ -72,7 +76,10 @@ export async function runAutomationWorkerOnce(
   if (!agentAutomationEnabled(opts.env)) return { ...ZERO };
   const store = opts.store ?? new DbAutomationStore();
   const engine = new AutomationEngine({
-    store, port: opts.port ?? createAutomationPort({ now: opts.now }),
+    store,
+    port: opts.port ?? createAutomationPort({
+      now: opts.now, webhook: opts.webhook,
+    }),
     env: opts.env, now: opts.now,
   });
   const recovered = await engine.recoverStale(opts.leaseMs, opts.tenantId);

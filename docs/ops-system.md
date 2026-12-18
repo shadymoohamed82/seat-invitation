@@ -46,11 +46,14 @@ covered by `tests/ops-system.test.ts` (23 tests, written first).
 ### Laws baked into the new modules
 
 - **No automatic sending, ever.** `ops-webhooks.ts` contains no
-  network code and cannot send. A future delivery must be an
-  automation run through the existing approval path, and
-  `webhookDeliveryDecision` is the last gate: explicitly enabled,
-  SSRF-checked endpoint, and a human approval bound by sha256 to
-  the exact body, fresh within 24 h. Signing is timestamped
+  network code and cannot send. Delivery (S5b,
+  `src/lib/webhooks/`) is an automation run through the existing
+  approval path, and `webhookDeliveryDecision` is the last gate
+  re-validated at attempt time: explicitly enabled, SSRF-checked
+  endpoint, and a human approval bound by sha256 to the exact
+  body (pinned at approval), fresh within 24 h. The sender
+  resolves-and-pins DNS (any private answer refuses), refuses
+  redirects, and records status only. Signing is timestamped
   HMAC-SHA256 (`t=…,v1=…` over `<t>.<body>`), constant-time
   compare, 5-minute replay window, rotation by secret list.
   Payloads carry ids/counts only; PII-shaped keys are refused.
@@ -97,11 +100,12 @@ then as the engine for *that* family, not a replacement.
    daily cron backstop, tenant-scoped, bounded; dead letters
    visible on `/automation`). See
    `docs/agent-automation-events.md`.
-2. **Webhook delivery wiring** — endpoint storage (secret at rest),
-   subscription UI, sender that resolves-and-pins DNS at send time
-   (rebinding is not solved by literal-IP checks), refuses
-   redirects to private targets, records attempts through
-   `ops-jobs` policy, and only ever sends approved bodies.
+2. ~~**Webhook delivery wiring**~~ — done in S5b: endpoint
+   storage with derived (never stored) secrets, organizer UI,
+   resolve-and-pin sender, redirect refusal, attempts through
+   the run retry policy, approved bodies only. Operator step:
+   set `WEBHOOK_MASTER_KEY` to switch it on; absent, it fails
+   closed.
 3. **Usage metering storage** — counters per tenant/period for the
    meters in `ops-entitlements.ts`, plus a staged-flag registry
    entry before any mode is env-driven, and organizer-facing copy

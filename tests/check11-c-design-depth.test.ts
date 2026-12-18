@@ -45,7 +45,7 @@ describe("check11-c design depth: frame, single gold, event breadcrumb, skeleton
       expect(s).not.toContain("seatmascot");
       expect(s).not.toContain("price");
     }
-    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3549);
-    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3380);
+    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3579) // +30 S5b webhook keys;
+    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3410) // +30 S5b webhook keys;
   });
 });

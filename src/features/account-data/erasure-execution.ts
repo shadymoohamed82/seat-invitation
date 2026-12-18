@@ -221,7 +221,7 @@ async function eraseOwnedEvents(
          (SELECT id FROM agent_tasks WHERE event_id = ?)`).run(ev.id);
     counts.agentTasks += (await tx.prepare(
       `DELETE FROM agent_tasks WHERE event_id = ?`).run(ev.id)).changes;
-    for (const table of ["automation_outbox", "automation_runs", "automation_inbox"]) {
+    for (const table of ["automation_outbox", "automation_runs", "automation_inbox", "webhook_deliveries"]) {
       counts.automationRows += (await tx.prepare(
         `DELETE FROM ${table} WHERE occasion_id = ?`).run(ev.id)).changes;
     }
@@ -338,7 +338,7 @@ async function eraseAccountData(
   await tx.prepare(
     `UPDATE agent_audit_log SET actor_id = ? WHERE actor_id = ?`,
   ).run(ERASED_ACTOR_ID, accountId);
-  for (const table of ["automation_rules", "automation_outbox", "automation_runs", "automation_inbox"]) {
+  for (const table of ["automation_rules", "automation_outbox", "automation_runs", "automation_inbox", "webhook_endpoints", "webhook_deliveries"]) {
     counts.automationRows += (await tx.prepare(
       `DELETE FROM ${table} WHERE tenant_id = ?`).run(accountId)).changes;
   }
@@ -347,6 +347,15 @@ async function eraseAccountData(
       WHERE tenant_id = ?`).run(ERASED_ACTOR_ID, accountId);
   await tx.prepare(
     `UPDATE automation_audit_log SET actor_id = ? WHERE actor_id = ?`,
+  ).run(ERASED_ACTOR_ID, accountId);
+  // Webhook audit (050) retained anonymised the same way; the
+  // endpoints/deliveries themselves were deleted above, so no
+  // URL, body hash or approval link survives erasure.
+  await tx.prepare(
+    `UPDATE webhook_audit_log SET tenant_id = ?, detail = '[erased]'
+      WHERE tenant_id = ?`).run(ERASED_ACTOR_ID, accountId);
+  await tx.prepare(
+    `UPDATE webhook_audit_log SET actor_id = ? WHERE actor_id = ?`,
   ).run(ERASED_ACTOR_ID, accountId);
   // Design revisions this account authored as a team member on
   // someone else's surviving event: the history is the event

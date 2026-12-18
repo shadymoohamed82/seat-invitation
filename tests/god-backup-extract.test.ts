@@ -7,9 +7,9 @@ import { BACKUP_TABLES as fromTables } from "../src/lib/backup-tables";
 describe("backup god-file extraction", () => {
   it("re-export is the identical list (public surface unchanged)", () => {
     expect(fromBackup).toBe(fromTables);
-    expect(fromTables).toHaveLength(55);
+    expect(fromTables).toHaveLength(58); // +050 webhook tables (S5b)
     expect(fromTables[0]).toBe("venues");
-    expect(fromTables.at(-1)).toBe("automation_inbox");
+    expect(fromTables.at(-1)).toBe("webhook_audit_log"); // 050 appended last (S5b)
     expect(new Set(fromTables).size).toBe(fromTables.length);
   });
   it("backup.ts is under the 600-line ratchet with no cap entry", () => {

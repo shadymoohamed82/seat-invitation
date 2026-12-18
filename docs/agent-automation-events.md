@@ -9,7 +9,7 @@ organizer surface, erasure/backup joining. The load-bearing
 condition is **rule-gated emit**: with no enabled rule for a
 trigger, a domain mutation records nothing — no outbox row, no
 guest id stored, no write cost on guest-facing paths for
-organizers who never opted in. Migrations `000`–`049`.
+organizers who never opted in. Migrations `000`–`050`.
 
 ## What exists (`src/lib/automation/`, behind `index.ts`)
 
@@ -93,6 +93,30 @@ organizers who never opted in. Migrations `000`–`049`.
   binding hash, inbox triage, recent runs and dead letters in
   plain EN/AR. Session account is the tenant; explicit flag off
   answers 404 for page and API.
+- `src/lib/webhooks/` + `migrations/050-webhook-delivery.sql` —
+  approved-body webhook delivery (S5b). A `webhook_delivery`
+  rule always waits for human approval; approving pins the exact
+  body hash on the delivery row, and the sweep makes one attempt
+  per run claim after re-validating `webhookDeliveryDecision`
+  (endpoint enabled, endpoint safe, approval bound to the pinned
+  hash and fresh within 24h). The body is ids/counts only,
+  rebuilt deterministically from the outbox record — there is no
+  body column and no secret column: the per-endpoint signing
+  secret is `HMAC(WEBHOOK_MASTER_KEY, endpoint id + version)`,
+  shown once at creation/rotation, rotation verifies
+  current+previous. The sender resolves ALL DNS answers and
+  refuses if any is private/loopback/link-local/CGNAT/reserved,
+  then connects to the pinned IP with SNI/Host = hostname, TLS
+  verified, redirects refused (3xx = permanent), 5s timeout,
+  response body discarded (status only). Retry/dead-letter ride
+  the existing run policy; the delivery id and body id are
+  stable so receivers dedupe. No standing auto-fire
+  subscription exists, and absent/short `WEBHOOK_MASTER_KEY`
+  (operator step, never `CRON_SECRET`) fails closed with an
+  honest line in the UI. Endpoints/deliveries join erasure
+  (deleted by tenant/occasion, audit anonymised) and the backup
+  inventory. Proven in `tests/s5b-webhook-delivery.test.ts`
+  (injected resolver/fetcher, no real network).
 - `agent-events-engine.ts` — the one path: flag → tenant/actor →
   catalog → idempotent outbox → deterministic rules → approval →
   action port → audit. It imports no domain function and no
@@ -102,14 +126,18 @@ organizers who never opted in. Migrations `000`–`049`.
 and `tests/agentic7-a-automation-durable.test.ts`; emit wiring in
 `tests/agentic8-b-emit-wiring.test.ts`)
 
-- **No automatic sending, ever.** There is no send action kind; a
-  send-shaped kind is refused at rule registration, not held for
-  approval. The only actions are `organizer_task` (internal),
-  `draft_message` (template + channel, no recipient, no body — a
-  human reviews and sends manually, outside this core) and
-  `propose_tool` (a proposal to the agent runtime, whose own flag,
-  approval and business rules remain final). Approving a run queues
-  a draft/task/proposal; it never sends and never executes a tool.
+- **No automatic sending, ever.** There is no unattended send
+  action kind; a send-shaped kind is refused at rule registration,
+  not held for approval. The actions are `organizer_task`
+  (internal), `draft_message` (template + channel, no recipient,
+  no body — a human reviews and sends manually, outside this
+  core), `propose_tool` (a proposal to the agent runtime, whose
+  own flag, approval and business rules remain final) and
+  `webhook_delivery` (S5b: posts the ids/counts body to the
+  organizer's own endpoint only after a human approved that
+  exact body within 24h; no auto-fire subscription). Approving
+  a draft/task/proposal run never sends and never executes a
+  tool; approving a webhook run authorizes that one delivery.
 - **Human approval for sensitive.** Capabilities from the agent
   registry's sensitive set (`send/delete/export/credential/payment/
   door/permission/secret/bulk`) force approval and cannot be
@@ -162,18 +190,18 @@ tenant-scoped, bounded); organizer surface EN/AR (rules,
 approvals, runs, dead letters, inbox); erasure deletes
 automation rows by tenant and by occasion (inbox included),
 audit anonymised; backup inventory includes all five tables.
+S5b: approved-body webhook delivery (above) — the operator
+step that remains is setting `WEBHOOK_MASTER_KEY` in
+production when the feature is switched on for organizers;
+until then it fails closed and says so in the UI.
 
 Remaining, named with owners:
 
-1. **Webhook delivery** (owner: webhooks slice). The contract
-   exists (`src/lib/ops-webhooks.ts`: timestamped HMAC signing,
-   SSRF endpoint checks, approval-bound delivery decision, no
-   network code). Delivery still needs endpoint storage with
-   secret-at-rest handling, DNS resolve-and-pin at send time
-   (rebinding is not solved by literal-IP checks), redirect
-   refusal, subscription UI, and attempt recording through the
-   `ops-jobs` policy — only ever approved bodies, ids/counts
-   only. Not built ahead of a real integration need.
+1. ~~**Webhook delivery**~~ — done in S5b (approved bodies only,
+   ids/counts only, derived secrets, resolve-and-pin sender,
+   organizer UI). Batch-window approval was rejected for v1
+   (exact-body law); inbound webhooks are out of scope;
+   delivery metering waits for the pricing decision.
 2. **Entitlement metering** (owner: pricing/market slice). The
    checker exists (`src/lib/ops-entitlements.ts`: off/shadow/
    enforce, shrink-always-allowed, guest/door never see a lock,
@@ -188,4 +216,5 @@ Remaining, named with owners:
    PII before adding. Deliberately absent: guest-list, payment,
    credential, door-code and deletion events. `propose_tool`
    rule authoring stays engine-level; the UI presets are
-   reminder/draft only (newcomer choice diet).
+   reminder/draft plus the one approved-webhook preset
+   (newcomer choice diet).
