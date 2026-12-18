@@ -7,10 +7,12 @@
  * cannot author rules, approve runs, or triage the inbox.
  *
  * Plain-language contract for the surface:
- * - A rule is "when this happens, remind me / prepare a draft".
- *   Presets only (choice diet for newcomers): six triggers, two
- *   action kinds, optional "ask me first". propose_tool rules
- *   stay engine-level; they are not authored from this surface.
+ * - The system watches by default: five proactive default rules
+ *   (reminder-defaults.ts) are seeded visible and pausable, and
+ *   the sweep derives reminder moments from state. Authoring a
+ *   rule by hand is the special-case opt-in: presets only (choice
+ *   diet), six manual triggers, optional "ask me first".
+ *   propose_tool rules stay engine-level, not authored here.
  * - Nothing is ever sent automatically. Drafts land in the inbox
  *   naming a template + channel; the organizer writes and sends
  *   the real message themselves. A webhook delivery leaves only
@@ -44,6 +46,8 @@ import {
 } from "../webhooks";
 import { webhookMasterKey } from "../webhooks/webhook-secret";
 
+/** Manual (special-case) triggers only; reminder.* moments are
+ *  system-derived and cannot be authored by hand. */
 export const AUTOMATION_TRIGGERS: readonly DomainEventType[] = [
   "guest.rsvp_confirmed", "guest.rsvp_declined", "guest.checked_in",
   "seating.capacity_reached", "event.created", "event.published",

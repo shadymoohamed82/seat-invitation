@@ -18,7 +18,10 @@ organizers who never opted in. Migrations `000`–`050`.
 - `agent-events-catalog.ts` — the flag, the v1 event catalog
   (`event.created`, `event.published`, `guest.rsvp_confirmed`,
   `guest.rsvp_declined`, `guest.checked_in`,
-  `seating.capacity_reached`) and validation. Payloads are an
+  `seating.capacity_reached`, plus the system-derived
+  `reminder.awaiting_reply` / `approvals_waiting` /
+  `unseated_confirmed` / `door_not_ready`, migration 051) and
+  validation. Reminder payloads are empty — occasion id only. Payloads are an
   allowlist of opaque ids and counts per type; a name, phone, email
   or entry code is refused at ingest, so guest PII cannot ride into
   the outbox, rules or audit.
@@ -183,7 +186,10 @@ and `tests/agentic7-a-automation-durable.test.ts`; emit wiring in
 
 ## Done since the core (S5) and what remains
 
-Done: emit wiring (agentic8-b) with rule-gated recording;
+Done: proactive reminder defaults (five visible, pausable
+seeded rules; bounded state sweep deriving reminder.* moments;
+awaiting-reply draft approval-gated; tests/reminder-defaults);
+emit wiring (agentic8-b) with rule-gated recording;
 action port (inbox + proposer allowlist, ownership re-verify);
 worker scheduling (organizer sweep + daily cron backstop,
 tenant-scoped, bounded); organizer surface EN/AR (rules,

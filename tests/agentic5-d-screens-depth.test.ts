@@ -67,7 +67,7 @@ describe("agentic5-d screens depth: invitation/door/editor/dashboard", () => {
     expect(slice).not.toMatch(/animation:/);
     expect(slice).toContain("@media (forced-colors: active)");
     expect(slice).toContain("@media print");
-    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3584) // +30 S5b, +5 name-system keys;
-    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3415) // +30 S5b, +5 name-system keys;
+    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3589) // +30 S5b, +5 name-system, +5 reminder-defaults keys;
+    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3420) // +30 S5b, +5 name-system, +5 reminder-defaults keys;
   });
 });

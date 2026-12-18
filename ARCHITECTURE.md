@@ -2,7 +2,7 @@
 
 **Current state:** release `3.0.0-beta.1` (final-head CI + live health are the proof, recorded at push), live at
 https://seat-invitation.vercel.app (git auto-deploy ON); migrations
-`000`–`050`. Seat Invitation is an Event Management & Operations
+`000`–`051`. Seat Invitation is an Event Management & Operations
 Platform (organizer + guest + venue + operations team; individuals
 with personal occasions beside companies, organizers and venues;
 self-serve). Account authority + team workspaces ship default-ON
@@ -47,10 +47,10 @@ Current reality (live head; flag-off surfaces marked):
   (access, ai, ai-assistant, auth, checkin, demo-samples, door,
   door-rush, events, guests, halls, host-calm, organizer, seating,
   team, templates, wedding-film, account-data, invitation-design);
-  migrations run `000`–`050` (043 separate halls, 044 agent tasks,
+  migrations run `000`–`051` (043 separate halls, 044 agent tasks,
   045 automation outbox, 046 tables.straight venue geometry,
   047 scale indexes, 048 event design revisions, 049 automation inbox,
-  050 webhook delivery). The boundary gate is
+  050 webhook delivery, 051 reminder default triggers). The boundary gate is
   AST-based (`scripts/check-feature-boundaries.mjs`, TypeScript
   compiler API; rules R0–R7 in its header) with 11 registered legacy
   re-export shims as recorded exceptions — inventory and deletion
@@ -327,7 +327,7 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers first: `000`–`050` are taken in the repo today
+   shipped numbers first: `000`–`051` are taken in the repo today
    (the historical list above stops at 015; 037 = link-lifetime
    grandfathering, 038 = account-data erasure, 039 = erasure
    execution queue + support break-glass D8, 040 = hot-path
@@ -335,7 +335,8 @@ trips a checksum mismatch and stops the run.
    043 = separate halls, 044 = agent tasks/approvals/audit,
    045 = automation outbox, 046 = tables.straight venue
    geometry, 047 = scale indexes, 048 = event design revisions, 049 = automation inbox,
-   050 = webhook delivery); the next free number is `051`.
+   050 = webhook delivery, 051 = reminder default triggers);
+   the next free number is `052`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure

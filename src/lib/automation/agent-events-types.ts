@@ -20,7 +20,12 @@ export interface AutomationActor {
 export type DomainEventType =
   | "event.created" | "event.published"
   | "guest.rsvp_confirmed" | "guest.rsvp_declined" | "guest.checked_in"
-  | "seating.capacity_reached";
+  | "seating.capacity_reached"
+  // Proactive reminder moments (reminder-defaults.ts): derived by the
+  // sweep from system state, never authored by hand. Payloads are
+  // empty — the occasion id is the whole fact.
+  | "reminder.awaiting_reply" | "reminder.approvals_waiting"
+  | "reminder.unseated_confirmed" | "reminder.door_not_ready";
 
 /** Payloads carry ids and counts only — never names or contact data. */
 export type DomainEventPayload = Record<string, string | number | boolean>;

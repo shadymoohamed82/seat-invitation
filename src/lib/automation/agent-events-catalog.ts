@@ -53,6 +53,14 @@ export const DOMAIN_EVENT_CATALOG: Record<DomainEventType, Record<string, FieldS
     confirmedCount: { kind: "count", required: true },
     capacity: { kind: "count", required: true },
   },
+  // Reminder moments carry no payload at all: counts change between
+  // sweeps and a volatile payload would either spam (new key) or
+  // conflict (same key, different hash). The organizer reads live
+  // counts in the dashboard/send queue, targeted by guest id there.
+  "reminder.awaiting_reply": {},
+  "reminder.approvals_waiting": {},
+  "reminder.unseated_confirmed": {},
+  "reminder.door_not_ready": {},
 };
 
 export const isDomainEventType = (v: unknown): v is DomainEventType =>

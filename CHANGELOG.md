@@ -7,6 +7,14 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Proactive reminder defaults (2026-12-18): the system reminds the
+  organizer from system state — five visible, pausable default
+  rules seeded at account event creation (awaiting-reply draft
+  approval-gated, approvals waiting, unseated confirmed, door not
+  ready, capacity reached), derived by a bounded state sweep
+  (migration 051). Authoring a rule by hand is the special case.
+  Nothing is ever sent to guests.
+
 - Name-system correctness (2026-12-18): a misspelled guest name is
   fixable in place (inline edit on the guests page; link, entry
   code, RSVP, seats and history untouched; audit-logged by guest

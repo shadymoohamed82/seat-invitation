@@ -232,7 +232,8 @@ describe("tenant-scoped sweep + overview", () => {
     const overviewB = await automationOverview(b);
     // Overview sweeps B's own work, then reports it.
     expect(overviewB.counts.openInbox).toBe(1);
-    expect(overviewB.rules).toHaveLength(1);
+    // 1 authored rule + the 5 proactive defaults seeded by the sweep.
+    expect(overviewB.rules).toHaveLength(6);
     expect(overviewB.runs.every((r) => r.tenantId === b)).toBe(true);
   });
 

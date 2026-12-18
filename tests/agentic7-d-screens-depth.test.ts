@@ -56,8 +56,8 @@ describe("agentic7-d screens depth: trust (/help + /privacy)", () => {
       /\.trust-section \{[^}]*border-radius: var\(--screen-arch-card\)/,
     );
     expect(slice).toMatch(/\.trust-section h2 \{[^}]*text-wrap: balance/);
-    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3584) // +30 S5b, +5 name-system keys;
-    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3415) // +30 S5b, +5 name-system keys;
+    expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3589) // +30 S5b, +5 name-system, +5 reminder-defaults keys;
+    expect(read("src/lib/i18n/ar.ts").split("\n").length - 1).toBeLessThanOrEqual(3420) // +30 S5b, +5 name-system, +5 reminder-defaults keys;
   });
 
   it("stillness, forced colours and print cover the new surface", () => {

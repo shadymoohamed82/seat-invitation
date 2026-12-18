@@ -53,6 +53,7 @@ import { getOrganizerProfile } from "@/lib/organizer-profiles";
 import { claimEvent, getEventOwnerAccountId } from "@/lib/host-accounts";
 import { accountAuthorityEnabled } from "@/lib/shared/account-authority-mode";
 import { emitEventCreated } from "@/lib/automation/agent-events-domain";
+import { ensureDefaultReminderRules } from "@/lib/automation/reminder-defaults";
 import type { CreateEventBody } from "@/lib/shared/event-create-schema";
 
 // Step 9 (item 7) — custom-hall re-apply de-duplication. The client
@@ -331,6 +332,12 @@ export async function createEventInTransaction(
   if (input.autoApproveClean !== undefined || input.approvalExpectation !== undefined) {
     event = (await getEvent(event.id)) ?? event;
   }
+  // Proactive reminder defaults (Shady 2026-12-18): the system
+  // watches from the first occasion, so seed the visible, pausable
+  // defaults for the creating account inside this transaction.
+  // Anonymous creation has no tenant and seeds nothing; a paused
+  // default is never reseeded.
+  if (saveAccount) await ensureDefaultReminderRules(saveAccount.id);
   // Automation emit (AGENT_AUTOMATION, rule-gated): inside
   // this creation transaction, tenant = the creating account
   // (the claim lands post-commit); anonymous emits nothing.

@@ -96,7 +96,20 @@ export default function AutomationClient(
     "seating.capacity_reached": dict.automationTriggerCapacity,
     "event.created": dict.automationTriggerCreated,
     "event.published": dict.automationTriggerPublished,
+    "reminder.awaiting_reply": dict.automationTriggerAwaiting,
+    "reminder.approvals_waiting": dict.automationTriggerApprovals,
+    "reminder.unseated_confirmed": dict.automationTriggerUnseated,
+    "reminder.door_not_ready": dict.automationTriggerDoor,
   }[t] ?? t);
+  // Default rules render their localized label, never the stored
+  // name (EN/AR purity); authored rules keep the organizer's name.
+  const ruleLabel = (rule: Rule): string => ({
+    "default-awaiting-reply": dict.automationTriggerAwaiting,
+    "default-approvals-waiting": dict.automationTriggerApprovals,
+    "default-unseated-confirmed": dict.automationTriggerUnseated,
+    "default-door-not-ready": dict.automationTriggerDoor,
+    "default-capacity-reached": dict.automationTriggerCapacity,
+  }[rule.id] ?? rule.name);
   const statusLabel = (s: string): string => ({
     queued: dict.automationStatusQueued,
     pending_approval: dict.automationStatusPendingApproval,
@@ -139,7 +152,7 @@ export default function AutomationClient(
               .replace("{open}", String(data.counts.openInbox))}
           </p>
         )}
-        {data && data.rules.length === 0 && (
+        {data && waiting.length === 0 && openInbox.length === 0 && (
           <p className="mt-2 text-sm leading-relaxed">{dict.automationNextStep}</p>
         )}
         <button
@@ -276,6 +289,11 @@ export default function AutomationClient(
         <h2 id="automation-rules-title" className="text-lg font-bold">
           {dict.automationRulesTitle}
         </h2>
+        {(data?.rules ?? []).some((r) => r.id.startsWith("default-")) && (
+          <p className="mt-2 text-sm leading-relaxed chrome-ink-2">
+            {dict.automationDefaultsNote}
+          </p>
+        )}
         {(data?.rules.length ?? 0) === 0 ? (
           <p className="mt-3 text-sm leading-relaxed chrome-ink-2">
             {dict.automationRulesEmpty}
@@ -285,10 +303,12 @@ export default function AutomationClient(
             {(data?.rules ?? []).map((rule) => (
               <section key={rule.id} className="chrome-card p-5">
                 <p className="text-base font-semibold leading-relaxed">
-                  <bdi>{rule.name}</bdi>
+                  <bdi>{ruleLabel(rule)}</bdi>
                 </p>
                 <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
-                  {triggerLabel(rule.trigger)} — {rule.action.kind === "draft_message"
+                  {rule.id.startsWith("default-")
+                    ? "" : `${triggerLabel(rule.trigger)} — `}
+                  {rule.action.kind === "draft_message"
                     ? dict.automationDraft
                     : rule.action.kind === "webhook_delivery"
                       ? dict.automationWebhookRuleKind

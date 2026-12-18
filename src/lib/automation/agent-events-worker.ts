@@ -36,6 +36,7 @@ import { DbAutomationStore } from "./agent-events-store-db";
 import type { AutomationStore } from "./agent-events-store";
 import type { AutomationActionPort } from "./agent-events-types";
 import { createAutomationPort } from "./automation-port";
+import { sweepProactiveReminders } from "./reminder-defaults";
 import type { WebhookDeps } from "../webhooks/webhook-service";
 
 export interface AutomationWorkerOptions {
@@ -53,6 +54,13 @@ export interface AutomationWorkerOptions {
   leaseMs?: number;
   /** Webhook sender deps (tests inject resolver/fetcher). */
   webhook?: WebhookDeps;
+  /**
+   * Proactive reminder defaults sweep (seed + state-derived
+   * reminder moments) before dispatch. Defaults on for the real
+   * durable store; an injected store (unit tests) opts in
+   * explicitly, since the state sweep reads the product database.
+   */
+  proactiveReminders?: boolean;
 }
 
 export interface AutomationWorkerSummary {
@@ -82,6 +90,13 @@ export async function runAutomationWorkerOnce(
     }),
     env: opts.env, now: opts.now,
   });
+  if (opts.proactiveReminders ?? opts.store === undefined) {
+    await sweepProactiveReminders({
+      tenantId: opts.tenantId, env: opts.env, now: opts.now,
+      store: opts.store,
+      limit: opts.batchLimit ?? AUTOMATION_BATCH_LIMIT,
+    });
+  }
   const recovered = await engine.recoverStale(opts.leaseMs, opts.tenantId);
   const { dispatched, executed, held } = await engine.processDue(
     opts.batchLimit ?? AUTOMATION_BATCH_LIMIT, opts.tenantId);

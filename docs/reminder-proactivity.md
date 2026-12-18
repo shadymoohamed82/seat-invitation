@@ -13,6 +13,7 @@ sent automatically (the S5 law).
 | --- | --- | --- | --- |
 | Dashboard exception inbox (`ExceptionInbox`, `buildExceptionInbox`) | System state, every dashboard open | Non-responders, unapproved, walk-ins, seat/access requests are surfaced in one needs-you place with counts, before/during/after phase-aware | Organizer taps; nothing sent by the system |
 | Dashboard send queue (`SendQueue`, `awaitingReply`/`chaseState`) | System state | Who has not been sent / not opened / not replied, with per-guest state chips | Organizer taps WhatsApp; the message is built from the stored guest row (see below) |
+| Proactive defaults (`/automation`, reminder-defaults) | System state, by default | Five visible, pausable default rules seeded at account event creation and on sweep: awaiting-reply draft (deadline within 72h or event within 7d, again inside 48h), approvals waiting, unseated confirmed (seating by data only), door not ready (QR door by data only), capacity reached | Awaiting-reply draft waits for exact organizer approval, then in the inbox; nothing is sent to guests |
 | Automation rules + inbox (`/automation`, S5) | Organizer-authored rule (special-case opt-in), then system state | When a trigger happens (RSVP confirmed/declined, check-in, capacity, event created/published), the system prepares a reminder/draft in the organizer inbox | Draft waits for the organizer; a webhook leaves only after the organizer approves that exact body (S5b) |
 | Producer cards (`ProducerCards`) | System state on the night | Draft reminder copy the organizer can copy | Organizer copies/sends personally |
 | AI assistant reminder chips | Organizer asks (special case) | Writes a reminder draft into the queue | Draft only |
@@ -37,19 +38,16 @@ never route a reminder to a different person.
 
 ## Named gaps (owner + sequence)
 
-1. **No default proactive inbox items without a rule.** The
-   dashboard needs-you surfaces are proactive by default, but the
-   automation inbox only fills for rules the organizer authored.
-   Persona-true default would seed the two or three obvious rules
-   (RSVP declined, capacity reached) as visible, removable defaults
-   at first event creation — never silently. Owner: automation
-   slice, after S5b lands; needs Shady's say on the default set
-   (one question, not a build blocker for the dashboard path).
-2. **No time-based proactive reminder** (e.g. "3 days before, 40
-   guests have not replied") — triggers today are event-driven
-   only. A scheduled sweep exists as backstop; a date-relative
-   trigger kind is its own slice. Owner: automation slice, after
-   gap 1.
+1. ~~**No default proactive inbox items without a rule.**~~ Done
+   (reminder-defaults): five defaults seeded visible and pausable
+   at account event creation and on sweep; a paused default is
+   never reseeded. A per-decline default was rejected (inbox spam
+   at scale; the dashboard exception inbox already surfaces
+   declines proactively).
+2. ~~**No time-based proactive reminder.**~~ Done: the bounded
+   state sweep derives `reminder.*` moments (migration 051)
+   from deadline/event proximity and guest/seat/door state,
+   deduped per occasion, kind and bucket (early/final/near).
 3. **Reminder drafts are templates, not per-guest drafts in the
    inbox.** The send queue builds the per-guest message at tap
    time (correct and ID-targeted); the inbox draft names a

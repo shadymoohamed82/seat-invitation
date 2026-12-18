@@ -10,3 +10,4 @@ export * from "./agent-events-domain";
 export * from "./agent-events-worker";
 export * from "./automation-port";
 export * from "./automation-service";
+export * from "./reminder-defaults";
