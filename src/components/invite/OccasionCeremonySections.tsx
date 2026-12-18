@@ -20,8 +20,13 @@ import styles from "./occasion-ceremony.module.css";
 import motion from "./motion/motion.module.css";
 import { focalObjectPosition } from "@/lib/shared/photo-focal";
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
+import {
+  occasionPaletteForDesign,
+  type GuestDesign,
+} from "@/lib/shared/guest-design";
 
 export default function OccasionCeremonySections({
+  design,
   event,
   venue,
   sections,
@@ -32,6 +37,8 @@ export default function OccasionCeremonySections({
   locationNote,
   onPreviewTap,
 }: {
+  /** Confirmed design identity (S3 step 4); null = world palette. */
+  design?: GuestDesign | null;
   event: Event;
   venue: Venue | null | undefined;
   sections: OccasionSection[];
@@ -54,8 +61,9 @@ export default function OccasionCeremonySections({
   const occasion = event.eventType as OccasionCeremonyKey;
   const config = occasionCeremonyConfig(occasion);
   const world = OCCASION_WORLDS[occasion];
-  const accentText = config.accentText;
-  const muted = config.mutedText ?? world.palette.muted;
+  const palette = design ? occasionPaletteForDesign(design) : null;
+  const accentText = palette?.accentText ?? config.accentText;
+  const muted = palette?.muted ?? config.mutedText ?? world.palette.muted;
   const blocks: Partial<Record<OccasionSection, React.ReactNode>> = {
     programme: sections.includes("programme") ? (
   <section data-reveal className="mt-12" aria-label={onPreviewTap ? dict.designEditProgramme : dict.worldProgrammeTitle} {...tap("programme")}>
@@ -154,7 +162,7 @@ export default function OccasionCeremonySections({
           target="_blank"
           rel="noreferrer noopener"
           className={`${motion.pressable} pill-action rounded-full border px-6 py-3 text-sm font-bold`}
-          style={{ borderColor: `${world.palette.accent}99`, color: accentText }}
+          style={{ borderColor: `${palette?.accent ?? world.palette.accent}99`, color: accentText }}
         >
           {dict.filmDirections}
         </a>

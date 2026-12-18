@@ -420,8 +420,8 @@ export const eventPaths: ZodOpenApiPathsObject = {
     get: op(`${E}/wedding-film`, {
       id: "getWeddingFilm", tag: "Events", security: "public",
       summary: "The couple's wedding film + current phase (guest read)",
-      description: "On the one link (and private links): the film only when the host enabled it, plus the phase the link is in right now. A disabled film answers { film: null } to guests; the host reads their draft back with manage access. No guest data, no seats, no price or lock — ever.",
-      response: payload({ film: obj().nullable(), phase: str().nullable() }),
+      description: "On the one link (and private links): the film only when the host enabled it, plus the phase the link is in right now, plus ceremony (the guest-safe feed of what the couple added) and design (the confirmed theme/shape identity, no pattern id). Film + design resolve through the head design revision with the live film as content/switches and total fallback to the film alone. A disabled film answers { film: null } to guests; the host reads their draft back with manage access. showInCeremony=false hides feed and design from guests. No guest data, no seats, no price or lock — ever.",
+      response: payload({ film: obj().nullable(), phase: str().nullable(), ceremony: obj().nullable(), design: obj().nullable() }),
     }),
     put: op(`${E}/wedding-film`, {
       id: "putWeddingFilm", tag: "Events", security: "event", stub405: true,

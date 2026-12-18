@@ -9,6 +9,10 @@
 import type { InvitationDesignDoc } from "../invitation-design";
 import type { StudioOccasion } from "./studio-draft";
 import type { WeddingFilm } from "./wedding-film";
+import {
+  catalogueGuestDesign,
+  type GuestDesign,
+} from "./guest-design";
 
 /**
  * The host's current editor film as a human design document.
@@ -51,4 +55,24 @@ export function designOccasionFor(
     default:
       return null;
   }
+}
+
+/**
+ * The guest design identity for the editor preview (S3 step 4):
+ * the same merge law guests get (guestInvitationSource) — head
+ * pattern while the film design is still the one that direction
+ * left, else the catalogue look, else the house look. Preview
+ * truth: what the host sees is what guests open.
+ */
+export function guestDesignForEditor(
+  headDoc: InvitationDesignDoc | null,
+  film: WeddingFilm,
+): GuestDesign | null {
+  if (
+    headDoc?.patternId && headDoc.shape && headDoc.theme
+    && headDoc.film.designId === film.designId
+  ) {
+    return { theme: { ...headDoc.theme }, shape: { ...headDoc.shape } };
+  }
+  return catalogueGuestDesign(film.designId);
 }

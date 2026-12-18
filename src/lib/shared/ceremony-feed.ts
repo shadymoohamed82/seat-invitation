@@ -40,6 +40,10 @@ import {
   type WeddingFilm,
 } from "./wedding-film";
 import type { WeddingDesignId } from "./wedding-design";
+import {
+  catalogueGuestDesign,
+  type GuestDesign,
+} from "./guest-design";
 import { normalizeFocalAxis } from "./photo-focal";
 import type { EditorSectionId } from "./wedding-film";
 
@@ -93,6 +97,9 @@ export interface CeremonyFeed {
   sectionOrder: EditorSectionId[];
   hiddenSections: EditorSectionId[];
   mapQuery: string;
+  /** The look the host confirmed (S3 step 4): pattern or catalogue
+   *  theme + shape, no pattern id. Null = house look as before. */
+  design: GuestDesign | null;
 }
 
 const MAX_PROGRAMME = 6;
@@ -152,8 +159,15 @@ function feedProgramme(film: WeddingFilm): CeremonyFeedProgrammeItem[] {
 export function ceremonyFeedFromFilm(
   film: WeddingFilm | null | undefined,
   occasion: string | null | undefined,
+  design?: GuestDesign | null,
 ): CeremonyFeed | null {
   if (!film || film.showInCeremony === false) return null;
+  // Explicit design (guest renderer switch) wins; absent, the
+  // catalogue identity of the film's own designId — the editor
+  // preview and the guest ceremony wear the same look.
+  const guestDesign = design === undefined
+    ? catalogueGuestDesign(film.designId)
+    : design;
   const feed: CeremonyFeed = {
     occasion: occasion?.trim() ? occasion.trim() : null,
     designId: film.designId ?? null,
@@ -179,11 +193,13 @@ export function ceremonyFeedFromFilm(
     sectionOrder: [...(film.sectionOrder ?? [])],
     hiddenSections: [...(film.hiddenSections ?? [])],
     mapQuery: clean(film.mapQuery, 200),
+    design: guestDesign,
   };
   const hasContent =
     feed.photos.length > 0 ||
     feed.programme.length > 0 ||
     feed.musicSrc !== null ||
+    feed.design !== null ||
     feed.designId !== null ||
     feed.mapsUrl !== null ||
     feed.mapQuery !== "" ||
@@ -226,6 +242,7 @@ export interface LocalizedCeremonyRich {
   sectionOrder: EditorSectionId[];
   hiddenSections: EditorSectionId[];
   mapQuery: string;
+  design: GuestDesign | null;
 }
 
 export function localizeCeremonyFeed(
@@ -260,6 +277,7 @@ export function localizeCeremonyFeed(
     sectionOrder: feed.sectionOrder ?? [],
     hiddenSections: feed.hiddenSections ?? [],
     mapQuery: feed.mapQuery ?? "",
+    design: feed.design ?? null,
   };
 }
 
@@ -280,6 +298,7 @@ export interface OccasionRich {
   showMap: boolean;
   sectionOrder: EditorSectionId[];
   hiddenSections: EditorSectionId[];
+  design: GuestDesign | null;
 }
 
 export function occasionRichFromFeed(rich: LocalizedCeremonyRich): OccasionRich {
@@ -294,5 +313,6 @@ export function occasionRichFromFeed(rich: LocalizedCeremonyRich): OccasionRich 
     showMap: rich.showMap,
     sectionOrder: rich.sectionOrder,
     hiddenSections: rich.hiddenSections,
+    design: rich.design ?? null,
   };
 }

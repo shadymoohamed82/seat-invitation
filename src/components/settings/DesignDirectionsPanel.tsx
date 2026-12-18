@@ -16,11 +16,11 @@
  * Safety shape: proposing writes nothing; applying is the
  * hash-bound confirm the server issued for this exact head,
  * behind an explicit confirm that names what stays and that
- * nothing is sent. Never auto-publish/send/delete. A catalogue
- * direction syncs its design into the film the guests already
- * read; an agent-pattern identity is saved as the design
- * version and reaches guests with the renderer switch (step 4)
- * — the applied notice says only what is true today.
+ * nothing is sent. Never auto-publish/send/delete. Since the
+ * guest renderer switch (step 4) a confirmed direction is the
+ * look guests open — catalogue through the film, agent pattern
+ * through the head revision — and the editor preview wears the
+ * same identity (onGuestDesign), so preview is truth.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
@@ -28,7 +28,11 @@ import SeatMascot from "@/components/mascot/SeatMascot";
 import { hostFetch } from "@/lib/host-client";
 import type { DesignProposal } from "@/lib/agent-design";
 import type { InvitationDesignDoc } from "@/lib/invitation-design";
-import { humanDesignDoc } from "@/lib/shared/design-studio";
+import {
+  guestDesignForEditor,
+  humanDesignDoc,
+} from "@/lib/shared/design-studio";
+import type { GuestDesign } from "@/lib/shared/guest-design";
 import type { StudioOccasion } from "@/lib/shared/studio-draft";
 import type { WeddingDesignId } from "@/lib/shared/wedding-design";
 import type { WeddingFilm } from "@/lib/shared/wedding-film";
@@ -54,6 +58,7 @@ export default function DesignDirectionsPanel({
   eventDate,
   venueLine,
   onCatalogueDesign,
+  onGuestDesign,
 }: {
   eventId: string;
   occasion: StudioOccasion;
@@ -62,6 +67,8 @@ export default function DesignDirectionsPanel({
   eventDate: string;
   venueLine: string;
   onCatalogueDesign: (designId: WeddingDesignId) => void;
+  /** Preview truth (step 4): the design identity guests open. */
+  onGuestDesign?: (design: GuestDesign | null) => void;
 }) {
   const { dict, lang } = useLang();
   const [load, setLoad] = useState<LoadState>("loading");
@@ -98,6 +105,16 @@ export default function DesignDirectionsPanel({
   }, [eventId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  const guestDesignRef = useRef(onGuestDesign);
+  guestDesignRef.current = onGuestDesign;
+  useEffect(() => {
+    if (load !== "ready") return;
+    guestDesignRef.current?.(guestDesignForEditor(head?.doc ?? null, film));
+    // film identity changes per keystroke; only its designId can
+    // change the guest look (keepPattern law).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load, head, film.designId]);
 
   async function saveVersion() {
     setBusy(true);

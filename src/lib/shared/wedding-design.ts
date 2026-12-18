@@ -164,18 +164,27 @@ export function designThemeFor(
     : design.theme;
 }
 
-/** Name typography per design; Arabic is never letterspaced or
- *  uppercased (joining script), it takes the serif setting. */
+/** Name typography per name setting; Arabic is never letterspaced
+ *  or uppercased (joining script), it takes the serif setting.
+ *  One source for catalogue designs and guest design shapes. */
+export function nameStyleClass(
+  nameStyle: WeddingDesign["nameStyle"],
+  lang: "en" | "ar",
+  size: "envelope" | "opened",
+): string {
+  const base = size === "envelope" ? "text-5xl" : "text-6xl";
+  if (nameStyle === "script") return `font-script ${base} leading-tight`;
+  if (nameStyle === "serif") return `font-serif ${base} font-medium leading-tight`;
+  // modern
+  return lang === "ar"
+    ? "font-serif text-5xl font-semibold leading-tight"
+    : "font-serif text-4xl font-semibold uppercase leading-snug tracking-[0.14em]";
+}
+
 export function designNameClass(
   design: WeddingDesign,
   lang: "en" | "ar",
   size: "envelope" | "opened",
 ): string {
-  const base = size === "envelope" ? "text-5xl" : "text-6xl";
-  if (design.nameStyle === "script") return `font-script ${base} leading-tight`;
-  if (design.nameStyle === "serif") return `font-serif ${base} font-medium leading-tight`;
-  // modern
-  return lang === "ar"
-    ? "font-serif text-5xl font-semibold leading-tight"
-    : "font-serif text-4xl font-semibold uppercase leading-snug tracking-[0.14em]";
+  return nameStyleClass(design.nameStyle, lang, size);
 }

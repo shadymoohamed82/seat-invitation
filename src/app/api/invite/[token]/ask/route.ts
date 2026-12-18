@@ -33,6 +33,7 @@ import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { getGuestByToken } from "@/features/guests";
 import { getEvent } from "@/features/events";
 import { getWeddingFilm } from "@/features/wedding-film";
+import { resolveGuestInvitation } from "@/features/invitation-design";
 import { getVenue, listTablesWithSeats } from "@/features/seating";
 import { getDict } from "@/lib/i18n";
 import { formatEventDate, formatEventTime } from "@/lib/i18n-core";
@@ -79,7 +80,11 @@ async function loadFacts(
   const mealOptions = language === "ar"
     ? event.mealOptions.map((m, i) => event.mealOptionsAr[i] || m)
     : event.mealOptions;
-  const film = await getWeddingFilm(event.id);
+  // S3 step 4: practical rows read the same effective film the
+  // guest's invitation shows; the enabled law is unchanged.
+  const { film } = await resolveGuestInvitation(
+    event.id, await getWeddingFilm(event.id),
+  );
   const night = film?.enabled ? film : null;
   const pick = (en: string, ar: string) => (language === "ar" ? ar || en : en);
   const date = new Date(event.date);

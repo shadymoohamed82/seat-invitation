@@ -5,9 +5,9 @@ persistence steps 1–2 landed 2026-12-17 (migration 048 + store +
 API, tests `tests/invitation-design-persistence.test.ts`), Studio
 wiring step 3 landed 2026-12-17 (editor panel + directions route
 + duplicate history copy, tests
-`tests/design-directions-studio.test.ts`). The guest renderer
-switch (4) is the named next slice — guests keep reading the
-film exactly as today until step 4.
+`tests/design-directions-studio.test.ts`), guest renderer switch
+step 4 landed 2026-12-18 (tests
+`tests/guest-renderer-switch.test.ts`).
 
 ## What exists now
 
@@ -93,8 +93,9 @@ film exactly as today until step 4.
    never auto-publish/send/delete. A catalogue direction syncs
    its designId into the film guests already read (editor
    autosave, same link); an agent-pattern identity is saved as
-   the design version and reaches guests with step 4 — panel
-   copy claims only what is true today. The little bear sits
+   the design version and reaches guests through the step-4
+   renderer switch. The editor preview wears the same identity
+   (`guestDesignForEditor`), so preview is truth. The little bear sits
    beside the panel title, nameless, host-side only. A link-only
    or signed-out caller sees one plain sign-in line, never a
    broken editor. Studio publish now also saves the draft as
@@ -108,16 +109,49 @@ film exactly as today until step 4.
    diet of three, one next step at a time, photo leads only the
    photo-first direction.
 
-## Named remainder (next slice)
+## Guest renderer switch (step 4, landed)
 
-4. **Guest renderer switch**: ceremony feed reads the head revision
-   through `renderInvitationDesign`, falling back to today's film when
-   no revision exists (existing events keep working untouched). Scope
-   named from the code: the wedding-film GET source, ceremony-feed
-   theme/shape, InviteScreen/WeddingCeremony/OccasionCeremony
-   consumption, and the ask/general phase reads — all in one slice,
-   never half. No ghost sections; guests never see price, lock or
-   internal copy; formal wedding restraint (no mascot on the guest
-   face).
+4. **Guests open the confirmed design.** Every guest read — the
+   wedding-film GET (named + one-link), ask practical rows, the
+   general reply gate — resolves through `resolveGuestInvitation`
+   (head revision, one row, never full history) and the pure
+   merge law `guestInvitationSource`:
+   - Content and switches come from the **live film row** when it
+     exists: editor autosave, the film on/off switch and the
+     `showInCeremony` privacy switch take effect immediately,
+     even after a design version exists. A saved version never
+     resurrects edited-away words or hidden content.
+   - Design identity is the head pattern's theme + shape while
+     the live film design is still the one that direction left
+     (the panel's keepPattern law); hand-picking a different
+     catalogue design drops the pattern. No pattern: the
+     catalogue identity of `film.designId`, so the default
+     ceremony wears the chosen look too. No designId: the house
+     look, byte-for-byte.
+   - No live film row: the head revision's film stands. No
+     revision, migration 048 absent, or an unreadable head:
+     today's film exactly — a guest invitation never breaks
+     because the design store is missing.
+   - Wire shape is guest-safe: `design` (theme + shape, no
+     pattern id) rides the ceremony feed and the film GET,
+     reaching guests only with the feed, an enabled film, or a
+     manage read — a private draft (`showInCeremony=false`,
+     film off) hides the design with the feed. Phase law
+     unchanged: save-the-date/thank-you carry the design with
+     the film, never the programme.
+   - Consumption: WeddingCeremony (theme, name setting, seal
+     shape, winter motif), OccasionCeremony + sections (palette
+     + name setting; ritual object per occasion preserved),
+     WeddingFilmSection (theme, name setting, seal, ornament).
+     No ghost sections; guests never see price, lock or internal
+     copy; formal wedding restraint (no mascot on the guest face).
 
-Until step 4 lands, guests keep reading the film exactly as today.
+## Named remainder
+
+- Full layout/ritual recomposition per pattern (split-arch
+  photo-first, full-bleed names, manuscript column, salon card
+  as distinct compositions, not theme + name + seal on the
+  existing ceremony): the shape travels end to end today and
+  the surfaces dress from it; recomposing each layout is its
+  own design-gated slice, judged by eyes before it ships.
+- Restore/example revision sources and version history UI.

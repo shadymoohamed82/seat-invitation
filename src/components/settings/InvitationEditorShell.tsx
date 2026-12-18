@@ -24,6 +24,7 @@ import type { Event, Venue, VenueTheme } from "@/lib/types";
 import InvitationEditor from "./InvitationEditor";
 import DesignDirectionsPanel from "./DesignDirectionsPanel";
 import { designOccasionFor } from "@/lib/shared/design-studio";
+import type { GuestDesign } from "@/lib/shared/guest-design";
 import EditorGuestEntry, { EditorPreviewTruth } from "./EditorGuestEntry";
 import GuestWeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
 import OccasionCeremony from "@/components/invite/OccasionCeremony";
@@ -79,6 +80,9 @@ export default function InvitationEditorShell({
     (OCCASION_SETTINGS_KEYS as readonly string[]).includes(eventType);
   const [film, setFilm] = useState<WeddingFilm>(emptyWeddingFilm());
   const [loaded, setLoaded] = useState(false);
+  // Step 4 preview truth: design identity guests open, reported
+  // by the directions panel; undefined = panel has not loaded.
+  const [guestDesign, setGuestDesign] = useState<GuestDesign | null | undefined>(undefined);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(film);
@@ -316,6 +320,7 @@ export default function InvitationEditorShell({
           venueLine={venueLine}
           onCatalogueDesign={(designId) =>
             update({ ...latest.current, designId })}
+          onGuestDesign={setGuestDesign}
         />
       )}
 
@@ -339,7 +344,7 @@ export default function InvitationEditorShell({
               event={{ ...previewEvent, name: displayName || previewEvent.name, date: eventDate }}
               venue={previewVenue}
               rich={(() => {
-                const feed = ceremonyFeedFromFilm(film, eventType);
+                const feed = ceremonyFeedFromFilm(film, eventType, guestDesign);
                 return feed
                   ? occasionRichFromFeed(localizeCeremonyFeed(feed, lang))
                   : undefined;
@@ -365,6 +370,7 @@ export default function InvitationEditorShell({
             hasVenue={hasVenue}
             venuePhoto={venuePhoto}
             filmOverride={film}
+            designOverride={guestDesign ?? null}
             onPreviewTap={previewTap}
             phaseOverride={resolveWeddingPhase(film, eventDate, new Date())}
           />

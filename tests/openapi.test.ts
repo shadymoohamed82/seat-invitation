@@ -11,8 +11,9 @@
  *   every S-25 wrong-method stub is documented as a 405 response;
  * - shape: OpenAPI 3.1.x, unique operationIds, explicit security on
  *   every operation (including [] on public ones), summary+description;
- * - the ErrorResponse code enum equals the error-codes registry plus
- *   the named AI-local codes (generated, never hand-copied);
+ * - the ErrorResponse code enum + x-extensible-enum equal the
+ *   error-codes registry plus the named AI-local codes (generated,
+ *   never hand-copied; growth declared — CI369);
  * - no secret-looking values in the public spec (placeholder scan);
  * - the committed file equals a fresh generation (stale spec fails).
  */
@@ -137,12 +138,13 @@ describe("OpenAPI contract", () => {
     expect(schemes.GuestToken).toBeUndefined();
   });
 
-  it("ErrorResponse code enum equals the registry plus AI-local codes", () => {
-    const enumValues: string[] =
-      spec.components.schemas.ErrorResponse.properties.code.enum;
-    expect(new Set(enumValues)).toEqual(
-      new Set([...Object.keys(ERROR_CODES), ...AI_LOCAL_CODES]),
-    );
+  it("ErrorResponse code enum + x-extensible-enum equal the registry plus AI-local codes", () => {
+    const code = spec.components.schemas.ErrorResponse.properties.code;
+    const registry = new Set([...Object.keys(ERROR_CODES), ...AI_LOCAL_CODES]);
+    expect(new Set(code.enum)).toEqual(registry);
+    // Growth declared (CI369): clients tolerate unknown codes;
+    // dropping the closed enum is a named intentional widening.
+    expect(new Set(code["x-extensible-enum"])).toEqual(registry);
   });
 
   it("contains no secret-looking values (placeholders only)", () => {

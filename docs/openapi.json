@@ -5,7 +5,7 @@
         "additionalProperties": {},
         "properties": {
           "code": {
-            "description": "Stable machine code from the central registry (src/lib/error-codes.ts), plus the AI-local codes R-QUOTA / R-INJ / R-MODEL / TIMEOUT on AI operations. A code is stable forever once shipped; it is never renamed.",
+            "description": "Stable machine code from the central registry (src/lib/error-codes.ts), plus the AI-local codes R-QUOTA / R-INJ / R-MODEL / TIMEOUT on AI operations. A code is stable forever once shipped; it is never renamed. The registry grows as features land, so clients must tolerate unknown codes (x-extensible-enum) — CI369: adding NO_DESIGN_HEAD read as 416 breaking changes without this declaration.",
             "enum": [
               "VALIDATION_FAILED",
               "INVALID_JSON",
@@ -102,7 +102,102 @@
               "TIMEOUT"
             ],
             "example": "VALIDATION_FAILED",
-            "type": "string"
+            "type": "string",
+            "x-extensible-enum": [
+              "VALIDATION_FAILED",
+              "INVALID_JSON",
+              "INVALID_TOKEN",
+              "NOT_FOUND",
+              "EVENT_NOT_FOUND",
+              "GUEST_NOT_FOUND",
+              "FORBIDDEN",
+              "UNAUTHORIZED",
+              "RATE_LIMITED",
+              "METHOD_NOT_ALLOWED",
+              "INTERNAL_ERROR",
+              "SEAT_UNAVAILABLE",
+              "SEAT_HELD",
+              "NO_VALID_HOLD",
+              "PARTY_LIMIT",
+              "PARTY_SHORTFALL",
+              "GUEST_DECLINED",
+              "NOT_APPROVED",
+              "NOT_YOUR_SEAT",
+              "FROZEN",
+              "WRONG_HALL",
+              "KEEP_APART",
+              "ACCESSIBLE_HELD",
+              "HOLD_PENDING",
+              "WRONG_PIN",
+              "DOOR_CREDENTIAL_REQUIRED",
+              "HOST_SECRET_CONFLICT",
+              "NOT_CONFIRMED",
+              "CONFLICT",
+              "EVENT_FINISHED",
+              "UNKNOWN_ENTRY_CODE",
+              "DOOR_MODE_LOCKED",
+              "SEATING_HAS_BOOKINGS",
+              "SEATING_NEEDS_HALL",
+              "GENERAL_CLOSED",
+              "EVENT_FULL",
+              "EVENT_DELETED",
+              "GUEST_REMOVED",
+              "NO_KEY",
+              "VISION_HOST_REQUIRED",
+              "VENUE_PHOTO_HOST_REQUIRED",
+              "VENUE_PHOTO_SHARED",
+              "NO_DESIGN_HEAD",
+              "STORAGE_QUOTA_EXCEEDED",
+              "WRONG_RECOVERY_CODE",
+              "WRONG_SECRET",
+              "ACCOUNT_EXISTS",
+              "INVALID_CREDENTIALS",
+              "CSRF_FAILED",
+              "ALREADY_CLAIMED",
+              "WRONG_RESET_CODE",
+              "SESSION_NOT_FOUND",
+              "RULE_CONFLICT",
+              "RULE_NOT_FOUND",
+              "HOLD_REQUEST_NOT_FOUND",
+              "BULK_UNDO_UNAVAILABLE",
+              "EVENT_NOT_PUBLISHED",
+              "ENTITLEMENT_REQUIRED",
+              "GUEST_CAP_EXCEEDED",
+              "OWNER_ACCOUNT_REQUIRED",
+              "ACCOUNT_REQUIRED",
+              "DRAFT_LIMIT",
+              "EVENT_CANCELLED",
+              "DRAFT_GUEST_CAP_EXCEEDED",
+              "EVENT_CONSUMED",
+              "EVENT_SPAN_LIMIT",
+              "OPERATOR_REQUIRED",
+              "STEP_UP_REQUIRED",
+              "OPERATOR_PASSKEY_REQUIRED",
+              "REASON_REQUIRED",
+              "PASS_NOT_FOUND",
+              "PASS_STATE_CONFLICT",
+              "ACCOUNT_NOT_FOUND",
+              "ACTIVATION_CODE_INVALID",
+              "ACTIVATION_CODE_USED",
+              "ACTIVATION_CODE_EXPIRED",
+              "LINK_CLOSED",
+              "REPLIES_CLOSED",
+              "PASSWORD_CONFIRM_FAILED",
+              "PASSWORD_CONFIRM_UNAVAILABLE",
+              "ERASURE_ALREADY_REQUESTED",
+              "ERASURE_BLOCKED",
+              "ERASURE_REQUEST_NOT_FOUND",
+              "ERASURE_NOT_REVIEWED",
+              "ERASURE_CONFIRM_REQUIRED",
+              "SUPPORT_EVENT_NOT_OWNED",
+              "SUPPORT_GRANT_NOT_FOUND",
+              "SUPPORT_GRANT_EXPIRED",
+              "SUPPORT_GRANT_REVOKED",
+              "R-QUOTA",
+              "R-INJ",
+              "R-MODEL",
+              "TIMEOUT"
+            ]
           },
           "deleted": {
             "description": "410 tombstones only: the event/guest was deleted.",
@@ -10653,7 +10748,7 @@
     },
     "/api/events/{id}/wedding-film": {
       "get": {
-        "description": "On the one link (and private links): the film only when the host enabled it, plus the phase the link is in right now. A disabled film answers { film: null } to guests; the host reads their draft back with manage access. No guest data, no seats, no price or lock — ever. Public: no credential required.",
+        "description": "On the one link (and private links): the film only when the host enabled it, plus the phase the link is in right now, plus ceremony (the guest-safe feed of what the couple added) and design (the confirmed theme/shape identity, no pattern id). Film + design resolve through the head design revision with the live film as content/switches and total fallback to the film alone. A disabled film answers { film: null } to guests; the host reads their draft back with manage access. showInCeremony=false hides feed and design from guests. No guest data, no seats, no price or lock — ever. Public: no credential required.",
         "operationId": "getWeddingFilm",
         "parameters": [
           {
@@ -10674,6 +10769,30 @@
                 "schema": {
                   "additionalProperties": {},
                   "properties": {
+                    "ceremony": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": {},
+                          "properties": {},
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "design": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": {},
+                          "properties": {},
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "film": {
                       "anyOf": [
                         {
@@ -10695,7 +10814,9 @@
                   },
                   "required": [
                     "film",
-                    "phase"
+                    "phase",
+                    "ceremony",
+                    "design"
                   ],
                   "type": "object"
                 }

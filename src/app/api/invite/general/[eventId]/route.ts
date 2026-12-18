@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { generalRegisterBodySchema as registerSchema } from "@/lib/shared/api-schemas/invite";
 import { registerGeneralGuest } from "@/features/guests";
 import { getWeddingFilm } from "@/features/wedding-film";
+import { resolveGuestInvitation } from "@/features/invitation-design";
 import { resolveWeddingPhase } from "@/lib/shared/wedding-film";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { getEvent, getDeletedEvent } from "@/features/events";
@@ -34,7 +35,10 @@ export async function POST(
     if (lifetimeGate) return lifetimeGate;
     // Same-link phases: a save-the-date / thank-you link does not
     // take replies — the guest lands on the right phase instead.
-    const film = await getWeddingFilm(eventId);
+    // S3 step 4: the same effective film the invitation shows.
+    const { film } = await resolveGuestInvitation(
+      eventId, await getWeddingFilm(eventId),
+    );
     if (film?.enabled && resolveWeddingPhase(film, event.date, new Date()) !== "invitation") {
       return errorResponse("Replies are not open on this link yet", 409);
     }

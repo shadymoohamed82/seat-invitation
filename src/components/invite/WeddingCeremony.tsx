@@ -42,6 +42,11 @@ import {
 } from "./ceremony-logic";
 import { OPENING_MS } from "./motion/motion-logic";
 import { focalObjectPosition } from "@/lib/shared/photo-focal";
+import {
+  guestDesignNameFontClass,
+  guestDesignThemeFor,
+  type GuestDesign,
+} from "@/lib/shared/guest-design";
 import { useReveal } from "./motion/useReveal";
 import motion from "./motion/motion.module.css";
 import styles from "./wedding-ceremony.module.css";
@@ -58,6 +63,9 @@ export interface WeddingCeremonyRich {
    *  dresses the same ceremony in candlelit evergreen material.
    *  Absent/null = the house look, byte-for-byte behaviour. */
   designId?: import("@/lib/shared/wedding-design").WeddingDesignId | null;
+  /** Confirmed design identity (S3 step 4): theme + shape the
+   *  ceremony wears. Absent/null = house look as before. */
+  design?: GuestDesign | null;
   showCountdown?: boolean;
   showMap?: boolean;
   /** Bundled track the couple chose; absent = silence, no pill. */
@@ -67,7 +75,7 @@ export interface WeddingCeremonyRich {
 export default function WeddingCeremony({
   event,
   venue,
-  theme,
+  theme: themeProp,
   guestName,
   rich,
   replyHref,
@@ -95,6 +103,14 @@ export default function WeddingCeremony({
   hallMoment?: ReactNode;
 }) {
   const { dict, lang } = useLang();
+  // S3 step 4: the confirmed design dresses the ceremony; the
+  // incoming theme only decides the viewer's dark derivation.
+  const theme = rich?.design
+    ? guestDesignThemeFor(rich.design, themeProp)
+    : themeProp;
+  const nameFont = rich?.design
+    ? guestDesignNameFontClass(rich.design.shape.nameStyle, lang)
+    : "font-script";
   const [state, setState] = useState<"closed" | "opening" | "open">("closed");
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -196,7 +212,8 @@ export default function WeddingCeremony({
     }
   };
 
-  const winter = rich?.designId === "winter-arch";
+  const winter = rich?.designId === "winter-arch"
+    || rich?.design?.shape.motif === "winter";
   const vars = {
     "--ceremony-gold": theme.gold,
     "--ceremony-line": `${theme.gold}73`,
@@ -210,7 +227,7 @@ export default function WeddingCeremony({
   if (state !== "open") {
     const cover = photos[0];
     return (
-      <div className="mx-auto w-full max-w-md" style={vars} data-design={rich?.designId ?? undefined}>
+      <div className="mx-auto w-full max-w-md" style={vars} data-design={rich?.designId ?? undefined} data-seal={rich?.design?.shape.seal ?? undefined} data-motif={rich?.design?.shape.motif ?? undefined}>
         {rich?.musicSrc && <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />}
         <button
           type="button"
@@ -256,7 +273,7 @@ export default function WeddingCeremony({
           </span>
           <span
             dir="auto"
-            className={`${styles.names} font-script relative mt-4 break-words [overflow-wrap:anywhere]`}
+            className={`${styles.names} ${nameFont} relative mt-4 break-words [overflow-wrap:anywhere]`}
           >
             <SansDigits text={event.name} />
           </span>
@@ -295,7 +312,7 @@ export default function WeddingCeremony({
 
   const hero = photos[0];
   return (
-    <div ref={rootRef} data-wedding-ceremony data-design={rich?.designId ?? undefined} className={`${instant ? "" : styles.reveal} ${winter ? styles.winter : ""} mx-auto flex w-full max-w-md flex-col`} style={vars}>
+    <div ref={rootRef} data-wedding-ceremony data-design={rich?.designId ?? undefined} data-seal={rich?.design?.shape.seal ?? undefined} data-motif={rich?.design?.shape.motif ?? undefined} className={`${instant ? "" : styles.reveal} ${winter ? styles.winter : ""} mx-auto flex w-full max-w-md flex-col`} style={vars}>
       {rich?.musicSrc && <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />}
 
       {/* Hero: the names are the one distinct element. */}
@@ -322,7 +339,7 @@ export default function WeddingCeremony({
         </p>
         <h1
           dir="auto"
-          className={`${styles.names} font-script mt-5 break-words [overflow-wrap:anywhere]`}
+          className={`${styles.names} ${nameFont} mt-5 break-words [overflow-wrap:anywhere]`}
         >
           <SansDigits text={event.name} />
         </h1>

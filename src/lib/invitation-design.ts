@@ -20,11 +20,9 @@
  * replay instead of double-writing; audit carries hashes and
  * ids only, never names, text or photos.
  *
- * This slice is the pure core + contract. Persistence — a
- * reversible migration, the manage-gated API route, Studio
- * wiring for existing events and the guest renderer switch —
- * is the named next slice (docs/invitation-design.md); it will
- * store exactly these shapes, so nothing here is throwaway.
+ * Persistence (migration 048 + store + API), Studio wiring and
+ * the guest renderer switch (guestInvitationSource below) all
+ * consume exactly these shapes (docs/invitation-design.md).
  * Tenant isolation and permissions are enforced by
  * authorizeDesignWrite plus the caller's event resolution;
  * agents never bypass either.
@@ -39,6 +37,10 @@ import {
 } from "./agent-design";
 import { hashBinding } from "./agent-runtime";
 import { guestSections } from "./shared/invitation-editor";
+import {
+  catalogueGuestDesign,
+  type GuestDesign,
+} from "./shared/guest-design";
 import {
   isStudioOccasion,
   studioFilm,
@@ -425,6 +427,52 @@ export function renderInvitationDesign(
     theme: doc.theme ?? resolveWeddingDesign(doc.film.designId).theme,
     ...shape,
   };
+}
+
+export interface GuestInvitationSource {
+  film: WeddingFilm | null;
+  design: GuestDesign | null;
+}
+
+/**
+ * The guest renderer switch (S3 step 4): what a guest actually
+ * opens, from the head revision and the live film row.
+ *
+ * Merge law — one interconnected system, never two truths:
+ * - Content and switches come from the LIVE film row when it
+ *   exists: editor autosave, the film on/off switch and the
+ *   showInCeremony privacy switch take effect immediately, even
+ *   after a design version exists. A saved version must never
+ *   resurrect words the host edited away or content they hid.
+ * - Design identity comes from the head revision's pattern
+ *   (shape + theme) while the live film design is still the one
+ *   that direction left behind — the same keepPattern law the
+ *   editor panel uses. Hand-picking a different catalogue design
+ *   drops the pattern; the catalogue look stands.
+ * - No pattern: the catalogue identity of the film's designId,
+ *   so the default ceremony wears the chosen look too. No
+ *   designId: null — the house look, byte-for-byte as before.
+ * - No live film row: the head revision's film stands (a design
+ *   saved through the API is a real invitation). Neither: null,
+ *   exactly today's behaviour.
+ * Deterministic, no model, no guest data in or out.
+ */
+export function guestInvitationSource(
+  headDoc: InvitationDesignDoc | null,
+  liveFilm: WeddingFilm | null,
+): GuestInvitationSource {
+  const film = liveFilm ?? headDoc?.film ?? null;
+  if (!film) return { film: null, design: null };
+  if (
+    headDoc?.patternId && headDoc.shape && headDoc.theme
+    && headDoc.film.designId === film.designId
+  ) {
+    return {
+      film,
+      design: { theme: { ...headDoc.theme }, shape: { ...headDoc.shape } },
+    };
+  }
+  return { film, design: catalogueGuestDesign(film.designId) };
 }
 
 /**

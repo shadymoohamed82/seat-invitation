@@ -106,12 +106,13 @@
 
 /* Name voices — typography is part of the ritual. */
 .nameSerif { font-family: var(--font-serif); font-weight: 600; font-size: 2.9rem; line-height: 1.16; }
+.nameScript { font-family: var(--font-script, cursive); font-weight: 400; font-size: 3.4rem; line-height: 1.15; }
 .nameDisplay { font-family: var(--font-serif); font-weight: 700; font-size: 3.1rem; line-height: 1.12; }
 .nameModern { font-family: var(--font-sans); font-weight: 800; font-size: 2.35rem; line-height: 1.18; letter-spacing: -0.01em; }
 html[dir="rtl"] .nameModern { letter-spacing: 0; }
 /* Arabic serif voice is Amiri, matching the global RTL rule the
    module classes would otherwise bypass. */
-html[dir="rtl"] .nameSerif, html[dir="rtl"] .nameDisplay { font-family: "Amiri", serif; }
+html[dir="rtl"] .nameSerif, html[dir="rtl"] .nameDisplay, html[dir="rtl"] .nameScript { font-family: "Amiri", serif; }
 
 /* Countdown cells take each world's shape. */
 .countCell { min-width: 3.6rem; padding: 0.55rem 0.4rem 0.45rem; }

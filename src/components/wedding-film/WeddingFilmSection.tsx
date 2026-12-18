@@ -35,12 +35,16 @@ import {
 import { eyebrowGold, type VenueTheme } from "@/lib/types";
 import { focalObjectPosition } from "@/lib/shared/photo-focal";
 import {
-  designNameClass,
   designThemeFor,
+  nameStyleClass,
   resolveWeddingDesign,
 } from "@/lib/shared/wedding-design";
 import { countdownParts, filmSections, sealInitials } from "./film-sections";
 import type { CeremonyFeed } from "@/lib/shared/ceremony-feed";
+import {
+  guestDesignThemeFor,
+  type GuestDesign,
+} from "@/lib/shared/guest-design";
 import styles from "./wedding-film.module.css";
 import { BotanicalSprigs } from "./film-ornaments";
 export { EnvelopeSkeleton } from "./film-ornaments";
@@ -51,6 +55,8 @@ export function useWeddingFilm(eventId: string) {
   // Ceremony feed (slice A): what the couple added, guest-safe,
   // for the default ceremony when the film itself is off.
   const [ceremony, setCeremony] = useState<CeremonyFeed | null>(null);
+  // S3 step 4: confirmed design identity for the film itself.
+  const [design, setDesign] = useState<GuestDesign | null>(null);
   // Close-round (a): `known` settles on success AND failure, so a
   // parent can hold its masthead until it knows whether a sealed
   // envelope exists — no paint-then-cover flash, and a failed fetch
@@ -66,6 +72,7 @@ export function useWeddingFilm(eventId: string) {
         setFilm(d?.film ?? null);
         setPhase(d?.phase ?? null);
         setCeremony(d?.ceremony ?? null);
+        setDesign(d?.design ?? null);
         setKnown(true);
       })
       .catch(() => { if (live) setKnown(true); });
@@ -73,7 +80,7 @@ export function useWeddingFilm(eventId: string) {
       live = false;
     };
   }, [eventId]);
-  return { film, phase, ceremony, known };
+  return { film, phase, ceremony, design, known };
 }
 
 function Eyebrow({ children, theme }: { children: React.ReactNode; theme: VenueTheme }) {
@@ -138,6 +145,7 @@ export default function WeddingFilmSection({
   onCeremony,
   onOpened,
   filmOverride,
+  designOverride,
   phaseOverride,
   onPreviewTap,
   hasVenue = false,
@@ -165,6 +173,8 @@ export default function WeddingFilmSection({
   onOpened?: () => void;
   /** Edit-in-place preview: render this film, fetch nothing. */
   filmOverride?: WeddingFilm;
+  /** Preview truth (step 4): the confirmed design identity. */
+  designOverride?: GuestDesign | null;
   phaseOverride?: WeddingPhase;
   /** Host preview only: tapping names/photo/story/music in the
    *  preview jumps to that field. Guests never receive this. */
@@ -198,8 +208,16 @@ export default function WeddingFilmSection({
   if (!film || !phase) return null;
   // Catalogue: an explicit design brings its palette/ornament/name
   // setting; no choice keeps the incoming theme exactly as before.
+  // S3 step 4: a confirmed pattern identity (fetched design)
+  // dresses the film with its own theme, name setting and seal.
   const design = resolveWeddingDesign(film.designId);
-  const theme = designThemeFor(film.designId, themeProp);
+  const guestDesign = filmOverride ? (designOverride ?? null) : fetched.design;
+  const theme = guestDesign
+    ? guestDesignThemeFor(guestDesign, themeProp)
+    : designThemeFor(film.designId, themeProp);
+  const nameStyle = guestDesign?.shape.nameStyle ?? design.nameStyle;
+  const sealShape = guestDesign?.shape.seal ?? design.seal;
+  const ornament = guestDesign?.shape.motif ?? design.ornament;
   const track = weddingTrack(film.musicTrackId);
   const guestPhotos = effectivePhotos(film);
   const hero = guestPhotos[0];
@@ -280,7 +298,7 @@ export default function WeddingFilmSection({
           type="button"
           onClick={openInvitation}
           aria-label={dict.filmTapToOpen}
-          className={`${styles.envelope} ${design.ornament === "line" ? styles.designLine : design.ornament === "botanical" ? styles.designBotanical : design.ornament === "winter" ? styles.designWinter : ""} ${state === "opening" ? styles.opening : ""} mx-auto flex w-full max-w-sm flex-col items-center rounded-md border px-6 pb-10 pt-44 shadow-sm`}
+          className={`${styles.envelope} ${ornament === "line" ? styles.designLine : ornament === "botanical" ? styles.designBotanical : ornament === "winter" ? styles.designWinter : ""} ${state === "opening" ? styles.opening : ""} mx-auto flex w-full max-w-sm flex-col items-center rounded-md border px-6 pb-10 pt-44 shadow-sm`}
           style={
             {
               borderColor: `${theme.gold}59`,
@@ -314,7 +332,7 @@ export default function WeddingFilmSection({
           <span aria-hidden className={styles.flap} />
           <span
             aria-hidden
-            className={`${styles.seal} absolute top-[40%] z-10 flex h-14 w-14 -translate-y-1/2 items-center justify-center ${design.seal === "square" ? "rounded-md" : "rounded-full"} font-serif text-base font-bold shadow-md`}
+            className={`${styles.seal} absolute top-[40%] z-10 flex h-14 w-14 -translate-y-1/2 items-center justify-center ${sealShape === "square" ? "rounded-md" : "rounded-full"} font-serif text-base font-bold shadow-md`}
             style={{ background: theme.gold, color: theme.bg }}
           >
             {sealInitials(eventName)}
@@ -322,8 +340,8 @@ export default function WeddingFilmSection({
           {phaseEyebrow && (
             <span className="relative z-10 eyebrow" style={{ color: eyebrowGold(theme) }}>{phaseEyebrow}</span>
           )}
-          {design.ornament === "botanical" && <BotanicalSprigs colour={theme.gold} />}
-          <span className={`relative z-10 mt-3 break-words ${designNameClass(design, lang, "envelope")}`}>
+          {ornament === "botanical" && <BotanicalSprigs colour={theme.gold} />}
+          <span className={`relative z-10 mt-3 break-words ${nameStyleClass(nameStyle, lang, "envelope")}`}>
             <SansDigits text={eventName} />
           </span>
           <span className="relative z-10 mt-3 font-serif text-base" style={{ color: theme.muted }}>
@@ -345,15 +363,15 @@ export default function WeddingFilmSection({
               page masthead no longer repeats them above it. */}
           {onPreviewTap ? (
             <button type="button" onClick={() => onPreviewTap("names")} aria-label={dict.designEditNames}
-              className={`mt-4 block w-full break-words [overflow-wrap:anywhere] ${designNameClass(design, lang, "opened")}`} style={{ color: theme.ink }}>
+              className={`mt-4 block w-full break-words [overflow-wrap:anywhere] ${nameStyleClass(nameStyle, lang, "opened")}`} style={{ color: theme.ink }}>
               <SansDigits text={eventName} />
             </button>
           ) : (
-            <p className={`mt-4 break-words [overflow-wrap:anywhere] ${designNameClass(design, lang, "opened")}`} style={{ color: theme.ink }}>
+            <p className={`mt-4 break-words [overflow-wrap:anywhere] ${nameStyleClass(nameStyle, lang, "opened")}`} style={{ color: theme.ink }}>
               <SansDigits text={eventName} />
             </p>
           )}
-          {design.ornament === "botanical" && <BotanicalSprigs colour={theme.gold} />}
+          {ornament === "botanical" && <BotanicalSprigs colour={theme.gold} />}
           <div className="divider-diamond mx-auto mt-5 max-w-[180px]" aria-hidden>
             <span className="text-xs" style={{ color: theme.gold }}>◆</span>
           </div>

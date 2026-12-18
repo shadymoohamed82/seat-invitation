@@ -449,3 +449,13 @@
 :global(html[dir="rtl"]) .envelope .tapPill { letter-spacing: 0; }
 .eyebrowRow :global(.eyebrow) { letter-spacing: 0.22em; }
 :global(html[dir="rtl"]) .eyebrowRow :global(.eyebrow) { letter-spacing: 0; }
+
+/* S3 step 4: a square-seal design sets the ring upright — the
+   same seal, squared; round keeps the divider diamond. */
+[data-seal="square"] .sealRing {
+  transform: none;
+  border-radius: 0.4rem;
+}
+[data-seal="square"] .sealRing::after {
+  border-radius: 0.25rem;
+}

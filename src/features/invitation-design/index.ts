@@ -5,8 +5,10 @@
 export {
   appendEventDesignRevision,
   copyDesignHistory,
+  getHeadDesignRevision,
   isDesignStoreUnavailable,
   listDesignRevisions,
   type AppendDesignResult,
   type DesignWrite,
 } from "./store";
+export { resolveGuestInvitation } from "./guest-source";

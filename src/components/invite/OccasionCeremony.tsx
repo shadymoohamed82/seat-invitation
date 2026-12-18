@@ -49,6 +49,10 @@ import motion from "./motion/motion.module.css";
 import { useReveal } from "./motion/useReveal";
 import { focalObjectPosition } from "@/lib/shared/photo-focal";
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
+import {
+  occasionPaletteForDesign,
+  type GuestDesign,
+} from "@/lib/shared/guest-design";
 
 export interface OccasionCeremonyRich {
   photos?: CeremonyPhoto[];
@@ -62,6 +66,9 @@ export interface OccasionCeremonyRich {
   showMap?: boolean;
   /** Track the host chose; absent = silence, no pill. */
   musicSrc?: string | null;
+  /** Confirmed design identity (S3 step 4); absent/null = the
+   *  occasion world palette stands exactly as before. */
+  design?: GuestDesign | null;
 }
 
 const CARD_CLASS: Record<OccasionCeremonyKey, string> = {
@@ -187,19 +194,29 @@ export default function OccasionCeremony({
   });
   const lifecycleNotice = lifecycle.repliesOpen ? null : lifecycle.notice;
 
-  const muted = config.mutedText ?? world.palette.muted;
+  // S3 step 4: a confirmed design dresses the occasion card;
+  // the ritual object and world composition stay the occasion's.
+  const palette = rich?.design
+    ? occasionPaletteForDesign(rich.design)
+    : null;
+  const muted = palette?.muted ?? config.mutedText ?? world.palette.muted;
   const vars = {
-    "--occ-ground": world.palette.ground,
-    "--occ-ink": world.palette.ink,
+    "--occ-ground": palette?.ground ?? world.palette.ground,
+    "--occ-ink": palette?.ink ?? world.palette.ink,
     "--occ-muted": muted,
-    "--occ-accent": world.palette.accent,
-    "--occ-accent-text": config.accentText,
-    "--occ-soft": world.palette.soft,
+    "--occ-accent": palette?.accent ?? world.palette.accent,
+    "--occ-accent-text": palette?.accentText ?? config.accentText,
+    "--occ-soft": palette?.soft ?? world.palette.soft,
   } as React.CSSProperties;
-  const accentText = config.accentText;
+  const accentText = palette?.accentText ?? config.accentText;
   const alignClass = config.align === "start" ? "text-start" : "text-center";
-  const nameClass =
-    config.nameVoice === "modern"
+  const nameClass = rich?.design
+    ? rich.design.shape.nameStyle === "script"
+      ? styles.nameScript
+      : rich.design.shape.nameStyle === "modern"
+        ? styles.nameModern
+        : styles.nameSerif
+    : config.nameVoice === "modern"
       ? styles.nameModern
       : config.nameVoice === "display"
         ? styles.nameDisplay
@@ -307,7 +324,7 @@ export default function OccasionCeremony({
             )}
             <span
               className="eyebrow mt-5 rounded-full border px-5 py-2.5"
-              style={{ color: accentText, borderColor: `${world.palette.accent}99` }}
+              style={{ color: accentText, borderColor: `${palette?.accent ?? world.palette.accent}99` }}
             >
               {dict.filmTapToOpen}
             </span>
@@ -333,7 +350,7 @@ export default function OccasionCeremony({
       ref={rootRef}
       data-occasion-ceremony={occasion}
       className={`${styles.reveal} mx-auto w-full max-w-md ${alignClass}`}
-      style={{ ...vars, color: world.palette.ink }}
+      style={{ ...vars, color: palette?.ink ?? world.palette.ink }}
     >
       {audio}
       <div className={`${styles.card} ${CARD_CLASS[occasion]}`}>
@@ -445,7 +462,7 @@ export default function OccasionCeremony({
                 rel="noreferrer noopener"
                 onClick={onPreviewTap ? (e) => { e.preventDefault(); onPreviewTap("countdown"); } : undefined}
                 className={`${motion.pressable} pill-action inline-block rounded-full border px-5 py-2.5 text-sm font-semibold`}
-                style={{ color: accentText, borderColor: `${world.palette.accent}66` }}
+                style={{ color: accentText, borderColor: `${palette?.accent ?? world.palette.accent}66` }}
               >
                 {dict.ceremonyCalendar}
               </a>
@@ -454,15 +471,15 @@ export default function OccasionCeremony({
           {lifecycleNotice && (
             <LifecycleNotice
               notice={lifecycleNotice}
-              accent={world.palette.accent}
-              surface={world.palette.soft}
+              accent={palette?.accent ?? world.palette.accent}
+              surface={palette?.soft ?? world.palette.soft}
             />
           )}
           {replyHref && lifecycle.repliesOpen && (
             <a
               href={replyHref}
               className={`${motion.pressable} pill-action mt-8 rounded-full border px-6 py-3 text-sm font-bold tracking-wide`}
-              style={{ borderColor: `${world.palette.accent}99`, color: accentText }}
+              style={{ borderColor: `${palette?.accent ?? world.palette.accent}99`, color: accentText }}
             >
               {dict.invitationReplyVerb}
             </a>
@@ -478,6 +495,7 @@ export default function OccasionCeremony({
       </div>
 
       <OccasionCeremonySections
+        design={rich?.design ?? null}
         event={event}
         venue={venue}
         sections={sections}
@@ -497,7 +515,7 @@ export default function OccasionCeremony({
           aria-pressed={playing}
           className="pill-action fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
           style={{
-            borderColor: `${world.palette.accent}66`,
+            borderColor: `${palette?.accent ?? world.palette.accent}66`,
             color: world.palette.ink,
             background: world.palette.ground,
             marginBottom: "env(safe-area-inset-bottom)",

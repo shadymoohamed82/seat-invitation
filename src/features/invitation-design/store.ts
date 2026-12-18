@@ -135,6 +135,30 @@ export async function listDesignRevisions(
   return readHistory(await getDb(), eventId);
 }
 
+/**
+ * The head revision only (S3 step 4 guest read): one row, never
+ * the full history with its photos per guest opening. Null = no
+ * revision yet. Throws when the table is absent (migration 048
+ * not run) or the stored head no longer validates — the guest
+ * resolver catches and falls back to the film.
+ */
+export async function getHeadDesignRevision(
+  eventId: string,
+): Promise<DesignRevision | null> {
+  const db = await getDb();
+  const found = rows<RevisionRow>(
+    await db.prepare(
+      `SELECT revision, parent_hash, hash, source, actor_account_id,
+              idempotency_key, doc_json, created_at
+         FROM event_design_revisions
+        WHERE event_id = ?
+        ORDER BY revision DESC
+        LIMIT 1`,
+    ).all(eventId),
+  );
+  return found.length ? rowToRevision(found[0]) : null;
+}
+
 /** True when the failure is the design table not existing yet
  *  (code deployed before db:migrate ran 048). Only this new
  *  surface degrades; nothing existing reads the table. */
