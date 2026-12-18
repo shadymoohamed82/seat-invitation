@@ -36,6 +36,7 @@ import { AiPanelExchange } from "@/lib/ai-panel-exchange";
 import { aiPanelChipKeys } from "@/lib/shared/ai-journey";
 import type {
   AiCreateProposal,
+  AiDesignTasteProps,
   AiDraftCardProps,
   AiExchange,
   AiPageKind,
@@ -58,7 +59,9 @@ export function AiPanel({
   ProposalCard,
   SuccessCard,
   Composer,
+  DesignTaste,
 }: {
+  DesignTaste: ComponentType<AiDesignTasteProps>;
   DraftCard: ComponentType<AiDraftCardProps>;
   ProposalCard: ComponentType<AiProposalCardProps>;
   SuccessCard: ComponentType<{
@@ -82,6 +85,10 @@ export function AiPanel({
   const [showSlow, setShowSlow] = useState(false);
   const [showSuggestion, setShowSuggestion] = useState(false);
   const [previewFacts, setPreviewFacts] = useState<AiPanelPreviewFacts | null>(null);
+  // S4: taste mode replaces the list with one job — describe the
+  // night, three directions, confirm. Chat input/chips hide so
+  // there is one next step; closing returns to the conversation.
+  const [tasteMode, setTasteMode] = useState(false);
 
   const registration = ai.registration;
   const panelContext = ai.panelContext;
@@ -145,7 +152,7 @@ export function AiPanel({
           ? dict.aiPanelEyebrowGuests.replace("{event}", eventName)
           : pageKind === "settings"
             ? dict.aiPanelEyebrowSettings.replace("{event}", eventName)
-            : pageKind === "new"
+            : pageKind === "new" || pageKind === "studio"
               ? eventName
                 ? dict.aiPanelEyebrowNew.replace("{event}", eventName)
                 : dict.aiPanelEyebrowNewFallback
@@ -154,7 +161,7 @@ export function AiPanel({
   const scopeLine =
     pageKind === "home"
       ? dict.aiPanelScopeHome
-      : pageKind === "new"
+      : pageKind === "new" || pageKind === "studio"
         ? dict.aiPanelScopeNew
         : isDemo
           ? dict.aiPanelScopeDemo
@@ -188,13 +195,16 @@ export function AiPanel({
   const capabilities = panelContext?.capabilities;
   // Slice 5 icon honesty: demo copy keys off the demo scope, not
   // the (unbuilt, always-false) query capability.
-  const panelTitle = isDemo
-    ? dict.aiPanelPanelTitleDemo
-    : dict.aiPanelPanelTitle;
+  const panelTitle = tasteMode
+    ? dict.designDirectionsTitle
+    : isDemo
+      ? dict.aiPanelPanelTitleDemo
+      : dict.aiPanelPanelTitle;
   // Starter chips name the three jobs (create / ask / write) in
   // persona order, gated by server capabilities — demo writing
   // only, query never promised without the capability.
-  const chips = aiPanelChipKeys({ pageKind, capabilities, isDemo })
+  const chipKeys = aiPanelChipKeys({ pageKind, capabilities, isDemo });
+  const chips = chipKeys
     .map((key) => dict[key as keyof typeof dict] as unknown as string);
   const reminderChip =
     pageKind === "guests" ? dict.aiPanelChipGuestsReminder : dict.aiPanelChipDashReminder;
@@ -282,6 +292,15 @@ export function AiPanel({
           onScroll={onListScroll}
           className="min-h-0 flex-1 overflow-y-auto px-4"
         >
+          {tasteMode ? (
+            <DesignTaste
+              eventId={eventId}
+              eventName={eventName}
+              eventDate={panelContext?.eventDate ?? ""}
+              studio={pageKind === "studio"}
+              onClose={() => setTasteMode(false)}
+            />
+          ) : (<>
           {showSuggestion && ai.suggestion && (
             <div className="flex items-start justify-between gap-2 border-b py-3" style={{ borderColor: "var(--gold-hairline)" }}>
               <p className="text-sm" style={{ color: "var(--brand-gold-light)" }}>
@@ -343,13 +362,14 @@ export function AiPanel({
                   ? scopeLine
                   : pageKind === "home"
                     ? dict.aiJourneyHomeWhat
-                    : pageKind === "new"
+                    : pageKind === "new" || pageKind === "studio"
                       ? dict.aiCreateIdleLine
                       : dict.aiJourneyEventWhat}
               </p>
               <p className="mt-2 text-xs leading-relaxed opacity-50">{dict.aiJourneyNote}</p>
             </div>
           )}
+          </>)}
         </div>
 
         {showNewBelow && (
@@ -368,14 +388,16 @@ export function AiPanel({
         )}
 
         <div className="shrink-0 px-4 pb-3">
-          {!proposalOnScreen && chips.length > 0 && (
+          {!proposalOnScreen && !tasteMode && chips.length > 0 && (
             <div className="flex flex-wrap gap-2 pb-2">
-              {chips.map((chip) => (
+              {chips.map((chip, i) => (
                 <button
                   key={chip}
                   type="button"
                   disabled={ai.sending}
-                  onClick={() => ai.sendChip(chip)}
+                  onClick={() => chipKeys[i] === "aiPanelChipDesignLook"
+                    ? setTasteMode(true)
+                    : ai.sendChip(chip)}
                   className="inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
                   style={{ borderColor: "var(--gold-hairline-strong)", color: "var(--brand-ivory)" }}
                 >
@@ -384,7 +406,7 @@ export function AiPanel({
               ))}
             </div>
           )}
-          {!proposalOnScreen && (
+          {!proposalOnScreen && !tasteMode && (
             <div className="flex items-end gap-2">
               <textarea
                 ref={inputRef}
@@ -438,9 +460,13 @@ export function AiPanel({
               )}
             </div>
           )}
-          <p className="mt-2 text-center text-[11px] leading-snug opacity-50">
-            {dict.aiWriteDisclosure}
-          </p>
+          {/* Taste mode is deterministic — the model disclosure
+              would be a false claim there, so it hides. */}
+          {!tasteMode && (
+            <p className="mt-2 text-center text-[11px] leading-snug opacity-50">
+              {dict.aiWriteDisclosure}
+            </p>
+          )}
         </div>
       </div>
     </>

@@ -17,6 +17,12 @@ import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { csrfHeaders } from "@/lib/host-client";
+import {
+  publishAiPanelPreviewFacts,
+  registerAiDesignHandler,
+} from "@/lib/ai-panel-bridge";
+import { studioGenesisDoc } from "@/lib/shared/design-studio";
+import { isWeddingDesignId } from "@/lib/shared/wedding-design";
 import { noticeForCode } from "@/lib/error-ui";
 import {
   PHOTO_ACCEPT,
@@ -109,8 +115,39 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
 
   function pickOccasion(id: StudioOccasion) {
     const def = STUDIO_OCCASIONS.find((o) => o.id === id)!;
-    set({ occasion: id, designId: def.suggestedDesign });
+    // A new occasion world starts from its suggested look; a teddy
+    // pattern confirmed for the old occasion does not carry over.
+    set({ occasion: id, designId: def.suggestedDesign, patternId: null });
   }
+
+  // S4 teddy taste in the Studio: publish the draft facts the
+  // panel ranks against (names or the labelled sample, occasion,
+  // current look) and register the handler a confirmed direction
+  // lands through. Local only — taste text never crosses, and
+  // nothing leaves the device before creation.
+  const sampleName = dict[occasionDef.sampleNameKey];
+  useEffect(() => {
+    publishAiPanelPreviewFacts({
+      name: draft.name.trim() || sampleName,
+      date: draft.date,
+      venueName: draft.place || null,
+      occasion: draft.occasion,
+      designId: draft.designId,
+      patternId: draft.patternId ?? null,
+      place: draft.place,
+    });
+  }, [draft.name, draft.date, draft.place, draft.occasion,
+    draft.designId, draft.patternId, sampleName]);
+  useEffect(() => registerAiDesignHandler((choice) => {
+    setDraft((d) => ({
+      ...d,
+      patternId: choice.patternId,
+      designId: isWeddingDesignId(choice.catalogueId)
+        ? choice.catalogueId
+        : d.designId,
+    }));
+    return true;
+  }), []);
 
   function toggleSection(id: EditorSectionId) {
     set({
@@ -181,14 +218,9 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
         body: JSON.stringify({
           kind: "human",
           idempotencyKey: `studio-genesis-${eventId}`,
-          doc: {
-            v: 1,
-            occasion: draft.occasion,
-            patternId: null,
-            shape: null,
-            theme: null,
-            film: studioFilm(draft),
-          },
+          // S4: a teddy direction confirmed into the draft becomes
+          // version 1's pattern identity; otherwise honest nulls.
+          doc: studioGenesisDoc(draft),
         }),
       }).catch(() => null);
       window.localStorage.removeItem(STUDIO_DRAFT_KEY);
@@ -348,7 +380,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
             <div className="mt-3">
               <WeddingDesignPicker
                 value={draft.designId}
-                onChange={(designId) => set({ designId })}
+                onChange={(designId) => set({ designId, patternId: null })}
                 suggestedId={occasionDef.suggestedDesign}
                 sampleName={draft.name.trim() || dict[occasionDef.sampleNameKey]}
               />

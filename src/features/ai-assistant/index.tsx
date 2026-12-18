@@ -34,6 +34,7 @@ import { AiDraftCard } from "./draft-card";
 import { AiProposalCard } from "./proposal-card";
 import { AiCreateSuccessCard } from "@/lib/ai-proposal-parts";
 import { AiReminderComposer } from "./composer";
+import { AiDesignTaste } from "./design-taste";
 
 export { AiAssistantProvider, AiAssistantRegistration };
 export { useAiAssistant } from "@/lib/ai-panel-context";
@@ -104,7 +105,7 @@ export function AiAssistantShell() {
           ? dict.aiPanelIconTipHome
           : registration.pageKind === "guests"
             ? dict.aiPanelIconTipGuests
-            : registration.pageKind === "new"
+            : registration.pageKind === "new" || registration.pageKind === "studio"
               ? dict.aiPanelIconTipNew
               : dict.aiPanelIconTipEvent
       : null;
@@ -141,7 +142,7 @@ export function AiAssistantShell() {
           onClick={() => router.push("/agent")}
         />
       )}
-      {contextMatches && ai.open && <AiPanel DraftCard={AiDraftCard} ProposalCard={AiProposalCard} SuccessCard={AiCreateSuccessCard} Composer={AiReminderComposer} />}
+      {contextMatches && ai.open && <AiPanel DraftCard={AiDraftCard} ProposalCard={AiProposalCard} SuccessCard={AiCreateSuccessCard} Composer={AiReminderComposer} DesignTaste={AiDesignTaste} />}
     </>
   );
 }

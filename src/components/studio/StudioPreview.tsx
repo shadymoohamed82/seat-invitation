@@ -14,8 +14,10 @@ import type { StudioDraft } from "@/lib/shared/studio-draft";
 import { studioPreviewModel } from "@/lib/shared/studio-draft";
 import {
   designNameClass,
+  nameStyleClass,
   resolveWeddingDesign,
 } from "@/lib/shared/wedding-design";
+import { guestDesignForPattern } from "@/lib/shared/design-studio";
 
 function formatDate(value: string, lang: "en" | "ar"): string {
   const d = new Date(value);
@@ -46,7 +48,14 @@ export default function StudioPreview({
   const { dict, lang } = useLang();
   const model = studioPreviewModel(draft, sampleName);
   const design = resolveWeddingDesign(draft.designId);
-  const t = design.theme;
+  // S4: a teddy direction confirmed into the draft dresses the
+  // preview exactly as guests will open it after publish (same
+  // theme + name setting the head revision will carry).
+  const patternDesign = guestDesignForPattern(draft.patternId);
+  const t = patternDesign?.theme ?? design.theme;
+  const nameClass = patternDesign
+    ? nameStyleClass(patternDesign.shape.nameStyle, lang, "envelope")
+    : designNameClass(design, lang, "envelope");
   const days = daysUntil(model.date);
   const has = (s: string) => model.sections.includes(s as never);
 
@@ -86,7 +95,7 @@ export default function StudioPreview({
         </svg>
         <p
           aria-live="polite"
-          className={`mt-3 break-words ${designNameClass(design, lang, "envelope")} !text-4xl leading-tight`}
+          className={`mt-3 break-words ${nameClass} !text-4xl leading-tight`}
         >
           {model.names}
         </p>

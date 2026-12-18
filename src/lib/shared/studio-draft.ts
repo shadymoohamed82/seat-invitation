@@ -37,6 +37,7 @@ import {
   type WeddingFilm,
 } from "./wedding-film";
 import { isWeddingDesignId, type WeddingDesignId } from "./wedding-design";
+import { DESIGN_PATTERNS } from "../agent-design";
 
 export const STUDIO_DRAFT_KEY = "seat:studio-draft:v1";
 
@@ -73,6 +74,12 @@ export interface StudioDraft {
   savedAt: number;
   occasion: StudioOccasion;
   designId: WeddingDesignId;
+  /** Teddy direction confirmed in the Studio (S4): an allowlisted
+   *  pattern id carried in the local draft only — the taste text
+   *  itself is never stored. Becomes design version 1's pattern
+   *  identity on publish; hand-picking a catalogue design clears
+   *  it. Absent/null = catalogue design stands. */
+  patternId?: string | null;
   /** Names exactly as guests read them (host-typed data). */
   name: string;
   /** datetime-local value, "" until chosen. */
@@ -97,6 +104,7 @@ export function defaultStudioDraft(
     savedAt: now,
     occasion,
     designId: def.suggestedDesign,
+    patternId: null,
     name: "",
     date: "",
     place: "",
@@ -117,7 +125,8 @@ export function isMeaningfulStudioDraft(d: StudioDraft): boolean {
     d.place.trim() !== "" ||
     d.inviteText.trim() !== "" ||
     d.coverPhoto !== null ||
-    d.program.length > 0
+    d.program.length > 0 ||
+    (d.patternId != null && d.patternId !== "")
   );
 }
 
@@ -170,10 +179,17 @@ export function parseStudioDraft(
   if (o.coverPhoto !== null && photo === null) return null;
   const fitted = fitDraftPhoto(photo);
   if (fitted.photoOmitted) return null;
+  // Unknown pattern ids drop to null, never half-applied: only
+  // the allowlist may dress a draft (server re-validates anyway).
+  const patternId = typeof o.patternId === "string"
+    && DESIGN_PATTERNS.some((pattern) => pattern.id === o.patternId)
+    ? o.patternId
+    : null;
   const draft: StudioDraft = {
     savedAt: o.savedAt,
     occasion: o.occasion,
     designId: o.designId,
+    patternId,
     name,
     date,
     place,

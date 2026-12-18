@@ -50,11 +50,22 @@ describe("slice C editor/settings entries", () => {
     })).toEqual(["invitation", "story", "programme"]);
   });
   it("settings panel chips name story + programme (demo: writing chips only)", () => {
+    // S4 intentional change: with the design capability the teddy
+    // design chip leads and thank-you leaves the chip row (still
+    // askable, still in the editor strip) — five-chip choice diet.
+    expect(aiPanelChipKeys({
+      pageKind: "settings", capabilities: { ...ALL, design: true },
+    })).toEqual([
+      "aiPanelChipDesignLook",
+      "aiPanelChipSettingsInvitation",
+      "aiPanelChipEditorStory",
+      "aiPanelChipEditorProgramme",
+      "aiJourneyQueryChip",
+    ]);
     expect(aiPanelChipKeys({ pageKind: "settings", capabilities: ALL })).toEqual([
       "aiPanelChipSettingsInvitation",
       "aiPanelChipEditorStory",
       "aiPanelChipEditorProgramme",
-      "aiPanelChipSettingsThankYou",
       "aiJourneyQueryChip",
     ]);
     const demo = aiPanelChipKeys({

@@ -7,7 +7,8 @@ wiring step 3 landed 2026-12-17 (editor panel + directions route
 + duplicate history copy, tests
 `tests/design-directions-studio.test.ts`), guest renderer switch
 step 4 landed 2026-12-18 (tests
-`tests/guest-renderer-switch.test.ts`).
+`tests/guest-renderer-switch.test.ts`), teddy NL taste S4 landed
+2026-12-18 (tests `tests/teddy-taste.test.ts`).
 
 ## What exists now
 
@@ -146,6 +147,62 @@ step 4 landed 2026-12-18 (tests
      No ghost sections; guests never see price, lock or internal
      copy; formal wedding restraint (no mascot on the guest face).
 
+## Teddy NL taste (S4, landed)
+
+The draggable nameless teddy does the design operation himself —
+not a chat facade, and never auto-publish/send/delete:
+
+- **Editor context** (settings, event-bound): the panel's first
+  chip opens taste mode. Describe the night (EN/AR) → the existing
+  deterministic directions route → exactly three distinct cards
+  with the couple's names → pick → confirm naming what stays →
+  hash-bound apply appends an `agent-direction` revision guests
+  then open through the step-4 switch. The editor behind the
+  panel syncs (head refresh, catalogue design into the film) so
+  preview stays truth. No head yet: honest guidance to save the
+  first version, never fake directions.
+- **Studio context** (signed-in, draft on device): the same
+  deterministic parser + pattern engine run on device at zero
+  cost; confirming carries the allowlisted `patternId` into the
+  local draft (taste text never stored), the Studio preview wears
+  the pattern, hand-picking a catalogue design clears it, and
+  publish writes it as design version 1's pattern identity
+  (`studioGenesisDoc`, server re-validates exact shape/theme).
+  Signed-out Studio keeps the companion disc only.
+- **Capability law**: `panel-context` decides `capabilities.design`
+  — host + launch-4 occasion, or signed-in account scope; never
+  demo, deputy or anonymous. Guest/door/check-in never register
+  the panel. Apply routes stay manage-gated server-side.
+- **Deterministic only, honestly**: a model fallback is NOT wired
+  because the existing infrastructure does not yet support it
+  safely — `AGENT_DAILY_BUDGET_USD` is an activation check, not
+  spend-enforced, and no model call exists in the brain
+  (docs/agent-model-costs.md). Activation conditions before any
+  model may rank taste: spend-enforced daily budget (reserve
+  before call, refuse at cap), `AGENT_MODEL=on` +
+  `AGENT_ACTIVATION_ACK` + key, model may only choose among
+  validated directions (`sanitizeDesignChoice`), taste text only
+  in the prompt (never guest data, never names), cost recorded
+  per function in the cost ledger. Until then there is no prompt
+  at all and nothing to leak.
+
+## OpenAPI error-code enum (evaluated in S4, coordinator decision)
+
+`ErrorResponse.code` ships a closed `enum` plus `x-extensible-enum`
+(CI369). The permanent fix — dropping the closed enum so a new
+error code never reads as breaking — is itself a contract widening
+that oasdiff flags once against the previous spec — measured in
+S4 with oasdiff 1.45.0: dropping the enum = 421
+`response-property-became-not-enum` errors, and adding one new
+code to the closed enum = 421 `response-property-enum-value-added`
+errors, while the S4 spec itself is byte-identical to base (no
+changes, exit 0). S4 did not ship the widening silently inside a
+feature slice: it needs one intentional contract-widening push
+the coordinator names as such, after which new codes are
+non-breaking forever.
+Weakening the oasdiff gate (excluding enum checks globally) was
+rejected — the gate stays exact for every other enum.
+
 ## Named remainder
 
 - Full layout/ritual recomposition per pattern (split-arch
@@ -155,3 +212,7 @@ step 4 landed 2026-12-18 (tests
   the surfaces dress from it; recomposing each layout is its
   own design-gated slice, judged by eyes before it ships.
 - Restore/example revision sources and version history UI.
+- Per-pattern guest layout recomposition (above) stays its own
+  design-gated slice; S4 cards recompose per pattern at card
+  scale in panel + editor, the guest ceremony still dresses the
+  existing composition with pattern theme/name/seal.

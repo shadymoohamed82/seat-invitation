@@ -20,7 +20,7 @@ import type { AiKind, AiTone } from "./ai-types";
 
 export type AiPanelKind = AiKind;
 export type AiPanelTone = AiTone;
-export type AiPageKind = "home" | "dashboard" | "new" | "settings" | "guests" | "duplicate";
+export type AiPageKind = "home" | "dashboard" | "new" | "studio" | "settings" | "guests" | "duplicate";
 
 export interface AiPanelEventRef {
   id: string;
@@ -38,6 +38,23 @@ export interface AiPanelCapabilities {
   create: boolean;
   /** Night-producer cards exist for this scope (host event only). */
   producer: boolean;
+  /** Teddy design taste (S4): host launch-4 event or signed-in
+   *  Studio draft; never demo/deputy/anonymous. */
+  design: boolean;
+}
+
+/** Teddy taste leaf contract (S4): injected by the feature index
+ *  like the draft/proposal cards (boundary law). The leaf owns the
+ *  describe -> 3 directions -> confirm -> apply flow; the panel
+ *  only opens/closes it. */
+export interface AiDesignTasteProps {
+  /** Editor context: the event whose design is being directed. */
+  eventId: string | null;
+  eventName: string;
+  eventDate: string;
+  /** Studio context: draft facts published through the bridge. */
+  studio: boolean;
+  onClose: () => void;
 }
 
 export interface AiPanelContext {

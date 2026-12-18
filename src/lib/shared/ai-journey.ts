@@ -26,6 +26,8 @@ export interface AiJourneyCapabilities {
   query: boolean;
   create: boolean;
   producer: boolean;
+  /** Teddy design taste (S4): server-decided, absent = never promised. */
+  design?: boolean;
 }
 
 export interface AiJourneyEntry {
@@ -75,7 +77,7 @@ export function aiJourneyEntries(input: {
  * assistant; nothing is sent to guests.
  */
 export type AiPanelPageKind =
-  | "home" | "dashboard" | "new" | "settings" | "guests" | "duplicate";
+  | "home" | "dashboard" | "new" | "studio" | "settings" | "guests" | "duplicate";
 
 export function aiPanelChipKeys(input: {
   pageKind: AiPanelPageKind;
@@ -87,6 +89,10 @@ export function aiPanelChipKeys(input: {
   const query = Boolean(cap?.query) && !input.isDemo;
   const create = (cap ? cap.create : !input.isDemo) && !input.isDemo;
   const q = query ? ["aiJourneyQueryChip"] : [];
+  // S4: design is a real teddy operation, not a chat prompt — the
+  // chip opens taste mode in the panel. Unknown/demo never promise it.
+  const design = Boolean(cap?.design) && !input.isDemo
+    ? ["aiPanelChipDesignLook"] : [];
   const w = (key: string) => (writing ? [key] : []);
   const c = (key: string) => (create ? [key] : []);
   switch (input.pageKind) {
@@ -97,16 +103,27 @@ export function aiPanelChipKeys(input: {
     case "guests":
       return [...q, ...w("aiPanelChipGuestsReminder"), ...c("aiCreateChipCreateAnother")];
     case "settings":
-      // Slice C: the panel names the editor's own drafts too —
-      // invitation words, story, programme, thank-you — in the
-      // order the host writes them. The door note stays reachable
-      // by asking; five chips is the choice diet.
+      // S4: design leads in the editor — describing the night and
+      // confirming a direction is the teddy's real operation here.
+      // Then the editor's own drafts (invitation, story,
+      // programme); thank-you stays reachable by asking and in the
+      // editor strip. Five chips is the choice diet.
       return [
+        ...design,
         ...w("aiPanelChipSettingsInvitation"),
         ...w("aiPanelChipEditorStory"),
         ...w("aiPanelChipEditorProgramme"),
-        ...w("aiPanelChipSettingsThankYou"),
         ...q,
+      ].slice(0, 5);
+    case "studio":
+      // Studio draft on device: design the look first, then words.
+      // (events/new keeps "new" and never promises design — no
+      // draft design handler lives there.)
+      return [
+        ...design,
+        ...w("aiPanelChipNewInvitation"),
+        ...w("aiPanelChipNewVenue"),
+        ...w("aiPanelChipNewDressCode"),
       ];
     case "new":
       return [

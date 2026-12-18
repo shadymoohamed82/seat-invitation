@@ -33,7 +33,7 @@ export default async function StudioPage() {
   );
   return (
     <>
-      <AiAssistantRegistration pageKind="new" pageName={dict.editorTitle} />
+      <AiAssistantRegistration pageKind="studio" pageName={dict.editorTitle} />
       <div className="mx-auto flex max-w-6xl items-center justify-end gap-2 px-4 pt-4">
         <ThemeToggle />
         <LanguageToggle />

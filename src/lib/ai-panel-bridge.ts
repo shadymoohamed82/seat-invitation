@@ -25,6 +25,13 @@ export interface AiPanelPreviewFacts {
   date: string;
   venueName?: string | null;
   mealOptions?: string[];
+  /** Studio draft facts (S4): occasion + current look, so the
+   *  teddy taste flow ranks against the draft the host sees.
+   *  `name` carries the draft name or the labelled sample. */
+  occasion?: string;
+  designId?: string | null;
+  patternId?: string | null;
+  place?: string;
 }
 
 /**
@@ -128,4 +135,61 @@ export function dispatchAiPanelView(kind: AiPanelApproveKind): boolean {
     if (fn(kind)) return true;
   }
   return false;
+}
+
+/**
+ * Teddy design taste (S4) — two one-slot handshakes, same law as
+ * approve/view above:
+ * - Studio registers a design handler: a direction confirmed in
+ *   the teddy panel lands in the local draft (patternId +
+ *   catalogue designId). No handler (events/new, editor) = the
+ *   leaf never offers the Studio path.
+ * - The editor subscribes to design-applied: after the teddy
+ *   applies a hash-bound direction, the directions panel refreshes
+ *   its head and the editor syncs a catalogue design into the
+ *   film guests read — preview stays truth behind the panel.
+ * Nothing here touches the network, the DB, or any secret; taste
+ * text never crosses this bridge.
+ */
+export interface AiDesignChoice {
+  patternId: string;
+  catalogueId: string | null;
+}
+
+export type AiDesignHandler = (choice: AiDesignChoice) => boolean;
+const designHandlers = new Set<AiDesignHandler>();
+
+export function registerAiDesignHandler(fn: AiDesignHandler): () => void {
+  designHandlers.add(fn);
+  return () => {
+    designHandlers.delete(fn);
+  };
+}
+
+export function dispatchAiDesignChoice(choice: AiDesignChoice): boolean {
+  for (const fn of [...designHandlers].reverse()) {
+    if (fn(choice)) return true;
+  }
+  return false;
+}
+
+export interface AiDesignApplied {
+  eventId: string;
+  patternId: string;
+  catalogueId: string | null;
+}
+
+const designAppliedSubscribers = new Set<(applied: AiDesignApplied) => void>();
+
+export function subscribeAiDesignApplied(
+  fn: (applied: AiDesignApplied) => void,
+): () => void {
+  designAppliedSubscribers.add(fn);
+  return () => {
+    designAppliedSubscribers.delete(fn);
+  };
+}
+
+export function publishAiDesignApplied(applied: AiDesignApplied): void {
+  for (const fn of designAppliedSubscribers) fn(applied);
 }

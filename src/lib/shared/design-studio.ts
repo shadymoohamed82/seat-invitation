@@ -7,7 +7,8 @@
  * shape, they never authorise.
  */
 import type { InvitationDesignDoc } from "../invitation-design";
-import type { StudioOccasion } from "./studio-draft";
+import { DESIGN_PATTERNS } from "../agent-design";
+import { studioFilm, type StudioOccasion, type StudioDraft } from "./studio-draft";
 import type { WeddingFilm } from "./wedding-film";
 import {
   catalogueGuestDesign,
@@ -75,4 +76,54 @@ export function guestDesignForEditor(
     return { theme: { ...headDoc.theme }, shape: { ...headDoc.shape } };
   }
   return catalogueGuestDesign(film.designId);
+}
+
+
+/**
+ * The guest design identity of an allowlisted pattern (S4): what
+ * the Studio preview wears after a teddy direction is confirmed
+ * into the draft, and what guests open after publish (the head
+ * revision carries the same theme+shape). Unknown id = null,
+ * never an invented look.
+ */
+export function guestDesignForPattern(
+  patternId: string | null | undefined,
+): GuestDesign | null {
+  const pattern = DESIGN_PATTERNS.find((p) => p.id === patternId);
+  if (!pattern) return null;
+  return {
+    theme: { ...pattern.theme },
+    shape: {
+      ritual: pattern.ritual, layout: pattern.layout,
+      motif: pattern.motif, nameStyle: pattern.nameStyle,
+      seal: pattern.seal, groundTone: pattern.groundTone,
+    },
+  };
+}
+
+/**
+ * Studio publish genesis document (S4): the draft becomes design
+ * version 1. A teddy direction confirmed into the draft carries
+ * its exact allowlisted pattern identity (shape + theme copied
+ * from the pattern, server re-validates totally on append); no
+ * pattern = honest nulls and the catalogue design stands. The
+ * film is the same document guests read, so the keepPattern law
+ * holds from the first guest open.
+ */
+export function studioGenesisDoc(draft: StudioDraft): InvitationDesignDoc {
+  const pattern = DESIGN_PATTERNS.find((p) => p.id === draft.patternId);
+  return {
+    v: 1,
+    occasion: draft.occasion,
+    patternId: pattern?.id ?? null,
+    shape: pattern
+      ? {
+          ritual: pattern.ritual, layout: pattern.layout,
+          motif: pattern.motif, nameStyle: pattern.nameStyle,
+          seal: pattern.seal, groundTone: pattern.groundTone,
+        }
+      : null,
+    theme: pattern ? { ...pattern.theme } : null,
+    film: studioFilm(draft),
+  };
 }

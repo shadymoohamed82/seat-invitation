@@ -26,6 +26,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import SeatMascot from "@/components/mascot/SeatMascot";
 import { hostFetch } from "@/lib/host-client";
+import { subscribeAiDesignApplied } from "@/lib/ai-panel-bridge";
 import type { DesignProposal } from "@/lib/agent-design";
 import type { InvitationDesignDoc } from "@/lib/invitation-design";
 import {
@@ -36,6 +37,7 @@ import type { GuestDesign } from "@/lib/shared/guest-design";
 import type { StudioOccasion } from "@/lib/shared/studio-draft";
 import type { WeddingDesignId } from "@/lib/shared/wedding-design";
 import type { WeddingFilm } from "@/lib/shared/wedding-film";
+import { DesignDirectionCard as DirectionCard } from "@/lib/design-direction-card";
 
 interface Head {
   revision: number;
@@ -105,6 +107,22 @@ export default function DesignDirectionsPanel({
   }, [eventId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  // S4: the teddy panel can apply a direction too — sync behind
+  // it (head refresh + catalogue design into the film) so the
+  // editor preview never disagrees with what guests open.
+  const catalogueRef = useRef(onCatalogueDesign);
+  catalogueRef.current = onCatalogueDesign;
+  useEffect(() => subscribeAiDesignApplied((applied) => {
+    if (applied.eventId !== eventId) return;
+    void refresh();
+    if (applied.catalogueId) {
+      catalogueRef.current(applied.catalogueId as WeddingDesignId);
+    }
+    setDirections(null);
+    setSelected(null);
+    setNotice(dict.designApplied);
+  }), [eventId, refresh, dict.designApplied]);
 
   const guestDesignRef = useRef(onGuestDesign);
   guestDesignRef.current = onGuestDesign;
@@ -309,7 +327,7 @@ export default function DesignDirectionsPanel({
               {directions.map((direction) => (
                 <DirectionCard
                   key={direction.proposal.patternId}
-                  direction={direction}
+                  proposal={direction.proposal}
                   names={eventName}
                   dateLine={dateLine}
                   place={venueLine || film.mapQuery}
@@ -378,129 +396,5 @@ export default function DesignDirectionsPanel({
         </>
       )}
     </div>
-  );
-}
-
-/**
- * One direction as the invitation itself at card scale: pattern
- * ground/support/accent (its measured 60-30-10), its own arch or
- * frame, seal shape and name typography — three cards must read
- * as three different nights, never one recoloured. The couple's
- * photo leads only the photo-first direction; the others stay
- * typographic, so imagery stays calm and chosen.
- */
-function DirectionCard({
-  direction,
-  names,
-  dateLine,
-  place,
-  coverPhoto,
-  lang,
-  applyLabel,
-  busy,
-  onPick,
-}: {
-  direction: Direction;
-  names: string;
-  dateLine: string;
-  place: string;
-  coverPhoto: string | null;
-  lang: "en" | "ar";
-  applyLabel: string;
-  busy: boolean;
-  onPick: () => void;
-}) {
-  const p = direction.proposal;
-  const theme = p.tokens.theme;
-  const photoFirst = p.ritual === "photo-first" && coverPhoto;
-  const nameClass = p.nameStyle === "script"
-    ? "font-script text-3xl"
-    : p.nameStyle === "serif"
-      ? "font-serif text-2xl font-semibold"
-      : "text-xl font-bold uppercase tracking-wide";
-  const frameRadius = p.layout === "full-bleed-names"
-    ? "4px"
-    : p.layout === "framed-card" || p.layout === "editorial-grid"
-      ? "10px"
-      : "999px 999px 14px 14px";
-  return (
-    <article
-      className="flex flex-col overflow-hidden rounded-2xl border shadow-sm"
-      style={{ borderColor: `${theme.gold}66`, background: theme.bg }}
-      data-direction={p.patternId}
-    >
-      <div
-        className="mx-3 mt-3 flex flex-1 flex-col items-center px-4 pb-5 pt-6 text-center"
-        style={{
-          background: theme.surface,
-          color: theme.ink,
-          border: `1px solid ${theme.gold}80`,
-          outline: p.motif === "double-frame"
-            ? `1px solid ${theme.gold}55`
-            : undefined,
-          outlineOffset: p.motif === "double-frame" ? "4px" : undefined,
-          borderRadius: frameRadius,
-        }}
-      >
-        {photoFirst && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={coverPhoto}
-            alt=""
-            className="mb-4 h-28 w-full object-cover"
-            style={{ borderRadius: "999px 999px 10px 10px" }}
-          />
-        )}
-        <span
-          aria-hidden
-          className="flex h-9 w-9 items-center justify-center text-xs font-bold"
-          style={{
-            background: theme.gold,
-            color: theme.surface,
-            borderRadius: p.seal === "round" ? "999px" : "6px",
-          }}
-        >
-          ◆
-        </span>
-        <span dir="auto" className={`mt-3 break-words leading-tight ${nameClass}`}>
-          {names}
-        </span>
-        <span
-          aria-hidden
-          className="mt-3 h-px w-12"
-          style={{ background: theme.gold }}
-        />
-        {dateLine && (
-          <span className="mt-3 text-xs font-semibold" style={{ color: theme.muted }}>
-            <bdi>{dateLine}</bdi>
-          </span>
-        )}
-        {place && (
-          <span dir="auto" className="mt-1 text-xs" style={{ color: theme.muted }}>
-            {place}
-          </span>
-        )}
-      </div>
-      <div className="px-4 pb-4 pt-3" style={{ color: theme.ink }}>
-        <h4 className="font-serif text-base font-semibold">{p.name[lang]}</h4>
-        <p className="mt-1 text-sm leading-relaxed" style={{ color: theme.muted }}>
-          {p.whyItFits[lang]}
-        </p>
-        <ul className="mt-2 space-y-0.5 text-xs" style={{ color: theme.muted }}>
-          {p.whatChanges[lang].slice(0, 3).map((change) => (
-            <li key={change}>· {change}</li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onPick}
-          className="mt-3 min-h-11 w-full rounded-full px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
-          style={{ background: theme.gold, color: theme.surface }}
-        >
-          {applyLabel}
-        </button>
-      </div>
-    </article>
   );
 }

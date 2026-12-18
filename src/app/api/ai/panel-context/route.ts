@@ -51,7 +51,7 @@ import { getDb, rows } from "@/lib/db";
  // (sample counts never feed it), deputy/anonymous get no panel.
  // `producer` is the deterministic night-producer
  // cards (host event scope only; never the demo's sample counts).
-const NO_CAPABILITIES = { writing: false, query: false, create: false, producer: false };
+const NO_CAPABILITIES = { writing: false, query: false, create: false, producer: false, design: false };
 
 export async function GET(req: NextRequest) {
   // Hard-A: this read scans the guest table for producer counts;
@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
         eventName: event.name,
         eventDate: event.date,
         callerRole: "host",
-        capabilities: { writing: true, query: false, create: false, producer: false },
+        capabilities: { writing: true, query: false, create: false, producer: false, design: false },
         isDemo,
       });
     }
@@ -145,7 +145,14 @@ export async function GET(req: NextRequest) {
       eventName: event.name,
       eventDate: event.date,
       callerRole: "host",
-      capabilities: { writing: true, query: true, create: true, producer: true },
+      // S4 design taste: launch-4 occasions only (the design
+      // document vocabulary); legacy labels keep their editor and
+      // teddy never promises what the directions route would refuse.
+      capabilities: {
+        writing: true, query: true, create: true, producer: true,
+        design: ["wedding", "engagement", "birthday", "graduation"]
+          .includes(event.eventType ?? ""),
+      },
       awaiting: stats.pending,
       daysToGo: daysToGo(event.date),
       producerNeeds,
@@ -158,6 +165,6 @@ export async function GET(req: NextRequest) {
     visible: true,
     scopeKind: "account",
     eventId: null,
-    capabilities: { writing: true, query: true, create: true, producer: false },
+    capabilities: { writing: true, query: true, create: true, producer: false, design: true },
   });
 }

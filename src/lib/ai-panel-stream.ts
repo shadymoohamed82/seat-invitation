@@ -213,11 +213,13 @@ export function useAiPanelStream(deps: AiPanelDeps) {
       }
 
       const targetId = exchangeId;
-      const facts = pageKind === "new" ? getAiPanelPreviewFacts() : null;
+      const facts = pageKind === "new" || pageKind === "studio" ? getAiPanelPreviewFacts() : null;
       const body: Record<string, unknown> = {
         capability: "writing",
         message: trimmed,
-        pageKind,
+        // Studio is a client pageKind (S4); the wire scope is the
+        // existing preview scope — no new API shape.
+        pageKind: pageKind === "studio" ? "new" : pageKind,
         language: lang,
         ...(eventId ? { eventId } : {}),
         ...(facts ? { facts: { name: facts.name, date: facts.date, venueName: facts.venueName ?? undefined, mealOptions: facts.mealOptions } } : {}),

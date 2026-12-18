@@ -51,7 +51,7 @@ beforeAll(async () => {
 });
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
-const NO_CAPS = { writing: false, query: false, create: false, producer: false };
+const NO_CAPS = { writing: false, query: false, create: false, producer: false, design: false };
 
 async function panelContext(opts: {
   eventId?: string;
@@ -108,7 +108,7 @@ describe("W2-10 panel-context capability honesty", () => {
     const ctx = await panelContext({ session: seed.a.session });
     expect(ctx.visible).toBe(true);
     expect(ctx.scopeKind).toBe("account");
-    expect(ctx.capabilities).toEqual({ writing: true, query: true, create: true, producer: false });
+    expect(ctx.capabilities).toEqual({ writing: true, query: true, create: true, producer: false, design: true });
   });
 
   it("demo: writing only — query and create off, no suggestion counts sent", async () => {
@@ -116,7 +116,7 @@ describe("W2-10 panel-context capability honesty", () => {
     expect(ctx.visible).toBe(true);
     expect(ctx.isDemo).toBe(true);
     expect(ctx.eventId).toBe(DEMO_EVENT_ID);
-    expect(ctx.capabilities).toEqual({ writing: true, query: false, create: false, producer: false });
+    expect(ctx.capabilities).toEqual({ writing: true, query: false, create: false, producer: false, design: false });
     // The suggestion dot/line is a counts surface; query is off on
     // the demo, so the server must not feed it sample counts.
     expect(ctx.awaiting).toBeUndefined();
