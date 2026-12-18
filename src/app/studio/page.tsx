@@ -3,8 +3,7 @@ import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
-import { LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle } from "@/components/ui";
+import NavSpine from "@/components/NavSpine";
 import StudioClient from "@/components/studio/StudioClient";
 
 export const dynamic = "force-dynamic";
@@ -34,9 +33,11 @@ export default async function StudioPage() {
   return (
     <>
       <AiAssistantRegistration pageKind="studio" pageName={dict.editorTitle} />
-      <div className="mx-auto flex max-w-6xl items-center justify-end gap-2 px-4 pt-4">
-        <ThemeToggle />
-        <LanguageToggle />
+      {/* Shape S1: the Studio joins the nav spine — it was an
+          orphan reachable by one quiet link. Create is lit here;
+          the spine owns the theme/language toggles. */}
+      <div className="mx-auto max-w-6xl px-4 pt-4">
+        <NavSpine title={dict.editorTitle} />
       </div>
       <StudioClient signedIn={session !== null} />
     </>

@@ -19,7 +19,7 @@ describe("check12-b frames markup merge: one item, every frame", () => {
     expect(f).not.toMatch(/\b(ml-|mr-|pl-|pr-|text-left|text-right|left-|right-)/);
   });
   it("wayfinding, rail/bar/sheet and dashboard pills all render through it", () => {
-    const h = read("src/components/HostHeader.tsx");
+    const h = read("src/components/NavSpine.tsx");
     const m = read("src/components/host-menu/HostMenu.tsx");
     const d = read("src/components/dashboard/DashboardHeader.tsx");
     for (const s of [h, m, d]) expect(s).toContain("FrameNavItem");
@@ -28,7 +28,7 @@ describe("check12-b frames markup merge: one item, every frame", () => {
     expect(m).not.toContain("host-rail-item");
     expect(d).not.toContain("host-action-pill");
     // Single-gold + icon pins from check11-c survive the merge.
-    expect(h).toContain('href === "/events/new" && !anyActive');
+    expect(h).toContain('d.id === "create" && active !== "create" && !insideEvent');
     expect(d.match(/btn-gold/g)).toHaveLength(1);
   });
   it("rail brand draws the same ArchMark as the wayfinding bar", () => {

@@ -7,6 +7,17 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Shape S1 nav spine (2026-12-18): signed-in navigation is one
+  spine in persona words — Today, My occasions/My events,
+  Create, Places & people (business only, no ghost tab for a
+  couple), More — replacing My events/Templates/New event/Help.
+  Templates lives inside Create as starting designs; the Studio
+  (previously headerless, one inbound link) and the Assistant /
+  Prepared-for-you (one inbound link each) are two taps from
+  anywhere. Active destination answers where-am-I on every
+  signed-in screen; guest/door stay nav-free. Pinned by
+  `tests/shape-s1-nav-spine.test.ts`; see `docs/ux-ia.md`.
+
 - MCP Phase 0 docs truth (2026-12-18): OpenAPI exclusion reasons for
   team/agent routes and `docs/agentic-tools.md` no longer claim
   default-off / documented-at-flip for `TEAM_WORKSPACES` /

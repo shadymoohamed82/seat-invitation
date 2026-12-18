@@ -134,3 +134,39 @@ before UX-A and re-run `tests/ux-entry-ia.test.ts`.
 - Breadcrumb is rendered on `/help` only; event/guest/door pages
   are other slices' surfaces.
 - Verdict: FIX-closer, not PASS. Shady's eyes and phone are the PASS.
+
+## Shape S1 — nav spine (2026-12-18)
+
+Shady approved the two-entrance direction + shape transformation;
+S1 is the signed-in spine from the shape plan (§4.2). The old
+wayfinding row (My events / Templates / New event / Help) is
+replaced everywhere the host header mounts — and on `/studio`,
+which previously had no header at all — by one spine in persona
+words: **Today · My occasions (My events for business) · Create ·
+Places & people (business only) · More**. On phones it is the
+same fixed bottom bar; menus open upward from it.
+
+- **Create** (the one gold next step) holds Invitation studio,
+  New occasion/event, and Starting designs — templates leaves
+  the top nav and lives inside Create as starting looks.
+- **Places & people** (My halls / Your team / My templates)
+  exists only in the business variant; a couple's spine has no
+  ghost tab. The variant follows the home persona derivation;
+  team/hall-builder pages declare business explicitly.
+- **More** holds Assistant, Prepared for you (automation),
+  Your profile, Help, Privacy. Studio and Assistant are two
+  taps from anywhere; before S1 each had exactly one inbound
+  link in the whole tree (orphan audit, shape S0).
+- Where-am-I: the active spine destination is lit with
+  `aria-current` (route + `#events` hash on `/home`); inside one
+  event the event menu owns wayfinding and no spine item lights.
+- Guest, door and check-in surfaces never mount the spine.
+- Model + copy: `src/components/nav-spine-model.ts` (pure,
+  reachability + active mapping unit-tested); rendering:
+  `src/components/NavSpine.tsx`. New spine words are local
+  EN/AR copy (dictionaries at cap, agent-copy precedent),
+  language purity pinned by `tests/shape-s1-nav-spine.test.ts`.
+- NOT done in S1 (later shape slices): landing subtraction
+  (S2), gallery choice diet (S3), Studio step rhythm (S4),
+  Today-home reshaping (S5 — Today currently lands on `/home`
+  as it is), Prepared-for-you room unification (S6).

@@ -13,7 +13,7 @@ describe("visual feeding 2 — modern wayfinding + loading family", () => {
   });
   it("consistent icon stroke in wayfinding", () => {
     // check12-b: wayfinding items render through FrameNavItem (one stroke, every frame).
-    expect(read("src/components/HostHeader.tsx")).toContain("FrameNavItem");
+    expect(read("src/components/NavSpine.tsx")).toContain("FrameNavItem");
     expect(read("src/components/design/FrameNavItem.tsx")).toContain("strokeWidth={1.8}");
   });
   it("global loading skeleton exists, reduced-motion still", () => {

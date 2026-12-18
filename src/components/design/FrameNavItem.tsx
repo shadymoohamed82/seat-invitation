@@ -77,7 +77,7 @@ export default function FrameNavItem({
   className?: string;
   onClick?: MouseEventHandler;
   buttonRef?: Ref<HTMLButtonElement>;
-  ariaHaspopup?: "dialog";
+  ariaHaspopup?: "dialog" | "menu";
   ariaExpanded?: boolean;
 }) {
   // Gold material (demo setup pill) replaces the pill material —

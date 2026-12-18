@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(p, "utf8");
 const header = read("src/components/dashboard/DashboardHeader.tsx");
 const menu = read("src/components/host-menu/HostMenu.tsx");
 const frame = read("src/components/design/FrameNavItem.tsx");
-const host = read("src/components/HostHeader.tsx");
+const host = read("src/components/NavSpine.tsx");
 
 describe("event workspace frame", () => {
   it("back path: My events link above the event title, not a pill", () => {
@@ -61,8 +61,8 @@ describe("event workspace frame", () => {
   });
   it("deep event pages: gold New event yields inside an event; crumb back is My events", () => {
     expect(host).toContain('pathname.startsWith("/events/")');
-    expect(host).toContain("parent ? dict.menuMyEvents : home");
-    expect(host).toContain('href === "/events/new" && !anyActive');
+    expect(host).toContain("parent ? copy.occasionsBusiness : copy.today");
+    expect(host).toContain('d.id === "create" && active !== "create" && !insideEvent');
   });
   it("seating off leaves no ghost section or menu destination", () => {
     const dash = read("src/components/Dashboard.tsx");

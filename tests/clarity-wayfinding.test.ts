@@ -2,9 +2,16 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(p, "utf8");
 describe("clarity wayfinding frame", () => {
-  it("host header carries brand, labelled icon destinations, active state, breadcrumb", () => {
+  it("host header carries the nav spine: brand, labelled destinations, active state, breadcrumb", () => {
     const h = read("src/components/HostHeader.tsx");
-    for (const s of ["wayfinding-bar","aria-current","breadcrumb","dict.navOrganizerHome","dict.templatesTitle","dict.newEvent","dict.trustFooterHelp"]) expect(h).toContain(s);
+    expect(h).toContain("NavSpine");
+    const spine = read("src/components/NavSpine.tsx");
+    for (const s of ["wayfinding-bar", "wayfinding-brand", "aria-current", "FrameNavItem"]) {
+      expect(spine).toContain(s);
+    }
+    // Shape S1: templates is a starting design inside Create,
+    // never a top-level destination again.
+    expect(spine).not.toContain("templatesTitle");
   });
   it("trust and duplicate pages use the frame, templates has no duplicate nav", () => {
     expect(read("src/components/trust/TrustChrome.tsx")).toContain("<HostHeader");

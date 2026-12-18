@@ -37,7 +37,7 @@ export default async function TeamPage({
   const { invite } = await searchParams;
   return (
     <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
-      <HostHeader eyebrow={dict.brand} title={dict.teamTitle} subline={dict.teamWhat} />
+      <HostHeader eyebrow={dict.brand} title={dict.teamTitle} subline={dict.teamWhat} spineVariant="business" />
       {!session ? (
         <p className="mt-8 text-sm leading-relaxed chrome-ink-2">
           {dict.teamSignIn}{" "}

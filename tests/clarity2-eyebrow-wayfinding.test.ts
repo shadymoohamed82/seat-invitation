@@ -36,7 +36,7 @@ describe("clarity2 eyebrow + wayfinding", () => {
     expect(read("src/app/templates/page.tsx")).toContain("wayfinding");
     const header = read("src/components/HostHeader.tsx");
     expect(header).toContain("wayfinding = false");
-    expect(header).toContain("<WayfindingFrame title={title} />");
+    expect(header).toContain("<NavSpine variant={spineVariant} title={title} parent={parent} />");
   });
 
   it("/docs has a labelled exit home in the reader's language", () => {

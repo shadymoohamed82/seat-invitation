@@ -35,6 +35,7 @@ export default async function NewHallPage() {
         eyebrow={dict.homeHallsTitle}
         title={dict.hallNewTitle}
         subline={dict.hallNewWhat}
+        spineVariant="business"
       />
       {session ? (
         <HallBuilder />

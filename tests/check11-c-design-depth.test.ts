@@ -4,20 +4,19 @@ const read = (p: string) => readFileSync(p, "utf8");
 describe("check11-c design depth: frame, single gold, event breadcrumb, skeleton wayfinding", () => {
   it("arch mark is one shared component, HostHeader no longer inlines it", () => {
     expect(existsSync("src/components/design/ArchMark.tsx")).toBe(true);
-    const h = read("src/components/HostHeader.tsx");
+    const h = read("src/components/NavSpine.tsx");
     expect(h).toContain("ArchMark");
     expect(h).not.toContain("M5 21V11");
     expect(read("src/components/design/ArchMark.tsx")).toContain("M5 21V11");
   });
-  it("nav pill is single-gold: next-step ring only when nothing is active", () => {
-    const h = read("src/components/HostHeader.tsx");
-    expect(h).toContain("anyActive");
-    expect(h).toContain('href === "/events/new" && !anyActive');
+  it("nav pill is single-gold: Create ring yields when Create is active or inside an event", () => {
+    const h = read("src/components/NavSpine.tsx");
+    expect(h).toContain('d.id === "create" && active !== "create" && !insideEvent');
     const css = read("src/app/frame-unify.css");
     expect(css).toContain(".wayfinding-link.is-active.is-next");
   });
   it("breadcrumb carries the event parent on guests/settings/duplicate", () => {
-    const h = read("src/components/HostHeader.tsx");
+    const h = read("src/components/NavSpine.tsx");
     expect(h).toContain("parent");
     expect(h).toContain("wayfinding-crumb-parent");
     expect(read("src/components/GuestManager.tsx")).toContain("parent={event ?");

@@ -339,7 +339,7 @@ async function SignedInHome({
               ? dict.homeStarterWhat
               : dict.homePersonalWhat
         }
-        homeLabel={business ? undefined : dict.homePersonalNav}
+        spineVariant={business ? "business" : "personal"}
       />
       {/* The assistant registers on the signed-in home only: an
           anonymous visitor gets the sign-in path above, never the
