@@ -305,7 +305,7 @@ describe("gates: owner-only, existing runtime, no parallel system", () => {
   });
 
   it("page 404s while off and never renders tenant data signed out", () => {
-    const page = read("src/app/agent/page.tsx");
+    const page = read("src/app/prepared/page.tsx"); // S6 room
     expect(page).toContain("agentToolsEnabled()");
     expect(page).toContain("notFound()");
     expect(page).toContain("verifySessionToken");
@@ -321,9 +321,9 @@ describe("gates: owner-only, existing runtime, no parallel system", () => {
     expect(surface).toContain("ApprovalsPanel");
   });
 
-  it("entry card is self-gating and points at /agent", () => {
+  it("entry card is self-gating and points at the room", () => {
     const card = read("src/app/agent/AgentEntryCard.tsx");
     expect(card).toContain("agentToolsEnabled()");
-    expect(card).toContain('href="/agent"');
+    expect(card).toContain('href="/prepared#waiting"');
   });
 });

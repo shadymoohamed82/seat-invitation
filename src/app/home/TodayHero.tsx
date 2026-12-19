@@ -26,7 +26,7 @@ export default function TodayHero({
   const { next, step } = today;
   const stepHref =
     step.kind === "prepared"
-      ? "/automation"
+      ? "/prepared#waiting"
       : step.kind === "create"
         ? "/studio"
         : step.need

@@ -166,8 +166,8 @@ describe("flag on: owner reads own counts, nobody else reads anything", () => {
 describe("panel wiring (existing keys only, no ghost while off)", () => {
   const loader = read("src/app/agent/approvals/AnalyticsLoader.tsx");
   const panel = read("src/app/agent/approvals/AnalyticsPanel.tsx");
-  const wrapper = read("src/app/agent/approvals/OrganizerAgentPanels.tsx");
-  const page = read("src/app/agent/approvals/page.tsx");
+  const wrapper = read("src/app/prepared/PreparedRoom.tsx"); // S6 room
+  const page = read("src/app/prepared/page.tsx"); // S6 room
   const route = read("src/app/api/agent/analytics/[eventId]/route.ts");
 
   it("loader reads own events then the analytics route, sends no account id", () => {
@@ -176,15 +176,18 @@ describe("panel wiring (existing keys only, no ghost while off)", () => {
     expect(loader).toContain("csrfHeaders()");
     expect(loader).not.toContain("accountId");
     expect(loader).toContain("events.length === 0) return null");
-    expect(wrapper).toContain("<AnalyticsLoader");
+    expect(wrapper).toContain('part="done"'); // analytics inside Done
+    expect(read("src/app/agent/AgentSurface.tsx")).toContain("<AnalyticsLoader");
+    // S6 zones: Waiting approvals before Done checks/analytics.
     expect(wrapper.indexOf("<ApprovalsPanel"))
-      .toBeLessThan(wrapper.indexOf("<AnalyticsLoader"));
+      .toBeLessThan(wrapper.indexOf('part="done"'));
   });
 
   it("panel stays presentational; page stays flag-gated", () => {
     expect(panel).not.toContain("fetch(");
     expect(panel).not.toContain(".message");
-    expect(page).toContain("if (!agentToolsEnabled()) notFound()");
+    expect(page).toContain("agentToolsEnabled()");
+    expect(page).toContain("notFound()");
   });
 
   it("route is flag-first, session-scoped and read-rate-limited", () => {

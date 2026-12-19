@@ -133,7 +133,7 @@ describe("flag off: the surface does not exist", () => {
 
   it("the organizer page 404s while off and never names a price/lock", () => {
     const page = fs.readFileSync(path.join(
-      process.cwd(), "src/app/agent/approvals/page.tsx"), "utf8");
+      process.cwd(), "src/app/prepared/page.tsx"), "utf8"); // S6 room
     expect(page).toContain("agentToolsEnabled");
     expect(page).toContain("notFound()");
     expect(page).not.toMatch(/price|pass|lock|pay/i);

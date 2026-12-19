@@ -157,6 +157,6 @@ describe("smart strip home wiring", () => {
     expect(strip).toContain("localStorage");
     expect(strip).toContain("dismissed.includes(s.id)");
     expect(strip).not.toContain("btn-gold");
-    expect(strip).toContain('href="/agent"');
+    expect(strip).toContain('href="/prepared#waiting"');
   });
 });

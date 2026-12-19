@@ -307,7 +307,7 @@ export function smartSuggestions(
       title: fillTemplate(copy.clearTitle, { event: near.name }),
       why: copy.clearWhy,
       action: copy.clearAction,
-      href: "/agent",
+      href: "/prepared#waiting",
     });
   }
   return out;

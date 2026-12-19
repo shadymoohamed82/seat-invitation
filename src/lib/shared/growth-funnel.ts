@@ -77,6 +77,9 @@ const ROUTE_BUCKETS: Record<string, GrowthBucket> = {
   "/checkin": "guest-door",
   "/operator": "operator",
   "/agent": "organizer",
+  "/prepared": "organizer",
+  "/automation": "organizer",
+  "/settings/integrations": "organizer",
   "/agent/approvals": "operator",
 };
 

@@ -1,6 +1,6 @@
 /**
  * Organizer-facing automation service (S5) — the one path the
- * /automation page and /api/automation route use. Tenant is
+ * Prepared-for-you room and /api/automation route use. Tenant is
  * always the signed-in account (the route takes it from the
  * session; there is no account-id parameter to forge), and every
  * operation is human-actor only through the engine, so agents

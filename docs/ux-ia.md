@@ -153,10 +153,11 @@ same fixed bottom bar; menus open upward from it.
   exists only in the business variant; a couple's spine has no
   ghost tab. The variant follows the home persona derivation;
   team/hall-builder pages declare business explicitly.
-- **More** holds Assistant, Prepared for you (automation),
-  Your profile, Help, Privacy. Studio and Assistant are two
-  taps from anywhere; before S1 each had exactly one inbound
-  link in the whole tree (orphan audit, shape S0).
+- **More** holds Prepared for you (the one assistant +
+  automation room, S6), Integrations (Settings developer
+  corner), Your profile, Help, Privacy. Studio and the room
+  are two taps from anywhere; before S1 each had exactly one
+  inbound link in the whole tree (orphan audit, shape S0).
 - Where-am-I: the active spine destination is lit with
   `aria-current` (route + `#events` hash on `/home`); inside one
   event the event menu owns wayfinding and no spine item lights.
@@ -255,3 +256,21 @@ stay one collapsed preview carrying every legacy anchor
 sign-in rows. Pinned by `tests/shape-s5-today.test.ts`.
 NOT done in S5: Prepared-for-you room unification (S6), couple
 hub (S7), dashboard places (S8).
+
+## Shape S6 — Prepared-for-you room (2026-12-19)
+
+Agent proposals and automation reminders are one room,
+`/prepared`, in three calm zones: **Waiting for you** (exact-
+change approvals + runs pending approval + open prepared
+drafts/tasks), **Watching** (ask the assistant to prepare,
+reminder rules with pause as kill switch, create, check now),
+**Done** (closed prepared items, run history, checks/
+analytics). The nameless teddy hosts; nothing sends, publishes
+or deletes — every exact change waits for the organizer's
+decision, drafts wait to be sent personally. Webhooks moved to
+**Settings → Integrations** (`/settings/integrations`), the
+developer corner, same API/actions/delivery unchanged. Legacy
+`/agent`, `/agent/approvals`, `/automation` redirect into the
+room; nav/Today/mascot/entry links point at the room directly.
+Pinned by `tests/shape-s6-prepared-room.test.ts`.
+NOT done in S6: couple hub (S7), dashboard places (S8).

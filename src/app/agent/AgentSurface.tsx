@@ -48,9 +48,16 @@ const MOODS: readonly PaletteMood[] = [
   "warm", "cool", "garden", "night", "minimal", "romantic",
 ];
 
-export default function AgentSurface({ dict, lang }: {
+export type AgentSurfacePart = "all" | "watching" | "done";
+
+export default function AgentSurface({ dict, lang, part = "all", onProposed }: {
   dict: Dict;
   lang: Lang;
+  /** Room zones (S6): watching = ask, done = checks/analytics.
+   *  "all" keeps the standalone surface whole. Approvals live in
+   *  the room's Waiting zone, never duplicated here in part mode. */
+  part?: AgentSurfacePart;
+  onProposed?: () => void;
 }) {
   const copy = agentCopy[lang];
   const [refreshKey, setRefreshKey] = useState(0);
@@ -153,6 +160,7 @@ export default function AgentSurface({ dict, lang }: {
       intentKey.current = null;
       setNotice(copy.prepared);
       setRefreshKey((key) => key + 1);
+      onProposed?.();
     } catch {
       setError(copy.prepareError);
     } finally {
@@ -165,7 +173,8 @@ export default function AgentSurface({ dict, lang }: {
       : value === "venue" ? copy.kindVenue : copy.kindSeating;
 
   return (
-    <div className="mt-8 space-y-10">
+    <div className={part === "all" ? "mt-8 space-y-10" : "space-y-6"}>
+      {part === "all" && (
       <section aria-labelledby="agent-capabilities-title">
         <h2 id="agent-capabilities-title" className="text-lg font-bold">
           {copy.capabilitiesTitle}
@@ -197,7 +206,9 @@ export default function AgentSurface({ dict, lang }: {
           })}
         </div>
       </section>
+      )}
 
+      {part !== "done" && (
       <section
         id="agent-request"
         className="chrome-card scroll-mt-24 p-5"
@@ -335,9 +346,14 @@ export default function AgentSurface({ dict, lang }: {
           </form>
         )}
       </section>
+      )}
 
-      <ApprovalsPanel dict={dict} lang={lang} refreshKey={refreshKey} />
+      {part === "all" && (
+        <ApprovalsPanel dict={dict} lang={lang} refreshKey={refreshKey} />
+      )}
 
+      {part !== "watching" && (
+      <>
       <section
         id="agent-checks"
         className="chrome-card scroll-mt-24 p-5"
@@ -382,13 +398,20 @@ export default function AgentSurface({ dict, lang }: {
       <div id="agent-analytics" className="scroll-mt-24">
         <AnalyticsLoader dict={dict} lang={lang} />
       </div>
+      </>
+      )}
 
+      {part !== "done" && (
       <div id="agent-rename" className="scroll-mt-24">
         <ProposePanel
           dict={dict}
-          onProposed={() => setRefreshKey((key) => key + 1)}
+          onProposed={() => {
+            setRefreshKey((key) => key + 1);
+            onProposed?.();
+          }}
         />
       </div>
+      )}
     </div>
   );
 }

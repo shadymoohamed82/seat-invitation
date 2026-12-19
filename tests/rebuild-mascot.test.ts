@@ -198,10 +198,10 @@ describe("mascot wiring (source pins)", () => {
     expect(css).toMatch(/@media \(max-width: 767px\) \{\s*\.ai-panel \{/);
   });
 
-  it("full panel gate unchanged; companion tap goes to /agent", () => {
+  it("full panel gate unchanged; companion tap goes to the room", () => {
     expect(shell).toContain("contextMatches && ai.open");
     expect(shell).toContain("mascotSurface(pathname)");
-    expect(shell).toContain('router.push("/agent")');
+    expect(shell).toContain('router.push("/prepared#waiting")');
     // Reuses existing dictionary words only — no new keys (cap).
     expect(shell).toContain("dict.aiPanelIconLabel");
     expect(shell).toContain("dict.aiPanelHint");

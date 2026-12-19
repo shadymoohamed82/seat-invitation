@@ -215,9 +215,9 @@ describe("analytics panel rendering", () => {
 describe("panel wiring guards (existing APIs only, human decides)", () => {
   const propose = read("src/app/agent/approvals/ProposePanel.tsx");
   const analytics = read("src/app/agent/approvals/AnalyticsPanel.tsx");
-  const wrapper = read("src/app/agent/approvals/OrganizerAgentPanels.tsx");
+  const wrapper = read("src/app/prepared/PreparedRoom.tsx"); // S6 room
   const approvals = read("src/app/agent/approvals/ApprovalsPanel.tsx");
-  const page = read("src/app/agent/approvals/page.tsx");
+  const page = read("src/app/prepared/page.tsx"); // S6 room
 
   it("propose posts only events.rename to the existing propose API", () => {
     expect(propose).toContain('fetch("/api/agent/propose"');
@@ -235,10 +235,12 @@ describe("panel wiring guards (existing APIs only, human decides)", () => {
   });
 
   it("page stays flag-gated and session-gated, panels in order", () => {
-    expect(page).toContain("if (!agentToolsEnabled()) notFound()");
+    expect(page).toContain("agentToolsEnabled()");
+    expect(page).toContain("notFound()");
     expect(page).toContain("verifySessionToken");
-    expect(wrapper.indexOf("<ProposePanel"))
-      .toBeLessThan(wrapper.indexOf("<ApprovalsPanel"));
+    // S6 zones: approvals wait first, asking lives in Watching.
+    expect(wrapper.indexOf("<ApprovalsPanel"))
+      .toBeLessThan(wrapper.indexOf('part="watching"'));
     expect(wrapper).toContain("onProposed");
     expect(approvals).toContain("refreshKey");
     expect(approvals).toContain("bindingHash: item.bindingHash");

@@ -6,7 +6,7 @@
  *
  * Shape:
  * - Five default rules, seeded as real automation rules the
- *   organizer can see and pause on /automation (pause = the kill
+ *   organizer can see and pause in the Prepared-for-you room (pause = the kill
  *   switch; a paused default is never reseeded or re-enabled).
  *   Seeding happens at account event creation and on the
  *   organizer's sweep, so a tenant who never opens the page is
@@ -48,7 +48,7 @@ const base = {
   priority: 0, maxAttempts: 3, backoffBaseMs: 60_000,
 };
 
-/** The default set. Names are stored labels; /automation renders
+/** The default set. Names are stored labels; the room renders
  *  the localized dict label per rule id (EN/AR purity). */
 export const DEFAULT_REMINDER_RULES: readonly Omit<
   AutomationRuleInput, "tenantId"

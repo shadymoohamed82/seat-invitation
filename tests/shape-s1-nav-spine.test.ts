@@ -32,17 +32,18 @@ describe("shape S1 nav spine", () => {
     }
   });
 
-  it("assistant and automation are two taps away, inside More", () => {
+  it("prepared room and integrations are two taps away, inside More (S6)", () => {
     const more = spineDestinations("personal").find((d) => d.id === "more");
-    expect(more?.menu?.map((m) => m.href)).toContain("/agent");
-    expect(more?.menu?.map((m) => m.href)).toContain("/automation");
+    expect(more?.menu?.map((m) => m.href)).toContain("/prepared");
+    expect(more?.menu?.map((m) => m.href)).toContain("/settings/integrations");
+    expect(more?.menu?.map((m) => m.href)).not.toContain("/agent");
   });
 
   it("every signed-in route is reachable in at most two taps", () => {
     const reach = spineReachability("business");
     for (const route of [
       "/home", "/home#events", "/studio", "/events/new", "/templates",
-      "/agent", "/automation", "/team", "/home#my-halls",
+      "/prepared", "/settings/integrations", "/team", "/home#my-halls",
       "/home#home-templates", "/help", "/privacy", "/home/profile",
     ]) {
       expect(reach.get(route), route).toBeLessThanOrEqual(2);
@@ -50,7 +51,7 @@ describe("shape S1 nav spine", () => {
     // A couple reaches everything except the business-only rooms.
     const personal = spineReachability("personal");
     expect(personal.get("/studio")).toBeLessThanOrEqual(2);
-    expect(personal.get("/agent")).toBeLessThanOrEqual(2);
+    expect(personal.get("/prepared")).toBeLessThanOrEqual(2);
     expect(personal.has("/team")).toBe(false);
   });
 

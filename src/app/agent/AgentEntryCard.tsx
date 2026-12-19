@@ -31,7 +31,7 @@ export default function AgentEntryCard({ lang }: { lang: Lang }) {
         {copy.entryWhat}
       </p>
       <Link
-        href="/agent"
+        href="/prepared#waiting"
         className="chrome-btn-secondary mt-4 inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
       >
         {copy.entryAction}

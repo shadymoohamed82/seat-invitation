@@ -38,7 +38,7 @@ export type SpineLabelKey =
   | "today" | "occasionsPersonal" | "occasionsBusiness" | "create"
   | "places" | "more" | "studio" | "newOccasion" | "newEvent"
   | "designs" | "halls" | "team" | "myTemplates" | "assistant"
-  | "prepared" | "help" | "profile" | "privacy";
+  | "prepared" | "integrations" | "help" | "profile" | "privacy";
 
 export const SPINE_COPY: Record<Lang, Record<SpineLabelKey, string>> = {
   en: {
@@ -57,6 +57,7 @@ export const SPINE_COPY: Record<Lang, Record<SpineLabelKey, string>> = {
     myTemplates: "My templates",
     assistant: "Assistant",
     prepared: "Prepared for you",
+    integrations: "Integrations",
     help: "Help",
     profile: "Your profile",
     privacy: "Privacy",
@@ -77,6 +78,7 @@ export const SPINE_COPY: Record<Lang, Record<SpineLabelKey, string>> = {
     myTemplates: "قوالبي",
     assistant: "المساعد",
     prepared: "جاهز لك",
+    integrations: "الربط مع برامجك",
     help: "المساعدة",
     profile: "ملفك الشخصي",
     privacy: "الخصوصية",
@@ -121,8 +123,8 @@ export function spineDestinations(variant: SpineVariant): SpineDestination[] {
     id: "more",
     labelKey: "more",
     menu: [
-      { id: "assistant", href: "/agent", labelKey: "assistant" },
-      { id: "prepared", href: "/automation", labelKey: "prepared" },
+      { id: "prepared", href: "/prepared", labelKey: "prepared" },
+      { id: "integrations", href: "/settings/integrations", labelKey: "integrations" },
       { id: "profile", href: "/home/profile", labelKey: "profile" },
       { id: "help", href: "/help", labelKey: "help" },
       { id: "privacy", href: "/privacy", labelKey: "privacy" },
@@ -162,6 +164,8 @@ export function activeSpineId(pathname: string, hash: string): SpineId | null {
   ) return "create";
   if (pathname.startsWith("/team") || pathname.startsWith("/halls")) return "places";
   if (
+    pathname.startsWith("/prepared") ||
+    pathname.startsWith("/settings") ||
     pathname.startsWith("/agent") ||
     pathname.startsWith("/automation") ||
     pathname === "/help" ||

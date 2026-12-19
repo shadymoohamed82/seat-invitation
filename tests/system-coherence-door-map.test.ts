@@ -91,13 +91,13 @@ describe("platform map tells the same system story", () => {
   it("help map keeps the choice diet: three listed starts, assistant reached from home", () => {
     expect(organiser.destinations.filter((d) => d.listed).map((d) => d.href))
       .toEqual(["/templates", "/home", "/solutions"]);
-    expect(byRoute("/agent").href).toBe("/agent");
+    expect(byRoute("/agent").href).toBe("/prepared"); // S6 legacy door
   });
   it("deep organiser services carry real hrefs (halls, team, account, approvals)", () => {
     expect(byRoute("/halls/new").href).toBe("/halls/new");
     expect(byRoute("/team").href).toBe("/team");
     expect(byRoute("/home/profile").href).toBe("/home/profile");
-    expect(byRoute("/agent/approvals").href).toBe("/agent/approvals");
+    expect(byRoute("/prepared").href).toBe("/prepared"); // S6 room
   });
   it("/open is the open-my-occasion funnel, never a management/secret link", () => {
     const open = byRoute("/events/[id]/open");

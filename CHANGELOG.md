@@ -7,6 +7,14 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Shape S6 Prepared-for-you room (2026-12-19): assistant
+  proposals and automation reminders unified in one room
+  `/prepared` (Waiting for you / Watching / Done), teddy-hosted,
+  nothing sent/published/deleted for you; webhooks moved to
+  Settings → Integrations developer corner (delivery unchanged);
+  legacy /agent + /automation redirect into the room. Pinned by
+  `tests/shape-s6-prepared-room.test.ts`; see `docs/ux-ia.md`.
+
 - Shape S5 Today home (2026-12-19): signed-in /home opens with
   Today — tonight/next occasion hero, what-needs-you, and
   prepared-and-waiting reminders/approvals (read-only count, no

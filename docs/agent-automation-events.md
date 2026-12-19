@@ -75,7 +75,7 @@ organizers who never opted in. Migrations `000`–`050`.
   summary without touching store or port; enabled recovers stale
   claims, then claims/evaluates/executes one batch and reports
   counts including standing dead letters. `tenantId` scopes a
-  sweep to one organizer. Scheduling (S5): opening `/automation`
+  sweep to one organizer. Scheduling (S5): opening the room (S6: `/prepared`, was `/automation`)
   sweeps that tenant's due work (bounded 25) and run-now does the
   same explicitly; a daily all-tenant backstop rides the
   existing demo-reset cron best-effort (no second cron entry,
@@ -89,7 +89,7 @@ organizers who never opted in. Migrations `000`–`050`.
   closes the emit-before-owner-claim caveat). `propose_tool`
   goes through the approval-gated proposer allowlist
   (`proposeAgentTask`); a refusal dead-letters permanently.
-- `automation-service.ts` + `/api/automation` + `/automation` —
+- `automation-service.ts` + `/api/automation` + `/prepared` (S6 room; `/automation` redirects there, webhooks in Settings → Integrations) —
   the organizer surface: preset rule creation (six triggers ×
   reminder/draft, optional ask-me-first approval capability),
   pause/resume kill switch, waiting approvals decided by exact

@@ -89,7 +89,7 @@ export default function SmartStrip({
               {current.action}
             </Link>
             <Link
-              href="/agent"
+              href="/prepared#waiting"
               className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
             >
               {copy.allTools}

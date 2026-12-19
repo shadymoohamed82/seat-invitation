@@ -64,7 +64,7 @@ export const PRIVATE_PATHS = [
   // Organizer agent approvals (seo-discovery audit): a signed-in
   // organizer surface that was crawlable by default simply
   // because no rule named it. Robots only blocks what it lists.
-  "/agent",
+  "/agent", "/automation", "/prepared", "/settings/",
 ] as const;
 
 /**

@@ -139,7 +139,7 @@ export function AiAssistantShell() {
           hint={dict.aiPanelHint}
           hasBottomBar={false}
           iconRef={ai.iconRef}
-          onClick={() => router.push("/agent")}
+          onClick={() => router.push("/prepared#waiting")}
         />
       )}
       {contextMatches && ai.open && <AiPanel DraftCard={AiDraftCard} ProposalCard={AiProposalCard} SuccessCard={AiCreateSuccessCard} Composer={AiReminderComposer} DesignTaste={AiDesignTaste} />}

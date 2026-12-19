@@ -181,7 +181,7 @@ export function mascotHintSide(discLeft: number, viewportW: number): "before" | 
  * (/checkin) stay formal and clean, and the operator console is
  * not a companion surface either. The FULL panel is a separate,
  * stricter gate (registration + server context in the shell);
- * on companion-only surfaces a tap goes to /agent instead.
+ * on companion-only surfaces a tap goes to /prepared instead.
  */
 const COMPANION_PREFIXES = [
   "/studio",
@@ -191,6 +191,8 @@ const COMPANION_PREFIXES = [
   "/help",
   "/privacy",
   "/agent",
+  "/prepared",
+  "/settings",
   "/home",
   "/events",
   "/team",
