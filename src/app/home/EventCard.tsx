@@ -174,21 +174,18 @@ export default function EventCard({
             {dict.draftOpenButton}
           </Link>
         )}
+        {/* Crowding diet: gold is Today/publish, not every card.
+            Open stays a clear bordered step; the rest quiet. */}
         <Link
           href={`/events/${event.id}`}
-          className={
-            publishHref
-              ? "inline-block rounded-full border px-5 py-3 text-sm font-semibold"
-              : "btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
-          }
-          style={publishHref ? { borderColor: "var(--gold-hairline-solid)" } : undefined}
+          className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
+          style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {dict.homeOpen}
         </Link>
         <Link
           href={`/events/${event.id}/duplicate`}
-          className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: "var(--gold-hairline-solid)" }}
+          className="quiet-link inline-flex min-h-11 items-center px-2 text-sm font-semibold"
         >
           {event.state === "finished"
             ? dict.homeRepeatNextYear
@@ -196,8 +193,7 @@ export default function EventCard({
         </Link>
         <Link
           href={`/events/${event.id}/report`}
-          className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: "var(--gold-hairline-solid)" }}
+          className="quiet-link inline-flex min-h-11 items-center px-2 text-sm font-semibold"
         >
           {dict.homeReport}
         </Link>

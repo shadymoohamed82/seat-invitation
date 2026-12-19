@@ -186,7 +186,7 @@ export default async function Home() {
                   <SeatMascot state="welcome" size={64} label={dict.mascotLabel} />
                 </figure>
               </div>
-              <p className="chrome-ink-2 mx-auto mt-5 max-w-md text-center text-sm leading-relaxed">{dict.heroDemoWhat}</p>
+              {/* Crowding diet: explained once above the artefact. */}
             </section>
           ) : (
             <div className="ds-hero-panel ds-grain core-hero-in" data-hero-strip style={{ height: "22rem" }} aria-hidden="true">

@@ -7,6 +7,17 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Crowding diet (2026-12-19, Shady: the platform felt crowded):
+  subtraction only, measured before/after at 390/1280 EN/AR.
+  Templates: second heading+lede removed, first invitation
+  rises; one footer row. Studio: field labels muted (gold =
+  the numbered step), floating preview pill quiet. Home
+  signed-out: duplicate anchor chips and search-over-nothing
+  removed (palette stays signed-in over own events). Landing:
+  demo explained once. Help: breadcrumb repeating the title
+  removed. Event cards: gold only for publish. Pinned by
+  `tests/crowding-diet.test.ts`; FIX-closer until Shady's eyes.
+
 - Perf slice — invitation HTML + door cap (2026-12-19): the
   full active dictionary no longer rides inside every page's
   RSC payload (was 210,460 B of the invitation's 236,302 B

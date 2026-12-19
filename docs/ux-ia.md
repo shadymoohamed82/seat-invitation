@@ -346,3 +346,12 @@ a thing without opening help: landing gold → studio three
 questions. Pinned by `tests/shape-s10-newcomer-help.test.ts`.
 NOT done in S10: push/live verification (package order after
 S4–S9), Shady's phone pass — verdict stays FIX-closer.
+
+Crowding diet (2026-12-19): every surface keeps one distinct
+element and one next step; a second heading, a repeated
+explanation, duplicate anchor chips, a signed-out search over
+nothing owned, a breadcrumb repeating the title, gold on every
+label/card — each was measured in the DOM and removed, with
+everything removed still reachable through the nav spine,
+places, or the signed-in palette. Pinned by
+`tests/crowding-diet.test.ts`.

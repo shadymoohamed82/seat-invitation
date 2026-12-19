@@ -62,8 +62,9 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
     // Sample, not real; two ways to try it, named by who.
     expect(page).toContain("sample company dinner");
     expect(page).toContain("عشاء شركة تجريبي");
-    // heroDemoWhat is guidance, not invitation copy: outside frame.
-    expect(at("dict.heroDemoWhat")).toBeGreaterThan(at("data-proof-frame"));
+    // Crowding diet 2026-12-19: one explanation, above the frame;
+    // no second guidance line under the artefact.
+    expect(page).not.toContain("dict.heroDemoWhat");
     expect(count(page, "data-demo-guest-cta")).toBe(1);
     expect(count(page, "data-demo-organizer-cta")).toBe(1);
     expect(count(page, "data-proof-trust")).toBe(1);

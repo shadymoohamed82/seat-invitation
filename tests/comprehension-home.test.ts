@@ -27,16 +27,16 @@ const signedOut = page.slice(page.indexOf("{!session ? ("), page.indexOf("<Signe
 const signedIn = page.slice(page.indexOf("async function SignedInHome"));
 
 describe("signed-out /home: labelled divisions in reading order", () => {
-  it("map first, then start, sign-in, how-it-works, organizer tools, halls, templates", () => {
+  it("start, sign-in, how-it-works, organizer tools, halls, templates", () => {
     const at = (s: string) => signedOut.indexOf(s);
-    // The division map names every division before any of them.
-    expect(at("<HomeBusinessNav")).toBeGreaterThan(-1);
-    expect(at("<HomeBusinessNav")).toBeLessThan(at('id="start"'));
-    // UX-A (stronger): the signed-out map names only the two simple
-    // doors — start and sign-in. Professional divisions survive
-    // below, behind one collapsed disclosure, never as equal nav.
+    // Crowding diet 2026-12-19: anchor chips duplicated the two
+    // divisions' own headings/actions ("New event" three times
+    // above the fold) and are gone; divisions name themselves.
+    // Professional divisions survive below, behind one collapsed
+    // disclosure, never as equal nav.
+    expect(signedOut).not.toContain("<HomeBusinessNav");
     for (const href of ["#start", "#signin"])
-      expect(signedOut, href).toContain(`href: "${href}"`);
+      expect(signedOut, href).not.toContain(`href: "${href}"`);
     for (const href of ["#organizer-tools", "#my-halls", "#home-templates"])
       expect(signedOut, href).not.toContain(`href: "${href}"`);
     // S5: journey left signed-out home (second landing); preview
@@ -53,10 +53,13 @@ describe("signed-out /home: labelled divisions in reading order", () => {
     expect(at("<HomeSignedOutAnchors")).toBeLessThan(at('href="/help"'));
   });
 
-  it("exactly one gold primary in the signed-out page body; demo/CmdK quiet", () => {
+  it("exactly one gold primary in the signed-out page body; demo quiet, no CmdK", () => {
     expect(signedOut.match(/btn-gold/g)).toHaveLength(1);
     expect(signedOut).toContain("dict.exploreDemo");
-    expect(signedOut).toContain("signedIn={false}");
+    // Crowding diet: no search palette over events not owned yet;
+    // it returns signed-in, over own events.
+    expect(signedOut).not.toContain("signedIn={false}");
+    expect(signedIn).toContain("<HomeCommandPalette");
   });
 
   it("every landing-band anchor still lands, named (anchors leaf)", () => {

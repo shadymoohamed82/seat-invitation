@@ -320,7 +320,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
           <section id="studio-names" aria-label={dict.studioGuideStepNames} className="scroll-mt-6 space-y-4">
             <h2 className="eyebrow eyebrow-gold">2 · {dict.studioGuideStepNames}</h2>
             <label className="block">
-              <span className="eyebrow eyebrow-gold">{dict.editorNames}</span>
+              <span className="eyebrow">{dict.editorNames}</span>
               <input
                 value={draft.name}
                 onChange={(e) => set({ name: e.target.value })}
@@ -356,7 +356,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
           <section id="studio-details" aria-label={dict.studioGuideStepDetails} className="scroll-mt-6 space-y-4">
             <h2 className="eyebrow eyebrow-gold">4 · {dict.studioGuideStepDetails}</h2>
             <label className="block">
-              <span className="eyebrow eyebrow-gold">{dict.eventDate}</span>
+              <span className="eyebrow">{dict.eventDate}</span>
               <input
                 type="datetime-local"
                 value={draft.date}
@@ -365,7 +365,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
               />
             </label>
             <label className="block">
-              <span className="eyebrow eyebrow-gold">{dict.editorMapPlace}</span>
+              <span className="eyebrow">{dict.editorMapPlace}</span>
               <input
                 value={draft.place}
                 onChange={(e) => set({ place: e.target.value })}
@@ -375,7 +375,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
               <span className="mt-1 block text-xs opacity-60">{dict.editorMapPlaceWhat}</span>
             </label>
             <label className="block">
-              <span className="eyebrow eyebrow-gold">{dict.inviteText}</span>
+              <span className="eyebrow">{dict.inviteText}</span>
               <textarea
                 value={draft.inviteText}
                 onChange={(e) => set({ inviteText: e.target.value })}
@@ -387,7 +387,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
               <span className="mt-1 block text-xs opacity-60">{dict.inviteTextHint}</span>
             </label>
             <div>
-              <span className="eyebrow eyebrow-gold">{dict.editorCoverPhoto}</span>
+              <span className="eyebrow">{dict.editorCoverPhoto}</span>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -415,7 +415,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
                 onChange={(e) => void pickPhoto(e.target.files?.[0])}
               />
             </div>
-            <h3 className="eyebrow eyebrow-gold pt-2">{dict.filmProgramme}</h3>
+            <h3 className="eyebrow pt-2">{dict.filmProgramme}</h3>
             <p className="text-xs opacity-70">{dict.filmProgrammeWhat}</p>
             {draft.program.map((row, i) => (
               <div key={i} className="flex gap-2">
@@ -499,7 +499,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
             <h2 className="eyebrow eyebrow-gold">5 · {dict.studioGuideStepShare}</h2>
             <StudioChips draft={draft} onPatch={set} />
             <div>
-              <h2 className="eyebrow eyebrow-gold">{dict.linkModeTitle}</h2>
+              <h2 className="eyebrow">{dict.linkModeTitle}</h2>
               <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={dict.linkModeTitle}>
                 {(
                   [
@@ -526,7 +526,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
               </p>
             </div>
             <div>
-              <h2 className="eyebrow eyebrow-gold">{dict.dialTitle}</h2>
+              <h2 className="eyebrow">{dict.dialTitle}</h2>
               <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={dict.dialTitle}>
                 {(
                   [
@@ -589,7 +589,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
       <a
         href="#studio-preview"
         data-studio-preview-tap
-        className="btn-gold fixed bottom-24 start-4 z-40 inline-flex min-h-11 max-w-[60vw] items-center rounded-full px-4 py-2.5 text-sm font-semibold shadow-xl lg:hidden"
+        className="chrome-card fixed bottom-24 start-4 z-40 inline-flex min-h-11 max-w-[60vw] items-center rounded-full px-4 py-2.5 text-sm font-semibold shadow-xl lg:hidden"
       >
         {dict.studioSeeGuestView}
       </a>

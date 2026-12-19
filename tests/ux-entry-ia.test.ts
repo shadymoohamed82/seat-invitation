@@ -101,8 +101,9 @@ describe("help: map first, no duplicate sections, where-am-I shown", () => {
       expect(help, k).toContain(k);
   });
 
-  it("where-am-I breadcrumb is rendered, and the footer never self-links", () => {
-    expect(help).toContain("data-where-am-i");
+  it("shell title is the where-am-I, and the footer never self-links", () => {
+    // Crowding diet 2026-12-19: breadcrumb repeated the title.
+    expect(help).not.toContain("data-where-am-i");
     expect(help).toContain('currentPath="/help"');
     expect(chrome).toContain("currentPath");
   });
@@ -111,13 +112,14 @@ describe("help: map first, no duplicate sections, where-am-I shown", () => {
 describe("home: simple first, professional disclosed, empty states act", () => {
   const home = read("src/app/home/page.tsx");
 
-  it("signed-out nav is start + sign-in only; professional preview is collapsed", () => {
-    const nav = home.slice(home.indexOf("<HomeBusinessNav"), home.indexOf('id="start"'));
-    expect(nav).toContain('href: "#start"');
-    expect(nav).toContain('href: "#signin"');
-    expect(nav).not.toContain("#organizer-tools");
-    expect(nav).not.toContain("#my-halls");
-    expect(nav).not.toContain("#home-templates");
+  it("signed-out is start + sign-in only; professional preview is collapsed", () => {
+    // Crowding diet 2026-12-19: anchor chips duplicated the two
+    // divisions' own headings/actions and are gone.
+    const signedOut = home.slice(0, home.indexOf("SignedInHome"));
+    expect(signedOut).not.toContain('href: "#start"');
+    expect(signedOut).not.toContain('href: "#organizer-tools"');
+    expect(signedOut).not.toContain('href: "#my-halls"');
+    expect(signedOut).not.toContain('href: "#home-templates"');
     expect(home).toContain("data-professional-preview");
     // The preview content itself survives inside the disclosure.
     expect(home).toContain("<HomeSignedOutAnchors");

@@ -5,7 +5,6 @@ import { TrustSection, TrustShell } from "@/components/trust/TrustChrome";
 import { PlatformMap } from "@/components/trust/PlatformMap";
 import { alternatesFor, ogLocale } from "@/lib/shared/seo";
 import Link from "next/link";
-import { breadcrumbForPath } from "@/lib/platform-map";
 import { HELP_JOURNEYS_COPY, helpJourneys } from "@/lib/help-journeys";
 
 export const dynamic = "force-dynamic";
@@ -38,24 +37,8 @@ export default async function HelpPage() {
       {/* UX-A: where am I — the map's breadcrumb, rendered at last
           (it existed in platform-map.ts but no page showed it).
           Current page marked, never a link to itself. */}
-      <nav data-where-am-i aria-label={dict.trustFooterHelp} className="text-sm">
-        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {breadcrumbForPath("/help").map((crumb) => (
-            <li key={crumb.labelEn} className="flex items-center gap-2">
-              {crumb.href && !crumb.current ? (
-                <Link href={crumb.href} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-                  {lang === "ar" ? crumb.labelAr : crumb.labelEn}
-                </Link>
-              ) : (
-                <span aria-current="page" className="chrome-ink-2 inline-flex min-h-11 items-center">
-                  {lang === "ar" ? crumb.labelAr : crumb.labelEn}
-                </span>
-              )}
-              {!crumb.current && <span aria-hidden="true" className="chrome-ink-2">→</span>}
-            </li>
-          ))}
-        </ol>
-      </nav>
+      {/* Crowding diet: the shell title is the where-am-I; the
+          breadcrumb repeated it and the map's first card. */}
       {/* UX-A: the map IS the start/guest answer (one primary start
           per door); the old start + guest sections below it said
           the same thing a second time, so they are gone. What

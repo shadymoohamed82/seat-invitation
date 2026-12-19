@@ -121,20 +121,12 @@ export default async function OrganizerHomePage({
             title={dict.homeSignedOutTitle}
             subline={dict.homeSignedOutWhat}
           />
-          {/* Comprehension B: the division map first — a stranger
-              sees the whole page named in plain words (start,
-              sign in, organizer tools, halls, templates) and can
-              jump to their division instead of reading a stack. */}
-          <HomeBusinessNav
-            label={dict.homeTitle}
-            items={[
-              { href: "#start", label: dict.newEvent },
-              { href: "#signin", label: dict.homeSignInHeading },
-            ]}
-          />
-          {/* Division 1 — start. The ceremony line is this
-              division's heading (emotion first), one gold next
-              step, the sample and CmdK quiet beside it. */}
+          {/* Crowding diet: anchor chips repeated "New event /
+              Welcome back" directly above the same actions, and
+              a search palette over events a signed-out visitor
+              does not own yet. Start card + sign-in below are
+              the two divisions, named by their own headings;
+              the palette returns signed-in, over own events. */}
           <section id="start" className="chrome-card home-anchor shape-home-start scroll-mt-8" aria-label={dict.newEvent}>
             <h2 className="font-serif text-2xl font-semibold">{dict.homeSignedOutCeremony}</h2>
             <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.homeStarterWhat}</p>
@@ -151,8 +143,6 @@ export default async function OrganizerHomePage({
               >
                 {dict.exploreDemo}
               </Link>
-              {/* CmdK accelerator — signed-out items are public places only. */}
-              <HomeCommandPalette signedIn={false} />
             </div>
             <p data-home-demo-explained className="mt-3 max-w-xl text-sm leading-relaxed chrome-ink-2">
               {UX_A[lang].demoExplained}

@@ -84,14 +84,10 @@ const STARTER_NAME_KEYS: Record<string, keyof Dict> = {
  */
 const GALLERY_COPY = {
   en: {
-    heading: "Invitation masterpieces",
-    what: "Few, on purpose — each one a real invitation you make fully yours: your names, your photos, section by section. One link for everyone, or a named invitation for each guest — your choice.",
     organizing: "Organizing a company night, a conference, or a hall?",
     invitations: "Looking for a wedding, engagement, birthday, or graduation invitation?",
   },
   ar: {
-    heading: "تحف الدعوات",
-    what: "قليلة، عن قصد — كل واحدة دعوة حقيقية تخلّيها بتاعتك بالكامل: أسمائكم، صوركم، قسم قسم. رابط واحد للكل، أو دعوة باسم كل ضيف — اختيارك انت.",
     organizing: "بتنظّم ليلة شركة أو مؤتمر أو قاعة؟",
     invitations: "بتدور على دعوة فرح أو خطوبة أو عيد ميلاد أو تخرج؟",
   },
@@ -200,12 +196,11 @@ export default async function TemplatesGalleryPage({
       {persona === "halls" && <div className="mt-8">{hallsEntry}</div>}
 
       {persona === null ? (
-        <section aria-label={GALLERY_COPY[lang].heading} className="mt-10">
-          <h2 className="eyebrow eyebrow-gold text-center">{GALLERY_COPY[lang].heading}</h2>
-          <p className="chrome-ink-2 mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed">
-            {GALLERY_COPY[lang].what}
-          </p>
-          <div className="gallery-shelf mt-6">{ordered.map(card)}</div>
+        /* Crowding diet: the masthead already says what this is;
+           a second heading+lede pushed the first invitation
+           below the fold. Cards are the distinct element. */
+        <section aria-label={dict.galleryTitle} className="mt-8">
+          <div className="gallery-shelf">{ordered.map(card)}</div>
         </section>
       ) : (
         ordered.length > 0 && (
@@ -227,18 +222,10 @@ export default async function TemplatesGalleryPage({
               {GALLERY_COPY[lang].invitations}
             </Link>
           )}
-        </p>
-      </nav>
-
-      {/* Market weirdness (2026-12-17): the gallery is where a
-          stranger decides — help and privacy belong here too,
-          quiet, as on the landing and solution pages. */}
-      <footer className="mt-10 text-center text-sm">
-        <nav aria-label={dict.menuMore} className="flex flex-wrap justify-center gap-x-5 gap-y-2">
           <Link href="/help" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
           <Link href="/privacy" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
-        </nav>
-      </footer>
+        </p>
+      </nav>
     </main>
   );
 }

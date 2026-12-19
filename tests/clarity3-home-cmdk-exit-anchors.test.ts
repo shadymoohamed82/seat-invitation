@@ -54,10 +54,12 @@ describe("home CmdK destinations", () => {
     expect(ar.homeCommandOpen).not.toMatch(/[A-Za-z]/);
   });
 
-  it("mounted on /home both states; frame nav stays; guest/door clean", () => {
+  it("mounted signed-in over own events; frame nav stays; guest/door clean", () => {
+    // Crowding diet 2026-12-19: signed-out search over nothing
+    // owned was crowding; the palette is signed-in only now.
     const page = read("src/app/home/page.tsx");
     expect(page).toContain("<HomeCommandPalette");
-    expect(page).toContain("signedIn={false}");
+    expect(page).not.toContain("signedIn={false}");
     expect(page).toContain("signedIn");
     expect(page).toContain("<HostHeader"); // accelerator, not nav replacement
     const palette = read("src/app/home/HomeCommandPalette.tsx");

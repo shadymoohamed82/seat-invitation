@@ -54,8 +54,12 @@ describe("reimagined reference contract (2026-12-17 evening)", () => {
 
   it("gallery customize promise is true and named-person honoured", () => {
     const page = read("src/app/templates/page.tsx");
-    expect(page).toContain("your names, your photos, section by section");
-    expect(page).toContain("named invitation for each guest");
+    // Crowding diet 2026-12-19: the customize promise lives once,
+    // in the masthead subline (galleryWhat: make it yours, change
+    // anything); the second heading+lede repeating it is gone.
+    // Named-person choice is honoured in the studio link mode.
+    expect(page).toContain("dict.galleryWhat");
+    expect(page).not.toContain("Invitation masterpieces");
     expect(page).toContain("galleryKeysForPersona"); // S3, families gone
   });
 
