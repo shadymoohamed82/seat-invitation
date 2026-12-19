@@ -274,3 +274,28 @@ developer corner, same API/actions/delivery unchanged. Legacy
 room; nav/Today/mascot/entry links point at the room directly.
 Pinned by `tests/shape-s6-prepared-room.test.ts`.
 NOT done in S6: couple hub (S7), dashboard places (S8).
+
+## Shape S7 — Couple hub (2026-12-19)
+
+A confirmation occasion's dashboard (wedding, engagement,
+katb-kitab, henna, birthday, graduation — label picks vocabulary,
+capability follows data) opens with one connected hub:
+**Invitation · Guests & replies · Hall & seats (only when a hall
+is on; look-only words when seating is off) · Share · Prepared
+for you**. Off features are absent, never greyed ghosts; QR/door
+words appear only when door_mode data says qr. Names/date/place
+are the one distinct element; the one gold next step is **See it
+as your guests** — `/events/[id]/guest-view`, the real ceremony
+(seal tap, photos/programme/music, hall moment when on) with the
+couple's own names, sample-labelled, reply inert, nothing
+recorded (no open beacon, no register), companion absent, works
+in private/closed link modes. Inline name/date edit in the hub
+writes through the dashboard's existing settings patch; place
+edits in Settings (shared venue entity). One source: hub counts
+are the polled stats (RSVP replies are the catering/hall
+numbers, no re-entry) and the share card uses the same
+`sharePreview` builder as the general link's chat (OG) preview,
+so one edit updates invitation, preview and guest view together.
+Company/conference dashboards unchanged (S8 places). Pinned by
+`tests/shape-s7-couple-hub.test.ts`.
+NOT done in S7: dashboard places (S8), visual consolidation (S9).

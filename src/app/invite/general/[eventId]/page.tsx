@@ -13,6 +13,7 @@ import { UnknownInviteExit } from "@/app/_frame/CalmExit";
 import { getVenue } from "@/features/seating";
 import GeneralLinkForm from "@/components/GeneralLinkForm";
 import { siteBase } from "@/lib/shared/site-url";
+import { sharePreview } from "@/lib/shared/couple-hub";
 
 export const dynamic = "force-dynamic";
 
@@ -45,10 +46,14 @@ export async function generateMetadata({
   }
   if (!event) return fallback;
   const venue = await getVenue(event.venueId).catch(() => undefined);
-  const title = event.name;
-  const description = venue
-    ? `${formatEventDate(new Date(event.date), lang)} · ${venueName(venue, lang)}`
-    : formatEventDate(new Date(event.date), lang);
+  // Shape S7 one source: the same sharePreview builder the
+  // couple hub's share card renders — edit name/date/place
+  // anywhere and both previews move together.
+  const { title, description } = sharePreview({
+    eventName: event.name,
+    dateLabel: formatEventDate(new Date(event.date), lang),
+    venueName: venue ? venueName(venue, lang) : null,
+  });
   return {
     metadataBase: new URL(siteBase()),
     title: `${title} — ${dict.brand}`,

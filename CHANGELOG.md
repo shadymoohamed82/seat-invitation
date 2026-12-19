@@ -7,6 +7,18 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Shape S7 Couple hub (2026-12-19): confirmation occasions'
+  dashboard opens with the connected hub — invitation, guests &
+  replies, hall & seats only when opted in, share preview,
+  prepared for you — one source for counts (RSVP = catering/
+  hall numbers) and share preview (same builder as the general
+  link's chat preview); inline name/date edit updates invitation,
+  preview and guest view together; one-tap guest view
+  `/events/[id]/guest-view` is the real ceremony with the
+  couple's names (seal ritual, sample-labelled, nothing recorded,
+  companion absent). Pinned by `tests/shape-s7-couple-hub.test.ts`;
+  see `docs/ux-ia.md`.
+
 - Shape S6 Prepared-for-you room (2026-12-19): assistant
   proposals and automation reminders unified in one room
   `/prepared` (Waiting for you / Watching / Done), teddy-hosted,

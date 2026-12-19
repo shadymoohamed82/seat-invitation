@@ -204,6 +204,9 @@ export function mascotSurface(pathname: string | null | undefined): MascotSurfac
   if (!pathname) return "hidden";
   if (pathname === "/") return "companion";
   const clean = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  // Shape S7: the guest-view sample lives under /events but IS a
+  // formal guest surface — the companion never appears on it.
+  if (/^\/events\/[^/]+\/guest-view$/.test(clean)) return "hidden";
   return COMPANION_PREFIXES.some(
     (prefix) => clean === prefix || clean.startsWith(`${prefix}/`),
   )

@@ -58,6 +58,7 @@ const ROUTE_TEMPLATES: readonly (readonly string[])[] = [
   ["halls", "new"], // Wave 3 Slice 3 standalone hall builder
   ["events", "[id]"],
   ["events", "[id]", "duplicate"],
+  ["events", "[id]", "guest-view"],
   ["events", "[id]", "guests"],
   ["events", "[id]", "settings"],
   ["events", "[id]", "open"], // slice 6 activation funnel (merge)

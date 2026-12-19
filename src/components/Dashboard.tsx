@@ -52,6 +52,7 @@ import { eventReadiness } from "./dashboard/eventReadiness";
 import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { useDashboard } from "./dashboard/useDashboard";
 import DashboardHeader from "./dashboard/DashboardHeader";
+import CoupleHub from "./dashboard/CoupleHub";
 import DemoBanner from "./DemoBanner";
 import HallMapSection from "./dashboard/HallMapSection";
 import DashboardGroup, { useDashboardGroups } from "./dashboard/DashboardGroup";
@@ -142,6 +143,13 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           settingsHref={d.settingsHref} duplicateHref={d.duplicateHref} isDemo={isDemo}
           simpleConfirmation={simpleConfirmation} />
         {isDemo && <DemoBanner eventId={eventId} />}
+        {/* Shape S7 couple hub: confirmation occasions only (the
+            model returns show=false otherwise); connected parts,
+            one-tap guest view, one-source counts/preview. */}
+        <CoupleHub event={event} venue={venue} tableCount={tables.length}
+          stats={stats} seatedPeople={guests.reduce((n, g) => n + g.seats.length, 0)}
+          settingsHref={d.settingsHref} busy={d.busy}
+          onPatchSettings={d.patchSettings} />
         <AccessRoleBanner callerRole={d.data.callerRole} isDemo={isDemo} />
 
         {d.notice && (
