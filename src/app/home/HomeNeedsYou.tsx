@@ -20,7 +20,7 @@ export default function HomeNeedsYou({
     <section
       id="home-needs"
       data-home-needs={items.length > 0 ? "open" : "clear"}
-      className="chrome-card home-anchor mt-6 scroll-mt-8 p-4"
+      className={`${items.length > 0 ? "chrome-card p-4" : ""} home-anchor mt-6 scroll-mt-8`}
       aria-label={dict.needsYouTitle}
     >
       <h2 className="font-serif text-xl font-semibold">{dict.needsYouTitle}</h2>

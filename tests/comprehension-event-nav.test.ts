@@ -25,8 +25,8 @@ describe("event workspace frame", () => {
     expect(header).toContain("dict.menuOverview");
     expect(header).not.toContain("{dict.dashboard} ·");
   });
-  it("pills are pages/actions only; Share/Door are places (S8)", () => {
-    const order = ["dict.guests", "dict.eventSettings",
+  it("pills are pages/actions only; Guests/Share/Door are places (S8, declutter4 delete pass)", () => {
+    const order = ["dict.eventSettings",
       "dict.reportTitle"].map((k) => header.indexOf(k));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);

@@ -18,14 +18,14 @@ export default function DemoBanner({ eventId }: { eventId?: string }) {
       ]
     : [];
   return (
-    <div role="note" data-demo-banner className="mt-8 border-s-2 py-1 ps-4" style={{ borderColor: "var(--chrome-accent-solid)" }}>
+    <div role="note" data-demo-banner className="mt-5 border-s-2 py-1 ps-4" style={{ borderColor: "var(--chrome-accent-solid)" }}>
       <p className="text-sm font-semibold">{dict.demoBanner}</p>
       <p className="chrome-ink-2 mt-0.5 text-sm">{dict.demoBannerBody}</p>
       {steps.length > 0 && (
-        <ol className="mt-3 flex flex-wrap items-center gap-2" data-demo-try-steps>
+        <ol className="mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1" data-demo-try-steps>
           {steps.map((step, i) => (
-            <li key={step.href} className="flex items-center gap-2">
-              <Link href={step.href} className="host-action-pill inline-flex min-h-11 items-center gap-2">
+            <li key={step.href} className="flex shrink-0 items-center gap-2">
+              <Link href={step.href} className="host-action-pill inline-flex min-h-11 items-center gap-2 whitespace-nowrap">
                 <span aria-hidden="true" className="font-bold" style={{ color: "var(--chrome-accent-strong)" }}>{i + 1}</span>
                 {step.label}
               </Link>

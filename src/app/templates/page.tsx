@@ -180,20 +180,16 @@ export default async function TemplatesGalleryPage({
         wayfinding
         eyebrow={dict.brand}
         title={active ? dict[active.titleKey] : dict.galleryTitle}
-        subline={active ? dict[active.whatKey] : dict.galleryWhat}
+        subline={active ? undefined : dict.galleryWhat}
       />
 
-      {active && (
+      {active && active.id === "halls" && (
         <div className={`ds-band ds-band-${active.id} ds-grain`} aria-hidden="true">
           <PersonaPhoto persona={active.id} priority sizes="(max-width: 768px) 100vw, 768px" />
         </div>
       )}
 
-      {persona !== null && (
-        <PersonaWorld persona={persona} dict={dict} lang={lang} />
-      )}
-
-      {persona === "halls" && <div className="mt-8">{hallsEntry}</div>}
+      {persona === "halls" && <div className="mt-6">{hallsEntry}</div>}
 
       {persona === null ? (
         /* Crowding diet: the masthead already says what this is;
@@ -204,8 +200,17 @@ export default async function TemplatesGalleryPage({
         </section>
       ) : (
         ordered.length > 0 && (
-          <div className="gallery-shelf mt-8">{ordered.map(card)}</div>
+          <div className="gallery-shelf mt-6">{ordered.map(card)}</div>
         )
+      )}
+
+      {/* Declutter r4: previews carry the choice — invitation
+          cards (names/emotion) lead the persona world; who +
+          ritual + journey follow as summary-then-detail. */}
+      {persona !== null && (
+        <div className="mt-10">
+          <PersonaWorld persona={persona} dict={dict} lang={lang} />
+        </div>
       )}
 
       <nav aria-label={dict.menuMore} className="hairline-rule mt-14 pt-6 text-center text-sm">

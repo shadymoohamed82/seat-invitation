@@ -14,7 +14,7 @@ import { ThemeToggle, SansDigits } from "@/components/ui";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import FrameNavItem from "@/components/design/FrameNavItem";
 import Link from "next/link";
-import { Copy, FileText, Home, Settings, Users } from "lucide-react";
+import { Copy, FileText, Home, Settings } from "lucide-react";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
 import { demoEventName, formatEventDateTime, venueLine } from "@/lib/i18n-client";
 import type { Event, Venue, VenueTheme } from "@/lib/types";
@@ -61,7 +61,6 @@ export default function DashboardHeader({
   const goldCls =
     "btn-gold inline-flex items-center gap-[0.45rem] rounded-full px-4 py-2 text-sm font-bold";
   const pills = [
-    { href: `/events/${event.id}/guests`, label: dict.guests, Icon: Users },
     { href: settingsHref, label: dict.eventSettings, Icon: Settings, id: "settings-link" },
     { href: `/events/${event.id}/report`, label: dict.reportTitle, Icon: FileText },
   ];
@@ -94,9 +93,9 @@ export default function DashboardHeader({
           <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
         </p>
         </>)}
-        <nav className="core-stagger mt-5 flex flex-wrap items-center gap-2" aria-label={dict.dashboard}>
+        <nav className="core-stagger mt-4 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible" aria-label={dict.dashboard}>
           {pills.map((pill) => (
-            <FrameNavItem key={pill.href} variant="pill" {...pill} />
+            <FrameNavItem key={pill.href} variant="pill" className="shrink-0 whitespace-nowrap" {...pill} />
           ))}
           {isDemo ? (
             <FrameNavItem
@@ -104,10 +103,10 @@ export default function DashboardHeader({
               href={duplicateHref}
               label={dict.demoUseSetup}
               Icon={Copy}
-              className={goldCls}
+              className={`${goldCls} shrink-0 whitespace-nowrap`}
             />
           ) : (
-            <FrameNavItem variant="pill" href={duplicateHref} label={dict.duplicateEvent} Icon={Copy} />
+            <FrameNavItem variant="pill" href={duplicateHref} label={dict.duplicateEvent} Icon={Copy} className="shrink-0 whitespace-nowrap" />
           )}
         </nav>
       </div>

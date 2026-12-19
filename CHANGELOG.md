@@ -7,6 +7,14 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Declutter round 4 (2026-12-19): persona gallery invitation
+  cards lead (names/emotion above the phone fold), masthead
+  prose + photo quieter, who/ritual/journey follow. Demo
+  dashboard: header pills + demo steps one scroll row so
+  exceptions/next step sit above the fold, sample labelled.
+  Seeded home: nothing-needs-you quiet line, profile gold diet.
+  Dark judged properly (next-themes) — no clear defect fixed.
+
 - Declutter round 3 (2026-12-19): our crowding, successful-
   platform methods adapted to Arch identity, study never copy.
   Templates persona: who + ritual lead, journey rows/opt-ins

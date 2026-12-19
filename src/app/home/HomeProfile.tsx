@@ -71,7 +71,7 @@ export default function HomeProfile({
             <div className="mt-3">
               <Link
                 href="/home/profile"
-                className="btn-gold inline-block rounded-full px-4 py-2 text-sm font-bold tracking-wide"
+                className="inline-block rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-solid)" }}
               >
                 {dict.profileSetUp}
               </Link>
@@ -125,7 +125,7 @@ export default function HomeProfile({
               <div className="mt-3">
                 <Link
                   href="/home/profile"
-                  className="btn-gold inline-block rounded-full px-4 py-2 text-sm font-bold tracking-wide"
+                  className="inline-block rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-solid)" }}
                 >
                   {dict.profileEdit}
                 </Link>
