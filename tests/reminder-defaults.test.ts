@@ -4,7 +4,9 @@
  * Defaults are real, visible, pausable rules; drafts wait for exact
  * organizer approval and nothing is ever sent to a guest.
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi,
+} from "vitest";
 import {
   DbAutomationStore, listAutomationInbox, runAutomationWorkerOnce,
 } from "@/lib/automation";
@@ -68,6 +70,19 @@ async function guest(
 
 beforeAll(async () => { await useTempDb(); });
 afterAll(async () => { await __setDbForTests(null); await closeDb(); });
+
+// Deterministic clock (2026-12-19 fix): the worker/engine paths below
+// take an injected `now: () => NOW`, but the organizer service layer
+// (decideAutomationRun, overview sweep) reads the real clock. With a
+// fixed 2026-12-18 fixture, the 24h approval window created at NOW
+// read as APPROVAL_EXPIRED once real time passed 2026-12-19. Freeze
+// only Date at NOW so every path shares the fixture clock; timers
+// stay real so async DB work is unaffected.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+});
+afterEach(() => { vi.useRealTimers(); });
 
 describe("pure evaluation — persona branches on data", () => {
   it("awaiting reply fires early (7d) and final (48h), deadline opens early", () => {
@@ -156,6 +171,12 @@ describe("proactive sweep — state in, approval-gated draft out, no send", () =
     expect(runs[0]).toMatchObject({
       status: "pending_approval", eventType: "reminder.awaiting_reply",
       occasionId: eventId,
+    });
+    // Approval window is exactly the engine TTL from the fixture
+    // clock — deciding at NOW is inside it, on any real date.
+    expect(runs[0].approval).toMatchObject({
+      requestedAt: NOW.toISOString(), expiresAt: at(24),
+      decision: "pending",
     });
     // Payload carries no name, count or contact data — ids only.
     const outbox = await store.listOutbox(account);
