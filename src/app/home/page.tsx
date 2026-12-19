@@ -28,7 +28,6 @@ import HomeShared from "./HomeShared";
 import Reveal from "@/components/design/Reveal";
 import EditionRibbon from "@/components/design/EditionRibbon";
 import HomeBusiness from "./HomeBusiness";
-import HomeCommandPalette from "./HomeCommandPalette";
 import { ContextualHint, TeachingEmptyState } from "@/components/help";
 import { EMPTY_COPY } from "@/lib/help-journeys";
 import HomeSignedOutAnchors from "./HomeSignedOutAnchors";
@@ -329,28 +328,18 @@ async function SignedInHome({
       {home.upcoming.length + home.past.length > 0 && (
         <ContextualHint surface="home" />
       )}
+      {/* Simplify1: no command palette — occasions and places are
+          listed on this page itself; one way per job. */}
+      {business && teamWorkspacesEnabled() && (
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        {/* CmdK accelerator — own events + places, never the nav.
-            Declutter r3: no search over nothing (empty account). */}
-        {home.upcoming.length + home.past.length > 0 && (
-        <HomeCommandPalette
-          signedIn
-          showHalls={business}
-          events={[...home.upcoming, ...home.past].map((e) => ({
-            id: e.id,
-            name: e.name,
-          }))}
-        />
-        )}
-        {business && teamWorkspacesEnabled() && (
           <Link
             href="/team"
             className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
           >
             {dict.teamHomeEntry}
           </Link>
-        )}
       </div>
+      )}
 
       {!business && (
         <HomeBusinessNav

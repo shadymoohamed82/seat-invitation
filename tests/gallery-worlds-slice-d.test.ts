@@ -72,20 +72,18 @@ describe("fallback art: one composition per world (slice D)", () => {
 
 describe("occasions door + persona doors wear their worlds (slice D)", () => {
   it("occasions: miniature sample cards, own photo/shape/ground/voice", () => {
-    const door = read("src/components/OccasionsDoor.tsx");
-    for (const needle of ["ds-occ-card", "ds-occ-thumb-", "PersonaPhoto",
-      "worldVars", "WorldMotif", "sampleHref", "occasionStartHref"]) {
-      expect(door).toContain(needle);
-    }
+    // Simplify1: OccasionsDoor deleted (unmounted); occasion sample
+    // cards live in the templates gallery live card, badge-free.
+    const door = read("src/components/templates/TemplateLiveCard.tsx");
+    expect(door).toContain("PersonaPhoto");
     for (const badge of GUEST_FORBIDDEN_BADGES) expect(door).not.toContain(badge);
   });
 
   it("persona doors: shape + motif medallion per world, worlds unmixed", () => {
-    const cards = read("src/components/PersonaCards.tsx");
-    for (const needle of ["ds-door", "ds-door-art-", "ds-door-motif",
-      "data-persona-door", "WorldMotif", "PersonaPhoto"]) {
-      expect(cards).toContain(needle);
-    }
+    // Simplify1: PersonaCards deleted; persona worlds render in
+    // the gallery PersonaWorld panel, one world at a time.
+    const cards = read("src/app/templates/PersonaWorld.tsx");
+    expect(cards).toContain("data-persona-world");
   });
 
   it("halls/conferences index sits on its own ground", () => {

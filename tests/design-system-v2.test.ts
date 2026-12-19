@@ -32,11 +32,11 @@ describe("visual system v2", () => {
       expect(src).toContain(p);
   });
   it("homepage doors are art panels; hero carries atmosphere", () => {
-    const cards = read("src/components/PersonaCards.tsx");
-    // Slice 2: photography over the Atmosphere underlay (fallback).
+    // Simplify1: PersonaCards deleted; photography over the
+    // Atmosphere underlay now pinned on the landing hero itself.
+    const cards = read("src/app/page.tsx");
     expect(cards).toContain("PersonaPhoto");
     expect(read("src/components/design/PersonaPhoto.tsx")).toContain("Atmosphere");
-    expect(cards).toContain("ds-door");
     const page = read("src/app/page.tsx");
     expect(page).toContain("ds-hero");
   });

@@ -26,8 +26,7 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     // whole landing (page + organizer band combined).
     expect(count(page, "btn-gold")).toBe(1);
     expect(count(page, "data-landing-primary")).toBe(1);
-    const front = read("src/components/OrganizerFrontDoor.tsx");
-    expect(count(front, "btn-gold")).toBe(0);
+    // Simplify1: organizer band deleted; hero gold is the only one.
     expect(at("data-landing-primary")).toBeLessThan(at("data-entrances"));
     // Plain what, both languages, one rendered at a time.
     expect(page).toContain("Your whole occasion, in one calm place.");

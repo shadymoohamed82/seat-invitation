@@ -18,7 +18,8 @@ import {
   repeatCandidates,
 } from "@/lib/shared/focus-order";
 import { PERSONAS } from "@/lib/shared/persona-front-door";
-import { OCCASIONS } from "@/lib/shared/occasions-door";
+import { listBuiltinTemplates } from "@/features/templates";
+import { sampleForKey } from "@/lib/shared/template-sample";
 import { getDict } from "@/lib/i18n";
 
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
@@ -31,9 +32,12 @@ describe("focus order (pure)", () => {
     expect(QUIET_OCCASION_KEYS).toEqual([
       "engagement", "katb-kitab", "henna", "birthday", "graduation", // no baby on the niche surface (2026-12-17)
     ]);
-    // Quiet, not deleted: every quiet occasion keeps its starter/sample entry.
+    // Quiet, not deleted: every quiet occasion keeps its starter/sample
+    // entry (simplify1: occasions-door lib deleted, truth pinned direct).
+    const starters = new Set(listBuiltinTemplates().map((t) => t.id));
     for (const key of QUIET_OCCASION_KEYS) {
-      expect(OCCASIONS.some((o) => o.key === key), key).toBe(true);
+      expect(starters.has(`builtin-${key}`), key).toBe(true);
+      expect(sampleForKey(key), key).not.toBeNull();
     }
   });
 
@@ -87,24 +91,26 @@ describe("landing + nav: organizer prominent, core first, occasions quiet", () =
   });
 
   it("band is one door into the organizer home; tiles live on /home", () => {
-    const src = read("src/components/OrganizerFrontDoor.tsx");
+    // Simplify1: band component deleted; organizing entrance is the door.
+    const src = read("src/app/page.tsx");
     expect(src).toContain('href="/home"');
     // Comprehension round: anchor tiles duplicated doors+journey on
     // the landing; the divisions themselves live labelled on /home.
     for (const href of ["/home#clients", "/home#calendar", "/home#my-halls", "/home#team", "/home#repeat"]) {
       expect(src, href).not.toContain(`"${href}"`);
     }
-    // Slice B dedupe: persona doors told once (PersonaCards via
-    // persona-front-door), not repeated as nav links here.
+    // Slice B dedupe + simplify1: persona doors told once in the
+    // gallery, not repeated as nav links here.
     expect(src).not.toContain("/templates?persona=");
     expect(src).not.toContain('href="/team"'); // flag-off route 404s; home anchor is honest
   });
 
   it("occasions door is collapsed/quiet and does not re-sell the wedding core door", () => {
-    const src = read("src/components/OccasionsDoor.tsx");
-    expect(src).toContain("<details");
-    expect(src).toContain("QUIET_OCCASION_KEYS");
-    expect(src).toContain("occasionsQuietTitle");
+    // Simplify1: OccasionsDoor deleted (unmounted); quiet occasions
+    // keep starter/sample entries in the gallery (pinned above).
+    const src = read("src/app/page.tsx");
+    expect(src).not.toContain("<OccasionsDoor");
+    expect(QUIET_OCCASION_KEYS).not.toContain("wedding");
   });
 });
 
@@ -158,12 +164,12 @@ describe("EN/AR purity for slice-I copy", () => {
     const ar = getDict("ar");
     const keys = [
       "navOrganizerHome", "organizerBandEyebrow", "organizerBandTitle",
-      "organizerBandWhat", "organizerBandCta", "organizerTileClients",
+      "organizerBandWhat", "organizerTileClients",
       "organizerTileClientsWhat", "organizerTileCalendar",
       "organizerTileCalendarWhat", "organizerTileHalls",
       "organizerTileHallsWhat", "organizerTileTeam", "organizerTileTeamWhat",
-      "organizerTileRepeat", "organizerTileRepeatWhat", "occasionsQuietTitle",
-      "occasionsQuietWhat", "galleryCoreTitle", "galleryQuietTitle",
+      "organizerTileRepeat", "organizerTileRepeatWhat",
+      "galleryCoreTitle", "galleryQuietTitle",
       "galleryQuietWhat", "organizerHomeTitle", "organizerHomeWhat",
       "homeClientsTitle", "homeClientsWhat", "homeClientsEmpty",
       "homeClientNights", "homeCalendarTitle", "homeCalendarWhat",

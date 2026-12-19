@@ -66,18 +66,15 @@ describe("one clear start per kind of person (canonical map)", () => {
 
 describe("landing choice point", () => {
   const page = read("src/app/page.tsx");
-  const cards = read("src/components/PersonaCards.tsx");
-  const occasions = read("src/components/OccasionsDoor.tsx");
 
   it("simple/other occasions and 'not sure' are reachable from the persona choice", () => {
-    expect(cards).toContain("data-more-occasions-link");
-    expect(cards).toContain('href="#more-occasions"');
-    expect(cards).toContain("data-unsure-link");
-    expect(cards).toContain('href="/solutions"');
-    expect(occasions).toContain('id="more-occasions"');
-    // Both languages, local copy (dicts at cap), one language rendered.
-    expect(cards).toContain("birthday");
-    expect(cards).toContain("عيد ميلاد");
+    // Simplify1: PersonaCards/OccasionsDoor deleted (unmounted);
+    // the invitations entrance leads to the gallery where every
+    // occasion (birthday included) has its sample + start.
+    expect(page).toContain('data-entrance="invitations"');
+    expect(page).toContain('href="/templates"');
+    expect(page).not.toContain("<PersonaCards");
+    expect(page).not.toContain("<OccasionsDoor");
   });
 
   it("the arc reads as a journey, not as tappable cards", () => {

@@ -21,7 +21,6 @@ import {
 import { useLang } from "@/components/LanguageProvider";
 import ArchMark from "@/components/design/ArchMark";
 import FrameNavItem from "@/components/design/FrameNavItem";
-import CommandPalette from "./CommandPalette";
 import { formatNeedsCount } from "@/lib/i18n-client";
 import type {
   DashboardPlaceId, PlaceCaps, PlaceNeedCounts,
@@ -120,10 +119,9 @@ export default function HostMenu({
             <span className="text-xs font-semibold uppercase tracking-wide opacity-70">{dict.menuLabel}</span>
           </span>
         </p>
-        <div className="mt-5 px-1">
-          <CommandPalette variant="rail" settingsHref={settingsHref} duplicateHref={duplicateHref} caps={caps} />
-        </div>
-        <div className="flex flex-col gap-1">
+        {/* Simplify1: no command palette — the rail list below is
+            the one way to every destination it used to repeat. */}
+        <div className="mt-5 flex flex-col gap-1">
           {railPlaces.map(railItem)}
           <div aria-hidden="true" className="my-2 border-t border-[var(--gold-hairline)]" />
           {railActions.map(railItem)}

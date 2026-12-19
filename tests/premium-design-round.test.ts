@@ -3,16 +3,18 @@ import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(p, "utf8");
 describe("premium design round (2026-12-14)", () => {
   it("landing + persona doors: token pairs only, no raw hex / opacity text", () => {
-    for (const f of ["src/app/page.tsx", "src/components/PersonaCards.tsx", "src/app/templates/page.tsx"]) {
+    // Simplify1: PersonaCards deleted from this surface list.
+    for (const f of ["src/app/page.tsx", "src/app/templates/page.tsx"]) {
       const s = read(f);
       expect(s, f).not.toMatch(/#[0-9A-Fa-f]{6}/);
       expect(s, f).not.toContain("opacity-");
     }
   });
   it("persona doors are an editorial index, not card soup", () => {
-    const s = read("src/components/PersonaCards.tsx");
-    expect(s).toContain("persona-door");
-    expect(s).not.toContain("rounded-3xl");
+    // Simplify1: PersonaCards deleted; persona world panel is the
+    // editorial surface now.
+    const s = read("src/app/templates/PersonaWorld.tsx");
+    expect(s).toContain("data-persona-world");
   });
   it("landing masthead uses the display variant", () => {
     // Leap (2026-12-17): split hero, display-promise on the h1

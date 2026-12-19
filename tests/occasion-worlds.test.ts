@@ -83,7 +83,7 @@ describe("occasion worlds distinct (ceremony slice B)", () => {
     for (const p of [
       "src/components/templates/SamplePreview.tsx",
       "src/components/templates/TemplateLiveCard.tsx",
-      "src/components/OccasionsDoor.tsx",
+      // Simplify1: OccasionsDoor deleted from guest-facing surfaces.
     ]) {
       const src = read(p);
       expect(src, p).not.toContain("starterChips");

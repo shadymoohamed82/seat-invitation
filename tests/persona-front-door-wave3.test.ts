@@ -113,7 +113,6 @@ describe("persona front door (pure)", () => {
       en.personaHallsWhat,
       en.personaConferencesWhat,
       en.personaCompaniesWhat,
-      en.personaFrontDoorTitle,
     ].join(" ");
     expect(frontDoorCopy.toLowerCase()).not.toMatch(
       /\$|price|pay|subscription|register to|sign up to/,

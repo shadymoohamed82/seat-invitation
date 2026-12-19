@@ -9,7 +9,6 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { OCCASION_DEFAULTS, OCCASION_KEYS } from "@/lib/shared/occasion-defaults";
-import { OCCASION_GROUPS } from "@/lib/shared/occasions-door";
 
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
 const OCCASION_FILES = [
@@ -55,7 +54,7 @@ describe("occasion photography: own, separated, budgeted, provenanced", () => {
     // The old borrowing is gone: couple occasions no longer map to
     // the weddings room, family group art is not the halls ballroom.
     expect(photo).not.toContain('engagement: "/imagery/weddings.jpg"');
-    expect(OCCASION_GROUPS.map((g) => g.photo)).toEqual(["engagement", "birthday"]);
+    // Simplify1: occasions-door groups deleted with the door.
     const header = read("src/components/dashboard/DashboardHeader.tsx");
     for (const name of OCCASION_FILES) expect(header).toContain(`"${name}"`);
   });

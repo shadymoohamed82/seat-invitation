@@ -11,63 +11,21 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getDict } from "@/lib/i18n";
-import { homePaletteItems } from "@/app/home/HomeCommandPalette";
-import { filterPalette } from "@/components/host-menu/CommandPalette";
 
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
 const en = getDict("en");
 const ar = getDict("ar");
-const events = [
-  { id: "evt-1", name: "Private Gala" },
-  { id: "evt-2", name: "سرّي" },
-];
 
 describe("home CmdK destinations", () => {
-  it("signed-in: events, templates, halls, new, help + own events", () => {
-    const items = homePaletteItems(en, true, events);
-    const hrefs = items.map((i) => i.href);
-    for (const href of ["#events", "/templates", "#my-halls", "/events/new", "/studio", "/help#journeys", "/events/evt-1"])
-      expect(hrefs, href).toContain(href);
-    expect(items.find((i) => i.href === "/templates")?.label).toBe(en.templatesTitle);
-    expect(items.find((i) => i.href === "#my-halls")?.label).toBe(en.homeHallsTitle);
-    expect(items.find((i) => i.href === "/events/new")?.label).toBe(en.newEvent);
-    expect(items.find((i) => i.href === "/help#journeys")?.label).toBe(en.trustFooterHelp);
-  });
-
-  it("signed-out: no private data even if events are passed by mistake", () => {
-    const items = homePaletteItems(en, false, events);
-    const blob = JSON.stringify(items);
-    expect(blob).not.toContain("Private Gala");
-    expect(blob).not.toContain("evt-1");
-    const hrefs = items.map((i) => i.href);
-    for (const href of ["#signin", "/templates", "#my-halls", "/events/new", "/studio", "/help#journeys"])
-      expect(hrefs, href).toContain(href);
-    expect(hrefs).not.toContain("#events");
-  });
-
-  it("labels follow the reader language and filter in Arabic", () => {
-    const items = homePaletteItems(ar, false, []);
-    expect(items.find((i) => i.href === "/templates")?.label).toBe(ar.templatesTitle);
-    expect(filterPalette(items, "قاعات").map((i) => i.href)).toContain("#my-halls");
-    expect(en.homeCommandOpen).toBeTruthy();
-    expect(ar.homeCommandOpen).toBeTruthy();
-    expect(ar.homeCommandOpen).not.toMatch(/[A-Za-z]/);
-  });
-
-  it("mounted signed-in over own events; frame nav stays; guest/door clean", () => {
-    // Crowding diet 2026-12-19: signed-out search over nothing
-    // owned was crowding; the palette is signed-in only now.
+  // Simplify1: command palette deleted — destinations it repeated
+  // (own occasions, templates, halls, new, studio, help) are listed
+  // on /home itself and in the spine; one way per job, no second
+  // search surface carrying event names.
+  it("no palette on /home; frame nav and own occasions stay", () => {
     const page = read("src/app/home/page.tsx");
-    expect(page).toContain("<HomeCommandPalette");
-    expect(page).not.toContain("signedIn={false}");
-    expect(page).toContain("signedIn");
-    expect(page).toContain("<HostHeader"); // accelerator, not nav replacement
-    const palette = read("src/app/home/HomeCommandPalette.tsx");
-    expect(palette).toContain('from "@/components/host-menu/CommandPalette"');
-    expect(palette).toContain("aria-haspopup=\"dialog\"");
-    expect(palette).toContain("aria-activedescendant");
-    expect(palette).toContain("ArrowDown");
-    expect(palette).toContain("metaKey");
+    expect(page).not.toContain("HomeCommandPalette");
+    expect(page).toContain("<HostHeader");
+    expect(page).toContain("home.upcoming");
     for (const f of ["src/components/InviteFlow.tsx", "src/app/door/page.tsx"])
       expect(read(f)).not.toContain("HomeCommandPalette");
   });

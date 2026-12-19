@@ -7,7 +7,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { donutSegments, mealBars, segmentDash } from "@/components/dashboard/night-viz";
-import { filterPalette } from "@/components/host-menu/CommandPalette";
 
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
 
@@ -35,7 +34,7 @@ describe("imagery: own, budgeted, never in DB, graceful fallback", () => {
     expect(photo).not.toMatch(/https?:\/\//);
   });
   it("doors + hero + gallery band use photography", () => {
-    expect(read("src/components/PersonaCards.tsx")).toContain("PersonaPhoto");
+    // Simplify1: PersonaCards deleted; hero+gallery photography remain.
     expect(read("src/app/page.tsx")).toContain("PersonaPhoto");
     expect(read("src/app/templates/page.tsx")).toContain("PersonaPhoto");
   });
@@ -54,15 +53,10 @@ describe("live template previews", () => {
 });
 
 describe("Cmd+K host-only", () => {
-  it("palette filters labels, mounts in host menu only", () => {
-    const items = [
-      { id: "guests", label: "Guests", href: "#dashboard-guests" },
-      { id: "settings", label: "Settings", href: "/settings" },
-    ];
-    expect(filterPalette(items, "gue")).toEqual([items[0]]);
-    expect(filterPalette(items, "")).toEqual(items);
-    expect(read("src/components/host-menu/HostMenu.tsx")).toContain("CommandPalette");
-    // Guest + door surfaces never mount it.
+  it("palette deleted simplify1; rail list is the one nav way", () => {
+    const menu = read("src/components/host-menu/HostMenu.tsx");
+    expect(menu).not.toContain("CommandPalette");
+    expect(menu).toContain('visibleDestinations("rail", caps)');
     for (const f of ["src/components/InviteFlow.tsx", "src/app/door/page.tsx", "src/app/checkin/page.tsx"])
       expect(read(f)).not.toContain("CommandPalette");
   });
@@ -102,7 +96,7 @@ describe("envelope physics + motion", () => {
   });
   it("new keys exist in both languages (purity by construction)", () => {
     for (const f of ["src/lib/i18n/en.ts", "src/lib/i18n/ar.ts"])
-      for (const k of ["commandPaletteOpen", "commandPaletteTitle", "nightVizTitle", "nightVizMeals"])
+      for (const k of ["nightVizTitle", "nightVizMeals"]) // simplify1: palette keys deleted
         expect(read(f)).toContain(k);
   });
 });

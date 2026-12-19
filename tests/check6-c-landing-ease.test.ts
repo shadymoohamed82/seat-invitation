@@ -69,11 +69,11 @@ describe("landing ease: organizer told once, journey ends on a next step", () =>
   });
 
   it("doors near the top, band compact: no 96/128px void", () => {
-    expect(read("src/components/PersonaCards.tsx")).toContain(
-      'aria-label={dict.personaFrontDoorTitle} className="mt-14 sm:mt-20"',
-    );
-    expect(read("src/components/OrganizerFrontDoor.tsx")).toContain(
-      'data-organizer-band className="chrome-card mx-auto mt-12',
-    );
+    // Simplify1: dead PersonaCards/OrganizerFrontDoor deleted; the
+    // two entrances on the landing itself are the doors now.
+    const page = read("src/app/page.tsx");
+    expect(page).toContain("data-entrances");
+    expect(page).toContain('data-entrance="invitations"');
+    expect(page).toContain('data-entrance="organizing"');
   });
 });

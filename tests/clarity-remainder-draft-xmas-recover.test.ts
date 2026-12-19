@@ -117,7 +117,8 @@ describe("no dead ends: recover, docs, landing re-verified", () => {
     // the organizer band is demoted quiet. Exactly one total.
     expect(page.split("btn-gold").length - 1).toBe(1);
     expect(page).not.toContain("<OrganizerNav");
-    const front = read("src/components/OrganizerFrontDoor.tsx");
-    expect(front.split("btn-gold").length - 1).toBe(0); // band demoted
+    // Simplify1: organizer band component deleted (was unmounted);
+    // the landing page alone carries the one gold CTA.
+    expect(page).not.toContain("OrganizerBand");
   });
 });

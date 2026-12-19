@@ -41,13 +41,11 @@ describe("landing: one clear story", () => {
   });
 
   it("doors once: nav carries no persona links, cards own the core four", () => {
-    const frontDoor = read("src/components/OrganizerFrontDoor.tsx");
-    expect(frontDoor).not.toContain("/templates?persona=");
+    // Simplify1: dead door components deleted; the one telling is
+    // the two entrances, persona worlds inside the gallery.
     expect(page).not.toContain("/templates?persona=");
-    // The one telling: PersonaCards over the shared PERSONAS list.
-    expect(read("src/components/PersonaCards.tsx")).toContain("PERSONAS.map");
-    // Quiet occasions never re-sell a core door (wedding filtered).
-    expect(read("src/components/OccasionsDoor.tsx")).toContain("QUIET_OCCASION_KEYS");
+    expect(page).toContain("data-entrances");
+    expect(read("src/app/templates/page.tsx")).toContain("PERSONAS");
   });
 
   it("one how-it-works: SelfServeJourney only, 4-beat strip gone", () => {
@@ -62,10 +60,9 @@ describe("landing: one clear story", () => {
     expect(count(page, "btn-gold")).toBe(1); // leap: gold in hero
     expect(page).not.toContain("<OrganizerNav");
     expect(page).toContain('data-entrance="organizing"');
-    const frontDoor = read("src/components/OrganizerFrontDoor.tsx");
     expect(count(page, "data-landing-primary")).toBe(1);
-    expect(count(frontDoor, "btn-gold")).toBe(0);
-    expect(frontDoor).not.toContain("/home#");
+    // Simplify1: organizer band deleted; no second gold, no anchors.
+    expect(page).not.toContain("/home#clients");
   });
 
   it("christmas season gate kept, edition after the core story", () => {

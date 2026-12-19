@@ -27,7 +27,6 @@ import {
   resolveHomeView,
   type HomePersonaInput,
 } from "@/lib/shared/home-persona";
-import { homePaletteItems } from "@/app/home/HomeCommandPalette";
 import EventCard from "@/app/home/EventCard";
 import HomeProfile from "@/app/home/HomeProfile";
 import { assembleOrganizerHome, type HomeEvent } from "@/app/home/organizer-home";
@@ -115,10 +114,11 @@ describe("resolveHomeView — everything available, nothing forced", () => {
 
 describe("presentation follows the variant", () => {
   it("palette: no halls jump when the section is absent", () => {
-    const personal = homePaletteItems(en, true, [], false);
-    expect(personal.map((i) => i.href)).not.toContain("#my-halls");
-    const business = homePaletteItems(en, true, []);
-    expect(business.map((i) => i.href)).toContain("#my-halls");
+    // Simplify1: palette deleted; halls section itself is
+    // business-gated on the page (no ghost jump anywhere).
+    const page = read("src/app/home/page.tsx");
+    expect(page).not.toContain("HomeCommandPalette");
+    expect(page).toContain("{business && (");
   });
 
   const card: HomeEvent = {
@@ -213,7 +213,7 @@ describe("presentation follows the variant", () => {
     expect(page).toContain("{business && (");
     expect(page).toContain("<HomeBusiness");
     expect(page).toContain("showClientLabel={business}");
-    expect(page).toContain("showHalls={business}");
+    // Simplify1: palette showHalls prop deleted with the palette.
     expect(page).toContain("personal={!business}");
     expect(page).toContain('"/home?view=business"');
     expect(page).toContain('"/home?view=personal"');

@@ -66,7 +66,9 @@ describe("core surfaces adopt the motion", () => {
     expect(page).not.toContain("<Reveal"); // S2: hero entrance only, no stacked sections
   });
   it("persona doors stagger by index", () => {
-    expect(read("src/components/PersonaCards.tsx")).toContain("delay={i * 90}");
+    // Simplify1: PersonaCards deleted; stagger truth lives on the
+    // organizer home event cards (pinned below) and gallery cards.
+    expect(read("src/app/home/page.tsx")).toContain("delay={Math.min(i, 5) * 70}");
   });
   it("organizer home: core-motion scope + reveals + staggered event cards", () => {
     const home = read("src/app/home/page.tsx");

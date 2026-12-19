@@ -15,8 +15,6 @@ import {
   hintStorageKey,
   pickHint,
 } from "@/lib/contextual-hints";
-import { filterPalette } from "@/components/host-menu/CommandPalette";
-import { homePaletteItems } from "@/app/home/HomeCommandPalette";
 import { getDict } from "@/lib/i18n";
 
 const root = path.join(__dirname, "..");
@@ -146,20 +144,13 @@ describe("S10 empty states teach by example", () => {
 });
 
 describe("S10 ⌘K for returners + first visit", () => {
-  it("home palette reaches studio and help journeys", () => {
-    const items = homePaletteItems(getDict("en"), true, []);
-    expect(items.map((i) => i.href)).toContain("/studio");
-    expect(items.map((i) => i.href)).toContain("/help#journeys");
-  });
-
-  it("filter ignores case, Arabic diacritics and tatweel", () => {
-    const items = [
-      { id: "a", label: "قاعاتي", href: "#my-halls" },
-      { id: "b", label: "Templates", href: "/templates" },
-    ];
-    expect(filterPalette(items, "قَاعَات").map((i) => i.id)).toEqual(["a"]);
-    expect(filterPalette(items, "قاعــات").map((i) => i.id)).toEqual(["a"]);
-    expect(filterPalette(items, "TEMP").map((i) => i.id)).toEqual(["b"]);
+  // Simplify1: palette deleted; returners reach studio/help via
+  // spine + home divisions, first visit via landing gold.
+  it("home reaches studio and help without a palette", () => {
+    const home = read("src/app/home/page.tsx");
+    expect(home).not.toContain("HomeCommandPalette");
+    expect(home).toContain('href: "/studio"');
+    expect(home).toContain('href="/help"');
   });
 
   it("first visit: landing gold goes to studio, no help page needed", () => {

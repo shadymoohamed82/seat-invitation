@@ -24,10 +24,8 @@ const MARKET_FILES = [
   "src/app/help/page.tsx",
   "src/app/privacy/page.tsx",
   "src/components/trust/TrustChrome.tsx",
-  "src/components/PersonaCards.tsx",
-  "src/components/OrganizerFrontDoor.tsx",
+  // Simplify1: dead door components deleted from market surfaces.
   "src/components/SelfServeJourney.tsx",
-  "src/components/OccasionsDoor.tsx",
   "src/lib/shared/solutions.ts",
   "src/lib/shared/local-solutions.ts",
   "src/lib/shared/persona-front-door.ts",

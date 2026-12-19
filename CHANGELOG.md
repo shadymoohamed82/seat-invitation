@@ -7,6 +7,17 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Simplification slice 1 (2026-12-19): delete pass, one way per
+  job. Dead landing components (PersonaCards, OccasionsDoor,
+  OrganizerFrontDoor) and their src-dead occasions-door lib
+  deleted; both command palettes (dashboard rail + home) deleted
+  — every destination they repeated stays visible on the same
+  surface (rail list, home divisions, spine); only the Ctrl-K
+  accelerator goes. Exclusive i18n keys and cmdk CSS deleted
+  EN/AR. Studio/settings guides verified not duplicates of
+  spine/help and kept; teddy, lost-pill, spine, contextual hints
+  and /help untouched. Pinned by `tests/simplify1.test.ts`.
+
 - Declutter round 4 (2026-12-19): persona gallery invitation
   cards lead (names/emotion above the phone fold), masthead
   prose + photo quieter, who/ritual/journey follow. Demo

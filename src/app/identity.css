@@ -501,7 +501,7 @@ html[dir="rtl"] .xmas-cta svg { transform: scaleX(-1); }
    dashboard: .host-interior .host-masthead(-body/-photo)
      .host-action-pill .host-rail-item(-on) .stat-ledger
      .stat-share(-track) .card-admin .chrome-card .card-live
-     .night-viz-legend .cmdk-box .attendance-fill
+     .night-viz-legend .attendance-fill
    editor: .host-interior label/input/select/textarea/details
      .chrome-input .chrome-btn-secondary (SettingsForm +
      InvitationEditor share the host-interior root)
@@ -669,13 +669,6 @@ html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
 }
 .host-rail-item-on {
   border-inline-start: 3px solid var(--foil-2);
-}
-.cmdk-box {
-  box-shadow: var(--depth-edge), var(--identity-shadow-lift);
-  border-color: var(--foil-hairline-soft);
-}
-.cmdk-row-on {
-  box-shadow: inset 0 0 0 1px var(--foil-hairline-soft);
 }
 
 /* ---- Editor (settings / invitation editor) -----------------

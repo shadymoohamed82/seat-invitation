@@ -35,8 +35,9 @@ describe("crowding diet", () => {
     const signedOut = page.slice(0, page.indexOf("SignedInHome"));
     expect(signedOut).not.toContain("signedIn={false}");
     expect(signedOut).not.toContain('href: "#start"');
-    // Signed-in palette (own events) stays.
-    expect(page).toContain("signedIn\n");
+    // Simplify1: palette deleted; no search over anything, signed
+    // in or out — own occasions are listed on the page itself.
+    expect(page).not.toContain("HomeCommandPalette");
   });
 
   it("landing: demo explained once, not above and below the artefact", () => {

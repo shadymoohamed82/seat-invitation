@@ -44,27 +44,27 @@ describe("landing comprehension: what, who, next, returning", () => {
   });
 
   it("exactly one gold primary on the landing: the organizer band CTA", () => {
-    const front = read("src/components/OrganizerFrontDoor.tsx");
-    expect(count(front, "btn-gold")).toBe(0);
+    // Simplify1: unmounted organizer band deleted; gold lives in hero.
+    expect(count(page, "btn-gold")).toBe(1);
     expect(count(page, "data-landing-primary")).toBe(1);
     expect(page).toContain('data-entrance="organizing"');
   });
 
   it("organizer band is one compact strip, not five competing tiles", () => {
-    const front = read("src/components/OrganizerFrontDoor.tsx");
-    expect(front).not.toContain("/home#clients");
-    expect(front).not.toContain("organizerTileClients");
-    expect(front).toContain("dict.organizerBandWhat");
-    expect(front).toContain("dict.organizerBandCta");
+    // Simplify1: band deleted; returning organizer enters via the
+    // organizing entrance step to /home, no tile wall anywhere.
+    expect(page).not.toContain("/home#clients");
+    expect(page).not.toContain("organizerTileClients");
+    expect(page).toContain('data-entrance="organizing"');
+    expect(page).toContain('href="/home"');
   });
 
   it("hero is a slim emotion strip; doors are compact and near the top", () => {
     expect(page).toContain('data-hero-strip');
-    const cards = read("src/components/PersonaCards.tsx");
-    expect(cards).toContain('className="mt-14 sm:mt-20"');
-    expect(cards).toContain("line-clamp-3");
-    expect(cards).toContain("PERSONAS.map");
-    expect(cards).toContain("data-persona-door={persona.id}");
+    // Simplify1: PersonaCards deleted (unmounted); persona worlds
+    // live in the templates gallery, entrances on the landing.
+    expect(page).toContain("data-entrances");
+    expect(read("src/app/templates/PersonaWorld.tsx")).toContain("data-persona-world");
   });
 
   it("how-it-works told once, one next step inside the journey card", () => {

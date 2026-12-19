@@ -56,10 +56,10 @@ describe("signed-out /home: labelled divisions in reading order", () => {
   it("exactly one gold primary in the signed-out page body; demo quiet, no CmdK", () => {
     expect(signedOut.match(/btn-gold/g)).toHaveLength(1);
     expect(signedOut).toContain("dict.exploreDemo");
-    // Crowding diet: no search palette over events not owned yet;
-    // it returns signed-in, over own events.
+    // Simplify1: search palette deleted entirely; own occasions
+    // are listed on the page itself.
     expect(signedOut).not.toContain("signedIn={false}");
-    expect(signedIn).toContain("<HomeCommandPalette");
+    expect(signedIn).not.toContain("<HomeCommandPalette");
   });
 
   it("every landing-band anchor still lands, named (anchors leaf)", () => {
@@ -114,7 +114,7 @@ describe("signed-in /home: needs first, divisions labelled", () => {
   });
 
   it("persona + flag behaviour untouched", () => {
-    for (const s of ["deriveHomePersona", "{business && (", "showHalls={business}",
+    for (const s of ["deriveHomePersona", "{business && (",
       "personal={!business}", "teamWorkspacesEnabled()", "accessFunnelEnabled()",
       '"/home?view=business"', '"/home?view=personal"'])
       expect(signedIn, s).toContain(s);

@@ -100,8 +100,8 @@ export function personaStarterId(persona: PersonaId): string | null {
  * Separation still holds: no company/conference/standing starter
  * ever enters the weddings world, and vice versa. Birthday,
  * graduation and baby shower keep no persona door of their own —
- * the homepage occasions index (occasions-door.ts) is their named
- * entry beside the professionals (Shady 2026-12-14).
+ * the templates gallery is their named entry beside the
+ * professionals (occasions index deleted simplify1, 2026-12-19).
  */
 export function personaStarterIds(persona: PersonaId): string[] {
   if (persona === "weddings") {

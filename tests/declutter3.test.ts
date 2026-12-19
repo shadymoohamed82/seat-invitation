@@ -79,12 +79,8 @@ describe("declutter round 3", () => {
     expect(signedIn.indexOf("data-home-claim-details")).toBeLessThan(
       signedIn.indexOf("<ClaimLegacyEvent"),
     );
-    // Palette renders only when occasions exist to search.
-    const palette = signedIn.slice(
-      Math.max(0, signedIn.indexOf("<HomeCommandPalette") - 200),
-      signedIn.indexOf("<HomeCommandPalette"),
-    );
-    expect(palette).toMatch(/length > 0|hasOccasions/);
+    // Simplify1: palette deleted; no search over anything.
+    expect(signedIn).not.toContain("<HomeCommandPalette");
   });
 
   it("help: password + API are summary-then-detail", () => {

@@ -71,7 +71,7 @@ describe("rebuild shape: filled-gold primary, one per surface", () => {
     expect(count(page, "data-landing-primary")).toBe(1);
     expect(page.indexOf("data-landing-primary")).toBeLessThan(page.indexOf("data-entrances"));
     // The bands below spend no second gold fill.
-    expect(count(read("src/components/OrganizerFrontDoor.tsx"), "btn-gold")).toBe(0);
+    // Simplify1: organizer band deleted; Christmas band pin remains.
     expect(count(read("src/components/design/ChristmasEdition.tsx"), "btn-gold")).toBe(0);
   });
 });

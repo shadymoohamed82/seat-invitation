@@ -14,7 +14,8 @@ const count = (s: string, needle: string) => s.split(needle).length - 1;
  */
 describe("landing hierarchy — one gold CTA, labelled icons", () => {
   const page = read("src/app/page.tsx");
-  const frontDoor = read("src/components/OrganizerFrontDoor.tsx");
+  // Simplify1: OrganizerFrontDoor deleted; landing page is the surface.
+  const frontDoor = page;
 
   it("masthead (what) precedes quiet returning link, then doors (who)", () => {
     expect(page.indexOf("data-landing-hero")).toBeGreaterThan(-1);
@@ -27,7 +28,7 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
     // Leap: the hero start step is the one gold; band is quiet.
     expect(count(page, "btn-gold")).toBe(1);
     expect(count(page, "data-landing-primary")).toBe(1);
-    expect(count(frontDoor, "btn-gold")).toBe(0);
+    expect(count(page, "btn-gold")).toBe(1); // simplify1: no band gold
     expect(page).toContain('data-entrance="organizing"');
   });
 
@@ -37,7 +38,7 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
   });
 
   it("nav + footer destinations are icon+label at one stroke weight", () => {
-    expect(count(frontDoor, "strokeWidth={1.8}")).toBeGreaterThanOrEqual(1);
+    // Simplify1: band icon pin gone with the band.
     expect(count(page, "strokeWidth={1.8}")).toBeGreaterThanOrEqual(5);
     expect(page).toContain("landing-footer-link");
     // icons decorative only; the visible label carries the meaning
@@ -48,7 +49,7 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
     expect(frontDoor).not.toContain("landing-nav");
     expect(frontDoor).not.toContain("OrganizerNav");
     expect(frontDoor).not.toContain("/home#");
-    // Doors told once as PersonaCards; nav repeats none of them.
+    // Doors told once as entrances; nav repeats none of them.
     expect(frontDoor).not.toContain("/templates?persona=");
     expect(frontDoor).not.toContain("wayfinding-link");
   });

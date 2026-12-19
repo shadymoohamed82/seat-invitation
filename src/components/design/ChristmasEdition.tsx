@@ -6,7 +6,7 @@ import ChristmasStartPaths from "./ChristmasStartPaths";
 
 /**
  * Christmas Edition — premium campaign band on the landing,
- * mounted after OrganizerBand (organizer stays front-centre;
+ * mounted on the landing (organizer stays front-centre;
  * the season is an invitation, never a takeover).
  *
  * Art direction: Seat "Arch & Night" elevated. The brand arch

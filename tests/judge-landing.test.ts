@@ -49,10 +49,9 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
   });
 
   it("persona choice is framed as the organising door, in both languages", () => {
-    const cards = read("src/components/PersonaCards.tsx");
-    expect(cards).toContain("data-organising-door");
-    expect(cards).toContain("I am organising an occasion");
-    expect(cards).toContain("أنا بنظّم مناسبة");
+    // Simplify1: PersonaCards deleted; the two entrances frame
+    // the choice on the landing itself.
+    expect(page).toContain('data-entrance="organizing"');
     expect(page).toContain('data-entrance="invitations"');
   });
 
@@ -82,8 +81,7 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
 
   it("exactly one gold CTA; no invented clients, prices or scarcity", () => {
     expect(count(page, "btn-gold")).toBe(1);
-    const front = read("src/components/OrganizerFrontDoor.tsx");
-    expect(count(front, "btn-gold")).toBe(0);
+    // Simplify1: organizer band deleted; one gold total (above).
     expect(count(page, "data-landing-primary")).toBe(1);
     for (const banned of ["testimonial", "trusted by", "limited time", "only a few"])
       expect(page.toLowerCase()).not.toContain(banned);

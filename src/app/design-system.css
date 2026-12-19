@@ -237,42 +237,6 @@ html[dir="rtl"] .template-live-badge { letter-spacing: 0; }
   background: var(--chrome-surface); border: 1px solid var(--chrome-line);
 }
 
-/* Cmd+K — host interior only. */
-.cmdk-opener {
-  display: flex; align-items: center; gap: 0.6rem; width: 100%;
-  min-height: 2.75rem; padding: 0.5rem 0.75rem; margin-bottom: 1rem;
-  border: 1px solid var(--gold-hairline); border-radius: 12px;
-  color: var(--brand-ivory); font-size: 0.875rem; font-weight: 600;
-  background: rgb(245 238 221 / 0.06);
-}
-.cmdk-kbd {
-  font-family: inherit; font-size: 0.68rem; padding: 0.15rem 0.45rem;
-  border: 1px solid var(--gold-hairline); border-radius: 6px; opacity: 0.8;
-}
-.cmdk { border: none; padding: 0; background: transparent; max-width: min(92vw, 34rem); width: 100%; }
-.cmdk::backdrop { background: rgb(10 8 5 / 0.55); backdrop-filter: blur(3px); }
-.cmdk-box {
-  background: var(--chrome-surface); color: var(--chrome-ink);
-  border: 1px solid var(--chrome-line); border-radius: 18px;
-  box-shadow: var(--ds-shadow); overflow: hidden;
-}
-.cmdk-box input {
-  width: 100%; padding: 1rem 1.25rem; font-size: 1rem;
-  background: transparent; color: inherit; border: none;
-  border-bottom: 1px solid var(--chrome-line); outline: none;
-}
-.cmdk-box ul { list-style: none; margin: 0; padding: 0.5rem; max-height: 55vh; overflow: auto; }
-.cmdk-row {
-  display: block; width: 100%; text-align: start; padding: 0.8rem 0.9rem;
-  border-radius: 12px; font-weight: 600; font-size: 0.95rem;
-}
-.cmdk-row-on { background: var(--chrome-raised); }
-.cmdk-empty { padding: 1rem; color: var(--chrome-ink-2); font-size: 0.9rem; }
-@media (prefers-reduced-motion: no-preference) {
-  .cmdk[open] .cmdk-box { animation: cmdk-in var(--ds-dur-med) var(--ds-spring) both; }
-  @keyframes cmdk-in { from { opacity: 0; transform: translateY(-10px) scale(0.98); } to { opacity: 1; transform: none; } }
-}
-
 /* Night viz. */
 .night-viz-grid { display: grid; gap: 1.5rem; }
 @media (min-width: 640px) { .night-viz-grid { grid-template-columns: auto 1fr; align-items: center; } }
