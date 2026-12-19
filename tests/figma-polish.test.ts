@@ -27,8 +27,8 @@ describe("figma polish — chrome joins the Arch-in-the-Night identity", () => {
     expect(CHROME_DARK.ink).toBe("#F5EEDD");
     expect(contrastRatio(CHROME_DARK.ink3, CHROME_DARK.overlay)).toBeGreaterThanOrEqual(4.5);
   });
-  it("globals.css mirrors the warm chrome in both modes", () => {
-    const css = read("src/app/globals.css");
+  it("tokens.css mirrors the warm chrome in both modes (S9)", () => {
+    const css = read("src/app/tokens.css");
     expect(css).toContain("--chrome-bg: #faf6ef");
     expect(css).toContain("--chrome-bg: #171310");
     expect(css).not.toContain("--chrome-bg: #faf9f7");
@@ -59,7 +59,7 @@ describe("figma polish — gold is never failing text on light", () => {
     expect(checklist).toContain('step.done ? "var(--ink-on-gold)"');
     expect(checklist).not.toContain('step.done ? "#fff"');
     expect(checklist).not.toContain("#2a1d13");
-    expect(read("src/app/globals.css")).toContain("--ink-on-gold: #2a1d13");
+    expect(read("src/app/tokens.css")).toContain("--ink-on-gold: #2a1d13");
   });
   it("venue-surface gold text derives from the venue (eyebrowGold)", () => {
     expect(read("src/components/invite/ChangeStep.tsx")).toContain("eyebrowGold(theme)");
@@ -100,15 +100,19 @@ describe("figma polish — no guest/door dead end on error", () => {
 });
 
 describe("figma polish — identity layer consistency", () => {
-  const identity = read("src/app/identity.css");
+  const identity = read("src/app/tokens.css") + read("src/app/identity.css") + read("src/app/globals.css"); // S9
   it("Figma aliases resolve through identity tokens", () => {
     expect(identity).toContain("--figma-ivory: var(--chrome-bg)");
     expect(identity).toContain("--figma-evergreen: var(--evergreen-12)");
     expect(identity).toContain("--figma-radius-arch: var(--arch-radius)");
   });
   it("one card radius, 44px primary target", () => {
-    expect(identity).toContain(".card-admin, .card-live { border-radius: var(--figma-radius-card); }");
-    expect(identity).toContain(".btn-gold { min-height: 2.75rem; }");
+    // S9: one card radius = --card-radius (16px, was figma alias);
+    // 44px primary = --cta-min-h on the single .btn-gold site.
+    expect(identity).toContain("--card-radius: 16px");
+    expect(identity).toContain("border-radius: var(--card-radius)");
+    expect(identity).toContain("--cta-min-h: 2.75rem");
+    expect(identity).toContain("min-height: var(--cta-min-h)");
   });
   it("phone fields are 16px (no iOS focus zoom), tap flash off", () => {
     expect(identity).toContain("input, select, textarea { font-size: 16px; }");

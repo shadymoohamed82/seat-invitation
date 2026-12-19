@@ -104,13 +104,13 @@ export default function OperatorErasureSupport({
   }
 
   const inputCls = "mt-1 w-full rounded-xl border px-3 py-2 text-sm";
-  const inputStyle = { borderColor: "#C9A22744", background: "transparent" };
+  const inputStyle = { borderColor: "var(--gold-hairline)", background: "transparent" };
   const btnCls = "rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50";
 
   return (
     <>
       <section className="mt-8 rounded-2xl border p-5"
-        style={{ borderColor: "#C9A22744" }} aria-label={dict.operatorErasureTitle}>
+        style={{ borderColor: "var(--gold-hairline)" }} aria-label={dict.operatorErasureTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.operatorErasureTitle}</h2>
         <p className="mt-1 text-sm opacity-80">{dict.operatorErasureBody}</p>
         <label className="mt-4 block text-sm">
@@ -122,7 +122,7 @@ export default function OperatorErasureSupport({
           <p className="mt-4 text-sm opacity-70">{dict.operatorErasureEmpty}</p>
         ) : queue.map((item) => (
           <article key={item.id} className="mt-4 rounded-xl border p-4"
-            style={{ borderColor: "#C9A22733" }}>
+            style={{ borderColor: "var(--brand-gold)33" }}>
             <p className="text-sm font-bold">{item.accountEmail}</p>
             <p className="text-sm opacity-80">
               {item.status} · {dict.operatorOverviewEvents}: {item.preview.counts.events}
@@ -168,7 +168,7 @@ export default function OperatorErasureSupport({
       </section>
 
       <section className="mt-8 rounded-2xl border p-5"
-        style={{ borderColor: "#C9A22744" }} aria-label={dict.operatorSupportTitle}>
+        style={{ borderColor: "var(--gold-hairline)" }} aria-label={dict.operatorSupportTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.operatorSupportTitle}</h2>
         <p className="mt-1 text-sm opacity-80">{dict.operatorSupportBody}</p>
         <label className="mt-4 block text-sm">
@@ -189,7 +189,7 @@ export default function OperatorErasureSupport({
           <p className="mt-4 text-sm opacity-70">{dict.operatorSupportEmpty}</p>
         ) : grants.map((g) => (
           <article key={g.id} className="mt-4 rounded-xl border p-4"
-            style={{ borderColor: "#C9A22733" }}>
+            style={{ borderColor: "var(--brand-gold)33" }}>
             <p className="text-sm">
               {g.eventId} · {g.state} · {dict.operatorColExpires}: {g.expiresAt}
             </p>

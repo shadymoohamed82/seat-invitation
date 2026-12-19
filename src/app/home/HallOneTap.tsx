@@ -86,7 +86,7 @@ export default function HallOneTap({
   }
   const hallName = hallDisplayName(hall, lang);
   return (
-    <div className="mt-3 rounded-xl border p-4" style={{ borderColor: "#C9A22766" }}>
+    <div className="mt-3 rounded-xl border p-4" style={{ borderColor: "var(--gold-hairline-strong)" }}>
       <h3 className="font-serif text-lg font-semibold">
         {dict.hallOneTapTitle.replace("{hall}", hallName)}
       </h3>
@@ -140,7 +140,7 @@ export default function HallOneTap({
             <p
               key={c.eventId} role="alert"
               className="rounded-xl border px-3 py-2 text-sm font-semibold"
-              style={{ borderColor: "#C9A227" }}
+              style={{ borderColor: "var(--brand-gold)" }}
             >
               {dict.hallConflictWarning.replace("{name}", c.name)}
             </p>

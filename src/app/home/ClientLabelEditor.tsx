@@ -53,7 +53,7 @@ export default function ClientLabelEditor({
         {label && (
           <span
             className="rounded-full border px-3 py-1 text-xs font-bold"
-            style={{ borderColor: "#C9A22788", color: "var(--gold-text)" }}
+            style={{ borderColor: "var(--gold-hairline-solid)", color: "var(--gold-text)" }}
           >
             <bdi>{label}</bdi>
           </span>
@@ -85,7 +85,7 @@ export default function ClientLabelEditor({
           onChange={(e) => setDraft(e.target.value)}
           placeholder={dict.homeClientLabelPlaceholder}
           className="min-h-11 flex-1 rounded-full border px-4 py-2 text-sm"
-          style={{ borderColor: "#C9A22766" }}
+          style={{ borderColor: "var(--gold-hairline-strong)" }}
         />
         <button
           type="button"
@@ -101,7 +101,7 @@ export default function ClientLabelEditor({
             disabled={busy}
             onClick={() => save(null)}
             className="min-h-11 rounded-full border px-4 py-2 text-sm font-bold disabled:opacity-50"
-            style={{ borderColor: "#C9A22766" }}
+            style={{ borderColor: "var(--gold-hairline-strong)" }}
           >
             {dict.homeClientLabelClear}
           </button>

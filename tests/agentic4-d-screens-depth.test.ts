@@ -9,6 +9,7 @@ describe("agentic4-d screens depth: landing/dashboard/editor hierarchy", () => {
   it("sheets import in cascade order, shape-system last (rebuild), no specificity war", () => {
     const imports = [...layout.matchAll(/import "\.\/([\w-]+)\.css";/g)].map((m) => m[1]);
     expect(imports).toEqual([
+      "tokens",
       "globals",
       "night-unfolds",
       "design-system",
@@ -55,7 +56,7 @@ describe("agentic4-d screens depth: landing/dashboard/editor hierarchy", () => {
   });
 
   it("editor: 44px fields/labels/summaries, seat geometry untouched", () => {
-    expect(css).toContain("--screen-touch: 44px");
+    expect(read("src/app/tokens.css")).toContain("--screen-touch: 44px"); // S9: tokens.css
     expect(css).toMatch(/\.host-interior select \{\s*min-height: var\(--screen-touch\)/);
     expect(css).toContain('label:has(> input[type="checkbox"])');
     expect(css).toMatch(/details > summary \{[^}]*min-height: var\(--screen-touch\)/);

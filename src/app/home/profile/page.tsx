@@ -63,7 +63,7 @@ export default async function OrganizerProfilePage() {
             <Link
               href="/home"
               className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
-              style={{ borderColor: "#C9A22788" }}
+              style={{ borderColor: "var(--gold-hairline-solid)" }}
             >
               {dict.profileBackHome}
             </Link>

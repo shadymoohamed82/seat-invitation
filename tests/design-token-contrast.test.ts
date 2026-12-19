@@ -11,7 +11,7 @@
  *    3:1 large text / UI).
  * 2. The 12-step scales themselves: 12 steps, valid #RRGGBB, jobs
  *    in luminance order where the scale promises it.
- * 3. CSS parity: src/app/globals.css :root must carry the light
+ * 3. CSS parity: src/app/tokens.css :root must carry the light
  *    scales and html.dark the dark scales, value for value — the
  *    stylesheet can never drift from the token source.
  * 4. Every pair's CSS variables must resolve to the pair's exact
@@ -67,10 +67,10 @@ import { accentPassesContrast } from "@/features/organizer";
 import { contrastRatio, toDarkTheme } from "@/lib/types";
 import { DEFAULT_VENUES } from "@/features/seating";
 
-/* ---------------- globals.css parsing ---------------- */
+/* ---------------- tokens.css parsing (S9: single token source) ---------------- */
 
 const css = fs.readFileSync(
-  path.join(__dirname, "..", "src", "app", "globals.css"),
+  path.join(__dirname, "..", "src", "app", "tokens.css"),
   "utf8",
 );
 // Strip block comments first: the header comments name hex values
@@ -87,7 +87,7 @@ function parseVars(block: string): Record<string, string> {
 }
 
 const rootBlock = cssNoComments.match(/:root\s*\{([^{}]*)\}/);
-if (!rootBlock) throw new Error("globals.css has no :root block");
+if (!rootBlock) throw new Error("tokens.css has no :root block");
 const rootVars = parseVars(rootBlock[1]);
 
 const darkVars: Record<string, string> = {};
@@ -173,7 +173,7 @@ describe("design-token contract — scales", () => {
 
 /* ---------------- CSS parity ---------------- */
 
-describe("design-token contract — globals.css mirrors the token source", () => {
+describe("design-token contract — tokens.css mirrors the token source", () => {
   it.each(SCALES)(
     "$name scale equals the CSS variables ($cssPrefix-1…12)",
     ({ scale, cssPrefix, light }) => {
@@ -236,18 +236,21 @@ describe("design-token contract — globals.css mirrors the token source", () =>
     }
   });
 
-  it("no rule body in globals.css uses a raw hex colour (literals live only in :root / html.dark definitions)", () => {
-    // Remove the two variable-definition blocks; whatever hex is
-    // left is a literal in a rule body (or a comment — already
-    // stripped — or a selector such as .bg-[#FAF6EF], which is a
-    // Tailwind class name, not a value).
-    const withoutVars = cssNoComments
-      .replace(/:root\s*\{[^{}]*\}/, "")
-      .replace(/html\.dark\s*\{[^{}]*\}/g, "");
-    const leftovers = withoutVars.match(/#[0-9a-fA-F]{6}\b/g) ?? [];
-    // The only allowed leftover is the .bg-[#FAF6EF] selector.
-    const disallowed = leftovers.filter((h) => h.toLowerCase() !== "#faf6ef");
-    expect(disallowed).toEqual([]);
+  it("no rule body in any app layer uses a raw hex colour (S9: literals live only in tokens.css)", () => {
+    // Stronger than the pre-S9 globals-only scan: every layer.
+    // The only allowed leftover is the .bg-[#FAF6EF] selector in
+    // globals.css (a Tailwind class name, not a value).
+    for (const layer of ["globals.css", "night-unfolds.css",
+      "design-system.css", "identity.css", "frame-unify.css",
+      "screens-depth.css", "shape-system.css"]) {
+      const layerCss = fs.readFileSync(
+        path.join(__dirname, "..", "src", "app", layer), "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "");
+      const leftovers = layerCss.match(/#[0-9a-fA-F]{6}\b/g) ?? [];
+      const disallowed = leftovers.filter(
+        (h) => h.toLowerCase() !== "#faf6ef");
+      expect(disallowed, layer).toEqual([]);
+    }
   });
 });
 
@@ -431,7 +434,7 @@ describe("chrome tokens — premium light/dark, contrast-gated", () => {
     expect(norm(vars[pair.css[0]])).toBe(norm(pair.fg));
     expect(norm(vars[pair.css[1]])).toBe(norm(pair.bg));
   });
-  it("globals.css mirrors every chrome var in both modes", () => {
+  it("tokens.css mirrors every chrome var in both modes", () => {
     for (const [role, name] of Object.entries(CHROME_CSS_VARS)) {
       expect(rootVars[name], `${name} light`).toBe(norm(CHROME_LIGHT[role as keyof typeof CHROME_LIGHT]));
       expect(darkVars[name], `${name} dark`).toBe(norm(CHROME_DARK[role as keyof typeof CHROME_DARK]));
@@ -440,7 +443,8 @@ describe("chrome tokens — premium light/dark, contrast-gated", () => {
   it("gold solid is never body text on light chrome (fill/border only)", () => {
     expect(contrastRatio(CHROME_LIGHT.accentSolid, CHROME_LIGHT.bg)).toBeLessThan(3);
     expect(contrastRatio(CHROME_LIGHT.accent, CHROME_LIGHT.bg)).toBeGreaterThanOrEqual(4.5);
-    const solid = cssNoComments.match(/\.chrome-accent-solid\s*\{([^}]*)\}/)?.[1] ?? "";
+    const globalsCss = fs.readFileSync(path.join(__dirname, "..", "src", "app", "globals.css"), "utf8");
+    const solid = globalsCss.match(/\.chrome-accent-solid\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(solid).toContain("background-color: var(--chrome-accent-solid)");
     expect(solid).toContain("color: var(--chrome-on-accent)");
   });
@@ -456,9 +460,13 @@ describe("chrome tokens — premium light/dark, contrast-gated", () => {
     expect(ui).not.toMatch(/bg-white|text-red-|bg-red-/);
   });
   it("card-admin is chrome-tokenised; its html.dark patch is deleted", () => {
-    expect(cssNoComments).not.toMatch(/html\.dark \.card-admin/);
-    const card = cssNoComments.match(/\.card-admin\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(card).toContain("var(--chrome-surface)");
-    expect(card).toContain("var(--chrome-ink)");
+    const globalsCss = fs.readFileSync(path.join(__dirname, "..", "src", "app", "globals.css"), "utf8");
+    expect(globalsCss).not.toMatch(/html\.dark \.card-admin/);
+    const card = globalsCss.match(/\.card-admin\s*\{([^}]*)\}/)?.[1] ?? "";
+    // S9 Tier 3: card tokens resolve to the chrome pair in tokens.css.
+    expect(card).toContain("var(--card-bg)");
+    expect(card).toContain("var(--card-ink)");
+    expect(cssNoComments).toContain("--card-bg: var(--chrome-surface)");
+    expect(cssNoComments).toContain("--card-ink: var(--chrome-ink)");
   });
 });

@@ -12,7 +12,7 @@ const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8")
 
 describe("visual system v2", () => {
   it("design-system.css carries scale, rhythm, motion, reduced-motion", () => {
-    const css = read("src/app/design-system.css");
+    const css = read("src/app/design-system.css") + read("src/app/tokens.css"); // S9 tokens
     for (const token of [
       "--ds-display", "--ds-section", "--ds-lede",
       "--ds-space-section", "--ds-ease", "--ds-dur",

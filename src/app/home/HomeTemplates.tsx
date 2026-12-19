@@ -203,7 +203,7 @@ export default function HomeTemplates({
             <li
               key={t.id}
               className="rounded-2xl border p-4"
-              style={{ borderColor: "#C9A22744" }}
+              style={{ borderColor: "var(--gold-hairline)" }}
             >
               {layout && (
                 <div

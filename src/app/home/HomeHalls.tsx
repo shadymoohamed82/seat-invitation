@@ -25,7 +25,7 @@ export default function HomeHalls({
     <section
       id="my-halls"
       className="mt-10 scroll-mt-8 rounded-2xl border p-5"
-      style={{ borderColor: "#C9A22744" }}
+      style={{ borderColor: "var(--gold-hairline)" }}
       aria-label={dict.homeHallsTitle}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -33,7 +33,7 @@ export default function HomeHalls({
         <Link
           href="/halls/new"
           className="rounded-full border px-4 py-2 text-sm font-bold"
-          style={{ borderColor: "#C9A22788" }}
+          style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {dict.homeHallsAction}
         </Link>

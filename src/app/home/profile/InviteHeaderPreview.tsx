@@ -51,7 +51,7 @@ export default function InviteHeaderPreview({
   const [previewLang, setPreviewLang] = useState<Lang>(lang);
   const name = resolveDisplayName(draft, previewLang);
   const monogram = organizerMonogram(draft, previewLang);
-  const accent = draft.accent ?? "#C9A227";
+  const accent = draft.accent ?? "var(--brand-gold)";
   // The preview's own dictionary: the sample event name, the
   // "Hosted by" label and the fallback note are preview content,
   // so they read in the preview language. The section title and
@@ -75,7 +75,7 @@ export default function InviteHeaderPreview({
         <h3 className="font-serif text-xl font-semibold">{dict.profilePreviewTitle}</h3>
         <div
           className="flex shrink-0 overflow-hidden rounded-full border text-sm font-bold"
-          style={{ borderColor: "#C9A22788" }}
+          style={{ borderColor: "var(--gold-hairline-solid)" }}
           role="group"
           aria-label={dict.profilePreviewTitle}
         >
@@ -88,7 +88,7 @@ export default function InviteHeaderPreview({
               className="px-3 py-1.5"
               style={
                 previewLang === l
-                  ? { backgroundColor: "#C9A227", color: "#111111" }
+                  ? { backgroundColor: "var(--brand-gold)", color: "var(--preview-ink)" }
                   : undefined
               }
             >
@@ -104,7 +104,7 @@ export default function InviteHeaderPreview({
           theme token, so the preview shows what the guest sees. */}
       <div
         className="mt-4 rounded-2xl border p-6 text-center"
-        style={{ backgroundColor: "#0B0B0B", borderColor: "#C9A22744" }}
+        style={{ backgroundColor: "var(--preview-night)", borderColor: "var(--gold-hairline)" }}
         dir={previewLang === "ar" ? "rtl" : "ltr"}
         lang={previewLang}
       >
@@ -127,7 +127,7 @@ export default function InviteHeaderPreview({
         )}
         <p
           className="font-script mt-4 break-words text-4xl leading-tight"
-          style={{ color: "#F5EFE0" }}
+          style={{ color: "var(--preview-ivory)" }}
         >
           {previewDict.profilePreviewEvent}
         </p>
@@ -138,7 +138,7 @@ export default function InviteHeaderPreview({
                 {previewDict.profileHostedBy} <bdi className="font-bold">{name.value}</bdi>
               </p>
               {name.fallback && (
-                <p className="mt-1 text-xs opacity-60" style={{ color: "#F5EFE0" }}>
+                <p className="mt-1 text-xs opacity-60" style={{ color: "var(--preview-ivory)" }}>
                   {previewLang === "ar"
                     ? previewDict.profileFallbackAr
                     : previewDict.profileFallbackEn}
@@ -147,7 +147,7 @@ export default function InviteHeaderPreview({
             </>
           ) : null
         ) : (
-          <p className="mt-3 text-xs opacity-60" style={{ color: "#F5EFE0" }}>
+          <p className="mt-3 text-xs opacity-60" style={{ color: "var(--preview-ivory)" }}>
             {previewDict.profilePreviewHidden}
           </p>
         )}

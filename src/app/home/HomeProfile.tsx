@@ -60,7 +60,7 @@ export default function HomeProfile({
       <p className="mt-1 text-sm leading-relaxed opacity-70">{what}</p>
       <div
         className="mt-4 rounded-2xl border p-4"
-        style={{ borderColor: "#C9A22744" }}
+        style={{ borderColor: "var(--gold-hairline)" }}
       >
         {!profile ? (
           <>
@@ -87,13 +87,13 @@ export default function HomeProfile({
                 src={profile.logo}
                 alt=""
                 className="h-14 w-14 shrink-0 rounded-full border object-contain"
-                style={{ borderColor: "#C9A22788" }}
+                style={{ borderColor: "var(--gold-hairline-solid)" }}
               />
             ) : (
               <span
                 aria-hidden="true"
                 className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border font-serif text-2xl font-semibold"
-                style={{ borderColor: "#C9A22788", color: "var(--chrome-accent-strong)" }}
+                style={{ borderColor: "var(--gold-hairline-solid)", color: "var(--chrome-accent-strong)" }}
               >
                 {monogram ?? "·"}
               </span>
@@ -114,7 +114,7 @@ export default function HomeProfile({
                     className="inline-block h-3.5 w-3.5 rounded-full border"
                     style={{
                       backgroundColor: profile.colours.accent,
-                      borderColor: "#C9A22788",
+                      borderColor: "var(--gold-hairline-solid)",
                     }}
                   />
                 )}
@@ -137,7 +137,7 @@ export default function HomeProfile({
       {/* Honest plan state (pricing undecided, access lock OFF):
           no invented price, no fake payment step — the organizer
           reads exactly where paying stands today. */}
-      <div data-plan-state className="mt-4 rounded-2xl border p-4" style={{ borderColor: "#C9A22744" }}>
+      <div data-plan-state className="mt-4 rounded-2xl border p-4" style={{ borderColor: "var(--gold-hairline)" }}>
         <p className="font-bold">{lang === "ar" ? "خطتك" : "Your plan"}</p>
         <p className="mt-0.5 text-sm leading-relaxed opacity-70">
           {lang === "ar"

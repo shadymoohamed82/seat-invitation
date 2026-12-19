@@ -56,7 +56,7 @@ export default function ProfileIdentitySections({
           vanish. */}
       <div
         className="rounded-3xl border p-5"
-        style={{ borderColor: "#C9A22766", background: "#171310", color: "#FAF6EF" }}
+        style={{ borderColor: "var(--gold-hairline-strong)", background: "var(--night)", color: "var(--brand-paper)" }}
       >
       {/* Identity — who hosts. */}
       <section aria-label={dict.profileIdentityTitle}>
@@ -149,13 +149,13 @@ export default function ProfileIdentitySections({
               src={draft.logo}
               alt=""
               className="h-20 w-20 shrink-0 rounded-full border object-contain"
-              style={{ borderColor: "#C9A22788" }}
+              style={{ borderColor: "var(--gold-hairline-solid)" }}
             />
           ) : (
             <span
               aria-hidden="true"
               className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border font-serif text-3xl font-semibold"
-              style={{ borderColor: "#C9A22788", color: "var(--chrome-accent-strong)" }}
+              style={{ borderColor: "var(--gold-hairline-solid)", color: "var(--chrome-accent-strong)" }}
             >
               {monogram ?? "·"}
             </span>
@@ -180,7 +180,7 @@ export default function ProfileIdentitySections({
                 type="button"
                 onClick={() => set("logo", null)}
                 className="inline-block rounded-full border px-4 py-2 text-sm font-semibold"
-                style={{ borderColor: "#C9A22788" }}
+                style={{ borderColor: "var(--gold-hairline-solid)" }}
               >
                 {dict.profileLogoRemove}
               </button>
@@ -257,16 +257,16 @@ export default function ProfileIdentitySections({
             id="profile-accent"
             type="color"
             aria-label={dict.profileColourLabel}
-            value={draft.accent ?? "#C9A227"}
+            value={draft.accent ?? "var(--brand-gold)"}
             onChange={(e) => set("accent", e.target.value.toUpperCase())}
             className="h-12 w-16 shrink-0 cursor-pointer rounded-xl border bg-transparent p-1"
-            style={{ borderColor: "#C9A22744" }}
+            style={{ borderColor: "var(--gold-hairline)" }}
           />
           <input
             type="text"
             aria-label={dict.profileColourLabel}
             value={draft.accent ?? ""}
-            placeholder="#C9A227"
+            placeholder="var(--brand-gold)"
             onChange={(e) => {
               const v = e.target.value.trim();
               if (v === "") {
@@ -285,7 +285,7 @@ export default function ProfileIdentitySections({
               type="button"
               onClick={() => set("accent", null)}
               className="inline-block rounded-full border px-4 py-2 text-sm font-semibold"
-              style={{ borderColor: "#C9A22788" }}
+              style={{ borderColor: "var(--gold-hairline-solid)" }}
             >
               {dict.profileColourNone}
             </button>
@@ -317,7 +317,7 @@ export default function ProfileIdentitySections({
             type="checkbox"
             checked={draft.showOnInvitations}
             onChange={(e) => set("showOnInvitations", e.target.checked)}
-            className="mt-0.5 h-5 w-5 shrink-0 accent-[#C9A227]"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--brand-gold)]"
           />
           {dict.profileShowLabel}
         </label>

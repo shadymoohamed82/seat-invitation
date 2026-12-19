@@ -27,7 +27,7 @@ describe("design-depth2 — dashboard/door/guests colours are tokens", () => {
   });
 
   it("new tokens exist in both themes", () => {
-    const css = read("src/app/globals.css");
+    const css = read("src/app/tokens.css"); // S9
     expect(css.match(/--chrome-danger-hairline:/g)).toHaveLength(2);
     expect(css).toContain("--live-track:");
   });

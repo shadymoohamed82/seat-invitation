@@ -16,6 +16,17 @@ screens → before/after his eyes judge). The design-lead record
 below (base `71e86ed`) is kept as history; where it conflicts with
 this header, the header and the code win.
 
+**Token tiers (S9, 2026-12-19):** `src/app/tokens.css` is the
+single token source, imported first — Tier 1 primitives (12-step
+scales, foil, brand anchors; values owned by
+`src/lib/design-tokens.ts`), Tier 2 semantic (chrome roles,
+contrast pairs >= 4.5:1 gated in CI, type/space/radius/motion;
+60-30-10 declared there: ground / support / gold accent only),
+Tier 3 component (`--card-*`, `--cta-*` — one card, one CTA).
+The seven CSS layers keep rules only: no variable definitions,
+no raw hex, no per-page colour overrides (pinned by
+`tests/shape-s9-visual-system.test.ts`).
+
 Study, never copy: Mithaq (live sample before sign-in, Arabic-first luxury,
 one link), Dribbble SaaS class (guardrails §14: quiet chrome, loud data,
 Cmd+K, KPI cards), Paperless Post (envelope ceremony), Linear/Stripe

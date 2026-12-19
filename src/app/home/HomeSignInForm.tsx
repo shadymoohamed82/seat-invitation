@@ -145,7 +145,7 @@ export default function HomeSignInForm({
       <section
         id="signin"
         className="home-anchor mt-8 scroll-mt-8 rounded-2xl border p-5"
-        style={{ borderColor: "#C9A22744" }}
+        style={{ borderColor: "var(--gold-hairline)" }}
       >
         <h2 className="font-serif text-2xl font-semibold">
           {dict.accountResetCode}
@@ -174,7 +174,7 @@ export default function HomeSignInForm({
     <section
       id="signin"
       className="home-anchor mt-8 scroll-mt-8 rounded-2xl border p-5"
-      style={{ borderColor: "#C9A22744" }}
+      style={{ borderColor: "var(--gold-hairline)" }}
     >
      <form
       onSubmit={(e) => {
@@ -205,7 +205,7 @@ export default function HomeSignInForm({
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: "var(--gold-hairline-solid)" }}
           />
         </label>
         {mode === "reset" ? (
@@ -219,7 +219,7 @@ export default function HomeSignInForm({
                 autoComplete="off"
                 dir="ltr"
                 className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
-                style={{ borderColor: "#C9A22788" }}
+                style={{ borderColor: "var(--gold-hairline-solid)" }}
               />
             </label>
             <label className="block text-sm font-semibold">
@@ -231,7 +231,7 @@ export default function HomeSignInForm({
                 autoComplete="new-password"
                 placeholder={dict.accountPasswordPlaceholder}
                 className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
-                style={{ borderColor: "#C9A22788" }}
+                style={{ borderColor: "var(--gold-hairline-solid)" }}
               />
             </label>
             <p className="text-xs opacity-70">{dict.accountResetCodeWhat}</p>
@@ -248,7 +248,7 @@ export default function HomeSignInForm({
               }
               placeholder={dict.accountPasswordPlaceholder}
               className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
-              style={{ borderColor: "#C9A22788" }}
+              style={{ borderColor: "var(--gold-hairline-solid)" }}
             />
             {mode === "create" && (
               <span className="mt-1 block text-xs font-normal opacity-70">

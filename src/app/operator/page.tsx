@@ -45,14 +45,14 @@ export default async function OperatorPage() {
         subline={dict.operatorSubtitle}
       />
       {!session ? (
-        <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "#C9A22744" }}>
+        <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "var(--gold-hairline)" }}>
           <p className="text-base">{dict.operatorSignedOut}</p>
           <Link href="/home" className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold">
             {dict.homeTitle}
           </Link>
         </section>
       ) : !operator ? (
-        <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "#C9A22744" }}>
+        <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "var(--gold-hairline)" }}>
           <p className="text-base">{dict.operatorNotOperator}</p>
         </section>
       ) : (
@@ -114,12 +114,12 @@ function OverviewSection({ overview: o, dict }: {
     [dict.operatorOverviewSessions, String(o.security.activeSessions)],
   ];
   return (
-    <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "#C9A22744" }}
+    <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "var(--gold-hairline)" }}
       aria-label={dict.operatorOverviewTitle}>
       <h2 className="font-serif text-2xl font-semibold">{dict.operatorOverviewTitle}</h2>
       {o.storage.alert !== "ok" && (
         <p className="mt-3 rounded-xl border px-4 py-3 text-sm font-semibold"
-          style={{ borderColor: "#C9A22788" }} role="alert">
+          style={{ borderColor: "var(--gold-hairline-solid)" }} role="alert">
           {o.storage.alert === "critical"
             ? dict.operatorStorageAlertCritical
             : dict.operatorStorageAlertWarn}

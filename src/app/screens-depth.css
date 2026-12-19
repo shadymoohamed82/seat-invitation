@@ -10,17 +10,6 @@
    + one next step; choice diet and persona purity unchanged, guest
    surfaces gain no commercial vocabulary. Motion transform/opacity/
    shadow only, still under reduced motion; targets clear 44px. */
-:root {
-  --screen-touch: 44px;
-  --screen-focus: 2px solid var(--chrome-accent-strong);
-  --screen-lift: 0 28px 56px -24px rgb(59 42 30 / 0.34);
-  /* Wide, short cards take a measured arch, not the full
-     999px dome the tall invitation paper carries. */
-  --screen-arch-card: 3rem 3rem 1rem 1rem;
-}
-html.dark {
-  --screen-lift: 0 28px 56px -24px rgb(0 0 0 / 0.78);
-}
 
 /* Landing comprehension: no nav pill, no hero wall — doors are the next step. */
 

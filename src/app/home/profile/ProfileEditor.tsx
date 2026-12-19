@@ -275,7 +275,7 @@ export default function ProfileEditor({
         <div
           className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3"
           role="status"
-          style={{ borderColor: "#C9A22788" }}
+          style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {/* The text needs a readable minimum width: with plain
               flex-1 + min-w-0 it shrank to one word per line at
@@ -302,7 +302,7 @@ export default function ProfileEditor({
               setNotice(null);
             }}
             className="inline-block rounded-full border px-4 py-2 text-sm font-semibold"
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {dict.profileDiscardChanges}
           </button>

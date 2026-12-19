@@ -139,7 +139,7 @@ describe("check10-a two frames, one language", () => {
   it("one focus ring, one touch floor, one mobile bar height", () => {
     expect(css).toContain("--frame-focus");
     expect(css).toContain(".host-rail-item:focus-visible");
-    expect(css).toContain("--frame-touch: 44px");
+    expect(read("src/app/tokens.css")).toContain("--frame-touch: 44px"); // S9
     expect(css).toContain("min-height: var(--host-bar-h, 56px)");
     expect(css).toContain("prefers-reduced-motion");
     // RTL logical, never physical left/right positioning.

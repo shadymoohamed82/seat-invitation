@@ -79,7 +79,9 @@ function actionClasses(src: string): string[] {
 describe("agentic3-d pill-action touch floor", () => {
   it("identity.css gives primary, secondary and pill-action one 44px floor", () => {
     const css = read("src/app/identity.css");
-    expect(css).toContain('.btn-gold { min-height: 2.75rem; }');
+    // S9: primary floor is the Tier 3 --cta-min-h token (2.75rem).
+    expect(read("src/app/tokens.css")).toContain("--cta-min-h: 2.75rem");
+    expect(read("src/app/globals.css")).toContain("min-height: var(--cta-min-h)");
     expect(css).toMatch(/\.chrome-btn-secondary,\s*\.pill-action\s*\{\s*min-height:\s*2\.75rem/);
     expect(css).toMatch(/\.pill-action\s*\{[^}]*display:\s*inline-flex[^}]*align-items:\s*center[^}]*justify-content:\s*center/);
     // Secondary asks for a pill everywhere it is used; the unlayered

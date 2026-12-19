@@ -7,6 +7,21 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Shape S9 Visual system consolidation (2026-12-19, behind
+  shape): one token source `src/app/tokens.css` imported first —
+  Tier 1 primitives (12-step gold/neutral/burgundy/evergreen,
+  foil, brand anchors), Tier 2 semantic (chrome roles,
+  contrast-verified pairs, type/space/radius/motion), Tier 3
+  component (`--card-*` / `--cta-*`); the seven layers keep rules
+  only (no variable definitions, no raw hex — grep-pinned);
+  one `.btn-gold` / `.card-admin` / `.card-live` definition site
+  at the final computed treatment; per-page inline hex in
+  `src/app` replaced by exact tokens (allowlist: global-error
+  standalone, layout themeColor); tailwind colours resolve
+  through tokens; contrast gate repointed to tokens.css, pairs
+  >= 4.5:1. No visual change intended. Pinned by
+  `tests/shape-s9-visual-system.test.ts`.
+
 - Shape S8 Dashboard places (2026-12-19): the event dashboard is
   five real panelled places — Overview · Guests · Hall · Door ·
   Share — one visible at a time, legacy anchors land in their

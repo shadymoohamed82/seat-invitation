@@ -62,10 +62,10 @@ export default function EventCard({
         : dict.homeChipUpcoming;
   const chipStyle =
     event.state === "tonight"
-      ? { background: "#1a1a1a", color: "#FAF6EF", borderColor: "#C9A227" }
+      ? { background: "var(--event-tonight-bg)", color: "var(--brand-paper)", borderColor: "var(--brand-gold)" }
       : event.state === "finished"
-        ? { borderColor: "#C9A22744", opacity: 0.65 }
-        : { borderColor: "#C9A22788" };
+        ? { borderColor: "var(--gold-hairline)", opacity: 0.65 }
+        : { borderColor: "var(--gold-hairline-solid)" };
   const layout = event.venueId ? venueMaps[event.venueId] : undefined;
   const date = new Date(event.date);
   const locale = lang === "ar" ? "ar-EG" : "en-US";
@@ -81,7 +81,7 @@ export default function EventCard({
     <article
       className="rounded-3xl border p-5 shadow-sm"
       style={{
-        borderColor: event.state === "tonight" ? "#C9A227" : "#C9A22744",
+        borderColor: event.state === "tonight" ? "var(--brand-gold)" : "var(--gold-hairline)",
       }}
     >
       {layout && (
@@ -181,14 +181,14 @@ export default function EventCard({
               ? "inline-block rounded-full border px-5 py-3 text-sm font-semibold"
               : "btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
           }
-          style={publishHref ? { borderColor: "#C9A22788" } : undefined}
+          style={publishHref ? { borderColor: "var(--gold-hairline-solid)" } : undefined}
         >
           {dict.homeOpen}
         </Link>
         <Link
           href={`/events/${event.id}/duplicate`}
           className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: "#C9A22788" }}
+          style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {event.state === "finished"
             ? dict.homeRepeatNextYear
@@ -197,7 +197,7 @@ export default function EventCard({
         <Link
           href={`/events/${event.id}/report`}
           className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: "#C9A22788" }}
+          style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {dict.homeReport}
         </Link>

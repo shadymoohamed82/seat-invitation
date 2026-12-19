@@ -38,7 +38,7 @@ export default function ProfileDefaultsSection({
           order, same validation; only the grouping moved. */}
       <div
         className="mt-8 rounded-3xl border bg-white/60 p-5"
-        style={{ borderColor: "#C9A22744" }}
+        style={{ borderColor: "var(--gold-hairline)" }}
       >
       {/* Event defaults — visibly separate from branding. */}
       <section aria-label={dict.profileDefaultsTitle}>
@@ -56,7 +56,7 @@ export default function ProfileDefaultsSection({
               value={draft.defaultVenueId}
               onChange={(e) => set("defaultVenueId", e.target.value)}
               className={inputClass}
-              style={{ borderColor: "#C9A22744" }}
+              style={{ borderColor: "var(--gold-hairline)" }}
             >
               <option value="">{dict.profileDefaultVenueNone}</option>
               {venues.map((v) => (
@@ -92,7 +92,7 @@ export default function ProfileDefaultsSection({
                       maxLength={40}
                       autoComplete="off"
                       className="block w-full rounded-xl border px-3 py-2 text-sm"
-                      style={{ borderColor: "#C9A22744" }}
+                      style={{ borderColor: "var(--gold-hairline)" }}
                     />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -117,7 +117,7 @@ export default function ProfileDefaultsSection({
                       dir="rtl"
                       lang="ar"
                       className="block w-full rounded-xl border px-3 py-2 text-sm"
-                      style={{ borderColor: "#C9A22744" }}
+                      style={{ borderColor: "var(--gold-hairline)" }}
                     />
                   </div>
                   <button
@@ -135,7 +135,7 @@ export default function ProfileDefaultsSection({
                       )
                     }
                     className="shrink-0 rounded-full border px-3 py-2 text-sm font-semibold disabled:opacity-40"
-                    style={{ borderColor: "#C9A22788" }}
+                    style={{ borderColor: "var(--gold-hairline-solid)" }}
                   >
                     {dict.remove}
                   </button>
@@ -147,7 +147,7 @@ export default function ProfileDefaultsSection({
               disabled={draft.meals.length >= MAX_MEALS}
               onClick={() => set("meals", [...draft.meals, { en: "", ar: "" }])}
               className="mt-3 inline-block rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-40"
-              style={{ borderColor: "#C9A22788" }}
+              style={{ borderColor: "var(--gold-hairline-solid)" }}
             >
               {dict.profileDefaultMealsAdd}
             </button>
@@ -166,7 +166,7 @@ export default function ProfileDefaultsSection({
                 type="button"
                 onClick={clearMealsDefault}
                 className="pill-action mt-3 ms-2 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
-                style={{ borderColor: "#C9A22788" }}
+                style={{ borderColor: "var(--gold-hairline-solid)" }}
               >
                 {dict.profileDefaultMealsClear}
               </button>

@@ -23,14 +23,18 @@ import {
   featuresForLayout, generateLayout, layoutTablesToPreview,
 } from "@/lib/shared/layout-generation";
 import type { TableSpec, VenueTheme } from "@/lib/types";
+import { BURGUNDY_LIGHT, GOLD_LIGHT, NEUTRAL_LIGHT } from "@/lib/design-tokens";
 
 const CustomVenueEditor = dynamic(
   () => import("@/components/CustomVenueEditor"),
   { ssr: false },
 );
+/* S9: theme values come from the token scales (JS colour math
+   needs hex, CSS var() would break contrastRatio) — same values. */
 const THEME: VenueTheme = {
-  bg: "#FAF6EF", surface: "#FFFDF8", ink: "#3B2A1E", muted: "#6B543F",
-  gold: "#C9A227", goldDeep: "#B08D3C", burgundy: "#6D1A2D",
+  bg: NEUTRAL_LIGHT[1], surface: NEUTRAL_LIGHT[3], ink: NEUTRAL_LIGHT[12],
+  muted: NEUTRAL_LIGHT[11], gold: GOLD_LIGHT[9], goldDeep: GOLD_LIGHT[10],
+  burgundy: BURGUNDY_LIGHT[9],
 };
 
 export default function HallBuilder() {
@@ -127,7 +131,7 @@ export default function HallBuilder() {
 
   if (saved) {
     return (
-      <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "#C9A22744" }}>
+      <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "var(--gold-hairline)" }}>
         <h2 className="font-serif text-2xl font-semibold">{dict.hallSavedTitle}</h2>
         <p className="mt-1 text-sm opacity-80">{dict.hallSavedWhat}</p>
         <Link href="/home" className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold">
@@ -175,7 +179,7 @@ export default function HallBuilder() {
           className={field}
         />
       </label>
-      <div className="rounded-2xl border p-4" style={{ borderColor: "#C9A22744" }}>
+      <div className="rounded-2xl border p-4" style={{ borderColor: "var(--gold-hairline)" }}>
         <p className="text-sm opacity-80">{dict.hallPhotoWhat}</p>
         <p className="mt-1 text-sm opacity-70">{dict.hallVisionWhat}</p>
         <input
@@ -212,7 +216,7 @@ export default function HallBuilder() {
       </button>
       {error ? <p role="alert" className="text-sm font-semibold">{error}</p> : null}
       {layout && spec ? (
-        <section aria-label={dict.checkMapTitle} className="rounded-2xl border p-4" style={{ borderColor: "#C9A22766" }}>
+        <section aria-label={dict.checkMapTitle} className="rounded-2xl border p-4" style={{ borderColor: "var(--gold-hairline-strong)" }}>
           <h2 className="font-serif text-2xl font-semibold">{dict.checkMapTitle}</h2>
           <p className="mt-1 text-sm opacity-80">
             {dict.hallCheckMapWhat}{" "}

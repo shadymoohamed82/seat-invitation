@@ -7,6 +7,7 @@ import { AiAssistant } from "@/features/ai-assistant";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { siteBase } from "@/lib/shared/site-url";
 import { ogLocale, structuredData } from "@/lib/shared/seo";
+import "./tokens.css";
 import "./globals.css";
 import "./night-unfolds.css";
 import "./design-system.css";

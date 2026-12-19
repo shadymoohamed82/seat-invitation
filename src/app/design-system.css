@@ -15,25 +15,6 @@
    only, <=700ms reveals, slow 24s ambient drift, all of it
    off under prefers-reduced-motion.
    ============================================================ */
-:root {
-  --ds-display: clamp(2.9rem, 9vw, 5.75rem);
-  --ds-section: clamp(2.1rem, 5.5vw, 3.25rem);
-  --ds-lede: clamp(1.05rem, 2.6vw, 1.25rem);
-  --ds-space-section: clamp(5rem, 12vw, 8.5rem);
-  --ds-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ds-dur: 700ms;
-  --ds-paper: #faf6ef;
-  --ds-night: #16110c;
-  --ds-gold: #c9a227;
-  --ds-gold-deep: #8a6d1b;
-  --ds-burgundy: #6d1a2d;
-  --ds-radius: 24px;
-  --ds-shadow: 0 24px 60px -24px rgb(59 42 30 / 0.28);
-}
-html.dark {
-  --ds-paper: #16110c;
-  --ds-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.7);
-}
 
 /* Type: display promise grows up; Arabic gets air, not tracking. */
 .display-promise {
@@ -208,7 +189,6 @@ html.dark .host-interior .chrome-card:not(.host-keep-card) {
 /* ---- Design-lead slice 2: photography, live previews, Cmd+K,
    data-viz, envelope physics. Tokens above; transform/opacity
    motion only; everything still under reduced-motion. ---- */
-:root { --ds-dur-fast: 160ms; --ds-dur-med: 320ms; --ds-spring: cubic-bezier(0.34, 1.4, 0.4, 1); }
 
 /* Photo over Atmosphere underlay (fallback = the art itself). */
 .ds-photo { position: absolute; inset: 0; display: block; overflow: hidden; }
@@ -435,7 +415,7 @@ html[dir="rtl"] .world-name-display { font-family: var(--font-arabic); }
 .world-hero-numeral-back { height: 12rem; }
 .world-hero-ledger-top { height: 9.5rem; }
 /* Digits are sans/tabular, never serif (serif-digit rule). */
-.world-numeral { position: absolute; inset-inline-end: .4rem; bottom: -1.4rem; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 7.5rem; line-height: 1; font-weight: 600; color: #fff; opacity: .92; text-shadow: 0 2px 18px rgb(0 0 0 / .35); }
+.world-numeral { position: absolute; inset-inline-end: .4rem; bottom: -1.4rem; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 7.5rem; line-height: 1; font-weight: 600; color: var(--world-art-ink); opacity: .92; text-shadow: 0 2px 18px rgb(0 0 0 / .35); }
 .world-pattern-band { height: 2.6rem; display: flex; align-items: center; justify-content: center; color: var(--w-accent); background: var(--w-soft); }
 .world-prog { text-align: start; }
 .world-prog li { display: flex; gap: .8rem; padding: .65rem 0; border-top: 1px solid color-mix(in srgb, var(--w-accent) 35%, transparent); font-size: .92rem; }
@@ -559,7 +539,7 @@ html[dir="rtl"] .ds-occ-motif { transform: translateX(50%); }
 .ds-occ-numeral {
   position: absolute; inset-inline-end: 0.2rem; top: -0.9rem; z-index: 1;
   font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 4.2rem; line-height: 1; font-weight: 600;
-  color: #fff; opacity: 0.94; text-shadow: 0 2px 16px rgb(0 0 0 / 0.4);
+  color: var(--world-art-ink); opacity: 0.94; text-shadow: 0 2px 16px rgb(0 0 0 / 0.4);
 }
 .ds-occ-card .ds-occ-name { line-height: 1.15; overflow-wrap: anywhere; }
 .ds-occ-card .world-name-script { font-size: 1.85rem; }

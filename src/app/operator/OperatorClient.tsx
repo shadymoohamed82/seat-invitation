@@ -148,7 +148,7 @@ export default function OperatorClient({
   }
 
   const card = "mt-6 rounded-2xl border p-5";
-  const cardStyle = { borderColor: "#C9A22744" };
+  const cardStyle = { borderColor: "var(--gold-hairline)" };
   const label = "block text-sm font-semibold";
   const field = "mt-1 w-full rounded-xl border px-3 py-2.5 text-base";
   const goldBtn = "btn-gold rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50";
@@ -317,7 +317,7 @@ export default function OperatorClient({
         ) : (
           <ul className="mt-4 space-y-3">
             {passes.map((pass) => (
-              <li key={pass.id} className="rounded-xl border p-3" style={{ borderColor: "#C9A22733" }}>
+              <li key={pass.id} className="rounded-xl border p-3" style={{ borderColor: "var(--brand-gold)33" }}>
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
                   <span className="break-all font-semibold" dir="ltr">{pass.accountEmail ?? "—"}</span>
                   <span>{dict.operatorColCap}: {pass.guestCap}</span>
@@ -352,7 +352,7 @@ export default function OperatorClient({
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-start text-sm">
               <thead>
-                <tr className="border-b" style={{ borderColor: "#C9A22744" }}>
+                <tr className="border-b" style={{ borderColor: "var(--gold-hairline)" }}>
                   <th className="py-2 pe-3 text-start">{dict.operatorColWhen}</th>
                   <th className="py-2 pe-3 text-start">{dict.operatorColAction}</th>
                   <th className="py-2 text-start">{dict.operatorColReason}</th>
@@ -360,7 +360,7 @@ export default function OperatorClient({
               </thead>
               <tbody>
                 {entries.map((entry) => (
-                  <tr key={entry.id} className="border-b" style={{ borderColor: "#C9A22722" }}>
+                  <tr key={entry.id} className="border-b" style={{ borderColor: "var(--brand-gold)22" }}>
                     <td className="py-2.5 pe-3">{day(entry.createdAt)}</td>
                     <td className="break-all py-2.5 pe-3" dir="ltr">{entry.action}</td>
                     <td className="break-words py-2.5">{entry.reason ?? "—"}</td>

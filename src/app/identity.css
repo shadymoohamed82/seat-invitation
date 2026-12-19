@@ -2,10 +2,9 @@
    Identity layer — "Arch & Night, elevated" + Christmas Edition
    (frontend slice, base 9541a5d).
 
-   Imported LAST in layout.tsx so these refinements win over
-   globals.css / design-system.css by cascade order alone — no
-   specificity wars, no !important. This file is the ONLY place
-   new hex may live in this slice; components pick tokens/classes.
+   Cascade order in layout.tsx settles refinements — no
+   specificity wars, no !important. S9: tokens/hex live only in
+   tokens.css (imported first); this layer keeps rules only.
 
    Waheed gate, applied not recorded:
    - Emotion before features: the Christmas band opens on a lit
@@ -33,84 +32,7 @@
    #c9a227 still 6.76:1). Burgundy is decorative only.
    ============================================================ */
 
-:root {
-  /* Evergreen pigment scale, pale -> deep. Jobs: 1-3 tinted
-     paper/surface on light chrome, 4-6 borders + branch art,
-     7-9 solid evergreen accents, 10-12 night grounds (the
-     Christmas band lives on 11-12 in BOTH themes — a lit
-     doorway at night does not invert at noon, entry-ticket
-     precedent: the artefact keeps its own ground + ink). */
-  --evergreen-1: #eef3ec;
-  --evergreen-2: #dde8da;
-  --evergreen-3: #c3d6bf;
-  --evergreen-4: #9dbb9c;
-  --evergreen-5: #749a76;
-  --evergreen-6: #4f7a55;
-  --evergreen-7: #38603f;
-  --evergreen-8: #274c32;
-  --evergreen-9: #1c3d29;
-  --evergreen-10: #153222;
-  --evergreen-11: #10291d;
-  --evergreen-12: #0d231a;
 
-  /* Champagne foil: a gradient, not a flat gold — light moving
-     across metal. Hairlines + the one CTA only. */
-  --foil-1: #8a6d1b;
-  --foil-2: #c9a227;
-  --foil-3: #e7c873;
-  --foil-4: #f5e9c8;
-  --foil-gradient: linear-gradient(
-    100deg,
-    var(--foil-1) 0%,
-    var(--foil-2) 28%,
-    var(--foil-4) 50%,
-    var(--foil-3) 68%,
-    var(--foil-1) 100%
-  );
-  --foil-hairline: color-mix(in srgb, var(--foil-2) 55%, transparent);
-  --foil-hairline-soft: color-mix(in srgb, var(--foil-2) 32%, transparent);
-
-  /* Candlelight + Christmas semantic pairs (verified above). */
-  --candle: #f2c96b;
-  --candle-core: #fdf3d8;
-  --xmas-ground: var(--evergreen-12);
-  --xmas-ground-2: var(--evergreen-10);
-  --xmas-ink: #f7efdc;
-  --xmas-ink-2: #e6d9bc;
-  --xmas-foil-text: var(--foil-3);
-  --xmas-cta-ink: #2a1d13;
-  --xmas-burgundy: var(--burgundy-9, #6d1a2d);
-  --xmas-berry: #a63a4e;
-  --xmas-snow: #fdfbf4;
-
-  /* Arch doorway geometry — the brand silhouette, one token
-     set so hero panel, occasion art and campaign scene agree. */
-  --arch-radius: 999px 999px 24px 24px;
-  --arch-radius-sm: 999px 999px 16px 16px;
-  --arch-radius-inner: 999px 999px 18px 18px;
-
-  /* Focus + depth refinements (light). */
-  --identity-focus-ring: 0 0 0 4px
-    color-mix(in srgb, var(--chrome-accent-solid) 28%, transparent);
-  --identity-shadow: 0 24px 60px -24px rgb(59 42 30 / 0.28);
-  --identity-shadow-lift: 0 32px 72px -28px rgb(59 42 30 / 0.38);
-  --identity-card-shadow: 0 1px 2px rgb(28 25 23 / 0.04),
-    0 14px 36px -18px rgb(28 25 23 / 0.16);
-}
-
-html.dark {
-  /* Dark re-derivation: same names, night values. The band
-     ground deepens one step and foil brightens; ivory ink is
-     unchanged (pair already passes on both grounds). */
-  --xmas-ground: #0a1c14;
-  --xmas-ground-2: var(--evergreen-11);
-  --foil-hairline: color-mix(in srgb, var(--foil-3) 50%, transparent);
-  --foil-hairline-soft: color-mix(in srgb, var(--foil-3) 30%, transparent);
-  --identity-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.7);
-  --identity-shadow-lift: 0 32px 72px -28px rgb(0 0 0 / 0.8);
-  --identity-card-shadow: 0 1px 2px rgb(0 0 0 / 0.3),
-    0 14px 36px -18px rgb(0 0 0 / 0.55);
-}
 
 /* ---- Typography rhythm (EN + AR) --------------------------
    Balance display lines, pretty body copy, kerning on.
@@ -186,14 +108,6 @@ html {
    hover, cards lift 3px, press answers 1px. Hover-capable
    pointers only; reduced motion stills all of it. Transform /
    opacity / shadow / border-colour only — no layout motion. */
-.btn-gold {
-  box-shadow: inset 0 0 0 1px var(--foil-hairline-soft),
-    0 2px 10px rgb(42 29 19 / 0.18);
-}
-html.dark .btn-gold {
-  box-shadow: inset 0 0 0 1px var(--foil-hairline-soft),
-    0 2px 10px rgb(0 0 0 / 0.4);
-}
 .quiet-link {
   text-decoration-color: var(--foil-hairline);
   transition: color 160ms var(--ds-ease, ease),
@@ -548,17 +462,6 @@ html[dir="rtl"] .xmas-cta svg { transform: scaleX(-1); }
    evergreen + foil families so he belongs to Arch-in-the-Night.
    Gold stays the ~10% accent: bow tie, pin, prop detail.
    ============================================================ */
-:root {
-  --mascot-fur: #a97c50;
-  --mascot-fur-deep: #8a5f3a;
-  --mascot-cream: #f3e5cf;
-  --mascot-vest: var(--evergreen-9);
-  --mascot-vest-deep: var(--evergreen-11);
-  --mascot-gold: var(--foil-2);
-  --mascot-gold-light: var(--foil-3);
-  --mascot-ink: #2a1d13;
-  --mascot-blush: #d99a7c;
-}
 .mascot { display: block; flex: none; }
 @media (prefers-reduced-motion: no-preference) {
   .mascot-bob {
@@ -619,34 +522,6 @@ html[dir="rtl"] .xmas-cta svg { transform: scaleX(-1); }
    fully still under prefers-reduced-motion. Zero JS, zero
    images — bundle cost is this CSS only.
    ============================================================ */
-:root {
-  --depth-light: radial-gradient(72% 42% at 50% -6%,
-    color-mix(in srgb, var(--candle) 16%, transparent), transparent 68%);
-  --depth-vignette: radial-gradient(120% 90% at 50% 0%,
-    transparent 62%, rgb(59 42 30 / 0.05));
-  --depth-edge: inset 0 1px 0 rgb(255 253 248 / 0.85);
-  --depth-edge-soft: inset 0 1px 0 rgb(255 253 248 / 0.55);
-  --depth-well: inset 0 1px 3px rgb(59 42 30 / 0.08);
-  --depth-hairline: linear-gradient(90deg, transparent,
-    var(--foil-hairline) 18%, var(--foil-hairline) 82%, transparent);
-  --depth-elev-1: 0 1px 2px rgb(28 25 23 / 0.05),
-    0 10px 28px -16px rgb(28 25 23 / 0.18);
-  --depth-elev-2: 0 2px 4px rgb(28 25 23 / 0.06),
-    0 22px 44px -20px rgb(28 25 23 / 0.28);
-}
-html.dark {
-  --depth-light: radial-gradient(72% 42% at 50% -6%,
-    color-mix(in srgb, var(--candle) 11%, transparent), transparent 68%);
-  --depth-vignette: radial-gradient(120% 90% at 50% 0%,
-    transparent 55%, rgb(0 0 0 / 0.32));
-  --depth-edge: inset 0 1px 0 rgb(245 238 221 / 0.09);
-  --depth-edge-soft: inset 0 1px 0 rgb(245 238 221 / 0.06);
-  --depth-well: inset 0 1px 3px rgb(0 0 0 / 0.35);
-  --depth-elev-1: 0 1px 2px rgb(0 0 0 / 0.35),
-    0 10px 28px -16px rgb(0 0 0 / 0.6);
-  --depth-elev-2: 0 2px 4px rgb(0 0 0 / 0.4),
-    0 22px 44px -20px rgb(0 0 0 / 0.75);
-}
 
 /* ---- Ambient light: one candle above every chrome surface.
    Fixed, behind content, pointer-transparent; the venue/guest
@@ -784,11 +659,6 @@ html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
 .stat-share-track i, .attendance-fill {
   background: var(--foil-gradient);
 }
-.card-live {
-  border-radius: 18px;
-  box-shadow: inset 0 1px 0 rgb(245 238 221 / 0.12),
-    0 18px 40px -18px rgb(0 0 0 / 0.55);
-}
 .night-viz-legend li {
   padding-block: 0.32rem;
   background: var(--depth-hairline) bottom / 100% 1px no-repeat;
@@ -887,7 +757,7 @@ html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
       color-mix(in srgb, var(--xmas-burgundy) 46%, transparent), transparent 72%),
     radial-gradient(48% 42% at -6% 96%,
       color-mix(in srgb, var(--evergreen-7) 34%, transparent), transparent 70%),
-    linear-gradient(168deg, var(--xmas-ground-2), var(--xmas-ground) 58%, #081a11);
+    linear-gradient(168deg, var(--xmas-ground-2), var(--xmas-ground) 58%, var(--xmas-ground-deep));
 }
 html.dark .xmas-band {
   background:
@@ -895,7 +765,7 @@ html.dark .xmas-band {
       color-mix(in srgb, var(--candle) 20%, transparent), transparent 70%),
     radial-gradient(64% 54% at 102% 104%,
       color-mix(in srgb, var(--xmas-burgundy) 38%, transparent), transparent 72%),
-    linear-gradient(168deg, var(--xmas-ground-2), var(--xmas-ground) 60%, #06140d);
+    linear-gradient(168deg, var(--xmas-ground-2), var(--xmas-ground) 60%, var(--xmas-ground-deep-dark));
 }
 .xmas-title { letter-spacing: -0.015em; text-wrap: balance; }
 html[dir="rtl"] .xmas-title { letter-spacing: 0; }
@@ -932,7 +802,7 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
     to { opacity: 1; }
   }
 }
-.xmas-svg-wick { stroke: var(--mascot-ink, #2a1d13); fill: none; }
+.xmas-svg-wick { stroke: var(--mascot-ink); fill: none; }
 .xmas-svg-reflection { fill: var(--candle); opacity: 0.16; }
 .xmas-svg-pool { fill: var(--candle); opacity: 0.1; }
 .xmas-svg-light { fill: var(--candle-core); }
@@ -1036,25 +906,6 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
    one next step (44px primary targets), choice diet (one
    card radius), calm real surfaces (ivory, never grey).
    ============================================================ */
-:root {
-  /* Figma variable aliases — 1:1 names for the design file.
-     Values resolve through the existing identity tokens, so
-     light/dark/RTL follow automatically. */
-  --figma-ivory: var(--chrome-bg);
-  --figma-ivory-card: var(--chrome-surface);
-  --figma-evergreen: var(--evergreen-12);
-  --figma-evergreen-lift: var(--evergreen-10);
-  --figma-foil: var(--foil-2);
-  --figma-foil-text: var(--chrome-accent-strong);
-  --figma-ink: var(--chrome-ink);
-  --figma-radius-card: 16px;
-  --figma-radius-arch: var(--arch-radius);
-  --figma-radius-pill: 999px;
-}
-
-/* One card radius everywhere (was 14px admin/live vs 16px
-   chrome-card vs rounded-2xl in components). */
-.card-admin, .card-live { border-radius: var(--figma-radius-card); }
 
 /* Every action is a real touch target on every surface — the gold
    primary, its chrome secondary and the plain border pill share
@@ -1062,7 +913,6 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
    height instead of a tall gold beside a short outline. Waheed:
    calm/tactile (the finger never hunts), choice diet unchanged —
    the secondary stays quiet, it just stops being small. */
-.btn-gold { min-height: 2.75rem; }
 .chrome-btn-secondary, .pill-action { min-height: 2.75rem; }
 /* The secondary is a pill wherever it is used; globals.css sets an
    unlayered 12px radius that beat the layered rounded-full utility,
@@ -1163,9 +1013,9 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
    changes size between states (border reserved, dot absolute),
    so lighting a pill shifts nothing. One scrollable row with a
    fade at the inline end instead of wrapped rows. Tokens only. */
-.anchor-nav-row{scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 2rem),transparent)}
+.anchor-nav-row{scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,var(--mask-opaque) calc(100% - 2rem),transparent);mask-image:linear-gradient(to right,var(--mask-opaque) calc(100% - 2rem),transparent)}
 .anchor-nav-row::-webkit-scrollbar{display:none}
-[dir="rtl"] .anchor-nav-row{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 2rem),transparent)}
+[dir="rtl"] .anchor-nav-row{-webkit-mask-image:linear-gradient(to left,var(--mask-opaque) calc(100% - 2rem),transparent);mask-image:linear-gradient(to left,var(--mask-opaque) calc(100% - 2rem),transparent)}
 .anchor-nav-link{position:relative;border-color:var(--chrome-line-strong);color:var(--chrome-ink);text-decoration:none;transition:background .18s ease,color .18s ease}
 .anchor-nav-link:hover{background:var(--chrome-bg)}
 .anchor-nav-link.is-active{background:var(--chrome-bg);box-shadow:inset 0 0 0 1px var(--chrome-line-strong);font-weight:800}

@@ -42,7 +42,7 @@ export default async function NewHallPage() {
       ) : (
         <section
           className="mt-8 rounded-2xl border p-5"
-          style={{ borderColor: "#C9A22744" }}
+          style={{ borderColor: "var(--gold-hairline)" }}
         >
           <p className="text-sm leading-relaxed opacity-80">
             {dict.homeTemplatesSignInWhat}

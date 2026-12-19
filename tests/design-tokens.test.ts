@@ -46,8 +46,8 @@ describe("v2.23 tokens — no hardcoded brand hex in themed components", () => {
     expect(code).toContain("previewTheme");
   });
 
-  it("globals.css defines the brand tokens once and .btn-gold uses them", () => {
-    const css = read("app/globals.css");
+  it("tokens.css defines the brand tokens once and .btn-gold uses them (S9)", () => {
+    const css = read("app/tokens.css") + read("app/globals.css");
     for (const v of ["--brand-gold:", "--brand-ink:", "--brand-ivory:", "--brand-paper:"]) {
       expect(css).toContain(v);
     }
@@ -55,8 +55,8 @@ describe("v2.23 tokens — no hardcoded brand hex in themed components", () => {
     // Rebuild slice B, stronger: the primary is FILLED gold —
     // ink-on-gold pair on the brand-gold fill, never the old
     // dark slab with ivory text and a gold edge.
-    expect(btn).toContain("background: var(--brand-gold)");
-    expect(btn).toContain("color: var(--ink-on-gold)");
+    expect(btn).toContain("background: var(--cta-bg)"); // S9 Tier 3, resolves to brand gold
+    expect(btn).toContain("color: var(--cta-ink)");
     expect(btn).not.toContain("background: var(--brand-ink)");
     expect(btn).not.toContain("var(--brand-ivory)");
     expect(btn).not.toMatch(/#[0-9a-f]{6}/i);

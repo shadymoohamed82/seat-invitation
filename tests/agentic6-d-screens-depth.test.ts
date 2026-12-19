@@ -30,7 +30,7 @@ describe("agentic6-d screens depth: solutions", () => {
 
   it("44px targets: quiet links, open row, step chip; gold at thumb height", () => {
     expect(slice).toMatch(/\.solutions-screen \.quiet-link \{[^}]*min-height: var\(--screen-touch\)/);
-    expect(css).toContain("--screen-touch: 44px");
+    expect(read("src/app/tokens.css")).toContain("--screen-touch: 44px"); // S9
     expect(slice).toMatch(/\.solution-next-step \.btn-gold \{[^}]*min-height: 3\.5rem/);
     expect(slice).toMatch(/\.solution-step-num \{[^}]*min-width: 2\.75rem;[^}]*min-height: 2\.75rem/);
     expect(slice).toContain(".solutions-screen a:focus-visible");

@@ -27,38 +27,7 @@
      globals.css; nothing here reintroduces it).
    ============================================================ */
 
-:root {
-  /* Adaptive type scale (fluid between phone and desktop). */
-  --shape-text-display: clamp(2.55rem, 1.9rem + 4.6vw, 4.6rem);
-  --shape-text-title: clamp(1.85rem, 1.45rem + 2.4vw, 2.9rem);
-  --shape-text-lede: clamp(1.02rem, 0.97rem + 0.5vw, 1.22rem);
-  --shape-text-body: clamp(0.95rem, 0.93rem + 0.2vw, 1.03rem);
-  --shape-text-small: 0.875rem;
 
-  /* Adaptive spacing rhythm: one section beat everywhere. */
-  --shape-space-section: clamp(3.5rem, 2.6rem + 5vw, 6.5rem);
-  --shape-space-block: clamp(1.5rem, 1.15rem + 2vw, 2.75rem);
-  --shape-space-card: clamp(1.25rem, 1rem + 1.6vw, 2.25rem);
-  --shape-gutter: clamp(1.25rem, 4.5vw, 2.5rem);
-  --shape-gap: clamp(1rem, 0.8rem + 1.4vw, 1.75rem);
-
-  /* Arch radius family + measures + touch floor. */
-  --shape-radius-arch: 999px 999px 1.5rem 1.5rem;
-  --shape-radius-card: 1.5rem;
-  --shape-radius-pill: 999px;
-  --shape-measure: 72rem;
-  --shape-measure-home: 48rem;
-  --shape-touch: 3.25rem;
-  --shape-shadow: 0 24px 60px -28px rgb(59 42 30 / 0.32);
-  --shape-shadow-gold: 0 14px 32px -12px
-    color-mix(in srgb, var(--brand-gold) 62%, transparent);
-}
-
-html.dark {
-  --shape-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.72);
-  --shape-shadow-gold: 0 14px 32px -12px
-    color-mix(in srgb, var(--gold-9) 55%, transparent);
-}
 
 /* ---- Shell: one measure, one gutter, no sideways spill ---- */
 .shape-shell {

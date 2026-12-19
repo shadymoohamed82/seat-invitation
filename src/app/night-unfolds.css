@@ -19,8 +19,8 @@
 .night-curtain {
   position: relative;
   padding: 2.5rem 1.75rem 2rem;
-  border: 1px solid color-mix(in srgb, var(--night-curtain-a, #c9a227) 45%, transparent);
-  outline: 1px solid color-mix(in srgb, var(--night-curtain-a, #c9a227) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--night-curtain-a, var(--brand-gold)) 45%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--night-curtain-a, var(--brand-gold)) 28%, transparent);
   outline-offset: -9px;
   border-radius: 4px;
 }
@@ -62,12 +62,12 @@
  * exactly as it was. */
 .night-cta-gold {
   background: var(--brand-gold);
-  color: #171310;
-  border: 1px solid var(--brand-gold-light, #d9b84a);
+  color: var(--night);
+  border: 1px solid var(--brand-gold-light);
   box-shadow: 0 0 26px color-mix(in srgb, var(--brand-gold) 45%, transparent);
 }
 .night-cta-gold:hover:not(:disabled) {
-  background: var(--brand-gold-light, #d9b84a);
+  background: var(--brand-gold-light);
 }
 
 /* B-INVITE — the small bouncing chevron inviting scroll to the next
@@ -103,19 +103,19 @@
   background: var(--night-track, rgb(245 238 221 / 0.25));
 }
 .night-progress i.on {
-  background: var(--night-gold, #c9a227);
+  background: var(--night-gold, var(--brand-gold));
 }
 .night-progress i.half {
   background: linear-gradient(
     90deg,
-    var(--night-gold, #c9a227) 50%,
+    var(--night-gold, var(--brand-gold)) 50%,
     var(--night-track, rgb(245 238 221 / 0.25)) 50%
   );
 }
 html[dir="rtl"] .night-progress i.half {
   background: linear-gradient(
     -90deg,
-    var(--night-gold, #c9a227) 50%,
+    var(--night-gold, var(--brand-gold)) 50%,
     var(--night-track, rgb(245 238 221 / 0.25)) 50%
   );
 }

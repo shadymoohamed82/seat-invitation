@@ -107,7 +107,7 @@ export default async function EventReportPage({
         <p className="mt-2">
           <span
             className="inline-block rounded-full border px-3 py-1 text-xs font-bold tracking-wide"
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {access.teamRole === "owner"
               ? dict.teamRoleOwner
@@ -122,7 +122,7 @@ export default async function EventReportPage({
 
       <section
         className="mt-4 rounded-3xl border p-5 shadow-sm"
-        style={{ borderColor: "#C9A22766" }}
+        style={{ borderColor: "var(--gold-hairline-strong)" }}
         aria-label={dict.reportTitle}
       >
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -170,7 +170,7 @@ export default async function EventReportPage({
         <Link
           href={`/events/${id}`}
           className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: "#C9A22788" }}
+          style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {dict.reportBackToEvent}
         </Link>

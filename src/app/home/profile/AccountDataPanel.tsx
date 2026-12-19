@@ -146,7 +146,7 @@ export default function AccountDataPanel() {
             value={exportPassword}
             onChange={(e) => setExportPassword(e.target.value)}
             className={inputClass}
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: "var(--gold-hairline-solid)" }}
           />
         </label>
         <button
@@ -154,7 +154,7 @@ export default function AccountDataPanel() {
           disabled={!exportPassword || busy !== null}
           onClick={() => void download()}
           className={buttonClass}
-          style={{ borderColor: "#C9A22788" }}
+          style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {dict.accountDataExportButton}
         </button>
@@ -171,7 +171,7 @@ export default function AccountDataPanel() {
               disabled={busy !== null}
               onClick={() => void cancel()}
               className={buttonClass}
-              style={{ borderColor: "#C9A22788" }}
+              style={{ borderColor: "var(--gold-hairline-solid)" }}
             >
               {dict.accountDataCancelButton}
             </button>
@@ -206,7 +206,7 @@ export default function AccountDataPanel() {
                 value={erasurePassword}
                 onChange={(e) => setErasurePassword(e.target.value)}
                 className={inputClass}
-                style={{ borderColor: "#C9A22788" }}
+                style={{ borderColor: "var(--gold-hairline-solid)" }}
               />
             </label>
             <label className="mt-3 flex items-start gap-2 text-sm">
@@ -223,7 +223,7 @@ export default function AccountDataPanel() {
               disabled={!erasurePassword || !confirmed || busy !== null}
               onClick={() => void request()}
               className={buttonClass}
-              style={{ borderColor: "#C9A22788" }}
+              style={{ borderColor: "var(--gold-hairline-solid)" }}
             >
               {dict.accountDataRequestButton}
             </button>
@@ -233,7 +233,7 @@ export default function AccountDataPanel() {
             type="button"
             onClick={() => void loadPreview()}
             className={buttonClass}
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {dict.accountDataPreviewButton}
           </button>

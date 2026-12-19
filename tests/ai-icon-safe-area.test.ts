@@ -43,7 +43,7 @@ const PADDED_SURFACES = [
 ];
 
 describe("AI-icon safe area — shared token", () => {
-  const css = read("app/globals.css");
+  const css = read("app/tokens.css") + read("app/globals.css"); // S9 tokens
 
   it("defines icon size, offset and safe-area tokens once", () => {
     expect(css).toContain("--ai-icon-size: 56px");

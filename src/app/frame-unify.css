@@ -18,12 +18,6 @@
  * light+dark, reduced-motion honoured. Imported last in layout.tsx
  * so it settles the cascade without editing either frame's sheet.
  */
-:root {
-  --frame-item-radius: 14px;
-  --frame-touch: 44px;
-  --frame-dot: 4px;
-  --frame-focus: 2px solid var(--chrome-accent-strong);
-}
 
 /* One touch floor + item radius in both frames. */
 .wayfinding-link,

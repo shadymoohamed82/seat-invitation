@@ -16,8 +16,8 @@
  * a curl example into their own terminal with their own credential.
  * The page never links to a dashboard URL carrying a real secret.
  *
- * Theme: product night + champagne gold (gold #C9A227 on night
- * #171310 is 7.63:1; gold is never text on light here because the
+ * Theme: product night + champagne gold (gold var(--brand-gold) on night
+ * var(--night) is 7.63:1; gold is never text on light here because the
  * reference is dark-first with the toggle hidden).
  */
 import Link from "next/link";
@@ -34,7 +34,7 @@ export default function DocsPage() {
       <nav
         aria-label={dict.navOrganizerHome}
         className="flex items-center justify-between px-5 py-3"
-        style={{ background: "#171310", color: "#F5EEDD" }}
+        style={{ background: "var(--night)", color: "var(--brand-ivory)" }}
       >
         <Link href="/" className="text-sm font-bold">{dict.brand}</Link>
         <Link href="/home" className="text-sm font-semibold underline underline-offset-4">
@@ -56,12 +56,12 @@ export default function DocsPage() {
         withDefaultFonts: false,
         customCss: `
           .dark-mode {
-            --scalar-color-accent: #C9A227;
-            --scalar-background-1: #171310;
-            --scalar-background-2: #241D16;
-            --scalar-background-3: #2E251B;
-            --scalar-color-1: #F5EEDD;
-            --scalar-color-2: #B9A888;
+            --scalar-color-accent: var(--brand-gold);
+            --scalar-background-1: var(--night);
+            --scalar-background-2: var(--night-surface);
+            --scalar-background-3: var(--scalar-bg-3);
+            --scalar-color-1: var(--brand-ivory);
+            --scalar-color-2: var(--scalar-ink-2);
             --scalar-border-color: rgba(201, 162, 39, 0.27);
           }
         `,

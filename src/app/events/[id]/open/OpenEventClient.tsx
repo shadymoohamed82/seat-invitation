@@ -124,7 +124,7 @@ export default function OpenEventClient(props: OpenEventProps) {
   }
 
   const card = "mt-6 rounded-2xl border p-5";
-  const cardStyle = { borderColor: "#C9A22744" };
+  const cardStyle = { borderColor: "var(--gold-hairline)" };
   const label = "block text-sm font-semibold";
   const field = "mt-1 min-h-12 w-full rounded-xl border px-3 py-2.5 text-base";
   const goldBtn =
@@ -261,7 +261,7 @@ export default function OpenEventClient(props: OpenEventProps) {
             <div key={tier.guestCap}
               className="rounded-2xl border p-4"
               style={{
-                borderColor: tier.guestCap === props.fittingCap ? "#C9A227" : "#C9A22744",
+                borderColor: tier.guestCap === props.fittingCap ? "var(--brand-gold)" : "var(--gold-hairline)",
               }}>
               <p className="text-sm font-semibold">
                 {fill(dict.pricePreviewGuests, { cap: tier.guestCap })}
@@ -328,7 +328,7 @@ export default function OpenEventClient(props: OpenEventProps) {
           </div>
         ) : null}
 
-        <div className="mt-6 border-t pt-5" style={{ borderColor: "#C9A22744" }}>
+        <div className="mt-6 border-t pt-5" style={{ borderColor: "var(--gold-hairline)" }}>
           {!showCode ? (
             <button type="button" className={quietLink} onClick={() => setShowCode(true)}>
               {dict.activationHaveCode}

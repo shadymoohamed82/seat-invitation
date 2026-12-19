@@ -108,7 +108,7 @@ export default function OperatorRecovery() {
   }
 
   const card = "mt-6 rounded-2xl border p-5";
-  const cardStyle = { borderColor: "#C9A22744" };
+  const cardStyle = { borderColor: "var(--gold-hairline)" };
   const label = "block text-sm font-semibold";
   const field = "mt-1 w-full rounded-xl border px-3 py-2.5 text-base";
   const goldBtn = "btn-gold rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50";
@@ -182,7 +182,7 @@ export default function OperatorRecovery() {
           </div>
 
           {armed ? (
-            <div className="mt-5 rounded-xl border p-4" style={{ borderColor: "#C9A22788" }}
+            <div className="mt-5 rounded-xl border p-4" style={{ borderColor: "var(--gold-hairline-solid)" }}
               role="alertdialog" aria-label={dict.operatorRecoveryConfirmTitle}>
               <p className="text-sm font-bold">{dict.operatorRecoveryConfirmTitle}</p>
               <p className="mt-1 text-sm opacity-70">{dict.operatorRecoveryConfirmBody}</p>

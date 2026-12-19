@@ -17,24 +17,24 @@ const config: Config = {
     extend: {
       colors: {
         ivory: {
-          DEFAULT: "#FAF6EF",
-          deep: "#F3EDE0",
-          card: "#FFFDF8",
+          DEFAULT: "var(--brand-paper)",
+          deep: "var(--paper-deep)",
+          card: "var(--paper-card)",
         },
         walnut: {
-          DEFAULT: "#3B2A1E",
-          dark: "#2A1D13",
-          soft: "#6B543F",
+          DEFAULT: "var(--walnut)",
+          dark: "var(--brand-ink)",
+          soft: "var(--walnut-soft)",
         },
         gold: {
-          DEFAULT: "#C9A227",
-          deep: "#B08D3C",
-          light: "#E7C873",
-          pale: "#F5E9C8",
+          DEFAULT: "var(--brand-gold)",
+          deep: "var(--gold-deep)",
+          light: "var(--foil-3)",
+          pale: "var(--gold-pale)",
         },
         burgundy: {
-          DEFAULT: "#6D1A2D",
-          deep: "#521220",
+          DEFAULT: "var(--burgundy-solid)",
+          deep: "var(--burgundy-deep)",
         },
       },
       fontFamily: {

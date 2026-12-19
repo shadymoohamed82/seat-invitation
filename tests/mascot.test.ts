@@ -36,7 +36,7 @@ describe("mascot character system", () => {
   });
 
   it("motion stills under prefers-reduced-motion", () => {
-    const css = read("src/app/identity.css");
+    const css = read("src/app/identity.css") + read("src/app/tokens.css"); // S9
     const block = css.slice(css.indexOf("Mascot tokens"));
     expect(block).toContain("@media (prefers-reduced-motion: no-preference)");
     expect(block).toContain("--mascot-vest: var(--evergreen-9)");
