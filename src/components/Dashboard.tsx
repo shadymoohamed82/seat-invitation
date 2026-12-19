@@ -193,7 +193,15 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           {!caps.hasDoor && (
             <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={d.data.deputy?.name ?? null} />
           )}
-          <AccountPanel event={event} theme={theme} isDemo={isDemo} />
+          {/* Declutter r2: account is summary-then-detail in
+              Overview — exceptions/numbers lead, sign-in waits
+              one tap (premium-SaaS progressive disclosure). */}
+          <details data-overview-account-details className="mt-6">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+              {dict.accountTitle}
+            </summary>
+            <AccountPanel event={event} theme={theme} isDemo={isDemo} />
+          </details>
         </DashboardPlace>
 
         <DashboardPlace {...placeProps("guests")}>

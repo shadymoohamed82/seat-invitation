@@ -15,19 +15,11 @@ import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { csrfHeaders } from "@/lib/host-client";
-import {
-  publishAiPanelPreviewFacts,
-  registerAiDesignHandler,
-} from "@/lib/ai-panel-bridge";
+import { publishAiPanelPreviewFacts, registerAiDesignHandler } from "@/lib/ai-panel-bridge";
 import { studioGenesisDoc } from "@/lib/shared/design-studio";
 import { isWeddingDesignId } from "@/lib/shared/wedding-design";
 import { noticeForCode } from "@/lib/error-ui";
-import {
-  PHOTO_ACCEPT,
-  fileToDataUrl,
-  resizePhotoToBudget,
-  validatePhotoFile,
-} from "@/lib/photo";
+import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import { MAX_WEDDING_PHOTO_BYTES, type EditorSectionId } from "@/lib/shared/wedding-film";
 import { occasionEditorSections } from "@/lib/shared/invitation-editor";
 import { validateInputs } from "@/lib/shared/new-event-derived";
@@ -51,10 +43,7 @@ import StudioPreview from "./StudioPreview";
 import StudioShare from "./StudioShare";
 import StudioWelcome from "./StudioWelcome";
 import StudioChips from "./StudioChips";
-import {
-  exampleStudioDraft,
-  studioGuideState,
-} from "@/lib/shared/studio-guide";
+import { exampleStudioDraft, studioGuideState } from "@/lib/shared/studio-guide";
 
 const GUIDE_HIDDEN_KEY = "seat:studio-guide-hidden:v1";
 const WELCOME_DONE_KEY = "seat:studio-welcome-done:v1";
@@ -290,6 +279,8 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
             />
           )}
 
+          {/* Declutter r2: welcome = one question; steps wait one tap. */}
+          {!welcomeOpen && (<>
           <section id="studio-occasion" aria-label={dict.studioGuideStepOccasion} className="scroll-mt-6">
             <h2 className="eyebrow eyebrow-gold mb-3">1 · {dict.studioGuideStepOccasion}</h2>
             <div className="grid grid-cols-2 gap-3" role="radiogroup">
@@ -415,7 +406,10 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
                 onChange={(e) => void pickPhoto(e.target.files?.[0])}
               />
             </div>
-            <h3 className="eyebrow pt-2">{dict.filmProgramme}</h3>
+            {/* Declutter r2: programme/sections summary-then-detail. */}
+            <details data-studio-programme-details className="pt-2">
+              <summary className="eyebrow flex min-h-11 cursor-pointer items-center">{dict.filmProgramme}</summary>
+              <div className="space-y-4 pt-2">
             <p className="text-xs opacity-70">{dict.filmProgrammeWhat}</p>
             {draft.program.map((row, i) => (
               <div key={i} className="flex gap-2">
@@ -492,7 +486,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
                   </li>
                 );
               })}
-            </ul>
+            </ul></div></details>
           </section>
 
           <section id="studio-share" aria-label={dict.studioGuideStepShare} className="scroll-mt-6 space-y-4">
@@ -578,7 +572,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
             >
               {busy ? dict.createEventSaving : dict.journeyStepOpen}
             </button>
-          )}
+          )}</>)}
         </div>
 
         <div id="studio-preview" className="order-first scroll-mt-6 lg:order-none"><div className="lg:sticky lg:top-6">
@@ -586,13 +580,13 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
         </div></div>
       </div>
       {/* Preview always one tap away on a phone (Shape S4). */}
-      <a
+      {!welcomeOpen && (<a
         href="#studio-preview"
         data-studio-preview-tap
         className="chrome-card fixed bottom-24 start-4 z-40 inline-flex min-h-11 max-w-[60vw] items-center rounded-full px-4 py-2.5 text-sm font-semibold shadow-xl lg:hidden"
       >
         {dict.studioSeeGuestView}
-      </a>
+      </a>)}
     </main>
   );
 }

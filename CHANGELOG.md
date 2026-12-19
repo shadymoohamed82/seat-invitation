@@ -7,6 +7,17 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Declutter round 2 (2026-12-19): methods of successful platforms
+  adapted to our Arch identity, study never copy. Studio: the
+  three questions are the one question on the page — editor steps
+  wait one tap instead of stacking under the welcome; programme/
+  section toggles are summary-then-detail. Dashboard: phone
+  masthead leads with title/actions (photo panel desktop-only);
+  account form is summary-then-detail in Overview. Help: journey
+  numerals muted, gold means "start here" only. Subtraction only,
+  everything one tap away; guest invitation untouched. Pinned by
+  `tests/declutter2.test.ts`; FIX-closer until Shady's eyes.
+
 - Crowding diet (2026-12-19, Shady: the platform felt crowded):
   subtraction only, measured before/after at 390/1280 EN/AR.
   Templates: second heading+lede removed, first invitation

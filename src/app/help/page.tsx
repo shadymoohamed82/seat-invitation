@@ -49,6 +49,8 @@ export default async function HelpPage() {
           steps in the person's words, ending with one clear step
           onto the real screen. Native details: one path open at
           a time by hand, no tour, no lecture (plan §5.6). */}
+      {/* Declutter r2: step numerals are wayfinding, not accent;
+          gold on this page means "start here" only (~10%). */}
       <section id="journeys" className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
         <h2 className="chrome-title text-2xl">{HELP_JOURNEYS_COPY[lang].title}</h2>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">
@@ -63,7 +65,7 @@ export default async function HelpPage() {
               <ol className="space-y-2 pb-2 pt-1">
                 {journey.steps.map((step, i) => (
                   <li key={step.label} className="flex items-start gap-3 text-sm">
-                    <span aria-hidden="true" className="eyebrow eyebrow-gold">{i + 1}</span>
+                    <span aria-hidden="true" className="eyebrow">{i + 1}</span>
                     <span>{step.label}</span>
                   </li>
                 ))}
