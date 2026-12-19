@@ -56,7 +56,18 @@ export function homePaletteItems(
   }
   places.push(
     { id: "new", label: dict.newEvent, href: "/events/new" },
-    { id: "help", label: dict.trustFooterHelp, href: "/help" },
+    // Shape S10: returners jump straight to making and to the
+    // "I want to…" journeys, not only to rooms.
+    {
+      id: "studio",
+      label: dict.studioGuideEyebrow,
+      href: "/studio",
+    },
+    {
+      id: "help",
+      label: dict.trustFooterHelp,
+      href: "/help#journeys",
+    },
   );
   if (!signedIn) return places;
   const own = events

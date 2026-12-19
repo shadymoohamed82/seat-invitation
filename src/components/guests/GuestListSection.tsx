@@ -9,7 +9,8 @@
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton } from "@/components/ui";
 import SampleBadge from "@/components/SampleBadge";
-import { SeatMascot } from "@/components/mascot";
+import { TeachingEmptyState } from "@/components/help";
+import { EMPTY_COPY } from "@/lib/help-journeys";
 import { countSeats, guestStatusLabel, seatDisplayLabel } from "@/lib/i18n-client";
 import type { GuestView } from "@/lib/types";
 import GuestFilterBar from "@/components/guests/GuestFilterBar";
@@ -204,13 +205,12 @@ export default function GuestListSection({
           </p>
         )}
         {totalGuests === 0 ? (
-          <div className="mt-3 flex items-center gap-4">
-            <SeatMascot state="empty" size={72} />
-            <div>
-              <p className="text-sm font-semibold">{dict.mascotEmpty}</p>
-              <p className="mt-1 text-sm opacity-70">{dict.noGuestsYet}</p>
-            </div>
-          </div>
+          /* Shape S10: teach by example — one person first,
+             watch the reply arrive here (plan §5.5). */
+          <TeachingEmptyState
+            title={dict.mascotEmpty}
+            example={`${dict.noGuestsYet} ${EMPTY_COPY[lang].guestsExample}`}
+          />
         ) : guests.length === 0 ? (
           <div className="mt-4 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-4 text-sm">
             <p className="font-semibold">{dict.guestFilterNoResults}</p>

@@ -11,6 +11,7 @@ import { SeatMascot } from "@/components/mascot";
 import { signInHref } from "@/lib/shared/self-serve-journey";
 import { PREPARED_COPY } from "./prepared-copy";
 import PreparedRoom from "./PreparedRoom";
+import { ContextualHint } from "@/components/help";
 
 export const dynamic = "force-dynamic";
 
@@ -71,10 +72,13 @@ export default async function PreparedPage() {
           </Link>
         </p>
       ) : (
-        <PreparedRoom
-          dict={dict} lang={lang}
-          agentOn={agentOn} automationOn={automationOn}
-        />
+        <>
+          <ContextualHint surface="prepared" />
+          <PreparedRoom
+            dict={dict} lang={lang}
+            agentOn={agentOn} automationOn={automationOn}
+          />
+        </>
       )}
     </main>
   );

@@ -6,31 +6,9 @@ import { PlatformMap } from "@/components/trust/PlatformMap";
 import { alternatesFor, ogLocale } from "@/lib/shared/seo";
 import Link from "next/link";
 import { breadcrumbForPath } from "@/lib/platform-map";
+import { HELP_JOURNEYS_COPY, helpJourneys } from "@/lib/help-journeys";
 
 export const dynamic = "force-dynamic";
-
-/** Plain getting-started checklist (local bilingual copy, platform-map
- * pattern): the three steps a new organiser actually takes, each one
- * tap from here. Nothing is forced — hall, seating and entry codes
- * stay choices made inside the occasion. */
-const CHECKLIST = {
-  en: {
-    title: "Getting started, step by step",
-    steps: [
-      { href: "/templates", label: "Choose an invitation design" },
-      { href: "/events/new", label: "Create your occasion and make it yours" },
-      { href: "/home", label: "Share the invitation link and watch the replies" },
-    ],
-  },
-  ar: {
-    title: "البداية، خطوة بخطوة",
-    steps: [
-      { href: "/templates", label: "اختر تصميم الدعوة" },
-      { href: "/events/new", label: "أنشئ مناسبتك واجعلها لك" },
-      { href: "/home", label: "شارك رابط الدعوة وتابع الردود" },
-    ],
-  },
-} as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
@@ -84,18 +62,38 @@ export default async function HelpPage() {
           stays is what the map cannot say: cost principle,
           password, refunds, developers. */}
       <PlatformMap lang={lang} currentPath="/help" />
-      <section id="getting-started-checklist" className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
-        <h2 className="chrome-title text-2xl">{CHECKLIST[lang].title}</h2>
-        <ol className="mt-4 space-y-2">
-          {CHECKLIST[lang].steps.map((step, i) => (
-            <li key={step.href}>
-              <Link href={step.href} className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 hover:underline">
-                <span aria-hidden="true" className="eyebrow eyebrow-gold">{i + 1}</span>
-                <span className="text-sm font-semibold">{step.label}</span>
+      {/* Shape S10: help as "I want to…" journeys — each a few
+          steps in the person's words, ending with one clear step
+          onto the real screen. Native details: one path open at
+          a time by hand, no tour, no lecture (plan §5.6). */}
+      <section id="journeys" className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
+        <h2 className="chrome-title text-2xl">{HELP_JOURNEYS_COPY[lang].title}</h2>
+        <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">
+          {HELP_JOURNEYS_COPY[lang].what}
+        </p>
+        <div className="mt-4 space-y-2">
+          {helpJourneys(lang).map((journey) => (
+            <details key={journey.id} data-help-journey={journey.id} className="rounded-2xl border border-[var(--gold-hairline)] px-4 py-1">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+                {journey.title}
+              </summary>
+              <ol className="space-y-2 pb-2 pt-1">
+                {journey.steps.map((step, i) => (
+                  <li key={step.label} className="flex items-start gap-3 text-sm">
+                    <span aria-hidden="true" className="eyebrow eyebrow-gold">{i + 1}</span>
+                    <span>{step.label}</span>
+                  </li>
+                ))}
+              </ol>
+              <Link
+                href={journey.href}
+                className="chrome-btn-secondary mb-3 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold"
+              >
+                {journey.action}
               </Link>
-            </li>
+            </details>
           ))}
-        </ol>
+        </div>
       </section>
       {/* Market weirdness (2026-12-17): the buyer's first
           question — what does starting cost — had no answer on

@@ -1,7 +1,7 @@
 /**
  * Visible gaps (disjoint from landing/home/agent surfaces):
  * check12-b root-doc failures fixed at the source, and the app
- * version + system map / getting-started checklist are reachable
+ * version + system map / "I want to…" journeys are reachable
  * from the trust footer (/help, /privacy) instead of living only
  * in internal docs and the operator metrics snapshot.
  */
@@ -35,7 +35,7 @@ describe("visible gaps: root docs tell the current truth", () => {
   });
 });
 
-describe("visible gaps: version + map/checklist on the trust footer", () => {
+describe("visible gaps: version + map/journeys on the trust footer", () => {
   const chrome = read("src/components/trust/TrustChrome.tsx");
   const help = read("src/app/help/page.tsx");
 
@@ -45,18 +45,20 @@ describe("visible gaps: version + map/checklist on the trust footer", () => {
     expect(chrome).not.toContain(APP_VERSION);
   });
 
-  it("footer links the system map and the getting-started checklist anchors", () => {
+  it("footer links the system map and the journeys anchors", () => {
     expect(chrome).toContain('href="/help#system-map"');
-    expect(chrome).toContain('href="/help#getting-started-checklist"');
+    expect(chrome).toContain('href="/help#journeys"');
     expect(read("src/components/trust/PlatformMap.tsx")).toContain('id="system-map"');
-    expect(help).toContain('id="getting-started-checklist"');
+    expect(help).toContain('id="journeys"');
   });
 
-  it("checklist is three plain steps, bilingual, each a real destination", () => {
-    for (const href of ["/templates", "/events/new", "/home"])
-      expect(help).toContain(`href: "${href}"`);
-    expect(help).toContain("Getting started, step by step");
-    expect(help).toContain("البداية، خطوة بخطوة");
+  it("journeys replace the checklist: bilingual, real destinations (S10)", () => {
+    const journeys = read("src/lib/help-journeys.ts");
+    for (const href of ["/studio", "/home#events"])
+      expect(journeys).toContain(`href: "${href}"`);
+    expect(journeys).toContain("I want to make my invitation");
+    expect(journeys).toContain("عايز أعمل دعوتي");
+    expect(help).not.toContain("getting-started-checklist");
     // Footer copy is bilingual too; version word never mixes languages.
     expect(chrome).toContain("System map");
     expect(chrome).toContain("خريطة المنصة");

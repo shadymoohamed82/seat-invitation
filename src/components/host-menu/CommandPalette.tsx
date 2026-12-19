@@ -17,11 +17,23 @@ import type { PlaceCaps } from "@/components/dashboard/dashboardPlaces";
 
 export interface PaletteItem { id: string; label: string; href: string }
 
-/** Pure filter, exported for tests: substring, case-insensitive. */
+/**
+ * Pure filter, exported for tests: substring, case-insensitive,
+ * and Arabic-aware — diacritics (harakat) and tatweel are
+ * decoration a returning organizer may type or omit (S10).
+ */
+export function normalizePaletteText(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f\u064b-\u0652\u0670\u0640]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
 export function filterPalette(items: PaletteItem[], query: string): PaletteItem[] {
-  const q = query.trim().toLowerCase();
+  const q = normalizePaletteText(query);
   if (!q) return items;
-  return items.filter((i) => i.label.toLowerCase().includes(q));
+  return items.filter((i) => normalizePaletteText(i.label).includes(q));
 }
 
 export default function CommandPalette({

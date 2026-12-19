@@ -29,6 +29,8 @@ import Reveal from "@/components/design/Reveal";
 import EditionRibbon from "@/components/design/EditionRibbon";
 import HomeBusiness from "./HomeBusiness";
 import HomeCommandPalette from "./HomeCommandPalette";
+import { ContextualHint, TeachingEmptyState } from "@/components/help";
+import { EMPTY_COPY } from "@/lib/help-journeys";
 import HomeSignedOutAnchors from "./HomeSignedOutAnchors";
 import HomeBusinessNav from "./HomeBusinessNav";
 import { redirect } from "next/navigation";
@@ -331,6 +333,12 @@ async function SignedInHome({
           Persona-true: a couple gets hero + needs + occasions,
           no business/hall ghosts. */}
       <TodayHero today={today} lang={lang} newOccasionLabel={dict.newEvent} />
+      {/* Shape S10: one contextual hint at a time, dismissible,
+          never repeats; organizer room only, and only once an
+          occasion exists (Today + empty state teach the first). */}
+      {home.upcoming.length + home.past.length > 0 && (
+        <ContextualHint surface="home" />
+      )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {/* CmdK accelerator — own events + places, never the nav. */}
         <HomeCommandPalette
@@ -376,7 +384,12 @@ async function SignedInHome({
       <h2 className="chrome-title text-2xl">{business ? dict.homeTitle : dict.homePersonalNav}</h2>
       <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.homeIntro}</p>
       {home.upcoming.length === 0 && home.past.length === 0 ? (
-        <p className="chrome-ink-2 mt-4 text-sm">{dict.homeNoEventsWhat}</p>
+        <TeachingEmptyState
+          title={EMPTY_COPY[lang].occasionsTitle}
+          example={EMPTY_COPY[lang].occasionsExample}
+          action={{ href: "/studio", label: EMPTY_COPY[lang].occasionsAction }}
+          secondary={{ href: "/templates/sample/wedding", label: EMPTY_COPY[lang].occasionsSample }}
+        />
       ) : (
         <HomeDivision
           labels={{

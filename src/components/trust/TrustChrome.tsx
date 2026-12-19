@@ -15,8 +15,8 @@ import { hasSupportContact, supportContact } from "@/lib/shared/support-contact"
 import HostHeader from "@/components/HostHeader";
 
 const FOOTER_COPY = {
-  en: { systemMap: "System map", checklist: "Getting-started checklist", version: "Version" },
-  ar: { systemMap: "خريطة المنصة", checklist: "قائمة البداية", version: "الإصدار" },
+  en: { systemMap: "System map", checklist: "I want to…", version: "Version" },
+  ar: { systemMap: "خريطة المنصة", checklist: "عايز…", version: "الإصدار" },
 } as const;
 
 export function TrustShell({
@@ -52,7 +52,7 @@ export function TrustShell({
           <Link href="/home" className="quiet-link font-semibold">{dict.landingHostSignIn}</Link>
           <Link href="/" className="quiet-link font-semibold">{dict.notFoundBack}</Link>
           <Link href="/help#system-map" className="quiet-link font-semibold">{footer.systemMap}</Link>
-          <Link href="/help#getting-started-checklist" className="quiet-link font-semibold">{footer.checklist}</Link>
+          <Link href="/help#journeys" className="quiet-link font-semibold">{footer.checklist}</Link>
         </nav>
         <p data-app-version={APP_VERSION} className="chrome-ink-2 mt-4 text-xs">
           {footer.version} <span dir="ltr">{APP_VERSION}</span>

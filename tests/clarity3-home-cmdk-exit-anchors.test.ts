@@ -26,12 +26,12 @@ describe("home CmdK destinations", () => {
   it("signed-in: events, templates, halls, new, help + own events", () => {
     const items = homePaletteItems(en, true, events);
     const hrefs = items.map((i) => i.href);
-    for (const href of ["#events", "/templates", "#my-halls", "/events/new", "/help", "/events/evt-1"])
+    for (const href of ["#events", "/templates", "#my-halls", "/events/new", "/studio", "/help#journeys", "/events/evt-1"])
       expect(hrefs, href).toContain(href);
     expect(items.find((i) => i.href === "/templates")?.label).toBe(en.templatesTitle);
     expect(items.find((i) => i.href === "#my-halls")?.label).toBe(en.homeHallsTitle);
     expect(items.find((i) => i.href === "/events/new")?.label).toBe(en.newEvent);
-    expect(items.find((i) => i.href === "/help")?.label).toBe(en.trustFooterHelp);
+    expect(items.find((i) => i.href === "/help#journeys")?.label).toBe(en.trustFooterHelp);
   });
 
   it("signed-out: no private data even if events are passed by mistake", () => {
@@ -40,7 +40,7 @@ describe("home CmdK destinations", () => {
     expect(blob).not.toContain("Private Gala");
     expect(blob).not.toContain("evt-1");
     const hrefs = items.map((i) => i.href);
-    for (const href of ["#signin", "/templates", "#my-halls", "/events/new", "/help"])
+    for (const href of ["#signin", "/templates", "#my-halls", "/events/new", "/studio", "/help#journeys"])
       expect(hrefs, href).toContain(href);
     expect(hrefs).not.toContain("#events");
   });

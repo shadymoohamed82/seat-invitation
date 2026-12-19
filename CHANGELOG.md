@@ -7,6 +7,23 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Shape S10 Newcomer help finish (2026-12-19): `/help` is
+  "I want to…" journeys (make / send / see replies / set up the
+  door / reuse last time), each ≤4 steps in the person's words
+  ending with one clear step onto the real screen — the generic
+  getting-started checklist is gone and the trust footer links
+  `/help#journeys`. Empty states teach by example with the
+  action attached (zero occasions: names → working invitation,
+  sample beside it; zero guests: send to one person first).
+  One contextual teddy hint at a time on organizer rooms only
+  (home, prepared), dismissible, dismissed never repeats
+  (per-device, no tracking); never guest/door/formal. ⌘K home
+  palette reaches Studio and the journeys; palette filter
+  ignores case, Arabic diacritics and tatweel. First visit
+  still makes a thing without a help page (landing → studio
+  three questions). Pinned by
+  `tests/shape-s10-newcomer-help.test.ts`; see `docs/ux-ia.md`.
+
 - Shape S9 Visual system consolidation (2026-12-19, behind
   shape): one token source `src/app/tokens.css` imported first —
   Tier 1 primitives (12-step gold/neutral/burgundy/evergreen,

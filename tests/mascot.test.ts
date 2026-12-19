@@ -64,8 +64,13 @@ describe("mascot character system", () => {
 
   it("placements are the three approved moments only", () => {
     expect(read("src/app/page.tsx")).toContain('state="welcome"');
-    expect(read("src/components/guests/GuestListSection.tsx")).toContain(
+    // S10: the empty moment lives in the shared teaching empty
+    // state; the guest list mounts it for zero guests.
+    expect(read("src/components/help/TeachingEmptyState.tsx")).toContain(
       'state="empty"',
+    );
+    expect(read("src/components/guests/GuestListSection.tsx")).toContain(
+      "<TeachingEmptyState",
     );
     expect(read("src/components/invite/EntryCard.tsx")).toContain(
       'state="success"',

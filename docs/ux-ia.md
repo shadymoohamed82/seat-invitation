@@ -321,3 +321,28 @@ purpose line, one distinct element and one gold next step (Door's
 is the existing door lane; arrived/confirmed counts honest, no
 invented badges). Pinned by `tests/shape-s8-dashboard-places.test.ts`.
 NOT done in S8: visual consolidation (S9), newcomer help finish (S10).
+
+## Shape S10 — newcomer help finish (2026-12-19)
+
+Help is journeys, not docs: `/help#journeys` lists five
+"I want to…" paths (make my invitation, send it, see who
+replied, set up the door, reuse last time), each at most four
+steps in the person's words, ending with one clear step onto
+the real screen (`src/lib/help-journeys.ts` is the single
+source; no invented routes). The generic getting-started
+checklist is removed; the trust footer links the journeys.
+Empty states teach by example with the action attached
+(`TeachingEmptyState`): zero occasions shows names becoming a
+working invitation with the sample beside it; zero guests
+teaches send-to-one-person-first. One contextual teddy hint
+at a time renders on organizer rooms only (home, prepared),
+dismissible and never repeating once dismissed
+(`src/lib/contextual-hints.ts`; per-device storage, no
+tracking); guest, door and formal invitation surfaces have
+no hint surface at all. ⌘K stays the returner's accelerator
+(home + dashboard), now reaching Studio and the journeys from
+home, with Arabic-aware filtering. A first visit still makes
+a thing without opening help: landing gold → studio three
+questions. Pinned by `tests/shape-s10-newcomer-help.test.ts`.
+NOT done in S10: push/live verification (package order after
+S4–S9), Shady's phone pass — verdict stays FIX-closer.
