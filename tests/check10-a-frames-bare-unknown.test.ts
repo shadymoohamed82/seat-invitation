@@ -88,12 +88,12 @@ describe("check10-a unknown event: one calm labelled exit", () => {
   it("invite doors: unknown exits calmly, deleted/removed fall through", () => {
     const general = read("src/app/invite/general/[eventId]/page.tsx");
     expect(general).toContain("<UnknownInviteExit");
-    expect(general).toContain("getDeletedEvent(eventId)");
+    expect(general).toContain("cachedDeletedEvent(eventId)"); // perf slice: per-request deduped read, same fall-through
     expect(general).not.toContain("notFound()");
     const token = read("src/app/invite/[token]/page.tsx");
     expect(token).toContain("<UnknownInviteExit");
-    expect(token).toContain("getDeletedEventByToken(token)");
-    expect(token).toContain("getDeletedGuestByToken(token)");
+    expect(token).toContain("cachedDeletedEventByToken(token)");
+    expect(token).toContain("cachedDeletedGuestByToken(token)");
   });
   it("a failed read never masquerades as unknown; demo never gated", () => {
     expect(exit).toContain('kind: "unresolved"');

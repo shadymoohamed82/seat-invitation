@@ -108,14 +108,35 @@ const PIN = "1357";
 function postReq(url: string, ip: string, body: unknown): NextRequest {
   // Security A: door calls carry the credential (header for the
   // single-event routes, per-entry for sync batches).
+  // Perf slice 2026-12-19: a credentialed scan now earns the
+  // raised door tier (300/min), so this suite's 60/120 probes are
+  // the ANONYMOUS guessing guard — scan probes send no credential.
+  // Manual/sync still carry it (those routes require it).
   const b = body as { eventId?: string; events?: Record<string, unknown>[] };
   if (b.events) withDoorCreds(b as { events: Record<string, unknown>[] });
+  const credentialed = url.includes("/manual") || Boolean(b.events);
   return new NextRequest(url, {
     method: "POST",
     headers: {
       "x-vercel-forwarded-for": ip,
       "Content-Type": "application/json",
-      ...doorCredHeaders(b.eventId ?? (b.events?.[0]?.eventId as string | undefined)),
+      ...(credentialed
+        ? doorCredHeaders(b.eventId ?? (b.events?.[0]?.eventId as string | undefined))
+        : {}),
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+/** A scan from a real door device: stored credential in the header. */
+function postReqCred(url: string, ip: string, body: unknown): NextRequest {
+  const b = body as { eventId?: string };
+  return new NextRequest(url, {
+    method: "POST",
+    headers: {
+      "x-vercel-forwarded-for": ip,
+      "Content-Type": "application/json",
+      ...doorCredHeaders(b.eventId),
     },
     body: JSON.stringify(body),
   });
@@ -335,31 +356,31 @@ describe("unscoped scans keep the global bucket ONLY (condition 2)", () => {
 });
 
 describe("manual + scan share one per-event bucket (condition 5)", () => {
-  it("one manual check-in + one scan in the same minute both spend the same event bucket", async () => {
+  it("one manual check-in + one credentialed scan both spend the same door event bucket", async () => {
     const event = await makeEvent(`X5 manual-share ${Date.now()}`);
     const gScan = await confirmedGuest(event.id, "Guest Scan");
     const gManual = await confirmedGuest(event.id, "Guest Manual");
     const ip = nextIp();
     const scan = await scanRoute(
-      postReq("http://localhost/api/checkin", ip, scanBody({ code: gScan.entryCode!, eventId: event.id })),
+      postReqCred("http://localhost/api/checkin", ip, scanBody({ code: gScan.entryCode!, eventId: event.id })),
     );
     expect(scan.status).toBe(200);
     const manual = await manualRoute(
       postReq("http://localhost/api/checkin/manual", ip, manualBody({ eventId: event.id, guestId: gManual.id })),
     );
     expect(manual.status).toBe(200);
-    expect(await counter(keyFor("checkin", `event:${event.id}`, ip))).toBe(2);
-    expect(await counter(keyFor("checkinGlobal", "checkin", ip))).toBe(2);
+    expect(await counter(keyFor("checkinDoor", `event:${event.id}`, ip))).toBe(2);
+    expect(await counter(keyFor("checkinDoorGlobal", "checkin", ip))).toBe(2);
   });
 
-  it("a manual check-in counts toward the 60 cap: 59 scans + 1 manual = 60, the next scan 429s", async () => {
+  it("manual counts toward the door bucket, not the 60 cap: 59 credentialed scans + 1 manual = 60, the next credentialed scan still passes", async () => {
     const event = await makeEvent(`X5 manual-cap ${Date.now()}`);
     const gManual = await confirmedGuest(event.id, "Guest Manual");
     const ip = nextIp();
     for (let i = 0; i < 59; i++) {
       expect(
         (await scanRoute(
-          postReq("http://localhost/api/checkin", ip, scanBody({ code: DUMMY_CODE, eventId: event.id })),
+          postReqCred("http://localhost/api/checkin", ip, scanBody({ code: DUMMY_CODE, eventId: event.id })),
         )).status,
         `scan ${i}`,
       ).toBe(404);
@@ -368,11 +389,11 @@ describe("manual + scan share one per-event bucket (condition 5)", () => {
       postReq("http://localhost/api/checkin/manual", ip, manualBody({ eventId: event.id, guestId: gManual.id })),
     );
     expect(manual.status).toBe(200);
-    expect(await counter(keyFor("checkin", `event:${event.id}`, ip))).toBe(60);
-    const blocked = await scanRoute(
-      postReq("http://localhost/api/checkin", ip, scanBody({ code: DUMMY_CODE, eventId: event.id })),
+    expect(await counter(keyFor("checkinDoor", `event:${event.id}`, ip))).toBe(60);
+    const next = await scanRoute(
+      postReqCred("http://localhost/api/checkin", ip, scanBody({ code: DUMMY_CODE, eventId: event.id })),
     );
-    expect(blocked.status).toBe(429);
+    expect(next.status).toBe(404); // dummy code, admitted by the door tier
   });
 });
 

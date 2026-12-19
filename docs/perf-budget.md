@@ -79,3 +79,48 @@ Deliberately, never reflexively:
   ever leaks into first load, this gate is what catches it.
 - **Not server time.** API latency and polling cost are covered by
   the load/concurrency proofs, not this script.
+
+## Invitation HTML + door throughput (perf slice 2026-12-19)
+
+Root cause of the invitation page's ~25 rps (load proof
+2026-12-18): the root layout serialised the FULL active
+dictionary into every page's RSC payload — measured 210,460 B of
+the invitation HTML's 236,302 B (EN; AR 298,068 B), while the
+preview API payload is 1,384 B. The active dict now loads as a
+cacheable static chunk (`loadDict`, `use()`d by
+LanguageProvider): fetched once, kept across pages, never
+re-serialised per guest. Invite metadata/page reads are also
+deduped per request (`src/app/invite/invite-data.ts`, React
+`cache()` — one request only, nothing shared across guests).
+
+Isolated before/after, same method as the 2026-12-18 proof
+(Node fetch, same VM, throwaway SQLite, 900 synthetic guests,
+confirmation-only event; absolute numbers are a floor):
+
+| Scenario | Before | After |
+|---|---|---|
+| Invite HTML bytes EN / AR | 236,302 / 298,068 | 24,851 / 25,577 |
+| Invite HTML conc=25 | 30.3 rps, p50 807 ms | 74.6 rps, p50 272 ms |
+| Invite HTML AR conc=25 | 26.2 rps, p50 959 ms | 75.1 rps, p50 325 ms |
+| Preview API conc=25 | 259 rps | 218 rps (noise band) |
+| Door anon burst 90 | 60x200 + 30x429 | 60x200 + 30x429 (unchanged) |
+| Door credentialed burst 150 | 150x429 | 150x200 |
+
+First-load JS is unchanged (invite 187 kB printed, bundle gate
+187.5/190): the dict chunk is async and cacheable, so a first
+visit pays similar total bytes once; every later page and every
+server render stops paying them. Remaining HTML cost (~75 rps
+local) is SSR render itself — named, not hidden.
+
+Door cap verdict: 60/min per event+IP is an ABUSE guard, not a
+product limit — entry codes carry ~29.7 bits, so anonymous
+guessing stays at 60/min per event, 120/min global. A verified
+256-bit door credential is a different trust class and now earns
+300/min per event, 600/min global (`checkinDoor` /
+`checkinDoorGlobal`, fail-closed), sized for a multi-lane
+large-event door behind one venue NAT. Absent/wrong/cross-event
+credentials never raise anything and are indistinguishable from
+anonymous; PIN-failure budgets, offline sync batches
+(60 batches/min x up to 200 entries, credential per entry),
+idempotency and tenant isolation are unchanged. The door client
+now sends its stored credential on the single-scan route.

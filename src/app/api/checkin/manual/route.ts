@@ -4,7 +4,7 @@ import { checkIn, type CheckInEvent } from "@/features/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
-import { requireDoorCredential } from "@/lib/door-credential";
+import { enforceCheckinRateLimit, requireDoorCredential } from "@/lib/door-credential";
 import { getGuestById } from "@/features/guests";
 import { eventState } from "@/lib/types";
 
@@ -46,10 +46,11 @@ export async function POST(req: NextRequest) {
   const body = await parseBody(req, manualSchema);
   if (!body.ok) return body.response;
   const data = body.data;
-  const limited = await enforceRateLimit(req, "checkinGlobal", "checkin");
+  // Perf slice: verified door credential -> raised door tiers;
+  // otherwise the anonymous 60/120 guard (requireDoorCredential
+  // below still refuses the unauthenticated outright).
+  const limited = await enforceCheckinRateLimit(req, data.eventId, data.doorCredential);
   if (limited) return limited;
-  const eventLimited = await enforceRateLimit(req, "checkin", `event:${data.eventId}`);
-  if (eventLimited) return eventLimited;
   try {
     const event = await getEvent(data.eventId);
     if (!event) {

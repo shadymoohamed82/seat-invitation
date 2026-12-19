@@ -4,11 +4,13 @@
  * Same helpers as "@/lib/i18n" (re-exported from ./i18n-core), but
  * NO dictionary data: each language's dict lives in its own module
  * (./i18n/en, ./i18n/ar) and loads on demand via loadDict, so the
- * first-load client bundle ships one language instead of both. The
- * active language arrives with the first render as the
- * LanguageProvider's initialDict prop (serialised in the RSC
- * payload, the same object the server rendered with - no flash, no
- * mismatch); the other language is preloaded after first paint, so
+ * first-load client bundle ships one language instead of both.
+ * Perf slice 2026-12-19: the ACTIVE language also loads through
+ * loadDict (LanguageProvider `use()`s it) - a cacheable static
+ * chunk the browser keeps across pages, instead of the full dict
+ * serialised into every page's RSC payload (measured 210,460 B of
+ * the invitation's 236,302 B HTML; ~25 rps vs the preview API's
+ * ~225). The other language is preloaded after first paint, so
  * the toggle is a cache hit. Every client component must import
  * from here, never from "@/lib/i18n".
  */
@@ -95,22 +97,39 @@ export type { Lang, Dict };
 
 
 const cache = new Map<Lang, Dict>();
+const promises = new Map<Lang, Promise<Dict>>();
 
-/** Load a language's dict (dynamic import = its own chunk), cached. */
+/**
+ * Load a language's dict (dynamic import = its own cacheable
+ * chunk), cached. The PROMISE identity is stable per language so
+ * React `use()` in LanguageProvider never re-suspends on a fresh
+ * promise; a rejected load clears itself so a retry can succeed.
+ */
 export function loadDict(lang: Lang): Promise<Dict> {
   const hit = cache.get(lang);
   if (hit) return Promise.resolve(hit);
+  const pending = promises.get(lang);
+  if (pending) return pending;
   const loaded =
     lang === "ar"
       ? import("./i18n/ar").then((m) => m.ar)
       : import("./i18n/en").then((m) => m.en);
-  return loaded.then((dict) => {
-    cache.set(lang, dict);
-    // The count/plural helpers read dicts[lang] - a loaded language
-    // is a registered language, on the client as on the server.
-    registerDict(lang, dict);
-    return dict;
-  });
+  const promise = loaded.then(
+    (dict) => {
+      cache.set(lang, dict);
+      // The count/plural helpers read dicts[lang] - a loaded
+      // language is a registered language, on the client as on
+      // the server.
+      registerDict(lang, dict);
+      return dict;
+    },
+    (err: unknown) => {
+      promises.delete(lang);
+      throw err;
+    },
+  );
+  promises.set(lang, promise);
+  return promise;
 }
 
 /** The dict loadDict already fetched, if any (never triggers a load). */

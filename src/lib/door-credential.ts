@@ -150,3 +150,43 @@ export async function requireDoorCredential(
     ERROR_CODES.DOOR_CREDENTIAL_REQUIRED.message, 403, "DOOR_CREDENTIAL_REQUIRED",
   );
 }
+
+/**
+ * Two-tier check-in rate limit, by trust class (perf slice
+ * 2026-12-19; X5 shape preserved). Parse-first routes call this
+ * once the event scope is known:
+ * - credential verifies FOR THIS EVENT -> door tiers
+ *   (`checkinDoorGlobal` 600/min global, `checkinDoor` 300/min
+ *   per event): a multi-lane large-event door behind one NAT.
+ * - absent / wrong / another event's credential -> the anonymous
+ *   tiers exactly as before (`checkinGlobal` 120, `checkin` 60):
+ *   entry-code guessing (~29.7-bit codes) stays throttled, and an
+ *   invalid credential is indistinguishable from none — no oracle,
+ *   no extra budget spent on the guest-QR path.
+ * Verification is one primary-key lookup + SHA-256 compare, the
+ * same cost class as the rate-limit upsert it precedes; an
+ * over-long candidate is ignored without a lookup. The demo has
+ * no credential issued, so it stays on the anonymous tiers
+ * (DF-87 untouched). Fail-closed presets throughout.
+ */
+export async function enforceCheckinRateLimit(
+  req: NextRequest,
+  eventId: string | undefined,
+  bodyCredential?: string,
+): Promise<NextResponse | null> {
+  const candidate = req.headers.get(DOOR_CREDENTIAL_HEADER) ?? bodyCredential;
+  const verified = Boolean(
+    eventId && candidate && candidate.length <= 200 &&
+    (await verifyDoorCredential(eventId, candidate)),
+  );
+  const limited = await enforceRateLimit(
+    req, verified ? "checkinDoorGlobal" : "checkinGlobal", "checkin",
+  );
+  if (limited) return limited;
+  if (eventId) {
+    return enforceRateLimit(
+      req, verified ? "checkinDoor" : "checkin", `event:${eventId}`,
+    );
+  }
+  return null;
+}

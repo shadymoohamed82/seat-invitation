@@ -102,7 +102,9 @@ export default async function RootLayout({
           {dict.skipToContent}
         </a>
         <ThemeProvider nonce={nonce}>
-          <LanguageProvider initialLang={lang} initialDict={dict}>
+          {/* Perf slice: no initialDict - the dict is a cacheable
+              chunk (loadDict), not 210 KB of every page's RSC. */}
+          <LanguageProvider initialLang={lang}>
             <AiAssistant>
               <div id="main-content" tabIndex={-1}>
                 {children}

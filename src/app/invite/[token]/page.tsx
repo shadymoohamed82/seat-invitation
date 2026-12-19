@@ -7,10 +7,14 @@ import {
   parseLang,
   venueName,
 } from "@/lib/i18n";
-import { getDeletedEventByToken, getEvent } from "@/features/events";
-import { getDeletedGuestByToken, getGuestByToken } from "@/features/guests";
+import {
+  cachedDeletedEventByToken,
+  cachedDeletedGuestByToken,
+  cachedEvent,
+  cachedGuestByToken,
+  cachedVenue,
+} from "../invite-data";
 import { UnknownInviteExit } from "@/app/_frame/CalmExit";
-import { getVenue } from "@/features/seating";
 import type { Event, Guest } from "@/lib/types";
 import InviteFlow from "@/components/InviteFlow";
 import { siteBase } from "@/lib/shared/site-url";
@@ -24,7 +28,7 @@ export const dynamic = "force-dynamic";
 // crawler must not learn who the invitation was addressed to. The
 // name greets them on the invitation itself, behind the tap.
 // No new dependency, no
-// restructure — the same getGuestByToken/getEvent/getVenue the invite
+// restructure — the same cachedGuestByToken/cachedEvent/cachedVenue the invite
 // API already uses, and the page is already force-dynamic. The preview
 // NEVER shows a seat, table, meal, or entry code (those live behind
 // the tap), and the image is the monogram seal asset only.
@@ -55,13 +59,13 @@ export async function generateMetadata({
   let guest: Guest | undefined;
   let event: Event | undefined;
   try {
-    guest = await getGuestByToken(token);
-    event = guest ? await getEvent(guest.eventId) : undefined;
+    guest = await cachedGuestByToken(token);
+    event = guest ? await cachedEvent(guest.eventId) : undefined;
   } catch {
     return fallback;
   }
   if (!guest || !event) return fallback;
-  const venue = await getVenue(event.venueId);
+  const venue = await cachedVenue(event.venueId);
   const title = event.name;
   const description = venue
     ? `${formatEventDate(new Date(event.date), lang)} · ${venueName(venue, lang)}`
@@ -98,11 +102,11 @@ export default async function InvitePage({
   // distinct screens keep their own words. A failed read falls
   // through to the flow's retry, never "unknown" by accident.
   try {
-    const guest = await getGuestByToken(token);
+    const guest = await cachedGuestByToken(token);
     if (!guest) {
       const [deletedEvent, removedGuest] = await Promise.all([
-        getDeletedEventByToken(token),
-        getDeletedGuestByToken(token),
+        cachedDeletedEventByToken(token),
+        cachedDeletedGuestByToken(token),
       ]);
       if (!deletedEvent && !removedGuest) {
         const cookieStore = await cookies();
@@ -111,7 +115,7 @@ export default async function InvitePage({
         );
         return <UnknownInviteExit dict={dict} />;
       }
-    } else if (!(await getEvent(guest.eventId))) {
+    } else if (!(await cachedEvent(guest.eventId))) {
       const cookieStore = await cookies();
       const dict = getDict(parseLang(cookieStore.get(LANG_COOKIE)?.value));
       return <UnknownInviteExit dict={dict} />;

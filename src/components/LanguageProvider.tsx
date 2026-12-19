@@ -8,17 +8,22 @@
  * and the document attributes immediately, then refreshes server data.
  *
  * S-16 (S3 split): the dictionaries no longer live in the client
- * bundle. The active language's dict arrives as the initialDict prop
- * — the same object the server rendered with, serialised in the RSC
- * payload, so the first client render matches the server HTML
- * exactly (no flash, no hydration mismatch). The other language is
- * preloaded after first paint (loadDict, its own chunk), so the
- * toggle is a cache hit. setLang waits for the chunk when the
- * preload has not finished yet rather than rendering untranslated —
- * a toggle must never flash the wrong language.
+ * bundle. Perf slice 2026-12-19: the active language's dict loads
+ * through loadDict - its own cacheable static chunk, `use()`d here
+ * so the first client render still matches the server HTML exactly
+ * (no flash, no hydration mismatch), but the dict bytes no longer
+ * ride inside every page's dynamic RSC payload (measured: 210,460 B
+ * of the invitation HTML's 236,302 B, ~25 rps; the chunk is fetched
+ * once and kept across pages/guests). The other language is
+ * preloaded after first paint, so the toggle is a cache hit.
+ * setLang waits for the chunk when the preload has not finished
+ * yet rather than rendering untranslated - a toggle must never
+ * flash the wrong language. initialDict remains as an explicit
+ * override for tests that render the provider bare.
  */
 import {
   createContext,
+  use,
   useCallback,
   useContext,
   useEffect,
@@ -69,23 +74,27 @@ export function LanguageProvider({
   children,
 }: {
   initialLang: Lang;
-  /** The active language's dict, from the server (getDict) — required:
-   * the first client render needs it synchronously, and the client
-   * bundle no longer carries either dictionary. */
-  initialDict: Dict;
+  /** Test override only: the app layout passes nothing and the
+   * active dict loads as a cacheable chunk via loadDict. */
+  initialDict?: Dict;
   // Optional so React.createElement(Provider, props, ...children)
   // type-checks (LOAD's loading-phase2 tests render it that way);
   // the app always passes children.
   children?: ReactNode;
 }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
-  const [dict, setDict] = useState<Dict>(initialDict);
+  // `use()` may be conditional (React 19): with a test override in
+  // hand there is nothing to load; without one, suspend until the
+  // active language's chunk arrives - server-side this is a local
+  // import, client-side Next preloads the chunk with the page.
+  const loadedDict = initialDict ?? use(loadDict(initialLang));
+  const [dict, setDict] = useState<Dict>(loadedDict);
   const router = useRouter();
 
   // The count/plural helpers read dicts[lang] — register the active
   // language before any child renders (the provider renders before
   // its children, so this runs first). Idempotent: same object.
-  registerDict(initialLang, initialDict);
+  registerDict(initialLang, loadedDict);
 
   const setLang = useCallback(
     (next: Lang) => {

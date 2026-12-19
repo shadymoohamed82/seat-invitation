@@ -5,6 +5,7 @@ import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseB
 import { doorPinMatches, getEvent } from "@/features/events";
 import { getGuestByEntryCode } from "@/features/guests";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
+import { enforceCheckinRateLimit } from "@/lib/door-credential";
 
 
 export async function POST(req: NextRequest) {
@@ -26,12 +27,11 @@ export async function POST(req: NextRequest) {
   const body = await parseBody(req, eventSchema);
   if (!body.ok) return body.response;
   const data = body.data as CheckInEvent & { pin?: string };
-  const limited = await enforceRateLimit(req, "checkinGlobal", "checkin");
+  // Perf slice: a verified door credential earns the raised door
+  // tiers (300/min per event); anonymous/wrong-credential scans
+  // keep the 60/120 guessing guard. See enforceCheckinRateLimit.
+  const limited = await enforceCheckinRateLimit(req, data.eventId);
   if (limited) return limited;
-  if (data.eventId) {
-    const eventLimited = await enforceRateLimit(req, "checkin", `event:${data.eventId}`);
-    if (eventLimited) return eventLimited;
-  }
   try {
     // Door PIN (v2.5, B): only when the scan is scoped to an event
     // whose host set a PIN. An unscoped door device has no event to

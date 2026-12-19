@@ -7,6 +7,18 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Perf slice — invitation HTML + door cap (2026-12-19): the
+  full active dictionary no longer rides inside every page's
+  RSC payload (was 210,460 B of the invitation's 236,302 B
+  HTML, ~25-30 rps); it loads as a cacheable chunk, invite
+  reads dedupe per request — HTML 24,851 B, 74.6 rps at
+  conc=25 isolated, EN/AR. Door: 60/min is the anonymous
+  entry-code guessing guard and stays; a verified door
+  credential earns 300/min per event (600 global) for
+  multi-lane large-event doors behind one NAT. Pinned by
+  `tests/perf-invite-door.test.ts`; numbers in
+  `docs/perf-budget.md`.
+
 - Shape S10 Newcomer help finish (2026-12-19): `/help` is
   "I want to…" journeys (make / send / see replies / set up the
   door / reuse last time), each ≤4 steps in the person's words

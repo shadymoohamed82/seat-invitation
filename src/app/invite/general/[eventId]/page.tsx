@@ -8,9 +8,8 @@ import {
   venueName,
 } from "@/lib/i18n";
 import { parseGeneralSegment } from "@/lib/shared/named-link";
-import { getDeletedEvent, getEvent } from "@/features/events";
+import { cachedDeletedEvent, cachedEvent, cachedVenue } from "../../invite-data";
 import { UnknownInviteExit } from "@/app/_frame/CalmExit";
-import { getVenue } from "@/features/seating";
 import GeneralLinkForm from "@/components/GeneralLinkForm";
 import { siteBase } from "@/lib/shared/site-url";
 import { sharePreview } from "@/lib/shared/couple-hub";
@@ -40,12 +39,12 @@ export async function generateMetadata({
   if (!eventId) return fallback;
   let event;
   try {
-    event = await getEvent(eventId);
+    event = await cachedEvent(eventId);
   } catch {
     return fallback;
   }
   if (!event) return fallback;
-  const venue = await getVenue(event.venueId).catch(() => undefined);
+  const venue = await cachedVenue(event.venueId).catch(() => undefined);
   // Shape S7 one source: the same sharePreview builder the
   // couple hub's share card renders — edit name/date/place
   // anywhere and both previews move together.
@@ -92,8 +91,8 @@ export default async function GeneralInvitePage({
   const eventId = parseGeneralSegment(segment);
   if (!eventId) return <UnknownInviteExit dict={dict} />;
   try {
-    const event = await getEvent(eventId);
-    if (!event && !(await getDeletedEvent(eventId)))
+    const event = await cachedEvent(eventId);
+    if (!event && !(await cachedDeletedEvent(eventId)))
       return <UnknownInviteExit dict={dict} />;
   } catch {
     // fall through to the client form

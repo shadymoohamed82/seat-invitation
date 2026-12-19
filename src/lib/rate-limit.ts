@@ -414,6 +414,21 @@ export const LIMITS = {
    * NAT at realistic pace (80/min combined) no longer 429 each
    * other, while the aggregate cap survives. */
   checkinGlobal: { limit: 120, windowMs: 60_000, failClosed: true },
+  /** Check-in with a VERIFIED door credential (perf slice
+   * 2026-12-19): 300/min per event + identity, fail-closed. The
+   * 60/min `checkin` tier is an abuse guard for anonymous entry-code
+   * guessing (codes carry ~29.7 bits), NOT a product limit — but it
+   * also capped a real multi-lane door behind one venue NAT at
+   * 1 scan/sec. A verified 256-bit door credential is a different
+   * trust class: guessing it is infeasible, so its budget is sized
+   * for the door itself (300/min = 5/sec sustained per event, ~8-10
+   * lanes at human scan pace). Only a credential that verifies
+   * FOR THIS EVENT earns this tier; absent/wrong/cross-event stays
+   * on the anonymous 60/120 tiers exactly as before. */
+  checkinDoor: { limit: 300, windowMs: 60_000, failClosed: true },
+  /** Verified-door GLOBAL backstop: 600/min per identity (two large
+   * events sharing one venue NAT at full door pace), fail-closed. */
+  checkinDoorGlobal: { limit: 600, windowMs: 60_000, failClosed: true },
   /** Guest-list import and other host mutations: 10 per minute per identity.
    * DB-backed (X2: stays on the shared store — it guards a host write path;
    * fail-open to the memory fallback only when the store is unreachable). */

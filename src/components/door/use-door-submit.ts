@@ -85,7 +85,7 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
   try {
     const res = await fetch("/api/checkin", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...doorCredentialHeaders(eventId) },
       body: JSON.stringify({
         operationId: newOperationId(),
         code: clean,
