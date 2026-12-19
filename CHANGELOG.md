@@ -7,6 +7,17 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Shape S4 Studio as Create heart (2026-12-19): Studio step
+  rhythm occasion → names → look → details → share; three-
+  question newcomer entry (occasion → names → date/place
+  skippable) landing in the real local draft; three named
+  design directions first (Winter Arch behind more looks);
+  defaults as truth chips (no hall, no meals, guests simply
+  confirm; link/reply flip one dial); hand-touched settings
+  survive re-picking the occasion; guest preview one tap away
+  on a phone. Pinned by `tests/shape-s4-studio.test.ts`; see
+  `docs/ux-ia.md`.
+
 - Shape S3 gallery choice diet (2026-12-18): the public gallery
   (/templates) is the launch-4 invitation worlds only (wedding,
   engagement, birthday, graduation), each one working sample.

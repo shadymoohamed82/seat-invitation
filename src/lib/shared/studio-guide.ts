@@ -23,7 +23,8 @@ import {
   type StudioOccasion,
 } from "./studio-draft";
 
-export type StudioGuideStepId = "occasion" | "names" | "design" | "share";
+export type StudioGuideStepId =
+  | "occasion" | "names" | "look" | "details" | "share";
 
 export interface StudioGuideStep {
   id: StudioGuideStepId;
@@ -33,6 +34,7 @@ export interface StudioGuideStep {
     | "studioGuideStepOccasion"
     | "studioGuideStepNames"
     | "studioGuideStepDesign"
+    | "studioGuideStepDetails"
     | "studioGuideStepShare";
 }
 
@@ -41,7 +43,8 @@ export interface StudioGuideStep {
 export const STUDIO_GUIDE_STEPS: readonly StudioGuideStep[] = [
   { id: "occasion", anchor: "studio-occasion", labelKey: "studioGuideStepOccasion" },
   { id: "names", anchor: "studio-names", labelKey: "studioGuideStepNames" },
-  { id: "design", anchor: "studio-design", labelKey: "studioGuideStepDesign" },
+  { id: "look", anchor: "studio-design", labelKey: "studioGuideStepDesign" },
+  { id: "details", anchor: "studio-details", labelKey: "studioGuideStepDetails" },
   { id: "share", anchor: "studio-share", labelKey: "studioGuideStepShare" },
 ];
 
@@ -64,16 +67,20 @@ export function studioGuideState(draft: StudioDraft): StudioGuideState {
   const suggested = STUDIO_OCCASIONS.find(
     (o) => o.id === draft.occasion,
   )!.suggestedDesign;
-  const namesDone = draft.name.trim() !== "" && draft.date !== "";
-  const designDone = draft.designId !== suggested;
+  const namesDone = draft.name.trim() !== "";
+  const lookDone = draft.designId !== suggested || draft.patternId != null;
+  const detailsDone = draft.date !== "";
   const done: StudioGuideStepId[] = ["occasion"];
   if (namesDone) done.push("names");
-  if (namesDone && designDone) done.push("design");
+  if (namesDone && lookDone) done.push("look");
+  if (namesDone && lookDone && detailsDone) done.push("details");
   const next: StudioGuideStepId = !namesDone
     ? "names"
-    : !designDone
-      ? "design"
-      : "share";
+    : !lookDone
+      ? "look"
+      : !detailsDone
+        ? "details"
+        : "share";
   return { done, next };
 }
 

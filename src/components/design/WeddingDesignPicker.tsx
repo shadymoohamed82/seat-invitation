@@ -59,6 +59,7 @@ export default function WeddingDesignPicker({
   onChange,
   suggestedId = null,
   sampleName,
+  onlyIds = null,
 }: {
   /** Explicit choice; null shows Arch Ivory (the pre-catalogue look). */
   value: WeddingDesignId | null;
@@ -66,12 +67,18 @@ export default function WeddingDesignPicker({
   suggestedId?: WeddingDesignId | null;
   /** Names shown in each mini-preview (sample or the couple's). */
   sampleName: string;
+  /** Shape S4 choice diet: show only these directions, in this
+   *  order (Studio's three); null = the whole catalogue. */
+  onlyIds?: readonly WeddingDesignId[] | null;
 }) {
   const { dict, lang } = useLang();
   const selected = value ?? "arch-ivory";
   return (
     <div role="radiogroup" aria-label={dict.designCatalogueTitle} className="grid gap-3 sm:grid-cols-3">
-      {WEDDING_DESIGNS.map((design) => {
+      {(onlyIds
+        ? onlyIds.flatMap((id) => WEDDING_DESIGNS.filter((d) => d.id === id))
+        : WEDDING_DESIGNS
+      ).map((design) => {
         const active = selected === design.id;
         return (
           <button

@@ -1,16 +1,14 @@
 "use client";
 
 /**
- * The Studio — the named place an invitation is made
- * (2026-12-17, Global Vision S2). One journey, one next step:
- * occasion → design → names/date/place/text/photo/sections with
- * the guest preview live beside the editor → reply choices →
- * account save → manual share. Explore before signup: the draft
- * is local to this device only; signing in returns here and the
- * same creation path claims it (studio-draft.ts). No hall, QR,
- * seating or meals are forced — those stay independent opt-ins
- * in the full creation flow. The assistant/mascot is the app
- * shell's (draggable, nameless) and never enters the preview.
+ * The Studio — Create heart (Shape S4): occasion → names → look
+ * → details → share, guest preview live beside the editor and
+ * one tap away on a phone. Newcomers start with three questions
+ * (StudioWelcome) landing in this same draft; defaults are
+ * visible chips, never silent. Explore before signup: the draft
+ * is local only, claimed through the same creation path after
+ * sign-in. No hall/QR/seating/meals forced — independent opt-ins
+ * later. Mascot is the shell's, never in the preview.
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -38,6 +36,8 @@ import {
   STUDIO_OCCASIONS,
   claimPlan,
   defaultStudioDraft,
+  repickStudioOccasion,
+  studioDirectionIds,
   isMeaningfulStudioDraft,
   parseStudioDraft,
   serializeStudioDraft,
@@ -49,12 +49,15 @@ import {
 import StudioGuide from "./StudioGuide";
 import StudioPreview from "./StudioPreview";
 import StudioShare from "./StudioShare";
+import StudioWelcome from "./StudioWelcome";
+import StudioChips from "./StudioChips";
 import {
   exampleStudioDraft,
   studioGuideState,
 } from "@/lib/shared/studio-guide";
 
 const GUIDE_HIDDEN_KEY = "seat:studio-guide-hidden:v1";
+const WELCOME_DONE_KEY = "seat:studio-welcome-done:v1";
 
 const SECTION_LABEL = {
   countdown: "editorSectionCountdown",
@@ -80,6 +83,8 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
   const [guideHidden, setGuideHidden] = useState(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
+  const [showAllLooks, setShowAllLooks] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Restore the local draft once (claim-on-signup: it waited here).
@@ -89,6 +94,9 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
       Date.now(),
     );
     if (saved) setDraft(saved);
+    // Three-question entry only for a true newcomer: no saved
+    // draft and never finished/skipped it on this device.
+    setWelcomeOpen(!saved && window.localStorage.getItem(WELCOME_DONE_KEY) !== "1");
     setGuideHidden(
       window.localStorage.getItem(GUIDE_HIDDEN_KEY) === "1",
     );
@@ -114,10 +122,14 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
   const plan = claimPlan(signedIn);
 
   function pickOccasion(id: StudioOccasion) {
-    const def = STUDIO_OCCASIONS.find((o) => o.id === id)!;
-    // A new occasion world starts from its suggested look; a teddy
-    // pattern confirmed for the old occasion does not carry over.
-    set({ occasion: id, designId: def.suggestedDesign, patternId: null });
+    // Shape S4: hand-touched settings survive re-pick; only an
+    // untouched suggested look follows the new occasion world.
+    setDraft((d) => repickStudioOccasion(d, id));
+  }
+
+  function finishWelcome() {
+    window.localStorage.setItem(WELCOME_DONE_KEY, "1");
+    setWelcomeOpen(false);
   }
 
   // S4 teddy taste in the Studio: publish the draft facts the
@@ -260,7 +272,11 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-8">
-          {!guideHidden && (
+          {welcomeOpen && (
+            <StudioWelcome draft={draft} onOccasion={pickOccasion}
+              onPatch={set} onDone={finishWelcome} />
+          )}
+          {!welcomeOpen && !guideHidden && (
             <StudioGuide
               state={studioGuideState(draft)}
               showExample={draft.name.trim() === ""}
@@ -274,7 +290,8 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
             />
           )}
 
-          <section id="studio-occasion" aria-label={dict.templatesTitle} className="scroll-mt-6">
+          <section id="studio-occasion" aria-label={dict.studioGuideStepOccasion} className="scroll-mt-6">
+            <h2 className="eyebrow eyebrow-gold mb-3">1 · {dict.studioGuideStepOccasion}</h2>
             <div className="grid grid-cols-2 gap-3" role="radiogroup">
               {STUDIO_OCCASIONS.map((o) => {
                 const active = draft.occasion === o.id;
@@ -300,7 +317,8 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
             </div>
           </section>
 
-          <section id="studio-names" aria-label={dict.editorCoverOccasion} className="scroll-mt-6 space-y-4">
+          <section id="studio-names" aria-label={dict.studioGuideStepNames} className="scroll-mt-6 space-y-4">
+            <h2 className="eyebrow eyebrow-gold">2 · {dict.studioGuideStepNames}</h2>
             <label className="block">
               <span className="eyebrow eyebrow-gold">{dict.editorNames}</span>
               <input
@@ -312,6 +330,31 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
               />
               <span className="mt-1 block text-xs opacity-60">{dict.nameLimitHint}</span>
             </label>
+          </section>
+
+          <section id="studio-design" aria-label={dict.designCatalogueTitle} className="scroll-mt-6">
+            <h2 className="eyebrow eyebrow-gold">3 · {dict.studioGuideStepDesign}</h2>
+            <div className="mt-3">
+              <WeddingDesignPicker
+                value={draft.designId}
+                onChange={(designId) => set({ designId, patternId: null })}
+                suggestedId={occasionDef.suggestedDesign}
+                sampleName={draft.name.trim() || dict[occasionDef.sampleNameKey]}
+                onlyIds={showAllLooks ? null : studioDirectionIds(draft.occasion)}
+              />
+              <button
+                type="button"
+                aria-expanded={showAllLooks}
+                onClick={() => setShowAllLooks((v) => !v)}
+                className="mt-3 min-h-11 rounded-full border px-4 py-2.5 text-sm font-semibold"
+              >
+                {showAllLooks ? dict.studioFewerLooks : dict.studioMoreLooks}
+              </button>
+            </div>
+          </section>
+
+          <section id="studio-details" aria-label={dict.studioGuideStepDetails} className="scroll-mt-6 space-y-4">
+            <h2 className="eyebrow eyebrow-gold">4 · {dict.studioGuideStepDetails}</h2>
             <label className="block">
               <span className="eyebrow eyebrow-gold">{dict.eventDate}</span>
               <input
@@ -372,23 +415,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
                 onChange={(e) => void pickPhoto(e.target.files?.[0])}
               />
             </div>
-          </section>
-
-
-          <section id="studio-design" aria-label={dict.designCatalogueTitle} className="scroll-mt-6">
-            <h2 className="eyebrow eyebrow-gold">{dict.designCatalogueTitle}</h2>
-            <div className="mt-3">
-              <WeddingDesignPicker
-                value={draft.designId}
-                onChange={(designId) => set({ designId, patternId: null })}
-                suggestedId={occasionDef.suggestedDesign}
-                sampleName={draft.name.trim() || dict[occasionDef.sampleNameKey]}
-              />
-            </div>
-          </section>
-
-          <section aria-label={dict.filmProgramme} className="space-y-3">
-            <h2 className="eyebrow eyebrow-gold">{dict.filmProgramme}</h2>
+            <h3 className="eyebrow eyebrow-gold pt-2">{dict.filmProgramme}</h3>
             <p className="text-xs opacity-70">{dict.filmProgrammeWhat}</p>
             {draft.program.map((row, i) => (
               <div key={i} className="flex gap-2">
@@ -468,7 +495,9 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
             </ul>
           </section>
 
-          <section id="studio-share" aria-label={dict.linkModeTitle} className="scroll-mt-6 space-y-4">
+          <section id="studio-share" aria-label={dict.studioGuideStepShare} className="scroll-mt-6 space-y-4">
+            <h2 className="eyebrow eyebrow-gold">5 · {dict.studioGuideStepShare}</h2>
+            <StudioChips draft={draft} onPatch={set} />
             <div>
               <h2 className="eyebrow eyebrow-gold">{dict.linkModeTitle}</h2>
               <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={dict.linkModeTitle}>
@@ -552,10 +581,18 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
           )}
         </div>
 
-        <div className="order-first lg:order-none"><div className="lg:sticky lg:top-6">
+        <div id="studio-preview" className="order-first scroll-mt-6 lg:order-none"><div className="lg:sticky lg:top-6">
           <StudioPreview draft={draft} sampleName={dict[occasionDef.sampleNameKey]} />
         </div></div>
       </div>
+      {/* Preview always one tap away on a phone (Shape S4). */}
+      <a
+        href="#studio-preview"
+        data-studio-preview-tap
+        className="btn-gold fixed bottom-24 start-4 z-40 inline-flex min-h-11 max-w-[60vw] items-center rounded-full px-4 py-2.5 text-sm font-semibold shadow-xl lg:hidden"
+      >
+        {dict.studioSeeGuestView}
+      </a>
     </main>
   );
 }

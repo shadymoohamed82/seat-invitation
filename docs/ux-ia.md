@@ -209,3 +209,25 @@ only. Single source `galleryKeysForPersona` in
 `src/lib/shared/reimagine.ts` makes persona soup impossible by
 construction. Pinned by `tests/shape-s3-gallery.test.ts`.
 NOT done in S3: Studio step rhythm (S4), Today home (S5).
+
+## Shape S4 — Studio as Create heart (2026-12-19)
+
+Studio `/studio` step rhythm: 1 Occasion → 2 Names → 3 Look →
+4 Details → 5 Share, numbered sections with the guide as the
+one-next-step bar. A true newcomer (no local draft) starts with
+three questions, one per screen — occasion, names, date/place
+(skippable) — in plain EN/AR; answers land in the real Studio
+draft, never a sandbox, and the guest preview (names hero) is
+sticky on desktop and one tap away on a phone. Look shows three
+named design directions with the host's own names first; the
+Winter Arch edition is behind "more looks". Share states the
+defaults as chips derived from the creation body (no hall, no
+meals, guests simply confirm; link/reply chips flip one dial
+each) — no silent defaults, hall/meals/door opt-ins named for
+Settings. Hand-touched look/settings survive re-picking the
+occasion; only an untouched suggestion follows the new world.
+Draft stays local-only and is claimed on signup through the
+existing creation path; sharing stays manual. No canvas, no
+generated imagery. Pinned by `tests/shape-s4-studio.test.ts`.
+NOT done in S4: Today home (S5), Prepared-for-you room (S6),
+couple hub connection (S7).

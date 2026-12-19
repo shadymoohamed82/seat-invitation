@@ -2,7 +2,7 @@
  * Newcomer guided first-step aid inside /studio — checks defined
  * before code (2026-12-17, Shady 20:50: creative helping aids for
  * newcomers, one interconnected system, premium original identity).
- * One calm path occasion → names → design → share, example
+ * One calm path occasion → names → look → details → share, example
  * starting points, teddy in context (nameless, draggable, absent
  * formal guest/door), gentle wayfinding, choice diet, Waheed
  * visible. Named defects fixed: duplicated "Invitation design"
@@ -24,11 +24,12 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 const NOW = Date.parse("2026-12-17T12:00:00Z");
 
 describe("one calm path, one next step", () => {
-  it("is exactly occasion → names → design → share", () => {
+  it("is exactly occasion → names → look → details → share (Shape S4)", () => {
     expect(STUDIO_GUIDE_STEPS.map((s) => s.id)).toEqual([
       "occasion",
       "names",
-      "design",
+      "look",
+      "details",
       "share",
     ]);
   });
@@ -40,19 +41,20 @@ describe("one calm path, one next step", () => {
     expect(state.done).not.toContain("share");
   });
 
-  it("names + date done → design is next; design touched → share", () => {
+  it("names done → look; look touched + date → share (Shape S4)", () => {
     const named = {
       ...defaultStudioDraft("wedding", NOW),
       name: "Layla & Omar",
       date: "2027-06-12T19:00",
     };
-    expect(studioGuideState(named).next).toBe("design");
+    expect(studioGuideState(named).next).toBe("look");
     const designed = { ...named, designId: "quiet-line" as const };
     expect(studioGuideState(designed).next).toBe("share");
     expect(studioGuideState(designed).done).toEqual([
       "occasion",
       "names",
-      "design",
+      "look",
+      "details",
     ]);
   });
 
@@ -100,9 +102,9 @@ describe("named Studio defects", () => {
   const client = read("src/components/studio/StudioClient.tsx");
 
   it("the design eyebrow appears once, not duplicated in the header", () => {
-    expect(client.match(/dict\.designCatalogueTitle/g)).toHaveLength(2);
-    // Once as the design section heading, once as its aria-label —
-    // never as the page-header eyebrow above the title.
+    expect(client.match(/dict\.designCatalogueTitle/g)).toHaveLength(1);
+    // Shape S4: only as the look section aria-label; the visible
+    // heading is the numbered step, never the page-header eyebrow.
     const header = client.slice(
       client.indexOf("<header"),
       client.indexOf("</header>"),

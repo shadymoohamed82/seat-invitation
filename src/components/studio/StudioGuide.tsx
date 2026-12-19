@@ -3,7 +3,7 @@
 /**
  * Newcomer guided first steps — one calm path, one next step.
  * Waheed visible: measured calm surface (paper ground, ink
- * words, gold only on the one next step), choice diet (four
+ * words, gold only on the one next step), choice diet (five
  * steps, one example), gentle wayfinding by anchor, the little
  * bear named only as company — he himself is the shell's
  * draggable companion, present on this surface, absent from
@@ -18,7 +18,8 @@ import {
 const NEXT_KEY = {
   occasion: "studioGuideNextNames",
   names: "studioGuideNextNames",
-  design: "studioGuideNextDesign",
+  look: "studioGuideNextDesign",
+  details: "studioGuideNextDetails",
   share: "studioGuideNextShare",
 } as const;
 

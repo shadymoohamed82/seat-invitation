@@ -320,3 +320,84 @@ export function sharePlan(
     whatsappHref: `https://wa.me/?text=${encodeURIComponent(message)}`,
   };
 }
+
+/**
+ * Shape S4 — re-picking the occasion world. A hand-touched look
+ * (chosen design differs from the current occasion's suggestion,
+ * or a confirmed teddy direction) survives; an untouched
+ * suggestion follows the new world. Names, date, place, text,
+ * photo, programme, sections, link and reply dials always stand —
+ * a preset suggests, hand edits win (persona-true defaults).
+ */
+export function repickStudioOccasion(
+  draft: StudioDraft,
+  occasion: StudioOccasion,
+): StudioDraft {
+  const current = STUDIO_OCCASIONS.find((o) => o.id === draft.occasion)!;
+  const next = STUDIO_OCCASIONS.find((o) => o.id === occasion)!;
+  const handTouched =
+    draft.designId !== current.suggestedDesign || draft.patternId != null;
+  return handTouched
+    ? { ...draft, occasion }
+    : { ...draft, occasion, designId: next.suggestedDesign, patternId: null };
+}
+
+/**
+ * Shape S4 — three design directions, not a wall (plan §5.3):
+ * the occasion's suggested look first, then the other two house
+ * directions, each shown with the host's own names. The Winter
+ * Arch seasonal edition stays one deliberate tap behind
+ * "more looks" — an edition of the identity, never a fourth
+ * direction competing in the first view.
+ */
+export function studioDirectionIds(
+  occasion: StudioOccasion,
+): WeddingDesignId[] {
+  const suggested = STUDIO_OCCASIONS.find((o) => o.id === occasion)!
+    .suggestedDesign;
+  const house: WeddingDesignId[] = ["arch-ivory", "garden-dusk", "quiet-line"];
+  return [suggested, ...house.filter((id) => id !== suggested)];
+}
+
+export interface StudioDefaultChip {
+  id: "hall" | "meals" | "door" | "link" | "reply";
+  labelKey:
+    | "chipHallNone"
+    | "eventTypeSummaryNoMeals"
+    | "chipConfirmationOnly"
+    | "chipLinksGeneral"
+    | "chipLinksPrivate"
+    | "studioChipReplyInstant"
+    | "studioChipReplyApproval";
+  /** The one dial this chip flips; null = truth stated, changed
+   *  later in Settings (hall/meals/door are opt-ins there). */
+  flips: "linkMode" | "pickMode" | null;
+}
+
+/**
+ * Shape S4 — chips are the defaults truth (persona-true
+ * defaults): derived from the same draft studioCreateBody
+ * ships — no hall, no meals, guests simply confirm, and the
+ * link/reply dials exactly as chosen. No silent defaults.
+ */
+export function studioDefaultChips(draft: StudioDraft): StudioDefaultChip[] {
+  return [
+    { id: "hall", labelKey: "chipHallNone", flips: null },
+    { id: "meals", labelKey: "eventTypeSummaryNoMeals", flips: null },
+    { id: "door", labelKey: "chipConfirmationOnly", flips: null },
+    {
+      id: "link",
+      labelKey: draft.linkMode === "general"
+        ? "chipLinksGeneral"
+        : "chipLinksPrivate",
+      flips: "linkMode",
+    },
+    {
+      id: "reply",
+      labelKey: draft.pickMode === "instant"
+        ? "studioChipReplyInstant"
+        : "studioChipReplyApproval",
+      flips: "pickMode",
+    },
+  ];
+}
