@@ -63,8 +63,9 @@ describe("signed-out /home: actions first, one Sign in", () => {
   });
 
   it("templates card action is not a third 'Sign in'", () => {
+    // S5: templates shell left signed-out home entirely.
     expect(signedOut).not.toContain("dict.accountSignIn");
-    expect(signedOut).toContain("dict.homeTemplatesSignInAction");
+    expect(signedOut).not.toContain("dict.homeTemplatesSignInAction");
   });
 
   it("form heading is not a second 'Sign in'; the button keeps it", () => {

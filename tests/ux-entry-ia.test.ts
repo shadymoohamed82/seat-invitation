@@ -133,8 +133,10 @@ describe("home: simple first, professional disclosed, empty states act", () => {
   });
 
   it("signed-in empty state and ready-templates carry their next step and purpose", () => {
-    expect(home).toContain("data-empty-start");
-    expect(home).toContain("data-ready-templates-what");
+    // S5: Today hero owns the empty start (one gold step); the
+    // ready-templates catalogue left home for Create.
+    expect(home).toContain("<TodayHero");
+    expect(home).not.toContain("data-ready-templates-what");
   });
 });
 

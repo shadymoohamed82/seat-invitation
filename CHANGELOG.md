@@ -7,6 +7,15 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Shape S5 Today home (2026-12-19): signed-in /home opens with
+  Today — tonight/next occasion hero, what-needs-you, and
+  prepared-and-waiting reminders/approvals (read-only count, no
+  sweep, nothing sent), one gold next step; catalogue left home
+  for Create, business/halls/saved-templates rooms below
+  occasions; signed-out home is start + sign-in, not a second
+  landing (legacy anchors preserved as sign-in rows). Pinned by
+  `tests/shape-s5-today.test.ts`; see `docs/ux-ia.md`.
+
 - Shape S4 Studio as Create heart (2026-12-19): Studio step
   rhythm occasion → names → look → details → share; three-
   question newcomer entry (occasion → names → date/place

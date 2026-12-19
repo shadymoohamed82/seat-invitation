@@ -150,6 +150,28 @@ export async function automationOverview(
   };
 }
 
+/**
+ * Shape S5 — prepared-and-waiting counts for the Today home.
+ * Read-only and sweep-free: opening Today must never run queued
+ * work (the /automation room owns the sweep-on-read). Tenant is
+ * the signed-in account; disabled reads as honest zeros, and a
+ * failed read throws so the caller can show absence, not zero.
+ */
+export async function preparedWaitingCounts(
+  accountId: string,
+): Promise<{ waitingApproval: number; openInbox: number }> {
+  if (!automationEnabled()) return { waitingApproval: 0, openInbox: 0 };
+  const store = new DbAutomationStore();
+  const [runs, inbox] = await Promise.all([
+    store.listRuns(accountId),
+    listAutomationInbox(accountId),
+  ]);
+  return {
+    waitingApproval: runs.filter((r) => r.status === "pending_approval").length,
+    openInbox: inbox.filter((i) => i.status === "open").length,
+  };
+}
+
 export interface CreateAutomationRuleInput {
   name: string;
   trigger: DomainEventType;

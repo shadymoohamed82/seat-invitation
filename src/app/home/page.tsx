@@ -25,7 +25,6 @@ import { teamWorkspacesEnabled } from "@/lib/shared/team-mode";
 import { listSharedWithMe } from "@/features/team";
 import ClaimLegacyEvent from "./ClaimLegacyEvent";
 import HomeShared from "./HomeShared";
-import SelfServeJourney from "@/components/SelfServeJourney";
 import Reveal from "@/components/design/Reveal";
 import EditionRibbon from "@/components/design/EditionRibbon";
 import HomeBusiness from "./HomeBusiness";
@@ -40,6 +39,9 @@ import { publishHrefFor, safeNextPath } from "@/lib/shared/self-serve-journey";
 import { listUnpublishedDrafts } from "@/features/access";
 import { deriveHomePersona, resolveHomeView } from "@/lib/shared/home-persona";
 import SmartStrip from "./SmartStrip";
+import TodayHero from "./TodayHero";
+import { deriveToday, TODAY_COPY } from "./today-model";
+import { loadPreparedCounts } from "./today-data";
 import { loadSmartSuggestions } from "./smart-strip-data";
 
 export const dynamic = "force-dynamic";
@@ -58,17 +60,11 @@ const UX_A = {
     demoExplained:
       "The sample is a sample company dinner — not a real event. Look around as its organiser; anything you try resets every day.",
     professionalPreview: "Organising often? See the tools inside your account",
-    emptyStart: "Pick your occasion and start",
-    readyWhat:
-      "Ready-made invitations you make yours — names, photos, sections. Pick one and it becomes your occasion.",
   },
   ar: {
     demoExplained:
       "النموذج ده عشاء شركة تجريبي — مش مناسبة حقيقية. اتفرج عليه كمنظّم، وأي حاجة تجربها بتتصفّر كل يوم.",
     professionalPreview: "بتنظّم كتير؟ شوف الأدوات اللي جوه حسابك",
-    emptyStart: "اختار مناسبتك وابدأ",
-    readyWhat:
-      "دعوات جاهزة تخليها بتاعتك — الأسماء والصور والأقسام. اختار واحدة وتبقى مناسبتك.",
   },
 } as const;
 
@@ -172,48 +168,18 @@ export default async function OrganizerHomePage({
               {dict.homeClaimSignedOut}
             </p>
           </section>
-          {/* Division 3 — how it works, before committing. */}
-          <Reveal><SelfServeJourney dict={dict} /></Reveal>
-          {/* Division 4 — organizer tools preview: each row IS its
-              anchor (#clients #calendar #team #repeat), named,
-              with sign-in as the one next step. */}
-          {/* UX-A progressive disclosure: professional tools are
-              available, not forced on a first-time simple host.
-              One collapsed door; anchors inside keep working. */}
+          {/* Shape S5: signed-out home is start + sign-in, not a
+              second landing. The journey and the halls/templates
+              shells left; professional tools stay one collapsed
+              preview whose rows carry every legacy anchor
+              (#clients #calendar #team #repeat #my-halls
+              #home-templates) as sign-in rows. */}
           <details data-professional-preview className="chrome-card mt-10 p-5">
             <summary className="cursor-pointer list-none text-sm font-bold [&::-webkit-details-marker]:hidden">
               {UX_A[lang].professionalPreview}
               <span aria-hidden="true" className="ms-2">⌄</span>
             </summary>
           <Reveal><HomeSignedOutAnchors dict={dict} /></Reveal>
-          {/* Division 5 — saved things (halls, templates): equal
-              cards, each saying plainly they live in the account
-              and naming the next step. */}
-          <div className="mt-10 grid gap-4 sm:grid-cols-2">
-            <section id="my-halls" className="chrome-card home-anchor scroll-mt-8 p-5">
-              <h2 className="chrome-title text-2xl">{dict.homeHallsTitle}</h2>
-              <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
-                {dict.homeHallsSignedOut}
-              </p>
-              <a href="#signin" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
-                {dict.homeSignInHeading}
-              </a>
-            </section>
-            <section id="home-templates" className="chrome-card home-anchor scroll-mt-8 p-5">
-              <h2 className="chrome-title text-2xl">{dict.templatesTitle}</h2>
-              <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
-                {dict.homeTemplatesSignInWhat}
-              </p>
-              <p className="mt-3 flex flex-wrap gap-x-5 text-sm">
-                <a href="#signin" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-                  {dict.homeTemplatesSignInAction}
-                </a>
-                <Link href="/templates" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-                  {dict.doorSeeAllTemplates}
-                </Link>
-              </p>
-            </section>
-          </div>
           </details>
           <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <Link href="/help" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
@@ -315,6 +281,12 @@ async function SignedInHome({
       ? `/events/${need.eventId}#meals`
       : `/events/${need.eventId}#non-responders`;
   const suggestions = await loadSmartSuggestions(accountId, lang, home.upcoming[0] ?? null, home.needs);
+  // Shape S5: prepared-and-waiting counts (read-only, no sweep).
+  const today = deriveToday({
+    upcoming: home.upcoming,
+    needs: home.needs,
+    prepared: await loadPreparedCounts(accountId),
+  });
 
   const needItems = home.needs.map((need) => ({
     href: needHref(need),
@@ -331,7 +303,7 @@ async function SignedInHome({
     <>
       <HostHeader
         eyebrow={dict.brand}
-        title={business ? dict.organizerHomeTitle : dict.homePersonalTitle}
+        title={TODAY_COPY[lang].title}
         subline={
           business
             ? dict.organizerHomeWhat
@@ -353,20 +325,13 @@ async function SignedInHome({
           date: e.date,
         }))}
       />
-      {/* Comprehension B divisions, in the order a host thinks:
-          1 start (one gold), 2 what needs me now, 3 business
-          tools (business variant only, labelled), 4 my events /
-          occasions below. Profile, assistant and ribbon are
-          demoted under the events — they never interrupt them.
-          Persona-true: a couple/family gets the map + needs +
-          occasions, no empty business shells. */}
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        <Link
-          href="/events/new"
-          className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold tracking-wide"
-        >
-          {dict.newEvent}
-        </Link>
+      {/* Shape S5 Today: hero (tonight/next + one gold step +
+          prepared-waiting) first, needs under it, occasions
+          next, rooms (business/halls/templates) below occasions.
+          Persona-true: a couple gets hero + needs + occasions,
+          no business/hall ghosts. */}
+      <TodayHero today={today} lang={lang} newOccasionLabel={dict.newEvent} />
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         {/* CmdK accelerator — own events + places, never the nav. */}
         <HomeCommandPalette
           signedIn
@@ -392,7 +357,6 @@ async function SignedInHome({
           items={[
             { href: "#home-needs", label: dict.needsYouTitle },
             { href: "#events", label: dict.homePersonalNav },
-            { href: "#home-templates", label: dict.homeReadyTemplatesTitle },
           ]}
         />
       )}
@@ -404,19 +368,6 @@ async function SignedInHome({
 
       <HomeShared shared={shared} dict={dict} />
 
-      {business && (
-        <section aria-label={dict.homeBusinessNavLabel} className="mt-10">
-          <h2 className="chrome-title text-2xl">{dict.homeBusinessNavLabel}</h2>
-          <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.organizerBandWhat}</p>
-          <Reveal><HomeBusiness
-            dict={dict}
-            lang={lang}
-            events={[...home.upcoming, ...home.past]}
-            teamEnabled={teamWorkspacesEnabled()}
-          /></Reveal>
-        </section>
-      )}
-
       {/* My events / My occasions division: search + Upcoming |
           Finished above the cards, templates and halls between
           the panels (templates above Finished). Cards render on
@@ -425,29 +376,7 @@ async function SignedInHome({
       <h2 className="chrome-title text-2xl">{business ? dict.homeTitle : dict.homePersonalNav}</h2>
       <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.homeIntro}</p>
       {home.upcoming.length === 0 && home.past.length === 0 ? (
-        <>
-          <section
-            className="chrome-card mt-8 p-5"
-          >
-            <h2 className="chrome-title text-2xl">
-              {dict.homeNoEvents}
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
-              {dict.homeNoEventsWhat}
-            </p>
-            <p className="mt-4">
-              <Link
-                href="/templates"
-                data-empty-start
-                className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
-              >
-                {UX_A[lang].emptyStart}
-              </Link>
-            </p>
-          </section>
-          <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} personal={!business} />
-          {business && <HomeHalls dict={dict} lang={lang} halls={halls} />}
-        </>
+        <p className="chrome-ink-2 mt-4 text-sm">{dict.homeNoEventsWhat}</p>
       ) : (
         <HomeDivision
           labels={{
@@ -481,13 +410,29 @@ async function SignedInHome({
               </Reveal>
             ),
           }))}
-          templates={
-            <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} personal={!business} />
-          }
-          halls={business ? <HomeHalls dict={dict} lang={lang} halls={halls} /> : null}
+          templates={null}
+          halls={null}
         />
       )}
       </div>
+
+      {business && (
+        <section aria-label={dict.homeBusinessNavLabel} className="mt-10">
+          <h2 className="chrome-title text-2xl">{dict.homeBusinessNavLabel}</h2>
+          <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.organizerBandWhat}</p>
+          <Reveal><HomeBusiness
+            dict={dict}
+            lang={lang}
+            events={[...home.upcoming, ...home.past]}
+            teamEnabled={teamWorkspacesEnabled()}
+          /></Reveal>
+        </section>
+      )}
+
+      {/* Rooms below occasions (Places & people anchors):
+          saved templates + halls, business only for halls. */}
+      <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} personal={!business} />
+      {business && <HomeHalls dict={dict} lang={lang} halls={halls} />}
 
       {/* Below the events: profile, ribbon, operator. The assistant
           no longer sits here as two generic cards — the smart strip
@@ -522,10 +467,11 @@ async function SignedInHome({
 }
 
 /**
- * My templates in the division: the managed list when the
- * account has templates, an honest teaching empty state when
- * it has none — the section is part of the division either way,
- * never silently missing (audit Screen S3 empty copy).
+ * My templates room (Shape S5): the account's saved templates
+ * below occasions — the ready-made catalogue left home for
+ * Create (starting designs). Saved templates show for every
+ * persona; with none saved a couple sees no ghost shell, while
+ * the business room keeps its honest teaching empty state.
  */
 function HomeTemplatesSlot({
   templates,
@@ -538,57 +484,26 @@ function HomeTemplatesSlot({
   dict: ReturnType<typeof getDict>;
   lang: ReturnType<typeof parseLang>;
   venueMaps: Record<string, HomeVenueMap>;
-  /** Persona-true: with none saved, the couple/family home keeps
-   * the ready-templates door and drops the empty My-templates
-   * teaching shell. Saved templates show exactly as before. */
   personal?: boolean;
 }) {
-  // Screen S3 division: Ready templates / My templates / My halls.
-  // The ready starters live in the creation picker; this strip is
-  // their named door from home, each linking its pre-loaded start.
-  const ready = (
+  if (templates.length > 0) {
+    return (
+      <div id="home-templates" className="home-anchor scroll-mt-8">
+        <HomeTemplates templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
+      </div>
+    );
+  }
+  if (personal) return null;
+  return (
     <section
       id="home-templates"
       className="chrome-card home-anchor mt-10 scroll-mt-8 p-5"
-      aria-label={dict.homeReadyTemplatesTitle}
-    >
-      <h2 className="chrome-title text-2xl">
-        {dict.homeReadyTemplatesTitle}
-      </h2>
-      <p data-ready-templates-what className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">
-        {UX_A[lang].readyWhat}
-      </p>
-      <Link
-        href="/templates"
-        className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-      >
-        {dict.doorSeeAllTemplates}
-      </Link>
-    </section>
-  );
-  if (templates.length > 0) {
-    return (
-      <>
-        {ready}
-        <HomeTemplates templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
-      </>
-    );
-  }
-  if (personal) return ready;
-  return (
-    <>
-    {ready}
-    <section
-      className="chrome-card mt-10 p-5"
       aria-label={dict.homeTemplatesTitle}
     >
-      <h2 className="chrome-title text-2xl">
-        {dict.homeTemplatesTitle}
-      </h2>
+      <h2 className="chrome-title text-2xl">{dict.homeTemplatesTitle}</h2>
       <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
         {dict.homeTemplatesEmpty}
       </p>
     </section>
-    </>
   );
 }

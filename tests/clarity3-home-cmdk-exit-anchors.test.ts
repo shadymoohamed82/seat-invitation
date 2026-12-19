@@ -77,7 +77,8 @@ describe("signed-out anchor landing", () => {
     const anchors = read("src/app/home/HomeSignedOutAnchors.tsx");
     for (const id of ["clients", "calendar", "team", "repeat"])
       expect(anchors, id).toContain(`id: "${id}"`);
-    expect(page).toContain('id="my-halls"');
+    // S5: my-halls anchor is a sign-in row in the anchors leaf.
+    expect(anchors).toContain('id: "my-halls"');
     expect(anchors).toContain("organizerTileClients");
     expect(anchors).toContain('href="#signin"');
     expect(page).toContain("<HomeSignedOutAnchors");

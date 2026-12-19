@@ -46,7 +46,7 @@ describe("landing ease: organizer told once, journey ends on a next step", () =>
 
   it("landing drops the repeated organizer bullets; /home keeps them", () => {
     expect(page).not.toContain("<SelfServeJourney"); // S2: journey on /home only
-    expect(read("src/app/home/page.tsx")).toContain("<SelfServeJourney dict={dict} />");
+    expect(read("src/app/home/page.tsx")).not.toContain("<SelfServeJourney"); // S5: signed-out home is start+sign-in
     // The bullets themselves survive for /home — separation, not deletion.
     expect(journey).toContain("dict.journeyOrganizerTitle");
     expect(journey).toContain("ORGANIZER_VALUE_KEYS");

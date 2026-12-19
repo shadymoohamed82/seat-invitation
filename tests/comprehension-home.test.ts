@@ -39,19 +39,18 @@ describe("signed-out /home: labelled divisions in reading order", () => {
       expect(signedOut, href).toContain(`href: "${href}"`);
     for (const href of ["#organizer-tools", "#my-halls", "#home-templates"])
       expect(signedOut, href).not.toContain(`href: "${href}"`);
-    expect(at("data-professional-preview")).toBeGreaterThan(at("<SelfServeJourney"));
+    // S5: journey left signed-out home (second landing); preview
+    // disclosure still wraps the anchor rows.
+    expect(signedOut).not.toContain("<SelfServeJourney");
     expect(at("data-professional-preview")).toBeLessThan(at("<HomeSignedOutAnchors"));
     // Start (one gold) before the sign-in form (actions-first pin).
     expect(at('id="start"')).toBeLessThan(at("<HomeSignInForm"));
     expect(at("dict.newEvent")).toBeLessThan(at("<HomeSignInForm"));
     // Claim explanation grouped with sign-in, not stranded below.
     expect(at("<HomeSignInForm")).toBeLessThan(at("dict.homeClaimSignedOut"));
-    expect(at("dict.homeClaimSignedOut")).toBeLessThan(at("<SelfServeJourney"));
-    // Learn, then business preview, then saved things.
-    expect(at("<SelfServeJourney")).toBeLessThan(at("<HomeSignedOutAnchors"));
-    expect(at("<HomeSignedOutAnchors")).toBeLessThan(at('id="my-halls"'));
-    expect(at('id="my-halls"')).toBeLessThan(at('id="home-templates"'));
-    expect(at('id="home-templates"')).toBeLessThan(at('href="/help"'));
+    // S5: halls/templates shells left; their anchors are rows in
+    // the collapsed preview, help/privacy quiet at the foot.
+    expect(at("<HomeSignedOutAnchors")).toBeLessThan(at('href="/help"'));
   });
 
   it("exactly one gold primary in the signed-out page body; demo/CmdK quiet", () => {
@@ -63,11 +62,11 @@ describe("signed-out /home: labelled divisions in reading order", () => {
   it("every landing-band anchor still lands, named (anchors leaf)", () => {
     const html = renderToStaticMarkup(React.createElement(HomeSignedOutAnchors, { dict: en }));
     expect(html).toContain('id="organizer-tools"');
-    for (const id of ["clients", "calendar", "team", "repeat"])
+    for (const id of ["clients", "calendar", "team", "repeat", "my-halls", "home-templates"])
       expect(html, id).toContain(`id="${id}"`);
     expect(html).toContain(en.organizerBandTitle);
     expect(html).toContain('href="#signin"');
-    expect(signedOut).toContain('id="my-halls"');
+    expect(html).toContain('id="my-halls"'); // S5 sign-in row
   });
 });
 
@@ -78,8 +77,8 @@ describe("signed-in /home: needs first, divisions labelled", () => {
     // What needs me now beats the business sections and the list.
     expect(at("<HomeNeedsYou")).toBeLessThan(at("<HomeBusiness\n"));
     expect(at("<HomeNeedsYou")).toBeLessThan(at('id="events"'));
-    // Existing pin preserved: business sections before the division.
-    expect(at("<HomeBusiness\n")).toBeLessThan(at("<HomeDivision"));
+    // S5: business room below occasions, never before them.
+    expect(at('id="events"')).toBeLessThan(at("<HomeBusiness\n"));
     // Profile / ribbon no longer interrupt the events; the
     // assistant is ONE smart strip in the work (under needs),
     // not a generic card demoted below the events.
@@ -101,11 +100,14 @@ describe("signed-in /home: needs first, divisions labelled", () => {
     // Personal/starter get the same map the business nav gives organizers.
     expect(signedIn).toContain('href: "#home-needs"');
     expect(signedIn).toContain('href: "#events"');
-    expect(signedIn).toContain('href: "#home-templates"');
+    // S5: catalogue left the personal map (Create owns designs).
+    expect(signedIn).not.toContain('href: "#home-templates"');
   });
 
   it("exactly one gold primary in the signed-in page body", () => {
-    expect(signedIn.match(/btn-gold/g)).toHaveLength(1);
+    // S5: the one gold is the Today hero's next step.
+    expect(signedIn.match(/btn-gold/g) ?? []).toHaveLength(0);
+    expect(read("src/app/home/TodayHero.tsx").match(/btn-gold/g)).toHaveLength(1);
   });
 
   it("persona + flag behaviour untouched", () => {

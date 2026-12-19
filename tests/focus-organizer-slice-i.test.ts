@@ -131,11 +131,11 @@ describe("gallery: core family first, quiet families collapsed", () => {
 
 describe("account home is the business home", () => {
   it("signed-in order: business sections before the event division", () => {
+    // S5 Today: hero/needs/occasions first, business room below.
     const page = read("src/app/home/page.tsx");
     const at = (s: string) => page.indexOf(s);
-    expect(at("<HomeBusiness")).toBeGreaterThan(-1);
-    expect(at("<HomeBusiness")).toBeLessThan(at("<HomeDivision"));
-    expect(page).toContain("dict.organizerHomeTitle");
+    expect(at("<HomeBusiness\n")).toBeGreaterThan(at('id="events"'));
+    expect(page).toContain("TODAY_COPY[lang].title");
     expect(page).toContain('id="events"');
   });
 

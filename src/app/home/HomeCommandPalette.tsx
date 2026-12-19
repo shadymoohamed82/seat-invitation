@@ -76,7 +76,7 @@ export default function HomeCommandPalette({
   events?: readonly HomePaletteEvent[];
   showHalls?: boolean;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
@@ -137,7 +137,7 @@ export default function HomeCommandPalette({
         className="chrome-btn-secondary inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold"
       >
         <Search aria-hidden size={18} />
-        <span>{dict.homeCommandOpen}</span>
+        <span>{showHalls ? dict.homeCommandOpen : lang === "ar" ? "دوّر في مناسباتك" : "Search your occasions"}</span>
         <kbd dir="ltr" className="cmdk-kbd">Ctrl K</kbd>
       </button>
       <dialog

@@ -231,3 +231,27 @@ existing creation path; sharing stays manual. No canvas, no
 generated imagery. Pinned by `tests/shape-s4-studio.test.ts`.
 NOT done in S4: Today home (S5), Prepared-for-you room (S6),
 couple hub connection (S7).
+
+## Shape S5 — Today home (2026-12-19)
+
+Signed-in `/home` is Today: the hero is tonight/next occasion
+(name, date/venue, confirmed-of-invited), what-needs-you people
+count, and prepared-and-waiting (reminders/approvals) named only
+when something truly waits — one gold next step ranked approvals
+> prepared > non-responders > deadline > open next > create
+(`src/app/home/today-model.ts`, counts reconciled: a deadline is
+a date, never people; prepared is a read-only count, no sweep on
+home load, nothing sent). Needs list under the hero, then My
+occasions/My events, then the rooms below occasions (business
+tools, saved templates `#home-templates`, halls `#my-halls` —
+spine anchors unchanged). The ready-made catalogue left home for
+Create (starting designs); a couple with no saved templates sees
+no ghost shell. Title is Today for both variants; persona words
+live in the subline and rooms. Signed-out `/home` is start +
+sign-in + sample explained: the self-serve journey and the
+halls/templates shells left (second landing), professional tools
+stay one collapsed preview carrying every legacy anchor
+(#clients #calendar #team #repeat #my-halls #home-templates) as
+sign-in rows. Pinned by `tests/shape-s5-today.test.ts`.
+NOT done in S5: Prepared-for-you room unification (S6), couple
+hub (S7), dashboard places (S8).

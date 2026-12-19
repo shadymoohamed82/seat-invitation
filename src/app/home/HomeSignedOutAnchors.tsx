@@ -25,6 +25,10 @@ const ROWS: { id: string; titleKey: keyof Dict; whatKey: keyof Dict }[] = [
   { id: "calendar", titleKey: "organizerTileCalendar", whatKey: "organizerTileCalendarWhat" },
   { id: "team", titleKey: "organizerTileTeam", whatKey: "organizerTileTeamWhat" },
   { id: "repeat", titleKey: "organizerTileRepeat", whatKey: "organizerTileRepeatWhat" },
+  // Shape S5: halls/templates shells left signed-out home; their
+  // anchors live here as sign-in rows so no inbound link dead-ends.
+  { id: "my-halls", titleKey: "homeHallsTitle", whatKey: "homeHallsSignedOut" },
+  { id: "home-templates", titleKey: "templatesTitle", whatKey: "homeTemplatesSignInWhat" },
 ];
 
 export default function HomeSignedOutAnchors({ dict }: { dict: Dict }) {

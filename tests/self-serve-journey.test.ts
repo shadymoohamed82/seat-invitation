@@ -92,8 +92,10 @@ describe("journey copy", () => {
 
 describe("surfaces wired; guest and door never see it", () => {
   it("signed-out home renders the journey; landing subtracted (S2)", () => {
-    expect(read("src/app/page.tsx")).not.toContain("<SelfServeJourney"); // S2: /home only
-    expect(read("src/app/home/page.tsx")).toContain("<SelfServeJourney");
+    expect(read("src/app/page.tsx")).not.toContain("<SelfServeJourney");
+    // S5: signed-out home stopped being a second landing; the
+    // journey component remains for help journeys (S10).
+    expect(read("src/app/home/page.tsx")).not.toContain("<SelfServeJourney");
   });
   it("publish funnel and Settings state edit-anytime by occasion", () => {
     const funnel = read("src/app/events/[id]/open/OpenEventClient.tsx");
