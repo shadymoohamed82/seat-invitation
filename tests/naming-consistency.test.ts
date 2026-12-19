@@ -24,9 +24,11 @@ import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";
 
 describe("Guests: two destinations, two names", () => {
-  it("menu item matches the dashboard group it jumps to", () => {
-    expect(en.menuGuests).toBe(en.dashGroupGuests);
-    expect(ar.menuGuests).toBe(ar.dashGroupGuests);
+  it("menu item matches the dashboard place it shows (S8)", () => {
+    expect(en.menuGuests).toBe("Guests & replies");
+    expect(ar.menuGuests).toBe("الضيوف والردود");
+    expect(en.menuShare).toBe("Share");
+    expect(ar.menuShare).toBe("المشاركة");
   });
   it("the guests page keeps its own plain name", () => {
     expect(en.guests).toBe("Guests");
@@ -39,9 +41,9 @@ describe("Guests: two destinations, two names", () => {
 describe("Templates: section / ready-made / mine", () => {
   it("one section name", () => {
     expect(en.templatesTitle).toBe("Templates");
-    expect(en.menuTemplates).toBe(en.templatesTitle);
     expect(ar.templatesTitle).toBe("القوالب");
-    expect(ar.menuTemplates).toBe(ar.templatesTitle);
+    // S8: Templates is a section inside Share, not a menu label.
+    expect("menuTemplates" in en).toBe(false);
   });
   it("ready-made is the only name for ours", () => {
     expect(en.galleryTitle).toBe("Ready-made templates");

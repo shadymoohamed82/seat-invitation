@@ -215,7 +215,10 @@ describe("dashboard split — structural pins", () => {
     expect(header).toContain('id: "settings-link"');
     expect(header).toContain("FrameNavItem");
     expect(header).toContain("dict.duplicateEvent");
-    expect(header).toContain("dict.doorCheckInWhat");
+    // S8: door explainer lives in the Door place, not the header.
+    expect(header).not.toContain("dict.doorCheckInWhat");
+    expect(composer).toContain("dict.doorCheckInWhat");
+    expect(composer).toContain("dict.doorCheckInWhatNameList");
     expect(hallMap).toContain("SeatMap");
     expect(hallMap).toContain("dict.vipTapSeat");
     expect(hallMap).toContain("dict.vipSelectedSeat");

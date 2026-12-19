@@ -3,14 +3,14 @@
  * The dashboard sections existed; nothing connected them into
  * add guests → share invitation → replies → (seat) → (door),
  * and a fresh event read "all calm" with no next step. These
- * pins hold the readiness leaf + group purpose lines + the
+ * pins hold the readiness leaf + place purpose lines + the
  * guests-page connection line. Opted-out capabilities never
  * appear as steps (confirmation-only wedding: no hall/door nag).
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { eventReadiness, type ReadinessGuest } from "@/components/dashboard/eventReadiness";
-import { DASHBOARD_GROUPS } from "@/components/dashboard/dashboardGroups";
+import { DASHBOARD_PLACES } from "@/components/dashboard/dashboardPlaces";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const g = (over: Partial<ReadinessGuest> = {}): ReadinessGuest => ({
@@ -109,14 +109,14 @@ describe("readiness journey — persona-true steps", () => {
 });
 
 describe("sections say what they do", () => {
-  it("every dashboard group carries a plain purpose line, EN/AR pure", () => {
-    for (const grp of DASHBOARD_GROUPS) {
+  it("every dashboard place carries a plain purpose line, EN/AR pure", () => {
+    for (const grp of DASHBOARD_PLACES) {
       expect(grp.purposeEn, grp.id).toMatch(/[A-Za-z]/);
       expect(grp.purposeEn, grp.id).not.toMatch(/[؀-ۿ]/);
       expect(grp.purposeAr, grp.id).toMatch(/[؀-ۿ]/);
       expect(grp.purposeAr, grp.id).not.toMatch(/[A-Za-z]/);
     }
-    const group = read("src/components/dashboard/DashboardGroup.tsx");
+    const group = read("src/components/dashboard/DashboardPlace.tsx");
     expect(group).toContain("purposeAr");
     expect(group).toContain("purposeEn");
   });
@@ -125,7 +125,7 @@ describe("sections say what they do", () => {
     const dash = read("src/components/Dashboard.tsx");
     expect(dash).toContain("EventReadiness");
     const strip = read("src/components/dashboard/EventReadiness.tsx");
-    for (const href of ["#dashboard-share", "#dashboard-guests", "#dashboard-seating", "#dashboard-access", "/guests"])
+    for (const href of ["#place-share", "#place-guests", "#place-hall", "#place-door", "/guests"])
       expect(strip, href).toContain(href);
     // No automatic sending, no price/lock jargon on this surface.
     expect(strip).not.toMatch(/wa\.me|\bprice\b|\block\b/i);
@@ -134,7 +134,7 @@ describe("sections say what they do", () => {
   it("guests page connects guests → invitation → replies with one next link", () => {
     const gm = read("src/components/GuestManager.tsx");
     expect(gm).toContain("data-guests-journey");
-    expect(gm).toContain("#dashboard-share");
+    expect(gm).toContain("#place-share");
     // The lone duplicate back paragraph is folded into the journey row.
     expect(gm.match(/dict\.backToDashboard/g)).toHaveLength(1);
   });

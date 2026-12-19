@@ -12,7 +12,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
-import { HOST_MENU_DESTINATIONS } from "./hostMenuModel";
+import { visibleDestinations } from "./hostMenuModel";
+import type { PlaceCaps } from "@/components/dashboard/dashboardPlaces";
 
 export interface PaletteItem { id: string; label: string; href: string }
 
@@ -27,10 +28,13 @@ export default function CommandPalette({
   settingsHref,
   duplicateHref,
   variant,
+  caps,
 }: {
   settingsHref: string;
   duplicateHref: string;
-  variant: "rail" | "sheet";
+  variant: "rail";
+  /** Off places never appear in the palette (S8 ghost absence). */
+  caps: PlaceCaps;
 }) {
   const { dict } = useLang();
   const [open, setOpen] = useState(false);
@@ -42,12 +46,12 @@ export default function CommandPalette({
 
   const items = useMemo<PaletteItem[]>(
     () =>
-      HOST_MENU_DESTINATIONS.filter((d) => d.id !== "more").map((d) => ({
+      visibleDestinations("rail", caps).map((d) => ({
         id: d.id,
         label: dict[d.labelKey],
         href: d.href ?? (d.id === "settings" ? settingsHref : duplicateHref),
       })),
-    [dict, settingsHref, duplicateHref],
+    [dict, settingsHref, duplicateHref, caps],
   );
   const shown = filterPalette(items, query);
 
@@ -78,8 +82,7 @@ export default function CommandPalette({
     if (!item) return;
     setOpen(false);
     if (item.href.startsWith("#")) {
-      document.querySelector(item.href)?.scrollIntoView({ behavior: "smooth" });
-      history.replaceState(null, "", item.href);
+      window.location.hash = item.href;
     } else {
       window.location.assign(item.href);
     }
@@ -92,11 +95,7 @@ export default function CommandPalette({
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className={
-          variant === "rail"
-            ? "cmdk-opener"
-            : "flex min-h-[52px] w-full items-center gap-3 px-5 text-base font-semibold text-[var(--brand-ivory)]"
-        }
+        className="cmdk-opener"
       >
         <Search aria-hidden size={18} />
         <span className="flex-1 text-start">{dict.commandPaletteOpen}</span>

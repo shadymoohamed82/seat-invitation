@@ -116,7 +116,7 @@ describe("journey 4 — returning organizer: home, event, replies", () => {
     expect(card).toContain("[overflow-wrap:anywhere]");
     expect(card).toContain("data-home-next-step");
     expect(card).toContain("/guests");
-    expect(card).toContain("#dashboard-guests");
+    expect(card).toContain("#place-guests");
     expect(card).toContain("min-h-11");
   });
 

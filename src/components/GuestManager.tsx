@@ -503,7 +503,7 @@ export default function GuestManager({ eventId, isDemo = false }: { eventId: str
               : "Your guests' replies land on this page as they answer. Share invitations or remind who has not replied from Share & print on the event page."}
         </p>
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <Link href={`/events/${eventId}#dashboard-share`} className="font-semibold underline">
+          <Link href={`/events/${eventId}#place-share`} className="font-semibold underline">
             {lang === "ar" ? "إلى المشاركة والطباعة" : "Go to Share & print"}
           </Link>
           <Link href={`/events/${eventId}`} className="underline">

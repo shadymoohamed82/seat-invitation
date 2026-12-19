@@ -92,11 +92,11 @@ export function coupleHubModel(input: CoupleHubInput): CoupleHubModel {
           : "mixed";
   const parts: HubPart[] = [
     { id: "invitation", href: input.settingsHref },
-    { id: "guests", href: "#dashboard-guests" },
+    { id: "guests", href: "#place-guests" },
     ...(hasHall
-      ? [{ id: "hall" as const, href: seating ? "#dashboard-seating" : "#dashboard-tonight", seating }]
+      ? [{ id: "hall" as const, href: "#place-hall", seating }]
       : []),
-    { id: "share", href: "#dashboard-share" },
+    { id: "share", href: "#place-share" },
     { id: "prepared", href: "/prepared" },
   ];
   const stats = input.stats;

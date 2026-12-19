@@ -12,8 +12,8 @@ describe("premium host interiors (slice 1)", () => {
     expect(css).toContain(".stat-ledger");
     expect(css).toContain(".host-index");
   });
-  it("groups are a numbered editorial index, not eyebrow-only", () => {
-    expect(read("src/components/dashboard/DashboardGroup.tsx")).toContain("host-index");
+  it("places are a numbered editorial index, not eyebrow-only", () => {
+    expect(read("src/components/dashboard/DashboardPlace.tsx")).toContain("host-index");
     expect(read("src/components/settings/SettingsGroup.tsx")).toContain("host-index");
   });
   it("mastheads: no opacity secondary text (design3: SaaS action pills supersede quiet links)", () => {

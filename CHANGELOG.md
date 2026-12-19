@@ -7,6 +7,17 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Shape S8 Dashboard places (2026-12-19): the event dashboard is
+  five real panelled places — Overview · Guests · Hall · Door ·
+  Share — one visible at a time, legacy anchors land in their
+  place; Share replaces the Templates/Print menu labels; off
+  capabilities remove their tab (confirmation-only has no Door
+  anywhere, hall-view is look-only); host menu derives from the
+  places leaf (single source, no More sheet, no scroll-spy);
+  header/hub duplication cleaned, one gold next step per place,
+  counts honest. Pinned by
+  `tests/shape-s8-dashboard-places.test.ts`; see `docs/ux-ia.md`.
+
 - Shape S7 Couple hub (2026-12-19): confirmation occasions'
   dashboard opens with the connected hub — invitation, guests &
   replies, hall & seats only when opted in, share preview,

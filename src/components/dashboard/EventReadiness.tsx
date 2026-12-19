@@ -76,10 +76,10 @@ export default function EventReadiness({
   const copy = COPY[lang === "ar" ? "ar" : "en"];
   const href: Record<ReadinessStepId, string> = {
     guests: `/events/${eventId}/guests`,
-    share: "#dashboard-share",
-    replies: "#dashboard-guests",
-    seating: "#dashboard-seating",
-    door: "#dashboard-access",
+    share: "#place-share",
+    replies: "#place-guests",
+    seating: "#place-hall",
+    door: "#place-door",
   };
   return (
     <section data-event-readiness className="card-admin mt-6 p-4 sm:p-5" aria-label={copy.title}>

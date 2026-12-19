@@ -72,7 +72,7 @@ describe("HN1 no automatic sending — structural proof", () => {
 
 import { awaitingReply, queueEmptyReason } from "@/lib/shared/host-needs";
 import { deriveGuestLists } from "@/components/dashboard/dashboardDerived";
-import { groupNeedCounts } from "@/components/dashboard/dashboardGroups";
+import { placeNeedCounts } from "@/components/dashboard/dashboardPlaces";
 import { buildExceptionInbox } from "@/lib/shared/host-calm";
 import { buildProducerCards } from "@/lib/shared/night-producer";
 import { en } from "@/lib/i18n/en";
@@ -93,7 +93,7 @@ describe("send-queue honesty — one awaiting truth (2026-12-14 live contradicti
   });
   it("demo: needs-you surfaces agree — no badge, no inbox nag, no producer chase for samples", () => {
     expect(deriveGuestLists(demo as never).nonResponders).toEqual([]);
-    expect(groupNeedCounts({ guests: demo as never, seatRequests: 0, hasSeating: true }).guests).toBe(0);
+    expect(placeNeedCounts({ guests: demo as never, seatRequests: 0, hasSeating: true }).guests).toBe(0);
     expect(buildExceptionInbox(demo as never, { seatRequests: 0, phase: "before" })).toEqual([]);
     const cards = buildProducerCards({ phase: "before", daysToGo: 3, minutesSinceStart: null, guests: demo as never, seatRequests: 0, cateringDiffRows: 0, cateringCoversDelta: 0, now: new Date() });
     expect(cards.filter((c) => c.kind === "chase")).toEqual([]);
@@ -111,7 +111,7 @@ describe("send-queue honesty — one awaiting truth (2026-12-14 live contradicti
     expect(a.chaseable.length + a.sampleAwaiting.length + a.waitingApproval.length)
       .toBe(guests.filter((x: { status: string }) => x.status === "INVITED").length);
     // Needs-you counts chaseable + waiting-approval, once each — not the sample.
-    expect(groupNeedCounts({ guests: guests as never, seatRequests: 0, hasSeating: true }).guests).toBe(2);
+    expect(placeNeedCounts({ guests: guests as never, seatRequests: 0, hasSeating: true }).guests).toBe(2);
     const inbox = buildExceptionInbox(guests as never, { seatRequests: 0, phase: "before" });
     expect(inbox.find((i) => i.kind === "non-responder")?.guestIds).toEqual(["real"]);
     expect(inbox.find((i) => i.kind === "unapproved")?.guestIds).toEqual(["unapproved"]);

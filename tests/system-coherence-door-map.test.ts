@@ -10,6 +10,7 @@
  * /events/[id]/open as a legacy management link (it is the
  * open-my-occasion funnel; account-based, no secret host link).
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: () => {} }),
@@ -67,10 +68,13 @@ describe("confirmation-only occasion has no ghost door", () => {
       expect(html).not.toContain(dicts[lang].doorCheckIn);
     }
   });
-  it("dashboard header: a real door keeps its pill and explainer", () => {
+  it("real door: Door place owns lane + explainer, header has no pill (S8)", () => {
     const html = header("en", false);
-    expect(html).toContain("/door?event=evt-coh");
-    expect(html).toContain(dicts.en.doorCheckInWhatNameList);
+    expect(html).not.toContain("/door?event=");
+    const dash = readFileSync("src/components/Dashboard.tsx", "utf8");
+    expect(dash).toContain("/door?event=${eventId}");
+    expect(dash).toContain("dict.doorCheckInWhatNameList");
+    expect(dash).toContain("{caps.hasDoor && (");
   });
   it("settings: name-list on a confirmation-only shape says the plain truth", () => {
     for (const lang of ["en", "ar"] as const) {

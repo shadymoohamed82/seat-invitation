@@ -1,8 +1,9 @@
 /**
- * Details Wave 2 slice 5 — host menu (Screen M).
- * One nav model drives mobile bottom bar + More sheet + desktop
- * rail; anchors only into the dashboard groups (slice 3). Guest +
- * door surfaces stay menu-free; the AI robot floats above the bar.
+ * Host menu — S8 places edition. One nav model derived from the
+ * dashboard places leaf drives mobile bottom bar + desktop rail;
+ * the bar is exactly the visible places (off capabilities absent,
+ * confirmation-only has no Door), Share replaces Templates/Print
+ * labels, no More sheet. Guest + door surfaces stay menu-free.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -10,54 +11,54 @@ import { describe, expect, it } from "vitest";
 import {
   HOST_MENU_DESTINATIONS,
   badgeLabel,
-  currentDestinationForGroup,
   destinationsFor,
+  visibleDestinations,
 } from "@/components/host-menu/hostMenuModel";
 import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";
 
 const read = (p: string) =>
   fs.readFileSync(path.join(__dirname, "..", "src", p), "utf8");
+const flagship = { hasHall: true, hasSeating: true, hasDoor: true };
+const confirmationOnly = { hasHall: false, hasSeating: false, hasDoor: false };
 
-describe("host menu — one nav model", () => {
-  it("bar is Overview · Guests · Hall · Door · More, in order", () => {
+describe("host menu — one nav model from places", () => {
+  it("bar is Overview · Guests · Hall · Door · Share, in order", () => {
     expect(destinationsFor("bar").map((d) => d.id)).toEqual([
-      "overview", "guests", "hall", "door", "more",
+      "overview", "guests", "hall", "door", "share",
     ]);
   });
-  it("More sheet is Settings · Templates · Print · Duplicate · My events", () => {
-    expect(destinationsFor("more").map((d) => d.id)).toEqual([
-      "settings", "templates", "print", "duplicate", "my-events",
-    ]);
-  });
-  it("rail reuses the same destinations, My events last (bottom)", () => {
-    const rail = destinationsFor("rail").map((d) => d.id);
-    expect(rail).toEqual([
-      "overview", "guests", "hall", "door",
-      "settings", "templates", "print", "duplicate", "my-events",
+  it("rail adds Settings · Duplicate · My events last (bottom)", () => {
+    expect(destinationsFor("rail").map((d) => d.id)).toEqual([
+      "overview", "guests", "hall", "door", "share",
+      "settings", "duplicate", "my-events",
     ]);
     expect(new Set(HOST_MENU_DESTINATIONS.map((d) => d.id)).size).toBe(
       HOST_MENU_DESTINATIONS.length,
     );
   });
-  it("anchor map lands in existing dashboard groups only", () => {
+  it("confirmation-only: no Hall/Door ghost in bar or rail", () => {
+    expect(visibleDestinations("bar", confirmationOnly).map((d) => d.id)).toEqual([
+      "overview", "guests", "share",
+    ]);
+    expect(visibleDestinations("rail", confirmationOnly).map((d) => d.id)).toEqual([
+      "overview", "guests", "share", "settings", "duplicate", "my-events",
+    ]);
+    expect(visibleDestinations("bar", flagship)).toHaveLength(5);
+  });
+  it("place hashes are canonical; no Templates/Print/More destinations", () => {
     const href = Object.fromEntries(
       HOST_MENU_DESTINATIONS.map((d) => [d.id, d.href]),
     );
-    expect(href.overview).toBe("#dashboard-tonight");
-    expect(href.guests).toBe("#dashboard-guests");
-    expect(href.hall).toBe("#dashboard-seating");
-    expect(href.door).toBe("#dashboard-access");
-    expect(href.templates).toBe("#dashboard-share");
-    expect(href.print).toBe("#dashboard-share");
+    expect(href.overview).toBe("#place-overview");
+    expect(href.guests).toBe("#place-guests");
+    expect(href.hall).toBe("#place-hall");
+    expect(href.door).toBe("#place-door");
+    expect(href.share).toBe("#place-share");
     expect(href["my-events"]).toBe("/home");
-  });
-  it("scroll-spy group resolves to the current destination", () => {
-    expect(currentDestinationForGroup("tonight")).toBe("overview");
-    expect(currentDestinationForGroup("guests")).toBe("guests");
-    expect(currentDestinationForGroup("seating")).toBe("hall");
-    expect(currentDestinationForGroup("access")).toBe("door");
-    expect(currentDestinationForGroup("share")).toBe("more");
+    expect(HOST_MENU_DESTINATIONS.map((d) => d.id)).not.toContain("templates");
+    expect(HOST_MENU_DESTINATIONS.map((d) => d.id)).not.toContain("print");
+    expect(HOST_MENU_DESTINATIONS.map((d) => d.id)).not.toContain("more");
   });
   it("badge: zero hides, counts cap at 99+", () => {
     expect(badgeLabel(0)).toBeNull();
@@ -72,7 +73,7 @@ describe("host menu — one nav model", () => {
       expect(ar[d.labelKey], d.id).not.toMatch(/[A-Za-z]/);
     }
     expect(ar.menuOverview).toBe("نظرة عامة");
-    expect(ar.menuMore).toBe("المزيد");
+    expect(ar.menuShare).toBe("المشاركة");
   });
 });
 
@@ -92,17 +93,21 @@ describe("host menu — surfaces", () => {
       expect(read(p), p).not.toContain("host-menu");
     }
   });
-  it("dashboard mounts the menu once and registers the bottom bar for the robot", () => {
-    expect(read("components/Dashboard.tsx")).toContain("<HostMenu");
+  it("dashboard mounts the menu once with caps + active place", () => {
+    const dash = read("components/Dashboard.tsx");
+    expect(dash).toContain("<HostMenu");
+    expect(dash).toContain("caps={caps}");
+    expect(dash).toContain("activePlace={place.active}");
     expect(read("app/events/[id]/page.tsx")).toContain("hasBottomBar");
   });
-  it("menu chrome is print-hidden and logical-property only", () => {
+  it("menu chrome is print-hidden, logical-property only, no scroll-spy/sheet", () => {
     const menu = read("components/host-menu/HostMenu.tsx");
     expect(menu).toContain("print:hidden");
     expect(menu).not.toMatch(/\b(ml-|mr-|pl-|pr-|text-left|text-right|left-|right-)/);
+    expect(menu).not.toContain("IntersectionObserver");
+    expect(menu).not.toContain("sheetRow");
     const css = read("app/globals.css");
     expect(css).toContain("--host-bar-h");
-    // Robot sits above the bar below lg, returns to corner at rail width.
     expect(css).toMatch(/\.ai-icon\[data-bottom-bar="true"\]/);
   });
 });

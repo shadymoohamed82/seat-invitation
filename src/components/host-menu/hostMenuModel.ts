@@ -1,50 +1,53 @@
 /**
- * Host menu — the pure nav model (Details Wave 2 slice 5, Screen M).
+ * Host menu — the pure nav model (shape S8, plan §4.2).
  *
- * ONE destinations list drives all three renderings — mobile bottom
- * bar, More sheet, desktop rail — so they can never drift apart.
- * First build is anchor navigation into the dashboard's five groups
- * (slice 3 anchors), no page split:
- *
- *   Overview → Tonight · Guests → Guests & replies ·
- *   Hall → Seating (tables/seats) · Door → Access & setup
- *   (door checklist; the door itself stays its own menu-free page) ·
- *   Templates/Print → Share & print.
- *
- * Settings/Duplicate are the existing routes (host-secret hrefs are
- * injected by the composer, hence `href: null` here); My events is
- * /home. Guest + door surfaces never mount this menu.
+ * ONE destinations list drives bar + rail, derived from the
+ * dashboard places leaf (dashboardPlaces.ts) so menu and places
+ * can never drift: the bar is exactly the visible places
+ * (Overview · Guests · Hall · Door · Share, off capabilities
+ * absent — confirmation-only has no Door), the rail adds the
+ * page/action destinations Settings · Duplicate · My events.
+ * Templates/Print are no longer destinations: they are sections
+ * inside Share, one label, one place. Guest + door surfaces
+ * never mount this menu.
  */
-export type HostMenuDestinationId =
-  | "overview" | "guests" | "hall" | "door" | "more"
-  | "settings" | "templates" | "print" | "duplicate" | "my-events";
+import {
+  DASHBOARD_PLACES,
+  placeVisible,
+  type DashboardPlaceId,
+  type PlaceCaps,
+} from "@/components/dashboard/dashboardPlaces";
 
-export type HostMenuPlacement = "bar" | "more" | "rail";
+export type HostMenuDestinationId =
+  | DashboardPlaceId | "settings" | "duplicate" | "my-events";
+
+export type HostMenuPlacement = "bar" | "rail";
 
 export interface HostMenuDestination {
   id: HostMenuDestinationId;
   labelKey:
-    | "menuOverview" | "menuGuests" | "menuHall" | "menuDoor" | "menuMore"
-    | "menuSettings" | "menuTemplates" | "menuPrint" | "menuDuplicate"
-    | "menuMyEvents";
-  /** Anchor/route, or null when the composer injects the href. */
+    | "menuOverview" | "menuGuests" | "menuHall" | "menuDoor" | "menuShare"
+    | "menuSettings" | "menuDuplicate" | "menuMyEvents";
+  /** Place hash/route, or null when the composer injects the href. */
   href: string | null;
   placements: readonly HostMenuPlacement[];
-  /** Dashboard group whose scroll-spy state lights this destination. */
-  group: "tonight" | "guests" | "seating" | "share" | "access" | null;
+  /** The place this destination shows, or null for pages/actions. */
+  place: DashboardPlaceId | null;
 }
 
+const PLACE_DESTINATIONS: HostMenuDestination[] = DASHBOARD_PLACES.map((p) => ({
+  id: p.id,
+  labelKey: p.labelKey,
+  href: `#${p.anchor}`,
+  placements: ["bar", "rail"],
+  place: p.id,
+}));
+
 export const HOST_MENU_DESTINATIONS: readonly HostMenuDestination[] = [
-  { id: "overview", labelKey: "menuOverview", href: "#dashboard-tonight", placements: ["bar", "rail"], group: "tonight" },
-  { id: "guests", labelKey: "menuGuests", href: "#dashboard-guests", placements: ["bar", "rail"], group: "guests" },
-  { id: "hall", labelKey: "menuHall", href: "#dashboard-seating", placements: ["bar", "rail"], group: "seating" },
-  { id: "door", labelKey: "menuDoor", href: "#dashboard-access", placements: ["bar", "rail"], group: "access" },
-  { id: "more", labelKey: "menuMore", href: null, placements: ["bar"], group: "share" },
-  { id: "settings", labelKey: "menuSettings", href: null, placements: ["more", "rail"], group: null },
-  { id: "templates", labelKey: "menuTemplates", href: "#dashboard-share", placements: ["more", "rail"], group: "share" },
-  { id: "print", labelKey: "menuPrint", href: "#dashboard-share", placements: ["more", "rail"], group: "share" },
-  { id: "duplicate", labelKey: "menuDuplicate", href: null, placements: ["more", "rail"], group: null },
-  { id: "my-events", labelKey: "menuMyEvents", href: "/home", placements: ["more", "rail"], group: null },
+  ...PLACE_DESTINATIONS,
+  { id: "settings", labelKey: "menuSettings", href: null, placements: ["rail"], place: null },
+  { id: "duplicate", labelKey: "menuDuplicate", href: null, placements: ["rail"], place: null },
+  { id: "my-events", labelKey: "menuMyEvents", href: "/home", placements: ["rail"], place: null },
 ];
 
 export function destinationsFor(
@@ -53,12 +56,14 @@ export function destinationsFor(
   return HOST_MENU_DESTINATIONS.filter((d) => d.placements.includes(placement));
 }
 
-/** Which bar destination the scroll-spy lights for a dashboard group. */
-export function currentDestinationForGroup(
-  group: NonNullable<HostMenuDestination["group"]>,
-): HostMenuDestinationId {
-  const bar = destinationsFor("bar").find((d) => d.group === group);
-  return bar ? bar.id : "overview";
+/** Destinations for this event's capabilities — off places absent. */
+export function visibleDestinations(
+  placement: HostMenuPlacement,
+  caps: PlaceCaps,
+): HostMenuDestination[] {
+  return destinationsFor(placement).filter(
+    (d) => d.place === null || placeVisible(d.place, caps),
+  );
 }
 
 /** Badge text: zero hides the badge, large counts cap at 99+. */

@@ -25,33 +25,30 @@ describe("event workspace frame", () => {
     expect(header).toContain("dict.menuOverview");
     expect(header).not.toContain("{dict.dashboard} ·");
   });
-  it("pills are pages/actions in job order, invitation first and findable", () => {
-    const order = ["dict.invitationLinks", "dict.guests", "dict.eventSettings",
-      "dict.doorCheckIn", "dict.reportTitle"].map((k) => header.indexOf(k));
+  it("pills are pages/actions only; Share/Door are places (S8)", () => {
+    const order = ["dict.guests", "dict.eventSettings",
+      "dict.reportTitle"].map((k) => header.indexOf(k));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(header).toContain('id: "settings-link"');
-    expect(header).toContain("#dashboard-share");
+    expect(header).not.toContain("dict.invitationLinks");
+    expect(header).not.toContain("#dashboard-share");
   });
-  it("exactly one gold next step (invitation; demo setup on demo)", () => {
+  it("gold in header is demo setup only; place owns the next step", () => {
     expect(header.match(/btn-gold/g)).toHaveLength(1);
-    expect(header).toContain("isDemo ? undefined : goldCls");
+    expect(header).toContain("hubShown");
   });
-  it("sections named by the heading landed on, short word only as hint/bar", () => {
-    for (const k of ["dashGroupTonight", "dashGroupGuests", "dashGroupSeating",
-      "dashGroupShare", "dashGroupAccess"]) expect(menu).toContain(k);
-    expect(menu).toContain("hint={hintOf(d)}");
-    expect(menu).toContain("ariaLabel=");
+  it("places named by the heading landed on (S8 single source)", () => {
+    expect(menu).toContain("visibleDestinations");
+    expect(menu).toContain("dict[d.labelKey]");
     expect(menu).toContain("dict.menuLabel");
-  });
-  it("exactly one rail item lit: print is an action, never active", () => {
-    expect(menu).not.toContain('d.id === "templates" || d.id === "print"');
-    expect(menu).toContain('d.id === "templates" && current === "more"');
-  });
-  it("mobile sheet: event named, My events first", () => {
-    expect(menu.indexOf('d.id === "my-events").map(sheetRow)'))
-      .toBeLessThan(menu.indexOf('d.id !== "my-events").map(sheetRow)'));
     expect(menu).toContain("{eventName}");
+  });
+  it("exactly one place lit, from activePlace — no scroll-spy, no sheet", () => {
+    expect(menu).toContain("activePlace === d.place");
+    expect(menu).not.toContain("IntersectionObserver");
+    expect(menu).not.toContain("sheetRow");
+    expect(menu).not.toContain("templates");
   });
   it("active is never colour alone; hint + spoken full name exist", () => {
     expect(frame).toContain("data-frame-active-marker");
@@ -66,13 +63,14 @@ describe("event workspace frame", () => {
   });
   it("seating off leaves no ghost section or menu destination", () => {
     const dash = read("src/components/Dashboard.tsx");
-    expect(dash).toContain("hasSeating={d.seating}");
-    expect(dash).toContain('{d.seating && (');
-    expect(menu).toContain('hasSeating || d.id !== "hall"');
+    expect(dash).toContain("caps={caps}");
+    expect(dash).toContain("{caps.hasHall && venue && (");
+    expect(dash).toContain("{caps.hasDoor && (");
+    expect(menu).toContain("visibleDestinations");
   });
   it("labels reused are language-pure EN/AR pairs", () => {
     for (const k of ["menuMyEvents", "menuOverview", "invitationLinks", "guests",
-      "dashGroupTonight", "dashGroupSeating", "dashGroupAccess"] as const) {
+      "menuHall", "menuDoor", "menuShare"] as const) {
       expect(en[k], k).toMatch(/[A-Za-z]/);
       expect(en[k], k).not.toMatch(/[؀-ۿ]/);
       expect(ar[k], k).toMatch(/[؀-ۿ]/);

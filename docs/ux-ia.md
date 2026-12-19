@@ -299,3 +299,25 @@ so one edit updates invitation, preview and guest view together.
 Company/conference dashboards unchanged (S8 places). Pinned by
 `tests/shape-s7-couple-hub.test.ts`.
 NOT done in S7: dashboard places (S8), visual consolidation (S9).
+
+## Shape S8 — Dashboard places (2026-12-19)
+
+The event dashboard is five real panelled places — **Overview ·
+Guests · Hall · Door · Share** — one visible at a time
+(`#place-<id>`; legacy anchors `#dashboard-*`, `#links`, `#vip`,
+`#non-responders`, `#meals`, `#print-*` land in their place).
+**Share replaces the Templates/Print menu labels** (templates and
+printing are sections inside Share). The host menu derives from
+the places leaf (`dashboardPlaces.ts`, single source): bottom bar
+= exactly the visible places, rail adds Settings/Duplicate/My
+events, no More sheet, no scroll-spy. Off capabilities remove
+their tab cleanly — no venue, no Hall; venue without tables, Hall
+look-only; confirmation-only, **no Door anywhere** (bar, rail,
+palette, header). Helpers relocate Door↔Overview so team access
+is never stranded. Density diet: header pills are pages/actions
+only, readiness/AI strip live in Overview, the S7 hub owns
+name/date/place (header slim when hub shows), each place has a
+purpose line, one distinct element and one gold next step (Door's
+is the existing door lane; arrived/confirmed counts honest, no
+invented badges). Pinned by `tests/shape-s8-dashboard-places.test.ts`.
+NOT done in S8: visual consolidation (S9), newcomer help finish (S10).

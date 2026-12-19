@@ -144,7 +144,7 @@ export default function EventCard({
             href={
               homeReadiness(event.counts) === "add-guests"
                 ? `/events/${event.id}/guests`
-                : `/events/${event.id}#dashboard-guests`
+                : `/events/${event.id}#place-guests`
             }
             data-home-next-step
             className="inline-flex min-h-11 items-center underline underline-offset-4"

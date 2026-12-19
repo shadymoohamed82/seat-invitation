@@ -10,9 +10,9 @@
  *   covered BOTH through the explicit hasSeating prop (the InviteFlow
  *   path) and through the fallback (no prop — the three-d-option1
  *   callers), so neither caller regresses.
- * - D2 (DashboardHeader): the door intro under "Door check-in"
- *   follows doorMode — name-list events get the name-list intro
- *   (EN + AR), QR events keep the QR intro.
+ * - D2 (Door place, S8): the door intro follows doorMode —
+ *   name-list events get the name-list intro, QR events the QR
+ *   intro; the header carries neither (density diet).
  * - D2 (CheckInPage, jsdom): after the event meta loads, a seatless
  *   name-list event shows the name-list intro + steps (step 3 with
  *   no table), and a seated QR event keeps the QR intro + steps
@@ -26,6 +26,7 @@
  * 1280 — which the seatless-verify harness re-runs against the
  * production build (see the M7-FIX manifest).
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi, afterEach, beforeEach, afterAll } from "vitest";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: () => {} }),
@@ -313,30 +314,19 @@ describe("M7-FIX D1 — EntryCard door line", () => {
   });
 });
 
-describe("M7-FIX D2 — DashboardHeader door intro", () => {
-  it("name-list event (EN + AR): the name-list intro, not the QR intro", () => {
+describe("M7-FIX D2 — door intro follows doorMode (S8: Door place)", () => {
+  it("Door place ternary: name-list intro vs QR intro, header has neither", () => {
+    const dash = readFileSync("src/components/Dashboard.tsx", "utf8");
+    expect(dash).toContain(
+      'event.doorMode === "name-list" ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat',
+    );
     for (const lang of ["en", "ar"] as const) {
-      const html = renderHeader(
-        lang,
-        eventFixture("name-list", null),
-        null,
-      );
-      expect(html).toContain(dicts[lang].doorCheckInWhatNameList);
+      const html = renderHeader(lang, eventFixture("name-list", null), null);
+      expect(html).not.toContain(dicts[lang].doorCheckInWhatNameList);
       expect(html).not.toContain(dicts[lang].doorCheckInWhat);
     }
-  });
-
-  it("QR event: the QR intro is kept, the name-list intro is absent", () => {
-    const html = renderHeader("en", eventFixture("qr", "grand-hall"), VENUE);
-    expect(html).toContain(dicts.en.doorCheckInWhat);
-    expect(html).not.toContain(dicts.en.doorCheckInWhatNameList);
-  });
-
-  it("missing doorMode (stale event): the safe default — the QR intro, never a blank", () => {
-    const event = eventFixture("qr", "grand-hall");
-    delete (event as unknown as Record<string, unknown>).doorMode;
-    const html = renderHeader("en", event, VENUE);
-    expect(html).toContain(dicts.en.doorCheckInWhat);
+    const qr = renderHeader("en", eventFixture("qr", "grand-hall"), VENUE);
+    expect(qr).not.toContain(dicts.en.doorCheckInWhat);
   });
 });
 

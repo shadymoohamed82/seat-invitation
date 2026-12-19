@@ -32,7 +32,8 @@ describe("check11-c design depth: frame, single gold, event breadcrumb, skeleton
   });
   it("dashboard pills are icon+label, one gold only for demo setup", () => {
     const d = read("src/components/dashboard/DashboardHeader.tsx");
-    for (const i of ["Home", "Users", "ScanLine", "Settings", "FileText", "Copy"]) expect(d).toContain(i);
+    for (const i of ["Home", "Users", "Settings", "FileText", "Copy"]) expect(d).toContain(i);
+    expect(d).not.toContain("ScanLine"); // S8: door is a place, not a header pill
     expect(d.match(/btn-gold/g)).toHaveLength(1);
     // check12-b: pills render through FrameNavItem, which owns aria-hidden.
     expect(d).toContain("FrameNavItem");

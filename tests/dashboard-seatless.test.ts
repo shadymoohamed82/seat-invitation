@@ -356,8 +356,11 @@ describe("Dashboard composer — seating gates (structural pin)", () => {
     ]) {
       expect(src).toContain(section);
     }
-    // Each of the six hides behind the seating gate (not a bare render).
-    expect(src).toMatch(/\{d\.seating && venue && \(\s*<HallMapSection/);
+    // S8: Hall place gates on venue (look-only map without
+    // tables); seating sections hide behind the seating gate.
+    expect(src).toMatch(/\{caps\.hasHall && venue && \(/);
+    expect(src).toContain("<HallMapSection");
+    expect(composer).toMatch(/\{d\.seating && \(\s*<SeatingSections/);
     expect(src).toMatch(/\{d\.seating && \(?\s*<SuggestionsSection/);
     expect(src).toMatch(/\{d\.seating && <SeatingRulesPanel/);
     expect(src).toMatch(/\{d\.seating && <ApprovalQueue/);
