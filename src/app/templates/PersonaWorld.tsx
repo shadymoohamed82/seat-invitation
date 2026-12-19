@@ -77,7 +77,14 @@ export default function PersonaWorld({
       <p className="world-panel-what mx-auto mt-2 max-w-xl text-center leading-relaxed">
         {journey.ritual}
       </p>
-      <ol className="mx-auto mt-6 max-w-xl text-start">
+      {/* Declutter r3: previews carry the choice — who + ritual
+          lead, the three rows + opt-ins are summary-then-detail
+          (one-line journey as summary), cards rise. */}
+      <details data-persona-journey-details className="mx-auto mt-5 max-w-xl">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-center text-center text-sm font-semibold">
+          {journey.shortJourney}
+        </summary>
+      <ol className="mx-auto mt-2 max-w-xl text-start">
         {rows.map((row, i) => (
           <li key={row.title} className="world-panel-row">
             <span className="world-panel-num" dir="ltr" aria-hidden="true">
@@ -97,6 +104,7 @@ export default function PersonaWorld({
       <p className="world-panel-what mx-auto mt-5 max-w-xl text-center text-sm leading-relaxed">
         {journey.optIns}
       </p>
+      </details>
       <p className="mt-4 text-center">
         <Link
           href={sampleHref(PERSONA_SAMPLE[persona])}

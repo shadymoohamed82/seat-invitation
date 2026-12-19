@@ -62,7 +62,12 @@ export default function AiJourneyStrip({
 
   return (
     <section className="chrome-card mt-6 p-5" aria-label={dict.aiJourneyTitle}>
-      <h2 className="chrome-title text-2xl">{dict.aiJourneyTitle}</h2>
+      {/* Declutter r3: assistant is summary-then-detail in
+          Overview — exceptions/readiness lead, chips one tap. */}
+      <details data-ai-journey-details>
+      <summary className="flex min-h-11 cursor-pointer items-center">
+        <span className="chrome-title text-2xl">{dict.aiJourneyTitle}</span>
+      </summary>
       <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
         {scope === "home" ? dict.aiJourneyHomeWhat : dict.aiJourneyEventWhat}
       </p>
@@ -83,6 +88,7 @@ export default function AiJourneyStrip({
         )}
       </div>
       <p className="mt-3 text-xs leading-relaxed chrome-ink-2">{dict.aiJourneyNote}</p>
+      </details>
     </section>
   );
 }

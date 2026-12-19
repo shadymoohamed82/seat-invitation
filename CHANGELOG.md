@@ -7,6 +7,20 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Declutter round 3 (2026-12-19): our crowding, successful-
+  platform methods adapted to Arch identity, study never copy.
+  Templates persona: who + ritual lead, journey rows/opt-ins
+  summary-then-detail so invitations rise. Door: work leads,
+  edition mark quiet at the foot. Dashboard Overview:
+  exceptions first, readiness + assistant follow (assistant
+  summary-then-detail), freeze action quiet — gold is the one
+  next step. Signed-in home: no search over zero occasions,
+  legacy-claim form summary-then-detail. Help: password/API
+  summary-then-detail, price/refunds stay full. Subtraction/
+  disclosure only, existing words only; guest invitation
+  untouched. Pinned by `tests/declutter3.test.ts`;
+  FIX-closer until Shady's eyes.
+
 - Declutter round 2 (2026-12-19): methods of successful platforms
   adapted to our Arch identity, study never copy. Studio: the
   three questions are the one question on the page — editor steps

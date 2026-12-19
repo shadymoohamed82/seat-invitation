@@ -29,6 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HelpPage() {
   const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
+  const apiAction = { href: "/docs", label: dict.trustHelpApiAction };
   return (
     <TrustShell dict={dict} title={dict.trustHelpTitle} what={dict.trustHelpWhat} currentPath="/help" lang={lang}>
       {/* Platform map first (2026-12-17): a lost visitor's first
@@ -92,13 +93,27 @@ export default async function HelpPage() {
         what={dict.journeyStepStartWhat}
         action={{ href: "#refunds", label: dict.trustRefundTitle }}
       />
-      <TrustSection
-        title={dict.trustHelpPasswordTitle}
-        what={dict.trustHelpPasswordWhat}
-        action={{ href: "/home#signin", label: dict.trustHelpPasswordAction }}
-      />
+      {/* Declutter r3: password/API are rare detail — summary-
+          then-detail; price + refunds stay full buyer cards. */}
+      <details data-help-password-details className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
+        <summary className="flex min-h-11 cursor-pointer items-center">
+          <span className="chrome-title text-2xl">{dict.trustHelpPasswordTitle}</span>
+        </summary>
+        <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{dict.trustHelpPasswordWhat}</p>
+        <Link href="/home#signin" className="trust-action mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline">
+          {dict.trustHelpPasswordAction}
+        </Link>
+      </details>
       <TrustSection id="refunds" title={dict.trustRefundTitle} what={dict.trustRefundWhat} />
-      <TrustSection title={dict.trustHelpApiTitle} what={dict.trustHelpApiWhat} action={{ href: "/docs", label: dict.trustHelpApiAction }} />
+      <details data-help-api-details className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
+        <summary className="flex min-h-11 cursor-pointer items-center">
+          <span className="chrome-title text-2xl">{dict.trustHelpApiTitle}</span>
+        </summary>
+        <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{dict.trustHelpApiWhat}</p>
+        <Link href={apiAction.href} className="trust-action mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline">
+          {apiAction.label}
+        </Link>
+      </details>
     </TrustShell>
   );
 }

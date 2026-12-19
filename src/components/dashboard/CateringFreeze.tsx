@@ -49,8 +49,7 @@ export default function CateringFreeze({
       </p>
       {!freeze ? (
         <button type="button" disabled={busy} onClick={onFreeze}
-          className="mt-3 rounded-full px-4 py-2 text-sm font-semibold"
-          style={{ background: theme.gold, color: "var(--ink-on-gold)" }}>
+          className="pill-action mt-3 min-h-11 rounded-full border px-4 py-2 text-sm font-semibold">
           {dict.calmFreezeNow}
         </button>
       ) : (

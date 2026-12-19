@@ -330,7 +330,9 @@ async function SignedInHome({
         <ContextualHint surface="home" />
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        {/* CmdK accelerator — own events + places, never the nav. */}
+        {/* CmdK accelerator — own events + places, never the nav.
+            Declutter r3: no search over nothing (empty account). */}
+        {home.upcoming.length + home.past.length > 0 && (
         <HomeCommandPalette
           signedIn
           showHalls={business}
@@ -339,6 +341,7 @@ async function SignedInHome({
             name: e.name,
           }))}
         />
+        )}
         {business && teamWorkspacesEnabled() && (
           <Link
             href="/team"
@@ -463,8 +466,14 @@ async function SignedInHome({
         </Link>
       </p>
 
-      {/* Slice 6: legacy host-link migration into the account. */}
-      <ClaimLegacyEvent dict={dict} />
+      {/* Slice 6: legacy host-link migration into the account.
+          Declutter r3: rare recovery is summary-then-detail. */}
+      <details data-home-claim-details className="mt-8">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+          {dict.homeClaimTitle}
+        </summary>
+        <ClaimLegacyEvent dict={dict} />
+      </details>
     </>
   );
 }

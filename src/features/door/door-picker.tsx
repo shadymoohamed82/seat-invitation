@@ -78,7 +78,6 @@ return (
         <LanguageToggle />
       </div>
     </header>
-    <EditionMark dict={dict} />
     <section
       className="mt-4 rounded-2xl border bg-white/60 p-4"
       style={{ borderColor: "#C9A22744" }}
@@ -176,6 +175,9 @@ return (
         </p>
       )}
     </section>
+    {/* Declutter r3: door is a scoped operational tool — the
+        work leads, the edition mark is quiet at the foot. */}
+    <EditionMark dict={dict} />
     <p className="mt-8 text-center text-sm opacity-70">
       {dict.doorNoManage}
     </p>

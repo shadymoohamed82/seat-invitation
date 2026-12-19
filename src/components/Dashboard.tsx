@@ -161,9 +161,8 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         {publishHref && <PublishDraftBanner href={publishHref} />}
 
         <DashboardPlace {...placeProps("overview")}>
-          {/* Readiness + producer strip: Overview only (S8 diet). */}
-          <EventReadiness eventId={eventId} readiness={readiness} />
-          <AiJourneyStrip scope="dashboard" eventId={eventId} producerHref="#exception-inbox" />
+          {/* Declutter r3 exceptions-first: what needs the host
+              leads Overview; readiness + assistant follow. */}
           <div className="flex flex-col">
             <div className={eventPhase(event.date, new Date()) === "during" ? "order-2" : "order-1"}>
               <ExceptionInbox guests={guests} seatRequests={d.seatRequests}
@@ -181,6 +180,8 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
             )}
           </div>
 
+          <EventReadiness eventId={eventId} readiness={readiness} />
+          <AiJourneyStrip scope="dashboard" eventId={eventId} producerHref="#exception-inbox" />
           <div className="host-tonight-grid host-tonight-grid-even">
           {stats && <MealCounts event={event} stats={stats} theme={theme} />}
           <CateringFreeze event={event} guests={guests} theme={theme}
