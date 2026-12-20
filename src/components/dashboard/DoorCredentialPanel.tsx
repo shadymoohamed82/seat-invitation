@@ -81,7 +81,7 @@ export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
           </>
         )}
       </div>
-      <div id="settings-pin">
+      <div id="night-pin">
         <span className="eyebrow chrome-ink-2">{dict.doorPinLabel}</span>
         <span className="chrome-ink-3 mt-1 block text-xs">{dict.doorPinHint}</span>
         <div className="mt-2 flex flex-wrap items-center gap-2">

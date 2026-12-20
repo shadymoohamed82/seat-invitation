@@ -21,7 +21,7 @@ export default function SettingsAccessSection({
 }) {
   const { dict, lang } = useLang();
   return (
-    <div className="chrome-card mt-4 space-y-3 p-5">
+    <div id="settings-pin" className="chrome-card mt-4 space-y-3 p-5">
       <span className="eyebrow chrome-ink-2">{dict.doorPinLabel}</span>
       <p className="chrome-ink-2 text-sm leading-relaxed">
         {lang === "ar"

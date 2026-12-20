@@ -193,9 +193,12 @@ describe("settings groups — save paths unchanged", () => {
     expect(bar).toContain("dict.saveSettings");
     expect(bar).toContain("dict.pendingSavingSettings");
     expect(access).not.toContain("dict.saveSettings");
-    // The PIN field it sits with is the same field, same rules.
+    // P3: PIN field moved to Night room, same rules; settings
+    // keeps the anchor + pointer, no second control.
     expect(access).toContain('id="settings-pin"');
-    expect(access).toContain("slice(0, 8)");
+    expect(access).toContain("#place-night");
+    const night = read("src/components/dashboard/DoorCredentialPanel.tsx");
+    expect(night).toContain("slice(0, 8)");
   });
 
   it("the disposition form and the two-tap delete keep their own paths", () => {

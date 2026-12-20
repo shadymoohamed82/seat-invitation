@@ -22,7 +22,7 @@ describe("event workspace frame", () => {
     expect(header.indexOf("dict.menuMyEvents")).toBeLessThan(header.indexOf("<h1"));
   });
   it("place named in plain words, no Dashboard jargon eyebrow", () => {
-    expect(header).toContain("dict.menuOverview");
+    expect(header).toContain("dict.menuHome");
     expect(header).not.toContain("{dict.dashboard} ·");
   });
   it("pills are pages/actions only; Guests/Share/Door are places (S8, declutter4 delete pass)", () => {
