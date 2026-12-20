@@ -12,7 +12,7 @@ describe("check11-c design depth: frame, single gold, event breadcrumb, skeleton
   it("nav pill is single-gold: Create ring yields when Create is active or inside an event", () => {
     const h = read("src/components/NavSpine.tsx");
     expect(h).toContain('d.id === "create" && active !== "create" && !insideEvent');
-    const css = read("src/app/frame-unify.css");
+    const css = read("src/app/globals.css");
     expect(css).toContain(".wayfinding-link.is-active.is-next");
   });
   it("breadcrumb carries the event parent on guests/settings/duplicate", () => {

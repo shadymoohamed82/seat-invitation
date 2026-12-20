@@ -14,11 +14,9 @@ import { contrastRatio } from "@/lib/types";
 const root = path.join(__dirname, "..");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
-const LAYERS = [
-  "globals.css", "night-unfolds.css", "design-system.css",
-  "identity.css", "frame-unify.css", "screens-depth.css",
-  "shape-system.css",
-];
+// S-A: three layers total; globals = base+components (former
+// patch layers merged verbatim), identity = per-world identity.
+const LAYERS = ["globals.css", "identity.css"];
 
 describe("S9 token tiers", () => {
   it("tokens.css exists and layout imports it first", () => {
@@ -42,7 +40,7 @@ describe("S9 token tiers", () => {
       expect(tokens).toContain(`${v}:`);
   });
 
-  it("no variable definitions or raw hex remain in the 7 layers", () => {
+  it("no variable definitions or raw hex remain in the rule layers", () => {
     for (const layer of LAYERS) {
       const css = strip(read(`src/app/${layer}`));
       // Component-scoped vars set from data (venue/theme/world) are

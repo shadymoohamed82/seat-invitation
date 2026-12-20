@@ -468,7 +468,7 @@ export default function InviteScreen({
       {/* B-INVITE: a small bouncing chevron inviting scroll to the
           next frame. It scrolls the page to the CTA — it never opens
           the map itself, so it reads as "scroll", not "tap here".
-          Hidden under reduced motion (see night-unfolds.css). */}
+          Hidden under reduced motion (see globals.css (former night-unfolds section)). */}
       {repliesOpen && !filmBlocksReply && (
       <button
         type="button"

@@ -122,11 +122,13 @@ describe("check10-a unknown event: one calm labelled exit", () => {
 });
 
 describe("check10-a two frames, one language", () => {
-  const css = read("src/app/frame-unify.css");
+  const css = read("src/app/globals.css").split("former layer: frame-unify.css")[1].split("former layer:")[0] /* S-A: merged into globals */;
   it("layout imports the unification layer last", () => {
     const layout = read("src/app/layout.tsx");
-    expect(layout.indexOf("frame-unify.css")).toBeGreaterThan(
-      layout.indexOf("identity.css"),
+    // S-A: frame rules merged into globals; identity loads last
+    // and restates the five order-winning refinements verbatim.
+    expect(layout.indexOf("identity.css")).toBeGreaterThan(
+      layout.indexOf("globals.css"),
     );
   });
   it("active = tint + ring + weight + dot in rail, bar and wayfinding", () => {

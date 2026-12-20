@@ -66,6 +66,7 @@ export default function PersonaWorld({
       className="world-panel"
       data-persona-world={persona}
       data-world={world.layout}
+      data-palette={world.key}
       style={worldVars(world) as CSSProperties}
     >
       <p className="world-panel-motif" aria-hidden="true">

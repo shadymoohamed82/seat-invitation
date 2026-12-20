@@ -2,7 +2,7 @@
 
 /**
  * FrameNavItem — the ONE host-frame destination (check12-b markup
- * merge). Check10 unified the two frames in CSS (frame-unify.css:
+ * merge). Check10 unified the two frames in CSS (globals.css (former frame-unify section):
  * one active language, one focus ring, 44px floor) and check11-c
  * extracted the ArchMark glyph, but the markup still lived in three
  * hand-rolled copies: wayfinding pill (HostHeader), dashboard
@@ -13,10 +13,10 @@
  *
  * Every frame destination now renders through here. Placement
  * shapes stay (a rail is vertical, a bar is a pill — Waheed's one
- * distinct element is the gold dot + ring from frame-unify.css,
+ * distinct element is the gold dot + ring from globals.css (former frame-unify section),
  * identical in both); what is unified is the item: icon+label,
  * is-active + aria-current together (never colour alone), legacy
- * classes kept so frame-unify.css keeps settling the cascade,
+ * classes kept so globals.css (former frame-unify section) keeps settling the cascade,
  * logical properties only (RTL mirrors), reduced-motion in markup.
  * No copy of its own — labels arrive from the caller's dictionary,
  * so EN/AR purity cannot break here. Guest/door never mount this.

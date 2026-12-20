@@ -2,22 +2,15 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const read = (p: string) => readFileSync(p, "utf8");
-const css = read("src/app/screens-depth.css");
+const css = read("src/app/globals.css").split("former layer: screens-depth.css")[1].split("former layer:")[0] /* S-A: merged into globals */;
 const layout = read("src/app/layout.tsx");
 
 describe("agentic4-d screens depth: landing/dashboard/editor hierarchy", () => {
-  it("sheets import in cascade order, shape-system last (rebuild), no specificity war", () => {
+  it("three sheets import in cascade order (S-A), no specificity war", () => {
     const imports = [...layout.matchAll(/import "\.\/([\w-]+)\.css";/g)].map((m) => m[1]);
-    expect(imports).toEqual([
-      "tokens",
-      "globals",
-      "night-unfolds",
-      "design-system",
-      "identity",
-      "frame-unify",
-      "screens-depth",
-      "shape-system",
-    ]);
+    // S-A: three layers; former patch layers merged into globals
+    // verbatim in cascade order (section banners keep them findable).
+    expect(imports).toEqual(["tokens", "globals", "identity"]);
     expect(css).not.toContain("!important");
   });
 

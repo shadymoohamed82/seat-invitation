@@ -25,7 +25,7 @@ describe("KPI share math (derived from real stats, never invented)", () => {
 
 describe("dashboard density shell", () => {
   const dash = read("src/components/Dashboard.tsx");
-  const css = read("src/app/design-system.css");
+  const css = read("src/app/globals.css");
   it("wide host shell replaces the 46rem ribbon", () => {
     expect(dash).toContain("host-shell");
     expect(dash).not.toContain("max-w-[46rem]");

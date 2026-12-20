@@ -1,6 +1,6 @@
 # Design — Arch, Night & the Real Room
 
-**Current state (release `3.0.0-beta.1`):** screens-depth passes (landing/dashboard/editor/invitation/door/solutions/trust — one distinct element + one next step, 60-30-10, calm; `src/app/screens-depth.css`), solution + Egyptian local occasion pages, explained counters, personalized named invitations beside the one-link choice, clarity wayfinding frame, one gold landing CTA, CmdK accelerator on /home, per-route loading skeletons, worlds-purity halls (no hall repeated under another name/colour), template finder, guided demo try-it, teddy AI support (nameless), 3D aisle breathing room, and one
+**Current state (release `3.0.0-beta.1`):** screens-depth passes (landing/dashboard/editor/invitation/door/solutions/trust — one distinct element + one next step, 60-30-10, calm; `src/app/globals.css` former screens-depth section), solution + Egyptian local occasion pages, explained counters, personalized named invitations beside the one-link choice, clarity wayfinding frame, one gold landing CTA, CmdK accelerator on /home, per-route loading skeletons, worlds-purity halls (no hall repeated under another name/colour), template finder, guided demo try-it, teddy AI support (nameless), 3D aisle breathing room, and one
 Arch-in-the-Night identity system across the whole platform —
 landing, organizer home, templates gallery, editor, invitation and
 door (`src/app/identity.css`). The Winter Arch (Christmas) look is
@@ -16,16 +16,43 @@ screens → before/after his eyes judge). The design-lead record
 below (base `71e86ed`) is kept as history; where it conflicts with
 this header, the header and the code win.
 
-**Token tiers (S9, 2026-12-19):** `src/app/tokens.css` is the
-single token source, imported first — Tier 1 primitives (12-step
-scales, foil, brand anchors; values owned by
-`src/lib/design-tokens.ts`), Tier 2 semantic (chrome roles,
-contrast pairs >= 4.5:1 gated in CI, type/space/radius/motion;
-60-30-10 declared there: ground / support / gold accent only),
-Tier 3 component (`--card-*`, `--cta-*` — one card, one CTA).
-The seven CSS layers keep rules only: no variable definitions,
-no raw hex, no per-page colour overrides (pinned by
-`tests/shape-s9-visual-system.test.ts`).
+**Token tiers + three layers (S-A, 2026-12-20):** exactly three
+CSS layers — `src/app/tokens.css` (single token source, imported
+first: Tier 1 primitives 12-step scales/foil/brand anchors owned
+by `src/lib/design-tokens.ts`; Tier 2 semantic chrome roles +
+contrast pairs >= 4.5:1 gated in CI; Tier 3 component
+`--card-*`/`--cta-*`, one card, one CTA), `src/app/globals.css`
+(base+components; the former night/design/frame/screens/shape
+patch layers merged verbatim in cascade order, section banners
+keep them findable), `src/app/identity.css` (per-world identity,
+loads last). Rule layers define no variables and carry no raw
+hex (pinned by `tests/shape-sa-tokens.test.ts`).
+
+**Per-world palettes (harmony, gold not a prison):** every world
+declares measured 60-30-10 in tokens.css as
+`[data-palette="<world>"]` — `--world-60` ground, `--world-30`
+ink/support, `--world-10` accent (the one CTA/seal/next step),
+plus muted/soft/on-accent; all semantic pairs AA >= 4.5:1,
+drift-tested against `src/lib/shared/occasion-worlds.ts`.
+Wedding/graduation carry restrained gold, engagement copper,
+birthday terracotta, katb-kitab sage-brass, baby-shower sage,
+conference steel, organizer calm paper + bronze, door night +
+candle. Gold is ONE accent where persona-true, never the system.
+
+**Do / don't (ours, from the tokens above):** do — one distinct
+element + one next step per screen, emotion before features,
+calm real imagery, quiet product motion (transform/opacity,
+reduced-motion safe, no second motion engine), persona worlds
+separated with zero clutter, guest copy never exposing internal
+state. Don't — per-page colour leaks, gold fills everywhere,
+generic dark-hero/effect-library looks, stock illustration as
+identity, a new CSS layer for a screen (extend tokens/identity),
+copying any reference's identity (study taste, ship ours,
+aim stronger than the source). Palettes are judged in real UI
+context (before/after screens), never as swatches alone;
+per-occasion pattern is own-generated from world tokens
+(quiet accent dot field), never a shipped third-party asset
+without a per-asset licence check.
 
 Study, never copy: Mithaq (live sample before sign-in, Arabic-first luxury,
 one link), Dribbble SaaS class (guardrails §14: quiet chrome, loud data,

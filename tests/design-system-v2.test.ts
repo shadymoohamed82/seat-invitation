@@ -12,7 +12,7 @@ const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8")
 
 describe("visual system v2", () => {
   it("design-system.css carries scale, rhythm, motion, reduced-motion", () => {
-    const css = read("src/app/design-system.css") + read("src/app/tokens.css"); // S9 tokens
+    const css = read("src/app/globals.css").split("former layer: design-system.css")[1].split("former layer:")[0] /* S-A: merged into globals */ + read("src/app/tokens.css"); // S9 tokens
     for (const token of [
       "--ds-display", "--ds-section", "--ds-lede",
       "--ds-space-section", "--ds-ease", "--ds-dur",
@@ -47,7 +47,9 @@ describe("visual system v2", () => {
   });
   it("layout loads the system after globals", () => {
     const layout = read("src/app/layout.tsx");
-    expect(layout.indexOf("design-system.css")).toBeGreaterThan(
+    // S-A: design-system rules live in globals (base+components);
+    // identity loads after it.
+    expect(layout.indexOf("identity.css")).toBeGreaterThan(
       layout.indexOf("globals.css"),
     );
   });

@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const read = (p: string) => readFileSync(p, "utf8");
-const css = read("src/app/screens-depth.css");
-const slice = css.slice(css.indexOf("Agentic5 slice D"));
+const css = read("src/app/globals.css");
+const slice = css.slice(css.indexOf("Agentic5 slice D")).split("former layer:")[0]; // S-A bound
 
 describe("agentic5-d screens depth: invitation/door/editor/dashboard", () => {
   it("tokens only, logical properties, no specificity war (RTL/dark ride tokens)", () => {
@@ -15,7 +15,7 @@ describe("agentic5-d screens depth: invitation/door/editor/dashboard", () => {
     expect(slice).toContain('html[dir="rtl"] .door-screen h1');
     // No second palette for dark: depth tokens re-derive in identity.css.
     expect(slice).not.toContain("html.dark");
-    expect(css.split("\n").length).toBeLessThanOrEqual(600);
+    expect(slice.split("\n").length).toBeLessThanOrEqual(600); // S-A: section cap, globals is the merged base layer
   });
 
   it("invitation: arch paper, names lead, ONE gold step, ticket paper untouched", () => {

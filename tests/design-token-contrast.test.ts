@@ -240,9 +240,7 @@ describe("design-token contract — tokens.css mirrors the token source", () => 
     // Stronger than the pre-S9 globals-only scan: every layer.
     // The only allowed leftover is the .bg-[#FAF6EF] selector in
     // globals.css (a Tailwind class name, not a value).
-    for (const layer of ["globals.css", "night-unfolds.css",
-      "design-system.css", "identity.css", "frame-unify.css",
-      "screens-depth.css", "shape-system.css"]) {
+    for (const layer of ["globals.css", "identity.css"]) { // S-A three layers
       const layerCss = fs.readFileSync(
         path.join(__dirname, "..", "src", "app", layer), "utf8")
         .replace(/\/\*[\s\S]*?\*\//g, "");

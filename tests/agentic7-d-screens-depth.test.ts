@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const read = (p: string) => readFileSync(p, "utf8");
-const css = read("src/app/screens-depth.css");
-const slice = css.slice(css.indexOf("Agentic7 slice D"));
+const css = read("src/app/globals.css");
+const slice = css.slice(css.indexOf("Agentic7 slice D")).split("former layer:")[0]; // S-A bound
 
 describe("agentic7-d screens depth: trust (/help + /privacy)", () => {
   it("tokens only, logical properties, no specificity war", () => {
@@ -13,7 +13,7 @@ describe("agentic7-d screens depth: trust (/help + /privacy)", () => {
     expect(slice).not.toMatch(/text-align:\s*(left|right)/);
     expect(slice).not.toContain("html.dark");
     expect(slice).toContain('html[dir="rtl"] .trust-section h2');
-    expect(css.split("\n").length).toBeLessThanOrEqual(600);
+    expect(slice.split("\n").length).toBeLessThanOrEqual(600); // S-A: section cap, globals is the merged base layer
   });
 
   it("foil is a thread, never a fill; gold stays the contact step only", () => {

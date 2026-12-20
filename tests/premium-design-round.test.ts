@@ -25,7 +25,7 @@ describe("premium design round (2026-12-14)", () => {
     expect(read("src/components/HostHeader.tsx")).toContain("display-promise");
   });
   it("invitation curtain stripes retired; paper frame + contrast gold", () => {
-    expect(read("src/app/night-unfolds.css")).not.toContain("repeating-linear-gradient");
+    expect(read("src/app/globals.css")).not.toContain("repeating-linear-gradient");
     const invite = read("src/components/invite/InviteScreen.tsx");
     expect(invite).toContain("eyebrowGold(theme)");
     expect(invite).not.toContain('className="eyebrow" style={{ color: theme.gold }}');

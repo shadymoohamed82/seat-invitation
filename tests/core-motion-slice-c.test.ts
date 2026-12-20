@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const read = (p: string) => readFileSync(p, "utf8");
-const css = read("src/app/design-system.css");
+const css = read("src/app/globals.css");
 const block = css.slice(css.lastIndexOf("/*", css.indexOf("Visualfeed slice C")));
 
 describe("core motion CSS contract", () => {

@@ -49,7 +49,7 @@ describe("simplify1 B3: command palettes deleted, nav stays", () => {
     expect(exists("src/app/home/HomeCommandPalette.tsx")).toBe(false);
     expect(read("src/components/host-menu/HostMenu.tsx")).not.toContain("CommandPalette");
     expect(read("src/app/home/page.tsx")).not.toContain("HomeCommandPalette");
-    expect(read("src/app/design-system.css")).not.toContain(".cmdk");
+    expect(read("src/app/globals.css")).not.toContain(".cmdk");
     expect(read("src/app/identity.css")).not.toContain(".cmdk");
   });
 

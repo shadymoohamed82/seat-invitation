@@ -77,13 +77,13 @@ describe("rebuild shape: filled-gold primary, one per surface", () => {
 });
 
 describe("rebuild shape: adaptive layer", () => {
-  const css = read("src/app/shape-system.css") + read("src/app/tokens.css"); // S9
-  const bare = stripComments(read("src/app/shape-system.css")); // S9: hex lives in tokens
+  const css = read("src/app/globals.css").split("former layer: shape-system.css")[1].split("former layer:")[0] /* S-A: merged into globals */ + read("src/app/tokens.css"); // S9
+  const bare = stripComments(read("src/app/globals.css").split("former layer: shape-system.css")[1].split("former layer:")[0] /* S-A: merged into globals */); // S9: hex lives in tokens
 
   it("imported last in layout, after every earlier layer", () => {
     const layout = read("src/app/layout.tsx");
     const imports = [...layout.matchAll(/import "\.\/([\w-]+)\.css";/g)].map((m) => m[1]);
-    expect(imports[imports.length - 1]).toBe("shape-system");
+    expect(imports).toEqual(["tokens", "globals", "identity"]); // S-A three layers
     expect(imports).toContain("identity");
   });
 

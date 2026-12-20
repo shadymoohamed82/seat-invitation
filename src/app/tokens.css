@@ -1,10 +1,11 @@
 /* ============================================================
    Token tiers — S9 visual system consolidation (behind shape).
-   THE single token source, imported FIRST in layout.tsx. The
-   seven layers (globals, night-unfolds, design-system,
-   identity, frame-unify, screens-depth, shape-system) keep
-   rules only and consume these variables; no layer defines a
-   variable or carries a raw hex (tests/shape-s9-visual-system).
+   THE single token source, imported FIRST in layout.tsx. S-A
+   (2026-12-20): three layers total — this file, globals.css
+   (base+components, former patch layers merged verbatim in
+   cascade order) and identity.css (per-world identity). The
+   rule layers consume these variables; neither defines a
+   variable or carries a raw hex (tests/shape-sa-tokens).
    Values moved verbatim from the layers — no visual change.
 
    Tier 1 primitives: 12-step scales (gold / neutral /
@@ -502,4 +503,76 @@ html.dark {
   :root {
     --ai-icon-offset: 24px;
   }
+}
+
+/* ============================================================
+   Per-world palettes — S-A (Shady 2026-12-20 harmony: gold is
+   ONE accent where persona-true, never a palette prison; every
+   world its own colours, one harmonious system).
+   Measured 60-30-10 per world: --world-60 ground (60%),
+   --world-30 ink/support (30%), --world-10 accent (10%: the one
+   CTA / seal / next step). Semantic pairs are AA-verified by
+   tests/shape-sa-tokens.test.ts: ink, muted and accent on
+   ground, on-accent on accent, ink on soft — all >= 4.5:1.
+   Occasion values mirror src/lib/shared/occasion-worlds.ts
+   (the test fails on drift — one truth, two render paths:
+   inline worldVars for samples, [data-palette] scope for any
+   surface that declares its world). Organizer = calm warm
+   paper + bronze accent (professional, quiet); door = night
+   ground + candle accent (the night persona, scan-readable).
+   ============================================================ */
+[data-palette="wedding"] {
+  --world-60: #fbf7ee; --world-30: #2e2118; --world-10: #8a651f;
+  --world-muted: #6e5b45; --world-soft: #f1e6cf; --world-on-accent: #fbf7ee;
+}
+[data-palette="engagement"] {
+  --world-60: #fff6ec; --world-30: #3a2418; --world-10: #9e5426;
+  --world-muted: #7a5a44; --world-soft: #f7dfc8; --world-on-accent: #fff6ec;
+}
+[data-palette="birthday"] {
+  --world-60: #fff8e8; --world-30: #33241a; --world-10: #b34e1f;
+  --world-muted: #7a6250; --world-soft: #fbe3bc; --world-on-accent: #fff8e8;
+}
+[data-palette="graduation"] {
+  --world-60: #f4f1e6; --world-30: #1e2a3a; --world-10: #8a651f;
+  --world-muted: #52627a; --world-soft: #e2d9be; --world-on-accent: #f4f1e6;
+}
+[data-palette="organizer"] {
+  --world-60: #faf6ef; --world-30: #2a1d13; --world-10: #6e5613;
+  --world-muted: #6b543f; --world-soft: #f3ede0; --world-on-accent: #faf6ef;
+}
+[data-palette="door"] {
+  --world-60: #171310; --world-30: #f5eedd; --world-10: #e7c873;
+  --world-muted: #c9bfa9; --world-soft: #241d16; --world-on-accent: #171310;
+}
+/* Remaining occasion worlds — same contract, values mirror
+   occasion-worlds.ts (drift-tested), gold only where the
+   persona carries it (henna/dinner/halls night + ceremony). */
+[data-palette="katb-kitab"] {
+  --world-60: #f7f3ea; --world-30: #26302a; --world-10: #7c6a3a;
+  --world-muted: #5c6b5e; --world-soft: #e6dfc9; --world-on-accent: #f7f3ea;
+}
+[data-palette="henna"] {
+  --world-60: #4a1220; --world-30: #f7e8d5; --world-10: #d9a441;
+  --world-muted: #d9b48f; --world-soft: #5e1b2c; --world-on-accent: #4a1220;
+}
+[data-palette="baby-shower"] {
+  --world-60: #f2f6f4; --world-30: #2e3d3a; --world-10: #4a7260;
+  --world-muted: #576b64; --world-soft: #dce9e0; --world-on-accent: #f2f6f4;
+}
+[data-palette="annual-dinner"] {
+  --world-60: #171310; --world-30: #f3ead8; --world-10: #c9a227;
+  --world-muted: #b8a88e; --world-soft: #26201a; --world-on-accent: #171310;
+}
+[data-palette="conference"] {
+  --world-60: #f6f5f1; --world-30: #1d1d1a; --world-10: #31556e;
+  --world-muted: #55554e; --world-soft: #e3e7ea; --world-on-accent: #f6f5f1;
+}
+[data-palette="standing-reception"] {
+  --world-60: #f5f2e4; --world-30: #2c382a; --world-10: #755a2b;
+  --world-muted: #5f705c; --world-soft: #e4dfc4; --world-on-accent: #f5f2e4;
+}
+[data-palette="halls"] {
+  --world-60: #1b1712; --world-30: #f3ead8; --world-10: #c9a227;
+  --world-muted: #b8a88e; --world-soft: #2a231b; --world-on-accent: #1b1712;
 }

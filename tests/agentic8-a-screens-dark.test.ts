@@ -48,7 +48,7 @@ describe("agentic8-a dark matrix defects", () => {
   });
 
   it("persona-door numerals mix toward ink in dark, no brightness filter", () => {
-    const ds = read("src/app/design-system.css");
+    const ds = read("src/app/globals.css");
     expect(ds).not.toContain("filter: brightness(1.55)");
     expect(ds).toMatch(
       /html\.dark \.ds-door-num \{[^}]*color: color-mix\(in srgb, var\(--w-accent\) 55%, var\(--chrome-ink\)\)/,

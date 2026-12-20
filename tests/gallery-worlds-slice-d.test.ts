@@ -125,7 +125,7 @@ describe("gallery choice diet (slice D)", () => {
   });
 
   it("slice D CSS: shapes per layout, shelf, reduced motion", () => {
-    const css = read("src/app/design-system.css");
+    const css = read("src/app/globals.css");
     for (const needle of [".ds-occ-thumb-arch", ".ds-occ-thumb-pattern",
       ".ds-occ-thumb-cloud", ".gallery-shelf", ".world-panel",
       ".ds-door-motif", "prefers-reduced-motion"]) {

@@ -3,7 +3,7 @@
 /**
  * Reveal — sections rise once on entry (motion as affordance).
  * IntersectionObserver, transform/opacity only (see
- * design-system.css). Reduced motion or no IO: content is simply
+ * globals.css (former design-system section)). Reduced motion or no IO: content is simply
  * visible — motion never gates reading.
  */
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";

@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const read = (p: string) => readFileSync(p, "utf8");
-const css = read("src/app/screens-depth.css");
-const slice = css.slice(css.indexOf("Agentic6 slice D"));
+const css = read("src/app/globals.css");
+const slice = css.slice(css.indexOf("Agentic6 slice D")).split("former layer:")[0]; // S-A bound
 
 describe("agentic6-d screens depth: solutions", () => {
   it("tokens only, logical properties, no specificity war", () => {
@@ -13,7 +13,7 @@ describe("agentic6-d screens depth: solutions", () => {
     expect(slice).not.toMatch(/text-align:\s*(left|right)/);
     expect(slice).not.toContain("html.dark");
     expect(slice).toContain('html[dir="rtl"] .solution-world-card h2');
-    expect(css.split("\n").length).toBeLessThanOrEqual(600);
+    expect(slice.split("\n").length).toBeLessThanOrEqual(600); // S-A: section cap, globals is the merged base layer
   });
 
   it("foil is a thread/chip ring, never a fill; one gold only on world page", () => {

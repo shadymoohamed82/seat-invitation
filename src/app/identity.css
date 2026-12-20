@@ -1026,3 +1026,46 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
 .proof-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1.4rem;margin:1.4rem auto 0;padding:0;list-style:none}
 .proof-trust li{display:inline-flex;align-items:center;gap:.45rem;font-size:.82rem;font-weight:600;color:var(--chrome-ink-2)}
 .proof-trust svg{width:17px;height:17px;flex-shrink:0;color:var(--chrome-accent-strong)}
+
+/* ===== S-A: palette scope bridge =====
+   A surface declaring data-palette="<world>" gets the existing
+   --w-* world classes (world-card/eyebrow/cta/...) from the
+   token scope in tokens.css — no inline vars needed, same
+   measured 60-30-10, same AA pairs. Inline worldVars (samples)
+   still wins where set, values identical by test. */
+[data-palette] {
+  --w-ground: var(--world-60);
+  --w-ink: var(--world-30);
+  --w-muted: var(--world-muted);
+  --w-accent: var(--world-10);
+  --w-soft: var(--world-soft);
+}
+
+/* ===== S-A: cascade refinements (formerly frame-unify /
+   screens-depth loading after identity) =====
+   These five declarations won over identity rules purely by
+   layer order in the eight-layer cascade. In the three-layer
+   system identity loads last, so the winning values are
+   restated here verbatim — computed styles unchanged. */
+@media (max-width: 640px) {
+  .wayfinding-link { min-height: var(--host-bar-h, 56px); font-size: 0.68rem; }
+}
+.proof-frame { padding: 0.9rem; }
+.landing-secondary-cta {
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms var(--ds-ease, ease);
+}
+.host-interior input:focus-visible,
+.host-interior select:focus-visible,
+.host-interior textarea:focus-visible { border-color: var(--foil-hairline); }
+
+/* Per-occasion pattern, own-generated (no shipped asset):
+   a quiet dot field in the world's own accent over its soft
+   ground — pattern judged in UI context on the band it lives
+   on, never as a swatch. Subtle by construction (18% accent). */
+.world-pattern-band {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--w-accent) 18%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 14px 14px;
+}

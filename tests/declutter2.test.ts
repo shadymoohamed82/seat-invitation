@@ -36,7 +36,7 @@ describe("declutter round 2", () => {
   });
 
   it("dashboard: phone masthead leads with title/actions, not photo", () => {
-    const css = read("src/app/design-system.css");
+    const css = read("src/app/globals.css");
     const masthead = css.slice(css.indexOf(".host-masthead {"));
     const base = masthead.slice(0, masthead.indexOf("@media (min-width: 768px)"));
     expect(base).toContain(".host-masthead-photo { display: none; }");
