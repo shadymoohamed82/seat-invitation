@@ -13,7 +13,8 @@ import { describe, expect, it } from "vitest";
 const read = (rel: string) =>
   fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
 
-const ceremony = read("src/components/invite/WeddingCeremony.tsx");
+const ceremony = read("src/components/invite/WeddingCeremony.tsx")
+  + read("src/components/invite/WeddingSealedEnvelope.tsx"); // envelope extracted 2026-12-20
 const ceremonyCss = read("src/components/invite/wedding-ceremony.module.css");
 const christmas = read("src/components/design/ChristmasEdition.tsx");
 const identity = read("src/app/identity.css");

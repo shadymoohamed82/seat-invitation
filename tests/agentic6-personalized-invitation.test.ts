@@ -24,7 +24,10 @@ describe("private link addressed in every shape", () => {
       "src/components/invite/WeddingCeremony.tsx",
       "src/components/invite/OccasionCeremony.tsx",
     ]) {
-      const src = read(f);
+      // Wedding sealed cover extracted 2026-12-20; hero stays.
+      const src = f.includes("Wedding")
+        ? read(f) + read("src/components/invite/WeddingSealedEnvelope.tsx")
+        : read(f);
       expect(src).toContain("data-sealed-addressee");
       expect(src).toContain(`${FOR}, guestName)`);
       expect(src).toContain("<SansDigits text={guestName} />");

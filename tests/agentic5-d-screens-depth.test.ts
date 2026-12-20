@@ -45,9 +45,16 @@ describe("agentic5-d screens depth: invitation/door/editor/dashboard", () => {
     expect(declarations).not.toMatch(/price|subscription|register/);
   });
 
-  it("editor: preview arch well on both previews, focused field distinct", () => {
+  it("editor: preview arch well on all three mutually-exclusive previews, focused field distinct", () => {
     const shell = read("src/components/settings/InvitationEditorShell.tsx");
-    expect(shell.match(/editor-preview-well mt-4/g)).toHaveLength(2);
+    // Three branches, exactly one renders (2026-12-20: the third,
+    // wedding film-off, previews the published ceremony sealed —
+    // T1 parity). Guards asserted so a branch can never silently
+    // overlap another and show two previews at once.
+    expect(shell.match(/editor-preview-well mt-4/g)).toHaveLength(3);
+    expect(shell).toContain("{occasion && previewEvent && eventDate && (");
+    expect(shell).toContain("{!occasion && film.enabled && displayName && eventDate && (");
+    expect(shell).toContain("{!occasion && !film.enabled && previewEvent && eventDate && (");
     expect(slice).toMatch(/\.editor-preview-well \{[^}]*border-radius: var\(--screen-arch-card\)/);
     expect(slice).toContain(".host-interior textarea:focus-visible");
     expect(slice).toMatch(/input\[type="range"\] \{[^}]*accent-color: var\(--chrome-accent-solid\)/);

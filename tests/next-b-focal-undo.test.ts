@@ -105,7 +105,8 @@ describe("focal persistence + guest feed", () => {
   });
 
   it("every guest crop honours focal; venue photos untouched", () => {
-    const wedding = read("src/components/invite/WeddingCeremony.tsx");
+    const wedding = read("src/components/invite/WeddingCeremony.tsx")
+      + read("src/components/invite/WeddingSealedEnvelope.tsx"); // cover extracted 2026-12-20
     expect(wedding.match(/focalObjectPosition\(cover\)/g)).toHaveLength(1);
     expect(wedding.match(/focalObjectPosition\(hero\)/g)).toHaveLength(1);
     expect(wedding.match(/focalObjectPosition\(photo\)/g)).toHaveLength(1);

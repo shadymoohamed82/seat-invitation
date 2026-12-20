@@ -106,10 +106,19 @@ const promises = new Map<Lang, Promise<Dict>>();
  * promise; a rejected load clears itself so a retry can succeed.
  */
 export function loadDict(lang: Lang): Promise<Dict> {
-  const hit = cache.get(lang);
-  if (hit) return Promise.resolve(hit);
+  // Stored promise first, forever: minting Promise.resolve(hit) on
+  // a cache hit broke the stable-identity contract `use()` relies
+  // on and crashed the language toggle after router.refresh()
+  // (2026-12-20). The promise created at first load is the one
+  // every later caller gets.
   const pending = promises.get(lang);
   if (pending) return pending;
+  const hit = cache.get(lang);
+  if (hit) {
+    const resolved = Promise.resolve(hit);
+    promises.set(lang, resolved);
+    return resolved;
+  }
   const loaded =
     lang === "ar"
       ? import("./i18n/ar").then((m) => m.ar)

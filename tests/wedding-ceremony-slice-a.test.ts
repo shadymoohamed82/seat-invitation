@@ -85,7 +85,8 @@ describe("directions + calendar derive from real facts only", () => {
 describe("wiring: wedding ceremony by default, other personas untouched", () => {
   const form = read("src/components/GeneralLinkForm.tsx");
   const screen = read("src/components/invite/InviteScreen.tsx");
-  const ceremony = read("src/components/invite/WeddingCeremony.tsx");
+  const ceremony = read("src/components/invite/WeddingCeremony.tsx")
+    + read("src/components/invite/WeddingSealedEnvelope.tsx"); // envelope extracted 2026-12-20
 
   it("ONE link: wedding without film gets the ceremony, reply gated on the tap", () => {
     expect(form).toContain("<WeddingCeremony");

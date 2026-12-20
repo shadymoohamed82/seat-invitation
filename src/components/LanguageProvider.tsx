@@ -91,6 +91,19 @@ export function LanguageProvider({
   const [dict, setDict] = useState<Dict>(loadedDict);
   const router = useRouter();
 
+  // Adopt a changed initialLang: after a toggle, router.refresh()
+  // re-renders the layout with the new cookie language while this
+  // provider stays mounted. Without reconciling, mount-time state
+  // and the server-rendered language disagree (2026-12-20 crash).
+  // Adjusting state during render is React's documented pattern
+  // for prop-derived state; it re-renders before children paint.
+  const [prevInitialLang, setPrevInitialLang] = useState<Lang>(initialLang);
+  if (initialLang !== prevInitialLang) {
+    setPrevInitialLang(initialLang);
+    setLangState(initialLang);
+    setDict(loadedDict);
+  }
+
   // The count/plural helpers read dicts[lang] — register the active
   // language before any child renders (the provider renders before
   // its children, so this runs first). Idempotent: same object.

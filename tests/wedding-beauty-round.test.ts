@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
  * Pins the material layer so it cannot silently regress to a
  * plain card, and motion stays reduced-motion safe.
  */
-const tsx = readFileSync("src/components/invite/WeddingCeremony.tsx", "utf8");
+const tsx = readFileSync("src/components/invite/WeddingCeremony.tsx", "utf8")
+  + readFileSync("src/components/invite/WeddingSealedEnvelope.tsx", "utf8"); // envelope extracted 2026-12-20
 const css = readFileSync("src/components/invite/wedding-ceremony.module.css", "utf8");
 
 describe("wedding invitation beauty round", () => {

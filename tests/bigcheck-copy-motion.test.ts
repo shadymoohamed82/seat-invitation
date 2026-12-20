@@ -17,7 +17,7 @@ const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf-8"
 describe("sealed addressee", () => {
   it("wedding + occasion sealed covers name the guest, only when known", () => {
     for (const f of [
-      "src/components/invite/WeddingCeremony.tsx",
+      "src/components/invite/WeddingSealedEnvelope.tsx", // extracted 2026-12-20
       "src/components/invite/OccasionCeremony.tsx",
     ]) {
       const src = read(f);
