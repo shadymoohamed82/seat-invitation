@@ -7,72 +7,86 @@ import ArchMark from "@/components/design/ArchMark";
 import { cookies } from "next/headers";
 import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import { alternatesFor } from "@/lib/shared/seo";
-import { SOLUTIONS_CHROME } from "@/lib/shared/solutions";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import { SeatMascot } from "@/components/mascot";
-import { ArrowRight, BadgeCheck, CalendarHeart, CircleHelp, Eye, Layers, LayoutDashboard, Link2, RotateCcw, ScanLine, ShieldCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarHeart, CircleHelp, Eye, LayoutDashboard, Link2, RotateCcw, ScanLine, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Shape S2 — landing subtraction (Shady approved the two-entrance
- * shape 2026-12-18). One promise + one working invitation
- * artefact + two entrances + trust row + quiet utilities +
- * footer. Deleted/absorbed: platform arc, stacked doors,
- * persona/occasion walls, agent band, organiser band,
- * self-serve journey, season edition — the agent story
- * lives inside where
- * the agent works, occasion worlds behind the Invitations
- * entrance. Waheed visible: emotion first (the invitation
- * itself is the distinct element), one gold step (Make yours,
- * into the Studio with your own names — the newcomer creative
- * help entry), choice diet (two entrances), 60-30-10 (gold is
- * the one step; eyebrows muted), persona worlds separated
- * (Invitations = launch-4 emotion-first; Organizing =
- * professional proof-first, no wedding imagery). Local
- * bilingual copy, one language rendered (dicts at cap).
+ * Rethink slice 2 — landing clarity (Shady approved 2026-12-20).
+ * Five seconds: the headline IS the offer — a beautiful invitation
+ * guests open from one link, and when needed the guests, hall,
+ * seats and door for the whole night, from one account. Top bar =
+ * identity + sign-in + theme + language only. Guest (lost link)
+ * and door staff (tonight, on the organizer's credential) are
+ * explained quiet footer utilities, never public entrances. Two
+ * doors named by person — I'm celebrating / I'm organizing for
+ * others — each in its own palette (wedding ivory vs organizer
+ * chrome), one gold step in the hero. "Solutions" label deleted;
+ * worlds linked by name. Public AR = warm plain Egyptian; formal
+ * register lives only inside the invitation artefact. Waheed:
+ * emotion first (the artefact), one distinct element, one next
+ * step, choice diet (top bar 4 items), gold ~10% only.
  */
 const COPY = {
   en: {
-    promise: "Your whole occasion, in one calm place.",
+    promise: "A beautiful invitation your guests open from one link.",
     subline:
-      "Make an invitation your guests love to open — or run the whole occasion, hall and door included. You use only what your night needs, and nothing is ever sent for you.",
+      "And when you need it: the guests, the hall, the seats and the door for the whole night — from one account. Use only what your night needs; nothing is ever sent for you.",
     makeYours: "Make yours",
     makeYoursHint: "New here? Start with your names and see your invitation take shape — look around before any account.",
     demoExplained:
       "A sample company dinner — not a real event, and nobody real is invited. Open it as a guest and reply, or as the organiser and watch the replies and the hall. Anything you try resets every day.",
-    entrancesTitle: "Two ways in",
-    invitations: "Invitations",
+    entrancesTitle: "Which one sounds like you?",
+    invitations: "I'm celebrating",
     invitationsWhat:
       "Weddings, engagements, birthdays and graduations — a few beautiful starting designs, your names and photos, section by section. One link for everyone, or a named invitation for each guest. Confirmation only, with no hall and no entry code, is a complete way to do it.",
     invitationsStep: "See the invitations",
-    organizing: "Organizing",
+    organizing: "I'm organizing for others",
     organizingWhat:
       "For companies, conference organisers and hall owners: occasions, guests, halls and seating, your team at the door, and the report after the night — under your own account, reused across every occasion.",
     organizingStep: "Start organizing",
-    guestUtility: "I have an invitation",
-    doorUtility: "Door team",
+    guestUtility: "Got an invitation link and lost it?",
+    doorUtility: "Working the door tonight? Open the door link your organizer sent you",
   },
   ar: {
-    promise: "مناسبتك كلها، في مكان واحد هادي.",
+    promise: "دعوة جميلة ضيوفك يفتحوها من لينك واحد.",
     subline:
-      "اعمل دعوة ضيوفك يحبوا يفتحوها — أو شغّل المناسبة كلها، بالقاعة والباب. بتستخدم اللي ليلتك محتاجاه بس، ومفيش حاجة بتتبعت مكانك أبدًا.",
+      "ولو احتجت: الضيوف والقاعة والمقاعد والباب لليلة كلها، من حساب واحد. خد اللي ليلتك محتاجاه بس، ومفيش حاجة بتتبعت مكانك أبدًا.",
     makeYours: "اعمل دعوتك",
     makeYoursHint: "جديد هنا؟ ابدأ بأسمائكم وشوف دعوتك وهي بتتكوّن — اتفرج براحتك قبل أي حساب.",
     demoExplained:
       "عشاء شركة تجريبي — مش مناسبة حقيقية، ومفيش حد حقيقي مدعو. افتحه كضيف ورد، أو كمنظّم وشوف الردود والقاعة. أي حاجة تجربها بتتصفّر كل يوم.",
-    entrancesTitle: "طريقين للدخول",
-    invitations: "الدعوات",
+    entrancesTitle: "إنت مين فيهم؟",
+    invitations: "أنا بحتفل",
     invitationsWhat:
       "أفراح وخطوبة وأعياد ميلاد وتخرج — تصميمات بداية جميلة وقليلة، أسمائكم وصوركم، قسم قسم. رابط واحد للكل، أو دعوة باسم كل ضيف. والتأكيد بس، من غير قاعة ومن غير رمز دخول، طريقة كاملة تمامًا.",
     invitationsStep: "شوف الدعوات",
-    organizing: "التنظيم",
+    organizing: "أنا بنظّم لغيري",
     organizingWhat:
       "للشركات ومنظّمي المؤتمرات وأصحاب القاعات: المناسبات والضيوف والقاعات والتسكين وفريقك على الباب، والتقرير بعد الليلة — تحت حسابك انت، وبيتكرر مع كل مناسبة.",
     organizingStep: "ابدأ التنظيم",
-    guestUtility: "معايا دعوة",
-    doorUtility: "فريق الباب",
+    guestUtility: "وصلك لينك دعوة وضاع منك؟",
+    doorUtility: "شغال على الباب الليلة؟ افتح لينك الباب اللي المنظّم بعتهولك",
   },
+} as const;
+
+// Worlds linked by name in the footer — the "Solutions" label
+// died in slice 2; the pages stay as each world's depth.
+const WORLDS = {
+  en: [
+    { href: "/solutions/weddings", label: "Weddings" },
+    { href: "/solutions/companies", label: "Companies" },
+    { href: "/solutions/conferences", label: "Conferences" },
+    { href: "/solutions/venues", label: "Halls" },
+  ],
+  ar: [
+    { href: "/solutions/weddings", label: "الأفراح" },
+    { href: "/solutions/companies", label: "الشركات" },
+    { href: "/solutions/conferences", label: "المؤتمرات" },
+    { href: "/solutions/venues", label: "القاعات" },
+  ],
 } as const;
 
 // Agentic-c: the landing is the canonical home — self canonical
@@ -103,22 +117,22 @@ export default async function Home() {
 
   return (
     <main className="ds-hero core-motion shape-shell pb-24 pt-5">
-      {/* Slim top bar: where am I, quiet utilities, language and
-          theme. No gold before a stranger knows what this is. */}
+      {/* Top bar: identity + sign-in + theme + language only.
+          Guest/door are footer utilities, not entrances. */}
       <header className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 font-bold">
+        <p className="flex min-w-0 items-center gap-2 font-bold">
           <ArchMark className="h-7 w-7 shrink-0" />
-          <span>{dict.brand}</span>
+          <span className="truncate">{dict.brand}</span>
         </p>
-        <div className="flex items-center gap-1 sm:gap-2">
-          <span className="hidden items-center gap-1 md:flex"><Link href="/invite/recover" data-utility-guest className="landing-footer-link">
-            <Link2 className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-            <span>{copy.guestUtility}</span>
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <Link
+            href="/home"
+            data-landing-signin
+            className="inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-bold"
+            style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}
+          >
+            {dict.landingHostSignIn}
           </Link>
-          <Link href="/door" data-utility-door className="landing-footer-link">
-            <ScanLine className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-            <span>{copy.doorUtility}</span>
-          </Link></span>
           <ThemeToggle />
           <LanguageToggle />
         </div>
@@ -201,17 +215,17 @@ export default async function Home() {
       <section data-entrances aria-label={copy.entrancesTitle} className="shape-doors">
         <h2 className="section-title text-center">{copy.entrancesTitle}</h2>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 sm:gap-5">
-          <Link href="/studio" data-entrance="invitations" className="chrome-card group block p-6 text-start sm:p-8">
-            <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
+          <Link href="/studio" data-entrance="invitations" data-palette="wedding" className="chrome-card group block p-6 text-start sm:p-8" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
+            <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" style={{ color: "var(--world-10)" }} />
             <span className="mt-4 block text-xl font-bold leading-snug">{copy.invitations}</span>
-            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.invitationsWhat}</span>
-            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold">
+            <span className="mt-2 block text-sm leading-relaxed" style={{ color: "var(--world-muted)" }}>{copy.invitationsWhat}</span>
+            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold" style={{ color: "var(--world-10)" }}>
               <span>{copy.invitationsStep}</span>
               <ArrowRight className="door-arrow h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </span>
           </Link>
-          <div data-entrance="organizing" className="chrome-card block p-6 text-start sm:p-8">
-            <LayoutDashboard className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
+          <div data-entrance="organizing" data-palette="organizer" className="chrome-card block p-6 text-start sm:p-8">
+            <LayoutDashboard className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" style={{ color: "var(--world-10)" }} />
             <span className="mt-4 block text-xl font-bold leading-snug">{copy.organizing}</span>
             <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingWhat}</span>
             <span className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -239,15 +253,25 @@ export default async function Home() {
       </ul>
 
       <footer className="hairline-rule mx-auto mt-12 max-w-3xl pt-8">
-        <nav aria-label={dict.menuMore} className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
-          <Link href="/invite/recover" className="landing-footer-link">
+        {/* Quiet utilities, explained by who/when: a guest who lost
+            their link, door staff tonight on the organizer's link.
+            Neither is a public entrance. */}
+        <nav aria-label={dict.menuMore} className="flex flex-col gap-1 text-sm">
+          <Link href="/invite/recover" data-utility-guest className="landing-footer-link">
             <Link2 className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{copy.guestUtility}</span>
           </Link>
-          <Link href="/door" className="landing-footer-link">
+          <Link href="/door" data-utility-door className="landing-footer-link">
             <ScanLine className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{copy.doorUtility}</span>
           </Link>
+        </nav>
+        <nav aria-label={copy.entrancesTitle} className="mt-4 flex flex-wrap gap-x-2 gap-y-1 text-sm">
+          {WORLDS[lang].map((world) => (
+            <Link key={world.href} href={world.href} className="landing-footer-link">
+              <span>{world.label}</span>
+            </Link>
+          ))}
           <Link href="/help" className="landing-footer-link">
             <CircleHelp className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{dict.trustFooterHelp}</span>
@@ -255,10 +279,6 @@ export default async function Home() {
           <Link href="/privacy" className="landing-footer-link">
             <ShieldCheck className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{dict.trustFooterPrivacy}</span>
-          </Link>
-          <Link href="/solutions" className="landing-footer-link">
-            <Layers className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-            <span>{SOLUTIONS_CHROME[lang].solutions}</span>
           </Link>
         </nav>
       </footer>

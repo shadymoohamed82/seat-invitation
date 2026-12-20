@@ -29,8 +29,9 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     // Simplify1: organizer band deleted; hero gold is the only one.
     expect(at("data-landing-primary")).toBeLessThan(at("data-entrances"));
     // Plain what, both languages, one rendered at a time.
-    expect(page).toContain("Your whole occasion, in one calm place.");
-    expect(page).toContain("مناسبتك كلها، في مكان واحد هادي.");
+    // Slice 2: headline is the offer itself, both languages.
+    expect(page).toContain("A beautiful invitation your guests open from one link.");
+    expect(page).toContain("دعوة جميلة ضيوفك يفتحوها من لينك واحد.");
     expect(count(page, "data-platform-arc")).toBe(0); // S2 subtraction
   });
 

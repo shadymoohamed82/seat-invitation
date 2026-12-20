@@ -155,10 +155,10 @@ describe("rebuild shape: adaptive layer", () => {
     // invitations, companies/organisers/hall owners, QR given to
     // ushers to verify guests, hall + 3D + templates one system.
     // S2 vision copy: invitations + organizing, nothing sent for you.
-    expect(page).toContain("Make an invitation your guests love to open");
+    expect(page).toContain("A beautiful invitation your guests open from one link.");
     expect(page).toContain("companies, conference organisers and hall owners");
     expect(page).toContain("nothing is ever sent for you");
-    expect(page).toContain("اعمل دعوة ضيوفك يحبوا يفتحوها");
+    expect(page).toContain("دعوة جميلة ضيوفك يفتحوها من لينك واحد.");
     expect(page).toContain("للشركات ومنظّمي المؤتمرات وأصحاب القاعات");
     const home = read("src/app/home/page.tsx");
     expect(home).toContain("shape-shell shape-home");

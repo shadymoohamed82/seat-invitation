@@ -38,21 +38,21 @@ describe("R2-4 landing", () => {
     expect(page).toContain('href="/invite/recover"');
     expect(page).toContain('href="/home"');
     expect(page).toContain('href="/door"');
-    expect(page).toContain("data-utility-guest"); // S2: quiet guest utility
-    // Returning organizer named under the masthead, not the footer.
+    expect(page).toContain("data-utility-guest"); // explained footer utility
+    // Slice 2: returning organizer signs in from the top bar.
     expect(page).toContain("data-organizing-step");
-    expect(page).not.toContain("dict.landingHostSignIn");
+    expect(page).toContain("dict.landingHostSignIn");
     expect(page).toContain("data-utility-door");
   });
   it("order: header/promise, persona doors, demo, journey, footer", () => {
     const at = (s: string) => page.indexOf(s);
-    expect(at("data-utility-guest")).toBeLessThan(at("data-landing-hero"));
+    expect(at("data-landing-signin")).toBeLessThan(at("data-landing-hero"));
     expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
     // Slice B: one how-it-works (SelfServeJourney); the old
     // 4-beat strip (homeJourney*) left the landing.
     expect(page).not.toContain("homeJourneyInvite");
     expect(at("data-entrances")).toBeLessThan(at("data-proof-trust"));
-    expect(at("data-utility-guest")).toBeLessThan(at("data-entrances"));
+    expect(at("data-utility-guest")).toBeGreaterThan(at("data-proof-trust"));
   });
   it("demo artefact uses registry identity, labelled live demo, no hardcoded black hero", () => {
     expect(page).toContain("demoVenue.theme.bg");

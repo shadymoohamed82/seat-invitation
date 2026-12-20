@@ -85,9 +85,9 @@ describe("landing + nav: organizer prominent, core first, occasions quiet", () =
     // Slice B dedupe supersedes check5-B order: doors first,
     // then the one (company) proof; never repeated after occasions.
     expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances")); // proof in hero
-    // Returning organizer named under the masthead, not buried in footer.
-    expect(page).toContain("Start organizing"); // S2 organizing entrance
-    expect(page).not.toContain("dict.landingHostSignIn");
+    // Slice 2: returning organizer signs in from the top bar.
+    expect(page).toContain("Start organizing"); // organizing door step
+    expect(page).toContain("dict.landingHostSignIn");
   });
 
   it("band is one door into the organizer home; tiles live on /home", () => {

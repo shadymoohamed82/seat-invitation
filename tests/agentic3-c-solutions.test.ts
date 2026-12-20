@@ -260,7 +260,10 @@ describe("one next step, own world, internal linking", () => {
 
   it("landing + templates link quietly, landing keeps exactly one gold step", () => {
     const landing = read("src/app/page.tsx");
-    expect(landing).toContain('href="/solutions"');
+    // Slice 2: "Solutions" label died on the landing; worlds are
+    // linked by name, depth pages keep their routes.
+    expect(landing).not.toContain('href="/solutions"');
+    expect(landing).toContain("/solutions/weddings");
     expect(landing).toContain("landing-footer-link");
     expect(landing.split("btn-gold").length - 1).toBe(1); // visible leap: one gold primary
     const templates = read("src/app/templates/page.tsx");

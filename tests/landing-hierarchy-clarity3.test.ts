@@ -19,7 +19,9 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
 
   it("masthead (what) precedes quiet returning link, then doors (who)", () => {
     expect(page.indexOf("data-landing-hero")).toBeGreaterThan(-1);
-    expect(page.indexOf("data-utility-guest")).toBeLessThan(page.indexOf("data-landing-hero"));
+    // Slice 2: sign-in in top bar; guest utility explained in footer.
+    expect(page.indexOf("data-landing-signin")).toBeLessThan(page.indexOf("data-landing-hero"));
+    expect(page.indexOf("data-utility-guest")).toBeGreaterThan(page.indexOf("data-proof-trust"));
     expect(page.indexOf("data-landing-hero")).toBeLessThan(page.indexOf("data-entrances"));
     expect(page).not.toContain("<OrganizerNav");
   });

@@ -1,0 +1,75 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const page = readFileSync("src/app/page.tsx", "utf8");
+const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
+const footer = page.slice(page.indexOf("<footer"));
+
+/**
+ * Rethink slice 2 — landing clarity (Shady approved 2026-12-20).
+ * Five-second contract: the offer is the headline (invitation from
+ * one link + guests/hall/seats/door when needed, one account);
+ * top bar is identity + sign-in + theme + language only; guest and
+ * door are explained quiet footer utilities, never public entrances;
+ * two doors named by person, each in its own palette, one gold step.
+ */
+describe("rethink slice2 landing clarity", () => {
+  it("headline is the offer, EN and AR, not atmosphere", () => {
+    expect(page).toContain("A beautiful invitation your guests open from one link.");
+    expect(page).toContain("دعوة جميلة ضيوفك يفتحوها من لينك واحد.");
+    expect(page).toContain("the guests, the hall, the seats and the door");
+    expect(page).toContain("الضيوف والقاعة والمقاعد والباب");
+    expect(page).not.toContain("Your whole occasion, in one calm place.");
+    expect(page).not.toContain("مناسبتك كلها، في مكان واحد هادي.");
+  });
+
+  it("top bar: identity + visible sign-in + theme + language only", () => {
+    expect(header).toContain("dict.brand");
+    expect(header).toContain("dict.landingHostSignIn");
+    expect(header).toContain('href="/home"');
+    expect(header).toContain("<ThemeToggle");
+    expect(header).toContain("<LanguageToggle");
+    expect(header).not.toContain("/invite/recover");
+    expect(header).not.toContain('href="/door"');
+  });
+
+  it("guest/door demoted to explained quiet footer utilities", () => {
+    expect(footer).toContain("data-utility-guest");
+    expect(footer).toContain("data-utility-door");
+    expect(page).toContain("Got an invitation link and lost it?");
+    expect(page).toContain("وصلك لينك دعوة وضاع منك؟");
+    expect(page).toContain("Working the door tonight?");
+    expect(page).toContain("شغال على الباب الليلة؟");
+    expect(page).not.toContain("معايا دعوة");
+    expect(page).not.toContain("I have an invitation");
+  });
+
+  it("two doors named by person, own palettes, one gold step total", () => {
+    expect(page).toContain("I'm celebrating");
+    expect(page).toContain("أنا بحتفل");
+    expect(page).toContain("I'm organizing for others");
+    expect(page).toContain("أنا بنظّم لغيري");
+    expect(page).toContain('data-palette="wedding"');
+    expect(page).toContain('data-palette="organizer"');
+    expect(page.split("btn-gold").length - 1).toBe(1);
+    expect(page.split("data-entrance=").length - 1).toBe(2);
+  });
+
+  it("Solutions label dies; worlds linked by name", () => {
+    expect(page).not.toContain("SOLUTIONS_CHROME");
+    expect(page).not.toContain('href="/solutions"');
+    for (const slug of ["weddings", "companies", "conferences", "venues"])
+      expect(page).toContain(`/solutions/${slug}`);
+    expect(page).toContain("الأفراح");
+    expect(page).toContain("القاعات");
+  });
+
+  it("sample card stays in page language; routes preserved", () => {
+    expect(page).toContain("demoEventName(demo.id, demo.name, lang)");
+    expect(page).toContain("venueName(demoVenue, lang)");
+    for (const href of ['href="/studio"', 'href="/home"', 'href="/help"', 'href="/privacy"'])
+      expect(page).toContain(href);
+    expect(page).toContain("/invite/general/${demo.id}");
+    expect(page).toContain("/events/${demo.id}");
+  });
+});

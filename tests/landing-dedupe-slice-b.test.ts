@@ -22,12 +22,14 @@ describe("landing: one clear story", () => {
   const at = (s: string) => page.indexOf(s);
 
   it("order: emotion, doors once, one proof, organizer, one how, season, quiet", () => {
+    // Slice 2: utilities moved to the explained footer.
     const order = [
-      "data-utility-guest",
+      "data-landing-signin",
       "data-landing-hero",
       "data-live-demo-artefact",
       "data-entrances",
       "data-proof-trust",
+      "data-utility-guest",
       "trustFooterHelp",
     ];
     for (const marker of order) expect(at(marker), marker).toBeGreaterThan(-1);

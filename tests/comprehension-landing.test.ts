@@ -37,9 +37,11 @@ describe("landing comprehension: what, who, next, returning", () => {
   it("no gold nav before the choice; returning path is quiet wayfinding", () => {
     expect(page).not.toContain("<OrganizerNav");
     expect(count(page, "btn-gold")).toBe(1); // leap: one gold, in the hero
-    // Quiet returning link sits with the masthead, labelled in dict copy.
+    // Slice 2: returning organizer signs in from the top bar;
+    // guest/door utilities live explained in the footer.
     expect(page).toContain("data-organizing-step");
-    expect(at("data-utility-guest")).toBeLessThan(at("data-landing-hero"));
+    expect(page).toContain("data-landing-signin");
+    expect(at("data-utility-guest")).toBeGreaterThan(at("data-proof-trust"));
     expect(page).toContain("Start organizing");
   });
 
@@ -75,14 +77,17 @@ describe("landing comprehension: what, who, next, returning", () => {
     expect(page).not.toContain("<SelfServeJourney"); // S2: journey lives on /home, not landing
   });
 
-  it("footer is calm doors only, no duplicate host sign-in", () => {
+  it("footer holds explained guest/door utilities; sign-in is top bar only", () => {
     for (const key of ["trustFooterHelp", "trustFooterPrivacy"])
       expect(page).toContain(`dict.${key}`);
-    // Leap: guest/door doors are big cards in the who row, not the footer.
-    expect(page.indexOf("data-utility-guest")).toBeLessThan(page.indexOf("data-entrances"));
-    expect(page.slice(page.indexOf("<footer"))).not.toContain("data-utility-guest");
-    expect(page).not.toContain("dict.landingHostSignIn");
-    expect(page).toContain('href="/solutions"');
+    // Slice 2: guest (lost link) + door staff (tonight) demoted to
+    // explained footer utilities; sign-in visible in the top bar.
+    expect(page.slice(page.indexOf("<footer"))).toContain("data-utility-guest");
+    expect(page.slice(page.indexOf("<footer"))).toContain("data-utility-door");
+    expect(page.slice(page.indexOf("<footer"))).not.toContain("dict.landingHostSignIn");
+    expect(page).toContain("dict.landingHostSignIn");
+    expect(page).not.toContain('href="/solutions"');
+    expect(page).toContain("/solutions/weddings");
   });
 
   it("one proof with honest trust row kept", () => {

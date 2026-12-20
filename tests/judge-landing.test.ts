@@ -37,13 +37,13 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
   it("who row reconciles the three plain doors before the persona choice", () => {
     expect(count(page, "data-entrances")).toBe(1);
     expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
-    // Returning organiser, guest with a lost link, door team —
-    // each exactly once on the page, none buried in the footer.
+    // Slice 2: organizing step in its door; guest (lost link) and
+    // door staff (tonight) are explained footer utilities, once each.
     for (const key of ["data-organizing-step", "data-utility-guest", "data-utility-door"])
       expect(count(page, key), key).toBe(1);
     const footer = page.slice(at("<footer"));
-    expect(footer).not.toContain("data-utility-guest");
-    expect(footer).not.toContain("data-utility-door");
+    expect(footer).toContain("data-utility-guest");
+    expect(footer).toContain("data-utility-door");
     for (const key of ["trustFooterHelp", "trustFooterPrivacy"])
       expect(footer).toContain(`dict.${key}`);
   });

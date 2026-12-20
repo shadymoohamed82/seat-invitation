@@ -5,7 +5,8 @@ const page = readFileSync("src/app/page.tsx", "utf8");
 
 describe("shape S2 landing subtraction", () => {
   it("one promise, one gold step to the studio, one distinct artefact", () => {
-    expect(page).toContain("Your whole occasion, in one calm place.");
+    // Slice 2: headline is the offer, not atmosphere.
+    expect(page).toContain("A beautiful invitation your guests open from one link.");
     expect(page.split("btn-gold").length - 1).toBe(1);
     expect(page).toContain('href="/studio"');
     expect(page).toContain("data-landing-primary");
@@ -45,7 +46,9 @@ describe("shape S2 landing subtraction", () => {
     expect(page).toContain("data-utility-door");
     expect(page).toContain('href="/help"');
     expect(page).toContain('href="/privacy"');
-    expect(page).toContain('href="/solutions"');
+    // Slice 2: "Solutions" label died; worlds linked by name.
+    expect(page).not.toContain('href="/solutions"');
+    expect(page).toContain("/solutions/weddings");
     expect(page).toContain("alternatesFor");
   });
 
