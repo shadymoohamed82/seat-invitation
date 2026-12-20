@@ -7,6 +7,11 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- CI #441 fix (2026-12-20): four older source-pin tests still
+  pinned surfaces Transform2 deleted (Share anchor, duplicate
+  back link/arrow, repeated Home eyebrow) — pins updated to
+  assert the new truth more strongly; no product code change.
+
 - Transform2 surfaces (2026-12-20): guests journey card names
   the Invitation room with one link and dictionary copy (the
   retired section name and duplicate back link are gone); the

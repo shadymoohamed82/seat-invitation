@@ -22,8 +22,12 @@ describe("event workspace frame", () => {
     expect(header.indexOf("dict.menuMyEvents")).toBeLessThan(header.indexOf("<h1"));
   });
   it("place named in plain words, no Dashboard jargon eyebrow", () => {
-    expect(header).toContain("dict.menuHome");
+    // Transform2: the repeated "Home · Live" eyebrow is deleted;
+    // the rooms nav names the place in plain words instead.
+    expect(header).not.toContain("dict.menuHome");
+    expect(header).not.toContain("dict.live");
     expect(header).not.toContain("{dict.dashboard} ·");
+    expect(menu).toContain("dict[d.labelKey]");
   });
   it("pills are pages/actions only; Guests/Share/Door are places (S8, declutter4 delete pass)", () => {
     const order = ["dict.eventSettings",

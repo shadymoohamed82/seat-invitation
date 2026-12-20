@@ -19,7 +19,13 @@ describe("clarity wayfinding frame", () => {
     expect(read("src/app/templates/page.tsx")).not.toContain("<OrganizerNav");
   });
   it("back arrows flip in RTL and toggles are 44px", () => {
-    expect(read("src/components/GuestManager.tsx")).toContain("rtl:-scale-x-100");
+    // Transform2: GuestManager's duplicate back link (and its arrow)
+    // is deleted — the HostHeader parent crumb is the one back path.
+    // The remaining masthead back arrow still flips in RTL.
+    const gm = read("src/components/GuestManager.tsx");
+    expect(gm).not.toContain("rtl:-scale-x-100");
+    expect(gm).not.toContain("backToDashboard");
+    expect(read("src/components/dashboard/DashboardHeader.tsx")).toContain("rtl:-scale-x-100");
     expect(read("src/components/ui.tsx")).toContain("h-11 w-11");
     expect(read("src/components/LanguageProvider.tsx")).toContain("min-h-11");
   });

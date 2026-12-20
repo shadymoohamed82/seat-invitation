@@ -34,8 +34,13 @@ describe("sections say what they do", () => {
   it("guests page connects guests → invitation → replies with one next link", () => {
     const gm = read("src/components/GuestManager.tsx");
     expect(gm).toContain("data-guests-journey");
-    expect(gm).toContain("#place-share");
-    // The lone duplicate back paragraph is folded into the journey row.
-    expect(gm.match(/dict\.backToDashboard/g)).toHaveLength(1);
+    // Transform2: one next link, to the Invitation room by its
+    // current anchor — never the retired Share section name.
+    expect(gm).toContain("#place-invitation");
+    expect(gm).not.toContain("#place-share");
+    expect(gm.match(/#place-/g)).toHaveLength(1);
+    // The duplicate back link is deleted; HostHeader's parent
+    // crumb is the one back path.
+    expect(gm.match(/dict\.backToDashboard/g)).toBeNull();
   });
 });

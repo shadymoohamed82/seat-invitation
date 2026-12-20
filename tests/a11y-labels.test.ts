@@ -109,9 +109,11 @@ describe("gold eyebrow — AA on every real background", () => {
     expect(host).toContain('className="eyebrow eyebrow-gold"');
     expect(host).not.toContain("#C9A227");
     const dash = read("src/components/dashboard/DashboardHeader.tsx");
-    // Premium slice 1: dashboard masthead sits on calm chrome (not the
-    // venue bg), so it uses the same contrast-proven token class.
-    expect(dash).toContain('className="eyebrow eyebrow-gold"');
+    // Transform2: the masthead's repeated room eyebrow is deleted
+    // outright (the rooms nav names the place) — no eyebrow, and
+    // still never an inline gold hex on chrome.
+    expect(dash).not.toContain("eyebrow");
     expect(dash).not.toContain("color: theme.gold");
+    expect(dash).not.toContain("#C9A227");
   });
 });
