@@ -1690,12 +1690,6 @@ html.dark .host-interior .chrome-card:not(.host-keep-card) {
 .template-live-photo { position: relative; display: block; height: 10rem; overflow: hidden; }
 .template-live-paper { display: block; padding: 1.25rem 1.25rem 1.5rem; text-align: center; color: var(--chrome-ink); }
 .template-live-name { display: block; margin-top: 0.5rem; font-size: 2.4rem; line-height: 1.15; overflow-wrap: anywhere; }
-.template-live-badge {
-  display: inline-block; margin-top: 0.75rem; padding: 0.2rem 0.7rem;
-  border: 1px solid var(--chrome-line-strong); border-radius: 999px;
-  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em;
-}
-html[dir="rtl"] .template-live-badge { letter-spacing: 0; }
 .template-live-steps { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; margin-top: 1rem; }
 .template-live-steps i {
   font-style: normal; font-size: 0.72rem; font-weight: 600;
@@ -1935,7 +1929,6 @@ html.dark .ds-door-num { color: color-mix(in srgb, var(--w-accent) 55%, var(--ch
 .gallery-shelf .template-live-body { padding: 0 0.35rem 0.35rem; }
 .gallery-shelf .door-name { font-size: 1.45rem; }
 .world-card-when { color: var(--w-ink); }
-.template-live-badge { border-color: color-mix(in srgb, var(--w-accent, var(--chrome-line-strong)) 55%, transparent); color: var(--w-muted, inherit); }
 
 /* Homepage occasions: miniature live-sample cards. */
 .ds-occasion-art-couple { border-radius: 999px 999px var(--ds-radius) var(--ds-radius); }
@@ -3069,3 +3062,15 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
     transform: none;
   }
 }
+
+/* ---- T1-T4 masterpieces (2026-12-20): four compositions, not one
+   card recoloured. Reel lessons applied honestly: badges removed,
+   the hero breaks its card, one accent per world, names set in a
+   distinctive voice on a calm grid. Waheed: emotion first, one
+   distinct element (the name/numeral), one next step (open it). */
+.template-live[data-world="arch"] .world-preview { border-radius: 999px 999px 18px 18px; }
+.template-live[data-world="ribbon"] .world-preview { border-radius: 6px 26px 6px 26px; }
+.template-live[data-world="ribbon"] .world-preview > span:nth-of-type(2) { text-align: start; }
+.template-live[data-world="numeral"] .world-preview { border-radius: 26px; }
+.template-live[data-world="numeral"] .world-numeral { inset-inline-end: -.2rem; bottom: -1.6rem; font-size: 6.5rem; }
+.template-live[data-world="certificate"] .world-preview { border-radius: 4px; outline: 1px solid var(--w-accent); outline-offset: -9px; }

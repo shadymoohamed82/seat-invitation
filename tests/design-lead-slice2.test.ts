@@ -46,7 +46,7 @@ describe("live template previews", () => {
     // Ceremony slice B: human occasion language, no internal badges.
     expect(card).toContain("occasionWorld");
     expect(card).not.toContain("starterChips");
-    expect(card).toContain("samplePreviewBadge");
+    expect(card).not.toContain("samplePreviewBadge"); // T1-T4: badge removed from card; sample page carries the honesty line
     expect(card).toContain("PersonaPhoto");
     expect(read("src/app/templates/page.tsx")).toContain("TemplateLiveCard");
   });

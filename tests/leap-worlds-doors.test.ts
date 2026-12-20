@@ -102,10 +102,12 @@ describe("gallery card: preview is the real invitation, gold step", () => {
     const card = read("src/components/templates/TemplateLiveCard.tsx");
     expect(card).toContain("worldJourney");
     expect(card).toContain("journey.previewLabel");
-    expect(card).toContain("journey.shortJourney");
-    expect(card).toContain("samplePreviewBadge");
-    // Gold link targets the sample; quiet link targets creation.
-    expect(card).toMatch(/btn-gold[^>]*\n?\s*\{journey\.previewLabel\}|href=\{sampleHref\(key as SampleKey\)\}[\s\S]{0,200}btn-gold/);
+    expect(card).not.toContain("journey.shortJourney"); // T1-T4 declutter: ritual bar already says it; body keeps desc + start
+    expect(card).not.toContain("samplePreviewBadge"); // T1-T4: badge removed from card; sample page carries the honesty line
+    // T1-T4: the miniature itself is the one preview step (no
+    // duplicate gold CTA); quiet link targets creation.
+    expect(card.match(/sampleHref\(key/g)?.length).toBe(1);
+    expect(card).not.toContain("btn-gold");
     expect(card).toContain("quiet-link inline-flex min-h-11");
     expect(card).toContain("galleryStartWith");
   });

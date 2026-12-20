@@ -100,7 +100,6 @@ export default function TemplateLiveCard({
               </span>
             </span>
           )}
-          <span className="template-live-badge">{dict.samplePreviewBadge}</span>
         </span>
         {journey && world && (
           <span
@@ -119,23 +118,12 @@ export default function TemplateLiveCard({
         {descKey && (
           <p className="chrome-ink-2 mt-3 max-w-md leading-relaxed">{dict[descKey]}</p>
         )}
-        {journey && (
-          <p className="chrome-ink-2 mt-3 text-sm font-semibold leading-relaxed">
-            {journey.shortJourney}
-          </p>
-        )}
         <div className="mt-5 flex flex-wrap items-center gap-4">
-          <Link
-            href={sampleHref(key as SampleKey)}
-            className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
-          >
-            {journey?.previewLabel ?? dict.gallerySeeSample}
-          </Link>
           <Link
             href={["wedding", "engagement", "birthday", "graduation"].includes(key)
               ? `/studio?occasion=${encodeURIComponent(key)}`
               : `/events/new?template=${encodeURIComponent(starterId)}`}
-            className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold"
+            className="quiet-link inline-flex min-h-11 items-center text-sm font-bold"
           >
             {dict.galleryStartWith}
           </Link>

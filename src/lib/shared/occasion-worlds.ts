@@ -81,7 +81,7 @@ export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
   }),
   engagement: W({
     key: "engagement", layout: "ribbon", typeVoice: "serif", hero: "full-bleed",
-    palette: { ground: "#FFF6EC", ink: "#3A2418", muted: "#7A5A44", accent: "#9E5426", soft: "#F7DFC8" },
+    palette: { ground: "#FBF3F5", ink: "#38202B", muted: "#7A5566", accent: "#8E3B5C", soft: "#F3DCE5" },
     eyebrowKey: "worldEngagementEyebrow", inviteKey: "worldEngagementInvite",
     dateKey: "worldEngagementDate", venueKey: "worldEngagementVenue", noteKey: "worldEngagementNote",
     programmeKeys: ["worldEngagementProg1", "worldEngagementProg2", "worldEngagementProg3"],
@@ -107,15 +107,15 @@ export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
   }),
   birthday: W({
     key: "birthday", layout: "numeral", typeVoice: "modern", hero: "numeral-back",
-    palette: { ground: "#FFF8E8", ink: "#33241A", muted: "#7A6250", accent: "#B34E1F", soft: "#FBE3BC" },
+    palette: { ground: "#FFF6E9", ink: "#26332E", muted: "#5F7168", accent: "#0F6B5C", soft: "#D9EDE4" },
     eyebrowKey: "worldBirthdayEyebrow", inviteKey: "worldBirthdayInvite",
     dateKey: "worldBirthdayDate", venueKey: "worldBirthdayVenue", noteKey: "worldBirthdayNote",
     programmeKeys: ["worldBirthdayProg1", "worldBirthdayProg2", "worldBirthdayProg3"],
     countdownDays: null, sampleAt: "2027-05-31T19:00:00+03:00",
   }),
   graduation: W({
-    key: "graduation", layout: "certificate", typeVoice: "serif", hero: "frame-top",
-    palette: { ground: "#F4F1E6", ink: "#1E2A3A", muted: "#52627A", accent: "#8A651F", soft: "#E2D9BE" },
+    key: "graduation", layout: "certificate", typeVoice: "display", hero: "frame-top",
+    palette: { ground: "#F2F4F8", ink: "#1B2A44", muted: "#54637C", accent: "#274B73", soft: "#DCE4EF" },
     eyebrowKey: "worldGraduationEyebrow", inviteKey: "worldGraduationInvite",
     dateKey: "worldGraduationDate", venueKey: "worldGraduationVenue", noteKey: "worldGraduationNote",
     programmeKeys: ["worldGraduationProg1", "worldGraduationProg2", "worldGraduationProg3"],
