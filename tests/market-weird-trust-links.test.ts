@@ -45,15 +45,11 @@ describe("trust doors where a stranger decides", () => {
     }
   });
 
-  it("help answers what starting costs, honestly, before refunds", () => {
+  it("help answers what starting costs, honestly, no ghost refunds", () => {
     const src = read("src/app/help/page.tsx");
-    // Existing dict keys only: preparing costs nothing, and the
-    // refund principle (exact prices before payment) is one tap.
     expect(src).toContain("pricePreviewTitle");
     expect(src).toContain("journeyStepStartWhat");
-    expect(src.indexOf("pricePreviewTitle")).toBeLessThan(
-      src.indexOf('id="refunds"'),
-    );
+    expect(src).not.toContain('id="refunds"');
   });
 });
 

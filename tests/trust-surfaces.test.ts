@@ -1,6 +1,5 @@
 /**
- * Trust surfaces (Slice B, check2): /privacy + /help (+ refund
- * principle) exist, are linked where a customer looks, and invent
+ * Trust surfaces (Slice B, check2): /privacy + /help exist, are linked where a customer looks, and invent
  * nothing — no price, no email/address in copy; contact is the
  * env-gated support-contact leaf only.
  */
@@ -28,8 +27,9 @@ describe("trust copy", () => {
     }
   });
 
-  it("refund copy is a principle, promising terms before payment", () => {
-    expect(en.trustRefundWhat).toContain("before you ever pay");
+  it("no ghost payment/refund promise (no payment system yet)", () => {
+    expect("trustRefundWhat" in en).toBe(false);
+    expect("trustRefundWhat" in ar).toBe(false);
   });
 });
 
@@ -38,7 +38,7 @@ describe("trust wiring", () => {
 
   it("routes render through the shared shell with env-gated contact", () => {
     expect(read("src/app/privacy/page.tsx")).toContain("TrustShell");
-    expect(read("src/app/help/page.tsx")).toContain('id="refunds"');
+    expect(read("src/app/help/page.tsx")).not.toContain('id="refunds"');
     const chrome = read("src/components/trust/TrustChrome.tsx");
     expect(chrome).toContain("supportContact()");
     expect(chrome).toContain("hasSupportContact");

@@ -21,10 +21,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Help + refund principle (Slice B, check2). The refund section
- * states a principle only — no price, no invented terms: exact
- * prices/terms belong to the pricing decision and are shown
- * before payment when that day comes.
+ * Help (Slice B). No payment system exists and pricing is
+ * undecided (audit 2026-12-20), so this page promises no
+ * payment or refund terms — only what is true today:
+ * preparing costs nothing.
  */
 export default async function HelpPage() {
   const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
@@ -33,7 +33,7 @@ export default async function HelpPage() {
   return (
     <TrustShell dict={dict} title={dict.trustHelpTitle} what={dict.trustHelpWhat} currentPath="/help" lang={lang}>
       {/* Platform map first (2026-12-17): a lost visitor's first
-          question is "where do I start?", not refunds. The map is
+          question is "where do I start?". The map is
           the canonical one in src/lib/platform-map.ts. */}
       {/* UX-A: where am I — the map's breadcrumb, rendered at last
           (it existed in platform-map.ts but no page showed it).
@@ -44,7 +44,7 @@ export default async function HelpPage() {
           per door); the old start + guest sections below it said
           the same thing a second time, so they are gone. What
           stays is what the map cannot say: cost principle,
-          password, refunds, developers. */}
+          password, developers. */}
       <PlatformMap lang={lang} currentPath="/help" />
       {/* Shape S10: help as "I want to…" journeys — each a few
           steps in the person's words, ending with one clear step
@@ -81,20 +81,15 @@ export default async function HelpPage() {
           ))}
         </div>
       </section>
-      {/* Market weirdness (2026-12-17): the buyer's first
-          question — what does starting cost — had no answer on
-          this page; the refund principle below implied paid
-          events out of nowhere. Existing words only: preparing
-          costs nothing, and exact prices/terms are shown before
-          any payment (the refund section). No price is promised
-          here while the pricing model is undecided. */}
+      {/* What starting costs, honestly: preparing costs
+          nothing. No payment/refund copy until a payment
+          system and pricing actually exist (audit 2026-12-20). */}
       <TrustSection
         title={dict.pricePreviewTitle}
         what={dict.journeyStepStartWhat}
-        action={{ href: "#refunds", label: dict.trustRefundTitle }}
       />
       {/* Declutter r3: password/API are rare detail — summary-
-          then-detail; price + refunds stay full buyer cards. */}
+          then-detail. */}
       <details data-help-password-details className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
         <summary className="flex min-h-11 cursor-pointer items-center">
           <span className="chrome-title text-2xl">{dict.trustHelpPasswordTitle}</span>
@@ -104,7 +99,6 @@ export default async function HelpPage() {
           {dict.trustHelpPasswordAction}
         </Link>
       </details>
-      <TrustSection id="refunds" title={dict.trustRefundTitle} what={dict.trustRefundWhat} />
       <details data-help-api-details className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
         <summary className="flex min-h-11 cursor-pointer items-center">
           <span className="chrome-title text-2xl">{dict.trustHelpApiTitle}</span>

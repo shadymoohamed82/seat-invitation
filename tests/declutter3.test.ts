@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
  * stacked, three competing "what next" systems, freeze gold;
  * signed-in empty home: search palette over zero occasions +
  * legacy-claim form card full height; help password/API full
- * cards beside map+journeys+price+refunds.
+ * cards beside map+journeys+price.
  * Methods: gallery previews carry the choice (prose summary-
  * then-detail), dashboard status->exceptions->one next step
  * (exceptions first, assistant summary-then-detail), door is a
@@ -81,9 +81,10 @@ describe("declutter round 3", () => {
     const help = read("src/app/help/page.tsx");
     expect(help).toContain("data-help-password-details");
     expect(help).toContain("data-help-api-details");
-    // Price + refunds stay full cards (buyer questions).
+    // Price stays a full card; refunds section deleted as ghost
+    // payment copy (no payment system, audit 2026-12-20).
     expect(help).toContain("pricePreviewTitle");
-    expect(help).toContain('id="refunds"');
+    expect(help).not.toContain('id="refunds"');
   });
 
   it("constants: no internal copy on touched surfaces", () => {
