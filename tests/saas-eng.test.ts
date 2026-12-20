@@ -98,7 +98,7 @@ describe("a11y / RTL", () => {
     expect(read("src/components/invite/ConfirmStep.tsx")).toContain("end-2");
   });
   it("account inputs keep the global focus-visible outline", () => {
-    expect(read("src/components/AccountPanel.tsx")).not.toContain("outline-none");
+    expect(read("src/app/home/profile/ProfileEditor.tsx")).not.toContain("outline-none");
   });
 });
 

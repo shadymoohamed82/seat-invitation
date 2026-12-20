@@ -9,8 +9,8 @@
  * one focused component per section under ./dashboard/.
  * A section never fetches: it receives data + callbacks as props.
  *
- * PLACES (shape S8, plan §4.2): five real panelled places —
- * Overview · Guests · Hall · Door · Share — one visible at a
+ * PLACES (shape S8, plan §4.2): four rooms —
+ * Home · Guests · Invitation · Night (Night data-gated) — one visible at a
  * time, off capabilities absent. Facts in dashboardPlaces.ts
  * (single source; host menu derives from it), rendering in
  * DashboardPlace.tsx. Legacy anchors resolve into their place.
@@ -25,9 +25,7 @@ import MealCounts from "./dashboard/MealCounts";
 import LinksPanel from "./dashboard/LinksPanel";
 import SendQueue from "./dashboard/SendQueue"; import NightReport from "./dashboard/NightReport";
 import HostAccessPanel from "./dashboard/HostAccessPanel";
-import AccountPanel from "./AccountPanel";
 import ExceptionInbox from "./dashboard/ExceptionInbox";
-import AiJourneyStrip from "./ai-journey/AiJourneyStrip"; // Slice J hunk
 import CateringFreeze from "./dashboard/CateringFreeze";
 import { useHostCalm } from "./dashboard/useHostCalm";
 import { eventPhase } from "@/lib/shared/host-calm";
@@ -38,15 +36,16 @@ import ApprovalQueue from "./dashboard/ApprovalQueue";
 import DoorSetupChecklist from "./dashboard/DoorSetupChecklist";
 import SeatingSections from "./dashboard/SeatingSections";
 import PublishDraftBanner from "./dashboard/PublishDraftBanner";
-import EventReadiness from "./dashboard/EventReadiness";
-import { eventReadiness } from "./dashboard/eventReadiness";
-import { isConfirmationOccasion, isSimpleConfirmation } from "@/lib/shared/persona-defaults";
+import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { useDashboard } from "./dashboard/useDashboard";
 import DashboardHeader from "./dashboard/DashboardHeader";
-import CoupleHub from "./dashboard/CoupleHub";
 import DemoBanner from "./DemoBanner";
 import HallMapSection from "./dashboard/HallMapSection";
 import DashboardPlace, { useDashboardPlace } from "./dashboard/DashboardPlace";
+import RoomDoors, { PhaseLine } from "./dashboard/RoomDoors";
+import InvitationRoom from "./dashboard/InvitationRoom";
+import DoorCredentialPanel from "./dashboard/DoorCredentialPanel";
+import { nightVisible } from "./dashboard/dashboardPlaces";
 import HostMenu from "./host-menu/HostMenu";
 import {
   placeNeedCounts, type DashboardPlaceId, type PlaceCaps,
@@ -79,9 +78,10 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   });
   // Primitive deps: caps identity changes only when a capability
   // flips, never on poll — the place hook keys off it.
+  const hasMeals = (e0?.mealOptions.length ?? 0) > 0;
   const caps: PlaceCaps = useMemo(
-    () => ({ hasHall, hasSeating: d.seating, hasDoor }),
-    [hasHall, d.seating, hasDoor],
+    () => ({ hasHall, hasSeating: d.seating, hasDoor, hasMeals }),
+    [hasHall, d.seating, hasDoor, hasMeals],
   );
   const place = useDashboardPlace(caps);
   const calm = useHostCalm(eventId);
@@ -105,25 +105,14 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
     eventType: event.eventType, doorMode: event.doorMode,
     hasSeating: d.seating, mealCount: event.mealOptions.length,
   });
-  const hubShown = isConfirmationOccasion(event.eventType);
-  // One gold next step per place (Waheed), existing words only.
-  const readiness = eventReadiness({
-    linkMode: event.linkMode, generalLinkOpens: event.generalLinkOpens,
-    hasSeating: d.seating, simpleConfirmation,
-    phase: eventPhase(event.date, new Date()), isDemo,
-    seatRequests: d.seatRequests, guests,
-  });
+  const phase = eventPhase(event.date, new Date());
   const nextSteps: Record<DashboardPlaceId, { href: string; label: string } | null> = {
-    // Readiness owns Overview's gold next step when it shows one.
-    overview: readiness?.nextId ? null : needs.guests > 0
+    home: needs.guests > 0
       ? { href: "#place-guests", label: dict.menuGuests }
-      : { href: "#place-share", label: dict.menuShare },
-    guests: { href: "#place-share", label: dict.menuShare },
-    hall: caps.hasDoor
-      ? { href: "#place-door", label: dict.menuDoor }
-      : { href: "#place-guests", label: dict.menuGuests },
-    door: { href: `/door?event=${eventId}`, label: dict.doorCheckIn },
-    share: { href: "#links", label: dict.invitationLinks },
+      : { href: "#place-invitation", label: dict.menuInvitation },
+    guests: { href: "#place-invitation", label: dict.menuInvitation },
+    invitation: { href: "#links", label: dict.invitationLinks },
+    night: caps.hasDoor ? { href: `/door?event=${eventId}`, label: dict.doorCheckIn } : null,
   };
   const placeProps = (placeId: DashboardPlaceId) => ({
     placeId,
@@ -143,120 +132,97 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
     >
       <div className="host-shell pb-16">
         <DashboardHeader event={event} venue={venue} theme={theme}
-          settingsHref={d.settingsHref} duplicateHref={d.duplicateHref} isDemo={isDemo}
-          hubShown={hubShown} />
+          settingsHref={d.settingsHref} duplicateHref={d.duplicateHref} isDemo={isDemo} />
         {isDemo && <DemoBanner eventId={eventId} />}
-        {/* S7 hub; header slim so names/date/place appear once. */}
-        <CoupleHub event={event} venue={venue} tableCount={tables.length}
-          stats={stats} seatedPeople={guests.reduce((n, g) => n + g.seats.length, 0)}
-          settingsHref={d.settingsHref} busy={d.busy}
-          onPatchSettings={d.patchSettings} />
         <AccessRoleBanner callerRole={d.data.callerRole} isDemo={isDemo} />
-
         {d.notice && (
           <ErrorNotice title={d.notice.title} reason={d.notice.reason}
             action={d.notice.action} onDismiss={d.dismissNotice} />
         )}
-
         {publishHref && <PublishDraftBanner href={publishHref} />}
 
-        <DashboardPlace {...placeProps("overview")}>
-          {/* Declutter r3 exceptions-first: what needs the host
-              leads Overview; readiness + assistant follow. */}
-          <div className="flex flex-col">
-            <div className={eventPhase(event.date, new Date()) === "during" ? "order-2" : "order-1"}>
-              <ExceptionInbox guests={guests} seatRequests={d.seatRequests}
-                eventDate={event.date} theme={theme} eventId={eventId}
-                eventName={event.name} hasSeating={d.seating}
-                freezeSnapshot={calm.freeze?.snapshot ?? null}
-                onApprove={(id) => void d.guestAction(id, "approve")}
-                onRemind={(id) => void d.guestAction(id, "remind")}
-                onWalkin={(id, action) => void d.walkinAction(id, action)} />
-            </div>
-            {stats && (
-              <div className={eventPhase(event.date, new Date()) === "during" ? "order-1" : "order-2"}>
-                <StatsSection stats={stats} theme={theme} lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale} hasSeating={d.seating} eventDate={event.date} />
-              </div>
-            )}
-          </div>
-
-          <EventReadiness eventId={eventId} readiness={readiness} />
-          <AiJourneyStrip scope="dashboard" eventId={eventId} producerHref="#exception-inbox" />
-          <div className="host-tonight-grid host-tonight-grid-even">
-          {stats && <MealCounts event={event} stats={stats} theme={theme} />}
-          <CateringFreeze event={event} guests={guests} theme={theme}
-            hasSeating={d.seating} freeze={calm.freeze} busy={calm.busy}
-            onFreeze={() => void calm.act("freeze", d.seating)}
-            onUnfreeze={() => void calm.act("unfreeze")} />
-          </div>
-
-          {/* No door: helpers stay reachable here (else Door place). */}
-          {!caps.hasDoor && (
-            <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={d.data.deputy?.name ?? null} />
+        {/* Home: phase, ONE Needs-you, counts once, room doors. */}
+        <DashboardPlace {...placeProps("home")}>
+          <PhaseLine phase={phase} />
+          <ExceptionInbox guests={guests} seatRequests={d.seatRequests}
+            eventDate={event.date} theme={theme} eventId={eventId}
+            eventName={event.name} hasSeating={d.seating}
+            freezeSnapshot={calm.freeze?.snapshot ?? null}
+            onApprove={(id) => void d.guestAction(id, "approve")}
+            onRemind={(id) => void d.guestAction(id, "remind")}
+            onWalkin={(id, action) => void d.walkinAction(id, action)} />
+          {stats && (
+            <StatsSection stats={stats} theme={theme} lastUpdatedAt={d.lastUpdatedAt}
+              pollStale={d.pollStale} hasSeating={d.seating} eventDate={event.date} />
           )}
-          {/* Declutter r2: account is summary-then-detail in
-              Overview — exceptions/numbers lead, sign-in waits
-              one tap (premium-SaaS progressive disclosure). */}
-          <details data-overview-account-details className="mt-6">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
-              {dict.accountTitle}
-            </summary>
-            <AccountPanel event={event} theme={theme} isDemo={isDemo} />
-          </details>
+          <RoomDoors caps={caps} />
         </DashboardPlace>
 
         <DashboardPlace {...placeProps("guests")}>
+          <p className="mt-4">
+            <a href={`/events/${eventId}/guests`}
+              className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold">
+              {dict.manageGuests}
+            </a>
+          </p>
           {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} />}
-
           <SendQueue event={event} guests={guests} reminded={d.reminded}
             onApprove={(id) => d.guestAction(id, "approve")}
             onRemind={(id) => d.guestAction(id, "remind")}
             onInviteSent={(id) => d.guestAction(id, "invite-sent")} theme={theme} hasSeating={d.seating} />
           <NightReport event={event} guests={guests} theme={theme} />
-
           <AccessRequests guests={guests} theme={theme} />
         </DashboardPlace>
 
-        {/* Hall only with a venue; look-only without tables. */}
-        {caps.hasHall && venue && (
-          <DashboardPlace {...placeProps("hall")}>
-            <HallMapSection eventId={eventId} venue={venue} tables={tables} hallSections={event.hallSections}
-              seats={d.data.seats} theme={theme} assignGuestId={d.assignGuestId}
-              selectedSeatId={d.selectedSeatId} onSeatClick={d.onSeatClick}
-              layoutLocked={d.data.layoutLocked} showSampleLegend={isDemo} />
-            {d.seating && (
-              <SeatingSections d={d} eventId={eventId} guests={guests} tables={tables} theme={theme} />
-            )}
-          </DashboardPlace>
-        )}
+        {/* Invitation: real guest preview, data-true share, edit. */}
+        <DashboardPlace {...placeProps("invitation")}>
+          <InvitationRoom eventId={eventId} />
+          <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount} onInviteSent={(id) => d.guestAction(id, "invite-sent")}
+            resends={d.data.resends ?? []} theme={theme} busy={d.busy}
+            onPatchSettings={d.patchSettings} hasSeating={d.seating} />
+          <TemplatesSection eventId={eventId} eventName={event.name} theme={theme} />
+        </DashboardPlace>
 
-        {/* Door only when a door runs — no ghost anywhere. */}
-        {caps.hasDoor && (
-          <DashboardPlace {...placeProps("door")}>
-            {stats && (
+        {/* Night only with hall/door/meals data — no ghost. */}
+        {nightVisible(caps) && (
+          <DashboardPlace {...placeProps("night")}>
+            {caps.hasDoor && stats && (
               <p className="chrome-ink-2 mt-4 text-sm font-semibold" data-door-counts>
                 {dict.doorProgressCount
                   .replace("{arrived}", String(stats.arrived))
                   .replace("{expected}", String(stats.confirmed))}
               </p>
             )}
-            <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">
-              {event.doorMode === "name-list" ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat}
-            </p>
-            <DoorSetupChecklist event={event} theme={theme} simpleConfirmation={simpleConfirmation} />
-            <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={d.data.deputy?.name ?? null} />
+            {caps.hasDoor && (
+              <>
+                <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">
+                  {event.doorMode === "name-list" ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat}
+                </p>
+                <DoorSetupChecklist event={event} theme={theme} simpleConfirmation={simpleConfirmation} />
+                <DoorCredentialPanel eventId={eventId} />
+                <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={d.data.deputy?.name ?? null} />
+              </>
+            )}
+            {caps.hasHall && venue && (
+              <HallMapSection eventId={eventId} venue={venue} tables={tables} hallSections={event.hallSections}
+                seats={d.data.seats} theme={theme} assignGuestId={d.assignGuestId}
+                selectedSeatId={d.selectedSeatId} onSeatClick={d.onSeatClick}
+                layoutLocked={d.data.layoutLocked} showSampleLegend={isDemo} />
+            )}
+            {d.seating && (
+              <SeatingSections d={d} eventId={eventId} guests={guests} tables={tables} theme={theme} />
+            )}
+            {caps.hasMeals && stats && <MealCounts event={event} stats={stats} theme={theme} />}
+            {caps.hasMeals && (
+              <CateringFreeze event={event} guests={guests} theme={theme}
+                hasSeating={d.seating} freeze={calm.freeze} busy={calm.busy}
+                onFreeze={() => void calm.act("freeze", d.seating)}
+                onUnfreeze={() => void calm.act("unfreeze")} />
+            )}
+            <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={d.seating}
+              lastPrint={calm.lastPrint} onPrintPack={() => calm.act("print")} />
           </DashboardPlace>
         )}
-
-        <DashboardPlace {...placeProps("share")}>
-          <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount} onInviteSent={(id) => d.guestAction(id, "invite-sent")}
-            resends={d.data.resends ?? []} theme={theme} busy={d.busy}
-            onPatchSettings={d.patchSettings} hasSeating={d.seating} />
-          <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={d.seating}
-            lastPrint={calm.lastPrint} onPrintPack={() => calm.act("print")} />
-
-          <TemplatesSection eventId={eventId} eventName={event.name} theme={theme} />
-        </DashboardPlace>
       </div>
     </main>
     </>

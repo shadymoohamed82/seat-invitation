@@ -93,7 +93,6 @@ describe("guest classifier: plain phrasings stay deterministic", () => {
 describe("panel/route/strip wiring (source pins)", () => {
   const panel = readFileSync("src/features/ai-assistant/panel.tsx", "utf8");
   const route = readFileSync("src/app/api/ai/chat/route.ts", "utf8");
-  const strip = readFileSync("src/components/ai-journey/AiJourneyStrip.tsx", "utf8");
   it("panel uses capability chip helper, wraps chips, empty state names jobs + no-send", () => {
     expect(panel).toContain("aiPanelChipKeys");
     expect(panel).toContain("flex-wrap");
@@ -112,8 +111,5 @@ describe("panel/route/strip wiring (source pins)", () => {
     expect(queryIdx).toBeGreaterThan(-1);
     expect(queryIdx).toBeLessThan(writeIdx);
     expect(route).toContain("if (!isQueryTurn)");
-  });
-  it("strip entries are full tap targets", () => {
-    expect(strip).toContain("min-h-11");
   });
 });

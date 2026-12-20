@@ -87,8 +87,7 @@ describe("signed-in /home: needs first, divisions labelled", () => {
     // not a generic card demoted below the events.
     expect(at('id="events"')).toBeLessThan(at("<HomeProfile"));
     expect(at('id="events"')).toBeLessThan(at("<EditionRibbon"));
-    expect(at("<HomeNeedsYou")).toBeLessThan(at("<SmartStrip"));
-    expect(at("<SmartStrip")).toBeLessThan(at('id="events"'));
+    expect(signedIn).not.toContain("<SmartStrip");
     expect(signedIn).not.toContain("AiJourneyStrip");
     expect(signedIn).not.toContain("AgentEntryCard");
     // Other-view door + claim stay last.

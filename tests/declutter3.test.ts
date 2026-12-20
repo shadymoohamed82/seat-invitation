@@ -49,21 +49,15 @@ describe("declutter round 3", () => {
     );
   });
 
-  it("dashboard overview: exceptions first, assistant disclosed", () => {
+  it("occasion home: one Needs-you first, no duplicate strips (P3)", () => {
     const dash = read("src/components/Dashboard.tsx");
-    const overview = dash.slice(
-      dash.indexOf('placeProps("overview")'),
+    const home = dash.slice(
+      dash.indexOf('placeProps("home")'),
       dash.indexOf('placeProps("guests")'),
     );
-    expect(overview.indexOf("<ExceptionInbox")).toBeLessThan(
-      overview.indexOf("<EventReadiness"),
-    );
-    expect(overview.indexOf("<ExceptionInbox")).toBeLessThan(
-      overview.indexOf("<AiJourneyStrip"),
-    );
-    const strip = read("src/components/ai-journey/AiJourneyStrip.tsx");
-    expect(strip).toContain("data-ai-journey-details");
-    expect(strip).toContain("openPanel");
+    expect(home).toContain("<ExceptionInbox");
+    expect(home).not.toContain("EventReadiness");
+    expect(home).not.toContain("AiJourneyStrip");
   });
 
   it("dashboard: freeze action is quiet, gold is the one next", () => {

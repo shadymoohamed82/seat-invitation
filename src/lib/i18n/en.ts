@@ -1759,6 +1759,10 @@ export const en = {
   // Details Wave 2 — host menu (S8): places bar / rail.
   menuLabel: "Event menu",
   menuOverview: "Overview",
+  menuHome: "Home",
+  menuInvitation: "Invitation",
+  menuNight: "Night",
+  menuPeopleAccess: "People & access",
   menuGuests: "Guests & replies",
   menuHall: "Hall",
   menuShare: "Share",

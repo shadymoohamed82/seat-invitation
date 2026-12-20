@@ -14,7 +14,7 @@ import { DASHBOARD_PLACES, placeForHash, placeNeedCounts, sectionsForPlace } fro
 import { getDict } from "@/lib/i18n";
 
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
-const caps = { hasHall: false, hasSeating: false, hasDoor: false };
+const caps = { hasHall: false, hasSeating: false, hasDoor: false, hasMeals: false };
 
 describe("CI263 opacity leftover", () => {
   it("DoorSetupChecklist hint uses the chrome ink token, no opacity text", () => {
@@ -27,17 +27,17 @@ describe("CI263 opacity leftover", () => {
 
 describe("wedding dashboard share", () => {
   it("LinksPanel is first in Share, absent from Guests, exactly once", () => {
-    expect(sectionsForPlace("share", caps)[0]).toBe("LinksPanel");
+    expect(sectionsForPlace("invitation", caps)).toContain("LinksPanel");
     expect(sectionsForPlace("guests", caps)).not.toContain("LinksPanel");
     expect(DASHBOARD_PLACES.flatMap((pl) => sectionsForPlace(pl.id, caps)).filter((s) => s === "LinksPanel")).toHaveLength(1);
-    expect(placeForHash("#links")).toBe("share");
+    expect(placeForHash("#links")).toBe("invitation");
   });
 
   it("Share carries no invented badge; composer renders it as a place", () => {
-    expect(placeNeedCounts({ guests: [], seatRequests: 0, hasSeating: false }).share).toBe(0);
+    expect(placeNeedCounts({ guests: [], seatRequests: 0, hasSeating: false }).invitation).toBe(0);
     const dash = read("src/components/Dashboard.tsx");
     expect(dash).toContain("useDashboardPlace(caps)");
-    const shareAt = dash.indexOf('placeProps("share")');
+    const shareAt = dash.indexOf('placeProps("invitation")');
     expect(dash.indexOf("<LinksPanel")).toBeGreaterThan(shareAt);
     expect(dash.indexOf("<LinksPanel")).toBeLessThan(dash.indexOf("<PrintSection"));
   });

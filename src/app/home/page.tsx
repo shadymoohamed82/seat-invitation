@@ -39,11 +39,9 @@ import { isOperatorAccount } from "@/lib/shared/operator-flag";
 import { publishHrefFor, safeNextPath } from "@/lib/shared/self-serve-journey";
 import { listUnpublishedDrafts } from "@/features/access";
 import { deriveHomePersona, resolveHomeView } from "@/lib/shared/home-persona";
-import SmartStrip from "./SmartStrip";
 import TodayHero from "./TodayHero";
 import { deriveToday, TODAY_COPY } from "./today-model";
 import { loadPreparedCounts } from "./today-data";
-import { loadSmartSuggestions } from "./smart-strip-data";
 
 export const dynamic = "force-dynamic";
 
@@ -271,7 +269,6 @@ async function SignedInHome({
     need.kind === "deadline"
       ? `/events/${need.eventId}#meals`
       : `/events/${need.eventId}#non-responders`;
-  const suggestions = await loadSmartSuggestions(accountId, lang, home.upcoming[0] ?? null, home.needs);
   // Shape S5: prepared-and-waiting counts (read-only, no sweep).
   const today = deriveToday({
     upcoming: home.upcoming,
@@ -352,9 +349,6 @@ async function SignedInHome({
       )}
 
       <Reveal><HomeNeedsYou items={needItems} dict={dict} /></Reveal>
-      {suggestions.length > 0 && (
-        <SmartStrip lang={lang} suggestions={suggestions} />
-      )}
 
       <HomeShared shared={shared} dict={dict} />
 
@@ -430,8 +424,7 @@ async function SignedInHome({
       {business && <HomeHalls dict={dict} lang={lang} halls={halls} />}
 
       {/* Below the events: profile, ribbon, operator. The assistant
-          no longer sits here as two generic cards — the smart strip
-          under "Needs you" is its one surface in the work. */}
+          no longer sits here as two generic cards — "Needs you" above is the one surface that asks for him. */}
       <Reveal><HomeProfile profile={profile} dict={dict} lang={lang} personal={!business} /></Reveal>
       <Reveal><EditionRibbon dict={dict} /></Reveal>
       {isOperator && (

@@ -46,11 +46,9 @@ describe("declutter round 2", () => {
     expect(desktop).toContain("display: block");
   });
 
-  it("dashboard overview: account form is summary-then-detail", () => {
+  it("account lives on account home, not in the occasion (P3)", () => {
     const dash = read("src/components/Dashboard.tsx");
-    expect(dash).toContain("data-overview-account-details");
-    expect(dash).toContain("dict.accountTitle");
-    expect(dash).toContain("<AccountPanel");
+    expect(dash).not.toContain("<AccountPanel");
   });
 
   it("help: numerals are wayfinding, gold means start-here only", () => {

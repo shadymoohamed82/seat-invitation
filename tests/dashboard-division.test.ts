@@ -22,7 +22,7 @@ import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";
 
 const read = (p: string) => fs.readFileSync(path.resolve(p), "utf8");
-const flagship: PlaceCaps = { hasHall: true, hasSeating: true, hasDoor: true };
+const flagship: PlaceCaps = { hasHall: true, hasSeating: true, hasDoor: true, hasMeals: false };
 
 function guest(
   overrides: Partial<PlaceNeedInput["guests"][number]> = {},
@@ -41,36 +41,35 @@ function guest(
 describe("dashboard places — the five-place map", () => {
   it("is Overview, Guests, Hall, Door, Share with canonical anchors", () => {
     expect(DASHBOARD_PLACES.map((p) => p.id)).toEqual([
-      "overview", "guests", "hall", "door", "share",
+      "home", "guests", "invitation", "night",
     ]);
     expect(DASHBOARD_PLACES.map((p) => p.anchor)).toEqual([
-      "place-overview", "place-guests", "place-hall", "place-door", "place-share",
+      "place-home", "place-guests", "place-invitation", "place-night",
     ]);
   });
 
   it("every existing section appears exactly once across places (20 sections)", () => {
     const sections = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
-    expect(sections).toHaveLength(20);
-    expect(new Set(sections).size).toBe(20);
+    expect(sections).toHaveLength(16);
+    expect(new Set(sections).size).toBe(16);
     expect([...sections].sort()).toEqual(
       [
-        "AccessRequests", "AccountPanel", "ApprovalQueue", "BulkSeating",
-        "DoorSetupChecklist", "HallMapSection", "HostAccessPanel",
-        "CateringFreeze", "ExceptionInbox", "LinksPanel", "MealCounts", "NightReport", "SendQueue",
-        "PrintSection", "SeatingRulesPanel", "StatsSection",
-        "SuggestionsSection", "SwapSection", "TemplatesSection", "VipAssign",
+        "AccessRequests", "ApprovalQueue", "DoorCredentialPanel",
+        "DoorSetupChecklist", "ExceptionInbox", "HallMapSection", "HostAccessPanel",
+        "InvitationRoom", "LinksPanel", "NightReport", "PrintSection", "RoomDoors",
+        "SeatingSections", "SendQueue", "StatsSection", "TemplatesSection",
       ].sort(),
     );
   });
 
   it("off capabilities remove their place; helpers never stranded", () => {
-    expect(visiblePlaces({ hasHall: false, hasSeating: false, hasDoor: false }).map((p) => p.id))
-      .toEqual(["overview", "guests", "share"]);
-    expect(sectionsForPlace("overview", { hasHall: false, hasSeating: false, hasDoor: false }))
-      .toContain("HostAccessPanel");
-    expect(sectionsForPlace("door", flagship)).toContain("HostAccessPanel");
-    expect(sectionsForPlace("hall", { hasHall: true, hasSeating: false, hasDoor: false }))
-      .toEqual(["HallMapSection"]);
+    expect(visiblePlaces({ hasHall: false, hasSeating: false, hasDoor: false, hasMeals: false }).map((p) => p.id))
+      .toEqual(["home", "guests", "invitation"]);
+    expect(sectionsForPlace("home", { hasHall: false, hasSeating: false, hasDoor: false, hasMeals: false }))
+      .not.toContain("HostAccessPanel");
+    expect(sectionsForPlace("night", flagship)).toContain("HostAccessPanel");
+    expect(sectionsForPlace("night", { hasHall: true, hasSeating: false, hasDoor: false, hasMeals: false }))
+      .toEqual(["HallMapSection", "PrintSection"]);
   });
 });
 
@@ -89,10 +88,10 @@ describe("dashboard places — need counts (the badges)", () => {
       hasSeating: true,
     });
     expect(counts.guests).toBe(4 + 2);
-    expect(counts.hall).toBe(0);
-    expect(counts.overview).toBe(0);
-    expect(counts.door).toBe(0);
-    expect(counts.share).toBe(0);
+    expect(counts.night).toBe(0);
+    expect(counts.home).toBe(0);
+    expect(counts.invitation).toBe(0);
+    expect(counts.invitation).toBe(0);
   });
 
   it("hall badge counts VIP guests without a seat, only with seating", () => {
@@ -102,14 +101,14 @@ describe("dashboard places — need counts (the badges)", () => {
       guest({ mode: "assigned" }),
       guest({ mode: "choose", seats: [] }),
     ];
-    expect(placeNeedCounts({ guests, seatRequests: 0, hasSeating: true }).hall).toBe(2);
-    expect(placeNeedCounts({ guests, seatRequests: 0, hasSeating: false }).hall).toBe(0);
+    expect(placeNeedCounts({ guests, seatRequests: 0, hasSeating: true }).night).toBe(2);
+    expect(placeNeedCounts({ guests, seatRequests: 0, hasSeating: false }).night).toBe(0);
     expect(placeNeedCounts({ guests: [], seatRequests: 3, hasSeating: false }).guests).toBe(0);
   });
 
   it("no guests and no requests means no badges anywhere", () => {
     expect(placeNeedCounts({ guests: [], seatRequests: 0, hasSeating: true })).toEqual({
-      overview: 0, guests: 0, hall: 0, door: 0, share: 0,
+      home: 0, guests: 0, invitation: 0, night: 0,
     });
   });
 });
@@ -119,14 +118,14 @@ describe("dashboard places — hash landing (legacy anchors preserved)", () => {
     expect(placeForHash("#non-responders")).toBe("guests");
     expect(placeForHash("#seat-requests")).toBe("guests");
     expect(placeForHash("#access-requests")).toBe("guests");
-    expect(placeForHash("#links")).toBe("share");
-    expect(placeForHash("#vip")).toBe("hall");
-    expect(placeForHash("#swap")).toBe("hall");
-    expect(placeForHash("#meals")).toBe("overview");
-    expect(placeForHash("#print-plan")).toBe("share");
-    expect(placeForHash("#dashboard-seating")).toBe("hall");
-    expect(placeForHash("#dashboard-access")).toBe("door");
-    expect(placeForHash("#place-door")).toBe("door");
+    expect(placeForHash("#links")).toBe("invitation");
+    expect(placeForHash("#vip")).toBe("night");
+    expect(placeForHash("#swap")).toBe("night");
+    expect(placeForHash("#meals")).toBe("night");
+    expect(placeForHash("#print-plan")).toBe("night");
+    expect(placeForHash("#dashboard-seating")).toBe("night");
+    expect(placeForHash("#dashboard-access")).toBe("night");
+    expect(placeForHash("#place-door")).toBe("night");
     expect(placeForHash("#nope")).toBeNull();
     expect(placeForHash("")).toBeNull();
   });
@@ -137,16 +136,15 @@ describe("dashboard places — composer shape (structural pin)", () => {
   const panel = read("src/components/dashboard/DashboardPlace.tsx");
 
   it("renders every section in place order (HostAccess twice in source, once at runtime)", () => {
-    const seating = read("src/components/dashboard/SeatingSections.tsx");
-    const composed = composer.replace(/<SeatingSections[^>]*\/>/, seating);
+    const composed = composer;
     const order = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
     let last = -1;
     for (const section of order) {
       const uses = composed.match(new RegExp(`<${section}[\\s>]`, "g")) ?? [];
       // HostAccessPanel: Door branch + no-door Overview branch,
       // exactly one mounts per capability combination.
-      expect(uses, section).toHaveLength(section === "HostAccessPanel" ? 2 : 1);
-      const at = composed.indexOf(`<${section}`, section === "HostAccessPanel" ? last : 0);
+      expect(uses, section).toHaveLength(1);
+      const at = composed.indexOf(`<${section}`);
       expect(at, section).toBeGreaterThan(last);
       last = at;
     }
@@ -168,11 +166,11 @@ describe("dashboard places — composer shape (structural pin)", () => {
     expect(en.menuGuests).toBe("Guests & replies");
     expect(en.menuHall).toBe("Hall");
     expect(en.menuDoor).toBe("Door");
-    expect(en.menuShare).toBe("Share");
+    expect(en.menuInvitation).toBe("Invitation");
     expect(ar.menuGuests).toBe("الضيوف والردود");
     expect(ar.menuHall).toBe("القاعة");
     expect(ar.menuDoor).toBe("الباب");
-    expect(ar.menuShare).toBe("المشاركة");
+    expect(ar.menuInvitation).toBe("الدعوة");
     for (const key of ["dashGroupNeeds", "dashGroupNeedsOne"] as const) {
       expect(en[key]).not.toMatch(/[؀-ۿ]/);
       expect(ar[key].replace("{count}", "")).not.toMatch(/[A-Za-z]/);

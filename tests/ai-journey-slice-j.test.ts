@@ -48,14 +48,10 @@ describe("slice J AI journey entries", () => {
     }
     expect(en.aiJourneyNote).toMatch(/nothing is sent/i);
   });
-  it("strip stays on dashboard; home gets the one smart strip instead (2026-12-17 clutter cut)", () => {
+  it("duplicate strips deleted (P3): one Needs-you per home", () => {
     const home = readFileSync("src/app/home/page.tsx", "utf8");
     const dash = readFileSync("src/components/Dashboard.tsx", "utf8");
-    const strip = readFileSync("src/components/ai-journey/AiJourneyStrip.tsx", "utf8");
-    expect(home).not.toContain("AiJourneyStrip");
-    expect(home).toContain("SmartStrip");
-    expect(dash).toContain("AiJourneyStrip");
-    expect(strip).toContain("openPanel");
-    expect(strip).not.toMatch(/fetch\(|sendQueue|guestAction/);
+    expect(home).not.toContain("SmartStrip");
+    expect(dash).not.toContain("AiJourneyStrip");
   });
 });

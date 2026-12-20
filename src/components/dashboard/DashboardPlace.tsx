@@ -2,7 +2,7 @@
 
 /**
  * Dashboard place panel (shape S8) — one of the five real places
- * (Overview/Guests/Hall/Door/Share) is visible at a time; the
+ * (Home/Guests/Invitation/Night) is visible at a time; the
  * facts live in dashboardPlaces.ts. Hidden places stay mounted
  * (state, polling counts, print targets survive; Share prints),
  * but the host sees one calm place, not an anchor scroll.
@@ -28,7 +28,7 @@ import {
  * event's capabilities falls back to Overview — never a ghost.
  */
 export function useDashboardPlace(caps: PlaceCaps) {
-  const [active, setActive] = useState<DashboardPlaceId>("overview");
+  const [active, setActive] = useState<DashboardPlaceId>("home");
   const capsRef = useRef(caps);
   capsRef.current = caps;
 
@@ -66,7 +66,7 @@ export function useDashboardPlace(caps: PlaceCaps) {
   // event, Overview is the honest landing.
   useEffect(() => {
     if (window.location.hash) showForHash(window.location.hash);
-    if (!placeVisible(active, caps)) setActive("overview");
+    if (!placeVisible(active, caps)) setActive("home");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [caps]);
 
@@ -102,7 +102,7 @@ export default function DashboardPlace({
       data-place-distinct={def.distinctEn}
       aria-labelledby={headingId}
       hidden={!active}
-      className={`mt-8 scroll-mt-6 ${!active && placeId === "share" ? "print:block" : ""}`}
+      className={`mt-8 scroll-mt-6 ${!active && placeId === "night" ? "print:block" : ""}`}
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span aria-hidden className="host-index">

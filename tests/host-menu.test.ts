@@ -19,19 +19,19 @@ import { ar } from "@/lib/i18n/ar";
 
 const read = (p: string) =>
   fs.readFileSync(path.join(__dirname, "..", "src", p), "utf8");
-const flagship = { hasHall: true, hasSeating: true, hasDoor: true };
-const confirmationOnly = { hasHall: false, hasSeating: false, hasDoor: false };
+const flagship = { hasHall: true, hasSeating: true, hasDoor: true, hasMeals: false };
+const confirmationOnly = { hasHall: false, hasSeating: false, hasDoor: false, hasMeals: false };
 
 describe("host menu — one nav model from places", () => {
   it("bar is Overview · Guests · Hall · Door · Share, in order", () => {
     expect(destinationsFor("bar").map((d) => d.id)).toEqual([
-      "overview", "guests", "hall", "door", "share",
+      "home", "guests", "invitation", "night",
     ]);
   });
   it("rail adds Settings · Duplicate · My events last (bottom)", () => {
     expect(destinationsFor("rail").map((d) => d.id)).toEqual([
-      "overview", "guests", "hall", "door", "share",
-      "settings", "duplicate", "my-events",
+      "home", "guests", "invitation", "night",
+      "people-access", "settings", "duplicate", "my-events",
     ]);
     expect(new Set(HOST_MENU_DESTINATIONS.map((d) => d.id)).size).toBe(
       HOST_MENU_DESTINATIONS.length,
@@ -39,22 +39,21 @@ describe("host menu — one nav model from places", () => {
   });
   it("confirmation-only: no Hall/Door ghost in bar or rail", () => {
     expect(visibleDestinations("bar", confirmationOnly).map((d) => d.id)).toEqual([
-      "overview", "guests", "share",
+      "home", "guests", "invitation",
     ]);
     expect(visibleDestinations("rail", confirmationOnly).map((d) => d.id)).toEqual([
-      "overview", "guests", "share", "settings", "duplicate", "my-events",
+      "home", "guests", "invitation", "people-access", "settings", "duplicate", "my-events",
     ]);
-    expect(visibleDestinations("bar", flagship)).toHaveLength(5);
+    expect(visibleDestinations("bar", flagship)).toHaveLength(4);
   });
   it("place hashes are canonical; no Templates/Print/More destinations", () => {
     const href = Object.fromEntries(
       HOST_MENU_DESTINATIONS.map((d) => [d.id, d.href]),
     );
-    expect(href.overview).toBe("#place-overview");
+    expect(href.home).toBe("#place-home");
     expect(href.guests).toBe("#place-guests");
-    expect(href.hall).toBe("#place-hall");
-    expect(href.door).toBe("#place-door");
-    expect(href.share).toBe("#place-share");
+    expect(href.night).toBe("#place-night");
+    expect(href.invitation).toBe("#place-invitation");
     expect(href["my-events"]).toBe("/home");
     expect(HOST_MENU_DESTINATIONS.map((d) => d.id)).not.toContain("templates");
     expect(HOST_MENU_DESTINATIONS.map((d) => d.id)).not.toContain("print");
@@ -73,7 +72,7 @@ describe("host menu — one nav model from places", () => {
       expect(ar[d.labelKey], d.id).not.toMatch(/[A-Za-z]/);
     }
     expect(ar.menuOverview).toBe("نظرة عامة");
-    expect(ar.menuShare).toBe("المشاركة");
+    expect(ar.menuInvitation).toBe("الدعوة");
   });
 });
 

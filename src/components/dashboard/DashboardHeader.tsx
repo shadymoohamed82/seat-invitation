@@ -76,7 +76,7 @@ export default function DashboardHeader({
               {dict.menuMyEvents}
             </Link>
             <p className="eyebrow eyebrow-gold">
-              {dict.menuOverview} · {dict.live}
+              {dict.menuHome} · {dict.live}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">

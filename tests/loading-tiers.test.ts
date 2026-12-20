@@ -102,7 +102,6 @@ describe("tier 1 hairline, no spinner", () => {
       "src/components/dashboard/DashboardStates.tsx",
       "src/components/invite/InviteFlowStates.tsx",
       "src/components/invite/EntryCard.tsx",
-      "src/components/AccountPanel.tsx",
       "src/components/dashboard/TemplatesSection.tsx",
       "src/components/dashboard/BulkSeating.tsx",
       "src/components/dashboard/SeatingRulesPanel.tsx",

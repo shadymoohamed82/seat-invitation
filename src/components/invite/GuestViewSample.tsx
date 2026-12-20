@@ -38,7 +38,7 @@ import InvitationMasthead from "./InvitationMasthead";
 import HallInviteMoment from "./HallInviteMoment";
 import { isOccasionCeremony } from "./occasion-ceremony-logic";
 
-export default function GuestViewSample({ eventId }: { eventId: string }) {
+export default function GuestViewSample({ eventId, embedded = false }: { eventId: string; embedded?: boolean }) {
   const { lang, dict } = useLang();
   const { resolvedTheme } = useTheme();
   const t = (k: keyof typeof HUB_COPY) => HUB_COPY[k][lang];
@@ -91,10 +91,10 @@ export default function GuestViewSample({ eventId }: { eventId: string }) {
   const occasion = isOccasionCeremony(event.eventType);
 
   return (
-    <main data-guest-view-sample className="min-h-screen"
+    <main data-guest-view-sample className={embedded ? "" : "min-h-screen"}
       style={{ background: theme.bg, color: theme.ink }}>
       <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
-        <div className="flex items-center justify-between gap-2">
+        {!embedded && (<div className="flex items-center justify-between gap-2">
           <Link href={`/events/${eventId}`} className="text-sm font-semibold underline">
             {t("backToHub")}
           </Link>
@@ -102,7 +102,7 @@ export default function GuestViewSample({ eventId }: { eventId: string }) {
             <ThemeToggle />
             <LanguageToggle />
           </div>
-        </div>
+        </div>)}
         <p className="mt-4 text-center">
           <span className="inline-block rounded-full border px-3 py-1 text-xs font-bold"
             style={{ borderColor: `${theme.gold}88` }} data-sample-badge>

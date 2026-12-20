@@ -19,15 +19,15 @@ import {
 } from "@/components/dashboard/dashboardPlaces";
 
 export type HostMenuDestinationId =
-  | DashboardPlaceId | "settings" | "duplicate" | "my-events";
+  | DashboardPlaceId | "settings" | "duplicate" | "my-events" | "people-access";
 
 export type HostMenuPlacement = "bar" | "rail";
 
 export interface HostMenuDestination {
   id: HostMenuDestinationId;
   labelKey:
-    | "menuOverview" | "menuGuests" | "menuHall" | "menuDoor" | "menuShare"
-    | "menuSettings" | "menuDuplicate" | "menuMyEvents";
+    | "menuHome" | "menuGuests" | "menuInvitation" | "menuNight"
+    | "menuSettings" | "menuDuplicate" | "menuMyEvents" | "menuPeopleAccess";
   /** Place hash/route, or null when the composer injects the href. */
   href: string | null;
   placements: readonly HostMenuPlacement[];
@@ -45,6 +45,7 @@ const PLACE_DESTINATIONS: HostMenuDestination[] = DASHBOARD_PLACES.map((p) => ({
 
 export const HOST_MENU_DESTINATIONS: readonly HostMenuDestination[] = [
   ...PLACE_DESTINATIONS,
+  { id: "people-access", labelKey: "menuPeopleAccess", href: "/team", placements: ["rail"], place: null },
   { id: "settings", labelKey: "menuSettings", href: null, placements: ["rail"], place: null },
   { id: "duplicate", labelKey: "menuDuplicate", href: null, placements: ["rail"], place: null },
   { id: "my-events", labelKey: "menuMyEvents", href: "/home", placements: ["rail"], place: null },

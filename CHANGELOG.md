@@ -7,6 +7,22 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Organizer rooms P3 (2026-12-20): the occasion dashboard's five
+  places (Overview/Guests/Hall/Door/Share) become four rooms —
+  Home · Guests · Invitation · Night. Home: phase line, ONE
+  Needs-you (readiness + AI strip surfaces deleted), counts once,
+  three calm doors (two when no hall/door/meals — Night absent,
+  no ghost). Invitation room: phone preview is the real guest
+  renderer sealed, data-true Share below, Edit mounts the
+  existing editor unchanged. Night: hall/seats, door team
+  credential + PIN (moved out of Settings, which now points
+  here), catering, print. Bottom bar = the rooms; People &
+  access joins the rail. Account home drops the smart-strip
+  duplicate — one Needs-you. Legacy place hashes land in their
+  room. Settings dissolution beyond door access, editor
+  redesign and template masterpieces remain named next slices.
+  Pinned by `tests/p3-organizer-rooms.test.ts`.
+
 - Simplification slice 2 (2026-12-20): ONE Create. Spine Create
   is a single direct door to the studio (occasion, names,
   design, share) — the three-start menu (studio / new occasion

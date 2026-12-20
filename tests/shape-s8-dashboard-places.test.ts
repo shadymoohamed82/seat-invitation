@@ -27,37 +27,37 @@ import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";
 
 const read = (p: string) => fs.readFileSync(path.resolve(p), "utf8");
-const flagship: PlaceCaps = { hasHall: true, hasSeating: true, hasDoor: true };
-const confirmationOnly: PlaceCaps = { hasHall: false, hasSeating: false, hasDoor: false };
-const hallViewNoQr: PlaceCaps = { hasHall: true, hasSeating: false, hasDoor: false };
-const companyNoHall: PlaceCaps = { hasHall: false, hasSeating: false, hasDoor: true };
+const flagship: PlaceCaps = { hasHall: true, hasSeating: true, hasDoor: true, hasMeals: false };
+const confirmationOnly: PlaceCaps = { hasHall: false, hasSeating: false, hasDoor: false, hasMeals: false };
+const hallViewNoQr: PlaceCaps = { hasHall: true, hasSeating: false, hasDoor: false, hasMeals: false };
+const companyNoHall: PlaceCaps = { hasHall: false, hasSeating: false, hasDoor: true, hasMeals: false };
 
 describe("S8 places — five real places, capability-true", () => {
   it("flagship sees Overview/Guests/Hall/Door/Share in order", () => {
     expect(DASHBOARD_PLACES.map((p) => p.id)).toEqual([
-      "overview", "guests", "hall", "door", "share",
+      "home", "guests", "invitation", "night",
     ]);
     expect(visiblePlaces(flagship).map((p) => p.id)).toEqual([
-      "overview", "guests", "hall", "door", "share",
+      "home", "guests", "invitation", "night",
     ]);
     expect(visiblePlaces(flagship).map((p) => p.anchor)).toEqual([
-      "place-overview", "place-guests", "place-hall", "place-door", "place-share",
+      "place-home", "place-guests", "place-invitation", "place-night",
     ]);
   });
   it("confirmation-only: no Hall, no Door ghost — Overview/Guests/Share", () => {
     expect(visiblePlaces(confirmationOnly).map((p) => p.id)).toEqual([
-      "overview", "guests", "share",
+      "home", "guests", "invitation",
     ]);
   });
   it("hall-view-no-QR: Hall look-only present, Door absent", () => {
     expect(visiblePlaces(hallViewNoQr).map((p) => p.id)).toEqual([
-      "overview", "guests", "hall", "share",
+      "home", "guests", "invitation", "night",
     ]);
-    expect(sectionsForPlace("hall", hallViewNoQr)).toEqual(["HallMapSection"]);
+    expect(sectionsForPlace("night", hallViewNoQr)).toEqual(["HallMapSection", "PrintSection"]);
   });
   it("company without hall keeps Door, loses Hall", () => {
     expect(visiblePlaces(companyNoHall).map((p) => p.id)).toEqual([
-      "overview", "guests", "door", "share",
+      "home", "guests", "invitation", "night",
     ]);
   });
   it("every section exactly once across visible places, per combination", () => {
@@ -65,16 +65,16 @@ describe("S8 places — five real places, capability-true", () => {
       const sections = visiblePlaces(caps).flatMap((p) => sectionsForPlace(p.id, caps));
       expect(new Set(sections).size, JSON.stringify(caps)).toBe(sections.length);
       // Helpers/account/share machinery never stranded by an absent tab.
-      for (const s of ["HostAccessPanel", "AccountPanel", "LinksPanel", "PrintSection", "TemplatesSection"]) {
+      for (const s of ["LinksPanel", "TemplatesSection"]) {
         expect(sections, `${s} ${JSON.stringify(caps)}`).toContain(s);
       }
     }
     const all = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
-    expect(all).toHaveLength(20);
+    expect(all).toHaveLength(16);
   });
   it("Share owns links+print+templates; no Templates/Print place or label", () => {
-    expect(sectionsForPlace("share", flagship)).toEqual([
-      "LinksPanel", "PrintSection", "TemplatesSection",
+    expect(sectionsForPlace("invitation", flagship)).toEqual([
+      "InvitationRoom", "LinksPanel", "TemplatesSection",
     ]);
     expect(HOST_MENU_DESTINATIONS.map((d) => d.id)).not.toContain("templates");
     expect(HOST_MENU_DESTINATIONS.map((d) => d.id)).not.toContain("print");
@@ -90,25 +90,25 @@ describe("S8 places — five real places, capability-true", () => {
       expect(ar[p.labelKey]).toMatch(/[؀-ۿ]/);
       expect(ar[p.labelKey]).not.toMatch(/[A-Za-z]/);
     }
-    expect(en.menuShare).toBe("Share");
-    expect(ar.menuShare).toBe("المشاركة");
+    expect(en.menuInvitation).toBe("Invitation");
+    expect(ar.menuInvitation).toBe("الدعوة");
   });
 });
 
 describe("S8 anchor-soup gone — hashes resolve to places", () => {
   it("canonical + legacy anchors map to their place", () => {
-    expect(placeForHash("#place-share")).toBe("share");
-    expect(placeForHash("#dashboard-tonight")).toBe("overview");
+    expect(placeForHash("#place-share")).toBe("invitation");
+    expect(placeForHash("#dashboard-tonight")).toBe("home");
     expect(placeForHash("#dashboard-guests")).toBe("guests");
-    expect(placeForHash("#dashboard-seating")).toBe("hall");
-    expect(placeForHash("#dashboard-share")).toBe("share");
-    expect(placeForHash("#dashboard-access")).toBe("door");
-    expect(placeForHash("#links")).toBe("share");
-    expect(placeForHash("#vip")).toBe("hall");
+    expect(placeForHash("#dashboard-seating")).toBe("night");
+    expect(placeForHash("#dashboard-share")).toBe("invitation");
+    expect(placeForHash("#dashboard-access")).toBe("night");
+    expect(placeForHash("#links")).toBe("invitation");
+    expect(placeForHash("#vip")).toBe("night");
     expect(placeForHash("#non-responders")).toBe("guests");
-    expect(placeForHash("#meals")).toBe("overview");
-    expect(placeForHash("#print-plan")).toBe("share");
-    expect(placeForHash("#exception-inbox")).toBe("overview");
+    expect(placeForHash("#meals")).toBe("night");
+    expect(placeForHash("#print-plan")).toBe("night");
+    expect(placeForHash("#exception-inbox")).toBe("home");
     expect(placeForHash("#nope")).toBeNull();
     expect(placeForHash("")).toBeNull();
   });
@@ -128,17 +128,17 @@ describe("S8 anchor-soup gone — hashes resolve to places", () => {
 describe("S8 host menu — single source from places", () => {
   it("bar is the visible places; rail adds settings/duplicate/my-events", () => {
     expect(destinationsFor("bar").map((d) => d.id)).toEqual([
-      "overview", "guests", "hall", "door", "share",
+      "home", "guests", "invitation", "night",
     ]);
     expect(destinationsFor("rail").map((d) => d.id)).toEqual([
-      "overview", "guests", "hall", "door", "share",
-      "settings", "duplicate", "my-events",
+      "home", "guests", "invitation", "night",
+      "people-access", "settings", "duplicate", "my-events",
     ]);
     expect(visibleDestinations("bar", confirmationOnly).map((d) => d.id)).toEqual([
-      "overview", "guests", "share",
+      "home", "guests", "invitation",
     ]);
     expect(visibleDestinations("rail", confirmationOnly).map((d) => d.id)).toEqual([
-      "overview", "guests", "share", "settings", "duplicate", "my-events",
+      "home", "guests", "invitation", "people-access", "settings", "duplicate", "my-events",
     ]);
   });
   it("menu model derives places from the places leaf (no second list)", () => {
@@ -169,10 +169,10 @@ describe("S8 counts honest + untouched proofs", () => {
       hasSeating: true,
     });
     expect(counts.guests).toBe(2 + 2);
-    expect(counts.hall).toBe(1);
-    expect(counts.overview).toBe(0);
-    expect(counts.door).toBe(0);
-    expect(counts.share).toBe(0);
+    expect(counts.night).toBe(1);
+    expect(counts.home).toBe(0);
+    expect(counts.invitation).toBe(0);
+    expect(counts.invitation).toBe(0);
   });
   it("300-seat render + door lane mounted unchanged, files not in slice", () => {
     const dash = read("src/components/Dashboard.tsx");
@@ -190,7 +190,7 @@ describe("S8 counts honest + untouched proofs", () => {
     expect(header).not.toContain("dict.invitationLinks");
     expect(header).not.toContain("dict.doorCheckIn,");
     const dash = read("src/components/Dashboard.tsx");
-    expect(dash).toContain("hubShown=");
+    expect(dash).not.toContain("CoupleHub");
   });
   it("guest/door surfaces stay menu-free and mascot-free of new chrome", () => {
     for (const p of ["src/app/door/page.tsx", "src/app/invite/[token]/page.tsx"]) {

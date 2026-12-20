@@ -1651,6 +1651,10 @@ export const ar: Dict = {
   // Details Wave 2 — host menu (S8): places bar / rail.
   menuLabel: "قائمة المناسبة",
   menuOverview: "نظرة عامة",
+  menuHome: "الرئيسية",
+  menuInvitation: "الدعوة",
+  menuNight: "الليلة",
+  menuPeopleAccess: "الناس والصلاحيات",
   menuGuests: "الضيوف والردود",
   menuHall: "القاعة",
   menuShare: "المشاركة",

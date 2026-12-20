@@ -51,7 +51,6 @@ describe("one room, three zones, in order", () => {
 
   it("inbound links point at the room directly", () => {
     for (const file of [
-      "src/app/home/SmartStrip.tsx",
       "src/app/home/TodayHero.tsx",
       "src/app/agent/AgentEntryCard.tsx",
       "src/features/ai-assistant/index.tsx",

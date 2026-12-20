@@ -15,8 +15,8 @@
  * Guest + door pages never mount this; print hides it.
  */
 import {
-  Armchair, CalendarDays, Copy, DoorOpen, LayoutGrid,
-  Settings, Share2, Users, type LucideIcon,
+  CalendarDays, Copy, Home, MailOpen, MoonStar,
+  Settings, Users, UserCog, type LucideIcon,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import ArchMark from "@/components/design/ArchMark";
@@ -31,8 +31,8 @@ import {
 } from "./hostMenuModel";
 
 const ICONS: Record<HostMenuDestinationId, LucideIcon> = {
-  overview: LayoutGrid, guests: Users, hall: Armchair, door: DoorOpen,
-  share: Share2, settings: Settings, duplicate: Copy, "my-events": CalendarDays,
+  home: Home, guests: Users, invitation: MailOpen, night: MoonStar,
+  settings: Settings, duplicate: Copy, "my-events": CalendarDays, "people-access": UserCog,
 };
 
 export default function HostMenu({

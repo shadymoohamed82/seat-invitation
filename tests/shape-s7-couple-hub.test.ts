@@ -100,15 +100,13 @@ describe("one source: edit anywhere updates everywhere", () => {
   it("general-link OG metadata uses the same sharePreview builder", () => {
     const page = read("src/app/invite/general/[eventId]/page.tsx");
     expect(page).toContain("sharePreview");
-    const hub = read("src/components/dashboard/CoupleHub.tsx");
-    expect(hub).toContain("sharePreview");
-    expect(hub).toContain("coupleHubModel");
+    expect(read("src/components/Dashboard.tsx")).not.toContain("CoupleHub");
   });
 
-  it("hub inline edit writes through existing patchSettings only", () => {
-    const hub = read("src/components/dashboard/CoupleHub.tsx");
-    expect(hub).toContain("onPatchSettings");
-    expect(hub).not.toMatch(/fetch\(|CRON_SECRET|host=/);
+  it("invitation room edit entry mounts existing editor via settings", () => {
+    const room = read("src/components/dashboard/InvitationRoom.tsx");
+    expect(room).toContain("/settings");
+    expect(room).not.toMatch(/CRON_SECRET|host=/);
   });
 });
 
@@ -127,8 +125,8 @@ describe("guest view one tap, working sample, no pollution", () => {
     expect(mascotSurface(`/events/${base.eventId}`)).toBe("companion");
   });
 
-  it("dashboard mounts hub; guest-view href is one tap from hub", () => {
-    expect(read("src/components/Dashboard.tsx")).toContain("CoupleHub");
+  it("invitation room previews guest view; href one tap", () => {
+    expect(read("src/components/Dashboard.tsx")).toContain("InvitationRoom");
     const m = coupleHubModel(base);
     expect(m.guestViewHref).toBe(`/events/${base.eventId}/guest-view`);
   });
