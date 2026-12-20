@@ -313,10 +313,14 @@ export function studioCreateBody(
 /** Manual share only: the host taps WhatsApp or copies the link.
  *  Nothing here sends anything. */
 export function sharePlan(
+  linkMode: StudioDraft["linkMode"],
   eventId: string,
   origin: string,
   messageTemplate: string,
-): { guestLink: string; whatsappHref: string } {
+): { guestLink: string; whatsappHref: string } | null {
+  // Private per-guest: there is no general link to hand out —
+  // each guest's own link is issued from the guests list.
+  if (linkMode === "private") return null;
   const guestLink = `${origin}/invite/general/${encodeURIComponent(eventId)}`;
   const message = messageTemplate.replace("{link}", guestLink);
   return {

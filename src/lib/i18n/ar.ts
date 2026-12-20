@@ -429,6 +429,9 @@ export const ar: Dict = {
   accessBannerHost: "انت المضيف",
   accessBannerDeputy: "انت بتساعد في إدارة الفعالية دي",
   accessBannerDeputyWhat: "انت فتحت رابط مساعد — تقدر تساعد في إدارة الليلة، بحدود على اللي تقدر تغيّره. ده مش رابط الإدارة؛ متبعتوش لحد.",
+  sharePrivateHandoverTitle: "دعوتك جاهزة — كل ضيف له رابطه الخاص",
+  sharePrivateHandoverWhat: "انت اخترت رابط خاص لكل ضيف، فمفيش رابط واحد للكل. ضيف ضيوفك وابعت لكل واحد رابطه بنفسك.",
+  sharePrivateHandoverAction: "ضيف الضيوف وابعت روابطهم",
   shareGeneralMessage: "انت مدعو لـ{event} يوم {date} الساعة {time}. افتح دعوتك: {link}",
   shareDoorMessage: "رابط فريق الباب لـ{event}: {link} — الرقم السري من المضيف.",
   // Demo reset (Phase 2): the hosted demo event only — never on a real event.
@@ -1592,7 +1595,7 @@ export const ar: Dict = {
   linkPrivateGuide:
     "رابط لكل ضيف — أحسن لما تكون عارف قائمتك. كل ضيف له رابطه الخاص.",
   linkGeneralGuide:
-    "رابط واحد للكل — ابعته لكل ضيوفك. بتوافق على كل ضيف بينضم بنفسك.",
+    "رابط واحد للكل — ابعته لكل ضيوفك. كل ضيف بيكتب اسمه لما يفتحه.",
   hostAssignedNote:
     "الافتراضي للوليمة: المضيف هو اللي بيوزّع المقاعد — الضيوف مش بيختاروا بنفسهم.",
   // v2.6 UI — vision.

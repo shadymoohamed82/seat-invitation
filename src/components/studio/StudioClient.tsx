@@ -48,8 +48,9 @@ const SECTION_LABEL = {
   countdown: "editorSectionCountdown",
   programme: "editorSectionProgramme",
   location: "editorSectionLocation",
-  gallery: "editorSectionGallery",
-  music: "editorSectionMusic",
+  // Gallery/music are not offered here: Studio cannot add that
+  // content, so a toggle would be a ghost. They live in the
+  // Settings editor, where the photos/music are added.
 } as const;
 
 interface Created {
@@ -244,6 +245,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   if (created) {
     return (
       <StudioShare
+        linkMode={draft.linkMode}
         eventId={created.eventId}
         filmSaved={created.filmSaved && created.designSaved}
         name={draft.name}

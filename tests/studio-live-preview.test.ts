@@ -147,10 +147,10 @@ describe("film + share — same editor document, manual share only", () => {
   });
 
   it("share is a manual WhatsApp/copy plan, never an auto-send", () => {
-    const plan = sharePlan("evt-1", "https://example.test", "You are invited: {link}");
-    expect(plan.guestLink).toBe("https://example.test/invite/general/evt-1");
-    expect(plan.whatsappHref.startsWith("https://wa.me/?text=")).toBe(true);
-    expect(decodeURIComponent(plan.whatsappHref)).toContain(plan.guestLink);
+    const plan = sharePlan("general", "evt-1", "https://example.test", "You are invited: {link}");
+    expect(plan?.guestLink).toBe("https://example.test/invite/general/evt-1");
+    expect(plan?.whatsappHref.startsWith("https://wa.me/?text=")).toBe(true);
+    expect(decodeURIComponent(plan!.whatsappHref)).toContain(plan!.guestLink);
   });
 
   it("studio sources carry no auto-send and no dict edits are needed", () => {

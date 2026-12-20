@@ -1,21 +1,26 @@
 "use client";
 
 /**
- * Studio handover: the invitation exists on the account; sharing
- * is manual — the host taps WhatsApp or copies the one guest
- * link. Nothing is ever sent automatically.
+ * Studio handover — data-true to the link dial the host chose.
+ * General: the one guest link, shared manually (WhatsApp tap or
+ * copy). Private: there is NO general link to hand out; each
+ * guest's own link is issued from the guests list, so this
+ * screen says exactly that and takes the host there. Nothing
+ * is ever sent automatically.
  */
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton } from "@/components/ui";
-import { sharePlan } from "@/lib/shared/studio-draft";
+import { sharePlan, type StudioDraft } from "@/lib/shared/studio-draft";
 
 export default function StudioShare({
+  linkMode,
   eventId,
   filmSaved,
   name,
   date,
 }: {
+  linkMode: StudioDraft["linkMode"];
   eventId: string;
   filmSaved: boolean;
   name: string;
@@ -31,16 +36,42 @@ export default function StudioShare({
       "{time}",
       when.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }),
     );
-  const share = sharePlan(eventId, window.location.origin, message);
+  const share = sharePlan(linkMode, eventId, window.location.origin, message);
+  const alert = !filmSaved && (
+    <p role="alert" className="mt-4 rounded-xl border p-3 text-sm font-bold">
+      {dict.errorTitle} {dict.errorNext}
+    </p>
+  );
+  if (!share) {
+    return (
+      <main className="mx-auto max-w-2xl px-4 pb-16 pt-10">
+        <h1 className="font-serif text-3xl font-semibold">
+          {dict.sharePrivateHandoverTitle}
+        </h1>
+        <p className="mt-2 opacity-80">{dict.sharePrivateHandoverWhat}</p>
+        {alert}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link
+            href={`/events/${eventId}/guests`}
+            className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-2.5 font-semibold"
+          >
+            {dict.sharePrivateHandoverAction}
+          </Link>
+          <Link
+            href={`/events/${eventId}`}
+            className="inline-flex min-h-11 items-center rounded-full border px-5 py-2.5 font-semibold"
+          >
+            {dict.continue}
+          </Link>
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="mx-auto max-w-2xl px-4 pb-16 pt-10">
       <h1 className="font-serif text-3xl font-semibold">{dict.shareGeneralLabel}</h1>
       <p className="mt-2 opacity-80">{dict.shareGeneralOpens}</p>
-      {!filmSaved && (
-        <p role="alert" className="mt-4 rounded-xl border p-3 text-sm font-bold">
-          {dict.errorTitle} {dict.errorNext}
-        </p>
-      )}
+      {alert}
       <div className="mt-6 flex items-center gap-2 rounded-xl border px-3 py-2">
         <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
           {share.guestLink}

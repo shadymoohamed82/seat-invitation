@@ -479,6 +479,9 @@ export const en = {
   accessBannerHost: "You are the host",
   accessBannerDeputy: "You are helping run this event",
   accessBannerDeputyWhat: "You opened a helper link — you can help run the night, with limits on what you can change. This is not the management link; do not forward it.",
+  sharePrivateHandoverTitle: "Your invitation is ready — each guest gets their own link",
+  sharePrivateHandoverWhat: "You chose a private link for each guest, so there is no one link for everyone. Add your guests and send each person their own link yourself.",
+  sharePrivateHandoverAction: "Add guests and send their links",
   shareGeneralMessage: "You are invited to {event} on {date} at {time}. Open your invitation: {link}",
   shareDoorMessage: "Door team link for {event}: {link} — the PIN comes from the host.",
   // Demo reset (Phase 2): the hosted demo event only — never on a real event.
@@ -1700,7 +1703,7 @@ export const en = {
   linkPrivateGuide:
     "A link for each guest — best when you know your list. Each guest gets their own link.",
   linkGeneralGuide:
-    "One link for everyone — send it to all your guests. You approve every guest who joins.",
+    "One link for everyone — send it to all your guests. Each guest writes their name when they open it.",
   hostAssignedNote:
     "Banquet default: the host assigns seats — guests do not pick their own.",
   // v2.6 UI — vision.
