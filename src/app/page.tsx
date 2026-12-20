@@ -9,7 +9,7 @@ import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueN
 import { alternatesFor } from "@/lib/shared/seo";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import { SeatMascot } from "@/components/mascot";
-import { ArrowRight, BadgeCheck, CalendarHeart, CircleHelp, Eye, LayoutDashboard, Link2, RotateCcw, ScanLine, ShieldCheck } from "lucide-react";
+import { ArrowRight, CalendarHeart, CircleHelp, Eye, LayoutDashboard, Link2, ScanLine, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -243,14 +243,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-
-      {/* Trust, honestly: three verifiable facts about the
-          sample — no invented clients, praise or scarcity. */}
-      <ul data-proof-trust className="proof-trust">
-        <li><ShieldCheck aria-hidden="true" strokeWidth={1.8} /><span>{dict.landingProofNoAccount}</span></li>
-        <li><BadgeCheck aria-hidden="true" strokeWidth={1.8} /><span>{dict.landingProofSampleLabelled}</span></li>
-        <li><RotateCcw aria-hidden="true" strokeWidth={1.8} /><span>{dict.landingProofResets}</span></li>
-      </ul>
 
       <footer className="hairline-rule mx-auto mt-12 max-w-3xl pt-8">
         {/* Quiet utilities, explained by who/when: a guest who lost

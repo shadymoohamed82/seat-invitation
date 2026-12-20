@@ -49,7 +49,9 @@ export default function StudioPreview({
       <figcaption className="px-5 py-2 text-center text-[11px] font-bold uppercase tracking-[0.18em] chrome-ink-2">
         {dict.editorPreview}
       </figcaption>
-      <div className="editor-preview-well">
+      {/* Inert: the real guest page, but no choices inside the
+          preview compete with the one open step. */}
+      <div className="editor-preview-well" inert aria-hidden="true">
         {draft.occasion === "wedding" ? (
           // T1 parity: the published wedding page itself,
           // sealed-first — tap the seal exactly as guests do.

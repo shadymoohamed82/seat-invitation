@@ -81,7 +81,7 @@ describe("landing + nav: organizer prominent, core first, occasions quiet", () =
     const at = (s: string) => page.indexOf(s);
     expect(page).not.toContain("<OrganizerNav");
     expect(at("data-organizing-step")).toBeGreaterThan(-1);
-    expect(at("data-entrances")).toBeLessThan(at("data-proof-trust"));
+    expect(at("data-entrances")).toBeLessThan(at("<footer"));
     // Slice B dedupe supersedes check5-B order: doors first,
     // then the one (company) proof; never repeated after occasions.
     expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances")); // proof in hero

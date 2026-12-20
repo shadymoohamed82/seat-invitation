@@ -65,9 +65,10 @@ describe("simplify1 B3: command palettes deleted, nav stays", () => {
 
 describe("simplify1 keep list: guides, spine, hints, help, teddy", () => {
   it("guides kept — unique jobs, not spine/help copies", () => {
-    // StudioGuide: draft-state next step + example-draft action.
-    expect(read("src/components/studio/StudioClient.tsx")).toContain("<StudioGuide");
-    expect(read("src/components/studio/StudioGuide.tsx")).toContain("onExample");
+    // Transform1: guide duplicated the steps and died; summary
+    // rows are wayfinding, example-draft action survives in names.
+    expect(read("src/components/studio/StudioClient.tsx")).toContain("<StudioStep");
+    expect(read("src/components/studio/StudioClient.tsx")).toContain("exampleStudioDraft");
     // InvitationJourneyGuide: settings anchor map + save-model truth.
     expect(read("src/app/events/[id]/settings/page.tsx")).toContain(
       "<InvitationJourneyGuide",

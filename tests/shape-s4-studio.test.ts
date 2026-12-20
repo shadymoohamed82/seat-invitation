@@ -31,7 +31,7 @@ describe("step rhythm occasion→names→look→details→share", () => {
     expect(STUDIO_GUIDE_STEPS.map((s) => s.id)).toEqual([
       "occasion", "names", "look", "details", "share",
     ]);
-    const at = STUDIO_GUIDE_STEPS.map((s) => client.indexOf(`id="${s.anchor}"`));
+    const at = STUDIO_GUIDE_STEPS.map((s) => client.indexOf(`anchor="${s.anchor}"`));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });

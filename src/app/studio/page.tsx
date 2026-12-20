@@ -6,6 +6,7 @@ import { AiAssistantRegistration } from "@/features/ai-assistant";
 import NavSpine from "@/components/NavSpine";
 import StudioClient from "@/components/studio/StudioClient";
 import { isStudioOccasion } from "@/lib/shared/studio-draft";
+import { alternatesFor } from "@/lib/shared/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
-  return { title: `${dict.editorTitle} — ${dict.brand}` };
+  // SEO/AEO: canonical + EN/AR hreflang + description, but the
+  // Studio is a tool surface — solutions pages are the index
+  // landings, so noindex here (no duplicate thin entry).
+  return {
+    title: `${dict.editorTitle} — ${dict.brand}`,
+    description: dict.studioGuideWhat,
+    alternates: alternatesFor("/studio", lang),
+    robots: { index: false, follow: true },
+  };
 }
 
 export default async function StudioPage({

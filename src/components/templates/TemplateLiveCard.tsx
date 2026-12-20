@@ -39,19 +39,6 @@ const PHOTO_FOR: Record<string, AtmospherePersona> = {
   birthday: "birthday", graduation: "graduation", "baby-shower": "baby-shower",
 };
 
-const DESC_KEYS: Record<string, keyof Dict> = {
-  wedding: "starterWeddingDesc",
-  engagement: "starterEngagementDesc",
-  "katb-kitab": "starterKatbKitabDesc",
-  henna: "starterHennaDesc",
-  birthday: "starterBirthdayDesc",
-  graduation: "starterGraduationDesc",
-  "baby-shower": "starterBabyShowerDesc",
-  "annual-dinner": "starterAnnualDinnerDesc",
-  conference: "starterConferenceDesc",
-  "standing-reception": "starterStandingReceptionDesc",
-};
-
 export default function TemplateLiveCard({
   starterId,
   starterName,
@@ -67,7 +54,6 @@ export default function TemplateLiveCard({
   const key = starterId.replace("builtin-", "");
   const sample = sampleForKey(key);
   const world = occasionWorld(key);
-  const descKey = DESC_KEYS[key];
   const journey = sample ? worldJourney(sample.key, lang) : null;
   return (
     <article className="template-live" data-template-live={key} data-world={world?.layout}>
@@ -115,9 +101,6 @@ export default function TemplateLiveCard({
       </Link>
       <div className="template-live-body">
         <h2 className="door-name">{starterName}</h2>
-        {descKey && (
-          <p className="chrome-ink-2 mt-3 max-w-md leading-relaxed">{dict[descKey]}</p>
-        )}
         <div className="mt-5 flex flex-wrap items-center gap-4">
           <Link
             href={["wedding", "engagement", "birthday", "graduation"].includes(key)

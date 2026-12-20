@@ -32,11 +32,11 @@ describe("shape S2 landing subtraction", () => {
     expect(page).not.toContain("PersonaPhoto persona=\"wedding\"");
   });
 
-  it("trust row is three verifiable facts, no invented proof or price", () => {
-    expect(page.split("data-proof-trust").length - 1).toBe(1);
-    for (const k of ["landingProofNoAccount", "landingProofSampleLabelled", "landingProofResets"])
-      expect(page).toContain(`dict.${k}`);
-    expect(page.toLowerCase()).not.toMatch(/discount|% off|\$\d|testimonial/);
+  it("demo explained once, no repeating trust row (Transform1)", () => {
+    expect(page).not.toContain("landingProof");
+    expect(page).toContain("data-demo-explained");
+    expect(page).toContain("resets every day");
+    expect(page.toLowerCase()).not.toMatch(/discount|% off|testimonial/);
   });
 
   it("quiet utilities and footer remain; SEO alternates preserved", () => {

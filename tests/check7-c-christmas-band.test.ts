@@ -35,7 +35,7 @@ describe("christmas band is an edition, not an interruption", () => {
     // S2: season edition leaves the landing; core story is
     // promise -> artefact -> entrances -> trust -> footer.
     expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
-    expect(at("data-entrances")).toBeLessThan(at("data-proof-trust"));
+    expect(at("data-entrances")).toBeLessThan(at("<footer"));
     expect(count(page, "<ChristmasEdition")).toBe(0);
   });
 

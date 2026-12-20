@@ -28,7 +28,6 @@ describe("landing: one clear story", () => {
       "data-landing-hero",
       "data-live-demo-artefact",
       "data-entrances",
-      "data-proof-trust",
       "data-utility-guest",
       "trustFooterHelp",
     ];
@@ -37,7 +36,7 @@ describe("landing: one clear story", () => {
       expect(at(order[i - 1]), `${order[i - 1]} < ${order[i]}`).toBeLessThan(at(order[i]));
     }
     // Each told exactly once.
-    for (const once of ["data-entrances", "data-live-demo-artefact", "data-proof-trust"]) {
+    for (const once of ["data-entrances", "data-live-demo-artefact", "data-demo-explained"]) {
       expect(count(page, once), once).toBe(1);
     }
   });

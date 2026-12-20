@@ -14,19 +14,16 @@ describe("landing proof: framed sample, honest trust", () => {
 
   it("sample artefact sits in the arch proof frame, once", () => {
     expect(page.split("data-proof-frame").length - 1).toBe(1);
-    expect(page.split("data-proof-trust").length - 1).toBe(1);
+    expect(page.split("data-proof-trust").length - 1).toBe(0); // Transform1
     expect(css).toContain(".proof-frame");
     expect(css).toContain("border-radius:999px 999px 20px 20px");
   });
 
-  it("trust row states the three verifiable facts EN+AR", () => {
-    for (const k of ["landingProofNoAccount", "landingProofSampleLabelled", "landingProofResets"]) {
-      expect(page).toContain(`dict.${k}`);
-      expect(en).toContain(`${k}:`);
-      expect(ar).toContain(`${k}:`);
-    }
-    expect(en).toContain("No account needed to look around");
-    expect(en).toContain("Sample guests are labelled as samples");
+  it("demo explained once, no repeating trust row (Transform1)", () => {
+    expect(page).not.toContain("landingProof");
+    expect(page).toContain("data-demo-explained");
+    expect(page).toContain("resets every day");
+    expect(page.toLowerCase()).not.toMatch(/discount|% off|testimonial/);
   });
 
   it("no invented social proof, scarcity or rival primary", () => {

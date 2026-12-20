@@ -526,16 +526,16 @@ html.dark {
   --world-muted: #6e5b45; --world-soft: #f1e6cf; --world-on-accent: #fbf7ee;
 }
 [data-palette="engagement"] {
-  --world-60: #fff6ec; --world-30: #3a2418; --world-10: #9e5426;
-  --world-muted: #7a5a44; --world-soft: #f7dfc8; --world-on-accent: #fff6ec;
+  --world-60: #fbf3f5; --world-30: #38202b; --world-10: #8e3b5c;
+  --world-muted: #7a5566; --world-soft: #f3dce5; --world-on-accent: #fbf3f5;
 }
 [data-palette="birthday"] {
-  --world-60: #fff8e8; --world-30: #33241a; --world-10: #b34e1f;
-  --world-muted: #7a6250; --world-soft: #fbe3bc; --world-on-accent: #fff8e8;
+  --world-60: #fff6e9; --world-30: #26332e; --world-10: #0f6b5c;
+  --world-muted: #5f7168; --world-soft: #d9ede4; --world-on-accent: #fff6e9;
 }
 [data-palette="graduation"] {
-  --world-60: #f4f1e6; --world-30: #1e2a3a; --world-10: #8a651f;
-  --world-muted: #52627a; --world-soft: #e2d9be; --world-on-accent: #f4f1e6;
+  --world-60: #f2f4f8; --world-30: #1b2a44; --world-10: #274b73;
+  --world-muted: #54637c; --world-soft: #dce4ef; --world-on-accent: #f2f4f8;
 }
 [data-palette="organizer"] {
   --world-60: #faf6ef; --world-30: #2a1d13; --world-10: #6e5613;

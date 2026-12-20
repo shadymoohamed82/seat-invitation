@@ -12,7 +12,7 @@ import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { csrfHeaders } from "@/lib/host-client";
 import { publishAiPanelPreviewFacts, registerAiDesignHandler } from "@/lib/ai-panel-bridge";
 import { studioGenesisDoc } from "@/lib/shared/design-studio";
-import { isWeddingDesignId } from "@/lib/shared/wedding-design";
+import { WEDDING_DESIGNS, isWeddingDesignId } from "@/lib/shared/wedding-design";
 import { noticeForCode } from "@/lib/error-ui";
 import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import { MAX_WEDDING_PHOTO_BYTES, type EditorSectionId } from "@/lib/shared/wedding-film";
@@ -33,15 +33,18 @@ import {
   type StudioDraft,
   type StudioOccasion,
 } from "@/lib/shared/studio-draft";
-import StudioGuide from "./StudioGuide";
+import StudioStep from "./StudioStep";
 import StudioPreview from "./StudioPreview";
 import StudioShare from "./StudioShare";
 import StudioWelcome from "./StudioWelcome";
 import StudioChips from "./StudioChips";
 import { CreateDesignsLink, CreateProfessional } from "./StudioCurtain";
-import { exampleStudioDraft, studioGuideState } from "@/lib/shared/studio-guide";
+import {
+  exampleStudioDraft,
+  studioGuideState,
+  type StudioGuideStepId,
+} from "@/lib/shared/studio-guide";
 
-const GUIDE_HIDDEN_KEY = "seat:studio-guide-hidden:v1";
 const WELCOME_DONE_KEY = "seat:studio-welcome-done:v1";
 
 const SECTION_LABEL = {
@@ -72,7 +75,9 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
-  const [guideHidden, setGuideHidden] = useState(false);
+  const [openStep, setOpenStep] = useState<StudioGuideStepId>(
+    initialOccasion ? "names" : "occasion",
+  );
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [showAllLooks, setShowAllLooks] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -89,9 +94,9 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     // Welcome only for a newcomer with no preset occasion.
     setWelcomeOpen(!saved && !initialOccasion &&
       window.localStorage.getItem(WELCOME_DONE_KEY) !== "1");
-    setGuideHidden(
-      window.localStorage.getItem(GUIDE_HIDDEN_KEY) === "1",
-    );
+    if (saved && isMeaningfulStudioDraft(saved)) {
+      setOpenStep(studioGuideState(saved).next);
+    }
     setRestored(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -123,6 +128,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   function finishWelcome() {
     window.localStorage.setItem(WELCOME_DONE_KEY, "1");
     setWelcomeOpen(false);
+    setOpenStep("names");
   }
 
   // S4 teddy taste in the Studio: publish the draft facts the
@@ -254,6 +260,10 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     );
   }
 
+  const designName = dict[
+    WEDDING_DESIGNS.find((d) => d.id === draft.designId)?.nameKey ??
+      "designArchIvory"
+  ];
   const field =
     "mt-2 w-full rounded-xl border bg-white px-4 py-3 text-[var(--ink,#3B2A1E)]";
   return (
@@ -265,29 +275,16 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
       </header>
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-8">
+        <div className="space-y-3">
           {welcomeOpen && (
             <StudioWelcome draft={draft} onOccasion={pickOccasion}
               onPatch={set} onDone={finishWelcome} />
           )}
-          {!welcomeOpen && !guideHidden && (
-            <StudioGuide
-              state={studioGuideState(draft)}
-              showExample={draft.name.trim() === ""}
-              onExample={() =>
-                setDraft(exampleStudioDraft(draft.occasion, dict, Date.now()))
-              }
-              onHide={() => {
-                window.localStorage.setItem(GUIDE_HIDDEN_KEY, "1");
-                setGuideHidden(true);
-              }}
-            />
-          )}
-
-          {/* Declutter r2: welcome = one question; steps wait one tap. */}
+          {/* Transform1: one step open, the rest summary rows. */}
           {!welcomeOpen && (<>
-          <section id="studio-occasion" aria-label={dict.studioGuideStepOccasion} className="scroll-mt-6">
-            <h2 className="eyebrow eyebrow-gold mb-3">1 · {dict.studioGuideStepOccasion}</h2>
+          <StudioStep id="occasion" anchor="studio-occasion" number={1}
+            title={dict.studioGuideStepOccasion} summary={dict[occasionDef.nameKey]}
+            open={openStep === "occasion"} onOpen={() => setOpenStep("occasion")}>
             <div className="grid grid-cols-2 gap-3" role="radiogroup">
               {STUDIO_OCCASIONS.map((o) => {
                 const active = draft.occasion === o.id;
@@ -311,10 +308,12 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                 );
               })}
             </div>
-          </section>
+          </StudioStep>
 
-          <section id="studio-names" aria-label={dict.studioGuideStepNames} className="scroll-mt-6 space-y-4">
-            <h2 className="eyebrow eyebrow-gold">2 · {dict.studioGuideStepNames}</h2>
+          <StudioStep id="names" anchor="studio-names" number={2}
+            title={dict.studioGuideStepNames}
+            summary={draft.name.trim() || dict[occasionDef.sampleNameKey]}
+            open={openStep === "names"} onOpen={() => setOpenStep("names")}>
             <label className="block">
               <span className="eyebrow">{dict.editorNames}</span>
               <input
@@ -326,11 +325,19 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
               />
               <span className="mt-1 block text-xs opacity-60">{dict.nameLimitHint}</span>
             </label>
-          </section>
+            {draft.name.trim() === "" && (
+              <button type="button"
+                onClick={() => setDraft(exampleStudioDraft(draft.occasion, dict, Date.now()))}
+                className="min-h-11 rounded-full border px-5 py-2.5 text-sm font-semibold">
+                {dict.studioGuideExample}
+              </button>
+            )}
+          </StudioStep>
 
-          <section id="studio-design" aria-label={dict.designCatalogueTitle} className="scroll-mt-6">
-            <h2 className="eyebrow eyebrow-gold">3 · {dict.studioGuideStepDesign}</h2>
-            <div className="mt-3">
+          <StudioStep id="look" anchor="studio-design" number={3}
+            title={dict.studioGuideStepDesign} summary={designName}
+            open={openStep === "look"} onOpen={() => setOpenStep("look")}>
+            <div>
               <WeddingDesignPicker
                 value={draft.designId}
                 onChange={(designId) => set({ designId, patternId: null })}
@@ -348,10 +355,12 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
               </button>
               <CreateDesignsLink lang={lang} />
             </div>
-          </section>
+          </StudioStep>
 
-          <section id="studio-details" aria-label={dict.studioGuideStepDetails} className="scroll-mt-6 space-y-4">
-            <h2 className="eyebrow eyebrow-gold">4 · {dict.studioGuideStepDetails}</h2>
+          <StudioStep id="details" anchor="studio-details" number={4}
+            title={dict.studioGuideStepDetails}
+            summary={[draft.date.slice(0, 10), draft.place].filter(Boolean).join(" · ") || "—"}
+            open={openStep === "details"} onOpen={() => setOpenStep("details")}>
             <label className="block">
               <span className="eyebrow">{dict.eventDate}</span>
               <input
@@ -493,66 +502,17 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                 );
               })}
             </ul></div></details>
-          </section>
+          </StudioStep>
 
-          <section id="studio-share" aria-label={dict.studioGuideStepShare} className="scroll-mt-6 space-y-4">
-            <h2 className="eyebrow eyebrow-gold">5 · {dict.studioGuideStepShare}</h2>
+          <StudioStep id="share" anchor="studio-share" number={5}
+            title={dict.studioGuideStepShare}
+            summary={`${draft.linkMode === "general" ? dict.generalLink : dict.privatePerGuest} · ${draft.pickMode === "instant" ? dict.studioChipReplyInstant : dict.studioChipReplyApproval}`}
+            open={openStep === "share"} onOpen={() => setOpenStep("share")}>
+            {/* Link/reply decided once, here, via chips. The old
+                radio groups — and the ghost "how guests pick
+                their seats" title in a seatless Studio — die. */}
             <StudioChips draft={draft} onPatch={set} />
-            <div>
-              <h2 className="eyebrow">{dict.linkModeTitle}</h2>
-              <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={dict.linkModeTitle}>
-                {(
-                  [
-                    ["general", dict.generalLink],
-                    ["private", dict.privatePerGuest],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={draft.linkMode === value}
-                    onClick={() => set({ linkMode: value })}
-                    className={`min-h-11 rounded-full border px-4 py-2.5 text-sm font-semibold ${
-                      draft.linkMode === value ? "btn-gold" : ""
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-sm opacity-75">
-                {draft.linkMode === "general" ? dict.linkGeneralGuide : dict.linkPrivateGuide}
-              </p>
-            </div>
-            <div>
-              <h2 className="eyebrow">{dict.dialTitle}</h2>
-              <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={dict.dialTitle}>
-                {(
-                  [
-                    ["instant", dict.dialInstant],
-                    ["approval", dict.dialApproval],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={draft.pickMode === value}
-                    onClick={() => set({ pickMode: value })}
-                    className={`min-h-11 rounded-full border px-4 py-2.5 text-sm font-semibold ${
-                      draft.pickMode === value ? "btn-gold" : ""
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-sm opacity-75">
-                {draft.pickMode === "instant" ? dict.dialInstantHelp : dict.dialApprovalHelp}
-              </p>
-            </div>
-          </section>
+          </StudioStep>
 
           <CreateProfessional lang={lang} />
 

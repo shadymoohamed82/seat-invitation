@@ -24,13 +24,12 @@ describe("landing comprehension: what, who, next, returning", () => {
       "data-landing-hero",
       "data-live-demo-artefact",
       "data-entrances",
-      "data-proof-trust",
       "trustFooterHelp",
     ];
     for (const m of order) expect(at(m), m).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i++)
       expect(at(order[i - 1]), `${order[i - 1]} < ${order[i]}`).toBeLessThan(at(order[i]));
-    for (const once of ["data-entrances", "data-live-demo-artefact", "data-proof-trust"])
+    for (const once of ["data-entrances", "data-live-demo-artefact", "data-demo-explained"])
       expect(count(page, once), once).toBe(1);
   });
 
@@ -41,7 +40,7 @@ describe("landing comprehension: what, who, next, returning", () => {
     // guest/door utilities live explained in the footer.
     expect(page).toContain("data-organizing-step");
     expect(page).toContain("data-landing-signin");
-    expect(at("data-utility-guest")).toBeGreaterThan(at("data-proof-trust"));
+    expect(at("data-utility-guest")).toBeGreaterThan(at("data-entrances"));
     expect(page).toContain("Start organizing");
   });
 
@@ -91,7 +90,7 @@ describe("landing comprehension: what, who, next, returning", () => {
   });
 
   it("one proof with honest trust row kept", () => {
-    expect(count(page, "data-proof-trust")).toBe(1);
+    expect(count(page, "data-proof-trust")).toBe(0); // Transform1: demo explained once
     expect(count(page, "landing-secondary-cta")).toBe(2);
   });
 });

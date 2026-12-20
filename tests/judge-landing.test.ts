@@ -66,13 +66,13 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
     expect(page).not.toContain("dict.heroDemoWhat");
     expect(count(page, "data-demo-guest-cta")).toBe(1);
     expect(count(page, "data-demo-organizer-cta")).toBe(1);
-    expect(count(page, "data-proof-trust")).toBe(1);
+    expect(count(page, "data-proof-trust")).toBe(0); // Transform1: demo explained once
   });
 
   it("order: what -> who -> choice -> proof -> organiser -> how -> occasions -> season -> footer", () => {
     const order = [
       "data-landing-hero", "data-live-demo-artefact", "data-entrances",
-      "data-proof-trust", "<footer",
+      "<footer",
     ];
     for (const m of order) expect(at(m), m).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i++)

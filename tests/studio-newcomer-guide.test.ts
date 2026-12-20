@@ -61,7 +61,7 @@ describe("one calm path, one next step", () => {
   it("every step anchors to a real Studio section (wayfinding)", () => {
     const client = read("src/components/studio/StudioClient.tsx");
     for (const step of STUDIO_GUIDE_STEPS) {
-      expect(client, step.anchor).toContain(`id="${step.anchor}"`);
+      expect(client, step.anchor).toContain(`anchor="${step.anchor}"`);
     }
   });
 });
@@ -102,7 +102,7 @@ describe("named Studio defects", () => {
   const client = read("src/components/studio/StudioClient.tsx");
 
   it("the design eyebrow appears once, not duplicated in the header", () => {
-    expect(client.match(/dict\.designCatalogueTitle/g)).toHaveLength(1);
+    expect(client.match(/dict\.designCatalogueTitle/g)).toBeNull(); // Transform1: step title only
     // Shape S4: only as the look section aria-label; the visible
     // heading is the numbered step, never the page-header eyebrow.
     const header = client.slice(
@@ -123,8 +123,8 @@ describe("named Studio defects", () => {
   });
 
   it("names come before design in the editor (emotion first)", () => {
-    expect(client.indexOf('id="studio-names"')).toBeLessThan(
-      client.indexOf('id="studio-design"'),
+    expect(client.indexOf('anchor="studio-names"')).toBeLessThan(
+      client.indexOf('anchor="studio-design"'),
     );
   });
 });
