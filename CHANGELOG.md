@@ -7,6 +7,19 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Simplification slice 2 (2026-12-20): ONE Create. Spine Create
+  is a single direct door to the studio (occasion, names,
+  design, share) — the three-start menu (studio / new occasion
+  / starting designs) is deleted; landing invitations entrance,
+  signed-out home, demo banner, journey step and launch-4
+  template cards all land on the same Create (occasion preset,
+  saved draft never clobbered). Starting designs and the
+  professional hall/seating/door setup become quiet disclosures
+  inside Create; AI describe stays the teddy assistant there —
+  no separate AI door. Dead TemplateFinder + its lib + finder
+  i18n keys deleted EN/AR. Teddy vs lost-pill untouched.
+  Pinned by `tests/simplify2-one-create.test.ts`.
+
 - Simplification slice 1 (2026-12-19): delete pass, one way per
   job. Dead landing components (PersonaCards, OccasionsDoor,
   OrganizerFrontDoor) and their src-dead occasions-door lib

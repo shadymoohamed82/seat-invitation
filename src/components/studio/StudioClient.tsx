@@ -1,14 +1,9 @@
 "use client";
 
 /**
- * The Studio — Create heart (Shape S4): occasion → names → look
- * → details → share, guest preview live beside the editor and
- * one tap away on a phone. Newcomers start with three questions
- * (StudioWelcome) landing in this same draft; defaults are
- * visible chips, never silent. Explore before signup: the draft
- * is local only, claimed through the same creation path after
- * sign-in. No hall/QR/seating/meals forced — independent opt-ins
- * later. Mascot is the shell's, never in the preview.
+ * Create — the ONE start (Simplify2): occasion → names → look
+ * → details → share, live guest preview, local draft claimed
+ * after sign-in. Designs/professional setup: StudioCurtain.
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -43,6 +38,7 @@ import StudioPreview from "./StudioPreview";
 import StudioShare from "./StudioShare";
 import StudioWelcome from "./StudioWelcome";
 import StudioChips from "./StudioChips";
+import { CreateDesignsLink, CreateProfessional } from "./StudioCurtain";
 import { exampleStudioDraft, studioGuideState } from "@/lib/shared/studio-guide";
 
 const GUIDE_HIDDEN_KEY = "seat:studio-guide-hidden:v1";
@@ -62,10 +58,14 @@ interface Created {
   designSaved: boolean;
 }
 
-export default function StudioClient({ signedIn }: { signedIn: boolean }) {
+export default function StudioClient({ signedIn, initialOccasion = null }: {
+  signedIn: boolean;
+  /** Validated preset from a starting design / entrance. */
+  initialOccasion?: StudioOccasion | null;
+}) {
   const { dict, lang } = useLang();
   const [draft, setDraft] = useState<StudioDraft>(() =>
-    defaultStudioDraft("wedding", Date.now()),
+    defaultStudioDraft(initialOccasion ?? "wedding", Date.now()),
   );
   const [restored, setRestored] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -82,14 +82,17 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
       window.localStorage.getItem(STUDIO_DRAFT_KEY),
       Date.now(),
     );
-    if (saved) setDraft(saved);
-    // Three-question entry only for a true newcomer: no saved
-    // draft and never finished/skipped it on this device.
-    setWelcomeOpen(!saved && window.localStorage.getItem(WELCOME_DONE_KEY) !== "1");
+    // Meaningful saved draft wins; preset never clobbers it.
+    if (saved && (isMeaningfulStudioDraft(saved) || !initialOccasion)) setDraft(saved);
+    else if (initialOccasion) setDraft(defaultStudioDraft(initialOccasion, Date.now()));
+    // Welcome only for a newcomer with no preset occasion.
+    setWelcomeOpen(!saved && !initialOccasion &&
+      window.localStorage.getItem(WELCOME_DONE_KEY) !== "1");
     setGuideHidden(
       window.localStorage.getItem(GUIDE_HIDDEN_KEY) === "1",
     );
     setRestored(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Persist locally only — never sent anywhere before creation.
@@ -341,6 +344,7 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
               >
                 {showAllLooks ? dict.studioFewerLooks : dict.studioMoreLooks}
               </button>
+              <CreateDesignsLink lang={lang} />
             </div>
           </section>
 
@@ -547,6 +551,8 @@ export default function StudioClient({ signedIn }: { signedIn: boolean }) {
               </p>
             </div>
           </section>
+
+          <CreateProfessional lang={lang} />
 
           {error && (
             <p role="alert" className="rounded-xl border p-3 text-sm font-bold">

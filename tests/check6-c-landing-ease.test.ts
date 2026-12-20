@@ -58,7 +58,8 @@ describe("landing ease: organizer told once, journey ends on a next step", () =>
     expect(count(journey, "data-journey-next-step")).toBe(1);
     expect(journey).toContain('className="landing-secondary-cta"');
     // Comprehension round: one next step only, at the decision point.
-    expect(count(journey, 'href="/templates"')).toBe(1);
+    // Simplify2: journey next step lands on the one Create.
+    expect(count(journey, 'href="/studio"')).toBe(1);
     expect(count(journey, "dict.journeySeeAllOccasions")).toBe(1);
     // No rival gold primary inside the card.
     expect(journey).not.toContain("btn-gold");

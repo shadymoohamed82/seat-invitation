@@ -83,7 +83,7 @@ export default function SelfServeJourney({
           primary. 44px target via landing-secondary-cta. */}
       <p className="mt-6">
         <Link
-          href="/templates"
+          href="/studio"
           data-journey-next-step
           className="landing-secondary-cta"
         >

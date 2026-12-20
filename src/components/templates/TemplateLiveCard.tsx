@@ -132,7 +132,9 @@ export default function TemplateLiveCard({
             {journey?.previewLabel ?? dict.gallerySeeSample}
           </Link>
           <Link
-            href={`/events/new?template=${encodeURIComponent(starterId)}`}
+            href={["wedding", "engagement", "birthday", "graduation"].includes(key)
+              ? `/studio?occasion=${encodeURIComponent(key)}`
+              : `/events/new?template=${encodeURIComponent(starterId)}`}
             className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold"
           >
             {dict.galleryStartWith}

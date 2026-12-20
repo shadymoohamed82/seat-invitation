@@ -34,7 +34,7 @@ describe("one clear start per kind of person (canonical map)", () => {
       expect(primaryStartFor(door.id)?.route).toBe(primaries[0].route);
     }
     // Simple start = pick your occasion; guest = recover; door = door screen.
-    expect(primaryStartFor("organiser")?.href).toBe("/templates");
+    expect(primaryStartFor("organiser")?.href).toBe("/studio"); // Simplify2
     expect(primaryStartFor("guest")?.href).toBe("/invite/recover");
     expect(primaryStartFor("door")?.href).toBe("/door");
   });
@@ -42,7 +42,7 @@ describe("one clear start per kind of person (canonical map)", () => {
   it("organiser listed destinations are start / returning / unsure — no competing starts, no self-help", () => {
     const organiser = PLATFORM_MAP.find((d) => d.id === "organiser")!;
     const listed = organiser.destinations.filter((d) => d.listed).map((d) => d.href);
-    expect(listed).toEqual(["/templates", "/home", "/solutions"]);
+    expect(listed).toEqual(["/studio", "/home", "/solutions"]);
   });
 
   it("the door-team door is not a dead end: it lists the door screen", () => {
@@ -68,11 +68,10 @@ describe("landing choice point", () => {
   const page = read("src/app/page.tsx");
 
   it("simple/other occasions and 'not sure' are reachable from the persona choice", () => {
-    // Simplify1: PersonaCards/OccasionsDoor deleted (unmounted);
-    // the invitations entrance leads to the gallery where every
-    // occasion (birthday included) has its sample + start.
+    // Simplify2: invitations entrance leads to the one Create
+    // (every occasion + starting designs inside it).
     expect(page).toContain('data-entrance="invitations"');
-    expect(page).toContain('href="/templates"');
+    expect(page).toContain('href="/studio" data-entrance="invitations"');
     expect(page).not.toContain("<PersonaCards");
     expect(page).not.toContain("<OccasionsDoor");
   });

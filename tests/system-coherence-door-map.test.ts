@@ -94,7 +94,7 @@ describe("platform map tells the same system story", () => {
 
   it("help map keeps the choice diet: three listed starts, assistant reached from home", () => {
     expect(organiser.destinations.filter((d) => d.listed).map((d) => d.href))
-      .toEqual(["/templates", "/home", "/solutions"]);
+      .toEqual(["/studio", "/home", "/solutions"]); // Simplify2 one Create
     expect(byRoute("/agent").href).toBe("/prepared"); // S6 legacy door
   });
   it("deep organiser services carry real hrefs (halls, team, account, approvals)", () => {

@@ -21,12 +21,10 @@ describe("shape S1 nav spine", () => {
     ]);
   });
 
-  it("templates leaves the top nav: it lives inside Create, studio beside it", () => {
+  it("Simplify2: Create is ONE direct door; designs/pro setup live inside it", () => {
     const create = spineDestinations("business").find((d) => d.id === "create");
-    expect(create?.href).toBeUndefined();
-    expect(create?.menu?.map((m) => m.href)).toEqual([
-      "/studio", "/events/new", "/templates",
-    ]);
+    expect(create?.href).toBe("/studio");
+    expect(create?.menu).toBeUndefined();
     for (const d of spineDestinations("business")) {
       expect(d.href).not.toBe("/templates");
     }
@@ -42,7 +40,7 @@ describe("shape S1 nav spine", () => {
   it("every signed-in route is reachable in at most two taps", () => {
     const reach = spineReachability("business");
     for (const route of [
-      "/home", "/home#events", "/studio", "/events/new", "/templates",
+      "/home", "/home#events", "/studio",
       "/prepared", "/settings/integrations", "/team", "/home#my-halls",
       "/home#home-templates", "/help", "/privacy", "/home/profile",
     ]) {

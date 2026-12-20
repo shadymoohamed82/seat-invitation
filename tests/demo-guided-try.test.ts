@@ -10,7 +10,8 @@ describe("demo guided try-it path", () => {
     expect(banner).toContain("data-demo-try-steps");
     expect(banner).toContain("/invite/general/${eventId}");
     expect(banner).toContain("/door?event=${eventId}");
-    expect(banner).toContain('"/events/new"');
+    // Simplify2: own event starts in the one Create.
+    expect(banner).toContain('"/studio"');
     expect(dicts.en.demoTryGuest).toContain("guest");
     expect(dicts.ar.demoTryGuest).toContain("الضيف");
     expect(dicts.ar.demoTryOwn).toContain("فعاليتك");

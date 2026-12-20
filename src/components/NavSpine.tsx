@@ -1,11 +1,10 @@
 "use client";
 
 /**
- * Shape S1 — the signed-in nav spine. Today · My occasions/My
- * events · Create · Places & people (business only) · More,
- * replacing the old Home/Templates/New event/Help row: templates
- * is a starting design inside Create, not a place; Studio and
- * the Assistant stop being orphans (two taps from anywhere).
+ * The signed-in nav spine. Today · My occasions/My events ·
+ * Create · Places & people (business only) · More. Simplify2:
+ * Create is one direct door (no three-start menu); designs and
+ * professional setup are quiet disclosures inside Create.
  *
  * Waheed, visible: one distinct element — Create carries the
  * single gold ring (the next step) and yields it only when
@@ -155,6 +154,7 @@ export default function NavSpine({
                   label={copy[d.labelKey]}
                   Icon={ICONS[d.id]}
                   active={active === d.id}
+                  next={d.id === "create" && active !== "create" && !insideEvent}
                 />
               )}
             </li>

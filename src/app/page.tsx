@@ -201,7 +201,7 @@ export default async function Home() {
       <section data-entrances aria-label={copy.entrancesTitle} className="shape-doors">
         <h2 className="section-title text-center">{copy.entrancesTitle}</h2>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 sm:gap-5">
-          <Link href="/templates" data-entrance="invitations" className="chrome-card group block p-6 text-start sm:p-8">
+          <Link href="/studio" data-entrance="invitations" className="chrome-card group block p-6 text-start sm:p-8">
             <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
             <span className="mt-4 block text-xl font-bold leading-snug">{copy.invitations}</span>
             <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.invitationsWhat}</span>

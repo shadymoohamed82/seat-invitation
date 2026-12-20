@@ -4,11 +4,11 @@
  * One spine everywhere the host header mounts, persona words:
  * Today · My occasions/My events · Create · Places & people
  * (business only — a couple never sees a ghost tab) · More.
- * Templates leaves the top nav and lives inside Create as
- * starting designs; Studio and the Assistant are two taps from
- * anywhere, ending their orphan-link era (studio had exactly one
- * quiet inbound link, automation one). Menus are the choice diet:
- * five spine places, three-to-five named rooms behind each.
+ * Simplify2: Create is ONE direct door to /studio — no menu of
+ * three competing starts (studio / new occasion / designs).
+ * Starting designs and the professional hall setup live inside
+ * Create as quiet disclosures (strength behind curtain); the
+ * Assistant is the teddy already there, not a separate door.
  *
  * Labels: existing dictionary words where they exist (the caller
  * passes dict); only the new spine words are local copy below —
@@ -36,8 +36,7 @@ export interface SpineDestination {
 
 export type SpineLabelKey =
   | "today" | "occasionsPersonal" | "occasionsBusiness" | "create"
-  | "places" | "more" | "studio" | "newOccasion" | "newEvent"
-  | "designs" | "halls" | "team" | "myTemplates" | "assistant"
+  | "places" | "more" | "halls" | "team" | "myTemplates" | "assistant"
   | "prepared" | "integrations" | "help" | "profile" | "privacy";
 
 export const SPINE_COPY: Record<Lang, Record<SpineLabelKey, string>> = {
@@ -48,10 +47,6 @@ export const SPINE_COPY: Record<Lang, Record<SpineLabelKey, string>> = {
     create: "Create",
     places: "Places & people",
     more: "More",
-    studio: "Invitation studio",
-    newOccasion: "New occasion",
-    newEvent: "New event",
-    designs: "Starting designs",
     halls: "My halls",
     team: "Your team",
     myTemplates: "My templates",
@@ -69,10 +64,6 @@ export const SPINE_COPY: Record<Lang, Record<SpineLabelKey, string>> = {
     create: "إنشاء",
     places: "الأماكن والناس",
     more: "المزيد",
-    studio: "استوديو الدعوة",
-    newOccasion: "مناسبة جديدة",
-    newEvent: "فعالية جديدة",
-    designs: "تصاميم للبداية",
     halls: "قاعاتي",
     team: "فريقك",
     myTemplates: "قوالبي",
@@ -94,19 +85,7 @@ export function spineDestinations(variant: SpineVariant): SpineDestination[] {
       href: "/home#events",
       labelKey: business ? "occasionsBusiness" : "occasionsPersonal",
     },
-    {
-      id: "create",
-      labelKey: "create",
-      menu: [
-        { id: "studio", href: "/studio", labelKey: "studio" },
-        {
-          id: "new",
-          href: "/events/new",
-          labelKey: business ? "newEvent" : "newOccasion",
-        },
-        { id: "designs", href: "/templates", labelKey: "designs" },
-      ],
-    },
+    { id: "create", href: "/studio", labelKey: "create" },
   ];
   if (business) {
     destinations.push({

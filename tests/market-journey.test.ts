@@ -187,8 +187,9 @@ describe("occasions are discoverable in their own world", () => {
     expect(en.journeyStepChooseWhat).toMatch(/birthday/i);
     expect(en.journeyStepChooseWhat).toMatch(/engagement/i);
     expect(ar.journeySeeAllOccasions).not.toMatch(/[A-Za-z]/);
+    // Simplify2: journey links the one Create (occasions inside).
     expect(read("src/components/SelfServeJourney.tsx")).toContain(
-      'href="/templates"',
+      'href="/studio"',
     );
   });
 });

@@ -3431,7 +3431,7 @@ export const en = {
   trustFooterHelp: "Help",
   trustSignInNote: "Your events stay yours alone. Read how we treat your data, or get help.",
   trustPasswordHint: "Use at least 12 characters — a short sentence you remember works well.",
-  trustCreateDisabledWhy: "Add your email and a password of at least 12 characters to continue.", finderTitle: "Not sure where to start?", finderWhat: "Two taps and we will point you to the one template that fits your night. Nothing is fixed — change anything before your guests see it.", finderQ1: "Whose night is it?", finderCouple: "A couple", finderFamily: "Family and friends", finderWork: "Work", finderHall: "My hall or venue", finderQ2Couple: "Which moment?", finderQ2Family: "What are we celebrating?", finderQ2Work: "How does the night run?", finderWorkDinner: "A seated dinner", finderWorkTalks: "Talks and sessions", finderWorkStanding: "Standing and mingling", finderResultTitle: "Start here", finderBack: "Back", finderRestart: "Start again",
+  trustCreateDisabledWhy: "Add your email and a password of at least 12 characters to continue.",
   // Persona-true /home: the couple/family (and brand-new account)
   // home — occasions, replies and what needs you, never Clients /
   // Team / Repeat. The organizer tools stay one deliberate tap

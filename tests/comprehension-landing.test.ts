@@ -69,7 +69,8 @@ describe("landing comprehension: what, who, next, returning", () => {
 
   it("how-it-works told once, one next step inside the journey card", () => {
     const journey = read("src/components/SelfServeJourney.tsx");
-    expect(count(journey, 'href="/templates"')).toBe(1);
+    // Simplify2: one Create, not the gallery door.
+    expect(count(journey, 'href="/studio"')).toBe(1);
     expect(count(journey, "data-journey-next-step")).toBe(1);
     expect(page).not.toContain("<SelfServeJourney"); // S2: journey lives on /home, not landing
   });

@@ -14,7 +14,7 @@ export default function DemoBanner({ eventId }: { eventId?: string }) {
     ? [
         { href: `/invite/general/${eventId}`, label: dict.demoTryGuest },
         { href: `/door?event=${eventId}`, label: dict.demoTryDoor },
-        { href: "/events/new", label: dict.demoTryOwn },
+        { href: "/studio", label: dict.demoTryOwn },
       ]
     : [];
   return (

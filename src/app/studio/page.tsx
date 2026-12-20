@@ -5,6 +5,7 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import NavSpine from "@/components/NavSpine";
 import StudioClient from "@/components/studio/StudioClient";
+import { isStudioOccasion } from "@/lib/shared/studio-draft";
 
 export const dynamic = "force-dynamic";
 
@@ -23,13 +24,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${dict.editorTitle} — ${dict.brand}` };
 }
 
-export default async function StudioPage() {
+export default async function StudioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ occasion?: string }>;
+}) {
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
   const session = await verifySessionToken(
     cookieStore.get(SESSION_COOKIE)?.value,
   );
+  // Simplify2: a starting design / entrance may preset the
+  // occasion — validated against the launch set, never trusted.
+  const { occasion } = await searchParams;
+  const initialOccasion = isStudioOccasion(occasion) ? occasion : null;
   return (
     <>
       <AiAssistantRegistration pageKind="studio" pageName={dict.editorTitle} />
@@ -39,7 +48,7 @@ export default async function StudioPage() {
       <div className="mx-auto max-w-6xl px-4 pt-4">
         <NavSpine title={dict.editorTitle} />
       </div>
-      <StudioClient signedIn={session !== null} />
+      <StudioClient signedIn={session !== null} initialOccasion={initialOccasion} />
     </>
   );
 }
