@@ -7,6 +7,17 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Transform2 surfaces (2026-12-20): guests journey card names
+  the Invitation room with one link and dictionary copy (the
+  retired section name and duplicate back link are gone); the
+  seat-map legend labels the held state (colour + ring + word,
+  never colour-only); the door states offline the moment it
+  happens, before any scan queues; the dashboard masthead drops
+  its repeated room eyebrow. Package description names the
+  platform. Pinned by `tests/transform2-surfaces.test.ts`.
+  Settings dissolution, GuestManager rewrite and camera-library
+  change remain named next slices, not done here.
+
 - Organizer rooms P3 (2026-12-20): the occasion dashboard's five
   places (Overview/Guests/Hall/Door/Share) become four rooms —
   Home · Guests · Invitation · Night. Home: phase line, ONE

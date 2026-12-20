@@ -26,7 +26,7 @@
     "xlsx": "file:vendor/xlsx-0.20.3.tgz",
     "zod": "^4.6.7"
   },
-  "description": "Seat Invitation System \u2014 cinematic invitations where each guest picks their seat on a live twin of the real venue. Portfolio piece + Fiverr gig.",
+  "description": "Seat Invitation — Event Management & Operations Platform linking organizer, guest, venue and operations team. Bilingual (English/Arabic), self-serve invitations with optional seating, hall twin and door check-in.",
   "devDependencies": {
     "@playwright/test": "^1.49.1",
     "@redocly/cli": "2.91.0",

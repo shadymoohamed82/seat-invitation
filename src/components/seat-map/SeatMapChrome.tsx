@@ -13,6 +13,7 @@ import {
 import { featureLabelFits } from "@/lib/shared/seat-pixels";
 import { featureLabel } from "@/lib/i18n-client";
 import type { HallFeature, TableWithSeats, VenueTheme } from "@/lib/types";
+import { mixHex } from "@/lib/types";
 import { CrownIcon } from "@/components/icons";
 import { deepGold } from "./seat-dot";
 import type { useLang } from "../LanguageProvider";
@@ -279,6 +280,13 @@ export function SeatMapLegend(props: {
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: theme.burgundy }} />
             {dict.booked}
+          </span>
+          {/* Transform2: HELD was a colour with no legend entry —
+              state must never be colour-only. Same held tone as
+              seatDotColors, ringed like the pulsing held dot. */}
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-full border-2" style={{ backgroundColor: mixHex("#A08A5A", theme.ink, 0.2), borderColor: chromeInk }} />
+            {dict.seatStateHeld}
           </span>
           <span className="flex items-center gap-1.5">
             <CrownIcon className="h-3.5 w-3.5" />

@@ -489,25 +489,17 @@ export default function GuestManager({ eventId, isDemo = false }: { eventId: str
       <HostHeader eyebrow={event?.name ?? dict.nightBeingSet} title={dict.guests} parent={event ? { href: `/events/${eventId}`, label: event.name } : undefined} />
       {isDemo && <DemoBanner eventId={eventId} />}
 
-      {/* UX-C: where this page sits in the journey — guests added
-          here get their invitation from Share & print, and their
-          replies land back here. One next link, state-aware. */}
+      {/* Transform2: one line, one next step. The room is
+          Invitation (P3) — the old card named a retired
+          section in hard-coded bilingual copy
+          and duplicated the header's back link. */}
       <div data-guests-journey className="card-admin mt-4 p-4">
         <p className="text-sm leading-relaxed">
-          {lang === "ar"
-            ? guests.length === 0
-              ? "أضف ضيوفك هنا أولًا، ثم شارك دعوة كل ضيف من قسم المشاركة والطباعة في صفحة المناسبة — وستصل ردودهم إلى هنا."
-              : "ردود ضيوفك تصل إلى هذه الصفحة كما يجيبون. شارك الدعوات أو ذكّر من لم يرد من قسم المشاركة والطباعة في صفحة المناسبة."
-            : guests.length === 0
-              ? "Add your guests here first, then share each guest's invitation from Share & print on the event page — their replies will land back here."
-              : "Your guests' replies land on this page as they answer. Share invitations or remind who has not replied from Share & print on the event page."}
+          {guests.length === 0 ? dict.guestsJourneyEmpty : dict.guestsJourneyReplies}
         </p>
-        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <Link href={`/events/${eventId}#place-share`} className="font-semibold underline">
-            {lang === "ar" ? "إلى المشاركة والطباعة" : "Go to Share & print"}
-          </Link>
-          <Link href={`/events/${eventId}`} className="underline">
-            <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {dict.backToDashboard}
+        <p className="mt-2 text-sm">
+          <Link href={`/events/${eventId}#place-invitation`} className="font-semibold underline">
+            {dict.guestsJourneyGo}
           </Link>
         </p>
       </div>

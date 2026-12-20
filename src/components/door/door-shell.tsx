@@ -20,7 +20,7 @@ export interface DoorBlocks {
 export function doorShell(ctx: DoorCtx, blocks: DoorBlocks) {
   const { eventId, dict, lang, eventName, eventDate, pinSet, isNameList, scanOpen,
     setScanOpen, metaError, metaLoading, pinInput, setPinInput, unlocked, pinError, doorLocked,
-    pinBusy, progress, code, result, selected, outbox, pending, arrivedList, finished,
+    pinBusy, progress, code, result, selected, outbox, pending, arrivedList, finished, online,
     refreshPending, sync, tryPin, loadMeta, outsideParty, expected, arrivedParty, pct } = ctx;
   const { rushBlock, scanBlock, typeCodeBlock, noticeBlock, resultBlock,
     searchBlock, detailBlock, listBlock } = blocks;
@@ -188,6 +188,15 @@ return (
           {dict.doorStillOutsideCount.replace("{count}", formatGuestCount(outsideParty, lang))}
         </p>
       </section>
+    )}
+
+    {/* Transform2: offline is stated the moment it happens, not
+        only once a scan queues — the volunteer knows scans are
+        saved on this phone before the first guest arrives. */}
+    {unlocked && !online && (
+      <p data-door-offline role="status" className="mt-4 rounded-full border px-4 py-2 text-center text-sm font-bold" style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)", backgroundColor: "var(--chrome-warning-bg)" }}>
+        {dict.rushOffline}
+      </p>
     )}
 
     {outbox && outbox.total > 0 && (

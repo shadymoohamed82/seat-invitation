@@ -75,9 +75,6 @@ export default function DashboardHeader({
               <Home aria-hidden="true" size={16} strokeWidth={1.8} />
               {dict.menuMyEvents}
             </Link>
-            <p className="eyebrow eyebrow-gold">
-              {dict.menuHome} · {dict.live}
-            </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
