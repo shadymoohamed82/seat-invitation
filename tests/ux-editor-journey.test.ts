@@ -14,7 +14,7 @@ const read = (p: string) => fs.readFileSync(p, "utf8");
 const guide = read("src/components/settings/InvitationJourneyGuide.tsx");
 const page = read("src/app/events/[id]/settings/page.tsx");
 const shell = read("src/components/settings/InvitationEditorShell.tsx");
-const preview = read("src/components/settings/SettingsGuestPreview.tsx");
+const preview = read("src/components/invite/OccasionCeremony.tsx"); // S-B: one preview = real renderer
 const details = read("src/components/settings/SettingsDetailsSection.tsx");
 
 describe("journey map steps", () => {
@@ -80,13 +80,15 @@ describe("anchors the map points at really exist", () => {
 });
 
 describe("long names and 390px preview", () => {
-  it("preview words wrap anywhere and shrink when long", () => {
+  it("preview words wrap anywhere in the real renderer", () => {
     expect(preview).toContain("[overflow-wrap:anywhere]");
-    expect(preview).toContain("props.name.length > 40");
+    expect(read("src/components/wedding-film/WeddingFilmSection.tsx"))
+      .toContain("[overflow-wrap:anywhere]");
   });
 
   it("tap-to-edit targets are at least 44px tall", () => {
-    expect(preview).toContain("min-h-11");
+    // Editor preview tap targets live in the shell/renderer.
+    expect(read("src/components/settings/InvitationEditor.tsx")).toContain("min-h-11");
   });
 
   it("name field follows the typed language direction", () => {

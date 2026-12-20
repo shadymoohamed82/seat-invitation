@@ -12,7 +12,7 @@
  * ceremony is their guest surface. Waheed: emotion first (cover
  * leads), one open section, calm chrome, one gold accent.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
 import {
@@ -28,6 +28,7 @@ import type { GuestDesign } from "@/lib/shared/guest-design";
 import EditorGuestEntry, { EditorPreviewTruth } from "./EditorGuestEntry";
 import GuestWeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
 import OccasionCeremony from "@/components/invite/OccasionCeremony";
+import WeddingCeremony from "@/components/invite/WeddingCeremony";
 import { EDITOR_OPEN_EVENT, previewPartSection, type PreviewPart } from "@/lib/shared/invitation-editor";
 import {
   OCCASION_SETTINGS_KEYS,
@@ -60,6 +61,10 @@ export interface EditorShellProps {
   onNameSaved?: (name: string) => void;
   previewEvent?: Event | null;
   previewVenue?: Venue | null;
+  /** S-B one editor: invitation look + organizer identity live
+   *  inside the editor surface, not on the operational settings
+   *  face. Anchors (settings-theme/settings-identity) preserved. */
+  designExtras?: ReactNode;
 }
 
 export default function InvitationEditorShell({
@@ -74,6 +79,7 @@ export default function InvitationEditorShell({
   onNameSaved,
   previewEvent = null,
   previewVenue = null,
+  designExtras = null,
 }: EditorShellProps) {
   const { dict, lang } = useLang();
   const occasion = eventType != null &&
@@ -330,6 +336,8 @@ export default function InvitationEditorShell({
         {saveState === "failed" && dict.filmSaveFailed}
       </p>
 
+      {designExtras}
+
       <div id="editor-preview" className="scroll-mt-24">
       {occasion && previewEvent && eventDate && (
         <div className="mt-6 border-t pt-2" style={{ borderColor: "var(--chrome-line)" }}>
@@ -349,7 +357,7 @@ export default function InvitationEditorShell({
                   ? occasionRichFromFeed(localizeCeremonyFeed(feed, lang))
                   : undefined;
               })()}
-              startOpen
+              alwaysSealed
               onPreviewTap={previewTap}
             />
           </div>
@@ -374,6 +382,27 @@ export default function InvitationEditorShell({
             onPreviewTap={previewTap}
             phaseOverride={resolveWeddingPhase(film, eventDate, new Date())}
           />
+          </div>
+        </div>
+      )}
+
+      {!occasion && !film.enabled && previewEvent && eventDate && (
+        <div className="mt-6 border-t pt-2" style={{ borderColor: "var(--chrome-line)" }}>
+          <p className="mt-2 text-center text-xs font-semibold">{dict.editorPreview}</p>
+          <EditorPreviewTruth saveState={saveState} variant="wedding" />
+          <div className="editor-preview-well mt-4">
+            {/* T1 parity: film off still previews the exact
+                published ceremony, sealed-first. */}
+            <WeddingCeremony
+              event={{ ...previewEvent, name: displayName || previewEvent.name, date: eventDate }}
+              venue={previewVenue}
+              theme={theme}
+              rich={(() => {
+                const feed = ceremonyFeedFromFilm(film, eventType, guestDesign);
+                return feed ? localizeCeremonyFeed(feed, lang) : undefined;
+              })()}
+              alwaysSealed
+            />
           </div>
         </div>
       )}

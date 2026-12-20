@@ -65,9 +65,8 @@ describe("figma polish — gold is never failing text on light", () => {
     expect(read("src/components/invite/ChangeStep.tsx")).toContain("eyebrowGold(theme)");
     expect(read("src/components/invite/ConfirmStep.tsx")).toContain("eyebrowGold(theme)");
     expect(read("src/components/invite/GuestAsk.tsx")).toContain("eyebrowGold(theme)");
-    expect(read("src/components/settings/SettingsGuestPreview.tsx")).toContain(
-      "eyebrowGold(props.theme)",
-    );
+    // S-B: SettingsGuestPreview deleted; editor preview is the
+    // real guest renderer (eyebrowGold asserted above on it).
   });
   it("entry ticket eyebrow is fixed dark gold (paper-white in both themes)", () => {
     expect(read("src/components/invite/EntryCard.tsx")).toContain('color: "#6e5613"');

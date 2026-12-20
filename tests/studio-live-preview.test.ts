@@ -21,9 +21,10 @@ import {
   sharePlan,
   studioCreateBody,
   studioFilm,
-  studioPreviewModel,
+  studioPreviewEvent,
 } from "@/lib/shared/studio-draft";
 import { getDict } from "@/lib/i18n";
+import { guestSections, occasionEditorSections } from "@/lib/shared/invitation-editor";
 
 const dict = getDict("en");
 const NOW = Date.parse("2026-12-17T12:00:00Z");
@@ -49,10 +50,18 @@ describe("studio occasions — launch-4 only, persona-true defaults", () => {
 });
 
 describe("live preview updates on edit", () => {
+  // S-B one editor: the preview is the real guest renderer fed
+  // by studioPreviewEvent + studioFilm; sections follow the
+  // same guestSections law the ceremony renders.
+  const sectionsOf = (d: ReturnType<typeof defaultStudioDraft>) =>
+    guestSections(studioFilm(d), {
+      hasVenue: d.place.trim() !== "",
+      countdownLive: d.date !== "",
+    }).filter((x) => occasionEditorSections(d.occasion).includes(x));
+
   it("names, place, text and sections flow into the guest model", () => {
     const base = defaultStudioDraft("wedding", NOW);
-    const before = studioPreviewModel(base, "Sample Names");
-    expect(before.names).toBe("Sample Names");
+    expect(studioPreviewEvent(base, "Sample Names").name).toBe("Sample Names");
 
     const edited = {
       ...base,
@@ -62,27 +71,22 @@ describe("live preview updates on edit", () => {
       inviteText: "We cannot wait to celebrate with you.",
       program: [{ time: "19:00", label: "Welcome" }],
     };
-    const after = studioPreviewModel(edited, "Sample Names");
-    expect(after.names).toBe("Layla & Omar");
-    expect(after.place).toBe("The Palm Court, Cairo");
-    expect(after.text).toContain("celebrate");
-    expect(after.sections).toContain("countdown");
-    expect(after.sections).toContain("programme");
-    expect(after.sections).toContain("location");
-
-    const hidden = studioPreviewModel(
-      { ...edited, hiddenSections: ["countdown" as const] },
-      "Sample Names",
-    );
-    expect(hidden.sections).not.toContain("countdown");
+    const after = studioPreviewEvent(edited, "Sample Names");
+    expect(after.name).toBe("Layla & Omar");
+    expect(after.inviteText).toContain("celebrate");
+    expect(studioFilm(edited).mapQuery).toBe("The Palm Court, Cairo");
+    expect(sectionsOf(edited)).toContain("countdown");
+    expect(sectionsOf(edited)).toContain("programme");
+    expect(sectionsOf(edited)).toContain("location");
+    expect(sectionsOf({ ...edited, hiddenSections: ["countdown" as const] }))
+      .not.toContain("countdown");
   });
 
   it("an empty section leaves no guest ghost", () => {
     const d = { ...defaultStudioDraft("birthday", NOW), name: "Mina" };
-    const model = studioPreviewModel(d, "Sample");
-    expect(model.sections).not.toContain("programme");
-    expect(model.sections).not.toContain("gallery");
-    expect(model.sections).not.toContain("location");
+    expect(sectionsOf(d)).not.toContain("programme");
+    expect(sectionsOf(d)).not.toContain("gallery");
+    expect(sectionsOf(d)).not.toContain("location");
   });
 });
 

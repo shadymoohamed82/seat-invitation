@@ -105,7 +105,8 @@ describe("guest surfaces consume the composition", () => {
     ["occasion sections",
       "src/components/invite/OccasionCeremonySections.tsx"],
     ["wedding film", "src/components/wedding-film/WeddingFilmSection.tsx"],
-    ["studio preview", "src/components/studio/StudioPreview.tsx"],
+    // S-B: studio preview delegates to the real renderer
+    // (occasion ceremony / wedding film above), no own markup.
     ["direction card", "src/lib/design-direction-card.tsx"],
   ];
   for (const [name, path] of surfaces) {
@@ -116,6 +117,13 @@ describe("guest surfaces consume the composition", () => {
       expect(src).toContain("pattern-layout");
     });
   }
+
+  it("studio preview delegates composition to the real renderer (S-B)", () => {
+    const src = read("src/components/studio/StudioPreview.tsx");
+    expect(src).toContain("OccasionCeremony");
+    expect(src).toContain("WeddingCeremony");
+    expect(src).not.toContain("data-layout");
+  });
 
   it("house look: data-layout is conditional, never always-on", () => {
     for (const [, path] of surfaces) {

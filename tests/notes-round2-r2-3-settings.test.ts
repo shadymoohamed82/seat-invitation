@@ -18,10 +18,10 @@ describe("R2-3 settings calm",()=>{
    expect(en.invitationLook).toBe("Invitation look"); expect(en.invitationLookHint).toContain("not the hall");
    expect(ar.invitationLook).toContain("الدعوة"); expect(ar.invitationLookHint).toContain("القاعة");
  });
- it("order name/date hall look identity meals questions map",()=>{
-   expect([...SETTINGS_GROUPS[0].fields]).toEqual(["settings-name","settings-date","settings-seating","settings-venue","settings-theme","settings-identity","settings-invite","settings-meals","settings-questions","settings-place","settings-map"]);
+ it("order operational first, design in editor last (S-B)",()=>{
+   expect([...SETTINGS_GROUPS[0].fields]).toEqual(["settings-name","settings-date","settings-seating","settings-venue","settings-invite","settings-meals","settings-questions","settings-place","settings-map","settings-theme","settings-identity"]);
    const src=form(); const at=(n:string)=>src.indexOf(n);
-   const order=[at("<SettingsNameDateSection"),at("<SettingsHallSection"),at("<SettingsInvitationLookSection"),at('id="settings-identity"'),at("<SettingsMealsQuestionsSection")];
+   const order=[at("<SettingsNameDateSection"),at("<SettingsHallSection"),at("<SettingsMealsQuestionsSection"),at("designExtras={"),at("<SettingsInvitationLookSection"),at('id="settings-identity"')];
    expect(order.every(i=>i>-1)).toBe(true); expect(order).toEqual([...order].sort((a,b)=>a-b));
  });
  it("group nav four, sticky save dirty count, preview, danger last",()=>{
@@ -29,7 +29,7 @@ describe("R2-3 settings calm",()=>{
    expect(head).toContain("SETTINGS_GROUPS"); expect(head).not.toContain('"settings-name"');
    expect(form()).toContain("SettingsSaveBar"); expect(form()).toContain("changedCount");
    expect(read("src/components/settings/SettingsSaveBar.tsx")).toContain("sticky bottom");
-   expect(form()).toContain("SettingsGuestPreview");
+   expect(form()).not.toContain("SettingsGuestPreview"); // S-B: side mini-preview deleted, editor preview is the one preview
    const src=form(); expect(src.indexOf('id="settings-delete"')).toBeGreaterThan(src.indexOf('groupId="access"'));
    expect(src).toContain("dict.dangerZone");
  });

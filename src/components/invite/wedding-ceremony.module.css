@@ -368,8 +368,9 @@
 
 /* Sections: the arch crown stays, the cavern goes. */
 .sectionFrame {
-  border-radius: 180px 180px 18px 18px;
-  padding: 2.3rem 1.25rem 2.1rem;
+  /* T1: calmer dome — sections are chapters, not empty arches. */
+  border-radius: 120px 120px 18px 18px;
+  padding: 2rem 1.25rem 2rem;
 }
 
 /* ---- Winter Arch material --------------------------------

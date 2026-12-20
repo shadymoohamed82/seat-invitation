@@ -42,20 +42,21 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDef[] = [
     id: "event",
     anchor: "settings-group-event",
     titleKey: "settingsGroupEvent",
-    // R2-3 order: name/date → hall → invitation look → identity
-    // → meals → questions → place/map.
+    // S-B one editor order: operational facts first (name/date
+    // → hall → meals → questions → place/map), then design
+    // (look → identity) inside the editor at the group's end.
     fields: [
       "settings-name",
       "settings-date",
       "settings-seating",
       "settings-venue",
-      "settings-theme",
-      "settings-identity",
       "settings-invite",
       "settings-meals",
       "settings-questions",
       "settings-place",
       "settings-map",
+      "settings-theme",
+      "settings-identity",
     ],
   },
   {

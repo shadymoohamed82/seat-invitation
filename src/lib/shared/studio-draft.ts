@@ -27,9 +27,8 @@
 import type { Dict, Lang } from "@/lib/i18n-client";
 import { buildCreateBody } from "./new-event-derived";
 import { fitDraftPhoto, NEW_EVENT_DRAFT_MAX_AGE_MS } from "./new-event-draft";
-import { guestSections, occasionEditorSections } from "./invitation-editor";
 import { signInHref } from "./self-serve-journey";
-import { DEFAULT_EVENT_THEME } from "@/lib/types";
+import { DEFAULT_EVENT_THEME, type Event } from "@/lib/types";
 import {
   emptyWeddingFilm,
   isEditorSectionId,
@@ -228,37 +227,42 @@ export function studioFilm(d: StudioDraft): WeddingFilm {
   return film;
 }
 
-export interface StudioPreviewModel {
-  names: string;
-  date: string;
-  place: string;
-  text: string;
-  coverPhoto: string | null;
-  /** Guest sections, no-ghost rule applied (invitation-editor). */
-  sections: EditorSectionId[];
-  program: StudioProgramRow[];
-}
-
-/** What guests will see, derived from the draft on every edit —
- *  the live preview renders this and nothing else. Sample names
- *  stand in (labelled by the caller) until the host types theirs. */
-export function studioPreviewModel(
-  d: StudioDraft,
-  sampleName: string,
-): StudioPreviewModel {
-  const film = studioFilm(d);
-  const sections = guestSections(film, {
-    hasVenue: d.place.trim() !== "",
-    countdownLive: d.date !== "",
-  }).filter((s) => occasionEditorSections(d.occasion).includes(s));
+/** The draft as the event guests will open — S-B one editor:
+ *  the Studio preview feeds this to the REAL guest renderer
+ *  (OccasionCeremony / wedding film), never a fake markup.
+ *  Sample name/date stand in until the host types theirs; no
+ *  server row exists for this id, nothing is sent anywhere. */
+export function studioPreviewEvent(d: StudioDraft, sampleName: string): Event {
+  const date = d.date
+    ? new Date(d.date).toISOString()
+    : new Date(Date.now() + 40 * 86_400_000).toISOString();
   return {
-    names: d.name.trim() || sampleName,
-    date: d.date,
-    place: d.place.trim(),
-    text: d.inviteText.trim(),
-    coverPhoto: d.coverPhoto,
-    sections,
-    program: d.program.filter((r) => r.label.trim() !== ""),
+    id: "studio-preview",
+    name: d.name.trim() || sampleName,
+    date,
+    venueId: null,
+    eventType: d.occasion,
+    linkMode: d.linkMode,
+    generalOpen: d.linkMode === "general",
+    seatCap: null,
+    mealOptions: [],
+    mealOptionsAr: [],
+    inviteText: d.inviteText.trim() || null,
+    themeOverride: null,
+    customQuestions: [],
+    doorPin: null,
+    status: "active",
+    createdAt: date,
+    numbersDeadline: null,
+    pickMode: d.pickMode,
+    approvalExpectation: null,
+    generalLinkOpens: 0,
+    autoApproveClean: false,
+    deadlineDisposition: "decline",
+    doorMode: "name-list",
+    walkinPolicy: "host-decides",
+    hallSections: null,
+    ownerAccountId: null,
   };
 }
 

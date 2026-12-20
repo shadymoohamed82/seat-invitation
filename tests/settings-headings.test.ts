@@ -80,21 +80,20 @@ describe("settings groups — the division", () => {
     const byId = Object.fromEntries(
       SETTINGS_GROUPS.map((g) => [g.id, [...g.fields]]),
     );
-    // Event: the event itself — details, identity, hall.
-    // R2-3 §5.3: name/date → hall → invitation look → identity
-    // → meals → questions → place/map.
+    // Event: operational facts first, design inside the editor
+    // last (S-B one editor; anchors unchanged).
     expect(byId.event).toEqual([
       "settings-name",
       "settings-date",
       "settings-seating",
       "settings-venue",
-      "settings-theme",
-      "settings-identity",
       "settings-invite",
       "settings-meals",
       "settings-questions",
       "settings-place",
       "settings-map",
+      "settings-theme",
+      "settings-identity",
     ]);
     // Guests: the rules that govern guests and their replies.
     expect(byId.guests).toEqual([
@@ -129,9 +128,11 @@ describe("settings groups — the division", () => {
       at('groupId="event"'),
       at("<SettingsNameDateSection"),
       at("<SettingsHallSection"),
+      at("<SettingsMealsQuestionsSection"),
+      // S-B: look + identity compose inside the editor slot.
+      at("designExtras={"),
       at("<SettingsInvitationLookSection"),
       at('id="settings-identity"'),
-      at("<SettingsMealsQuestionsSection"),
       at('groupId="guests"'),
       at('id="settings-deadline"'),
       at("<SettingsGuestsSection"),

@@ -58,6 +58,14 @@ export interface WeddingCeremonyRich {
   photos?: CeremonyPhoto[];
   programme?: CeremonyProgrammeItem[];
   story?: string;
+  /** T1: couple-typed words the feed always carried but the
+   *  ceremony dropped — families, place, night details. */
+  families?: string;
+  locationNote?: string;
+  doorsTime?: string;
+  dress?: string;
+  parking?: string;
+  children?: string;
   mapsUrl?: string | null;
   mapQuery?: string;
   sectionOrder?: import("@/lib/shared/wedding-film").EditorSectionId[];
@@ -349,6 +357,11 @@ export default function WeddingCeremony({
         <p data-part="eyebrow" className="eyebrow relative" style={{ color: gold }}>
           {dict.cordiallyInvited}
         </p>
+        {rich?.families && (
+          <p dir="auto" data-part="families" className="mx-auto mt-5 max-w-sm break-words font-serif text-[15px] leading-relaxed" style={{ color: theme.muted }}>
+            {rich.families}
+          </p>
+        )}
         <h1
           dir="auto"
           data-part="names"
@@ -420,8 +433,8 @@ export default function WeddingCeremony({
                   href={calendar}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className={`${motion.pressable} pill-action inline-block rounded-full border px-5 py-2.5 text-sm font-semibold`}
-                  style={{ color: gold, borderColor: `${theme.gold}66` }}
+                  className={`${motion.pressable} inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4`}
+                  style={{ color: gold }}
                 >
                   {dict.addToCalendarGoogle}
                 </a>
@@ -437,6 +450,9 @@ export default function WeddingCeremony({
             {dict.invitationReplyVerb}
           </a>
         )}
+        <p data-part="closing" className="mt-8 font-serif text-[15px] italic" style={{ color: theme.muted }}>
+          {dict.ceremonyClosingWarmth}
+        </p>
       </div>
 
       {sections.includes("programme") && (
@@ -518,6 +534,36 @@ export default function WeddingCeremony({
 
       {hallMoment && !rich?.hiddenSections?.includes("hall") && (
         <div style={{ order: orderOf("location") + 0.5 }}>{hallMoment}</div>
+      )}
+
+      {!venue && (rich?.locationNote || rich?.mapQuery) && !rich?.hiddenSections?.includes("location") && (
+        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("location"), backgroundColor: theme.surface }} aria-label={dict.filmWhere}>
+          <h2 className="eyebrow" style={{ color: gold }}>{dict.filmWhere}</h2>
+          <p dir="auto" className="mx-auto mt-4 max-w-sm break-words font-serif text-2xl font-semibold">
+            {rich?.locationNote || rich?.mapQuery}
+          </p>
+          {directions && (
+            <p className="mt-6">
+              <a href={directions} target="_blank" rel="noreferrer noopener"
+                className={`${motion.pressable} pill-action rounded-full border px-6 py-3 text-sm font-bold`}
+                style={{ borderColor: `${theme.gold}99`, color: gold }}>
+                {dict.filmDirections}
+              </a>
+            </p>
+          )}
+        </section>
+      )}
+
+      {(rich?.doorsTime || rich?.dress || rich?.parking || rich?.children) && (
+        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: 90, backgroundColor: theme.surface }} aria-label={dict.ceremonyDetails}>
+          <h2 className="eyebrow" style={{ color: gold }}>{dict.ceremonyDetails}</h2>
+          <dl className="mx-auto mt-6 max-w-sm space-y-3 text-start">
+            {rich?.doorsTime && (<div className="flex items-baseline justify-between gap-4"><dt className="text-xs font-bold uppercase tracking-wide" style={{ color: gold }}>{dict.filmDoorsTime}</dt><dd dir="auto" className="font-serif text-base"><SansDigits text={rich.doorsTime} /></dd></div>)}
+            {rich?.dress && (<div className="flex items-baseline justify-between gap-4"><dt className="text-xs font-bold uppercase tracking-wide" style={{ color: gold }}>{dict.filmDress}</dt><dd dir="auto" className="break-words font-serif text-base">{rich.dress}</dd></div>)}
+            {rich?.parking && (<div className="flex items-baseline justify-between gap-4"><dt className="text-xs font-bold uppercase tracking-wide" style={{ color: gold }}>{dict.filmParking}</dt><dd dir="auto" className="break-words font-serif text-base">{rich.parking}</dd></div>)}
+            {rich?.children && (<div className="flex items-baseline justify-between gap-4"><dt className="text-xs font-bold uppercase tracking-wide" style={{ color: gold }}>{dict.filmChildren}</dt><dd dir="auto" className="break-words font-serif text-base">{rich.children}</dd></div>)}
+          </dl>
+        </section>
       )}
 
       {sections.includes("story") && rich?.story && (

@@ -24,8 +24,7 @@ import IdentityOverridesSection from "@/components/settings/IdentityOverridesSec
 import SettingsHeaderSection from "@/components/settings/SettingsHeaderSection";
 import { SettingsNameDateSection, SettingsInvitationLookSection, SettingsMealsQuestionsSection } from "@/components/settings/SettingsDetailsSection";
 import SettingsSaveBar from "@/components/settings/SettingsSaveBar";
-import SettingsGuestPreview from "@/components/settings/SettingsGuestPreview";
-import { INVITATION_LOOKS, invitationLookForTheme } from "@/lib/shared/hall-identity";
+import { invitationLookForTheme } from "@/lib/shared/hall-identity";
 import { venueName } from "@/lib/i18n-client";
 import SettingsHallSection from "@/components/settings/SettingsHallSection";
 import DemoBanner from "@/components/DemoBanner";
@@ -368,10 +367,6 @@ export default function SettingsForm({
     event.themeOverride ?? venue?.theme ?? DEFAULT_EVENT_THEME;
   const theme = dark ? toDarkTheme(baseTheme) : baseTheme;
   const previewTheme = (t: VenueTheme) => (dark ? toDarkTheme(t) : t);
-  const selectedLookTheme =
-    themeKey === "venue" ? (venue?.theme ?? DEFAULT_EVENT_THEME)
-    : themeKey === "custom" ? (event.themeOverride ?? DEFAULT_EVENT_THEME)
-    : (INVITATION_LOOKS.find((l) => l.id === themeKey)?.theme ?? DEFAULT_EVENT_THEME);
   const currentValues = [
     name, date, JSON.stringify(meals), inviteText, JSON.stringify(questions),
     themeKey, deadline, pickMode, approvalExpectation, String(autoApproveClean),
@@ -397,19 +392,15 @@ export default function SettingsForm({
           dateChangedNote={dateChangedNote} movedGuests={movedGuests}
         />
         {isDemo && <DemoBanner eventId={eventId} />}
-        <div className="mt-2 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
+        <div className="mt-2">
           <div className="min-w-0">
-        {/* R2-3 §5.3 order: name/date → hall → invitation look →
-            identity → meals → questions → place/map. */}
+        {/* S-B one editor: settings face is operational (name/
+            date → hall → meals → questions → place/map); the
+            invitation look + identity live inside the editor
+            below (designExtras), anchors preserved. */}
         <SettingsGroup groupId="event">
           <SettingsNameDateSection name={name} setName={setName} date={date} setDate={setDate} originalDate={originalDate} />
           <SettingsHallSection {...hallProps} part="hall" />
-          <SettingsInvitationLookSection venue={venue} previewTheme={previewTheme}
-            themeKey={themeKey} setThemeKey={setThemeKey} customTheme={event.themeOverride} />
-          <div id="settings-identity" className="scroll-mt-24">
-            <IdentityOverridesSection eventId={eventId} eventName={event?.name ?? name}
-              hasLookOverride={themeKey !== "venue"} />
-          </div>
           <SettingsMealsQuestionsSection meals={meals} setMeals={setMeals}
             mealCounts={mealCounts} mealDeleteArmed={mealDeleteArmed}
             setMealDeleteArmed={setMealDeleteArmed} setRemovedMealNames={setRemovedMealNames}
@@ -420,6 +411,14 @@ export default function SettingsForm({
             eventName={name} eventDate={date ? new Date(date).toISOString() : event.date}
             venueLine={venue ? venueName(venue, lang) : ""} eventType={event.eventType}
             previewEvent={event} previewVenue={venue ?? null}
+            designExtras={<>
+              <SettingsInvitationLookSection venue={venue} previewTheme={previewTheme}
+                themeKey={themeKey} setThemeKey={setThemeKey} customTheme={event.themeOverride} />
+              <div id="settings-identity" className="scroll-mt-24">
+                <IdentityOverridesSection eventId={eventId} eventName={event?.name ?? name}
+                  hasLookOverride={themeKey !== "venue"} />
+              </div>
+            </>}
             onNameSaved={(savedName) => {
               // Editor cover saved the names server-side; mirror
               // into form state + snapshot (same law as the guest
@@ -495,18 +494,6 @@ export default function SettingsForm({
         <SettingsSaveBar changedCount={changedCount} saving={saving} saved={saved}
           save={save} canSave={Boolean(name.trim() && date)} />
           </div>
-          <SettingsGuestPreview eventId={eventId} name={name} date={date} inviteText={inviteText}
-            hallName={venue ? venueName(venue, lang) : ""} theme={previewTheme(selectedLookTheme)}
-            onFieldSaved={(field, value) => {
-              // Slice D: an inline save already persisted server-side;
-              // mirror it into form state + the save-bar snapshot so
-              // the bar never asks to re-save what is already saved.
-              const idx = field === "name" ? 0 : field === "date" ? 1 : 3;
-              if (field === "name") { setName(value); setEvent((e) => e ? { ...e, name: value } : e); }
-              if (field === "date") { setDate(value); setOriginalDate(value); }
-              if (field === "inviteText") setInviteText(value);
-              setSnapshot((prev) => prev.map((v, i) => i === idx ? value : v));
-            }} />
         </div>
       </div>
     </main>

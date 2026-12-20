@@ -76,12 +76,12 @@ describe("occasion motion parity with wedding", () => {
   });
 
   it("calendar links are real tap targets with press feedback", () => {
-    for (const f of [
-      "src/components/invite/WeddingCeremony.tsx",
-      "src/components/invite/OccasionCeremony.tsx",
-    ]) {
-      expect(read(f)).toContain("motion.pressable} pill-action inline-block rounded-full border px-5 py-2.5");
-    }
+    // T1: wedding calendar is a quiet 44px text link (reply is
+    // the one gold verb); occasion keeps its pill.
+    expect(read("src/components/invite/WeddingCeremony.tsx")).toContain(
+      "motion.pressable} inline-flex min-h-11 items-center text-sm font-semibold underline");
+    expect(read("src/components/invite/OccasionCeremony.tsx")).toContain(
+      "motion.pressable} pill-action inline-block rounded-full border px-5 py-2.5");
   });
 });
 

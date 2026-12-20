@@ -17,7 +17,7 @@ import {
   studioCreateBody,
   studioDefaultChips,
   studioDirectionIds,
-  studioPreviewModel,
+  studioPreviewEvent,
 } from "@/lib/shared/studio-draft";
 import { WEDDING_DESIGNS } from "@/lib/shared/wedding-design";
 import { getDict } from "@/lib/i18n";
@@ -119,9 +119,10 @@ describe("chips = defaults truth", () => {
   });
 
   it("guest preview carries no ghost hall/QR/internal copy (row 1)", () => {
-    const model = studioPreviewModel(
+    // S-B: preview event feeds the real guest renderer.
+    const model = studioPreviewEvent(
       { ...defaultStudioDraft("wedding", NOW), name: "Layla & Omar" }, "Sample");
-    expect(model.names).toBe("Layla & Omar");
+    expect(model.name).toBe("Layla & Omar");
     const preview = read("src/components/studio/StudioPreview.tsx")
       .replace(/\/\*[\s\S]*?\*\//g, "");
     expect(preview).not.toMatch(/qr|price|lock|register/i);

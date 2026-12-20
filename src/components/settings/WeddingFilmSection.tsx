@@ -8,7 +8,7 @@
  * object storage + rights), "the night" rows, display-only gifts,
  * and the same-link phase. Saves through the host-gated PUT.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
 import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
@@ -60,6 +60,7 @@ function HostCeremonySection({
   eventDate = "",
   venueLine = "",
   eventType = null,
+  designExtras = null,
 }: {
   eventId: string;
   theme: VenueTheme;
@@ -72,6 +73,9 @@ function HostCeremonySection({
   venueLine?: string;
   /** Occasion label — only for the design/music suggestion. */
   eventType?: string | null;
+  /** S-B: look + identity, rendered with the editor in every
+   *  mode (legacy/hidden hosts keep them, never stranded). */
+  designExtras?: ReactNode;
 }) {
   const { dict, lang } = useLang();
   const [film, setFilm] = useState<WeddingFilm>(emptyWeddingFilm());
@@ -157,7 +161,12 @@ function HostCeremonySection({
     },
   });
   if (mode === "hidden") {
-    return <AiEditorStrip eventId={eventId} variant="settings" />;
+    return (
+      <>
+        {designExtras}
+        <AiEditorStrip eventId={eventId} variant="settings" />
+      </>
+    );
   }
   if (mode === "occasion" || mode === "wedding") return null;
   const occasion = false;
@@ -170,6 +179,7 @@ function HostCeremonySection({
       className="mt-6 rounded-2xl border p-5"
       style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
     >
+      {designExtras}
       <span className="eyebrow chrome-ink-2">{dict.filmSettingsTitle}</span>
       <span className="mt-1 block text-xs chrome-ink-3">{dict.filmSettingsWhat}</span>
       {/* Slice C: assistant in this legacy editor's context. */}
@@ -485,6 +495,7 @@ export default function WeddingFilmSettingsSection(props: {
   venueLine?: string; eventType?: string | null;
   onNameSaved?: (name: string) => void;
   previewEvent?: Event | null; previewVenue?: Venue | null;
+  designExtras?: ReactNode;
 }) {
   const editorHost = props.eventType === "wedding" ||
     (props.eventType != null &&
