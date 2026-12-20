@@ -99,10 +99,10 @@ describe("one door runtime (source contract)", () => {
       expect(src).not.toMatch(/ai-assistant|AiAssistant|AssistantIcon/);
     }
   });
-  it("solo host: PIN remembered per event on this device (session)", () => {
+  it("solo host: PIN in memory only, never web storage (Transform3)", () => {
     const door = read("src/components/door/use-door-meta.ts");
-    expect(door).toContain("pinStorageKey(eventId)");
-    expect(door).toContain("sessionStorage");
+    expect(door).toContain("rememberDoorPin(eventId");
+    expect(door).not.toMatch(/sessionStorage\.setItem|localStorage\.setItem/);
     expect(door).toContain("drainOutbox"); // offline outbox intact
   });
 });

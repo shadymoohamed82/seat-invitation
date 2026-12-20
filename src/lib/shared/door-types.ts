@@ -80,34 +80,65 @@ export interface QueuedGuest {
   isSample: boolean;
 }
 
-/** PIN kept per device per night, keyed by event (never displayed). */
-export function pinStorageKey(eventId: string): string {
-  return `seat-invitation:door-pin:${eventId}`;
+/**
+ * Door secrets, split by what the cousin at the door can retype
+ * (Transform3, experience judged before execution): the PIN is
+ * short and human-known, so it lives in MEMORY ONLY — a refresh
+ * re-asks four digits, seconds of friction. The door credential
+ * is a long opaque bearer he cannot retype; losing it on an
+ * Android tab-discard mid-rush would lock him out until the
+ * organizer resends the link, so it stays TAB-SCOPED in
+ * sessionStorage (dies with the tab, never localStorage).
+ * Legacy PIN copies are purged on first touch. An httpOnly
+ * door-session cookie with night-bound expiry is the named
+ * follow-up, designed properly, not rushed.
+ */
+const memoryPins = new Map<string, string>();
+
+function purgeLegacy(eventId: string): void {
+  try {
+    window.sessionStorage.removeItem(`seat-invitation:door-pin:${eventId}`);
+    window.localStorage.removeItem(`seat-invitation:door-pin:${eventId}`);
+    window.localStorage.removeItem(`seat-invitation:door-credential:${eventId}`);
+  } catch {
+    /* storage unavailable — nothing to purge */
+  }
 }
 
-/** Door credential kept per device, keyed by event (never displayed). */
-export function doorCredentialStorageKey(eventId: string): string {
+function credentialKey(eventId: string): string {
   return `seat-invitation:door-credential:${eventId}`;
+}
+
+export function rememberDoorPin(eventId: string, pin: string): void {
+  purgeLegacy(eventId);
+  memoryPins.set(eventId, pin);
+}
+export function storedDoorPin(eventId: string): string | null {
+  return memoryPins.get(eventId) ?? null;
+}
+export function forgetDoorPin(eventId: string): void {
+  purgeLegacy(eventId);
+  memoryPins.delete(eventId);
 }
 
 /**
  * Capture the door credential from the host's door link
  * (/door?event=<id>#door=<credential>): the fragment is never sent
- * to a server, so it cannot land in logs. Stored for this session,
- * then stripped from the address bar. Returns the stored credential
- * (freshly captured or from earlier in the session), or null.
+ * to a server, so it cannot land in logs. Kept tab-scoped for
+ * the night, then stripped from the address bar.
  */
 export function captureDoorCredential(eventId: string): string | null {
+  purgeLegacy(eventId);
   try {
     const match = window.location.hash.match(/#door=([A-Za-z0-9_-]+)/);
     if (match) {
-      window.sessionStorage.setItem(doorCredentialStorageKey(eventId), match[1]);
+      window.sessionStorage.setItem(credentialKey(eventId), match[1]);
       window.history.replaceState(
         null, "", window.location.pathname + window.location.search,
       );
       return match[1];
     }
-    return window.sessionStorage.getItem(doorCredentialStorageKey(eventId));
+    return window.sessionStorage.getItem(credentialKey(eventId));
   } catch {
     return null;
   }
@@ -115,7 +146,7 @@ export function captureDoorCredential(eventId: string): string | null {
 
 export function storedDoorCredential(eventId: string): string | null {
   try {
-    return window.sessionStorage.getItem(doorCredentialStorageKey(eventId));
+    return window.sessionStorage.getItem(credentialKey(eventId));
   } catch {
     return null;
   }
@@ -125,4 +156,9 @@ export function storedDoorCredential(eventId: string): string | null {
 export function doorCredentialHeaders(eventId: string): Record<string, string> {
   const credential = storedDoorCredential(eventId);
   return credential ? { "x-door-credential": credential } : {};
+}
+
+/** PIN travels in a header, never a query string (logs). */
+export function doorPinHeaders(pin: string | null | undefined): Record<string, string> {
+  return pin ? { "x-door-pin": pin } : {};
 }

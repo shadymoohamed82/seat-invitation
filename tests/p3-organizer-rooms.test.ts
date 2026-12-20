@@ -54,9 +54,13 @@ describe("P3 rooms by data", () => {
       expect(sectionsForPlace(id, flagship)).not.toContain("DoorCredentialPanel");
       expect(sectionsForPlace(id, flagship)).not.toContain("HostAccessPanel");
     }
-    const settings = read("src/components/settings/SettingsAccessSection.tsx");
-    expect(settings).not.toContain("door-credential");
-    expect(settings).toContain("#place-night");
+    // Transform3: ghost access card dead; old link redirects to Night.
+    const form = read("src/components/SettingsForm.tsx");
+    expect(form).not.toContain("SettingsAccessSection");
+    expect(form).not.toContain("doorPin");
+    const redirect = read("src/components/settings/SettingsLegacyRedirect.tsx");
+    expect(redirect).toContain("place-night");
+    expect(redirect).toContain("settings-pin");
   });
   it("invitation room: real guest renderer preview + share + edit entry", () => {
     expect(sectionsForPlace("invitation", flagship)).toEqual([

@@ -1,9 +1,10 @@
 /**
  * Details Wave 2 slice 6 — settings headings/division.
  *
- * The settings page groups under four headings in host-journey
- * order — Event المناسبة · Guests الضيوف · Door الباب ·
- * Access الوصول — with delete alone (burgundy) at the bottom.
+ * The settings page groups under three headings in host-journey
+ * order — Event المناسبة · Guests الضيوف · Door الباب —
+ * with delete alone (burgundy) at the bottom. Transform3 killed
+ * Access: door PIN + credential live in the Night room.
  * Headings/division ONLY: every field keeps its anchor id exactly
  * once, every save path is the one it was before (the form's one
  * save, the disposition form's own save, the two-tap delete), and
@@ -27,28 +28,25 @@ const SECTIONS = [
   "src/components/settings/SettingsHallSection.tsx",
   "src/components/settings/SettingsGuestsSection.tsx",
   "src/components/settings/SettingsDoorSection.tsx",
-  "src/components/settings/SettingsAccessSection.tsx",
 ];
 
 describe("settings groups — the division", () => {
-  it("four groups in order: Event, Guests, Door, Access", () => {
+  it("three groups in order: Event, Guests, Door (Access dissolved)", () => {
     expect(SETTINGS_GROUPS.map((g) => g.id)).toEqual([
       "event",
       "guests",
       "door",
-      "access",
     ]);
     expect(SETTINGS_GROUPS.map((g) => g.anchor)).toEqual([
       "settings-group-event",
       "settings-group-guests",
       "settings-group-door",
-      "settings-group-access",
     ]);
   });
 
   it("every field anchor belongs to exactly one group; delete is alone", () => {
     const grouped = SETTINGS_GROUPS.flatMap((g) => [...g.fields]);
-    // The 16 field anchors the sticky nav has always listed, each
+    // The 15 field anchors the sticky nav has always listed, each
     // exactly once — nothing dropped, nothing duplicated by the
     // regrouping.
     expect([...grouped].sort()).toEqual(
@@ -68,7 +66,6 @@ describe("settings groups — the division", () => {
         "settings-pick",
         "settings-disposition",
         "settings-door",
-        "settings-pin",
       ].sort(),
     );
     expect(new Set(grouped).size).toBe(grouped.length);
@@ -101,9 +98,9 @@ describe("settings groups — the division", () => {
       "settings-pick",
       "settings-disposition",
     ]);
-    // Door: how guests get in. Access: who may open the door page.
+    // Door: how guests get in. Access dissolved into Night.
     expect(byId.door).toEqual(["settings-door"]);
-    expect(byId.access).toEqual(["settings-pin"]);
+    expect(byId.access).toBeUndefined();
   });
 
   it("each anchor id renders exactly once across form + sections", () => {
@@ -117,7 +114,7 @@ describe("settings groups — the division", () => {
     }
   });
 
-  it("the form composes the groups in order, delete after Access", () => {
+  it("the form composes the groups in order, delete last", () => {
     const src = read(FORM);
     const at = (needle: string) => {
       const i = src.indexOf(needle);
@@ -139,14 +136,12 @@ describe("settings groups — the division", () => {
       at('id="settings-disposition"'),
       at('groupId="door"'),
       at("<SettingsDoorSection"),
-      at('groupId="access"'),
-      at("<SettingsAccessSection"),
       at('id="settings-delete"'),
     ];
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it("the sticky nav is the four groups only (R2-3)", () => {
+  it("the sticky nav is the three groups only (R2-3)", () => {
     const nav = read("src/components/settings/SettingsHeaderSection.tsx");
     expect(nav).toContain("SETTINGS_GROUPS.map");
     expect(nav).not.toContain('"settings-name"');
@@ -160,11 +155,9 @@ describe("settings groups — words", () => {
     expect(en.settingsGroupEvent).toBe("Event");
     expect(en.settingsGroupGuests).toBe("Guests");
     expect(en.settingsGroupDoor).toBe("Door");
-    expect(en.settingsGroupAccess).toBe("Access");
     expect(ar.settingsGroupEvent).toBe("المناسبة");
     expect(ar.settingsGroupGuests).toBe("الضيوف");
     expect(ar.settingsGroupDoor).toBe("الباب");
-    expect(ar.settingsGroupAccess).toBe("الوصول");
     // One vocabulary everywhere: the settings Guests topic uses the
     // guests-page word; the menu item is "Guests & replies" because
     // it jumps to that dashboard group (naming slice C). Door matches.
@@ -186,17 +179,19 @@ describe("settings groups — words", () => {
 
 describe("settings groups — save paths unchanged", () => {
   it("the one form save lives in the sticky save bar (R2-3)", () => {
-    const access = read("src/components/settings/SettingsAccessSection.tsx");
     const bar = read("src/components/settings/SettingsSaveBar.tsx");
     expect(bar).toContain("onClick={save}");
     expect(bar).toContain("disabled={saving||!canSave}");
     expect(bar).toContain("dict.saveSettings");
     expect(bar).toContain("dict.pendingSavingSettings");
-    expect(access).not.toContain("dict.saveSettings");
-    // P3: PIN field moved to Night room, same rules; settings
-    // keeps the anchor + pointer, no second control.
-    expect(access).toContain('id="settings-pin"');
-    expect(access).toContain("#place-night");
+    // Transform3: no ghost access card; old #settings-pin links
+    // redirect to Night, PIN control lives there only.
+    const form = read(FORM);
+    expect(form).not.toContain("SettingsAccessSection");
+    expect(form).not.toContain("doorPin");
+    const redirect = read("src/components/settings/SettingsLegacyRedirect.tsx");
+    expect(redirect).toContain("settings-pin");
+    expect(redirect).toContain("place-night");
     const night = read("src/components/dashboard/DoorCredentialPanel.tsx");
     expect(night).toContain("slice(0, 8)");
   });

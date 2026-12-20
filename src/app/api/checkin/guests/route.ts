@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
     const credGate = await requireDoorCredential(req, eventId);
     if (credGate) return credGate;
     if (event.doorPin) {
-      const pin = req.nextUrl.searchParams.get("pin") ?? undefined;
+      const pin = req.headers.get("x-door-pin") ?? req.nextUrl.searchParams.get("pin") ?? undefined;
       if (!doorPinMatches(event.doorPin, pin)) {
         // S-8 / P2-1: a failed PIN spends the fail-closed `doorPin`
         // budget (10 wrong PINs/min per event + identity, shared

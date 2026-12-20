@@ -11,6 +11,7 @@ import { useRef } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice } from "@/components/ui";
 import { translateKnownMessage } from "@/lib/i18n-client";
+import { TriangleAlert } from "lucide-react";
 
 export type GuestImportNotice = {
   title: string;
@@ -119,7 +120,7 @@ export default function GuestImportSection({
         {warnings.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm text-amber-800">
             {warnings.map((w, i) => (
-              <li key={i}>⚠ {w}</li>
+              <li key={i} className="flex items-start gap-1.5"><TriangleAlert aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{w}</span></li>
             ))}
           </ul>
         )}

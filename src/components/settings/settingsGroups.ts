@@ -1,7 +1,7 @@
 /**
- * Settings division (Details Wave 2 slice 6) — the four headings
+ * Settings division (Details Wave 2 slice 6) — the three headings
  * the settings page groups under, in host-journey order:
- * Event المناسبة · Guests الضيوف · Door الباب · Access الوصول,
+ * Event المناسبة · Guests الضيوف · Door الباب,
  * with delete alone at the bottom. Headings/division only: every
  * field keeps its anchor id and its save path; this leaf only
  * names which group each field belongs to, so the form, the
@@ -15,11 +15,11 @@
  *   numbers deadline, how guests pick seats (instant/approval),
  *   and what happens to pending requests after the deadline.
  * - Door: how guests get in — the door rule (QR / name list).
- * - Access: who may open the door page — the door PIN. The form's
- *   one save button sits at the end of this last group; it still
- *   saves the whole form, exactly as before.
+ * Transform3: Access is gone — door PIN + credential live in
+ * the Night room, their one home. Old #settings-pin links land
+ * there (settings page legacy redirect).
  */
-export type SettingsGroupId = "event" | "guests" | "door" | "access";
+export type SettingsGroupId = "event" | "guests" | "door";
 
 export interface SettingsGroupDef {
   id: SettingsGroupId;
@@ -30,8 +30,7 @@ export interface SettingsGroupDef {
   titleKey:
     | "settingsGroupEvent"
     | "settingsGroupGuests"
-    | "settingsGroupDoor"
-    | "settingsGroupAccess";
+    | "settingsGroupDoor";
   /** Field anchor ids in render order. Every settings field
    *  belongs to exactly one group (test-pinned). */
   fields: readonly string[];
@@ -70,12 +69,6 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDef[] = [
     anchor: "settings-group-door",
     titleKey: "settingsGroupDoor",
     fields: ["settings-door"],
-  },
-  {
-    id: "access",
-    anchor: "settings-group-access",
-    titleKey: "settingsGroupAccess",
-    fields: ["settings-pin"],
   },
 ];
 

@@ -60,8 +60,8 @@ export const en = {
   showingOf: "Showing {shown} of {total}", showAll: "Show all",
   showLess: "Show less", remind: "Remind",
   reminded: "Reminder noted", guests: "Guests",
-  importGuests: "Import guests", pasteList: "Paste your guest list",
-  pasteHint: "One guest per line: name, optional seat count, optional group after |. Example: Sara — 2 | Family. A group is just a label — VIP seats are reserved from the dashboard.",
+  importGuests: "Import guests", pasteList: "Paste your list — from WhatsApp, Notes, anywhere",
+  pasteHint: "One guest per line, exactly as the list reached you. A heading like \"Groom's family:\" labels everyone under it. Seat count and group are optional: Sara — 2 | Family. Nothing is sent to anyone — you review every row first.",
   uploadExcel: "Upload a spreadsheet or list file", parse: "Review list",
   reviewTitle: "Review before saving", saveGuests: "Save guests",
   name: "Name", partySize: "Seats", stepperFewer: "One fewer", stepperMore: "One more",
@@ -579,6 +579,9 @@ export const en = {
     "One count per browser — the same browser reopening the link does not count again. It shows whether the link is spreading, not how many guests opened it.",
   sendWhatsApp: "WhatsApp",
   manageGuests: "Manage guests",
+  guestStatusHeading: "Status",
+  optionalDoorQuiet: "This occasion is confirmation only — no door check. If you want one on the night, it is optional.",
+  optionalDoorQuietGo: "Set up a door check",
   // Remind, honestly (v1.2): nothing is sent automatically — the button
   // opens WhatsApp with a ready message and the host sends it.
   remindWhat:
@@ -608,6 +611,7 @@ export const en = {
   // v2.6.1: the singular — "1 lines will be skipped" is the same
   // raw-plural bug as "1 Seats".
   lineSkippedOne: "line will be skipped",
+  rowNoName: "No name on this line — write the name here, or remove the row. It will not be saved as it is.",
   // Settings (v1.2 — P0-4).
   eventSettings: "Event settings",
   // Details Wave 2 slice 6: the four Settings group headings —
@@ -615,7 +619,6 @@ export const en = {
   settingsGroupEvent: "Event",
   settingsGroupGuests: "Guests",
   settingsGroupDoor: "Door",
-  settingsGroupAccess: "Access",
   settingsSaved: "Settings saved",
   inviteText: "Invitation text",
   inviteTextHint: "Shown on the guest's invitation, under their name.",

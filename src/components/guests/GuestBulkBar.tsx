@@ -71,8 +71,15 @@ export default function GuestBulkBar({
     "min-h-11 rounded-full border px-4 py-2 font-semibold disabled:opacity-40";
   const hairline = { borderColor: "var(--gold-hairline-solid)" };
 
+  // Transform3: bulk is a selection tool — with nothing selected
+  // it is one quiet line, not a card competing with the list.
+  const quiet = selectedCount === 0 && !notice && !undoAuditId;
   return (
-    <div className="mt-3 rounded-2xl border p-3" style={hairline}>
+    <div
+      data-bulk-bar={quiet ? "quiet" : "active"}
+      className={quiet ? "mt-3 px-1" : "mt-3 rounded-2xl border p-3"}
+      style={quiet ? undefined : hairline}
+    >
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <strong aria-live="polite">
           {dict.guestSelectedCount.replace("{n}", count)}

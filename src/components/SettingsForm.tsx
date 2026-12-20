@@ -32,7 +32,6 @@ import WeddingFilmSettingsSection from "@/components/settings/WeddingFilmSection
 import SettingsGroup from "@/components/settings/SettingsGroup";
 import SettingsGuestsSection from "@/components/settings/SettingsGuestsSection";
 import SettingsDoorSection from "@/components/settings/SettingsDoorSection";
-import SettingsAccessSection from "@/components/settings/SettingsAccessSection";
 import { createSettingsActions } from "@/components/settings/settings-actions";
 import DeadlineDispositionForm from "@/components/DeadlineDispositionForm";
 import WalkinPolicyForm from "@/components/settings/WalkinPolicyForm";
@@ -108,12 +107,8 @@ export default function SettingsForm({
   // v2.5 (A10): the date the event had when the form opened — a
   // change shows the "guests are not told automatically" notice.
   const [originalDate, setOriginalDate] = useState("");
-  // v2.5 (B): the door PIN — 4–8 digits, optional, off by default.
-  // The PIN itself is never returned by the API, only whether one is
-  // set; the input starts empty either way.
-  const [pinInput, setPinInput] = useState("");
-  const [pinSet, setPinSet] = useState(false);
-  const [clearPin, setClearPin] = useState(false);
+  // Transform3: door PIN + credential live in the Night room
+  // only — no state, no ghost card, no second save path here.
   // v2.5 (A9): meals chosen by guests — the delete warning names
   // how many chose the meal being removed. Phase 3 (M5): the count
   // is per SEAT on a seated event and per GUEST on a seatless one
@@ -227,7 +222,6 @@ export default function SettingsForm({
     setName(ev.name);
     setDate(toLocalInput(ev.date));
     setOriginalDate(toLocalInput(ev.date));
-    setPinSet((data as { doorPinSet?: boolean }).doorPinSet === true);
     setDeadline(ev.numbersDeadline ? toLocalInput(ev.numbersDeadline) : "");
     setOriginalDeadline(ev.numbersDeadline ? toLocalInput(ev.numbersDeadline) : "");
     setDeadlineAffected([]);
@@ -276,8 +270,6 @@ export default function SettingsForm({
       // Approvals unreadable (offline) — the switch screen just
       // shows no pending count; saving still works.
     }
-    setPinInput("");
-    setClearPin(false);
     setMealCounts((data.stats?.meals as Record<string, number>) ?? {});
     // Phase 3 (M1): venueId is nullable — a no-hall event has no
     // venue to pre-select in the picker; "" is "none selected".
@@ -301,7 +293,7 @@ export default function SettingsForm({
       ev.inviteText ?? "", JSON.stringify(ev.customQuestions), lookKey,
       ev.numbersDeadline ? toLocalInput(ev.numbersDeadline) : "",
       ev.pickMode ?? "instant", ev.approvalExpectation ?? "",
-      String(ev.autoApproveClean ?? false), ev.doorMode ?? "qr", "",
+      String(ev.autoApproveClean ?? false), ev.doorMode ?? "qr",
     ]);
   }, [eventId, venues]);
 
@@ -320,7 +312,7 @@ export default function SettingsForm({
   } = createSettingsActions({
     eventId, venues, dict, lang, event, seatingNow, load,
     name, date, meals, inviteText, aiApproved, setAiApproved,
-    questions, themeKey, setSaving, setSaved, clearPin, pinInput,
+    questions, themeKey, setSaving, setSaved,
     removedMealNames, setRemovedMealNames, deadline, originalDeadline,
     setDeadlineAffected, doorMode, originalDoorMode, setDoorModeChanged,
     pickMode, originalPickMode, approvalExpectation, originalExpectation,
@@ -370,7 +362,7 @@ export default function SettingsForm({
   const currentValues = [
     name, date, JSON.stringify(meals), inviteText, JSON.stringify(questions),
     themeKey, deadline, pickMode, approvalExpectation, String(autoApproveClean),
-    doorMode, clearPin ? "clear" : pinInput,
+    doorMode,
   ];
   const changedCount = snapshot.length
     ? currentValues.filter((v, i) => v !== snapshot[i]).length : 0;
@@ -471,11 +463,6 @@ export default function SettingsForm({
             })} />
           <WalkinPolicyForm eventId={eventId} initialValue={event.walkinPolicy ?? "host-decides"} />
           <SeparateHallsSection eventId={eventId} initialValue={event.hallSections ?? null} />
-        </SettingsGroup>
-
-        <SettingsGroup groupId="access">
-          <SettingsAccessSection eventId={eventId} pinInput={pinInput} setPinInput={setPinInput}
-            pinSet={pinSet} clearPin={clearPin} setClearPin={setClearPin} />
         </SettingsGroup>
 
         {/* Danger zone last, alone, after every group. */}

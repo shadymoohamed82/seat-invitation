@@ -15,7 +15,7 @@
  * (single source; host menu derives from it), rendering in
  * DashboardPlace.tsx. Legacy anchors resolve into their place.
  */
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getHostSecret } from "@/lib/host-client";
 import { ErrorNotice } from "@/components/ui";
 import { useLang } from "@/components/LanguageProvider";
@@ -44,6 +44,7 @@ import HallMapSection from "./dashboard/HallMapSection";
 import DashboardPlace, { useDashboardPlace } from "./dashboard/DashboardPlace";
 import RoomDoors, { PhaseLine } from "./dashboard/RoomDoors";
 import InvitationRoom from "./dashboard/InvitationRoom";
+import GuestManager from "./GuestManager";
 import DoorCredentialPanel from "./dashboard/DoorCredentialPanel";
 import { nightVisible } from "./dashboard/dashboardPlaces";
 import HostMenu from "./host-menu/HostMenu";
@@ -84,6 +85,13 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
     [hasHall, d.seating, hasDoor, hasMeals],
   );
   const place = useDashboardPlace(caps);
+  // Transform3: the guest manager lives in the Guests room,
+  // mounted on first visit and kept (paste draft/selection
+  // survive room switches; the dashboard home stays light).
+  const [guestsVisited, setGuestsVisited] = useState(false);
+  useEffect(() => {
+    if (place.active === "guests") setGuestsVisited(true);
+  }, [place.active]);
   const calm = useHostCalm(eventId);
 
   if (d.deleted) return <DeletedView eventName={d.deleted.eventName} />;
@@ -159,12 +167,15 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         </DashboardPlace>
 
         <DashboardPlace {...placeProps("guests")}>
-          <p className="mt-4">
-            <a href={`/events/${eventId}/guests`}
-              className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold">
-              {dict.manageGuests}
-            </a>
-          </p>
+          {simpleConfirmation && (
+            <p data-optional-door className="chrome-ink-2 mt-4 text-sm leading-relaxed">
+              {dict.optionalDoorQuiet}{" "}
+              <a href={`/events/${eventId}/settings#settings-door`} className="font-semibold underline">
+                {dict.optionalDoorQuietGo}
+              </a>
+            </p>
+          )}
+          {guestsVisited && <GuestManager eventId={eventId} isDemo={isDemo} embedded />}
           {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} />}
           <SendQueue event={event} guests={guests} reminded={d.reminded}
             onApprove={(id) => d.guestAction(id, "approve")}

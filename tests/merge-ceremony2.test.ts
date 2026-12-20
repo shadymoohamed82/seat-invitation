@@ -32,9 +32,9 @@ describe("ceremony2 merge must-fixes", () => {
     expect(preview).toContain("isOccasionCeremony(def.key)");
   });
 
-  it("celebration rides EntryCard, the simple-confirmation surface", () => {
+  it("arch-seal success rides EntryCard, the simple-confirmation surface", () => {
     const card = read("src/components/invite/EntryCard.tsx");
-    expect(card).toContain("<Celebration");
+    expect(card).toContain("<ArchSealSuccess");
     expect(card).toContain("simpleConfirmation");
   });
 

@@ -1,0 +1,69 @@
+/* Arch + seal success moment (Transform3). One moment, ~1.2s:
+   arch draws (0–0.85s), seal stamps and settles (0.7–1.2s),
+   tick lands inside the seal. Final state is the resting state,
+   so reduced motion simply shows the finished mark. */
+
+.root {
+  display: block;
+  margin-inline: auto;
+}
+
+.arch,
+.archInner,
+.ground {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: arch-draw 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.archInner {
+  animation-delay: 0.12s;
+}
+.ground {
+  animation-duration: 0.5s;
+  animation-delay: 0.35s;
+}
+
+.seal {
+  transform-origin: 60px 56px;
+  animation: seal-stamp 0.5s cubic-bezier(0.22, 1.4, 0.36, 1) 0.7s both;
+}
+
+.tick {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: arch-draw 0.35s ease-out 0.95s both;
+}
+
+@keyframes arch-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes seal-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arch,
+  .archInner,
+  .ground,
+  .seal,
+  .tick {
+    animation: none;
+  }
+}

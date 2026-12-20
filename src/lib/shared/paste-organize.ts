@@ -78,14 +78,87 @@ function matchMeal(
   return null;
 }
 
+/**
+ * Cross-script name skeleton (Transform3, Egypt reality): the same
+ * person pasted once in Latin and once in Arabic — "Mohamed Ahmed"
+ * beside "محمد أحمد" — must flag as a possible duplicate for the
+ * host to judge. Flag only, never merge. Arabic letters map to a
+ * Latin skeleton, vowels (and و/ي as vowels) drop, doubles collapse,
+ * a trailing ة/ه drops: mohamed→mhmd, محمد→mhmd; sara→sr, سارة→sr.
+ */
+const AR_SKELETON: Record<string, string> = {
+  ا: "a", أ: "a", إ: "a", آ: "a", ب: "b", ت: "t", ث: "th", ج: "g",
+  ح: "h", خ: "kh", د: "d", ذ: "z", ر: "r", ز: "z", س: "s", ش: "sh",
+  ص: "s", ض: "d", ط: "t", ظ: "z", ع: "a", غ: "gh", ف: "f", ق: "q",
+  ك: "k", ل: "l", م: "m", ن: "n", ه: "h", ة: "h", و: "u", ي: "i",
+  ى: "a", ؤ: "u", ئ: "i", ء: "", پ: "p", چ: "ch", ڤ: "v",
+};
+export function nameSkeleton(name: string): string {
+  const latin = [...fold(name)]
+    .map((ch) => AR_SKELETON[ch] ?? ch)
+    .join("")
+    .replace(/ph/g, "f")
+    .replace(/[^a-z ]/g, " ");
+  return latin
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) =>
+      w.replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1").replace(/h$/, ""),
+    )
+    .filter((w) => w.length >= 2)
+    .join(" ");
+}
+
+/**
+ * WhatsApp group headings (Transform3): a wedding list arrives as
+ * "أهل العريس:" then names, "أهل العروسة" then names. A heading is
+ * a short line ending in a colon, or a bare known family heading —
+ * it labels the rows under it and never becomes a guest itself.
+ * An explicit group on a row ("| الجامعة") still wins.
+ */
+const BARE_HEADING =
+  /^(أهل|عائلة|أسرة|عيله|عيلة)\s+(العريس|العروسة|العروس|العريس والعروسة)$/i;
+function headingOf(line: string): string | null {
+  const clean = line.replace(/^[✅✔☑✓*_~\s-]+/, "").trim();
+  if (!clean || /\d/.test(clean)) return null;
+  if (BARE_HEADING.test(clean)) return clean;
+  const colon = clean.match(/^(.{2,40})[:：]$/);
+  if (colon && colon[1].trim().split(/\s+/).length <= 4 && !/[،,|]/.test(colon[1])) {
+    return colon[1].trim();
+  }
+  return null;
+}
+
 export function organizePaste(text: string, ctx: OrganizeContext): OrganizedRow[] {
   // Arabic comma is a separator too ("محمد علي، ٣، نباتي").
-  const parsed = parseGuestListText(text.replace(/،/g, ","));
+  // Headings split the paste into labelled segments first.
+  const segments: { group: string | null; text: string }[] = [];
+  let current: { group: string | null; lines: string[] } = { group: null, lines: [] };
+  for (const line of text.split(/\r\n|\r|\n/)) {
+    const heading = headingOf(line);
+    if (heading) {
+      segments.push({ group: current.group, text: current.lines.join("\n") });
+      current = { group: heading, lines: [] };
+    } else {
+      current.lines.push(line);
+    }
+  }
+  segments.push({ group: current.group, text: current.lines.join("\n") });
+  const parsed = segments.flatMap((seg) =>
+    parseGuestListText(seg.text.replace(/،/g, ",")).map((row) => ({
+      ...row,
+      group: row.group ?? seg.group,
+    })),
+  );
   const existingNames = new Set(ctx.existing.map((g) => fold(g.name)));
+  const existingSkeletons = new Set(
+    ctx.existing.map((g) => nameSkeleton(g.name)).filter(Boolean),
+  );
   const existingPhones = new Set(
     ctx.existing.map((g) => phoneKey(g.phone)).filter(Boolean),
   );
   const seenNames = new Set<string>();
+  const seenSkeletons = new Set<string>();
   const seenPhones = new Set<string>();
 
   return parsed.map((row) => {
@@ -98,17 +171,21 @@ export function organizePaste(text: string, ctx: OrganizeContext): OrganizedRow[
       group = hit.rest;
     }
     const nameKey = row.name ? fold(row.name) : null;
+    const skeleton = row.name ? nameSkeleton(row.name) : "";
     const pKey = phoneKey(row.phone);
     if (
       (nameKey && seenNames.has(nameKey)) ||
+      (skeleton && seenSkeletons.has(skeleton)) ||
       (pKey && seenPhones.has(pKey))
     ) {
       flags.push("duplicate-in-list");
     }
     if (nameKey) seenNames.add(nameKey);
+    if (skeleton) seenSkeletons.add(skeleton);
     if (pKey) seenPhones.add(pKey);
     if (
       (nameKey && existingNames.has(nameKey)) ||
+      (skeleton && existingSkeletons.has(skeleton)) ||
       (pKey && existingPhones.has(pKey))
     ) {
       flags.push("duplicate-existing");

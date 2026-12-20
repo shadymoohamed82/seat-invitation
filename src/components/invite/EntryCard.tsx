@@ -47,7 +47,7 @@ import { resolveDisplayName } from "@/lib/shared/organizer-identity";
 import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 import OrganizerMark from "@/components/invite/OrganizerMark";
-import Celebration from "@/components/invite/motion/Celebration";
+import ArchSealSuccess from "@/components/invite/motion/ArchSealSuccess";
 import { SeatMascot } from "@/components/mascot";
 import { CrownIcon, PlateIcon } from "@/components/icons";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
@@ -233,18 +233,24 @@ export default function EntryCard({
 
   return (
     <section className="rise mt-4 text-center">
-      {/* Slice C: tasteful once-per-session confirmation celebration,
-          motif by occasion; professional types get a quiet ring. */}
-      <Celebration eventType={event.eventType} eventId={event.id} guestId={guest.id} color={theme.gold} />
-      {/* Slice F: the little teddy's signature moment — success only, small and
-          above the confirmation, never on the ticket artefact. */}
-      <div className="mb-2 flex justify-center">
-        <SeatMascot state="success" size={84} />
+      {/* Transform3: the one watched moment — the arch draws
+          itself, the seal stamps (~1.2s, reduced-motion static).
+          Success is TEXT in the aria-live region, never motion
+          alone. The teddy is never the wedding's face: weddings
+          get the arch alone; other occasions keep his small
+          success moment beside it. */}
+      <ArchSealSuccess color={theme.gold} />
+      {event.eventType !== "wedding" && (
+        <div className="mb-2 flex justify-center">
+          <SeatMascot state="success" size={64} />
+        </div>
+      )}
+      <div aria-live="polite">
+        <p className="eyebrow" style={{ color: "#6e5613" }}>
+          {dict.youAreIn}
+        </p>
+        <h2 className="font-script mt-2 text-6xl leading-tight">{dict.seeYouThere}</h2>
       </div>
-      <p className="eyebrow" style={{ color: "#6e5613" }}>
-        {dict.youAreIn}
-      </p>
-      <h2 className="font-script mt-2 text-6xl leading-tight">{dict.seeYouThere}</h2>
       <div
         className="entry-ticket mx-auto mt-6 max-w-sm rounded-3xl border-2 p-6 shadow-xl"
         style={{ borderColor: `${theme.gold}66`, color: "#2A1D13" }}

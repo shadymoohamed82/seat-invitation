@@ -177,7 +177,7 @@ describe("M7-FIX — new dictionary keys (D1 + D2)", () => {
       "You see their name — green means they're in",
     );
     expect(dicts.ar.ticketTellNameSeatless).toBe(
-      "قول اسمك عند الباب — اسمك موجود في القائمة",
+      "اذكر اسمك عند الباب — اسمك موجود في القائمة",
     );
     expect(dicts.ar.doorCheckInWhatNameList).toBe(
       "يوم الفعالية، الضيوف بيقولوا اسمهم عند الباب — وانت بتلاقيهم في القائمة عشان تدخّلهم.",

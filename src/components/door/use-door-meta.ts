@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { drainOutbox, outboxState } from "@/lib/checkin-queue";
 import type { WalkinPolicy } from "@/lib/shared/door-rush";
-import { captureDoorCredential, doorCredentialHeaders, pinStorageKey } from "@/lib/shared/door-types";
+import { captureDoorCredential, doorCredentialHeaders, doorPinHeaders, forgetDoorPin, rememberDoorPin, storedDoorCredential, storedDoorPin } from "@/lib/shared/door-types";
 import type { DoorCtx } from "./door-ctx";
 
 export function useDoorMeta(ctx: DoorCtx) {
@@ -20,9 +20,9 @@ const refreshStillOutside = useCallback(async (): Promise<boolean> => {
   if (!eventId) return true;
   try {
     const qs = new URLSearchParams({ event: eventId });
-    if (pin) qs.set("pin", pin);
     const res = await fetch(`/api/checkin/still-outside?${qs.toString()}`, {
-      cache: "no-store", headers: doorCredentialHeaders(eventId),
+      cache: "no-store",
+      headers: { ...doorCredentialHeaders(eventId), ...doorPinHeaders(pin || storedDoorPin(eventId)) },
     });
     if (!res.ok) return false;
     const data = await res.json();
@@ -43,7 +43,7 @@ const refreshStillOutside = useCallback(async (): Promise<boolean> => {
 
 const sync = useCallback(async (): Promise<boolean> => {
   try {
-    const res = await drainOutbox();
+    const res = await drainOutbox({ eventId, pin: storedDoorPin(eventId) || pin || undefined, doorCredential: storedDoorCredential(eventId) || undefined });
     if (res.accepted + res.duplicates + res.rejected > 0) {
       setSyncReport({ accepted: res.accepted, duplicates: res.duplicates, rejected: res.rejected, conflicts: res.conflicts });
     }
@@ -62,7 +62,7 @@ const sync = useCallback(async (): Promise<boolean> => {
   } finally {
     refreshPending();
   }
-}, [refreshPending, refreshStillOutside]);
+}, [refreshPending, refreshStillOutside, eventId, pin]);
 
 /** Validate a PIN candidate against the still-outside endpoint
  * (403 WRONG_PIN = wrong PIN; the PIN is never checked anywhere
@@ -72,17 +72,13 @@ const tryPin = useCallback(
     setPinBusy(true);
     setPinError(null);
     try {
-      const qs = new URLSearchParams({ event: eventId, pin: candidate });
+      const qs = new URLSearchParams({ event: eventId });
       const res = await fetch(
         `/api/checkin/still-outside?${qs.toString()}`,
-        { cache: "no-store", headers: doorCredentialHeaders(eventId) },
+        { cache: "no-store", headers: { ...doorCredentialHeaders(eventId), ...doorPinHeaders(candidate) } },
       );
       if (res.status === 403) {
-        try {
-          window.sessionStorage.removeItem(pinStorageKey(eventId));
-        } catch {
-          // No storage — the gate just asks again.
-        }
+        forgetDoorPin(eventId);
         if (!silent) setPinError(dict.doorPinGateWrong);
         return false;
       }
@@ -105,11 +101,8 @@ const tryPin = useCallback(
         list: data.stillOutside ?? [],
         pendingApproval: data.pendingApproval ?? [],
       });
-      try {
-        window.sessionStorage.setItem(pinStorageKey(eventId), candidate);
-      } catch {
-        // No storage — the PIN just won't survive a refresh.
-      }
+      // Memory only (Transform3): a refresh re-asks the PIN.
+      rememberDoorPin(eventId, candidate);
       return true;
     } catch {
       if (!silent) {
@@ -172,14 +165,9 @@ const loadMeta = useCallback(async () => {
     if (!needsPin) {
       setUnlocked(true);
     } else {
-      // Once per device per night: a PIN entered earlier in this
-      // session re-opens the door without asking again.
-      let stored: string | null = null;
-      try {
-        stored = window.sessionStorage.getItem(pinStorageKey(eventId));
-      } catch {
-        stored = null;
-      }
+      // Memory only: a PIN entered earlier on this page re-opens
+      // the door; a refresh asks again (named security tradeoff).
+      const stored = storedDoorPin(eventId);
       if (stored) void tryPin(stored, true);
     }
   } catch {

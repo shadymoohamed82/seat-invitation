@@ -69,13 +69,12 @@ describe("simplify1 keep list: guides, spine, hints, help, teddy", () => {
     // rows are wayfinding, example-draft action survives in names.
     expect(read("src/components/studio/StudioClient.tsx")).toContain("<StudioStep");
     expect(read("src/components/studio/StudioClient.tsx")).toContain("exampleStudioDraft");
-    // InvitationJourneyGuide: settings anchor map + save-model truth.
-    expect(read("src/app/events/[id]/settings/page.tsx")).toContain(
-      "<InvitationJourneyGuide",
+    // Transform3: InvitationJourneyGuide died too — the rooms
+    // are the map; no guide card above the settings form.
+    expect(read("src/app/events/[id]/settings/page.tsx")).not.toContain(
+      "InvitationJourneyGuide",
     );
-    expect(read("src/components/settings/InvitationJourneyGuide.tsx")).toContain(
-      "nothing is sent to guests automatically",
-    );
+    expect(exists("src/components/settings/InvitationJourneyGuide.tsx")).toBe(false);
   });
 
   it("spine, contextual hints, /help and the assistant stay mounted", () => {

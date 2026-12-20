@@ -68,7 +68,7 @@ export function sectionsForPlace(id: DashboardPlaceId, caps: PlaceCaps): string[
     case "home":
       return ["ExceptionInbox", "StatsSection", "RoomDoors"];
     case "guests":
-      return ["ApprovalQueue", "SendQueue", "NightReport", "AccessRequests"];
+      return ["GuestManager", "ApprovalQueue", "SendQueue", "NightReport", "AccessRequests"];
     case "invitation":
       return ["InvitationRoom", "LinksPanel", "TemplatesSection"];
     case "night":

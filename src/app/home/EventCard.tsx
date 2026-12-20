@@ -141,11 +141,7 @@ export default function EventCard({
               to the guests page, waiting/set to the replies group
               on the dashboard — one tap from home to the work. */}
           <Link
-            href={
-              homeReadiness(event.counts) === "add-guests"
-                ? `/events/${event.id}/guests`
-                : `/events/${event.id}#place-guests`
-            }
+            href={`/events/${event.id}#place-guests`}
             data-home-next-step
             className="inline-flex min-h-11 items-center underline underline-offset-4"
           >

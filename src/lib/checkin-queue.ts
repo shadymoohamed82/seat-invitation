@@ -68,6 +68,28 @@ export interface OutboxState {
 let memoryMirror: OutboxEntry[] | null = null;
 let persistFailed = false;
 
+/**
+ * Transform3 security: PIN + door credential NEVER rest in
+ * localStorage. Persisted entries are stripped of both; the
+ * secrets live only in this in-memory vault keyed by operation
+ * id, and drain reattaches them (or the door's current secrets
+ * after a reload + PIN re-entry). The operation id never changes
+ * across retries — idempotency is untouched.
+ */
+const secretVault = new Map<string, { pin?: string; doorCredential?: string }>();
+
+function stripSecrets(e: OutboxEntry): OutboxEntry {
+  const { pin: _p, doorCredential: _c, ...rest } = e as OutboxEntry & {
+    pin?: string; doorCredential?: string;
+  };
+  return rest as OutboxEntry;
+}
+function withVaultSecrets(e: OutboxEntry): OutboxEntry {
+  const v = secretVault.get(e.operationId);
+  if (!v) return e;
+  return { ...e, ...(v.pin ? { pin: v.pin } : {}), ...(v.doorCredential ? { doorCredential: v.doorCredential } : {}) };
+}
+
 function normalize(raw: unknown): OutboxEntry[] {
   if (!Array.isArray(raw)) return [];
   // Hardening slice B: one corrupt entry must not nuke the whole
@@ -87,7 +109,7 @@ function normalize(raw: unknown): OutboxEntry[] {
     if (typeof e.operationId !== "string" || e.operationId === "") continue;
     if (seen.has(e.operationId)) continue;
     seen.add(e.operationId);
-    const { state: _state, attempts: _attempts, lastError: _lastError, ...event } = e;
+    const { state: _state, attempts: _attempts, lastError: _lastError, pin: _pin, doorCredential: _cred, ...event } = e as typeof e & { pin?: string; doorCredential?: string };
     entries.push({
       ...(event as CheckInEvent),
       state: e.state === "failed" || e.state === "rejected" ? e.state : "pending",
@@ -104,12 +126,20 @@ function normalize(raw: unknown): OutboxEntry[] {
 }
 
 export function loadOutbox(): OutboxEntry[] {
-  if (memoryMirror) return [...memoryMirror];
+  if (memoryMirror) return memoryMirror.map(withVaultSecrets);
   if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
-    return normalize(JSON.parse(raw));
+    const entries = normalize(JSON.parse(raw));
+    // Legacy entries may carry plaintext secrets on disk: rewrite
+    // the stored copy stripped, once, on first read.
+    if (raw.includes('"pin"') || raw.includes('"doorCredential"')) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.map(stripSecrets)));
+      } catch { /* quota — vault/memory path still protects new writes */ }
+    }
+    return entries.map(withVaultSecrets);
   } catch {
     return [];
   }
@@ -121,8 +151,16 @@ function saveOutbox(entries: OutboxEntry[]): boolean {
     memoryMirror = entries;
     return false;
   }
+  for (const e of entries) {
+    const sec = e as OutboxEntry & { pin?: string; doorCredential?: string };
+    if (sec.pin || sec.doorCredential) {
+      secretVault.set(e.operationId, { pin: sec.pin, doorCredential: sec.doorCredential });
+    }
+  }
+  const live = new Set(entries.map((e) => e.operationId));
+  for (const id of [...secretVault.keys()]) if (!live.has(id)) secretVault.delete(id);
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.map(stripSecrets)));
     memoryMirror = null;
     persistFailed = false;
     return true;
@@ -299,15 +337,20 @@ export interface DrainResult {
  */
 let drainInFlight: Promise<DrainResult> | null = null;
 
-export function drainOutbox(): Promise<DrainResult> {
+export interface DrainSecrets {
+  eventId?: string;
+  pin?: string;
+  doorCredential?: string;
+}
+export function drainOutbox(secrets?: DrainSecrets): Promise<DrainResult> {
   if (drainInFlight) return drainInFlight;
-  drainInFlight = drainOutboxOnce().finally(() => {
+  drainInFlight = drainOutboxOnce(secrets).finally(() => {
     drainInFlight = null;
   });
   return drainInFlight;
 }
 
-async function drainOutboxOnce(): Promise<DrainResult> {
+async function drainOutboxOnce(secrets?: DrainSecrets): Promise<DrainResult> {
   const result: DrainResult = {
     accepted: 0, rejected: 0, invalidRejected: 0, invalidDropped: 0,
     failed: 0, duplicates: 0, conflicts: [],
@@ -342,7 +385,17 @@ async function drainOutboxOnce(): Promise<DrainResult> {
         headers: { "Content-Type": "application/json" },
         // State/attempts are device bookkeeping — never sent.
         body: JSON.stringify({
-          events: batch.map(({ state: _s, attempts: _a, lastError: _l, ...event }) => event),
+          events: batch.map(({ state: _s, attempts: _a, lastError: _l, ...event }) => {
+            // Reattach current door secrets to entries queued
+            // before a reload (same event only) — same operation
+            // id, so the retry is idempotent, never a double count.
+            const ev = event as typeof event & { pin?: string; doorCredential?: string; eventId?: string };
+            if (secrets && (!secrets.eventId || ev.eventId === secrets.eventId)) {
+              if (!ev.pin && secrets.pin) ev.pin = secrets.pin;
+              if (!ev.doorCredential && secrets.doorCredential) ev.doorCredential = secrets.doorCredential;
+            }
+            return ev;
+          }),
         }),
       });
       if (!res.ok) throw new Error(`Sync failed: ${res.status}`);

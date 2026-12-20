@@ -165,14 +165,14 @@ describe("door mode — confirm-screen line", () => {
   it("name-list mode shows the name line in Arabic", () => {
     const html = renderConfirm(eventFixture("name-list"), "ar");
     expect(html).toContain(dicts.ar.confirmDoorNameList);
-    expect(html).toContain("قول اسمك عند الباب");
+    expect(html).toContain("اذكر اسمك عند الباب");
     expect(html).not.toContain(dicts.ar.confirmDoorQr);
   });
 
   it("QR mode shows the QR line in Arabic", () => {
     const html = renderConfirm(eventFixture("qr"), "ar");
     expect(html).toContain(dicts.ar.confirmDoorQr);
-    expect(html).toContain("ورّي رمز الـQR عند الباب");
+    expect(html).toContain("يُرجى إظهار رمز QR عند الباب");
     expect(html).not.toContain(dicts.ar.confirmDoorNameList);
   });
 });

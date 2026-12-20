@@ -217,9 +217,17 @@ export default function GuestListSection({
             <p className="mt-1 opacity-80">{dict.guestFilterNoResultsBody}</p>
           </div>
         ) : (
-          <ul className="mt-3 space-y-2">
+          <>
+          {/* Transform3: mobile = calm cards; desktop = aligned
+              table columns with a header row (same rows, same
+              actions — no duplicate surface). */}
+          <div data-guest-table-head aria-hidden className="mt-3 hidden px-3 pb-1 text-xs font-bold uppercase tracking-wide opacity-60 lg:grid lg:grid-cols-[1fr_auto]">
+            <span>{dict.guests}</span>
+            <span>{dict.guestStatusHeading}</span>
+          </div>
+          <ul data-guest-list className="mt-3 space-y-2 lg:mt-0 lg:space-y-0 lg:divide-y lg:divide-[var(--gold-hairline)]">
             {guests.map((g) => (
-              <li key={g.id} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
+              <li key={g.id} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm lg:rounded-none lg:bg-transparent lg:px-3 lg:py-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-start gap-2">
                     <input
@@ -450,6 +458,7 @@ export default function GuestListSection({
               </li>
             ))}
           </ul>
+          </>
         )}
       </section>
     </>

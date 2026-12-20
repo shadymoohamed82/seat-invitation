@@ -1,59 +1,27 @@
 /**
- * UX-B invitation journey: a first-time host landing in Settings
- * gets a plain numbered map (names/date → design/photos → guest
- * replies → preview → share it yourself), every step anchor
- * really exists, the two save models are stated in plain words,
- * nothing is sent automatically, and long names cannot break
- * the 390px preview.
+ * UX-B invitation journey, Transform3: the numbered guide card
+ * died — rooms are the map. What survives here: preview/share
+ * anchors really exist, nothing is sent automatically, and long
+ * names cannot break the 390px preview.
  */
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { journeySteps } from "@/components/settings/InvitationJourneyGuide";
-
 const read = (p: string) => fs.readFileSync(p, "utf8");
-const guide = read("src/components/settings/InvitationJourneyGuide.tsx");
 const page = read("src/app/events/[id]/settings/page.tsx");
 const shell = read("src/components/settings/InvitationEditorShell.tsx");
 const preview = read("src/components/invite/OccasionCeremony.tsx"); // S-B: one preview = real renderer
 const details = read("src/components/settings/SettingsDetailsSection.tsx");
 
-describe("journey map steps", () => {
-  it("editor hosts: names → design/photos → replies → preview → share", () => {
-    const steps = journeySteps(true);
-    expect(steps.map((s) => s.anchor)).toEqual([
-      "settings-name",
-      "settings-wedding-film",
-      "settings-group-guests",
-      "editor-preview",
-      "editor-share",
-    ]);
+describe("rooms are the map (Transform3: guide card dead)", () => {
+  it("no journey guide above the settings form; old pin link redirects", () => {
+    expect(page).not.toContain("InvitationJourneyGuide");
+    expect(page).toContain("SettingsLegacyRedirect");
+    expect(fs.existsSync("src/components/settings/InvitationJourneyGuide.tsx")).toBe(false);
   });
 
-  it("non-editor events never point at editor-only anchors", () => {
-    const anchors = journeySteps(false).map((s) => s.anchor);
-    expect(anchors).not.toContain("editor-preview");
-    expect(anchors).not.toContain("editor-share");
-    expect(anchors).toContain("settings-theme");
-    expect(anchors).toContain("settings-group-guests");
-  });
-
-  it("every step has plain words in both languages, one rendered", () => {
-    for (const host of [true, false]) {
-      for (const s of journeySteps(host)) {
-        expect(s.en.length).toBeGreaterThan(3);
-        expect(s.ar.length).toBeGreaterThan(3);
-        expect(/[؀-ۿ]/.test(s.en)).toBe(false);
-        expect(/[A-Za-z]/.test(s.ar)).toBe(false);
-      }
-    }
-    // One language rendered: the component picks by lang, never both.
-    expect(guide).toContain('lang === "ar" ? s.ar : s.en');
-  });
-
-  it("states both save models and that sending is manual", () => {
-    expect(guide).toContain("saves itself as you type");
-    expect(guide).toContain("nothing is sent to guests automatically");
-    expect(guide).toContain("مش بيتبعت حاجة للضيوف لوحدها");
+  it("sending stays manual in the share copy the host actually sees", () => {
+    const en = read("src/lib/i18n/en.ts");
+    expect(en.toLowerCase()).toContain("nothing is sent");
   });
 });
 
@@ -68,9 +36,8 @@ describe("anchors the map points at really exist", () => {
     );
   });
 
-  it("guide is wired into the settings page by event type", () => {
-    expect(page).toContain("InvitationJourneyGuide");
-    expect(page).toContain("OCCASION_SETTINGS_KEYS");
+  it("settings page carries no guide wiring by event type", () => {
+    expect(page).not.toContain("OCCASION_SETTINGS_KEYS");
   });
 
   it("jump targets clear the sticky nav", () => {

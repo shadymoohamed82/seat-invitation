@@ -37,8 +37,6 @@ export interface SettingsActionsDeps {
   themeKey: string;
   setSaving: Dispatch<SetStateAction<boolean>>;
   setSaved: Dispatch<SetStateAction<boolean>>;
-  clearPin: boolean;
-  pinInput: string;
   removedMealNames: string[];
   setRemovedMealNames: Dispatch<SetStateAction<string[]>>;
   deadline: string;
@@ -88,7 +86,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
   const {
     eventId, venues, dict, lang, event, seatingNow, load,
     name, date, meals, inviteText, aiApproved, setAiApproved,
-    questions, themeKey, setSaving, setSaved, clearPin, pinInput,
+    questions, themeKey, setSaving, setSaved,
     removedMealNames, setRemovedMealNames, deadline, originalDeadline,
     setDeadlineAffected, doorMode, originalDoorMode, setDoorModeChanged,
     pickMode, originalPickMode, approvalExpectation, originalExpectation,
@@ -252,13 +250,8 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
           ...(aiApproved ? { aiApproved: true } : {}),
           customQuestions: questions.map((q) => q.trim()).filter(Boolean),
           themeOverride,
-          // v2.5 (B): the door PIN — sent only when the host typed a
-          // new one, or explicitly cleared it.
-          ...(clearPin
-            ? { doorPin: null }
-            : pinInput.trim()
-              ? { doorPin: pinInput.trim() }
-              : {}),
+          // Transform3: no doorPin here — the Night room is its
+          // one home; settings save can never touch it.
           // v2.5 (A9): the host confirmed removing meals guests chose.
           ...(removedMealNames.length > 0 ? { confirmMealRemoval: true } : {}),
           // v2.6 (P1-4): the deadline, only when it moved — null clears it.

@@ -12,9 +12,6 @@ import path from "node:path";
 import {
   CEREMONY_TOTAL_MS,
   MOTION_MS,
-  celebrationFor,
-  celebrationKey,
-  particles,
 } from "@/components/invite/motion/motion-logic";
 
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf-8");
@@ -44,28 +41,15 @@ describe("motion specs: short, physical, under the ceiling", () => {
     expect(MOTION_MS.micro).toBeLessThanOrEqual(200);
   });
 
-  it("celebration is persona-true per occasion, restrained for work", () => {
-    expect(celebrationFor("wedding").motif).toBe("diamond");
-    expect(celebrationFor("henna").motif).toBe("petal");
-    expect(celebrationFor("birthday").motif).toBe("confetti");
-    expect(celebrationFor("graduation").motif).toBe("star");
-    expect(celebrationFor("baby-shower").motif).toBe("soft-dot");
-    for (const pro of ["conference", "annual-dinner", null, undefined, "custom"]) {
-      expect(celebrationFor(pro)).toEqual({ motif: "ring-pulse", particles: 0 });
-    }
-    for (const t of ["wedding", "birthday", "henna"]) {
-      expect(celebrationFor(t).particles).toBeLessThanOrEqual(28);
-    }
-  });
-
-  it("particles are deterministic and bounded (no hydration drift)", () => {
-    expect(particles(22)).toEqual(particles(22));
-    for (const p of particles(28)) {
-      expect(p.left).toBeGreaterThanOrEqual(0);
-      expect(p.left).toBeLessThanOrEqual(100);
-      expect(p.delay).toBeLessThanOrEqual(500);
-    }
-    expect(celebrationKey("e1", "g1")).not.toBe(celebrationKey("e1", "g2"));
+  it("one watched moment: arch draws, seal stamps, ~1.2s, reduced-motion static", () => {
+    // Transform3 replaced per-occasion particle rain with the
+    // single original arch+seal moment; success is aria-live text.
+    expect(MOTION_MS.celebration).toBe(1200);
+    const css = read("src/components/invite/motion/arch-seal.module.css");
+    expect(css).toContain("prefers-reduced-motion");
+    expect(css).toContain("animation: none");
+    const comp = read("src/components/invite/motion/ArchSealSuccess.tsx");
+    expect(comp).toContain("aria-hidden");
   });
 });
 
@@ -107,14 +91,13 @@ describe("wiring: minimal hooks, skip on revisit, no new deps", () => {
     expect(src).toContain("setInstant(true)"); // return visit: no replay
   });
 
-  it("countdown tick + celebration are hooked, once per session", () => {
+  it("countdown tick + arch-seal success are hooked; text carries success", () => {
     expect(read("src/components/wedding-film/WeddingFilmSection.tsx"))
       .toContain("TickNumber");
-    expect(read("src/components/invite/EntryCard.tsx")).toContain("<Celebration");
-    const cel = read("src/components/invite/motion/Celebration.tsx");
-    expect(cel).toContain("sessionStorage");
-    expect(cel).toContain("prefersReducedMotion");
-    expect(cel).toContain("aria-hidden");
+    const card = read("src/components/invite/EntryCard.tsx");
+    expect(card).toContain("<ArchSealSuccess");
+    expect(card).toContain("aria-live");
+    expect(card).not.toContain("<Celebration");
   });
 
   it("package.json gained no animation/confetti dependency", () => {

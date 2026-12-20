@@ -11,7 +11,6 @@
  * src/components/guests/; all state and actions stay here.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import HostHeader from "@/components/HostHeader";
 import DemoBanner from "@/components/DemoBanner";
@@ -50,7 +49,7 @@ import type { BulkHistoryEntry } from "@/components/guests/GuestBulkPreview";
 import { BULK_UNDO_WINDOW_SECONDS } from "@/lib/shared/guest-bulk-preview";
 import type { Event, GuestView } from "@/lib/types";
 
-export default function GuestManager({ eventId, isDemo = false }: { eventId: string; isDemo?: boolean }) {
+export default function GuestManager({ eventId, isDemo = false, embedded = false }: { eventId: string; isDemo?: boolean; embedded?: boolean }) {
   const { dict, lang } = useLang();
   const [event, setEvent] = useState<Event | null>(null);
   const [guests, setGuests] = useState<GuestView[]>([]);
@@ -382,7 +381,8 @@ export default function GuestManager({ eventId, isDemo = false }: { eventId: str
   function changeFilter(next: GuestFilter) {
     setFilter(next);
     const params = encodeGuestFilterParams(next);
-    const url = params === "" ? window.location.pathname : `${window.location.pathname}?${params}`;
+    // Embedded in the Guests room the hash IS the room — keep it.
+    const url = `${window.location.pathname}${params === "" ? "" : `?${params}`}${window.location.hash}`;
     window.history.replaceState(null, "", url);
   }
 
@@ -484,25 +484,15 @@ export default function GuestManager({ eventId, isDemo = false }: { eventId: str
     );
   }
 
-  return (
-    <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
-      <HostHeader eyebrow={event?.name ?? dict.nightBeingSet} title={dict.guests} parent={event ? { href: `/events/${eventId}`, label: event.name } : undefined} />
-      {isDemo && <DemoBanner eventId={eventId} />}
-
-      {/* Transform2: one line, one next step. The room is
-          Invitation (P3) — the old card named a retired
-          section in hard-coded bilingual copy
-          and duplicated the header's back link. */}
-      <div data-guests-journey className="card-admin mt-4 p-4">
-        <p className="text-sm leading-relaxed">
-          {guests.length === 0 ? dict.guestsJourneyEmpty : dict.guestsJourneyReplies}
-        </p>
-        <p className="mt-2 text-sm">
-          <Link href={`/events/${eventId}#place-invitation`} className="font-semibold underline">
-            {dict.guestsJourneyGo}
-          </Link>
-        </p>
-      </div>
+  const body = (
+    <>
+      {/* Transform3: the manager lives INSIDE the Guests room.
+          Embedded, the room header is the header — no second
+          title, no journey card pointing at another room. */}
+      {!embedded && (
+        <HostHeader eyebrow={event?.name ?? dict.nightBeingSet} title={dict.guests} parent={event ? { href: `/events/${eventId}`, label: event.name } : undefined} />
+      )}
+      {!embedded && isDemo && <DemoBanner eventId={eventId} />}
 
       <GuestImportSection
         notice={notice}
@@ -584,6 +574,10 @@ export default function GuestManager({ eventId, isDemo = false }: { eventId: str
         revokeNotice={revokeNotice}
         revokeFailed={revokeFailed}
       />
-    </main>
+    </>
+  );
+  if (embedded) return <div data-guest-manager-embedded>{body}</div>;
+  return (
+    <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">{body}</main>
   );
 }

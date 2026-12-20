@@ -179,12 +179,11 @@ describe("Step 8 dictionary keys", () => {
       expect(dict.nightBeginsIn.length).toBeGreaterThan(0);
       expect(dict.nightBeginsTomorrow.length).toBeGreaterThan(0);
       expect(dict.nightBeginsTonight.length).toBeGreaterThan(0);
-      // Details Wave 2 slice 6: four group headings replaced the
-      // three Step 8 dividers (Event/Guests/Door/Access).
+      // Transform3: three group headings (Event/Guests/Door);
+      // Access dissolved into the Night room.
       expect(dict.settingsGroupEvent.length).toBeGreaterThan(0);
       expect(dict.settingsGroupGuests.length).toBeGreaterThan(0);
       expect(dict.settingsGroupDoor.length).toBeGreaterThan(0);
-      expect(dict.settingsGroupAccess.length).toBeGreaterThan(0);
       expect(dict.doorWelcome.length).toBeGreaterThan(0);
       expect(dict.checkInHowTo.length).toBeGreaterThan(0);
       expect(dict.checkInHowToNameList.length).toBeGreaterThan(0);
@@ -199,7 +198,6 @@ describe("Step 8 dictionary keys", () => {
     expect(getDict("en").settingsGroupEvent).toBe("Event");
     expect(getDict("en").settingsGroupGuests).toBe("Guests");
     expect(getDict("en").settingsGroupDoor).toBe("Door");
-    expect(getDict("en").settingsGroupAccess).toBe("Access");
     expect(getDict("en").doorWelcome).toBe("Welcome, {name}");
     expect(getDict("ar").nightHeadlineEveryone).toBe("الكل جوه");
     expect(getDict("ar").nightHeadlineArriving).toBe("الضيوف بيوصلوا");
@@ -209,7 +207,6 @@ describe("Step 8 dictionary keys", () => {
     expect(getDict("ar").settingsGroupEvent).toBe("المناسبة");
     expect(getDict("ar").settingsGroupGuests).toBe("الضيوف");
     expect(getDict("ar").settingsGroupDoor).toBe("الباب");
-    expect(getDict("ar").settingsGroupAccess).toBe("الوصول");
     expect(getDict("ar").doorWelcome).toBe("أهلاً، {name}");
   });
 });
@@ -287,7 +284,6 @@ describe("source-order pins (F P8 / F P9a / F P11)", () => {
     expect(src).toContain("settingsGroupEvent");
     expect(src).toContain("settingsGroupGuests");
     expect(src).toContain("settingsGroupDoor");
-    expect(src).toContain("settingsGroupAccess");
   });
 
   it("globals: exactly the two new container treatments", () => {
