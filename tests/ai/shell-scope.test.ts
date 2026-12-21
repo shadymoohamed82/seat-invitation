@@ -249,17 +249,23 @@ describe("shell scope — roles (T-SH.4, T-SH.7, T-SH.15)", () => {
   it("T-SH.15 shell.noIconOnGuestDoorPages: no registration on guest/door/check-in pages; anonymous gets no icon", async () => {
     // Structural: the registration component is mounted from the
     // six host pages only — never from a guest, door or check-in page.
+    // Transform3: the Guests room lives inside the event page
+    // (registered above); the old guests address only redirects
+    // there and must not register a second assistant.
     const registered = [
       "src/app/home/page.tsx",
       "src/app/events/[id]/page.tsx",
-      "src/app/events/[id]/guests/page.tsx",
       "src/app/events/[id]/settings/page.tsx",
       "src/app/events/[id]/duplicate/page.tsx",
       "src/app/events/new/page.tsx",
+      "src/app/studio/page.tsx",
     ];
     for (const f of registered) {
-      expect(fs.readFileSync(f, "utf8")).toContain("AiAssistantRegistration");
+      expect(fs.readFileSync(f, "utf8"), f).toContain("AiAssistantRegistration");
     }
+    const guestsRedirect = fs.readFileSync("src/app/events/[id]/guests/page.tsx", "utf8");
+    expect(guestsRedirect).toContain("#place-guests");
+    expect(guestsRedirect).not.toContain("AiAssistantRegistration");
     for (const f of [
       "src/app/door/page.tsx",
       "src/app/checkin/page.tsx",

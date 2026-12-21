@@ -7,6 +7,13 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- CI #447 fix (2026-12-21): shell-scope T-SH.15 still pinned
+  assistant registration on the old standalone guests page;
+  Transform3 made that address a redirect into the Guests room
+  of the event page (which registers). Pin updated to the six
+  real host pages (Studio included) and asserts the redirect
+  registers nothing; guest/door exclusion unchanged.
+
 - CI #446 fix (2026-12-21): Transform3 moved GuestManager into
   the Guests room (section pins 16→17, named; old guests
   address redirects to the room; journey card + dead copy
