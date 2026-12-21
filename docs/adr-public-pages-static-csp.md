@@ -103,16 +103,28 @@ Explicitly rejected, with reasons:
 
 Prepared 2026-12-21 (provisional until pushed, CI-green and live-verified) (Transform6): public language URLs are real —
 `/ar/…` and `/en/…` canonicals, Arabic `x-default`, one 307
-negotiation for unprefixed arrivals (referer prefix → cookie →
-Accept-Language → Arabic default), legacy `?lang=` redirected to
+negotiation for unprefixed arrivals (cookie →
+Accept-Language → Arabic default; internal links carry the
+prefix explicitly, never inferred — no-referrer), legacy `?lang=` redirected to
 the prefixed canonical, toggle navigates between twin URLs.
 Rendering is still dynamic per request under the nonce CSP;
-**static is not claimed**. The hash-manifest spike instrument
-(`src/lib/shared/csp-hash.ts`, `scripts/csp-hash-manifest.ts`)
-extracts deterministic inline-script hashes from prerendered
-HTML; its verdict (two clean builds, zero console violations,
-independent security review) is still owed before any static
-group or hash policy ships.
+**static is not claimed**.
+
+**Spike verdict (2026-12-21, head `25d2af3`):** two clean
+production builds (exit 0 both) produced identical hash
+manifests — manifest `{}` — because zero prerendered HTML
+exists under `.next/server/app` (0 `.html` files; public
+routes `/`, `/templates`, `/help`, `/privacy`, `/solutions`
+all `ƒ` dynamic in both route tables; only `/llms.txt`,
+`/robots.txt`, `/sitemap.xml` are `○` and the solutions
+detail shells `●` with no HTML artifact). There is literally
+nothing to hash until the root-layout split (phase 2 step 1)
+creates a static group, so a hash policy today would be a
+policy over an empty set. Decision per spec §5.4 default:
+**stay dynamic-nonce**; security gate wins over static. The
+spike re-runs on the first static route the split produces,
+with zero-console-violation EN+AR proof and independent
+security review before any hash policy is enforced.
 
 When stranger traffic or LCP numbers justify it, in order:
 

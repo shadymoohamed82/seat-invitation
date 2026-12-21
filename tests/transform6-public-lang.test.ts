@@ -114,4 +114,14 @@ describe("transform6 public language URLs", () => {
     expect(mw).not.toContain("sha256-");
     expect(readFileSync("scripts/csp-hash-manifest.ts", "utf8")).toContain("hashManifestForHtml");
   });
+
+  it("spike verdict recorded honestly; docs carry no stale referer negotiation", () => {
+    const adr = readFileSync("docs/adr-public-pages-static-csp.md", "utf8");
+    expect(adr).toContain("Spike verdict (2026-12-21");
+    expect(adr).toContain("manifest `{}`");
+    expect(adr.toLowerCase()).not.toContain("referer prefix");
+    expect(readFileSync("CHANGELOG.md", "utf8").toLowerCase()).not.toContain(
+      "referer prefix",
+    );
+  });
 });

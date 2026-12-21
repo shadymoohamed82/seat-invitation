@@ -7,6 +7,19 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Transform6 remainder spike verdict (2026-12-21): two clean
+  production builds at 25d2af3, identical CSP hash manifests
+  ({} — zero prerendered HTML exists to hash; public routes
+  still dynamic under the per-request nonce). Decision: stay
+  dynamic-nonce until the root-layout split creates a static
+  group; security gate wins over static. Stale referer-
+  negotiation wording removed from ADR + this changelog
+  (links carry language; no-referrer). Stranger text audit:
+  offer copy passes, EN landing extraction anomaly + seat-
+  first title flagged for live-browser/human proof, not
+  assumed. Token phase 2 unchanged: operator backfill + soak
+  + contract named, HIGH narrowed not closed.
+
 - CI #454 fix (2026-12-21): Transform6 localized the public links,
   prefixed the sitemap (/ar + /en per public path) and added
   scripts/csp-hash-manifest.ts, but four sibling pins outside the
@@ -22,8 +35,8 @@ their original labels; no tags or releases are invented for them.
 - Transform6 public language URLs (2026-12-21): the URL owns the
   language on the public face — /ar/… and /en/… canonicals with
   Arabic x-default (Egypt + Gulf first), unprefixed arrivals
-  negotiate once (referer prefix → cookie → Accept-Language →
-  Arabic) via 307, legacy ?lang= links land on the prefixed
+  negotiate once (cookie → Accept-Language → Arabic;
+  internal links carry the prefix, never inferred) via 307, legacy ?lang= links land on the prefixed
   canonical, and the toggle navigates between twin URLs.
   App/guest/door URLs and cookie language are untouched; CSP
   stays per-request nonce (static prerendering not claimed —
