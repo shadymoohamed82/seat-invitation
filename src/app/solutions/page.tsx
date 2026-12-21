@@ -8,6 +8,7 @@ import { siteBase } from "@/lib/shared/site-url";
 import {
   alternatesFor,
   ogLocale,
+  serializeJsonLd,
   solutionsIndexStructuredData,
   withSeasonalMeta,
 } from "@/lib/shared/seo";
@@ -33,7 +34,11 @@ import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 import { worldJourney } from "@/lib/shared/world-journey";
 import { sampleHref } from "@/lib/shared/template-sample";
 
-export const dynamic = "force-dynamic";
+// Transform5: no force-dynamic — this page stays dynamic via
+// the language cookie + per-request CSP nonce (root layout),
+// honestly, but the directive also disabled the Data Cache
+// and blocked any future static split. See
+// docs/adr-public-pages-static-csp.md.
 
 /**
  * The quiet index of the four solution worlds (agentic3-c):
@@ -98,7 +103,7 @@ export default async function SolutionsIndexPage() {
         type="application/ld+json"
         nonce={nonce}
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+          __html: serializeJsonLd(data),
         }}
       />
       <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">

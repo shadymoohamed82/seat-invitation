@@ -7,6 +7,18 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Transform5 (2026-12-21): landing demo card cached 5min
+  (minimal projection, no guest data), force-dynamic removed
+  from public pages (static split blocked by per-request CSP
+  nonce + lang cookie — ADR docs/adr-public-pages-static-csp.md,
+  CSP not weakened); 108 proven-dead dictionary key pairs
+  deleted en+ar; security review fixes: one JSON-LD serializer
+  for all sinks, door PIN no longer sent in URLs (header only),
+  CSP upgrade-insecure-requests in production, backup docs
+  corrected (guest credentials plaintext at rest named HIGH,
+  hashing slice owed); Neon preview-branch restore runbook in
+  docs/backup-drill.md (drill not yet run, no proof faked).
+
 - Transform4 /templates performance (2026-12-21): the
   templates loading skeleton now mirrors the real gallery
   (lede, 4 launch cards, 2-abreast shelf) instead of a ghost

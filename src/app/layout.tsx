@@ -6,7 +6,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { AiAssistant } from "@/features/ai-assistant";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { siteBase } from "@/lib/shared/site-url";
-import { ogLocale, structuredData } from "@/lib/shared/seo";
+import { ogLocale, serializeJsonLd, structuredData } from "@/lib/shared/seo";
 // S-A: three CSS layers only — tokens / base+components / identity.
 import "./tokens.css";
 import "./globals.css";
@@ -85,7 +85,7 @@ export default async function RootLayout({
           type="application/ld+json"
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(
+            __html: serializeJsonLd(
               structuredData(lang, dict, getDict(lang === "ar" ? "en" : "ar").brand),
             ),
           }}

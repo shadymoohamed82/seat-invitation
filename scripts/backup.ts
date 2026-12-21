@@ -2,8 +2,10 @@
  * npm run db:backup — dump the current database to a JSON file.
  * Usage: DATABASE_PATH=data/seat-invitation.db npm run db:backup -- backups/2026-12-03.json
  * (Defaults to ./backups/<date>.json when no path is given.)
- * Reads only; safe against a live database. The file contains hashes,
- * never raw secrets — treat it like a database copy.
+ * Reads only; safe against a live database. The file DOES contain
+ * raw guest credentials (guests.token / entry_code are plaintext at
+ * rest — Transform5 security review) beside the hashed host/door
+ * secrets: it is a database copy, store it like one.
  *
  * NOTE (v2.11): no top-level await in this file — esbuild/tsx rejects
  * it with the CJS output format, which broke CI's backup/restore

@@ -4,7 +4,11 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { TrustSection, TrustShell } from "@/components/trust/TrustChrome";
 import { alternatesFor, ogLocale } from "@/lib/shared/seo";
 
-export const dynamic = "force-dynamic";
+// Transform5: no force-dynamic — this page stays dynamic via
+// the language cookie + per-request CSP nonce (root layout),
+// honestly, but the directive also disabled the Data Cache
+// and blocked any future static split. See
+// docs/adr-public-pages-static-csp.md.
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);

@@ -29,7 +29,7 @@ import { useRef } from "react";
 import { isEntryCodeFormat } from "@/lib/entry-code";
 import { queueCheckIn } from "@/lib/checkin-queue";
 import { newOperationId } from "@/lib/operation-id";
-import { doorCredentialHeaders, storedDoorCredential, type DoorGuest, type DoorScanResult } from "@/lib/shared/door-types";
+import { doorCredentialHeaders, doorPinHeaders, storedDoorCredential, type DoorGuest, type DoorScanResult } from "@/lib/shared/door-types";
 import { vibrateDoorResult } from "./door-feedback";
 import type { DoorCtx } from "./door-ctx";
 
@@ -73,9 +73,9 @@ async function enrichResult(
       event: eventId,
       guestId: base.guestId,
     });
-    if (pin) qs.set("pin", pin);
     const res = await fetch(`/api/checkin/guests?${qs.toString()}`, {
-      cache: "no-store", headers: doorCredentialHeaders(eventId), signal,
+      cache: "no-store", signal,
+      headers: { ...doorCredentialHeaders(eventId), ...doorPinHeaders(pin) },
     });
     if (!res.ok) return fallback;
     const data = await res.json();

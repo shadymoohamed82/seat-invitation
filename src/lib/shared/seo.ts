@@ -143,6 +143,25 @@ export function alternatesFor(path: string, lang: Lang): Metadata["alternates"] 
   };
 }
 
+/**
+ * The ONE way structured data enters a <script type="application/
+ * ld+json"> block (Transform5 security review). JSON.stringify alone
+ * does not stop `</script>` inside a string from closing the block
+ * and injecting markup — the root layout relied on it while the
+ * solutions pages each hand-rolled a `<` escape. Escape `<`, `>`,
+ * `&` and the JS line separators as \uXXXX: still valid JSON
+ * (JSON.parse round-trips), never a script breakout, whatever copy
+ * — dict today, host-typed tomorrow — reaches the graph.
+ */
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 export function ogLocale(lang: Lang): { locale: string; alternateLocale: string[] } {
   return lang === "ar"
     ? { locale: "ar_EG", alternateLocale: ["en_US"] }

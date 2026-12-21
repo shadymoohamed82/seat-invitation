@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import { DEMO_EVENT_ID, listVisibleEvents } from "@/features/events";
 import { listVenues } from "@/features/seating";
 import { SansDigits, ThemeToggle } from "@/components/ui";
@@ -11,7 +12,74 @@ import PersonaPhoto from "@/components/design/PersonaPhoto";
 import { SeatMascot } from "@/components/mascot";
 import { ArrowRight, CalendarHeart, CircleHelp, Eye, LayoutDashboard, Link2, ScanLine, ShieldCheck } from "lucide-react";
 
-export const dynamic = "force-dynamic";
+// Transform5: no force-dynamic. The landing stays dynamic via
+// the language cookie + per-request CSP nonce (root layout),
+// honestly — static/ISR would need the layout split + hash-CSP
+// decision in docs/adr-public-pages-static-csp.md, and faking it
+// with force-static would serve English to Arabic visitors. What
+// this slice does remove is the per-stranger database cost: the
+// demo card below is a cached minimal projection.
+
+/** Only what the demo artefact renders — nothing else is cached. */
+type DemoCard = {
+  id: string;
+  name: string;
+  date: string;
+  venue: {
+    id: string;
+    name: string;
+    theme: {
+      bg: string;
+      ink: string;
+      goldDeep: string;
+      burgundy: string;
+      muted: string;
+    };
+  } | null;
+} | null;
+
+/**
+ * Demo-card data, cached 300 s (Transform5). The demo resets
+ * daily, so five minutes of bounded staleness can only ever show
+ * yesterday's sample date briefly after a reset — never a real
+ * organizer's data: listVisibleEvents(null) is demo-only in SQL
+ * (ATLAS W2-04), and the projection keeps guest counts, venue
+ * layouts and photos out of the cache entirely. Tag allows a
+ * future demo-reset hook to revalidateTag("landing-demo").
+ */
+const loadDemoCard = unstable_cache(
+  async (): Promise<DemoCard> => {
+    const [events, venues] = await Promise.all([
+      listVisibleEvents(null),
+      listVenues(),
+    ]);
+    const demo = events.find((e) => e.id === DEMO_EVENT_ID);
+    if (!demo) return null;
+    const venue =
+      venues.find((v) => v.id === demo.venueId) ??
+      venues.find((v) => v.id === "grand-hall");
+    return {
+      id: demo.id,
+      name: demo.name,
+      date: demo.date,
+      venue: venue
+        ? {
+            id: venue.id,
+            name: venue.name,
+            theme: {
+              bg: venue.theme.bg,
+              ink: venue.theme.ink,
+              goldDeep: venue.theme.goldDeep,
+              burgundy: venue.theme.burgundy,
+              muted: venue.theme.muted,
+            },
+          }
+        : null,
+    };
+  },
+  ["landing-demo"],
+  { revalidate: 300, tags: ["landing-demo"] },
+);
 
 /**
  * Rethink slice 2 — landing clarity (Shady approved 2026-12-20).
@@ -102,18 +170,17 @@ export default async function Home() {
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
   const copy = COPY[lang];
-  // ATLAS W2-04: scoped anonymous list (demo only, enforced in
-  // SQL) — the front door never loads other hosts' events.
-  const events = await listVisibleEvents(null);
-  const venues = new Map((await listVenues()).map((v) => [v.id, v]));
-  const demo = events.find((e) => e.id === DEMO_EVENT_ID);
+  // ATLAS W2-04 scope lives inside loadDemoCard (demo only,
+  // enforced in SQL) — the front door never loads other hosts'
+  // events, and now pays no DB query per stranger either.
+  const demo = await loadDemoCard();
   const demoDate = demo ? new Date(demo.date) : null;
   const locale = lang === "ar" ? "ar-EG" : "en-US";
   const dayNumeral = demoDate ? demoDate.toLocaleDateString(locale, { day: "numeric" }) : "";
   const monthYear = demoDate ? demoDate.toLocaleDateString(locale, { month: "long", year: "numeric" }) : "";
   const weekday = demoDate ? demoDate.toLocaleDateString(locale, { weekday: "long" }) : "";
   const timeStr = demoDate ? formatEventTime(demoDate, lang) : "";
-  const demoVenue = (demo?.venueId ? venues.get(demo.venueId) : undefined) ?? venues.get("grand-hall");
+  const demoVenue = demo?.venue ?? undefined;
 
   return (
     <main className="ds-hero core-motion shape-shell pb-24 pt-5">

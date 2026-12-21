@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { siteBase } from "@/lib/shared/site-url";
-import { alternatesFor, ogLocale, solutionStructuredData } from "@/lib/shared/seo";
+import { alternatesFor, ogLocale, serializeJsonLd, solutionStructuredData } from "@/lib/shared/seo";
 import { SOLUTIONS_CHROME } from "@/lib/shared/solutions";
 import {
   EGYPT_OCCASIONS_PATH,
@@ -13,7 +13,11 @@ import {
 } from "@/lib/shared/local-solutions";
 import SolutionView from "../../SolutionView";
 
-export const dynamic = "force-dynamic";
+// Transform5: no force-dynamic — this page stays dynamic via
+// the language cookie + per-request CSP nonce (root layout),
+// honestly, but the directive also disabled the Data Cache
+// and blocked any future static split. See
+// docs/adr-public-pages-static-csp.md.
 
 export function generateStaticParams() {
   return LOCAL_SOLUTION_SLUGS.map((occasion) => ({ occasion }));
@@ -90,7 +94,7 @@ export default async function LocalSolutionPage({
         type="application/ld+json"
         nonce={nonce}
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+          __html: serializeJsonLd(data),
         }}
       />
       <SolutionView

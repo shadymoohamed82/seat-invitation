@@ -6,6 +6,7 @@ import { siteBase } from "@/lib/shared/site-url";
 import {
   alternatesFor,
   ogLocale,
+  serializeJsonLd,
   solutionStructuredData,
   withSeasonalMeta,
 } from "@/lib/shared/seo";
@@ -17,7 +18,11 @@ import {
 } from "@/lib/shared/solutions";
 import SolutionView from "../SolutionView";
 
-export const dynamic = "force-dynamic";
+// Transform5: no force-dynamic — this page stays dynamic via
+// the language cookie + per-request CSP nonce (root layout),
+// honestly, but the directive also disabled the Data Cache
+// and blocked any future static split. See
+// docs/adr-public-pages-static-csp.md.
 
 export function generateStaticParams() {
   return SOLUTION_SLUGS.map((slug) => ({ slug }));
@@ -94,7 +99,7 @@ export default async function SolutionPage({
         type="application/ld+json"
         nonce={nonce}
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+          __html: serializeJsonLd(data),
         }}
       />
       <SolutionView solution={solution} dict={dict} lang={lang} />

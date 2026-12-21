@@ -3,7 +3,7 @@
 import { queueManualCheckIn, queueWalkIn } from "@/lib/checkin-queue";
 import { vibrateDoorResult } from "./door-feedback";
 import { newOperationId } from "@/lib/operation-id";
-import { doorCredentialHeaders, storedDoorCredential, type DoorGuest, type StillOutsideRow } from "@/lib/shared/door-types";
+import { doorCredentialHeaders, doorPinHeaders, storedDoorCredential, type DoorGuest, type StillOutsideRow } from "@/lib/shared/door-types";
 import { useRef } from "react";
 import type { DoorCtx } from "./door-ctx";
 import { searchNamesFolded } from "@/lib/shared/guest-filter";
@@ -74,9 +74,9 @@ async function searchGuests() {
   }
   try {
     const qs = new URLSearchParams({ event: eventId, q });
-    if (pin) qs.set("pin", pin);
     const res = await fetch(`/api/checkin/guests?${qs.toString()}`, {
-      cache: "no-store", headers: doorCredentialHeaders(eventId),
+      cache: "no-store",
+      headers: { ...doorCredentialHeaders(eventId), ...doorPinHeaders(pin) },
     });
     if (res.status === 403) {
       setUnlocked(false);
@@ -128,9 +128,9 @@ async function openGuest(guestId: string) {
   }
   try {
     const qs = new URLSearchParams({ event: eventId, guestId });
-    if (pin) qs.set("pin", pin);
     const res = await fetch(`/api/checkin/guests?${qs.toString()}`, {
-      cache: "no-store", headers: doorCredentialHeaders(eventId),
+      cache: "no-store",
+      headers: { ...doorCredentialHeaders(eventId), ...doorPinHeaders(pin) },
     });
     if (!res.ok) return;
     const data = await res.json();

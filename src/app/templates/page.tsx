@@ -22,7 +22,11 @@ import Reveal from "@/components/design/Reveal";
 import { worldJourney } from "@/lib/shared/world-journey";
 import { galleryKeysForPersona } from "@/lib/shared/reimagine";
 
-export const dynamic = "force-dynamic";
+// Transform5: no force-dynamic — this page stays dynamic via
+// the language cookie + per-request CSP nonce (root layout),
+// honestly, but the directive also disabled the Data Cache
+// and blocked any future static split. See
+// docs/adr-public-pages-static-csp.md.
 
 export async function generateMetadata(): Promise<Metadata> {
   const cookieStore = await cookies();

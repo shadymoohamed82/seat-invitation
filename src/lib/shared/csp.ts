@@ -87,6 +87,10 @@ export function buildContentSecurityPolicy(
     "base-uri 'self'",
     "form-action 'self'",
     "manifest-src 'self'",
+    // Production only (Transform5 review): any stray http://
+    // subresource is upgraded instead of mixed-content blocked or
+    // sent clear. Dev stays plain-http for localhost HMR.
+    ...(dev ? [] : ["upgrade-insecure-requests"]),
   ];
   return directives.join("; ");
 }

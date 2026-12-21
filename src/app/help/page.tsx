@@ -7,7 +7,11 @@ import { alternatesFor, ogLocale } from "@/lib/shared/seo";
 import Link from "next/link";
 import { HELP_JOURNEYS_COPY, helpJourneys } from "@/lib/help-journeys";
 
-export const dynamic = "force-dynamic";
+// Transform5: no force-dynamic — this page stays dynamic via
+// the language cookie + per-request CSP nonce (root layout),
+// honestly, but the directive also disabled the Data Cache
+// and blocked any future static split. See
+// docs/adr-public-pages-static-csp.md.
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);

@@ -14,7 +14,7 @@
  * card (sticky under the scan), search by name or code, guest detail
  * with manual check-in, collapsible still-outside list, offline
  * indicator. PIN-gated per event (PIN from Settings, entered once per
- * device per night, kept in sessionStorage — never displayed).
+ * device per night, kept in memory only — never displayed, never stored).
  *
  * What it deliberately has NO: guest import, links, settings,
  * "Needs you", map, delete, deputy, recovery code — the footer says
@@ -46,6 +46,7 @@ import { startPoller } from "@/lib/shared/poll-schedule";
 import { eventState } from "@/lib/types";
 import {
   doorCredentialHeaders,
+  doorPinHeaders,
   type DoorGuest, type DoorProgress, type DoorScanResult, type Notice, type QueuedGuest,
 } from "@/lib/shared/door-types";
 import type { SyncReport } from "@/components/door/DoorRush";
@@ -286,8 +287,10 @@ useEffect(() => {
 useEffect(() => {
   if (!unlocked || !finished) return;
   const qs = new URLSearchParams({ event: eventId });
-  if (pin) qs.set("pin", pin);
-  void fetch(`/api/checkin/guests?${qs.toString()}`, { cache: "no-store", headers: doorCredentialHeaders(eventId) })
+  void fetch(`/api/checkin/guests?${qs.toString()}`, {
+    cache: "no-store",
+    headers: { ...doorCredentialHeaders(eventId), ...doorPinHeaders(pin) },
+  })
     .then((res) => (res.ok ? res.json() : null))
     .then((data) => {
       if (Array.isArray(data?.guests)) {

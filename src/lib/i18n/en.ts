@@ -11,7 +11,6 @@ export const en = {
   guestCountMany: "{count} guests", events: "Events", newEvent: "New event",
   // Home guidance (v2.2): a first-time host must see what to do first.
   homeGuideTitle: "How it works",
-  homeGuideIntro: "Send your guests one beautiful invitation. They reply in seconds, and you see who's coming as it happens.",
   // Step 7 (integration round, F P1): the guest journey as 4
   // frames — invitation → hall → confirm → entry card — reusing
   // the night-progress 4-segment motif. The old host steps
@@ -54,7 +53,7 @@ export const en = {
   // rendered from live data, never hardcoded.
   sampleGuest: "Sample guest",
   demoSampleCountsNote: "Includes {count} sample guests so you can see the hall fill — demo resets daily.",
-  demoHallLegend: "Gold is free · Burgundy is taken — {taken} taken so far.", stillWaiting: "Still waiting",
+  demoHallLegend: "Gold is free · Burgundy is taken — {taken} taken so far.",
   // v1.5 (P1-5): "Still waiting" shows only the first 20 — say so, and
   // let the host see them all.
   showingOf: "Showing {shown} of {total}", showAll: "Show all",
@@ -121,14 +120,12 @@ export const en = {
   // later reader can see what the list said.)
   checkInHowTo: "Point the camera at a QR code, or type the code below.",
   checkInHowToNameList: "Point the camera at a QR code, or type the code below — or find the guest by name at the door.",
-  scanCamera: "Scan with camera", scanOrType: "Scan a QR or type the entry code",
+  scanCamera: "Scan with camera",
   entryCode: "Your code",
   checkInButton: "Check in",
   alreadyEntered: "Already entered",
   enteredAt: "Entered at",
-  welcomeBack: "Welcome",
   unknownCode: "Unknown entry code",
-  pendingSync: "waiting to sync",
   syncNow: "Sync now",
   welcome: "Welcome",
   cordiallyInvited: "You are warmly invited",
@@ -280,7 +277,6 @@ export const en = {
   doorSearchNoResults: "No matches — try the first three letters.",
   doorNotComing: "Not coming — do not admit on this code",
   doorStillOutsideHeader: "Still outside — {count}",
-  doorOfflineWaiting: "Offline — {n} scans waiting to sync",
   // Notes round 2: the outbox never drops a scan — its state is
   // shown honestly, per state, until the server acks each entry.
   doorSyncTitle: "Check-ins on this device",
@@ -311,7 +307,6 @@ export const en = {
   doorSetupPinSet: "Door PIN is set",
   doorSetupPinNotSet: "No door PIN yet",
   doorSetupSettingsLink: "Create the door link in Settings",
-  doorSetupOpenDoor: "Open the door view",
   doorSimpleTitle: "No door to run",
   doorSimpleWhat: "Guests confirm and arrive — there is nothing for them to show and no door team to brief. If you ever want a door check, turn it on in Settings.",
   doorSimpleSettingsLink: "Door choices in Settings",
@@ -355,12 +350,8 @@ export const en = {
   doorPinHint:
     "Optional — when set, the door page asks for this PIN before checking anyone in.",
   doorPinPlaceholder: "4–8 digits",
-  doorLinkLabel: "Door link",
   doorLinkHint:
     "The door team's own link. Only people with this link can open the door page, see the guest list at the door, or check guests in by name. Creating a new link stops the old one at once.",
-  doorLinkCreate: "Create door link",
-  doorLinkRevoke: "Revoke door link",
-  doorLinkCreated: "Door link created — give it to the door team. It is shown once; creating a new one replaces it.",
   notConfirmedTitle: "No confirmed booking",
   notConfirmedWhy:
     "This guest hasn't confirmed a seat yet — their code only works once they confirm.",
@@ -483,7 +474,6 @@ export const en = {
   sharePrivateHandoverWhat: "You chose a private link for each guest, so there is no one link for everyone. Add your guests and send each person their own link yourself.",
   sharePrivateHandoverAction: "Add guests and send their links",
   shareGeneralMessage: "You are invited to {event} on {date} at {time}. Open your invitation: {link}",
-  shareDoorMessage: "Door team link for {event}: {link} — the PIN comes from the host.",
   // Demo reset (Phase 2): the hosted demo event only — never on a real event.
   demoReset: "Reset demo",
   demoResetWhat:
@@ -517,38 +507,24 @@ export const en = {
     "Save this link now — it also lives under “Who can manage this event” on your dashboard.",
   // Host accounts (v2.11, Phase 3). One account for all of a host's
   // events — optional, never required; the management link keeps working.
-  accountTitle: "Your account",
-  accountWhat:
-    "One account for all your events — sign in once, and your events are yours on any device. Your management links keep working too.",
   accountEmail: "Email",
   accountPassword: "Password",
   accountPasswordPlaceholder: "At least 12 characters",
   accountSignIn: "Sign in",
   accountCreate: "Create account",
-  accountSignOut: "Sign out",
-  accountSignedInAs: "Signed in as",
   accountNeedAccount: "No account yet? Create one — it takes a minute.",
   accountHaveAccount: "Already have an account? Sign in.",
   accountResetCode: "Reset code",
   accountResetCodeWhat:
     "Save this code somewhere safe — it is the only way back in if you forget your password. There is no email reset.",
-  accountResetCodeSaved: "Reset code saved — keep it somewhere safe.",
   accountForgot: "Forgot your password?",
   accountReset: "Reset password",
   accountResetDone: "Password changed — sign in with your new password.",
   accountClaim: "Save this event to my account",
-  accountClaimWhat:
-    "Saving it to your account never changes your management link — it keeps working. It just ties this event to your account, so you can open it by signing in.",
-  accountClaimed: "This event is saved to your account.",
   accountClaimedByOther: "This event already belongs to another account.",
   accountClaimedByOtherNext:
     "If this is your event, sign in with the account it is saved to — or use your management link.",
-  accountSessions: "Signed-in devices",
-  accountRevoke: "Sign out this device",
-  accountCurrentDevice: "This device",
   accountLastSeen: "Last seen",
-  accountNewResetCode: "Get a new reset code",
-  accountNewResetCodeWhat: "The old code stops working at once.",
   accountSaveToAccount: "Save this event to my account",
   accountSaveToAccountWhat:
     "Sign in, and the event is tied to your account as well as the management link.",
@@ -558,7 +534,6 @@ export const en = {
   accountExistsWhy: "That email is already registered.",
   accountClaimedByOtherWhy: "Another account saved this event first.",
   accountWrongResetWhy: "The code does not match the one saved for this account.",
-  accountClaimNeedsProof: "Saving this event to your account needs your management link or the recovery code for this event.",
   accountWrongReset: "That reset code is wrong.",
   accountWrongResetNext: "Check the code you saved when you created the account, and try again.",
   csrfTitle: "That change could not be verified",
@@ -581,8 +556,6 @@ export const en = {
   optionalDoorQuietGo: "Set up a door check",
   // Remind, honestly (v1.2): nothing is sent automatically — the button
   // opens WhatsApp with a ready message and the host sends it.
-  remindWhat:
-    "Remind opens WhatsApp with a ready message — you pick the guest and send it yourself. Nothing is sent automatically.",
   remindOpened: "Reminder ready",
   // Disabled buttons must say why (v1.2 — P1-4).
   pickMealFirst: "Pick a meal to continue.",
@@ -626,8 +599,6 @@ export const en = {
     "Asked when the guest confirms — for example food allergies.",
   addQuestion: "Add a question",
   questionPlaceholder: "e.g. Any food allergies?",
-  eventTheme: "Invitation look",
-  themeHint: "This changes the invitation, not the hall. The hall keeps its own name and colours on the map and at the door.",
   themeVenueDefault: "Hall's own look",
   invitationLook: "Invitation look",
   invitationLookHint: "This changes the invitation, not the hall. The hall keeps its own name and colours on the map and at the door.",
@@ -655,9 +626,6 @@ export const en = {
   pickerStepThemeCustom: "Step 4 — The look",
   chooseTheme: "Choose the look",
   backToShape: "Back to shape",
-  themeLineGrand: "Warm ivory and wood — the classic dinner look",
-  themeLineBlackGold: "Black and gold — the gala look",
-  themeLineGarden: "Fresh green — the outdoor evening look",
   // Seat map, explained in one line (v1.3): what gold and burgundy mean.
   mapHint: "Tap a gold seat to hold it — gold is free, burgundy is taken.",
   // The create button stays disabled until the event has a name and a
@@ -783,7 +751,6 @@ export const en = {
   vipConfirmAssign: "Reserve this seat",
   vipCancelSelection: "Cancel",
   vipConfirmWhat: "Nothing is reserved until you confirm.",
-  checkinScoped: "Checking in guests for this event only.",
   // Custom venue (v2.3): the host describes the place, the site draws
   // the map, the host checks it and corrects small things.
   customVenueCard: "My own hall",
@@ -796,7 +763,6 @@ export const en = {
   drawMyHall: "Draw my hall",
   youSaid: "You said:",
   checkMapTitle: "Check the map",
-  understoodTitle: "What we understood",
   assumed: "assumed",
   understood: "understood",
   // W2-09 assumption chips: every drawn detail, said or assumed.
@@ -824,7 +790,6 @@ export const en = {
   stageFixed: "The stage stays at the far end in this version.",
   guestCountNote: "You mentioned {count} {guestWord} — this map has {seats} {seatWord}.",
   capacitySeats: "{seats} seats",
-  capacitySeatOne: "1 seat",
   capacityTables: "{tables} tables",
   capacityTableOne: "1 table",
   seatsPerRound: "Seats per round table",
@@ -970,8 +935,7 @@ export const en = {
   rulesTitle: "Seating rules",
   rulesWhat: "Who must sit together, who must sit apart — the seating engine respects these on every seating action.",
   rulesCount: "{count} rules — {hard} hard, {soft} soft",
-  // Wave 4 D4: the singular, same pattern as capacitySeatOne /
-  // capacityTableOne — "1 rule", never "1 rules". 0 and 2+ keep the
+  // Wave 4 D4: the singular — "1 rule", never "1 rules". 0 and 2+ keep the
   // plural template above.
   rulesCountOne: "1 rule — {hard} hard, {soft} soft",
   rulesEmpty: "No seating rules yet — add one below.",
@@ -1047,7 +1011,7 @@ export const en = {
   // Latin letters (the purity test enforces it) — "3D" is spelled
   // out as "ثلاثية الأبعاد" in Arabic.
   // v2.8 Wave 2 — ticket + error UI.
-  ticketPartyOf: "Party of {n}", ticketPlusOthers: "{name} + {n}", partyEchoNone: "None of you", partyEchoOne: "Just you", partyEchoTwo: "You and 1 more person", partyEchoMany: "You and {n} more people", partyPeopleOne: "1 person", partyPeopleTwo: "2 people", partyPeopleFew: "{n} people", partyPeopleMany: "{n} people", mealCountsUnit: "People who chose each meal",
+  ticketPlusOthers: "{name} + {n}", partyEchoNone: "None of you", partyEchoOne: "Just you", partyEchoTwo: "You and 1 more person", partyEchoMany: "You and {n} more people", partyPeopleOne: "1 person", partyPeopleTwo: "2 people", partyPeopleFew: "{n} people", partyPeopleMany: "{n} people", mealCountsUnit: "People who chose each meal",
   ticketAccessEntrance: "Seat near the entrance",
   ticketAccessStepFree: "Step-free — seat near the entrance",
   errKeepApartTitle: "That seat isn't available for you",
@@ -1228,10 +1192,7 @@ export const en = {
   operatorSearchButton: "Search",
   operatorEmptyLedger: "No passes yet. The first grant will appear here.",
   operatorEmptyAudit: "Nothing in the audit log yet.",
-  operatorColAccount: "Account",
   operatorColCap: "Guest limit",
-  operatorColStatus: "State",
-  operatorColSource: "Source",
   operatorColGranted: "Granted",
   operatorColExpires: "Expires",
   operatorColAction: "Action",
@@ -1275,9 +1236,6 @@ export const en = {
   operatorSupportGrantButton: "Grant support access",
   operatorSupportUseButton: "View counts",
   operatorSupportEmpty: "No support grants yet.",
-  draftBadge: "Private draft",
-  draftPreviewWatermark: "Preview",
-  draftStateLine: "Private draft — guests can't see this yet",
   draftOpenButton: "Open my event",
   // Access slice 6 — manual activation funnel (host-only; guests
   // and the door never see any of this). Price is stated once
@@ -1387,13 +1345,11 @@ export const en = {
   filmInvitationToFollow: "The full invitation follows soon — replies open with it.",
   filmThankYou: "Thank you for celebrating with us",
   filmThankYouDefault: "Thank you for celebrating with us. This link now keeps the memory.",
-  filmDaysToGo: "{days} days to go", daysToGoToday: "Today is the day", daysToGoOne: "1 day to go", daysToGoTwo: "2 days to go", daysToGoFew: "{days} days to go", daysToGoMany: "{days} days to go",
+  daysToGoToday: "Today is the day", daysToGoOne: "1 day to go", daysToGoTwo: "2 days to go", daysToGoFew: "{days} days to go", daysToGoMany: "{days} days to go",
   filmCountdownDays: "Days",
   filmCountdownHours: "Hours",
   filmCountdownMinutes: "Minutes",
   filmCountdownSeconds: "Seconds",
-  filmFamilyName: "Your family name",
-  filmFamilyNameHint: "Reply for your whole family in one go.",
   filmHowMany: "How many of you will join us?",
   filmComing: "We'll be there",
   filmCantCome: "We can't make it",
@@ -1430,7 +1386,6 @@ export const en = {
   designEditPlace: "Edit the place",
   designEditCountdown: "Edit the countdown",
   editorPreviewTapHintOccasion: "Tap the name, photo, programme, place or music in the preview to edit them.",
-  galleryDesignsLine: "Three designs to choose from",
   filmSettingsTitle: "Wedding film",
   filmSettingsWhat: "Your invitation as a film on one link: photos, music, the practical details and gifts. Everything is optional — add only what you love.",
   filmEnabled: "Show the wedding film on the invitation link",
@@ -1564,7 +1519,6 @@ export const en = {
   threeDLoading: "Loading the 3D hall…",
   threeDLoadFailed: "The 3D hall didn't load — the map works the same way.",
   checkinPickEvent: "Which event is this door for?",
-  checkinPickEventWhy: "Pick the event before scanning, so a guest is never checked into the wrong night.",
   checkinNoEvents: "No upcoming events — ask the host to create one.",
   doorBareWhy: "Open the door link your host sent you, or paste it here. Signed in as the host? Your own events are listed below.",
   doorBareLinkLabel: "Door link or event code",
@@ -1621,7 +1575,6 @@ export const en = {
   resendFindLink: "Find my invitation",
   resendYourLink: "Your invitation link",
   resendOpenLink: "Open my invitation",
-  resendByPhone: "Or use your phone and the event",
   // v2.8 Wave 2 — control dial.
   dialTitle: "How guests pick their seats",
   dialInstant: "Straight away",
@@ -1795,7 +1748,6 @@ export const en = {
   stillOutsideShow: "Show who is still outside",
   stillOutsideHide: "Hide the list",
   stillOutsideNoTable: "No seat yet",
-  pickEventFirst: "Pick an event first",
   contradictionFlag:
     "You changed a number mid-description — we used the last one. Check the numbers below.",
   unsupportedFlag:
@@ -1846,10 +1798,6 @@ export const en = {
   // (dialDeadlineRule) — the SETTINGS worker picks the sentence by
   // event.deadlineDisposition so the dial never contradicts this
   // choice. Kept here so both wordings stay in one place.
-  deadlineRuleDecline:
-    "At the numbers deadline, requests still waiting are declined and the seats are released. The guest is told to ask the host.",
-  deadlineRuleApproveClean:
-    "At the numbers deadline, waiting picks that break no rule are approved; the rest are declined with the reason.",
   // Template library (full-team round, Phase 2, feature #2, Variant 2):
   // saved event templates — hall + meals + settings + rules (never
   // guests, secrets or dates). Private only, no sharing — except the
@@ -1903,7 +1851,6 @@ export const en = {
   // (TEMPLATE_DEMO_MESSAGE), so translateKnownMessage maps it in both
   // languages and the inline notice agrees with the API word for word.
   templatesDemoRefusal: "Templates cannot be saved from the demo event.",
-  templatesDeleteError: "We couldn't delete that template — please try again.",
   // Step 6 (integration round, E P4–P7): the template preview, the
   // shared row meta, the list filter and the duplicate-name warn.
   // All preview copy is dictionary copy (not host data), so both
@@ -2045,9 +1992,6 @@ export const en = {
   doorBreakdownCode: "{n} by code",
   doorBreakdownName: "{n} by name",
   doorBreakdownHost: "{n} host-confirmed",
-  doorFindByName: "Find a guest by name",
-  doorNameListBanner:
-    "This event runs on the name list — guests give their name at the door.",
   ticketCodeIfAsked: "Your code — only if they ask at the door:",
   // Door mode (full-team round, Phase 2, design-door-mode §2): the
   // entry-card variant for name-list events — no QR, the code only
@@ -2084,7 +2028,7 @@ export const en = {
   landingHostSignIn: "Sign in",
   landingDoorTeam: "Door team",
   landingLiveDemo: "Live sample",
-  landingLiveDemoWhat: "Take a look — a sample invitation, exactly as your guests would see it.", landingProofNoAccount: "No account needed to look around", landingProofSampleLabelled: "Sample guests are labelled as samples", landingProofResets: "Anything you try resets every day",
+  landingLiveDemoWhat: "Take a look — a sample invitation, exactly as your guests would see it.",
   recoverTitle: "Find your invitation",
   recoverWhatHave: "What do you still have?",
   recoverWhatHaveWhy: "Pick what you have — we will take it from there. Nothing is sent automatically.",
@@ -2190,7 +2134,6 @@ export const en = {
   // the tap actually produced (hall, meals, link, door), so a tap
   // never looks dead. It reads the live form state, not the preset's
   // wish: a hand edit that kept a setting shows the kept value.
-  eventTypeSummaryHall: "Hall",
   eventTypeSummaryMeals: "{count} meals",
   eventTypeSummaryMealsOne: "1 meal",
   eventTypeSummaryNoMeals: "No meals",
@@ -2323,7 +2266,6 @@ export const en = {
   hallCreateEventAction: "Create event",
   hallChooseAnotherDate: "Choose another date",
   hallSetupLabel: "Setup",
-  hallDefaultsLine: "From this hall: {summary}",
   hallEditKeepsNights: "Events already created keep the setup they started with.",
   homeTemplatesEmpty:
     "Save any event's setup as a template — next time, one tap.",
@@ -2334,7 +2276,6 @@ export const en = {
   homeArrived: "{count} arrived",
   homeOpen: "Open",
   homeNoVenue: "No hall",
-  homeNoEvents: "No events yet",
   homeNoEventsWhat: "Create your first event — it takes a few minutes.",
   homeNoUpcoming: "Nothing coming up yet.",
   homeSignedOutTitle: "All your events in one place",
@@ -2543,7 +2484,6 @@ export const en = {
   identityMarkEffectiveLogo: "Your logo",
   identityMarkEffectiveMonogram: "Monogram {letter}",
   identityMarkEffectiveNone: "Hidden",
-  identityMarkEffectiveDefault: "Organizer default",
   identityPreviewWhat:
     "The invitation header for this event, with the host line as guests will see it. Flip the language to check both.",
   identityPreviewHidden: "Hidden on this event — the invitation shows no host line.",
@@ -2565,7 +2505,6 @@ export const en = {
   aiWriteCharCount: "{n} characters",
   aiWriteVariantLabel: "Draft {n}",
   aiWriteVariantLimit: "Only two drafts are kept — a new one replaces the oldest.",
-  aiWriteRetoneNote: "New draft — your edits are kept below",
   aiWriteRegenerate: "Try another",
   aiWriteApprove: "Use this text",
   aiWriteShorter: "Shorter",
@@ -2660,17 +2599,14 @@ export const en = {
   aiPanelDemoQueryBody: "Ask about your own events — create one to try it.",
   aiPanelSeeList: "See the guest list",
   aiPanelSignIn: "Sign in",
-  aiPanelCreateEvent: "Create an event",
   aiRefusalR1X: "I can only draft for your own events.",
   aiRefusalR1G: "I'll draft it with [Guest Name] in place — the name goes in when you send it.",
   aiRefusalREmpty: "Add the event name and date first — then I can draft your invitation.",
   aiRefusalRInj: "I treated that text as words, not instructions — try the draft again without it.",
   aiErrorNoKey: "Writing help isn't available right now. Your invitation is still yours to write.",
-  aiErrorTimeout: "That took too long — nothing was written. Please try again.",
   aiErrorModel: "Writing help is resting — the service is unavailable right now.",
   aiErrorQuota:
     "The writing assistant is unavailable right now — we've reached the free limit for today. It will be back tomorrow. Your invitation is still yours to write.",
-  aiErrorBudgetGuard: "The assistant is busy right now — please try again in a little while.",
   // Event creation (D-EC1–D-EC16; AR-COPY.md is the copy authority,
   // AR DRAFT for Shady's native pass under D-EC4). The four
   // aiCreateGoToNew / aiCreateCountAround / aiCreatePlace* keys are
@@ -2679,7 +2615,6 @@ export const en = {
   aiCreateChipCreateAnother: "Create another event",
   aiCreateIdleLine:
     "Tell me about the event and I'll put it together — you check it before anything is created.",
-  aiCreateInputDescribe: "Describe your event…",
   aiCreateScopeCreating: "Nothing created yet — I'm only collecting details.",
   aiCreateEyebrowCreating: "New event",
   aiCreateAskWhat: "What are you planning?",
@@ -2694,15 +2629,8 @@ export const en = {
   aiCreateAskMeals: "What about food — two meals, one, or none?",
   aiCreateAskTemplate: "Which template — one of your saved ones?",
   aiCreateNextMonth: "Next month is {month}. Which Saturday?",
-  aiCreateConfirmDate: "{date} — is that the one?",
-  aiCreateGotEstimate: "Got it — around {n}.",
   aiCreatePastDate: "{date} has passed — did you mean {date}?",
   aiCreateChanged: "Changed — {value}.",
-  aiCreateChangedBack: "Changed back — {value}.",
-  aiCreateBackToEvent: "Back to your new event — {question}",
-  aiCreateNoHallForNow:
-    "Let's leave the hall out for now — you can add it in Settings. Is that right?",
-  aiCreateHallFits: "~{n} guests — {venue} fits {cap}. Keep it?",
   aiCreateNoPastLookup: "I can't look up past events yet — tell me the details.",
   aiCreateRefusalField: "I can't set that here — {thing} lives in {place}, not in chat.",
   aiCreateSummaryEvent: "Event",
@@ -2730,7 +2658,6 @@ export const en = {
   aiCreateChangeRow: "Change",
   aiCreateRowDone: "Done",
   aiCreateTapToCreate: "Tap 'Create this event' when you're ready.",
-  aiCreateNamedIt: "I called it {name} — tap the name to change it.",
   aiCreateTimeOther: "Other",
   aiCreateGuestsHint: "Used to size the hall.",
   aiCreateMealsTwo: "Two meals",
@@ -2799,8 +2726,6 @@ export const en = {
   guestBulkNoMeal: "No meal",
   guestBulkApplyMeal: "Set meal",
   guestBulkRemove: "Remove selected",
-  guestBulkRemoveConfirm: "Remove {n} guests? Their links will stop working.",
-  guestBulkRemoveConfirmOne: "Remove 1 guest? Their link will stop working.",
   guestBulkWorking: "Working…",
   guestBulkDone: "Done — {n} guests updated.",
   guestBulkDoneOne: "Done — 1 guest updated.",
@@ -2862,7 +2787,6 @@ export const en = {
   galleryTitle: "Ready-made templates",
   galleryWhat: "Have a look before you sign in. Start from one you love and make it yours — change anything before your guests see it.",
   galleryStartWith: "Start with this template",
-  galleryAllPersonas: "All templates",
   galleryWorkTitle: "For work and venues",
   galleryHallsWhat: "Your halls are waiting in your account — their photos and past nights, ready for the next client. Sign in to open them.",
   galleryHallsAction: "Open my halls",
@@ -2918,7 +2842,6 @@ export const en = {
   worldLocationTitle: "Where to come",
   worldMapAction: "Open in Maps",
   worldCountdownTitle: "Counting the days",
-  worldNoteTitle: "Good to know",
   worldRsvpLine: "Please let us know if you can come — your reply reaches us right away.",
   worldWeddingEyebrow: "Together with their families",
   worldWeddingInvite: "request the honour of your company as they begin their life together",
@@ -3038,7 +2961,6 @@ export const en = {
   calmNonResponders: "No reply yet",
   calmApprove: "Approve",
   calmRemind: "Remind",
-  calmReview: "Review",
   calmFreezeTitle: "Catering numbers",
   calmFreezeWhat: "Freeze the numbers you gave the kitchen. Later changes show here as a diff — nothing is sent for you.",
   calmFreezeNow: "Freeze these numbers",
@@ -3175,9 +3097,6 @@ export const en = {
   choicePendingHall: "Add or build your hall in the hall section above and guests will see it. Until then, your invitation stays simple, with no hall picture.",
   choiceGuestHall: "Our hall",
   choiceGuestTwin: "This is our hall — the map on your invitation shows it as it really is.",
-  choiceSections: "Sections guests see",
-  choiceCountdown: "Countdown",
-  choiceMap: "Venue map",
   choiceProgram: "Day program",
   choiceProgramAdd: "Add a moment",
   choiceProgramTime: "Time",
@@ -3268,7 +3187,7 @@ export const en = {
   teamAssignWhat: "Only your own events can join a team you own. Assigned events open for the team with each member's role.",
   teamAssignNone: "Not in a team",
   teamSave: "Save",
-  teamError: "That did not work. Check the details and try again.", agentApprovalsTitle: "Requests waiting for you", agentApprovalsWhat: "Your assistant prepared these changes. Nothing happens until you approve the exact change shown.", agentApprovalsSignIn: "Sign in to review these requests.", agentApprovalsEmpty: "Nothing is waiting for your decision.", agentApprovalsApprove: "Approve", agentApprovalsReject: "Reject", agentApprovalsRename: "Rename {event} to {name}", agentApprovalsRenamePlain: "Rename an event to {name}", agentApprovalsUnknown: "A change that cannot be approved here. You can reject it.", agentApprovalsExpired: "This request has expired.", agentApprovalsExpires: "Waiting until {time}", agentApprovalsError: "That did not work. Reload and review the request again.", agentApprovalsDone: "Done. The change was made.", agentApprovalsRejected: "Rejected. Nothing was changed.", agentProposeTitle: "Ask your assistant to prepare a change", agentProposeWhat: "Choose one of your events and the new name. Your assistant prepares the change and waits — nothing changes until you approve it.", agentProposeEvent: "Your event", agentProposeNewName: "New name", agentProposeNewNameHint: "Up to 120 characters, exactly as guests will read it.", agentProposeButton: "Prepare this change", agentProposePreparing: "Preparing…", agentProposePrepared: "Prepared and waiting for your decision in Waiting for you. Nothing has changed yet.", agentProposeNoEvents: "You have no events yet, so there is nothing to prepare a change for.", agentProposeLoadError: "Your events could not be loaded. Reload and try again.", agentProposeError: "That did not work. Nothing was prepared — check the name and try again.", agentProposeNameError: "Write a new name of up to 120 characters.", agentProposeSameError: "That is already the name of this event.", agentProposeEventError: "Choose one of your events first.", agentAnalyticsTitle: "How this event is doing", agentAnalyticsWhat: "Counts only, from your own event. Reading this changes nothing and sends nothing.", agentAnalyticsHumanNote: "Every next step is yours to take, in your own time. Nothing here is applied or sent for you.", agentAnalyticsInvited: "Invited people", agentAnalyticsResponded: "Responded", agentAnalyticsConfirmed: "Confirmed", agentAnalyticsArrived: "Arrived", agentAnalyticsResponseRate: "{pct} of invited people have responded.", agentAnalyticsCapacity: "{confirmedPeople} confirmed people for {effectiveCapacity} places. If everyone still pending confirms, {projectedPeople} people would come.", agentAnalyticsMeals: "{chosenPeople} confirmed people chose a meal; {missingPeople} still have no choice.", agentAnalyticsMealOption: "Meal {number}: {people} people", agentAnalyticsMealOther: "Another meal: {people} people", agentAnalyticsSeating: "{bookedSeats} of {seats} seats are booked, {freeSeats} are free and {heldSeats} are held.", agentAnalyticsSectionMen: "Men: {confirmedPeople} confirmed of {invitedPeople} invited", agentAnalyticsSectionWomen: "Women: {confirmedPeople} confirmed of {invitedPeople} invited", agentAnalyticsSectionUnassigned: "No section yet: {confirmedPeople} confirmed of {invitedPeople} invited", agentAnalyticsAttention: "Worth your attention", agentAnalyticsNoRisks: "Nothing needs your attention right now.", agentSeverityHard: "Needs attention now", agentSeveritySoft: "Worth a look", agentSeverityInfo: "Good to know", agentRiskNoGuests: "No approved guests yet, so there is no response picture to read.", agentRiskNoResponses: "{invitedPeople} invited people and no responses yet.", agentRiskLowResponse: "Only {responseRatePct} of {invitedPeople} invited people have responded; {pendingPeople} are still pending.", agentRiskHighDecline: "{declineRatePct} of the people who responded declined ({declinedPeople} people).", agentRiskPendingApprovals: "{pendingApprovalPeople} people in {pendingApprovalParties} parties are waiting for approval and are not in the invited count yet.", agentRiskInviteNotRecorded: "{parties} pending parties have no recorded invite send here; they may have been reached another way.", agentRiskOpenedNotResponded: "{parties} pending parties opened their invitation but have not responded yet.", agentRiskGeneralOpens: "The general link was opened from {generalLinkOpens} browsers, but no general-link guests have joined yet.", agentRiskOverCapacity: "{confirmedPeople} confirmed people exceed the {effectiveCapacity} places by {overCapacityBy}.", agentRiskProjectedOver: "If all {pendingPeople} pending people confirm, {projectedPeople} people would exceed the {effectiveCapacity} places by {projectedOverBy}.", agentRiskNearFull: "Confirmed people already use {utilizationPct} of the {effectiveCapacity} places.", agentRiskMealMissing: "{missingPeople} confirmed people in {missingParties} parties have no meal choice yet.", agentRiskSeatingShortfall: "Confirmed guests still need {missingSeats} seats, but only {freeSeats} are free — short by {shortfallSeats}.", agentRiskUnassigned: "{unassignedConfirmedParties} confirmed parties have no seat yet, and {freeSeats} seats are free.", agentRiskHeldBlocking: "{heldSeats} held seats would cover the {missingSeats} seats confirmed guests still need if the holds lapse or are confirmed.", agentRiskArrivalGap: "{arrivedPeople} of {confirmedPeople} confirmed people have arrived; {confirmedNotArrivedPeople} have not been checked in.", agentActionAddGuests: "Add guests, or share your link yourself when you are ready.", agentActionRemindPending: "Remind the pending guests yourself, in the way you usually reach them.", agentActionReviewList: "Review the guest list and the places you have, then decide what fits.", agentActionDecideApprovals: "Decide the waiting approvals when you are ready.", agentActionCheckInvites: "Check the invitations were sent, outside this page as well.", agentActionFollowUpOpened: "Follow up with the people who opened their invitation, yourself.", agentActionReviewSharing: "Review how the general link is being shared.", agentActionRaiseOrTrim: "Raise the number of places or trim the list — your decision.", agentActionPlanPending: "Plan for the pending confirmations before the numbers are final.", agentActionWatchCapacity: "Keep an eye on the remaining places as replies arrive.", agentActionCollectMeals: "Collect the missing meal choices from your guests yourself.", agentActionAddSeatsOrTrim: "Add seats or trim the list — your decision.", agentActionAssignGuests: "Give the confirmed parties without a seat a place, when you are ready.", agentActionReviewHeld: "Review the held seats and decide whether they still need holding.", agentActionReviewArrival: "Review the arrival list at the door with your team.",
+  teamError: "That did not work. Check the details and try again.", agentApprovalsTitle: "Requests waiting for you", agentApprovalsEmpty: "Nothing is waiting for your decision.", agentApprovalsApprove: "Approve", agentApprovalsReject: "Reject", agentApprovalsRename: "Rename {event} to {name}", agentApprovalsRenamePlain: "Rename an event to {name}", agentApprovalsUnknown: "A change that cannot be approved here. You can reject it.", agentApprovalsExpired: "This request has expired.", agentApprovalsExpires: "Waiting until {time}", agentApprovalsError: "That did not work. Reload and review the request again.", agentApprovalsDone: "Done. The change was made.", agentApprovalsRejected: "Rejected. Nothing was changed.", agentProposeTitle: "Ask your assistant to prepare a change", agentProposeWhat: "Choose one of your events and the new name. Your assistant prepares the change and waits — nothing changes until you approve it.", agentProposeEvent: "Your event", agentProposeNewName: "New name", agentProposeNewNameHint: "Up to 120 characters, exactly as guests will read it.", agentProposeButton: "Prepare this change", agentProposePreparing: "Preparing…", agentProposePrepared: "Prepared and waiting for your decision in Waiting for you. Nothing has changed yet.", agentProposeNoEvents: "You have no events yet, so there is nothing to prepare a change for.", agentProposeLoadError: "Your events could not be loaded. Reload and try again.", agentProposeError: "That did not work. Nothing was prepared — check the name and try again.", agentProposeNameError: "Write a new name of up to 120 characters.", agentProposeSameError: "That is already the name of this event.", agentProposeEventError: "Choose one of your events first.", agentAnalyticsTitle: "How this event is doing", agentAnalyticsWhat: "Counts only, from your own event. Reading this changes nothing and sends nothing.", agentAnalyticsHumanNote: "Every next step is yours to take, in your own time. Nothing here is applied or sent for you.", agentAnalyticsInvited: "Invited people", agentAnalyticsResponded: "Responded", agentAnalyticsConfirmed: "Confirmed", agentAnalyticsArrived: "Arrived", agentAnalyticsResponseRate: "{pct} of invited people have responded.", agentAnalyticsCapacity: "{confirmedPeople} confirmed people for {effectiveCapacity} places. If everyone still pending confirms, {projectedPeople} people would come.", agentAnalyticsMeals: "{chosenPeople} confirmed people chose a meal; {missingPeople} still have no choice.", agentAnalyticsMealOption: "Meal {number}: {people} people", agentAnalyticsMealOther: "Another meal: {people} people", agentAnalyticsSeating: "{bookedSeats} of {seats} seats are booked, {freeSeats} are free and {heldSeats} are held.", agentAnalyticsSectionMen: "Men: {confirmedPeople} confirmed of {invitedPeople} invited", agentAnalyticsSectionWomen: "Women: {confirmedPeople} confirmed of {invitedPeople} invited", agentAnalyticsSectionUnassigned: "No section yet: {confirmedPeople} confirmed of {invitedPeople} invited", agentAnalyticsAttention: "Worth your attention", agentAnalyticsNoRisks: "Nothing needs your attention right now.", agentSeverityHard: "Needs attention now", agentSeveritySoft: "Worth a look", agentSeverityInfo: "Good to know", agentRiskNoGuests: "No approved guests yet, so there is no response picture to read.", agentRiskNoResponses: "{invitedPeople} invited people and no responses yet.", agentRiskLowResponse: "Only {responseRatePct} of {invitedPeople} invited people have responded; {pendingPeople} are still pending.", agentRiskHighDecline: "{declineRatePct} of the people who responded declined ({declinedPeople} people).", agentRiskPendingApprovals: "{pendingApprovalPeople} people in {pendingApprovalParties} parties are waiting for approval and are not in the invited count yet.", agentRiskInviteNotRecorded: "{parties} pending parties have no recorded invite send here; they may have been reached another way.", agentRiskOpenedNotResponded: "{parties} pending parties opened their invitation but have not responded yet.", agentRiskGeneralOpens: "The general link was opened from {generalLinkOpens} browsers, but no general-link guests have joined yet.", agentRiskOverCapacity: "{confirmedPeople} confirmed people exceed the {effectiveCapacity} places by {overCapacityBy}.", agentRiskProjectedOver: "If all {pendingPeople} pending people confirm, {projectedPeople} people would exceed the {effectiveCapacity} places by {projectedOverBy}.", agentRiskNearFull: "Confirmed people already use {utilizationPct} of the {effectiveCapacity} places.", agentRiskMealMissing: "{missingPeople} confirmed people in {missingParties} parties have no meal choice yet.", agentRiskSeatingShortfall: "Confirmed guests still need {missingSeats} seats, but only {freeSeats} are free — short by {shortfallSeats}.", agentRiskUnassigned: "{unassignedConfirmedParties} confirmed parties have no seat yet, and {freeSeats} seats are free.", agentRiskHeldBlocking: "{heldSeats} held seats would cover the {missingSeats} seats confirmed guests still need if the holds lapse or are confirmed.", agentRiskArrivalGap: "{arrivedPeople} of {confirmedPeople} confirmed people have arrived; {confirmedNotArrivedPeople} have not been checked in.", agentActionAddGuests: "Add guests, or share your link yourself when you are ready.", agentActionRemindPending: "Remind the pending guests yourself, in the way you usually reach them.", agentActionReviewList: "Review the guest list and the places you have, then decide what fits.", agentActionDecideApprovals: "Decide the waiting approvals when you are ready.", agentActionCheckInvites: "Check the invitations were sent, outside this page as well.", agentActionFollowUpOpened: "Follow up with the people who opened their invitation, yourself.", agentActionReviewSharing: "Review how the general link is being shared.", agentActionRaiseOrTrim: "Raise the number of places or trim the list — your decision.", agentActionPlanPending: "Plan for the pending confirmations before the numbers are final.", agentActionWatchCapacity: "Keep an eye on the remaining places as replies arrive.", agentActionCollectMeals: "Collect the missing meal choices from your guests yourself.", agentActionAddSeatsOrTrim: "Add seats or trim the list — your decision.", agentActionAssignGuests: "Give the confirmed parties without a seat a place, when you are ready.", agentActionReviewHeld: "Review the held seats and decide whether they still need holding.", agentActionReviewArrival: "Review the arrival list at the door with your team.",
   teamManageTitle: "Manage this team",
   teamRenameWhat: "Rename the team. Members and events stay as they are.",
   teamTransferWhat: "Hand ownership to a member. You stay on as an admin, and they decide from then on.",
@@ -3398,25 +3317,10 @@ export const en = {
   // operator-configured env (support-contact leaf).
   trustPrivacyTitle: "Your privacy, plainly",
   trustPrivacyWhat: "What we keep, why, and the controls that are already in your hands — written the way we would want it read to us.",
-  trustPrivacyAccountTitle: "Your account",
-  trustPrivacyAccountWhat: "Your email and a protected form of your password. Your events, halls, templates and team permissions belong to your account alone — another organizer never sees them.",
-  trustPrivacyGuestsTitle: "Your guests",
-  trustPrivacyGuestsWhat: "Guest names and details exist because you added them, for your event. Guests open their invitation link — they never need an account, and they never see prices or other guests' private details.",
-  trustPrivacySendingTitle: "Nothing sends itself",
-  trustPrivacySendingWhat: "Invitations and reminders are always sent by you, from your own apps. This platform never messages your guests on its own.",
-  trustPrivacyCookiesTitle: "Cookies and counting",
-  trustPrivacyCookiesWhat: "A sign-in cookie keeps you signed in, and a language cookie remembers English or Arabic. Anonymous visit counting helps us see which pages work; invitation links are stripped of their private parts before any counting.",
-  trustPrivacyControlTitle: "Your controls",
-  trustPrivacyControlWhat: "From your profile you can download a copy of your account data, and you can ask for your account data to be erased. Deleting an event removes it from your home.",
-  trustPrivacyContactTitle: "Questions about your data",
   trustHelpTitle: "Help, without the runaround",
   trustHelpWhat: "The shortest honest answers to the things people actually get stuck on.",
   trustHelpStartTitle: "Starting your first event",
-  trustHelpStartWhat: "Create your account, choose a starting point that matches your night, make it yours in the editor, then share the link yourself when it looks right. Everything is optional — a wedding can be a simple confirmation with no hall and no codes, and a company dinner can use seats, meals and a door list.",
-  trustHelpStartAction: "See ready-made templates",
   trustHelpGuestTitle: "A guest lost their invitation",
-  trustHelpGuestWhat: "Guests never need an account. If someone lost their link, they can recover it from the lost-invitation page, or you can resend it from your event page.",
-  trustHelpGuestAction: "Recover a lost invitation",
   trustHelpPasswordTitle: "Forgot your password",
   trustHelpPasswordWhat: "When you created your account you were shown a reset code once — that code, with your email, sets a new password on the sign-in page. Keep it somewhere safe; it is the way back in.",
   trustHelpPasswordAction: "Go to sign-in",
@@ -3451,16 +3355,12 @@ export const en = {
 
   // Newcomer guided first steps in the Studio (2026-12-17).
   studioGuideEyebrow: "Make your invitation", studioGuideTitle: "Five calm steps", studioGuideWhat: "Start with your names. Everything else can wait, and nothing here is fixed — change any of it before your guests see it.", studioGuideStepOccasion: "Occasion", studioGuideStepNames: "Names", studioGuideStepDesign: "Design",
-  studioGuideStepShare: "Share", studioGuideNextNames: "Next: write the names exactly as your guests will read them.", studioGuideNextDesign: "Next: choose the look that feels like your night.", studioGuideNextShare: "Ready when you are: save it, then send the link yourself.", studioGuideExample: "Start from an example", studioGuideExampleWhat: "One tap fills a finished example. Make every word yours — it is only a starting point.",
-  studioGuideTeddy: "Stuck on a word or a look? Tap the little bear — he is right here with you.", studioGuideStepDetails: "Details", studioGuideNextDetails: "Next: the day, the place, and a photo if you like — all changeable later.", studioWelcomeOccasion: "What are we celebrating?", studioWelcomeNames: "Whose names go on the invitation?", studioWelcomeWhen: "When and where? You can skip this for now.", studioWelcomeSkip: "Skip for now", studioWelcomeDone: "See my invitation", studioWelcomeExplore: "Let me explore on my own", studioWelcomeTeddy: "Three little questions, then your invitation is already taking shape.", studioSeeGuestView: "See it as guests see it", studioMoreLooks: "More looks", studioFewerLooks: "Fewer looks", studioChipReplyInstant: "Replies: confirmed straight away", studioChipReplyApproval: "Replies: you confirm each one", studioChipsNote: "That is exactly how it will be. A hall, meals or a door check can be added later in Settings — nothing is forced.", studioGuideHide: "Hide this guide", studioExamplePlaceWedding: "The Palm Court, Cairo", studioExamplePlaceEngagement: "The Garden Terrace, Alexandria", studioExamplePlaceBirthday: "The Rooftop, Zamalek", studioExamplePlaceGraduation: "The University Hall, Giza",
+  studioGuideStepShare: "Share", studioGuideExample: "Start from an example", studioGuideExampleWhat: "One tap fills a finished example. Make every word yours — it is only a starting point.",
+  studioGuideTeddy: "Stuck on a word or a look? Tap the little bear — he is right here with you.", studioGuideStepDetails: "Details", studioWelcomeOccasion: "What are we celebrating?", studioWelcomeNames: "Whose names go on the invitation?", studioWelcomeWhen: "When and where? You can skip this for now.", studioWelcomeSkip: "Skip for now", studioWelcomeDone: "See my invitation", studioWelcomeExplore: "Let me explore on my own", studioWelcomeTeddy: "Three little questions, then your invitation is already taking shape.", studioSeeGuestView: "See it as guests see it", studioMoreLooks: "More looks", studioFewerLooks: "Fewer looks", studioChipReplyInstant: "Replies: confirmed straight away", studioChipReplyApproval: "Replies: you confirm each one", studioChipsNote: "That is exactly how it will be. A hall, meals or a door check can be added later in Settings — nothing is forced.", studioExamplePlaceWedding: "The Palm Court, Cairo", studioExamplePlaceEngagement: "The Garden Terrace, Alexandria", studioExamplePlaceBirthday: "The Rooftop, Zamalek", studioExamplePlaceGraduation: "The University Hall, Giza",
   studioExampleTextWedding: "Together with our families, we invite you to celebrate our wedding.", studioExampleTextEngagement: "We are engaged — come and celebrate the beginning with us.", studioExampleTextBirthday: "Thirty looks good. Come and celebrate with me.", studioExampleTextGraduation: "The degree is done. Come and celebrate what comes next.", studioExampleWelcome: "Welcome", studioExampleCelebration: "The celebration begins", designDirectionsTitle: "Three other directions", designDirectionsWhat: "Tell the little bear the feeling of your night, and he brings three genuinely different looks — with your names on them. Nothing changes until you confirm one, and nothing is ever sent for you.", designTasteLabel: "The feeling you want", designTastePlaceholder: "Luxury white and gold, formal…", designDirectionsAsk: "Show me three directions", designSaveVersion: "Save this design as a version", designSaveFirstVersion: "Save my invitation as the first version", designVersionLine: "Design version {version}", designVersionByYou: "saved by you", designVersionFromDirection: "from a direction you confirmed", designDirectionApply: "Use this direction", designConfirmTitle: "Use {name}?", designConfirmWhat: "Your names, words, photo and programme stay exactly as they are — only the look changes, as a new design version you can keep editing above. Nothing is sent to your guests.", designApplied: "Saved as your new design version — your guests now open the invitation in this look. Keep editing it above whenever you like.", designSaveFailed: "That design version could not be saved. Your invitation above is unchanged — try again.", designSignInNeeded: "Design versions belong to your account. Sign in with the account that owns this occasion to save versions and see other directions.", designDirectionsEmpty: "No different direction fits that feeling yet. Try other words — a garden, a night, something quiet.", errNoDesignHeadTitle: "Save the first design version first", errNoDesignHeadWhy: "Other directions are new versions of a saved design, and this invitation has no saved version yet.", errNoDesignHeadNext: "Save your invitation as the first version, then ask for three directions.", aiPanelChipDesignLook: "Design the look with me", aiDesignTastePrompt: "Tell me the feeling of your night in your own words, and I will bring three genuinely different looks — with your names on them. Nothing changes until you confirm one.", aiDesignStudioConfirmWhat: "Your names, words, photo and programme stay exactly as they are — only the look changes in your draft, and it becomes your first design version when you save. Nothing is sent to anyone.", aiDesignNoHead: "Save your invitation as the first design version first — then I can bring you other directions as new versions of it.", aiDesignApplied: "Done — saved as your new design version. Your guests now open the invitation in this look, and you can keep editing it in the editor.", aiDesignStudioApplied: "Done — your draft now wears this look. Keep editing it here; it becomes your first design version when you save.",
 
   // Automation reminders (S5): plain words, no internal vocabulary.
-  automationTitle: "Reminders that prepare themselves",
-  automationWhat: "The platform watches your occasions by itself and prepares reminders and drafts for you. You stay the one who acts — add your own reminder only for something special.",
   automationPromise: "Nothing is ever sent to your guests for you. A draft waits here until you write the real message and send it yourself.",
-  automationSignIn: "Sign in to see your reminders.",
-  automationNextStep: "These reminders are already watching. Pause any of them below, or add your own for something special.",
   automationCounts: "Watching: {rules} · Waiting for your decision: {waiting} · For you to do: {open}",
   automationCreateTitle: "Add your own reminder",
   automationName: "Give it a name you will recognise",
@@ -3485,11 +3385,9 @@ export const en = {
   automationTurnOn: "Start watching again",
   automationTurnOff: "Pause",
   automationAskFirstBadge: "Asks you first",
-  automationWaitingTitle: "Waiting for your decision",
   automationWaitingEmpty: "Nothing is waiting for your decision.",
   automationApprove: "Approve",
   automationReject: "Reject",
-  automationInboxTitle: "Prepared for you",
   automationInboxEmpty: "Nothing prepared yet. When the day nears and something needs you, it will wait for you here.",
   automationInboxTask: "Reminder for you",
   automationInboxDraft: "Draft to send yourself",

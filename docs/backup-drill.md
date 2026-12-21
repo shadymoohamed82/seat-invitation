@@ -97,8 +97,13 @@ remains undrilled.
 ## Real backup / real restore (operator procedure)
 
 ```bash
-# Backup (read-only; safe against live). File = database copy: store privately.
-DATABASE_URL=<neon-url> npm run db:backup -- backups/<date>.json
+# Backup (read-only; safe against live). The operator supplies the
+# connection string in their own shell — never commit it, never paste
+# it into a report. File = database copy: store privately. It contains
+# RAW guest invitation tokens + entry codes (plaintext at rest,
+# Transform5 security review) beside hashed host/door secrets.
+DATABASE_URL=<operator-supplied> npm run db:backup -- backups/<date>.json
+npm run db:backup-check -- backups/<date>.json   # checksum + age = RPO
 
 # Restore into an EMPTY scratch/target database first, verify, then cut over.
 DATABASE_PATH=scratch.db npm run db:restore -- backups/<date>.json
@@ -118,6 +123,86 @@ location (never the repo, never a public link). Automating off-site
 storage needs a storage target decision — named as a leftover, not
 silently assumed.
 
+## Neon preview-branch restore drill (operator runbook — NOT yet drilled)
+
+Status at Transform5 (2026-12-21): **never run**. No Neon credentials
+were used by the review; nothing below is proof until an operator runs
+it and records the numbers in the table at the end. Neon facts
+re-checked 2026-12-21 against Neon's own docs (Backups / Plans / CLI
+branches pages): Free = 6-hour history window capped at 1 GB of change
+history + 1 manual snapshot, 10 branches/project; instant restore
+rewinds a root branch **in place** (same connection string, brief
+connection drop, previous state kept in a backup branch); creating a
+branch `--parent <RFC3339 timestamp>` gives the same point in time on
+a **new** branch without touching the default branch. The drill uses
+the branch form only — production is never restored in place to
+"test" it.
+
+Preconditions (operator = Shady or whoever holds the Neon account):
+- Neon Console access to the production project; note the current
+  branch count first (Free cap 10 — delete stale preview branches
+  before, never the default/root branch).
+- A known-good recent file backup (`db:backup` + `db:backup-check`
+  green) taken the same day, so the drill itself is never the only
+  copy. Take the 1 free manual snapshot too if it is unused.
+- Pick the restore point inside the last 6 hours (Free window):
+  e.g. 30 minutes ago, written in UTC RFC 3339 (`...Z`). A point
+  older than the window must fail — that failure is also a result;
+  record it, do not widen anything paid to make it pass.
+
+Steps (Console or CLI — one path, record which):
+1. Start the clock (T0). Console: project → Branches → New branch →
+   parent = default branch, "Time" = the chosen timestamp, create
+   compute endpoint, name it `restore-drill-YYYYMMDD-HHMM`.
+   CLI equivalent (operator's own authenticated shell):
+   `neon branches create --name restore-drill-YYYYMMDD-HHMM --parent <timestamp>Z`
+   (add `--project-id <id>` if the CLI is not already scoped).
+2. When the branch reports ready, record T1 (branch-ready time).
+   Copy its connection string from the Console into the operator
+   shell only — it is a credential; it never enters the repo, a
+   report, or Vercel env. Production `DATABASE_URL` is NOT changed.
+3. Verify read-only against the drill branch (any SQL client):
+   `SELECT count(*) FROM events; SELECT count(*) FROM guests;`
+   plus one known row check by id only (existence, never print
+   tokens/entry codes/PIN hashes). Compare counts with production
+   counts taken at the restore point's time (or accept the delta
+   and explain it by writes after the point). Record T2
+   (verified time) and the counts.
+4. Optional app-level check: run the app locally against the drill
+   branch (`DATABASE_URL=<drill-branch> npm run start` on a scratch
+   port) and open `/api/health` + one guest link. Never point the
+   live deployment at the drill branch. Record T3 if done.
+5. Clean up the same day: delete the drill branch (Console →
+   Branches → drill branch → Delete). Record T4. A forgotten drill
+   branch is a full copy of production guest data sitting in the
+   project — deleting it is part of the drill, not housekeeping.
+6. If any step fails: stop, keep production untouched, record the
+   exact error and step. Do not fall back to in-place instant
+   restore on production to "make it work".
+
+Measurement (fill in, then update the RTO/RPO section with real
+numbers — until then RTO stays "under an hour, unmeasured on Neon"):
+
+| Field | Value |
+|---|---|
+| Date / operator / path (Console or CLI) | |
+| Restore point (UTC) + age at T0 | |
+| T1 − T0 branch ready | |
+| T2 − T0 verified (counts match?) | |
+| T3 − T0 app health (if run) | |
+| Branch deleted (T4) | |
+| Errors / surprises | |
+
+Reading the numbers honestly: RPO for a recent accident =
+restore-point granularity inside the 6-hour window (near-zero data
+loss if the point is chosen before the accident), but only for
+accidents noticed within 6 hours; older than that, RPO is still the
+file-backup age. RTO (Neon path) = T2 − T0 for data availability;
+a real incident adds decision time + (for in-place restore) the
+brief connection drop, or (for branch cutover) an env change +
+redeploy on Vercel — measure that separately, never by drilling it
+on production.
+
 ## Honest RTO / RPO
 
 - **RPO (data loss window):** the age of the last backup file —
@@ -131,10 +216,12 @@ silently assumed.
   $0.20/GB-month — a paid decision for Shady, not assumed). That
   6-hour window would cap RPO far below the weekly file cadence
   for recent accidents (bad migration, accidental delete), but
-  we have **never drilled a Neon instant restore**: unknown
-  until tested are the exact console/CLI steps, whether restore
-  rewinds in place or branches, connection-string changes, and
-  how long it takes. Do not claim PITR in any customer-facing
+  we have **never drilled a Neon instant restore**: the exact
+  steps are now written above (branch-from-timestamp drill,
+  re-checked against Neon docs 2026-12-21; in-place restore keeps
+  the connection string, a drill branch gets its own), but how
+  long it takes on this project is unknown until an operator runs
+  it and fills in the measurement table. Do not claim PITR in any customer-facing
   copy until a scratch Neon project restore is drilled and timed
   the same way as above. It also does not replace the file
   backup: account loss, a >6 h-old accident, or history beyond

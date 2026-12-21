@@ -27,9 +27,12 @@
  *   demo is the wrong place — a backup cron would need a storage
  *   target; until host accounts exist, backups are an operator
  *   action, run from a machine that can reach the database).
- * - Secrets: the dump contains hashes (host secret, recovery code,
- *   door PIN, deputy secret, and the door credential hash on the
- *   events row, migration 036) — never raw secrets. A pre-036
+ * - Secrets: host secret, recovery code, door PIN, deputy secret
+ *   and the door credential (migration 036) ride as hashes — but
+ *   guest invitation tokens and entry codes are plaintext at rest
+ *   (guests.token / entry_code, deleted_* tombstones; Transform5
+ *   security review), so the dump DOES contain raw guest
+ *   credentials. A pre-036
  *   backup restores with no door credential (fail-closed until
  *   the host creates a fresh door link). Treat a backup
  *   file like a database copy: do not post it anywhere.
