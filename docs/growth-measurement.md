@@ -1,5 +1,51 @@
 # Growth measurement — privacy-safe funnel and sources
 
+## Spec card — conversion funnel (2026-12-21, Egypt beachhead)
+
+Behaviour: Shady can read visit -> signup -> create occasion ->
+publish -> pay for one aligned period, per language and entry
+source, with no person-level data anywhere. Non-goals: no
+cross-page attribution persistence (consent decision still
+Shady's), no custom analytics events, no third-party tracker
+beyond the existing free Vercel pageview door, no new page
+(the operator overview is the read surface), no price claim.
+
+Event taxonomy (exact names; properties are buckets only):
+
+| Event | Fires where | Properties |
+| --- | --- | --- |
+| pageview `landing` | `/`, `/ar`, `/en` | bucketed utm_source/medium/campaign-theme |
+| pageview `discovery` | `/templates`, `/solutions*` (+ `/ar`/`/en` forms) | buckets + persona word on templates |
+| pageview `create` | `/studio`, `/events/new`, `/halls/new` | buckets (+ persona on events/new) |
+| pageview `account` | `/home` | buckets |
+| pageview `publish` | `/events/[id]/open` | none (never attributed) |
+| milestone `signups` | operator overview, accounts created in 30d | count only |
+| milestone `creators` / `occasionsCreated` | distinct owners / occasions created in 30d, demo out | count only |
+| milestone `published` | occasions with published_at in 30d, demo/cancelled out | count only |
+| milestone `paidPasses` + revenue by currency | passes granted in 30d carrying a price, refunded/revoked out | count + minor-unit sum per currency |
+
+No guest name, token, entry code, email, phone, event id or
+free text is a property of any event. Dedupe/idempotency:
+pageviews are counted by the analytics door (cookieless daily
+hash); milestones are row counts over existing timestamps, so
+re-reading never double-counts and no counter table exists to
+drift. Consent/privacy: cookieless aggregate pageviews and
+counts-only operator aggregates; first-touch persistence stays
+off until Shady decides it. Reading it: Vercel Analytics by
+reported path (language prefix kept: `/ar` vs `/en`) for visit
+stages and source mix; operator overview "Last 30 days, signup
+to paid" for milestone actuals. Window counts are not a cohort
+(a creator may have signed up earlier); stage ratios are
+directional, never a person-level conversion rate.
+
+Root cause fixed in this slice: Transform6 moved the public
+face to `/ar|/en` URLs but the analytics redactor and growth
+buckets never followed, so Arabic-default landing/discovery
+traffic bucketed as `/[other]` and its UTM/persona attribution
+was dropped — the beachhead funnel was blind exactly where it
+matters. `/studio` and `/solutions/egypt*` also bucketed as
+other. A prefixed non-public path still fails closed.
+
 Base 5cb92b6 (CI 311), slice agentic4-c. One pure leaf owns the
 vocabulary: `src/lib/shared/growth-funnel.ts`. The only wiring is
 `redactAnalyticsUrl` (`src/lib/shared/analytics-url.ts`), which
@@ -146,19 +192,18 @@ travels wherever you paste it.
 
 ## Deliberately not done
 
-- **No server-side milestone counters yet.** Counting register,
-  event-create and publish successes as aggregate daily counters
-  (with the bucketed source, if a persistence decision is ever
-  taken) is the natural next slice; it needs a table/migration
-  and touches auth/event routes, so it is not smuggled into a
-  measurement-vocabulary slice.
+- **No server-side milestone counter table.** Milestones are
+  derived at read time from existing timestamps (operator
+  overview `funnel30d`); a daily-counter table with bucketed
+  source would need the persistence/consent decision first and
+  is not smuggled in. Deleted instead of added: the separate
+  all-time totals remain for posture, the windowed funnel is
+  the conversion read — one surface, no new page.
 - **No custom analytics events.** They would break the one-door
   rule deliberately; pageview templates already separate every
   funnel stage.
-- **No dashboard UI.** The operator page is a component surface
-  outside this slice's ownership; the pure summary is ready for
-  it when that slice is scheduled, with copy in both languages
-  decided then.
+- **No new dashboard page.** The funnel read lives inside the
+  existing operator overview section, EN + AR.
 - **No invented numbers.** Nothing here claims traffic, users,
   conversion or revenue; the first real reading is the first
   number that exists.

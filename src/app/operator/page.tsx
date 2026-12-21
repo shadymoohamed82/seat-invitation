@@ -139,6 +139,21 @@ function OverviewSection({ overview: o, dict }: {
           ))}
         </ul>
       )}
+      <h2 className="mt-8 font-serif text-2xl font-semibold">{dict.operatorFunnelTitle}</h2>
+      <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-5">
+        {([
+          [dict.operatorFunnelSignups, o.funnel30d.signups],
+          [dict.operatorFunnelCreators, o.funnel30d.creators],
+          [dict.operatorFunnelCreated, o.funnel30d.occasionsCreated],
+          [dict.operatorFunnelPublished, o.funnel30d.published],
+          [dict.operatorFunnelPaid, o.funnel30d.paidPasses],
+        ] as [string, number][]).map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-sm opacity-70">{label}</dt>
+            <dd className="text-2xl font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
       <h2 className="mt-8 font-serif text-2xl font-semibold">{dict.operatorOverviewTitle}</h2>
       {o.storage.alert !== "ok" && (
         <p className="mt-3 rounded-xl border px-4 py-3 text-sm font-semibold"

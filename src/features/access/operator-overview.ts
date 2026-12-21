@@ -98,6 +98,20 @@ export interface OperatorOverview {
     storageOverCap: number;
     total: number;
   };
+  /** Window-aligned conversion actuals (last 30 days), counts
+   *  only: the signup -> create -> publish -> pay funnel as it
+   *  happened in one period. Window counts, not a cohort — a
+   *  creator may have signed up earlier — so ratios between
+   *  stages are directional. Demo excluded; a paid pass is a
+   *  granted pass carrying a price, not refunded/revoked. */
+  funnel30d: {
+    signups: number;
+    creators: number;
+    occasionsCreated: number;
+    published: number;
+    paidPasses: number;
+    revenueMinorByCurrency: Record<string, number>;
+  };
   team: { workspaces: number; members: number; invitesPending: number };
   security: {
     activeSessions: number; passkeys: number;
@@ -218,6 +232,30 @@ export async function getOperatorOverview(
         WHERE revoked_at IS NULL AND expires_at > ?) AS support`,
     nowIso());
 
+  const funnel = await one(db, `
+    SELECT
+      (SELECT COUNT(*) FROM host_accounts WHERE created_at >= ?) AS signups,
+      (SELECT COUNT(DISTINCT owner_account_id) FROM events
+        WHERE owner_account_id IS NOT NULL AND id <> ?
+          AND created_at >= ?) AS creators,
+      (SELECT COUNT(*) FROM events
+        WHERE id <> ? AND created_at >= ?) AS created,
+      (SELECT COUNT(*) FROM events
+        WHERE id <> ? AND published_at IS NOT NULL
+          AND published_at >= ? AND cancelled_at IS NULL) AS published,
+      (SELECT COUNT(*) FROM event_passes
+        WHERE granted_at >= ? AND price_minor IS NOT NULL
+          AND price_minor > 0
+          AND status NOT IN ('refunded','revoked')) AS paid`,
+    d30, demo, d30, demo, d30, demo, d30, d30);
+  const funnelRevenue = await grouped(db, `
+    SELECT currency AS k, COALESCE(SUM(price_minor),0) AS v
+    FROM event_passes
+    WHERE granted_at >= ? AND price_minor IS NOT NULL
+      AND price_minor > 0 AND currency IS NOT NULL
+      AND status NOT IN ('refunded','revoked')
+    GROUP BY currency`, d30);
+
   const team = await one(db, `
     SELECT (SELECT COUNT(*) FROM workspaces) AS ws,
       (SELECT COUNT(*) FROM workspace_members) AS members,
@@ -289,6 +327,14 @@ export async function getOperatorOverview(
     attention: {
       ...attentionCounts,
       total: Object.values(attentionCounts).reduce((sum, v) => sum + v, 0),
+    },
+    funnel30d: {
+      signups: n(funnel, "signups"),
+      creators: n(funnel, "creators"),
+      occasionsCreated: n(funnel, "created"),
+      published: n(funnel, "published"),
+      paidPasses: n(funnel, "paid"),
+      revenueMinorByCurrency: funnelRevenue,
     },
     team: {
       workspaces: n(team, "ws"), members: n(team, "members"),

@@ -7,6 +7,19 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Conversion measurement (2026-12-21): the visit funnel can see
+  the Arabic beachhead again — `/ar|/en` public routes keep
+  their language prefix in redacted analytics (bucketed UTM and
+  persona survive on entry routes; prefixed app/guest/door
+  paths still fail closed), and `/studio` + `/solutions/egypt*`
+  bucket as create/discovery instead of other. The operator
+  overview gains window-aligned 30-day actuals — signups,
+  creators, occasions created, published, paid passes with
+  revenue by currency — counts only, demo excluded, derived
+  from existing timestamps: no counter table, migration, custom
+  event, cookie or new page. Spec card and taxonomy in
+  `docs/growth-measurement.md`.
+
 - Operator attention queue (2026-12-21): Platform Admin now opens
   with one calm "Needs you" list, counts only — pending erasure,
   dead-lettered automation and webhook deliveries, live support

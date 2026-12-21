@@ -32,6 +32,7 @@
 
 import {
   growthAttributionAllowed,
+  normalizeGrowthRoute,
   growthAttributionQuery,
   growthPersonaQuery,
   sanitizeGrowthAttribution,
@@ -98,9 +99,25 @@ export function redactAnalyticsUrl(rawUrl: string): string | null {
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
   const segments = url.pathname.split("/").filter(Boolean);
-  const template = matchTemplate(segments) ?? "/[other]";
+  const template = matchTemplate(segments) ?? prefixedTemplate(segments)
+    ?? "/[other]";
   const query = growthQuery(template, url.searchParams);
   return `${url.origin}${template}${query ? `?${query}` : ""}`;
+}
+
+/** Language-prefixed public route (/ar, /en/templates, ...):
+ *  the prefix is kept so Arabic and English entry traffic read
+ *  apart, but only when the remainder is a public template.
+ *  A prefixed app/guest/door path is not a real route and
+ *  collapses to "/[other]" like any unknown path. */
+function prefixedTemplate(segments: string[]): string | null {
+  const [lang, ...rest] = segments;
+  if (lang !== "ar" && lang !== "en") return null;
+  const inner = matchTemplate(rest);
+  if (!inner || normalizeGrowthRoute(`/${lang}${inner === "/" ? "" : inner}`) !== inner) {
+    return null;
+  }
+  return inner === "/" ? `/${lang}` : `/${lang}${inner}`;
 }
 
 /** Bucketed growth query for entry routes; "" everywhere else.

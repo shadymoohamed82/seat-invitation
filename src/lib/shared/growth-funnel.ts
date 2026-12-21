@@ -53,6 +53,9 @@ const ROUTE_BUCKETS: Record<string, GrowthBucket> = {
   "/templates/sample/[key]": "discovery",
   "/solutions": "discovery",
   "/solutions/[slug]": "discovery",
+  "/solutions/egypt": "discovery",
+  "/solutions/egypt/[occasion]": "discovery",
+  "/studio": "create",
   "/events/new": "create",
   "/halls/new": "create",
   "/home": "account",
@@ -68,6 +71,7 @@ const ROUTE_BUCKETS: Record<string, GrowthBucket> = {
   "/events/[id]/guests": "organizer",
   "/events/[id]/settings": "organizer",
   "/events/[id]/duplicate": "organizer",
+  "/events/[id]/guest-view": "organizer",
   "/events/[id]/report": "organizer",
   "/invite": "guest-door",
   "/invite/recover": "guest-door",
@@ -90,9 +94,26 @@ const ROUTE_BUCKETS: Record<string, GrowthBucket> = {
  * caller feeding unredacted rows can never leak a segment
  * through the result. Query/hash are stripped unread.
  */
-export function growthBucketForRoute(route: string): GrowthBucket {
+/** Public templates that exist under a /ar or /en prefix
+ *  (Transform6: the URL owns the language on the public face).
+ *  Only these may shed the prefix; a prefixed app/guest/door
+ *  template is not a real route and stays unrecognised. */
+const LANG_PREFIXED_PUBLIC = new Set([
+  "/", "/templates", "/solutions", "/solutions/[slug]",
+  "/solutions/egypt", "/solutions/egypt/[occasion]",
+  "/help", "/privacy", "/docs",
+]);
+
+export function normalizeGrowthRoute(route: string): string {
   const path = route.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
-  return ROUTE_BUCKETS[path] ?? "other";
+  const match = /^\/(?:ar|en)(\/.*)?$/.exec(path);
+  if (!match) return path;
+  const rest = match[1] ?? "/";
+  return LANG_PREFIXED_PUBLIC.has(rest) ? rest : path;
+}
+
+export function growthBucketForRoute(route: string): GrowthBucket {
+  return ROUTE_BUCKETS[normalizeGrowthRoute(route)] ?? "other";
 }
 
 export function isGrowthStage(bucket: GrowthBucket): bucket is GrowthStage {
@@ -111,11 +132,12 @@ const ATTRIBUTION_ROUTES = new Set([
   "/solutions/[slug]",
   "/events/new",
   "/halls/new",
+  "/studio",
   "/home",
 ]);
 
 export function growthAttributionAllowed(routeTemplate: string): boolean {
-  return ATTRIBUTION_ROUTES.has(routeTemplate);
+  return ATTRIBUTION_ROUTES.has(normalizeGrowthRoute(routeTemplate));
 }
 
 /** Persona doors are a fixed vocabulary; the value is kept only
@@ -128,7 +150,7 @@ export function growthPersonaQuery(
   routeTemplate: string,
   persona: string | null | undefined,
 ): string {
-  if (!PERSONA_ROUTES.has(routeTemplate)) return "";
+  if (!PERSONA_ROUTES.has(normalizeGrowthRoute(routeTemplate))) return "";
   return persona && PERSONA_WORDS.has(persona) ? `persona=${persona}` : "";
 }
 
@@ -407,7 +429,7 @@ export function summarizeGrowthPageviews(
     } else {
       otherCounts.set(bucket, (otherCounts.get(bucket) ?? 0) + count);
     }
-    if (row.utm && growthAttributionAllowed(row.route.split(/[?#]/, 1)[0])) {
+    if (row.utm && growthAttributionAllowed(row.route)) {
       sourceRows.push({
         source: row.utm.utm_source,
         medium: row.utm.utm_medium,
