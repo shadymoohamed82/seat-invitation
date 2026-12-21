@@ -50,7 +50,7 @@ describe("signed-out /home: labelled divisions in reading order", () => {
     expect(at("<HomeSignInForm")).toBeLessThan(at("dict.homeClaimSignedOut"));
     // S5: halls/templates shells left; their anchors are rows in
     // the collapsed preview, help/privacy quiet at the foot.
-    expect(at("<HomeSignedOutAnchors")).toBeLessThan(at('href="/help"'));
+    expect(at("<HomeSignedOutAnchors")).toBeLessThan(at('localizedHref("/help", lang)'));
   });
 
   it("exactly one gold primary in the signed-out page body; demo quiet, no CmdK", () => {

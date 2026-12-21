@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { LanguageToggle, useLang } from "@/components/LanguageProvider";
+import { localizedHref } from "@/lib/shared/public-lang";
 import { ThemeToggle } from "@/components/ui";
 import ArchMark from "@/components/design/ArchMark";
 import FrameNavItem from "@/components/design/FrameNavItem";
@@ -129,7 +130,7 @@ export default function NavSpine({
   return (
     <div className="wayfinding" ref={rootRef}>
       <nav aria-label={copy.today} className="wayfinding-bar">
-        <Link href="/" className="wayfinding-brand" aria-label={dict.brand}>
+        <Link href={localizedHref("/", lang)} className="wayfinding-brand" aria-label={dict.brand}>
           <ArchMark />
           <span>{dict.brand}</span>
         </Link>

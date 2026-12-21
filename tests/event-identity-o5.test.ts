@@ -55,7 +55,8 @@ import EntryCard from "@/components/invite/EntryCard";
 // renderToStaticMarkup runs no effects, so no document/cookie
 // access happens (the door-mode-settings.test.ts precedent).
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: () => {} }),
+  useRouter: () => ({ refresh: () => {}, push: () => {} }),
+  usePathname: () => "/",
 }));
 
 // Vitest/esbuild compiles the components' JSX with the classic

@@ -8,6 +8,7 @@ import ArchMark from "@/components/design/ArchMark";
 import { cookies } from "next/headers";
 import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import { alternatesFor } from "@/lib/shared/seo";
+import { localizedHref } from "@/lib/shared/public-lang";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import { SeatMascot } from "@/components/mascot";
 import { ArrowRight, CalendarHeart, CircleHelp, Eye, LayoutDashboard, Link2, ScanLine, ShieldCheck } from "lucide-react";
@@ -193,7 +194,7 @@ export default async function Home() {
         </p>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <Link
-            href="/home"
+            href={localizedHref("/home", lang)}
             data-landing-signin
             className="inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-bold"
             style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}
@@ -212,7 +213,7 @@ export default async function Home() {
           <p className="lede mx-auto mt-5 max-w-xl lg:mx-0">{copy.subline}</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
             <Link
-              href="/studio"
+              href={localizedHref("/studio", lang)}
               data-landing-primary
               className="btn-gold inline-flex min-h-[52px] items-center gap-2 rounded-full px-8 py-3.5 text-base font-bold"
             >
@@ -282,7 +283,7 @@ export default async function Home() {
       <section data-entrances aria-label={copy.entrancesTitle} className="shape-doors">
         <h2 className="section-title text-center">{copy.entrancesTitle}</h2>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 sm:gap-5">
-          <Link href="/studio" data-entrance="invitations" data-palette="wedding" className="chrome-card group block p-6 text-start sm:p-8" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
+          <Link href={localizedHref("/studio", lang)} data-entrance="invitations" data-palette="wedding" className="chrome-card group block p-6 text-start sm:p-8" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
             <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" style={{ color: "var(--world-10)" }} />
             <span className="mt-4 block text-xl font-bold leading-snug">{copy.invitations}</span>
             <span className="mt-2 block text-sm leading-relaxed" style={{ color: "var(--world-muted)" }}>{copy.invitationsWhat}</span>
@@ -296,7 +297,7 @@ export default async function Home() {
             <span className="mt-4 block text-xl font-bold leading-snug">{copy.organizing}</span>
             <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingWhat}</span>
             <span className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <Link href="/home" data-organizing-step className="inline-flex items-center gap-1.5 text-sm font-bold">
+              <Link href={localizedHref("/home", lang)} data-organizing-step className="inline-flex items-center gap-1.5 text-sm font-bold">
                 <span>{copy.organizingStep}</span>
                 <ArrowRight className="door-arrow h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </Link>
@@ -327,15 +328,15 @@ export default async function Home() {
         </nav>
         <nav aria-label={copy.entrancesTitle} className="mt-4 flex flex-wrap gap-x-2 gap-y-1 text-sm">
           {WORLDS[lang].map((world) => (
-            <Link key={world.href} href={world.href} className="landing-footer-link">
+            <Link key={world.href} href={localizedHref(world.href, lang)} className="landing-footer-link">
               <span>{world.label}</span>
             </Link>
           ))}
-          <Link href="/help" className="landing-footer-link">
+          <Link href={localizedHref("/help", lang)} className="landing-footer-link">
             <CircleHelp className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{dict.trustFooterHelp}</span>
           </Link>
-          <Link href="/privacy" className="landing-footer-link">
+          <Link href={localizedHref("/privacy", lang)} className="landing-footer-link">
             <ShieldCheck className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{dict.trustFooterPrivacy}</span>
           </Link>

@@ -4,10 +4,10 @@
  * sitemap and page metadata can never drift apart.
  *
  * Truth rules (no invented anything):
- * - Language lives in a cookie on ONE url per page, so hreflang
- *   alternates are only honest because middleware honours an
- *   explicit ?lang=en|ar for that request (see middleware.ts).
- *   en is the bare canonical url, ar is ?lang=ar, x-default is en.
+ * - Transform6: the URL owns the language on the public face —
+ *   /en/… and /ar/… are the canonicals, x-default is Arabic
+ *   (Egypt + Gulf first market). Unprefixed arrivals negotiate
+ *   once in middleware; app/guest/door keep cookie language.
  * - Structured data names only what the landing already says:
  *   brand, tagline description, both languages, the seal image.
  *   No offers/price (pricing undecided), no rating/review (none
@@ -19,43 +19,15 @@ import type { Metadata } from "next";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { siteBase } from "./site-url";
 import { winterEditionInSeason } from "./edition-season";
+import {
+  LOCAL_SOLUTION_PATHS,
+  PUBLIC_PATHS,
+  SOLUTION_PATHS,
+  isPublicPath,
+  prefixedPublicPath,
+} from "./public-lang";
 
-/**
- * The public, indexable face — sitemap and robots share this.
- * Agentic3-c adds the solution pages: one per persona world
- * (weddings / companies / conferences / venues) plus their
- * quiet index, so search and AI answers land in the right
- * world. Paths are spelled here (not imported from
- * solutions.ts) so this leaf stays dependency-light; a test
- * pins the two lists equal.
- */
-export const SOLUTION_PATHS = [
-  "/solutions",
-  "/solutions/weddings",
-  "/solutions/companies",
-  "/solutions/conferences",
-  "/solutions/venues",
-] as const;
-
-/**
- * Egyptian local occasion pages (agentic5-c): engagement, katb
- * kitab and henna under /solutions/egypt — the nights an Egyptian
- * couple actually searches for, each its own world. Spelled here
- * like SOLUTION_PATHS; a test pins this list to
- * local-solutions.ts. No city paths, ever: no office exists in
- * any city to claim (see local-solutions.ts).
- */
-export const LOCAL_SOLUTION_PATHS = [
-  "/solutions/egypt",
-  "/solutions/egypt/engagement",
-  "/solutions/egypt/katb-kitab",
-  "/solutions/egypt/henna",
-] as const;
-
-export const PUBLIC_PATHS = [
-  "/", "/help", "/privacy", "/templates", "/docs",
-  ...SOLUTION_PATHS, ...LOCAL_SOLUTION_PATHS,
-] as const;
+export { LOCAL_SOLUTION_PATHS, PUBLIC_PATHS, SOLUTION_PATHS };
 
 /** Private surfaces: never indexed, for every crawler group. */
 export const PRIVATE_PATHS = [
@@ -127,7 +99,8 @@ export const TRAINING_CRAWLERS = [
 ] as const;
 
 export function langUrl(path: string, lang: Lang): string {
-  const base = `${siteBase()}${path === "/" ? "/" : path}`;
+  if (isPublicPath(path)) return `${siteBase()}${prefixedPublicPath(path, lang)}`;
+  const base = `${siteBase()}${path}`;
   return lang === "ar" ? `${base}?lang=ar` : base;
 }
 
@@ -138,7 +111,7 @@ export function alternatesFor(path: string, lang: Lang): Metadata["alternates"] 
     languages: {
       en: langUrl(path, "en"),
       ar: langUrl(path, "ar"),
-      "x-default": langUrl(path, "en"),
+      "x-default": langUrl(path, "ar"),
     },
   };
 }
@@ -392,7 +365,7 @@ export function withSeasonalMeta(
  * it do. It costs one static route, states the entity once in
  * answer-first form, and grants/blocks nothing — robots.txt
  * stays the only access signal. Copy is English (the file's
- * convention) with the Arabic brand name and ?lang=ar links,
+ * convention) with the Arabic brand name and /ar/… links,
  * because the product itself is EN/AR. No price (undecided),
  * no rating/review/client claims (none exist), no private URL.
  */
@@ -462,6 +435,6 @@ export function llmsTxt(): string {
     section("Start here", core, "en"),
     section("By kind of occasion", SOLUTION_PATHS, "en"),
     section("Egyptian occasions", LOCAL_SOLUTION_PATHS, "en"),
-    section("Arabic versions (same pages, ?lang=ar)", PUBLIC_PATHS, "ar"),
+    section("Arabic versions (same pages, /ar/…)", PUBLIC_PATHS, "ar"),
   ].join("\n");
 }

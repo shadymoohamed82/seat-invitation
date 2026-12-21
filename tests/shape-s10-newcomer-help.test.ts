@@ -150,12 +150,12 @@ describe("S10 ⌘K for returners + first visit", () => {
     const home = read("src/app/home/page.tsx");
     expect(home).not.toContain("HomeCommandPalette");
     expect(home).toContain('href: "/studio"');
-    expect(home).toContain('href="/help"');
+    expect(home).toContain('localizedHref("/help", lang)');
   });
 
   it("first visit: landing gold goes to studio, no help page needed", () => {
     const landing = read("src/app/page.tsx");
-    expect(landing).toContain('href="/studio"');
+    expect(landing).toContain('localizedHref("/studio", lang)');
     const welcome = read("src/components/studio/StudioWelcome.tsx");
     expect(welcome).toContain("data-studio-welcome");
   });

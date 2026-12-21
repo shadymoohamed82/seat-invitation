@@ -50,13 +50,13 @@ describe("routes exist and are discoverable", () => {
 
   it("sitemap lists every solution page with reciprocal hreflang", () => {
     const entries = sitemap();
-    expect(entries.map((e) => new URL(e.url).pathname)).toEqual([...PUBLIC_PATHS]);
+    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(PUBLIC_PATHS.flatMap((path) => [`/ar${path === "/" ? "" : path}`, `/en${path === "/" ? "" : path}`]));
     for (const p of SOLUTION_PATHS) {
-      const entry = entries.find((e) => new URL(e.url).pathname === p)!;
+      const entry = entries.find((e) => new URL(e.url).pathname === `/ar${p}`)!;
       const langs = entry.alternates?.languages as Record<string, string>;
       expect(langs.en).toBe(langUrl(p, "en"));
       expect(langs.ar).toBe(langUrl(p, "ar"));
-      expect(langs["x-default"]).toBe(langs.en);
+      expect(langs["x-default"]).toBe(langs.ar);
       expect(entry.priority).toBeUndefined(); // priority/changeFrequency removed: engines ignore both
     }
   });

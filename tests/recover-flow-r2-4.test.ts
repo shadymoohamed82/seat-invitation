@@ -36,7 +36,7 @@ describe("R2-4 landing", () => {
   it("recovery form is gone; quiet footer links remain", () => {
     expect(page).not.toContain("ResendLink");
     expect(page).toContain('href="/invite/recover"');
-    expect(page).toContain('href="/home"');
+    expect(page).toContain('localizedHref("/home", lang)');
     expect(page).toContain('href="/door"');
     expect(page).toContain("data-utility-guest"); // explained footer utility
     // Slice 2: returning organizer signs in from the top bar.

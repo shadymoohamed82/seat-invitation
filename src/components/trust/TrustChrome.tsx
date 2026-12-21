@@ -13,6 +13,7 @@ import type { Dict, Lang } from "@/lib/i18n-core";
 import { APP_VERSION } from "@/lib/version";
 import { hasSupportContact, supportContact } from "@/lib/shared/support-contact";
 import HostHeader from "@/components/HostHeader";
+import { localizedHref } from "@/lib/shared/public-lang";
 
 const FOOTER_COPY = {
   en: { systemMap: "System map", checklist: "I want to…", version: "Version" },
@@ -44,15 +45,15 @@ export function TrustShell({
       <footer className="hairline-rule mt-16 pt-8">
         <nav aria-label={dict.menuMore} className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
           {currentPath !== "/privacy" && (
-            <Link href="/privacy" className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
+            <Link href={localizedHref("/privacy", lang)} className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
           )}
           {currentPath !== "/help" && (
-            <Link href="/help" className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
+            <Link href={localizedHref("/help", lang)} className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
           )}
-          <Link href="/home" className="quiet-link font-semibold">{dict.landingHostSignIn}</Link>
-          <Link href="/" className="quiet-link font-semibold">{dict.notFoundBack}</Link>
-          <Link href="/help#system-map" className="quiet-link font-semibold">{footer.systemMap}</Link>
-          <Link href="/help#journeys" className="quiet-link font-semibold">{footer.checklist}</Link>
+          <Link href={localizedHref("/home", lang)} className="quiet-link font-semibold">{dict.landingHostSignIn}</Link>
+          <Link href={localizedHref("/", lang)} className="quiet-link font-semibold">{dict.notFoundBack}</Link>
+          <Link href={localizedHref("/help#system-map", lang)} className="quiet-link font-semibold">{footer.systemMap}</Link>
+          <Link href={localizedHref("/help#journeys", lang)} className="quiet-link font-semibold">{footer.checklist}</Link>
         </nav>
         <p data-app-version={APP_VERSION} className="chrome-ink-2 mt-4 text-xs">
           {footer.version} <span dir="ltr">{APP_VERSION}</span>

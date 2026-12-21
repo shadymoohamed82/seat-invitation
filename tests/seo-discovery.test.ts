@@ -43,7 +43,9 @@ describe("AI crawler policy — answers yes, training no", () => {
   it("every answer bot and * may crawl the public face only", () => {
     for (const bot of [...SEARCH_CRAWLERS, "*"]) {
       const rule = byAgent(bot)!;
-      expect(rule.allow).toEqual([...PUBLIC_PATHS]);
+      expect(rule.allow).toHaveLength(PUBLIC_PATHS.length * 3);
+      expect(rule.allow).toContain("/ar/templates");
+      expect(rule.allow).toContain("/en/templates");
       // RFC 9309: a named group replaces "*", so the full
       // disallow list must be repeated in every group.
       expect(rule.disallow).toEqual([...DISALLOW_PATHS]);
@@ -127,12 +129,13 @@ describe("llms.txt — generated, public-only, truthful", () => {
 describe("sitemap + structured data honesty", () => {
   it("sitemap: public only, reciprocal hreflang, no ignored or fake fields", () => {
     const entries = sitemap();
-    expect(entries.map((e) => new URL(e.url).pathname)).toEqual([...PUBLIC_PATHS]);
-    for (const [i, entry] of entries.entries()) {
+    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(PUBLIC_PATHS.flatMap((path) => [`/ar${path === "/" ? "" : path}`, `/en${path === "/" ? "" : path}`]));
+    for (const entry of entries) {
       const langs = entry.alternates?.languages as Record<string, string>;
-      expect(langs.en).toBe(langUrl(PUBLIC_PATHS[i], "en"));
-      expect(langs.ar).toBe(langUrl(PUBLIC_PATHS[i], "ar"));
-      expect(langs["x-default"]).toBe(langs.en);
+      const path = new URL(entry.url).pathname.replace(/^\/(ar|en)/, "") || "/";
+      expect(langs.en).toBe(langUrl(path, "en"));
+      expect(langs.ar).toBe(langUrl(path, "ar"));
+      expect(langs["x-default"]).toBe(langs.ar);
       expect(entry.priority).toBeUndefined();
       expect(entry.changeFrequency).toBeUndefined();
       expect(entry.lastModified).toBeUndefined();

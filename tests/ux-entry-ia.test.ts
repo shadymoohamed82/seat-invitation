@@ -71,7 +71,7 @@ describe("landing choice point", () => {
     // Simplify2: invitations entrance leads to the one Create
     // (every occasion + starting designs inside it).
     expect(page).toContain('data-entrance="invitations"');
-    expect(page).toContain('href="/studio" data-entrance="invitations"');
+    expect(page).toContain('href={localizedHref("/studio", lang)} data-entrance="invitations"');
     expect(page).not.toContain("<PersonaCards");
     expect(page).not.toContain("<OccasionsDoor");
   });

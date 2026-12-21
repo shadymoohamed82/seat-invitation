@@ -99,7 +99,20 @@ Explicitly rejected, with reasons:
   mechanism. The static split below is a known, bounded project
   instead of a fragile hash pipeline.
 
-## Phase 2 — how full static is actually reached (not this slice)
+## Phase 2 — Transform6 progress + how full static is reached
+
+Prepared 2026-12-21 (provisional until pushed, CI-green and live-verified) (Transform6): public language URLs are real —
+`/ar/…` and `/en/…` canonicals, Arabic `x-default`, one 307
+negotiation for unprefixed arrivals (referer prefix → cookie →
+Accept-Language → Arabic default), legacy `?lang=` redirected to
+the prefixed canonical, toggle navigates between twin URLs.
+Rendering is still dynamic per request under the nonce CSP;
+**static is not claimed**. The hash-manifest spike instrument
+(`src/lib/shared/csp-hash.ts`, `scripts/csp-hash-manifest.ts`)
+extracts deterministic inline-script hashes from prerendered
+HTML; its verdict (two clean builds, zero console violations,
+independent security review) is still owed before any static
+group or hash policy ships.
 
 When stranger traffic or LCP numbers justify it, in order:
 
@@ -110,9 +123,9 @@ When stranger traffic or LCP numbers justify it, in order:
    page file — a coordinator-owned, whole-tree change that must
    not collide with parallel slices, which is why it is not
    Transform5.
-2. Middleware rewrites public URLs to the language segment
-   (`/help` + cookie/`?lang=ar` → `/ar/help` internally), so
-   public URLs, canonical and hreflang stay byte-identical.
+2. ~~Middleware rewrites public URLs to the language segment~~
+   Done in Transform6 as visible prefixed canonicals (above),
+   which is the shareable-URL shape hreflang wants.
 3. CSP for the static group only: evaluate hash-based script-src
    (theme script is deterministic; flight-data hashes per
    route+language) behind `Content-Security-Policy-Report-Only`

@@ -57,7 +57,7 @@ describe("landing comprehension: what, who, next, returning", () => {
     expect(page).not.toContain("/home#clients");
     expect(page).not.toContain("organizerTileClients");
     expect(page).toContain('data-entrance="organizing"');
-    expect(page).toContain('href="/home"');
+    expect(page).toContain('localizedHref("/home", lang)');
   });
 
   it("hero is a slim emotion strip; doors are compact and near the top", () => {
@@ -71,7 +71,7 @@ describe("landing comprehension: what, who, next, returning", () => {
   it("how-it-works told once, one next step inside the journey card", () => {
     const journey = read("src/components/SelfServeJourney.tsx");
     // Simplify2: one Create, not the gallery door.
-    expect(count(journey, 'href="/studio"')).toBe(1);
+    expect(count(journey, 'href="/studio"')).toBe(1); // app surface: cookie language already
     expect(count(journey, "data-journey-next-step")).toBe(1);
     expect(page).not.toContain("<SelfServeJourney"); // S2: journey lives on /home, not landing
   });

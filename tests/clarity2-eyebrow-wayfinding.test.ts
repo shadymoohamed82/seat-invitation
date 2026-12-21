@@ -41,7 +41,7 @@ describe("clarity2 eyebrow + wayfinding", () => {
 
   it("/docs has a labelled exit home in the reader's language", () => {
     const src = read("src/app/docs/page.tsx");
-    expect(src).toContain('href="/home"');
+    expect(src).toContain('localizedHref("/home", lang)');
     expect(src).toContain("dict.navOrganizerHome");
     expect(src).toContain("hideTestRequestButton: true");
   });

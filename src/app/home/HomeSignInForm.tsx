@@ -25,6 +25,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LanguageProvider";
+import { localizedHref } from "@/lib/shared/public-lang";
 import { CopyButton, ErrorNotice, SAVE_TIMEOUT_MS, startWaitTimeout } from "@/components/ui";
 import { noticeForCode } from "@/lib/error-ui";
 import SocialSignInButtons from "@/components/SocialSignInButtons";
@@ -40,7 +41,7 @@ export default function HomeSignInForm({
    * social buttons never probe the status endpoint. */
   socialSignInEnabled?: boolean;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "create" | "reset">("signin");
   const [email, setEmail] = useState("");
@@ -334,9 +335,9 @@ export default function HomeSignInForm({
         )}
       <p className="mt-4 text-xs leading-relaxed opacity-70">
         {dict.trustSignInNote}{" "}
-        <a href="/privacy" className="font-semibold underline">{dict.trustFooterPrivacy}</a>
+        <a href={localizedHref("/privacy", lang)} className="font-semibold underline">{dict.trustFooterPrivacy}</a>
         {" · "}
-        <a href="/help" className="font-semibold underline">{dict.trustFooterHelp}</a>
+        <a href={localizedHref("/help", lang)} className="font-semibold underline">{dict.trustFooterHelp}</a>
       </p>
      </form>
     </section>

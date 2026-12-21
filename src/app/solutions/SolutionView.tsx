@@ -32,6 +32,7 @@ import {
 } from "@/lib/shared/solutions";
 import type { WorldKey } from "@/lib/shared/occasion-worlds";
 import type { SampleKey } from "@/lib/shared/template-sample";
+import { localizedHref } from "@/lib/shared/public-lang";
 import { worldJourney } from "@/lib/shared/world-journey";
 import { winterEditionInSeason } from "@/lib/shared/edition-season";
 import WorldMotif from "@/components/templates/WorldMotif";
@@ -68,14 +69,14 @@ export function SolutionBreadcrumb({
     <nav aria-label={labels.solutions} className="text-sm">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <li>
-          <Link href="/" className="quiet-link font-semibold">
+          <Link href={localizedHref("/", lang)} className="quiet-link font-semibold">
             {dict.brand}
           </Link>
         </li>
         <li aria-hidden="true">›</li>
         <li>
           {current ? (
-            <Link href="/solutions" className="quiet-link font-semibold">
+            <Link href={localizedHref("/solutions", lang)} className="quiet-link font-semibold">
               {labels.solutions}
             </Link>
           ) : (
@@ -88,7 +89,7 @@ export function SolutionBreadcrumb({
           <>
             <li aria-hidden="true">›</li>
             <li>
-              <Link href={parent.href} className="quiet-link font-semibold">
+              <Link href={localizedHref(parent.href, lang)} className="quiet-link font-semibold">
                 {parent.label}
               </Link>
             </li>
@@ -126,24 +127,24 @@ export function SolutionFooter({
             .filter((slug) => slug !== current).map((slug) => (
             <Link
               key={slug}
-              href={SOLUTIONS[slug].path}
+              href={localizedHref(SOLUTIONS[slug].path, lang)}
               className="quiet-link font-semibold"
             >
               {SOLUTIONS[slug].copy[lang].eyebrow}
             </Link>
           ))}
           {current !== "egypt" && current !== "index" && (
-            <Link href="/solutions/egypt" className="quiet-link font-semibold">
+            <Link href={localizedHref("/solutions/egypt", lang)} className="quiet-link font-semibold">
               {labels.egyptOccasions}
             </Link>
           )}
-          <Link href="/templates" className="quiet-link font-semibold">
+          <Link href={localizedHref("/templates", lang)} className="quiet-link font-semibold">
             {dict.galleryTitle}
           </Link>
-          <Link href="/help" className="quiet-link font-semibold">
+          <Link href={localizedHref("/help", lang)} className="quiet-link font-semibold">
             {dict.trustFooterHelp}
           </Link>
-          <Link href="/privacy" className="quiet-link font-semibold">
+          <Link href={localizedHref("/privacy", lang)} className="quiet-link font-semibold">
             {dict.trustFooterPrivacy}
           </Link>
         </p>
@@ -222,7 +223,7 @@ export default function SolutionView({
           page competes with it. */}
       <p className="solution-next-step mt-8 flex flex-wrap items-center justify-center gap-4">
         <Link
-          href={solution.ctaHref}
+          href={localizedHref(solution.ctaHref, lang)}
           className="btn-gold inline-block rounded-full px-6 py-3 text-sm font-bold tracking-wide"
         >
           {copy.cta}

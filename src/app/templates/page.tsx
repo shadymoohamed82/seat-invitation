@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang, type Dict } from "@/lib/i18n";
+import { localizedHref } from "@/lib/shared/public-lang";
 import { listBuiltinTemplates } from "@/features/templates";
 import {
   PERSONAS,
@@ -166,7 +167,7 @@ export default async function TemplatesGalleryPage({
       </p>
       <p className="mt-5 flex flex-wrap items-center justify-center gap-4">
         <Link
-          href="/home#my-halls"
+          href={localizedHref("/home#my-halls", lang)}
           className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
         >
           {dict.galleryHallsAction}
@@ -222,20 +223,20 @@ export default async function TemplatesGalleryPage({
 
       <nav aria-label={dict.menuMore} className="hairline-rule mt-14 pt-6 text-center text-sm">
         <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-          <Link href="/studio" data-studio-door className="quiet-link inline-flex min-h-11 items-center font-semibold">
+          <Link href={localizedHref("/studio", lang)} data-studio-door className="quiet-link inline-flex min-h-11 items-center font-semibold">
             {lang === "ar" ? "اعمل دعوتك بنفسك" : "Make your invitation yourself"}
           </Link>
           {persona === null || persona === "weddings" ? (
-            <Link href="/home" data-organizing-entrance className="quiet-link inline-flex min-h-11 items-center font-semibold">
+            <Link href={localizedHref("/home", lang)} data-organizing-entrance className="quiet-link inline-flex min-h-11 items-center font-semibold">
               {GALLERY_COPY[lang].organizing}
             </Link>
           ) : (
-            <Link href="/templates" data-invitations-entrance className="quiet-link inline-flex min-h-11 items-center font-semibold">
+            <Link href={localizedHref("/templates", lang)} data-invitations-entrance className="quiet-link inline-flex min-h-11 items-center font-semibold">
               {GALLERY_COPY[lang].invitations}
             </Link>
           )}
-          <Link href="/help" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
-          <Link href="/privacy" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
+          <Link href={localizedHref("/help", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
+          <Link href={localizedHref("/privacy", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
         </p>
       </nav>
     </main>

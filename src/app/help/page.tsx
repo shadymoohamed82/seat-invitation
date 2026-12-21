@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { localizedHref } from "@/lib/shared/public-lang";
 import { TrustSection, TrustShell } from "@/components/trust/TrustChrome";
 import { PlatformMap } from "@/components/trust/PlatformMap";
 import { alternatesFor, ogLocale } from "@/lib/shared/seo";
@@ -99,7 +100,7 @@ export default async function HelpPage() {
           <span className="chrome-title text-2xl">{dict.trustHelpPasswordTitle}</span>
         </summary>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{dict.trustHelpPasswordWhat}</p>
-        <Link href="/home#signin" className="trust-action mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline">
+        <Link href={localizedHref("/home#signin", lang)} className="trust-action mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline">
           {dict.trustHelpPasswordAction}
         </Link>
       </details>

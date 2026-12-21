@@ -7,6 +7,22 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Transform6 public language URLs (2026-12-21): the URL owns the
+  language on the public face — /ar/… and /en/… canonicals with
+  Arabic x-default (Egypt + Gulf first), unprefixed arrivals
+  negotiate once (referer prefix → cookie → Accept-Language →
+  Arabic) via 307, legacy ?lang= links land on the prefixed
+  canonical, and the toggle navigates between twin URLs.
+  App/guest/door URLs and cookie language are untouched; CSP
+  stays per-request nonce (static prerendering not claimed —
+  hash-manifest spike instrument in scripts/csp-hash-manifest.ts,
+  verdict still owed with independent security review). Stranger
+  meta copy now leads with the invitation. Guest-token phase 2
+  sequencing verified at Step 0b (backfill hashes existing
+  credentials, conditional updates, counts only); operator
+  backfill + soak + contract remain named, HIGH narrowed not
+  closed.
+
 - CI #452 fix (2026-12-21): the scratch concurrency + pg-race
   scripts seed guests under tsx with NODE_ENV unset, so credential
   derivation correctly refused the dev pepper (operator-shell

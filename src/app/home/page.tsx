@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { localizedHref } from "@/lib/shared/public-lang";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import { DEMO_EVENT_ID } from "@/features/events";
 import { formatHomeNeed, getHomeTemplates, getOrganizerHome } from "./organizer-home";
@@ -171,8 +172,8 @@ export default async function OrganizerHomePage({
           <Reveal><HomeSignedOutAnchors dict={dict} /></Reveal>
           </details>
           <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <Link href="/help" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
-            <Link href="/privacy" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
+            <Link href={localizedHref("/help", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
+            <Link href={localizedHref("/privacy", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
           </p>
         </>
       ) : (

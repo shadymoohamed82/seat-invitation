@@ -8,7 +8,7 @@ describe("shape S2 landing subtraction", () => {
     // Slice 2: headline is the offer, not atmosphere.
     expect(page).toContain("A beautiful invitation your guests open from one link.");
     expect(page.split("btn-gold").length - 1).toBe(1);
-    expect(page).toContain('href="/studio"');
+    expect(page).toContain('localizedHref("/studio", lang)');
     expect(page).toContain("data-landing-primary");
     expect(page.split("data-proof-frame").length - 1).toBe(1);
     expect(page).toContain("data-live-demo-artefact");
@@ -44,8 +44,8 @@ describe("shape S2 landing subtraction", () => {
     expect(page).toContain('"/door"');
     expect(page).toContain("data-utility-guest");
     expect(page).toContain("data-utility-door");
-    expect(page).toContain('href="/help"');
-    expect(page).toContain('href="/privacy"');
+    expect(page).toContain('localizedHref("/help", lang)');
+    expect(page).toContain('localizedHref("/privacy", lang)');
     // Slice 2: "Solutions" label died; worlds linked by name.
     expect(page).not.toContain('href="/solutions"');
     expect(page).toContain("/solutions/weddings");

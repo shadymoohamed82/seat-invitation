@@ -10,13 +10,13 @@ and `sitemap.ts`, so the four can never drift apart.
 
 ## What exists now
 
-- **Canonical + hreflang (EN/AR).** Language normally lives in a
-  cookie on one URL per page, which search engines cannot map.
-  Middleware therefore honours an explicit `?lang=en|ar` for that
-  request only (presented to the renderer as the language cookie,
-  no `Set-Cookie` written — a shared Arabic link never flips the
-  visitor's saved language). English is the bare canonical URL,
-  Arabic is `?lang=ar`, `x-default` is English. Every public page
+- **Canonical + hreflang (EN/AR).** Transform6: the URL owns the
+  language on the public face — `/en/…` and `/ar/…` canonicals,
+  `x-default` Arabic (Egypt + Gulf first market). Unprefixed
+  arrivals negotiate once in middleware (referer prefix →
+  cookie → Accept-Language → Arabic) via 307; legacy `?lang=`
+  links redirect to the prefixed canonical; a shared `/ar` link
+  never flips the visitor's saved cookie. Every public page
   (`/`, `/help`, `/privacy`, `/templates`, `/docs`) declares a
   self-canonical in the served language plus the reciprocal
   EN/AR/x-default set, in both the head and the sitemap.
@@ -40,8 +40,8 @@ and `sitemap.ts`, so the four can never drift apart.
   `/operator`, `/team`, `/halls`). Only the five public pages are
   allowed; guest/door/host surfaces stay unindexed even if a link
   is pasted somewhere public.
-- **Sitemap.** The five public pages only, each with EN/AR/
-  x-default alternates matching the head declarations.
+- **Sitemap.** Public pages only, one entry per language URL,
+  each with the EN/AR/x-default group matching the head.
 - **Open Graph.** `og:type`, `og:site_name`, `og:locale` +
   `og:locale:alternate` (en_US / ar_EG) on the layout and public
   pages; seal image and Twitter card were already present.
@@ -178,9 +178,9 @@ tests in `tests/agentic-c-seo.test.ts`.
 
 ## Verify after push
 
-Fetch `/robots.txt` and `/sitemap.xml` live; view source on `/`,
-`/solutions/weddings`, `/solutions/egypt/katb-kitab?lang=ar` and
-`/solutions/weddings?lang=ar` for
+Fetch `/robots.txt` and `/sitemap.xml` live; view source on `/ar`,
+`/en/solutions/weddings`, `/ar/solutions/egypt/katb-kitab` and
+`/ar/solutions/weddings` for
 canonical/hreflang/JSON-LD and Arabic
 `<html lang="ar" dir="rtl">`; run Google's Rich Results Test
 (expect WebSite/Organization and the solution FAQ/Breadcrumb

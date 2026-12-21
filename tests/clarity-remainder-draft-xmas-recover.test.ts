@@ -107,8 +107,8 @@ describe("no dead ends: recover, docs, landing re-verified", () => {
   });
   it("/docs exit present in the reader's language", () => {
     const page = read("src/app/docs/page.tsx");
-    expect(page).toContain('href="/"');
-    expect(page).toContain('href="/home"');
+    expect(page).toContain('localizedHref("/", lang)');
+    expect(page).toContain('localizedHref("/home", lang)');
     expect(page).toContain("dict.navOrganizerHome");
   });
   it("landing still has exactly one gold CTA path", () => {

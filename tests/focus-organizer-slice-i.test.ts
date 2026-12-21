@@ -93,7 +93,7 @@ describe("landing + nav: organizer prominent, core first, occasions quiet", () =
   it("band is one door into the organizer home; tiles live on /home", () => {
     // Simplify1: band component deleted; organizing entrance is the door.
     const src = read("src/app/page.tsx");
-    expect(src).toContain('href="/home"');
+    expect(src).toContain('localizedHref("/home", lang)');
     // Comprehension round: anchor tiles duplicated doors+journey on
     // the landing; the divisions themselves live labelled on /home.
     for (const href of ["/home#clients", "/home#calendar", "/home#my-halls", "/home#team", "/home#repeat"]) {

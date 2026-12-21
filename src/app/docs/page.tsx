@@ -23,10 +23,11 @@
 import Link from "next/link";
 import { ApiReferenceReact } from "@scalar/api-reference-react";
 import { useLang } from "@/components/LanguageProvider";
+import { localizedHref } from "@/lib/shared/public-lang";
 import "@scalar/api-reference-react/style.css";
 
 export default function DocsPage() {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   return (
     <>
       {/* Clarity: /docs was a dead end — one labelled exit home,
@@ -36,8 +37,8 @@ export default function DocsPage() {
         className="flex items-center justify-between px-5 py-3"
         style={{ background: "var(--night)", color: "var(--brand-ivory)" }}
       >
-        <Link href="/" className="text-sm font-bold">{dict.brand}</Link>
-        <Link href="/home" className="text-sm font-semibold underline underline-offset-4">
+        <Link href={localizedHref("/", lang)} className="text-sm font-bold">{dict.brand}</Link>
+        <Link href={localizedHref("/home", lang)} className="text-sm font-semibold underline underline-offset-4">
           {dict.navOrganizerHome}
         </Link>
       </nav>

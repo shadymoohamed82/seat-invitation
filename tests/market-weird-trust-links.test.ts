@@ -38,8 +38,8 @@ describe("trust doors where a stranger decides", () => {
       "src/app/templates/sample/[key]/page.tsx",
     ]) {
       const src = read(p);
-      expect(src, p).toContain('href="/help"');
-      expect(src, p).toContain('href="/privacy"');
+      expect(src, p).toContain('localizedHref("/help", lang)');
+      expect(src, p).toContain('localizedHref("/privacy", lang)');
       expect(src, p).toContain("trustFooterHelp");
       expect(src, p).toContain("trustFooterPrivacy");
     }

@@ -47,8 +47,8 @@ describe("trust wiring", () => {
 
   it("linked from landing footer, signed-out home and sign-in form", () => {
     for (const p of ["src/app/page.tsx", "src/app/home/page.tsx", "src/app/home/HomeSignInForm.tsx"]) {
-      expect(read(p), p).toContain('href="/privacy"');
-      expect(read(p), p).toContain('href="/help"');
+      expect(read(p), p).toContain('localizedHref("/privacy", lang)');
+      expect(read(p), p).toContain('localizedHref("/help", lang)');
     }
   });
 

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { siteBase } from "@/lib/shared/site-url";
+import { prefixedPublicPath } from "@/lib/shared/public-lang";
 import {
   DISALLOW_PATHS,
   PUBLIC_PATHS,
@@ -29,7 +30,11 @@ import {
  */
 const allowPublic = (userAgent: string) => ({
   userAgent,
-  allow: [...PUBLIC_PATHS],
+  allow: [
+    ...PUBLIC_PATHS,
+    ...PUBLIC_PATHS.map((path) => prefixedPublicPath(path, "ar") ?? path),
+    ...PUBLIC_PATHS.map((path) => prefixedPublicPath(path, "en") ?? path),
+  ],
   disallow: [...DISALLOW_PATHS],
 });
 

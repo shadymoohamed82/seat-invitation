@@ -682,7 +682,7 @@ export const en = {
   addToCalendarGoogle: "Add to Calendar — Google",
   addToCalendarFile: "Add to Calendar — .ics",
   metaDescription:
-    "Invitations, replies, hall, seating and door welcome for weddings, company dinners, conferences and venues — in Arabic and English, using only the parts your night needs.",
+    "A beautiful invitation your guests open from one link — and, only if your night needs it, replies, hall, seats and the door, in Arabic and English.",
   // Guest-list parser warnings (the parser produces these in English;
   // they are translated at render — see translateKnownMessage).
   warnNoName: "Could not read a name from this line.",

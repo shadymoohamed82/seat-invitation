@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { localizedHref } from "@/lib/shared/public-lang";
 import HostHeader from "@/components/HostHeader";
 import Reveal from "@/components/design/Reveal";
 import { siteBase } from "@/lib/shared/site-url";
@@ -152,7 +153,7 @@ export default async function SolutionsIndexPage() {
                   </p>
                   <p className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
                     <Link
-                      href={solution.path}
+                      href={localizedHref(solution.path, lang)}
                       aria-label={world.title}
                       className="solution-world-open inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
                       style={{ color: "var(--w-ink)" }}
@@ -186,7 +187,7 @@ export default async function SolutionsIndexPage() {
             </p>
             <p className="mt-4">
               <Link
-                href={EGYPT_OCCASIONS_PATH}
+                href={localizedHref(EGYPT_OCCASIONS_PATH, lang)}
                 aria-label={EGYPT_OCCASIONS_INDEX[lang].title}
                 className="solution-world-open inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
               >

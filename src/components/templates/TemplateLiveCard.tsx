@@ -3,6 +3,7 @@ import type { Dict, Lang } from "@/lib/i18n-core";
 import type { StarterFacts } from "@/lib/shared/persona-front-door";
 import { sampleForKey, sampleHref, type SampleKey } from "@/lib/shared/template-sample";
 import { occasionWorld, worldDateLabel, worldVars } from "@/lib/shared/occasion-worlds";
+import { localizedHref } from "@/lib/shared/public-lang";
 import type { CSSProperties } from "react";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import WorldMotif from "./WorldMotif";
@@ -114,8 +115,8 @@ export default function TemplateLiveCard({
         <div className="mt-5 flex flex-wrap items-center gap-4">
           <Link
             href={["wedding", "engagement", "birthday", "graduation"].includes(key)
-              ? `/studio?occasion=${encodeURIComponent(key)}`
-              : `/events/new?template=${encodeURIComponent(starterId)}`}
+              ? localizedHref(`/studio?occasion=${encodeURIComponent(key)}`, lang)
+              : localizedHref(`/events/new?template=${encodeURIComponent(starterId)}`, lang)}
             className="quiet-link inline-flex min-h-11 items-center text-sm font-bold"
           >
             {dict.galleryStartWith}

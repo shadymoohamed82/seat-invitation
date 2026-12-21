@@ -50,8 +50,8 @@ describe("simplify2 one create", () => {
   it("strength behind curtain inside Create, AI via teddy, pill kept", () => {
     const client = read("src/components/studio/StudioCurtain.tsx");
     expect(client).toContain('data-create-professional');
-    expect(client).toContain('href="/events/new"');
-    expect(client).toContain('href="/templates"');
+    expect(client).toContain('localizedHref("/events/new", lang)');
+    expect(client).toContain('localizedHref("/templates", lang)');
     // No automatic sending introduced; publish stays host tap.
     expect(client).not.toMatch(/setInterval|autoSend/);
   });

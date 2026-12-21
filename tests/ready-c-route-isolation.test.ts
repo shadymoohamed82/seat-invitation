@@ -340,13 +340,19 @@ describe("robots + sitemap — private surfaces never indexed", () => {
     // Agentic3-c + agentic5-c: the solution pages and the
     // Egyptian occasion pages join the public face; every
     // private surface above stays disallowed and unlisted.
-    expect(urls).toEqual([
+    // Transform6: one sitemap entry per language URL, Arabic first.
+    const publicPaths = [
       "/", "/help", "/privacy", "/templates", "/docs",
       "/solutions", "/solutions/weddings", "/solutions/companies",
       "/solutions/conferences", "/solutions/venues",
       "/solutions/egypt", "/solutions/egypt/engagement",
       "/solutions/egypt/katb-kitab", "/solutions/egypt/henna",
-    ]);
+    ];
+    expect(urls).toEqual(
+      publicPaths.flatMap((path) =>
+        ["ar", "en"].map((lang) => (path === "/" ? `/${lang}` : `/${lang}${path}`)),
+      ),
+    );
     expect(rules.disallow).not.toContain("/templates");
     expect(rules.disallow).not.toContain("/docs");
   });

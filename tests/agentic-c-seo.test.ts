@@ -41,24 +41,25 @@ describe("structured data — truthful, nothing invented", () => {
   });
 });
 
-describe("hreflang EN/AR — reciprocal and backed by ?lang=", () => {
-  it("en is bare, ar is ?lang=ar, x-default is en, canonical is self", () => {
+describe("hreflang EN/AR — reciprocal prefixed URLs", () => {
+  it("/en and /ar canonicals, x-default is ar, canonical is self", () => {
     for (const p of PUBLIC_PATHS) {
       const en = alternatesFor(p, "en")!;
       const ar = alternatesFor(p, "ar")!;
       expect(en.canonical).toBe(langUrl(p, "en"));
       expect(ar.canonical).toBe(langUrl(p, "ar"));
       expect(en.languages).toEqual(ar.languages);
-      expect((en.languages as Record<string, string>).ar).toContain("?lang=ar");
-      expect((en.languages as Record<string, string>)["x-default"]).toBe(langUrl(p, "en"));
+      expect((en.languages as Record<string, string>).ar).toContain("/ar");
+      expect((en.languages as Record<string, string>)["x-default"]).toBe(langUrl(p, "ar"));
     }
   });
 
-  it("middleware honours ?lang= for the request without setting a cookie", () => {
+  it("middleware negotiates public URLs and rewrites prefixed ones", () => {
     const mw = read("src/middleware.ts");
-    expect(mw).toContain('searchParams.get("lang")');
-    expect(mw).toContain("seat-invitation-lang=${langParam}");
-    expect(mw).not.toContain("cookies.set");
+    expect(mw).toContain("parsePrefixedPublicPath");
+    expect(mw).toContain("negotiatePublicLang");
+    expect(mw).toContain("NextResponse.rewrite");
+    expect(mw).toContain("NextResponse.redirect(url, 307)");
   });
 
   it("every public page declares alternates", () => {
@@ -76,7 +77,9 @@ describe("robots + sitemap — named search crawlers, private stays private", ()
     expect(rules.map((r) => r.userAgent)).toEqual([...SEARCH_CRAWLERS, ...TRAINING_CRAWLERS, "*"]);
     for (const rule of rules.filter((r) => !(TRAINING_CRAWLERS as readonly string[]).includes(r.userAgent))) {
       for (const p of [...PRIVATE_PATHS, ...NON_INDEXED_PATHS]) expect(rule.disallow).toContain(p);
-      expect(rule.allow).toEqual([...PUBLIC_PATHS]);
+      expect(rule.allow).toHaveLength(PUBLIC_PATHS.length * 3);
+      expect(rule.allow).toContain("/ar/templates");
+      expect(rule.allow).toContain("/en/templates");
     }
     for (const rule of rules.filter((r) => (TRAINING_CRAWLERS as readonly string[]).includes(r.userAgent))) {
       expect(rule.disallow).toEqual(["/"]);
@@ -87,12 +90,13 @@ describe("robots + sitemap — named search crawlers, private stays private", ()
 
   it("sitemap lists the public pages only, with matching hreflang alternates", () => {
     const entries = sitemap();
-    expect(entries.map((e) => new URL(e.url).pathname)).toEqual([...PUBLIC_PATHS]);
-    for (const [i, entry] of entries.entries()) {
+    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(PUBLIC_PATHS.flatMap((path) => [`/ar${path === "/" ? "" : path}`, `/en${path === "/" ? "" : path}`]));
+    for (const entry of entries) {
       const langs = entry.alternates?.languages as Record<string, string>;
-      expect(langs.en).toBe(langUrl(PUBLIC_PATHS[i], "en"));
-      expect(langs.ar).toBe(langUrl(PUBLIC_PATHS[i], "ar"));
-      expect(langs["x-default"]).toBe(langs.en);
+      const path = new URL(entry.url).pathname.replace(/^\/(ar|en)/, "") || "/";
+      expect(langs.en).toBe(langUrl(path, "en"));
+      expect(langs.ar).toBe(langUrl(path, "ar"));
+      expect(langs["x-default"]).toBe(langs.ar);
     }
   });
 });
@@ -191,24 +195,21 @@ import { NextRequest } from "next/server";
 import { middleware } from "@/middleware";
 
 describe("middleware ?lang= runtime", () => {
-  it("?lang=ar presents the Arabic cookie to the renderer, sets none back", () => {
+  it("legacy ?lang=ar redirects to the Arabic canonical, sets no cookie", () => {
     const res = middleware(new NextRequest("https://example.test/?lang=ar", {
       headers: { cookie: "seat-invitation-lang=en; other=1" },
     }));
-    // Request-header override surfaces via x-middleware-request-cookie.
-    const forwarded = res.headers.get("x-middleware-request-cookie") ?? "";
-    expect(forwarded).toContain("seat-invitation-lang=ar");
-    expect(forwarded).toContain("other=1");
-    expect(forwarded).not.toContain("seat-invitation-lang=en");
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("https://example.test/ar");
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 
-  it("no/invalid lang leaves the cookie untouched", () => {
+  it("no/invalid lang negotiates from the saved cookie", () => {
     for (const url of ["https://example.test/", "https://example.test/?lang=fr"]) {
       const res = middleware(new NextRequest(url, {
         headers: { cookie: "seat-invitation-lang=ar" },
       }));
-      expect(res.headers.get("x-middleware-request-cookie") ?? "").toContain("seat-invitation-lang=ar");
+      expect(res.headers.get("location")).toBe("https://example.test/ar");
     }
   });
 });

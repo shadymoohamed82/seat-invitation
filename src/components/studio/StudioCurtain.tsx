@@ -8,6 +8,7 @@
  */
 import Link from "next/link";
 import type { Lang } from "@/lib/i18n-client";
+import { localizedHref } from "@/lib/shared/public-lang";
 
 const COPY = {
   en: {
@@ -29,7 +30,7 @@ const COPY = {
 export function CreateDesignsLink({ lang }: { lang: Lang }) {
   return (
     <Link
-      href="/templates"
+      href={localizedHref("/templates", lang)}
       data-create-designs
       className="ms-3 inline-flex min-h-11 items-center text-sm font-semibold underline"
     >
@@ -48,7 +49,7 @@ export function CreateProfessional({ lang }: { lang: Lang }) {
         {COPY[lang].proWhat}
       </p>
       <Link
-        href="/events/new"
+        href={localizedHref("/events/new", lang)}
         className="mt-3 inline-flex min-h-11 items-center rounded-full border px-4 py-2.5 text-sm font-semibold"
       >
         {COPY[lang].proAction}

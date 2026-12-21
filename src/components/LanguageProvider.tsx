@@ -33,6 +33,10 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import {
+  parsePrefixedPublicPath,
+  prefixedPublicPath,
+} from "@/lib/shared/public-lang";
+import {
   dicts,
   dirOf,
   LANG_COOKIE,
@@ -112,6 +116,20 @@ export function LanguageProvider({
   const setLang = useCallback(
     (next: Lang) => {
       if (next === lang) return;
+      // Transform6: on a prefixed public page the URL owns the
+      // language — refreshing in place would re-render the same
+      // language server-side and mix with the switched dict.
+      // Navigate to the twin URL, query + hash preserved.
+      const prefixed = parsePrefixedPublicPath(window.location.pathname);
+      if (prefixed) {
+        document.cookie = `${LANG_COOKIE}=${next}; path=/; max-age=31536000; SameSite=Lax`;
+        router.push(
+          (prefixedPublicPath(prefixed.path, next) ?? "/") +
+            window.location.search +
+            window.location.hash,
+        );
+        return;
+      }
       // The other dict is preloaded after first paint (effect below),
       // so this is a cache hit in practice. If the preload has not
       // finished yet, wait for the chunk — never switch the state to

@@ -40,7 +40,7 @@ describe("shape S3 gallery choice diet", () => {
     expect(galleryKeysForPersona("companies")).toEqual(["annual-dinner"]);
     expect(galleryKeysForPersona("halls")).toEqual([]);
     // Quiet cross-entrance link, never a persona switch wall.
-    expect(page).toContain('href="/home"');
+    expect(page).toContain('localizedHref("/home", lang)');
     expect(page).toContain("data-organizing-entrance");
   });
 
@@ -48,9 +48,9 @@ describe("shape S3 gallery choice diet", () => {
     expect(page).toContain("isPersonaId");
     expect(page).toContain("PersonaWorld");
     expect(page).toContain("alternatesFor");
-    expect(page).toContain('href="/studio"');
-    expect(page).toContain('href="/help"');
-    expect(page).toContain('href="/privacy"');
+    expect(page).toContain('localizedHref("/studio", lang)');
+    expect(page).toContain('localizedHref("/help", lang)');
+    expect(page).toContain('localizedHref("/privacy", lang)');
   });
 
   it("EN copy has no Arabic, AR copy has no Latin words", () => {

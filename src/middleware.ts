@@ -1,43 +1,95 @@
 /**
- * Per-request CSP nonce (CSP nonce round).
+ * Per-request CSP nonce + Transform6 public language URLs.
  *
- * Runs on document/page requests only: API routes, Next static
- * assets, the image optimizer and public files keep the static
- * baseline headers from next.config.ts (frame-ancestors/base-uri
- * + the rest of the hardening set) and skip this hop entirely.
+ * Public face: /en/… and /ar/… own the language. A prefixed
+ * arrival rewrites internally to the existing page with that
+ * language presented as the cookie to the renderer — no
+ * Set-Cookie, so a shared /ar link shows Arabic to everyone
+ * without flipping their saved language. An unprefixed public
+ * arrival negotiates once (cookie → Accept-Language → Arabic
+ * default) and 307-redirects to the prefixed canonical, query
+ * preserved. Internal links are prefixed (localizedHref), so a
+ * shared /ar link keeps Arabic click after click with no
+ * negotiation hop — the site sends Referrer-Policy: no-referrer,
+ * so language is carried by links, never inferred.
  *
- * The policy is set on the request headers so Next's renderer can
- * extract the nonce and stamp its own scripts, on the response so
- * the browser enforces it, and mirrored as `x-nonce` for the root
- * layout to pass to the next-themes inline script. A fresh nonce
- * per request — never cached, never shared between visitors.
+ * App, guest and door surfaces are never negotiated: their
+ * URLs and cookie language are byte-identical to before, so
+ * links already in WhatsApp chats keep working. App entry from
+ * a public page carries ?lang= on the link itself.
+ *
+ * CSP is unchanged: fresh nonce per request on both the request
+ * headers (Next stamps its scripts) and the response. Static
+ * prerendering is NOT claimed here — that needs the hash-manifest
+ * spike verdict (docs/adr-public-pages-static-csp.md).
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { buildContentSecurityPolicy, generateNonce } from "@/lib/shared/csp";
+import {
+  isPublicPath,
+  negotiatePublicLang,
+  parsePrefixedPublicPath,
+  prefixedPublicPath,
+} from "@/lib/shared/public-lang";
+import type { Lang } from "@/lib/i18n-core";
+
+const LANG_COOKIE = "seat-invitation-lang";
+
+function withLangCookie(headers: Headers, lang: Lang): void {
+  const kept = (headers.get("cookie") ?? "")
+    .split(";")
+    .map((part) => part.trim())
+    .filter((part) => part && !part.startsWith(`${LANG_COOKIE}=`));
+  kept.push(`${LANG_COOKIE}=${lang}`);
+  headers.set("cookie", kept.join("; "));
+}
 
 export function middleware(request: NextRequest) {
   const nonce = generateNonce();
   const policy = buildContentSecurityPolicy(nonce);
-
+  const { pathname, searchParams } = request.nextUrl;
   const requestHeaders = new Headers(request.headers);
-  // Agentic-c hreflang: language normally lives in a cookie on
-  // one URL, which search engines cannot map. An explicit
-  // ?lang=en|ar (the hreflang alternate) is honoured for THIS
-  // request by presenting it as the language cookie to the
-  // renderer — no Set-Cookie, so a shared ?lang=ar link never
-  // silently flips the visitor's saved language.
-  const langParam = request.nextUrl.searchParams.get("lang");
-  if (langParam === "en" || langParam === "ar") {
-    const kept = (requestHeaders.get("cookie") ?? "")
-      .split(";")
-      .map((part) => part.trim())
-      .filter((part) => part && !part.startsWith("seat-invitation-lang="));
-    kept.push(`seat-invitation-lang=${langParam}`);
-    requestHeaders.set("cookie", kept.join("; "));
-  }
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", policy);
 
+  const prefixed = parsePrefixedPublicPath(pathname);
+  if (prefixed) {
+    withLangCookie(requestHeaders, prefixed.lang);
+    const url = request.nextUrl.clone();
+    url.pathname = prefixed.path;
+    url.searchParams.delete("lang");
+    const response = NextResponse.rewrite(url, {
+      request: { headers: requestHeaders },
+    });
+    response.headers.set("Content-Security-Policy", policy);
+    return response;
+  }
+
+  if (isPublicPath(pathname)) {
+    const explicit = searchParams.get("lang");
+    const lang: Lang =
+      explicit === "en" || explicit === "ar"
+        ? explicit
+        : negotiatePublicLang({
+            cookie: request.cookies.get(LANG_COOKIE)?.value,
+            acceptLanguage: request.headers.get("accept-language"),
+          });
+    const url = request.nextUrl.clone();
+    url.pathname = prefixedPublicPath(pathname, lang) ?? pathname;
+    url.searchParams.delete("lang");
+    const response = NextResponse.redirect(url, 307);
+    response.headers.set("Content-Security-Policy", policy);
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Vary", "Accept-Language, Cookie");
+    return response;
+  }
+
+  // Dynamic surfaces: explicit ?lang= honoured for this request
+  // only (existing behaviour; app-entry links carry it).
+  const langParam = searchParams.get("lang");
+  if (langParam === "en" || langParam === "ar") {
+    withLangCookie(requestHeaders, langParam);
+  }
   const response = NextResponse.next({
     request: { headers: requestHeaders },
   });

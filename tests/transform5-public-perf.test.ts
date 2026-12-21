@@ -80,12 +80,12 @@ describe("Transform5 public-page performance (safe subset)", () => {
     expect(first).not.toBe(second);
   });
 
-  it("hreflang/canonical shape unchanged for public pages", () => {
+  it("hreflang/canonical are prefixed public URLs (Transform6)", () => {
     for (const p of ["/", "/help", "/privacy", "/solutions", "/templates"]) {
       const en = alternatesFor(p, "en");
       const ar = alternatesFor(p, "ar");
       expect(en?.languages).toEqual(ar?.languages);
-      expect(String(ar?.canonical)).toContain("?lang=ar");
+      expect(String(ar?.canonical)).toContain("/ar");
       expect(String(en?.canonical)).not.toContain("lang=");
     }
   });

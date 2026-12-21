@@ -26,7 +26,7 @@ describe("rethink slice2 landing clarity", () => {
   it("top bar: identity + visible sign-in + theme + language only", () => {
     expect(header).toContain("dict.brand");
     expect(header).toContain("dict.landingHostSignIn");
-    expect(header).toContain('href="/home"');
+    expect(header).toContain('localizedHref("/home", lang)');
     expect(header).toContain("<ThemeToggle");
     expect(header).toContain("<LanguageToggle");
     expect(header).not.toContain("/invite/recover");
@@ -67,7 +67,7 @@ describe("rethink slice2 landing clarity", () => {
   it("sample card stays in page language; routes preserved", () => {
     expect(page).toContain("demoEventName(demo.id, demo.name, lang)");
     expect(page).toContain("venueName(demoVenue, lang)");
-    for (const href of ['href="/studio"', 'href="/home"', 'href="/help"', 'href="/privacy"'])
+    for (const href of ['localizedHref("/studio", lang)', 'localizedHref("/home", lang)', 'localizedHref("/help", lang)', 'localizedHref("/privacy", lang)'])
       expect(page).toContain(href);
     expect(page).toContain("/invite/general/${demo.id}");
     expect(page).toContain("/events/${demo.id}");

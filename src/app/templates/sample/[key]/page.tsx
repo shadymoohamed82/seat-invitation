@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { localizedHref } from "@/lib/shared/public-lang";
 import { getBuiltinTemplate, builtinTemplateId } from "@/features/templates";
 import { sampleForKey, sampleSteps } from "@/lib/shared/template-sample";
 import { parseWeddingDesignParam } from "@/lib/shared/wedding-design";
@@ -111,8 +112,8 @@ export default async function TemplateSamplePage({
           away, as on the gallery. */}
       <footer className="mt-6 text-center text-sm">
         <nav aria-label={dict.menuMore} className="flex flex-wrap justify-center gap-x-5 gap-y-2">
-          <Link href="/help" className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
-          <Link href="/privacy" className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
+          <Link href={localizedHref("/help", lang)} className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
+          <Link href={localizedHref("/privacy", lang)} className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
         </nav>
       </footer>
     </main>
