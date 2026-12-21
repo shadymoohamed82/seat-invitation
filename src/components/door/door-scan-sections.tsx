@@ -8,6 +8,28 @@ import { dismissRejected } from "@/lib/checkin-queue";
 import { RushHeader, SyncReportCard, WalkInLane } from "./DoorRush";
 import type { DoorCtx } from "./door-ctx";
 
+function AlreadyEnteredIcon() {
+  return (
+    <svg data-door-icon="already-entered" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      className="mx-auto h-14 w-14" aria-hidden="true">
+      <path d="M12 3 L22 20 H2 Z" />
+      <path d="M12 10 v4" />
+      <circle cx="12" cy="17" r="0.5" fill="currentColor" />
+    </svg>
+  );
+}
+function EnteredIcon() {
+  return (
+    <svg data-door-icon="entered" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      className="mx-auto h-14 w-14" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 12.5 L11 15 L15.5 9.5" />
+    </svg>
+  );
+}
+
 export function doorScanSections(ctx: DoorCtx) {
   const { dict, lang, hasSeating, mealOptions, mealOptionsAr, walkinPolicy, rush,
     setRush, online, syncReport, isNameList, unlocked, progress, code, setCode, busy,
@@ -159,6 +181,23 @@ const noticeBlock = (
 
 const resultBlock = (
   <>
+    {/* Screen-reader announcement, pre-existing and empty: a live
+        region inserted together with its content is not reliably
+        announced, so this sr-only region mounts with the page and
+        only its text changes (dict EN/AR, same words as the card).
+        The visual card below is not itself a live region — one
+        announcement, not two. */}
+    <p className="sr-only" aria-live="polite" data-door-live>
+      {queuedCode
+        ? `${queuedCode} — ${dict.doorQueued}`
+        : queuedGuest
+          ? `${queuedGuest.guestName} — ${dict.doorQueued}`
+          : result
+            ? result.alreadyEntered
+              ? `${dict.alreadyEntered} — ${result.guestName}`
+              : dict.doorWelcome.replace("{name}", result.guestName.split(" ")[0])
+            : ""}
+    </p>
     {/* Last-scan result — sticky under the scan. Also the home of
         the queued cards: a queued scan (by code) or a queued
         manual check-in (by guest name) both say "Queued", never a
@@ -166,7 +205,17 @@ const resultBlock = (
         (the dark night surface, gold hairline) — the door team
         reads it at arm's length in a loud, dark hall. */}
     {(result || queuedCode || queuedGuest) && (
-      <section className="card-live rise sticky top-2 z-10 mt-6 p-6 text-center">
+      <section
+        className="card-live rise sticky top-2 z-10 mt-6 p-6 text-center"
+        data-door-result={
+          queuedCode || queuedGuest ? "queued" : result?.alreadyEntered ? "already-entered" : "entered"
+        }
+        style={
+          result?.alreadyEntered && !queuedCode && !queuedGuest
+            ? { borderWidth: 3, borderStyle: "solid", borderColor: "var(--amber-text)" }
+            : undefined
+        }
+      >
         {queuedCode ? (
           <>
             <p className="font-serif text-2xl font-semibold" dir="ltr">
@@ -214,19 +263,41 @@ const resultBlock = (
                 position, same offline/queued behaviour; the green
                 "success" line is gone — this product's success
                 colour is gold. */}
-            {result.alreadyEntered && (
-              <p className="eyebrow eyebrow-gold">
-                {dict.alreadyEntered}
-              </p>
+            {result.alreadyEntered ? (
+              <>
+                {/* D4: unmistakable at arm's length — warning
+                    triangle + the word as hero (dict EN/AR), amber
+                    border on the card, triple buzz in the hand.
+                    The welcome is gone: this guest is NOT entering
+                    now, and the card must never read as a welcome. */}
+                <p style={{ color: "var(--amber-text)" }}>
+                  <AlreadyEnteredIcon />
+                </p>
+                <p
+                  className="mt-2 break-words text-4xl font-extrabold leading-tight [overflow-wrap:anywhere]"
+                  style={{ color: "var(--amber-text)" }}
+                >
+                  {dict.alreadyEntered}
+                </p>
+                <p className="font-serif mt-2 break-words text-2xl font-semibold leading-tight [overflow-wrap:anywhere]">
+                  <SansDigits text={result.guestName} />
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="eyebrow eyebrow-gold">
+                  <EnteredIcon />
+                </p>
+                <p className="font-serif mt-2 break-words text-4xl font-semibold leading-tight [overflow-wrap:anywhere]">
+                  <SansDigits
+                    text={dict.doorWelcome.replace(
+                      "{name}",
+                      result.guestName.split(" ")[0],
+                    )}
+                  />
+                </p>
+              </>
             )}
-            <p className="font-serif mt-2 break-words text-4xl font-semibold leading-tight [overflow-wrap:anywhere]">
-              <SansDigits
-                text={dict.doorWelcome.replace(
-                  "{name}",
-                  result.guestName.split(" ")[0],
-                )}
-              />
-            </p>
             {/* Living Demo (D-LD2): the badge travels with the
                 guest into the result card. */}
             {result.isSample && (
@@ -281,7 +352,7 @@ const resultBlock = (
               <p className="mt-2 text-lg">{dict.stillOutsideNoTable}</p>
             )}
             {partyLine(result) && (
-              <p className="mt-2 text-sm opacity-70">{partyLine(result)}</p>
+              <p className="mt-3 text-2xl font-bold">{partyLine(result)}</p>
             )}
             {result.meal && (
               <p className="mt-2 flex items-center justify-center gap-1.5 text-sm">
@@ -299,7 +370,7 @@ const resultBlock = (
             )}
             <p
               className="mt-3 text-lg font-bold"
-              style={{ color: "var(--gold-eyebrow)" }}
+              style={{ color: result.alreadyEntered ? "var(--amber-text)" : "var(--gold-eyebrow)" }}
             >
               {result.alreadyEntered
                 ? dict.doorAlreadyIn.replace(

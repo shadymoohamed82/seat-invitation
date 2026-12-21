@@ -19,30 +19,29 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { PendingSpinner, Skeleton } from "@/components/ui";
-import HostGate from "@/components/dashboard/HostGate";
 import IdentityOverridesSection from "@/components/settings/IdentityOverridesSection";
 import SettingsHeaderSection from "@/components/settings/SettingsHeaderSection";
-import { SettingsNameDateSection, SettingsInvitationLookSection, SettingsMealsQuestionsSection } from "@/components/settings/SettingsDetailsSection";
+import { SettingsNameDateSection, SettingsInvitationLookSection, SettingsInviteTextSection, SettingsMealsSection, SettingsQuestionsSection } from "@/components/settings/SettingsDetailsSection";
+import type { SettingsRoomId } from "@/components/settings/settingsGroups";
+import { EditAnytimeNote } from "@/components/SelfServeJourney";
 import SettingsSaveBar from "@/components/settings/SettingsSaveBar";
 import { invitationLookForTheme } from "@/lib/shared/hall-identity";
 import { venueName } from "@/lib/i18n-client";
 import SettingsHallSection from "@/components/settings/SettingsHallSection";
-import DemoBanner from "@/components/DemoBanner";
 import WeddingFilmSettingsSection from "@/components/settings/WeddingFilmSection";
-import SettingsGroup from "@/components/settings/SettingsGroup";
 import SettingsGuestsSection from "@/components/settings/SettingsGuestsSection";
 import SettingsDoorSection from "@/components/settings/SettingsDoorSection";
 import { createSettingsActions } from "@/components/settings/settings-actions";
 import DeadlineDispositionForm from "@/components/DeadlineDispositionForm";
 import WalkinPolicyForm from "@/components/settings/WalkinPolicyForm";
 import SeparateHallsSection from "@/components/settings/SeparateHallsSection";
-import { getHostSecret, hostFetch } from "@/lib/host-client";
+import { hostFetch } from "@/lib/host-client";
 import {
   registerAiPanelApproveHandler,
   registerAiPanelViewHandler,
 } from "@/lib/ai-panel-bridge";
 import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
-import { DEFAULT_EVENT_THEME, hasSeating, toDarkTheme, type DoorMode, type Event, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
+import { DEFAULT_EVENT_THEME, hasSeating, toDarkTheme, type DoorMode, type Event, type TableWithSeats, type Venue, type VenuePickerOption, type VenueTheme } from "@/lib/types";
 
 /** ISO date-time → the "YYYY-MM-DDTHH:mm" a datetime-local input needs. */
 function toLocalInput(iso: string): string {
@@ -54,18 +53,26 @@ function toLocalInput(iso: string): string {
 
 export default function SettingsForm({
   eventId,
-  venues,
   isDemo = false,
+  room,
 }: {
   eventId: string;
-  venues: Venue[];
-  /** R2-7: hosted demo — banner + hall/seating locked with reason. */
+  /** R2-7: hosted demo — hall/seating locked with reason. */
   isDemo?: boolean;
+  /** Transform4: the one room this instance serves. The dashboard
+   * mounts one per room on first visit; fields render only in
+   * their home room (settingsGroups), save sends only changes. */
+  room: SettingsRoomId;
 }) {
   const { dict, lang } = useLang();
   const [event, setEvent] = useState<Event | null>(null);
+  // Review defect 1: venues never arrive as props (the page is
+  // unauthenticated). The own venue rides the host GET below;
+  // picker options (id+name) are asked for only by the Night
+  // instance — first open of Night / the optional line.
+  const [ownVenue, setOwnVenue] = useState<Venue | null>(null);
+  const [pickerVenues, setPickerVenues] = useState<VenuePickerOption[]>([]);
   const [host, setHost] = useState<boolean | null>(null);
-  const [hasHostSecret, setHasHostSecret] = useState(false);
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
   const [meals, setMeals] = useState<{ en: string; ar: string }[]>([]);
@@ -74,13 +81,13 @@ export default function SettingsForm({
   // invitation field (carried to the PATCH for the audit row), and
   // whether this caller is the host (deputies never see the button).
   const [aiApproved, setAiApproved] = useState(false);
-  const [callerRole, setCallerRole] = useState<"host" | "deputy" | null>(null);
 
   // AI assistant (Direction 3, shell): an approved invitation /
   // thank-you draft lands in the invite field — the normal save
   // flow carries it, with aiApproved for the audit row. A reminder
   // has no field here; the panel's composer handles it.
   useEffect(() => {
+    if (room !== "invitation") return;
     const unregisterApprove = registerAiPanelApproveHandler((kind, text) => {
       if (kind !== "invitation" && kind !== "thank-you") return false;
       setInviteText(text);
@@ -99,7 +106,7 @@ export default function SettingsForm({
       unregisterApprove();
       unregisterView();
     };
-  }, []);
+  }, [room]);
   const [questions, setQuestions] = useState<string[]>([]);
   const [themeKey, setThemeKey] = useState<string>("venue");
   const [saving, setSaving] = useState(false);
@@ -206,18 +213,20 @@ export default function SettingsForm({
   const seatingNow = event !== null && hasSeating(event, tables);
 
   const load = useCallback(async () => {
-    const res = await hostFetch(`/api/events/${eventId}`, eventId, {
-      cache: "no-store",
-    });
+    const res = await hostFetch(
+      `/api/events/${eventId}${room === "night" ? "?picker=1" : ""}`,
+      eventId,
+      { cache: "no-store" },
+    );
     if (!res.ok) return;
     const data = await res.json();
     const ev = data.event as Event;
     setEvent(ev);
     setHost(data.host === true);
-    setCallerRole((data as { callerRole?: "host" | "deputy" | null }).callerRole ?? null);
-    setHasHostSecret(data.hasHostSecret === true);
     setTables((data.tables as TableWithSeats[]) ?? null);
     setLayoutLocked(data.layoutLocked === true);
+    setOwnVenue((data.venue as Venue | null) ?? null);
+    setPickerVenues((data.pickerVenues as VenuePickerOption[] | undefined) ?? []);
     setPhoto((data.venue?.photo as string | null) ?? null);
     setName(ev.name);
     setDate(toLocalInput(ev.date));
@@ -258,7 +267,9 @@ export default function SettingsForm({
       guests.reduce((n, g) => n + (g.seats?.length ?? 0), 0),
     );
     setSeatingArmedFor(null);
-    try {
+    // Pending-request count is a Guests-room field: no approvals
+    // fetch from Home/Invitation/Night instances.
+    if (room === "guests") try {
       const q = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
         cache: "no-store",
       });
@@ -295,7 +306,7 @@ export default function SettingsForm({
       ev.pickMode ?? "instant", ev.approvalExpectation ?? "",
       String(ev.autoApproveClean ?? false), ev.doorMode ?? "qr",
     ]);
-  }, [eventId, venues]);
+  }, [eventId, room]);
 
   useEffect(() => {
     load();
@@ -310,7 +321,7 @@ export default function SettingsForm({
     onPhoto,
     removePhoto,
   } = createSettingsActions({
-    eventId, venues, dict, lang, event, seatingNow, load,
+    eventId, ownVenue, dict, lang, event, seatingNow, load,
     name, date, meals, inviteText, aiApproved, setAiApproved,
     questions, themeKey, setSaving, setSaved,
     removedMealNames, setRemovedMealNames, deadline, originalDeadline,
@@ -323,33 +334,31 @@ export default function SettingsForm({
     setVenueChanging, layoutLocked, setMovedGuests, seatingArmedFor,
     setSeatingArmedFor, setSeatingBusy, setMapSaving, setMapSaved,
     setEditingMap, setPhoto, setUploadingPhoto, setNotice,
+    original: {
+      name: event?.name ?? "",
+      meals: (event?.mealOptions ?? []).map((en, i) => ({
+        en, ar: event?.mealOptionsAr[i] ?? "",
+      })),
+      inviteText: event?.inviteText ?? "",
+      questions: event?.customQuestions ?? [],
+      themeKey: snapshot[5] ?? "venue",
+    },
   });
 
-  if (host === false) {
-    return (
-      <HostGate
-        eventId={eventId}
-        hasHostSecret={hasHostSecret}
-        eventName={event?.name ?? ""}
-        onUnlock={() => load()}
-        invalidLink={getHostSecret(eventId) !== null}
-      />
-    );
-  }
+  // The dashboard room owns the host gate — one home. A form
+  // instance that cannot read as host renders nothing.
+  if (host === false) return null;
   if (!event) {
     // Skeleton, shaped like the settings form — no blank page.
     return (
-      <main className="mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8" aria-busy="true">
-        <Skeleton className="h-3 w-32 rounded-full" />
-        <Skeleton className="mt-2 h-10 w-1/2 rounded-2xl" />
-        <Skeleton className="mt-6 h-56 rounded-2xl" />
-        <Skeleton className="mt-6 h-40 rounded-2xl" />
-        <Skeleton className="mt-6 h-14 w-full rounded-full" />
-      </main>
+      <div className="mt-4" aria-busy="true">
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="mt-4 h-14 w-full rounded-full" />
+      </div>
     );
   }
 
-  const venue = venues.find((v) => v.id === event.venueId);
+  const venue = ownVenue ?? undefined;
   // R2-3 D4/D5: settings chrome is calm product chrome — it never
   // recolours with venue/look. Event colours live only in the
   // guest preview + look miniatures.
@@ -364,108 +373,42 @@ export default function SettingsForm({
     themeKey, deadline, pickMode, approvalExpectation, String(autoApproveClean),
     doorMode,
   ];
+  // Changed count is this room's fields only — another room's
+  // unsaved edit is not this room's save bar to claim.
+  const ROOM_FIELDS: Record<SettingsRoomId, number[]> = {
+    home: [0, 1], night: [2, 10], invitation: [3, 5],
+    guests: [4, 6, 7, 8, 9],
+  };
   const changedCount = snapshot.length
-    ? currentValues.filter((v, i) => v !== snapshot[i]).length : 0;
+    ? ROOM_FIELDS[room].filter((i) => currentValues[i] !== snapshot[i]).length
+    : 0;
 
   const hallProps = {
-    isDemo, theme, event, venues, venue, seatingNow, seatingArmedFor,
+    isDemo, theme, event, venues: pickerVenues, venue, seatingNow, seatingArmedFor,
     seatingBusy, bookedSeatCount, toggleSeating, newVenueId, setNewVenueId,
     setVenueChangeArmed, venueChangeArmed, venueChanging, changeVenue, photo,
     uploadingPhoto, photoFileRef, onPhoto, removePhoto, tables, layoutLocked,
     editingMap, setEditingMap, mapSaving, mapSaved, mapEditArmed,
     setMapEditArmed, saveMap,
   };
-  return (
-    <main className="host-interior chrome-bg min-h-screen px-5 ai-icon-safe-area pt-10 pb-10 sm:px-8 lg:pt-14">
-      <div className="mx-auto max-w-6xl">
-        <SettingsHeaderSection
-          eventId={eventId} eventName={event.name} notice={notice}
-          onDismissNotice={() => setNotice(null)} saved={saved}
-          dateChangedNote={dateChangedNote} movedGuests={movedGuests}
-        />
-        {isDemo && <DemoBanner eventId={eventId} />}
-        <div className="mt-2">
-          <div className="min-w-0">
-        {/* S-B one editor: settings face is operational (name/
-            date → hall → meals → questions → place/map); the
-            invitation look + identity live inside the editor
-            below (designExtras), anchors preserved. */}
-        <SettingsGroup groupId="event">
-          <SettingsNameDateSection name={name} setName={setName} date={date} setDate={setDate} originalDate={originalDate} />
-          <SettingsHallSection {...hallProps} part="hall" />
-          <SettingsMealsQuestionsSection meals={meals} setMeals={setMeals}
-            mealCounts={mealCounts} mealDeleteArmed={mealDeleteArmed}
-            setMealDeleteArmed={setMealDeleteArmed} setRemovedMealNames={setRemovedMealNames}
-            seatingNow={seatingNow} inviteText={inviteText} setInviteText={setInviteText}
-            questions={questions} setQuestions={setQuestions} />
-          <SettingsHallSection {...hallProps} part="place-map" />
-          <WeddingFilmSettingsSection eventId={eventId} theme={theme} hasVenue={event.venueId !== null} venuePhoto={photo}
-            eventName={name} eventDate={date ? new Date(date).toISOString() : event.date}
-            venueLine={venue ? venueName(venue, lang) : ""} eventType={event.eventType}
-            previewEvent={event} previewVenue={venue ?? null}
-            designExtras={<>
-              <SettingsInvitationLookSection venue={venue} previewTheme={previewTheme}
-                themeKey={themeKey} setThemeKey={setThemeKey} customTheme={event.themeOverride} />
-              <div id="settings-identity" className="scroll-mt-24">
-                <IdentityOverridesSection eventId={eventId} eventName={event?.name ?? name}
-                  hasLookOverride={themeKey !== "venue"} />
-              </div>
-            </>}
-            onNameSaved={(savedName) => {
-              // Editor cover saved the names server-side; mirror
-              // into form state + snapshot (same law as the guest
-              // preview inline save) so the save bar stays honest.
-              setName(savedName);
-              setEvent((e) => e ? { ...e, name: savedName } : e);
-              setSnapshot((prev) => prev.map((v, i) => i === 0 ? savedName : v));
-            }} />
-        </SettingsGroup>
+  const saveBar = (
+    <SettingsSaveBar changedCount={changedCount} saving={saving} saved={saved}
+      save={save} canSave={room !== "home" || Boolean(name.trim() && date)} />
+  );
+  const notices = (
+    <SettingsHeaderSection notice={notice}
+      onDismissNotice={() => setNotice(null)} saved={saved}
+      dateChangedNote={dateChangedNote} movedGuests={movedGuests} />
+  );
 
-        <SettingsGroup groupId="guests">
-          {(event.mealOptions.length > 0 || seatingNow) && (
-            <section id="settings-deadline" className="chrome-card mt-4 scroll-mt-24 p-5">
-              <span className="eyebrow chrome-ink-2">{dict.numbersDeadline}</span>
-              <span className="chrome-ink-3 mt-1 block text-xs">{dict.numbersDeadlineWhy}</span>
-              <input type="datetime-local" value={deadline} aria-label={dict.numbersDeadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className="chrome-input mt-2 w-full px-3 py-2 text-sm" />
-              {deadlineAffected.length > 0 && (
-                <p className="mt-2 text-sm font-semibold">
-                  {dict.deadlineAffected.replace("{names}", deadlineAffected.join(", "))}
-                </p>
-              )}
-            </section>
-          )}
-          <SettingsGuestsSection seatingNow={seatingNow} pickMode={pickMode}
-            setPickMode={setPickMode} originalPickMode={originalPickMode}
-            pendingRequests={pendingRequests} disposition={disposition}
-            setDisposition={setDisposition} dispositionMessage={dispositionMessage}
-            setDispositionMessage={setDispositionMessage}
-            approvalExpectation={approvalExpectation}
-            setApprovalExpectation={setApprovalExpectation}
-            autoApproveClean={autoApproveClean} setAutoApproveClean={setAutoApproveClean}
-            guestCount={guestCount} confirmedCount={confirmedCount} />
-          {event && (
-            <div id="settings-disposition" className="scroll-mt-24">
-              <DeadlineDispositionForm eventId={eventId}
-                initialValue={event.deadlineDisposition ?? "decline"} baseTheme={baseTheme} />
-            </div>
-          )}
-        </SettingsGroup>
-
-        <SettingsGroup groupId="door">
-          <SettingsDoorSection doorMode={doorMode} setDoorMode={setDoorMode}
-            originalDoorMode={originalDoorMode} doorStarted={doorStarted}
-            doorModeChanged={doorModeChanged}
-            simpleConfirmation={isSimpleConfirmation({
-              eventType: event.eventType, doorMode,
-              hasSeating: seatingNow, mealCount: meals.length,
-            })} />
-          <WalkinPolicyForm eventId={eventId} initialValue={event.walkinPolicy ?? "host-decides"} />
-          <SeparateHallsSection eventId={eventId} initialValue={event.hallSections ?? null} />
-        </SettingsGroup>
-
-        {/* Danger zone last, alone, after every group. */}
+  // Transform4: one instance per room, only its own fields.
+  if (room === "home") {
+    return (
+      <div data-settings-room="home">
+        {notices}
+        <SettingsNameDateSection name={name} setName={setName} date={date} setDate={setDate} originalDate={originalDate} />
+        {saveBar}
+        {/* Danger zone last, alone, in the occasion's home. */}
         <section id="settings-delete" className="chrome-border mt-16 scroll-mt-24 border-t pt-8">
           <p className="eyebrow chrome-danger-text">{dict.dangerZone}</p>
           <h2 className="chrome-title mt-1 text-xl">{dict.deleteEvent}</h2>
@@ -478,11 +421,93 @@ export default function SettingsForm({
             ) : deleteArming ? dict.deleteEventConfirm : dict.deleteEvent}
           </button>
         </section>
-        <SettingsSaveBar changedCount={changedCount} saving={saving} saved={saved}
-          save={save} canSave={Boolean(name.trim() && date)} />
-          </div>
-        </div>
       </div>
-    </main>
+    );
+  }
+  if (room === "invitation") {
+    return (
+      <div data-settings-room="invitation">
+        {notices}
+        <section className="mt-6" aria-label={dict.journeyStepAnytime}>
+          <EditAnytimeNote dict={dict} eventType={event.eventType} />
+        </section>
+        <SettingsInviteTextSection inviteText={inviteText} setInviteText={setInviteText} />
+        <WeddingFilmSettingsSection eventId={eventId} theme={theme} hasVenue={event.venueId !== null} venuePhoto={photo}
+          eventName={name} eventDate={date ? new Date(date).toISOString() : event.date}
+          venueLine={venue ? venueName(venue, lang) : ""} eventType={event.eventType}
+          previewEvent={event} previewVenue={venue ?? null}
+          designExtras={<>
+            <SettingsInvitationLookSection venue={venue} previewTheme={previewTheme}
+              themeKey={themeKey} setThemeKey={setThemeKey} customTheme={event.themeOverride} />
+            <div id="settings-identity" className="scroll-mt-24">
+              <IdentityOverridesSection eventId={eventId} eventName={event?.name ?? name}
+                hasLookOverride={themeKey !== "venue"} />
+            </div>
+          </>}
+          onNameSaved={(savedName) => {
+            setName(savedName);
+            setEvent((e) => e ? { ...e, name: savedName } : e);
+            setSnapshot((prev) => prev.map((v, i) => i === 0 ? savedName : v));
+          }} />
+        {saveBar}
+      </div>
+    );
+  }
+  if (room === "guests") {
+    return (
+      <div data-settings-room="guests">
+        {notices}
+        <SettingsQuestionsSection questions={questions} setQuestions={setQuestions} />
+        {(event.mealOptions.length > 0 || seatingNow) && (
+          <section id="settings-deadline" className="chrome-card mt-4 scroll-mt-24 p-5">
+            <span className="eyebrow chrome-ink-2">{dict.numbersDeadline}</span>
+            <span className="chrome-ink-3 mt-1 block text-xs">{dict.numbersDeadlineWhy}</span>
+            <input type="datetime-local" value={deadline} aria-label={dict.numbersDeadline}
+              onChange={(e) => setDeadline(e.target.value)}
+              className="chrome-input mt-2 w-full px-3 py-2 text-sm" />
+            {deadlineAffected.length > 0 && (
+              <p className="mt-2 text-sm font-semibold">
+                {dict.deadlineAffected.replace("{names}", deadlineAffected.join(", "))}
+              </p>
+            )}
+          </section>
+        )}
+        <SettingsGuestsSection seatingNow={seatingNow} pickMode={pickMode}
+          setPickMode={setPickMode} originalPickMode={originalPickMode}
+          pendingRequests={pendingRequests} disposition={disposition}
+          setDisposition={setDisposition} dispositionMessage={dispositionMessage}
+          setDispositionMessage={setDispositionMessage}
+          approvalExpectation={approvalExpectation}
+          setApprovalExpectation={setApprovalExpectation}
+          autoApproveClean={autoApproveClean} setAutoApproveClean={setAutoApproveClean}
+          guestCount={guestCount} confirmedCount={confirmedCount} />
+        <div id="settings-disposition" className="scroll-mt-24">
+          <DeadlineDispositionForm eventId={eventId}
+            initialValue={event.deadlineDisposition ?? "decline"} baseTheme={baseTheme} />
+        </div>
+        {saveBar}
+      </div>
+    );
+  }
+  return (
+    <div data-settings-room="night">
+      {notices}
+      <SettingsHallSection {...hallProps} part="hall" />
+      <SettingsMealsSection meals={meals} setMeals={setMeals}
+        mealCounts={mealCounts} mealDeleteArmed={mealDeleteArmed}
+        setMealDeleteArmed={setMealDeleteArmed} setRemovedMealNames={setRemovedMealNames}
+        seatingNow={seatingNow} />
+      <SettingsHallSection {...hallProps} part="place-map" />
+      <SettingsDoorSection doorMode={doorMode} setDoorMode={setDoorMode}
+        originalDoorMode={originalDoorMode} doorStarted={doorStarted}
+        doorModeChanged={doorModeChanged}
+        simpleConfirmation={isSimpleConfirmation({
+          eventType: event.eventType, doorMode,
+          hasSeating: seatingNow, mealCount: meals.length,
+        })} />
+      <WalkinPolicyForm eventId={eventId} initialValue={event.walkinPolicy ?? "host-decides"} />
+      <SeparateHallsSection eventId={eventId} initialValue={event.hallSections ?? null} />
+      {saveBar}
+    </div>
   );
 }

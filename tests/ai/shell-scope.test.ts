@@ -255,7 +255,6 @@ describe("shell scope — roles (T-SH.4, T-SH.7, T-SH.15)", () => {
     const registered = [
       "src/app/home/page.tsx",
       "src/app/events/[id]/page.tsx",
-      "src/app/events/[id]/settings/page.tsx",
       "src/app/events/[id]/duplicate/page.tsx",
       "src/app/events/new/page.tsx",
       "src/app/studio/page.tsx",
@@ -266,6 +265,11 @@ describe("shell scope — roles (T-SH.4, T-SH.7, T-SH.15)", () => {
     const guestsRedirect = fs.readFileSync("src/app/events/[id]/guests/page.tsx", "utf8");
     expect(guestsRedirect).toContain("#place-guests");
     expect(guestsRedirect).not.toContain("AiAssistantRegistration");
+    // Transform4: settings dissolved into rooms; the old address
+    // only redirects into the event page (registered above).
+    const settingsRedirect = fs.readFileSync("src/app/events/[id]/settings/page.tsx", "utf8");
+    expect(settingsRedirect).toContain("SettingsLegacyRedirect");
+    expect(settingsRedirect).not.toContain("AiAssistantRegistration");
     for (const f of [
       "src/app/door/page.tsx",
       "src/app/checkin/page.tsx",

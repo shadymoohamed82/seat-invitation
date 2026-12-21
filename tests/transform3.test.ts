@@ -153,14 +153,18 @@ describe("Transform3 surfaces (source pins)", () => {
     expect(existsSync("src/components/settings/SettingsAccessSection.tsx")).toBe(false);
     const page = read("src/app/events/[id]/settings/page.tsx");
     expect(page).not.toContain("InvitationJourneyGuide");
-    expect(page).toContain("settings-pin");
+    // Transform4: the route only redirects; the pin anchor maps
+    // to Night in the rooms leaf.
+    expect(page).toContain("SettingsLegacyRedirect");
+    expect(read("src/components/settings/settingsGroups.ts")).toContain("settings-pin");
     const form = read("src/components/SettingsForm.tsx");
     expect(form).not.toContain("SettingsAccessSection");
   });
 
   it("confirmation-only wedding: quiet optional-door line in Guests, no Night ghost", () => {
     const dash = read("src/components/Dashboard.tsx");
-    expect(dash).toContain("data-optional-door");
+    expect(dash).toContain("OptionalNightSettings"); // Transform4 host
+    expect(read("src/components/dashboard/RoomSettings.tsx")).toContain("data-optional-door");
     expect(dash).toContain("simpleConfirmation");
   });
 

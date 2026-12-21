@@ -130,6 +130,22 @@ function Stats({ n = 4 }: { n?: number }) {
   );
 }
 
+/**
+ * Templates skeleton hero shapes, in launch-card order
+ * (wedding, engagement, birthday, graduation). Fixed heights
+ * copy globals.css .world-preview .world-hero (8.5rem,
+ * arch-top 9.5rem with its .9rem top margin, frame-top 8rem
+ * with its 1rem top margin) — never aspect-ratio: an
+ * aspect-[5/2] hero scaled with card width (~178px desktop
+ * vs the real fixed 136px) and shifted the shelf up on swap.
+ */
+const TEMPLATE_HERO_SHAPES = [
+  "mt-[0.9rem] h-[9.5rem]",
+  "h-[8.5rem]",
+  "h-[8.5rem]",
+  "mt-4 h-[8rem]",
+] as const;
+
 export default function RouteSkeleton({
   variant,
   sections = 4,
@@ -231,18 +247,29 @@ export default function RouteSkeleton({
         </main>
       );
     case "templates":
+      // Mirrors the real gallery (Transform4 perf): masthead +
+      // lede, then the 4 launch cards on the 2-abreast shelf
+      // (gallery-shelf breaks at 720px), each with its fixed-
+      // height photo hero (TEMPLATE_HERO_SHAPES) + name/date/
+      // ritual + body shape. No pill row — the page renders
+      // none, and the ghost row pushed every card down on
+      // swap (CLS).
       return (
         <main className="mx-auto max-w-5xl px-5 pb-20 pt-6" aria-busy="true">
           <Header />
-          <Pills n={5} />
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {rows(6).map((i) => (
-              <section key={i} className="chrome-card overflow-hidden">
-                <B className="h-44 w-full" />
-                <div className="p-5">
-                  <B className="h-5 w-3/5 rounded-full" />
-                  <B className="mt-2 h-3 w-4/5 rounded-full" />
+          <B className="mx-auto mt-6 h-4 w-3/5 max-w-xl rounded-full" />
+          <div data-skeleton-gallery className="mt-8 grid gap-6 min-[720px]:grid-cols-2">
+            {rows(4).map((i) => (
+              <section key={i} data-skeleton-card className="chrome-card overflow-hidden p-[1.1rem]">
+                <B className={`${TEMPLATE_HERO_SHAPES[i]} w-full rounded-[18px]`} />
+                <div className="px-5 pb-6 pt-4">
+                  <B className="mx-auto h-7 w-24 rounded-full" />
+                  <B className="mx-auto mt-3 h-9 w-3/5 rounded-full" />
+                  <B className="mx-auto mt-3 h-4 w-2/5 rounded-full" />
                 </div>
+                <B className="h-12 w-full rounded-xl" />
+                <B className="mt-5 h-6 w-2/5 rounded-full" />
+                <B className="mt-5 h-11 w-32 rounded-full" />
               </section>
             ))}
           </div>

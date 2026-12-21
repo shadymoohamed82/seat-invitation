@@ -44,12 +44,15 @@ export default function TemplateLiveCard({
   starterName,
   dict,
   lang,
+  priority = false,
 }: {
   starterId: string;
   starterName: string;
   snapshot: StarterFacts;
   dict: Dict;
   lang: Lang;
+  /** First card only: its photo is the gallery LCP candidate. */
+  priority?: boolean;
 }) {
   const key = starterId.replace("builtin-", "");
   const sample = sampleForKey(key);
@@ -68,8 +71,15 @@ export default function TemplateLiveCard({
             <WorldMotif layout="pattern" className="h-7 w-48" />
           </span>
         )}
+        {/* Hero box: globals.css .world-preview .world-hero
+            fixed heights (8.5rem, arch 9.5rem, frame 8rem)
+            already reserve it — no inline duplicate to drift. */}
         <span className={`world-hero world-hero-${world?.hero ?? "full-bleed"} ds-grain block`} aria-hidden>
-          <PersonaPhoto persona={PHOTO_FOR[key] ?? "hero"} sizes="(max-width:640px) 100vw, 340px" />
+          <PersonaPhoto
+            persona={PHOTO_FOR[key] ?? "hero"}
+            priority={priority}
+            sizes="(max-width:719px) calc(100vw - 76px), (max-width:1023px) calc(50vw - 56px), 445px"
+          />
           {world?.layout === "numeral" && <span className="world-numeral" dir="ltr">30</span>}
         </span>
         <span className="block px-5 pb-6 pt-4 text-center">

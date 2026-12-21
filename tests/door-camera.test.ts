@@ -295,8 +295,10 @@ describe.skipIf(!HAS_JSDOM)("DoorView camera (v2.22)", () => {
     expect(video!.srcObject).toBe(stream);
     expect(playSpy).toHaveBeenCalled();
     expect(getUserMedia).toHaveBeenCalledTimes(1);
+    // Transform4 D1: width ideal 1280 (cousin's Android must not
+    // hand jsQR a full-res frame), environment camera as before.
     expect(getUserMedia).toHaveBeenCalledWith({
-      video: { facingMode: "environment" },
+      video: { facingMode: "environment", width: { ideal: 1280 } },
       audio: false,
     });
   });

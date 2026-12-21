@@ -12,6 +12,10 @@
  * land in their room so old links keep working.
  */
 import type { GuestView } from "@/lib/types";
+import {
+  SETTINGS_ROOMS,
+  roomForSettingsHash,
+} from "@/components/settings/settingsGroups";
 
 export type DashboardPlaceId = "home" | "guests" | "invitation" | "night";
 
@@ -66,11 +70,11 @@ export function visiblePlaces(caps: PlaceCaps): DashboardPlaceDef[] {
 export function sectionsForPlace(id: DashboardPlaceId, caps: PlaceCaps): string[] {
   switch (id) {
     case "home":
-      return ["ExceptionInbox", "StatsSection", "RoomDoors"];
+      return ["ExceptionInbox", "StatsSection", "RoomDoors", "SettingsForm:home"];
     case "guests":
-      return ["GuestManager", "ApprovalQueue", "SendQueue", "NightReport", "AccessRequests"];
+      return ["GuestManager", "ApprovalQueue", "SendQueue", "NightReport", "AccessRequests", "SettingsForm:guests"];
     case "invitation":
-      return ["InvitationRoom", "LinksPanel", "TemplatesSection"];
+      return ["InvitationRoom", "SettingsForm:invitation", "LinksPanel", "TemplatesSection"];
     case "night":
       return [
         ...(caps.hasDoor ? ["DoorSetupChecklist", "DoorCredentialPanel", "HostAccessPanel"] : []),
@@ -78,6 +82,7 @@ export function sectionsForPlace(id: DashboardPlaceId, caps: PlaceCaps): string[
         ...(caps.hasSeating ? ["SeatingSections"] : []),
         ...(caps.hasMeals ? ["MealCounts", "CateringFreeze"] : []),
         "PrintSection",
+        "SettingsForm:night",
       ];
   }
 }
@@ -91,7 +96,7 @@ const ANCHOR_PLACE: Record<string, DashboardPlaceId> = {
   meals: "night", "seat-requests": "guests", "non-responders": "guests",
   "night-report": "guests", "access-requests": "guests",
   vip: "night", swap: "night", links: "invitation",
-  "print-plan": "night", "print-cards": "night", "print-pack": "night",
+  "night-pin": "night", "print-plan": "night", "print-cards": "night", "print-pack": "night",
 };
 
 export function placeForHash(hash: string): DashboardPlaceId | null {
@@ -99,8 +104,12 @@ export function placeForHash(hash: string): DashboardPlaceId | null {
   if (!id) return null;
   const place = DASHBOARD_PLACES.find((p) => p.anchor === id);
   if (place) return place.id;
+  // Transform4: every settings anchor opens its home room.
+  if (id.startsWith("settings-")) return roomForSettingsHash(hash);
   return ANCHOR_PLACE[id] ?? null;
 }
+
+export { SETTINGS_ROOMS };
 
 export interface PlaceNeedInput {
   guests: (Pick<GuestView, "status" | "source" | "approved" | "accessRequest" | "mode" | "seats"> & { isSample?: boolean })[];

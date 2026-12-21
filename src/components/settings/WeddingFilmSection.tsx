@@ -23,6 +23,7 @@ import {
 } from "@/lib/shared/wedding-film";
 import type { Event, Venue, VenueTheme } from "@/lib/types";
 import HallChoicePicker from "./HallChoicePicker";
+import { scrollToAnchorWhenReady } from "./anchorScroll";
 import PhotoFocalPicker from "./PhotoFocalPicker";
 import AiEditorStrip from "@/components/ai-journey/AiEditorStrip";
 import { useAiEditorLanding } from "./ai-editor-landing";
@@ -99,6 +100,14 @@ function HostCeremonySection({
   // Edit-in-place: tapping the preview jumps to that field.
   const previewTap = (part: "names" | "photo" | "story" | "music") => {
     const id = { names: "settings-name", photo: "film-add-photo", story: "film-story-en", music: "film-music" }[part];
+    // Transform4: names live in Home — the hash opens that room,
+    // and focus is restored to the name field once the lazy Home
+    // form renders it (bounded retry, like every other part).
+    if (part === "names") {
+      window.location.hash = id;
+      scrollToAnchorWhenReady(id, { focus: true, expectedHash: `#${id}` });
+      return;
+    }
     const el = document.getElementById(id);
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
     const focusable = el?.querySelector<HTMLElement>("input, select, button") ?? el;

@@ -1,12 +1,14 @@
 "use client";
 /**
- * Transform3 settings dissolution: the ghost Access card is dead;
- * door PIN + credential live in the Night room. Old links to
- * #settings-pin / #settings-group-access land in that room — or,
- * for a confirmation-only occasion with no Night, in Guests where
- * the quiet optional-door line lives. Never a dead anchor.
+ * Transform4: the settings route is only a redirect. Every old
+ * link lands in the room that now owns the field (hash-aware);
+ * a bare /settings lands in Home. Confirmation-only has no
+ * Night room — night anchors land on the quiet optional line
+ * in Guests, which opens the upgrade controls. Never a dead
+ * anchor, never a ghost room.
  */
 import { useEffect } from "react";
+import { resolveSettingsAnchor, roomForSettingsHash } from "./settingsGroups";
 
 export default function SettingsLegacyRedirect({
   eventId,
@@ -17,11 +19,16 @@ export default function SettingsLegacyRedirect({
 }) {
   useEffect(() => {
     const hash = window.location.hash;
-    if (hash === "#settings-pin" || hash === "#settings-group-access") {
-      window.location.replace(
-        `/events/${encodeURIComponent(eventId)}#${hasNight ? "place-night" : "place-guests"}`,
-      );
-    }
+    const room = roomForSettingsHash(hash);
+    // Legacy/unknown anchors resolve to real ids (night-pin,
+    // first group field, place-home) — never a dead hash.
+    const anchor =
+      room === "night" && !hasNight
+        ? "settings-door"
+        : resolveSettingsAnchor(hash);
+    window.location.replace(
+      `/events/${encodeURIComponent(eventId)}#${anchor}`,
+    );
   }, [eventId, hasNight]);
   return null;
 }

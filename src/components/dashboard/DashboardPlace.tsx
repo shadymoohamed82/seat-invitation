@@ -13,6 +13,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { formatNeedsCount } from "@/lib/i18n-client";
+import { resolveSettingsAnchor } from "@/components/settings/settingsGroups";
+import { scrollToAnchorWhenReady } from "@/components/settings/anchorScroll";
 import {
   DASHBOARD_PLACES,
   placeForHash,
@@ -36,10 +38,19 @@ export function useDashboardPlace(caps: PlaceCaps) {
     const placeId = placeForHash(hash);
     if (!placeId || !placeVisible(placeId, capsRef.current)) return;
     setActive(placeId);
-    const target = hash.replace(/^#/, "");
-    if (!target.startsWith("place-")) {
-      requestAnimationFrame(() => {
-        document.getElementById(target)?.scrollIntoView({ block: "start" });
+    const raw = hash.replace(/^#/, "");
+    if (!raw.startsWith("place-")) {
+      // Legacy anchors resolve to real ids; the room form loads
+      // lazily, so scroll retries bounded until the field renders.
+      // night-pin absent (no door) falls to the door field, then
+      // the room itself — the host always lands somewhere real.
+      const target = resolveSettingsAnchor(hash);
+      scrollToAnchorWhenReady(target, {
+        fallbacks: [
+          ...(target === "night-pin" ? ["settings-door"] : []),
+          `place-${placeId}`,
+        ],
+        expectedHash: hash.startsWith("#") ? hash : `#${hash}`,
       });
     }
   }, []);

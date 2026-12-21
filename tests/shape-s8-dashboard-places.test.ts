@@ -53,7 +53,7 @@ describe("S8 places — five real places, capability-true", () => {
     expect(visiblePlaces(hallViewNoQr).map((p) => p.id)).toEqual([
       "home", "guests", "invitation", "night",
     ]);
-    expect(sectionsForPlace("night", hallViewNoQr)).toEqual(["HallMapSection", "PrintSection"]);
+    expect(sectionsForPlace("night", hallViewNoQr)).toEqual(["HallMapSection", "PrintSection", "SettingsForm:night"]);
   });
   it("company without hall keeps Door, loses Hall", () => {
     expect(visiblePlaces(companyNoHall).map((p) => p.id)).toEqual([
@@ -70,11 +70,11 @@ describe("S8 places — five real places, capability-true", () => {
       }
     }
     const all = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
-    expect(all).toHaveLength(17);
+    expect(all).toHaveLength(21); // Transform4: +4 room settings forms
   });
   it("Share owns links+print+templates; no Templates/Print place or label", () => {
     expect(sectionsForPlace("invitation", flagship)).toEqual([
-      "InvitationRoom", "LinksPanel", "TemplatesSection",
+      "InvitationRoom", "SettingsForm:invitation", "LinksPanel", "TemplatesSection",
     ]);
     expect(HOST_MENU_DESTINATIONS.map((d) => d.id)).not.toContain("templates");
     expect(HOST_MENU_DESTINATIONS.map((d) => d.id)).not.toContain("print");

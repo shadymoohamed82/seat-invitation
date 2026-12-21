@@ -48,16 +48,19 @@ describe("dashboard places — the five-place map", () => {
     ]);
   });
 
-  it("every existing section appears exactly once across places (17 sections)", () => {
+  it("every existing section appears exactly once across places (21 sections)", () => {
     const sections = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
-    expect(sections).toHaveLength(17);
-    expect(new Set(sections).size).toBe(17);
+    expect(sections).toHaveLength(21);
+    expect(new Set(sections).size).toBe(21);
     expect([...sections].sort()).toEqual(
       [
         "AccessRequests", "ApprovalQueue", "DoorCredentialPanel",
         "DoorSetupChecklist", "ExceptionInbox", "GuestManager", "HallMapSection", "HostAccessPanel",
         "InvitationRoom", "LinksPanel", "NightReport", "PrintSection", "RoomDoors",
         "SeatingSections", "SendQueue", "StatsSection", "TemplatesSection",
+        // Transform4: one settings form per room, exactly once.
+        "SettingsForm:home", "SettingsForm:guests",
+        "SettingsForm:invitation", "SettingsForm:night",
       ].sort(),
     );
   });
@@ -69,7 +72,7 @@ describe("dashboard places — the five-place map", () => {
       .not.toContain("HostAccessPanel");
     expect(sectionsForPlace("night", flagship)).toContain("HostAccessPanel");
     expect(sectionsForPlace("night", { hasHall: true, hasSeating: false, hasDoor: false, hasMeals: false }))
-      .toEqual(["HallMapSection", "PrintSection"]);
+      .toEqual(["HallMapSection", "PrintSection", "SettingsForm:night"]);
   });
 });
 
@@ -140,11 +143,17 @@ describe("dashboard places — composer shape (structural pin)", () => {
     const order = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
     let last = -1;
     for (const section of order) {
-      const uses = composed.match(new RegExp(`<${section}[\\s>]`, "g")) ?? [];
-      // HostAccessPanel: Door branch + no-door Overview branch,
-      // exactly one mounts per capability combination.
+      // Transform4: SettingsForm:<room> composes as room="<room>"
+      // (confirmation-only's optional night form lives in
+      // RoomSettings.tsx, collapsed — one mounts at a time).
+      const roomForm = section.startsWith("SettingsForm:")
+        ? section.slice("SettingsForm:".length) : null;
+      const needle = roomForm ? `room="${roomForm}"` : `<${section}`;
+      const uses = composed.match(
+        roomForm ? new RegExp(needle, "g") : new RegExp(`<${section}[\\s>]`, "g"),
+      ) ?? [];
       expect(uses, section).toHaveLength(1);
-      const at = composed.indexOf(`<${section}`);
+      const at = composed.indexOf(needle);
       expect(at, section).toBeGreaterThan(last);
       last = at;
     }

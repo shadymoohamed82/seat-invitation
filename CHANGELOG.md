@@ -7,6 +7,46 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Transform4 /templates performance (2026-12-21): the
+  templates loading skeleton now mirrors the real gallery
+  (lede, 4 launch cards, 2-abreast shelf) instead of a ghost
+  pill row + 6 short cards, with each skeleton hero at the
+  fixed globals height for its card (8.5rem, wedding arch
+  9.5rem, graduation frame 8rem) — an aspect-scaled hero ran
+  ~178px on desktop against the real fixed 136px and shifted
+  the shelf up on swap. The card heroes and halls band needed
+  no new reservation: globals already fixed their heights
+  (.world-preview .world-hero, .ds-band), so no inline
+  duplicate is kept. Only the first card photo is
+  priority/preloaded (the LCP candidate), the rest stay lazy,
+  and photo `sizes` matches the real card width so Slow-4G
+  phones stop fetching an oversized srcset step. No
+  static/ISR/CSP change (separate security review).
+
+- Transform4 door zaffa-rush fixes D1–D4 (2026-12-21): scan
+  canvas capped at 960px longest side + camera width ideal 1280
+  (jsQR no longer chews full-res Android frames; fallback kept);
+  rapid family scans race-proof — a sequence token means only the
+  latest scan owns the result card, a slow first POST resolving
+  last can no longer overwrite the next guest; one operationId
+  per scan shared by the online POST and the offline queue, hung
+  POSTs abort at ~8s into that queue (server dedup counts it
+  once); already-entered is unmistakable — amber border, warning
+  triangle, the word as hero (EN/AR), triple buzz vs one short
+  buzz for a fresh entry, party size promoted, aria-live polite.
+  Real-phone camera/vibrate proof still Shady's.
+
+- Transform4 settings dissolution (2026-12-21): the settings
+  page is gone — every field lives in its room (occasion
+  details + delete in Home, invite words/look/identity/editor
+  in Invitation, questions + reply rules in Guests, hall/
+  meals/door in Night; confirmation-only keeps the quiet
+  optional line in Guests, no Night ghost). The old route
+  redirects hash-aware into the owning room; legacy anchors
+  open their room. Room saves send only changed fields, so
+  one room can never clobber another's edit. SettingsGroup,
+  the sticky group nav and the page header deleted.
+
 - CI #447 fix (2026-12-21): shell-scope T-SH.15 still pinned
   assistant registration on the old standalone guests page;
   Transform3 made that address a redirect into the Guests room

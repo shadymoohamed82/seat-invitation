@@ -54,8 +54,8 @@ describe("dashboard checklist teaches the link that actually opens", () => {
     expect(checklist).not.toContain("buildShareLink");
     expect(checklist).not.toContain("/door?event=");
   });
-  it("step one routes to door-link creation in Settings", () => {
-    expect(checklist).toContain("#settings-door-link");
+  it("step one routes to door-link creation in Night", () => {
+    expect(checklist).toContain("#night-pin"); // Transform4: real anchor, same room
     expect(en.doorSetupStep1).toMatch(/door link/i);
     expect(en.doorSetupSettingsLink).toMatch(/door link/i);
     expect(ar.doorSetupStep1).not.toMatch(/[A-Za-z]/);

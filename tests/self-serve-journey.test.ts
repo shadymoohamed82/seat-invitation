@@ -97,11 +97,11 @@ describe("surfaces wired; guest and door never see it", () => {
     // journey component remains for help journeys (S10).
     expect(read("src/app/home/page.tsx")).not.toContain("<SelfServeJourney");
   });
-  it("publish funnel and Settings state edit-anytime by occasion", () => {
+  it("publish funnel and Invitation room state edit-anytime by occasion", () => {
     const funnel = read("src/app/events/[id]/open/OpenEventClient.tsx");
     expect(funnel).toContain("EditAnytimeNote");
     expect(read("src/app/events/[id]/open/page.tsx")).toContain("eventType={event.eventType}");
-    expect(read("src/app/events/[id]/settings/page.tsx")).toContain("EditAnytimeNote");
+    expect(read("src/components/SettingsForm.tsx")).toContain("EditAnytimeNote"); // Transform4: invitation room
   });
   it("guest invite and door surfaces do not import the journey", () => {
     for (const p of [

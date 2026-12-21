@@ -79,11 +79,10 @@ describe("clarity3 slice C — active-state organization", () => {
     expect(read("src/app/home/HomeBusiness.tsx")).toContain("HomeBusinessNav");
   });
 
-  it("settings group nav lights the current group with aria-current", () => {
+  it("no settings group nav — rooms light the current place (Transform4)", () => {
     const src = read("src/components/settings/SettingsHeaderSection.tsx");
-    expect(src).toContain("useScrollSpy");
-    expect(src).toContain('aria-current={active ? "true" : undefined}');
-    expect(src).toContain("is-active");
+    expect(src).not.toContain("useScrollSpy");
+    expect(read("src/components/dashboard/DashboardPlace.tsx")).toContain("hidden={!active}");
   });
 
   it("active pill is unmistakable in CSS and shift-free (same box)", () => {

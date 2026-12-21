@@ -1,17 +1,57 @@
 "use client";
-/** Door code submission (QR + typed code, offline queueing). Moved verbatim from DoorView.tsx (row 6); behaviour unchanged. */
+/**
+ * Door code submission (QR + typed code, offline queueing).
+ *
+ * Transform4 D2/D3 — the zaffa rush:
+ * - D2 busy stale closure: the camera loop holds the submitCode it
+ *   was started with, whose `busy` was frozen false, so rapid family
+ *   scans raced and a slow first POST resolving last overwrote the
+ *   second guest's card. Now a ref-held sequence token decides: a
+ *   new (different) code supersedes the in-flight one, and only the
+ *   LATEST submission may set result/notice/queued/busy or buzz.
+ *   The same code already in flight is a duplicate decode — dropped
+ *   (a SET of in-flight codes, not just the latest: A→B→A while A
+ *   is still in flight must not re-POST A under a fresh operationId
+ *   and buzz a false already-entered). An invalid-format code is
+ *   also the latest action: it claims the card so an in-flight
+ *   result cannot overwrite its notice. Manual check-in claims the
+ *   same token (claimDoorCard, via ctx).
+ *   A superseded scan is never lost: its POST still lands, and on
+ *   network failure it still queues AND syncs at once (below) —
+ *   only the card is latest-wins, never the entry.
+ * - D3 one operationId per scan, minted once: the online POST and
+ *   the offline queue entry carry the SAME id, and a hung POST
+ *   aborts at ~8s into that queue. If the aborted POST had in fact
+ *   landed, server dedup acks the replay as a duplicate — the scan
+ *   is counted once, never twice, never lost.
+ */
+import { useRef } from "react";
 import { isEntryCodeFormat } from "@/lib/entry-code";
 import { queueCheckIn } from "@/lib/checkin-queue";
 import { newOperationId } from "@/lib/operation-id";
 import { doorCredentialHeaders, storedDoorCredential, type DoorGuest, type DoorScanResult } from "@/lib/shared/door-types";
+import { vibrateDoorResult } from "./door-feedback";
 import type { DoorCtx } from "./door-ctx";
 
+/** Hung-POST ceiling before the scan queues offline (D3). */
+export const DOOR_SUBMIT_TIMEOUT_MS = 8000;
+
 export function useDoorSubmit(ctx: DoorCtx) {
-  const { eventId, dict, online, pin, setPin, setUnlocked, setPinError, code, setCode,
-    busy, setBusy, result, setResult, setQueuedCode, setNotice, setCameraError,
+  const { eventId, dict, pin, setPin, setUnlocked, setPinError, setCode,
+    setBusy, setResult, setQueuedCode, setNotice, setCameraError,
     setQueuedGuest, refreshPending, refreshStillOutside, sync, doorSection } = ctx;
+  // D2: refs, not render state — the camera's captured submitCode
+  // and this render's submitCode share the same token truth.
+  const submitSeqRef = useRef(0);
+  // In-flight codes -> their claim check (identity = ownership).
+  const inFlightRef = useRef(new Map<string, () => boolean>());
+  const claimDoorCard = () => {
+    const seq = ++submitSeqRef.current;
+    return () => seq === submitSeqRef.current;
+  };
 async function enrichResult(
   base: { guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; enteredAt: string; alreadyEntered: boolean },
+  signal?: AbortSignal,
 ): Promise<DoorScanResult> {
   const fallback: DoorScanResult = {
     guestName: base.guestName,
@@ -35,7 +75,7 @@ async function enrichResult(
     });
     if (pin) qs.set("pin", pin);
     const res = await fetch(`/api/checkin/guests?${qs.toString()}`, {
-      cache: "no-store", headers: doorCredentialHeaders(eventId),
+      cache: "no-store", headers: doorCredentialHeaders(eventId), signal,
     });
     if (!res.ok) return fallback;
     const data = await res.json();
@@ -62,14 +102,18 @@ async function enrichResult(
  * Submit a code — from the camera scan (via 'qr') or typed by hand
  * (via 'typed-code'). The method rides with the entry (design §5):
  * a typed code queued offline is still a typed code when it syncs,
- * never a scan. A timeout is NOT offline — the request may have
- * landed server-side, so it must never be queued for a second
- * attempt; a real network failure still queues, as before.
+ * never a scan.
  */
 async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-code") {
   const clean = rawCode.trim().toUpperCase();
-  if (!clean || busy) return;
+  if (!clean) return;
+  if (inFlightRef.current.has(clean)) return; // duplicate decode, any position
   if (!isEntryCodeFormat(clean)) {
+    // The invalid code is the latest action: claim the card so an
+    // in-flight result cannot overwrite this notice, and release
+    // busy — the superseded scan's finally no longer clears it.
+    claimDoorCard();
+    setBusy(false);
     setNotice({
       title: dict.invalidCodeTitle,
       reason: dict.invalidCodeWhy,
@@ -77,17 +121,24 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
     });
     return;
   }
+  const isLatest = claimDoorCard();
+  inFlightRef.current.set(clean, isLatest);
+  // D3: minted once, shared by POST + any queue entry.
+  const operationId = newOperationId();
   setBusy(true);
   setNotice(null);
   setResult(null);
   setQueuedCode(null);
   setQueuedGuest(null);
+  const abort = new AbortController();
+  const timer = window.setTimeout(() => abort.abort(), DOOR_SUBMIT_TIMEOUT_MS);
   try {
     const res = await fetch("/api/checkin", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...doorCredentialHeaders(eventId) },
+      signal: abort.signal,
       body: JSON.stringify({
-        operationId: newOperationId(),
+        operationId,
         code: clean,
         method: via,
         scannedAt: new Date().toISOString(),
@@ -99,6 +150,7 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
     });
     const data = await res.json();
     if (!res.ok) {
+      if (!isLatest()) return; // superseded: the newer scan owns the card
       if (res.status === 400) {
         setNotice({
           title: dict.invalidCodeTitle,
@@ -160,37 +212,37 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
       }
       throw new Error(data.message ?? dict.unknownCode);
     }
-    setResult(
-      await enrichResult({
-        guestId: data.guestId,
-        guestName: data.guestName,
-        tableLabel: data.tableLabel,
-        seatLabel: data.seatLabel,
-        enteredAt: data.enteredAt,
-        alreadyEntered: data.alreadyEntered,
-      }),
-    );
+    const enriched = await enrichResult({
+      guestId: data.guestId,
+      guestName: data.guestName,
+      tableLabel: data.tableLabel,
+      seatLabel: data.seatLabel,
+      enteredAt: data.enteredAt,
+      alreadyEntered: data.alreadyEntered,
+    }, abort.signal);
+    if (!isLatest()) return; // a newer family member owns the card now
+    setResult(enriched);
+    setNotice(null);
+    vibrateDoorResult(enriched.alreadyEntered);
     setCameraError(null);
     setCode("");
     void refreshStillOutside();
   } catch {
-    // Offline or unreachable: queue it, don't lose the scan. The
-    // result card says "Queued", never a silent success.
-    queueCheckIn(clean, "door", eventId, pin || undefined, via, storedDoorCredential(eventId) || undefined, doorSection ?? undefined);
+    // Offline, unreachable, or aborted at ~8s: queue it under the
+    // SAME operationId, don't lose the scan. Even a superseded
+    // scan queues — only the card is latest-wins, never the entry.
+    queueCheckIn(clean, "door", eventId, pin || undefined, via, storedDoorCredential(eventId) || undefined, doorSection ?? undefined, operationId);
     refreshPending();
-    setQueuedCode(clean);
+    if (isLatest()) setQueuedCode(clean);
+    // Sync on ANY queue, superseded or not: the entry must not sit
+    // until the 15s poller just because a newer scan owns the card.
     void sync();
   } finally {
-    setBusy(false);
+    window.clearTimeout(timer);
+    if (inFlightRef.current.get(clean) === isLatest) inFlightRef.current.delete(clean);
+    if (isLatest()) setBusy(false);
   }
 }
 
-/**
- * DF-78 — the offline local guest. The still-outside list is
- * already on this device (3 s poll while online), and its rows
- * now carry everything the detail shows (meal, VIP, group,
- * access flag — see StillOutsideRow). A still-outside guest is
- * still outside, so checkedInAt is null by construction.
- */
-  return { submitCode };
+  return { submitCode, claimDoorCard };
 }

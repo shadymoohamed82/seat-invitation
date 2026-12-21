@@ -103,9 +103,10 @@ describe("one source: edit anywhere updates everywhere", () => {
     expect(read("src/components/Dashboard.tsx")).not.toContain("CoupleHub");
   });
 
-  it("invitation room edit entry mounts existing editor via settings", () => {
+  it("invitation room edit entry jumps to the in-room editor", () => {
     const room = read("src/components/dashboard/InvitationRoom.tsx");
-    expect(room).toContain("/settings");
+    expect(room).toContain("#settings-wedding-film");
+    expect(room).not.toContain("/settings");
     expect(room).not.toMatch(/CRON_SECRET|host=/);
   });
 });

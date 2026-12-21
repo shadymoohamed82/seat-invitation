@@ -16,12 +16,13 @@ import { noticeForCode } from "@/lib/error-ui";
 import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";
 import { INVITATION_LOOKS } from "@/lib/shared/hall-identity";
 import { isSameEventInstant } from "@/lib/shared/settings-date";
+import { buildSettingsPatch, mealsChanged } from "./settings-patch";
 
 type Notice = { title: string; reason?: string; action?: string } | null;
 
 export interface SettingsActionsDeps {
   eventId: string;
-  venues: Venue[];
+  ownVenue: Venue | null;
   dict: Dict;
   lang: Lang;
   event: Event | null;
@@ -80,11 +81,19 @@ export interface SettingsActionsDeps {
   setPhoto: Dispatch<SetStateAction<string | null>>;
   setUploadingPhoto: Dispatch<SetStateAction<boolean>>;
   setNotice: Dispatch<SetStateAction<Notice>>;
+  /** Loaded originals — the save sends only what moved. */
+  original: {
+    name: string;
+    meals: { en: string; ar: string }[];
+    inviteText: string;
+    questions: string[];
+    themeKey: string;
+  };
 }
 
 export function createSettingsActions(deps: SettingsActionsDeps) {
   const {
-    eventId, venues, dict, lang, event, seatingNow, load,
+    eventId, ownVenue, dict, lang, event, seatingNow, load,
     name, date, meals, inviteText, aiApproved, setAiApproved,
     questions, themeKey, setSaving, setSaved,
     removedMealNames, setRemovedMealNames, deadline, originalDeadline,
@@ -96,7 +105,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
     setDeleting, newVenueId, venueChangeArmed, setVenueChangeArmed,
     setVenueChanging, layoutLocked, setMovedGuests, seatingArmedFor,
     setSeatingArmedFor, setSeatingBusy, setMapSaving, setMapSaved,
-    setEditingMap, setPhoto, setUploadingPhoto, setNotice,
+    setEditingMap, setPhoto, setUploadingPhoto, setNotice, original,
   } = deps;
 
   // Delete event (v2.2): host-only (the route answers 403 without a
@@ -188,7 +197,15 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
     // script — Arabic in the English field would show up in the
     // English invitation, and vice versa. The server enforces the
     // same rule; this check says so in the host's language first.
-    if (meals.some((m) => hasArabicScript(m.en.trim()))) {
+    const patchInput = () => ({
+      name, dateMoved: Boolean(date && event && !isSameEventInstant(date, event.date)), date,
+      meals, inviteText, aiApproved, questions, themeKey,
+      themeOverride: null, confirmMealRemoval: removedMealNames.length > 0,
+      deadline, originalDeadline, doorMode, originalDoorMode,
+      pickMode, originalPickMode, approvalExpectation, originalExpectation,
+      autoApproveClean, originalAutoClean, original,
+    });
+    if (mealsChanged(patchInput()) && meals.some((m) => hasArabicScript(m.en.trim()))) {
       setNotice({
         title: dict.errorTitle,
         reason: dict.mealNameEnScript,
@@ -196,7 +213,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
       });
       return;
     }
-    if (meals.some((m) => m.ar.trim() !== "" && hasLatinLetters(m.ar.trim()))) {
+    if (mealsChanged(patchInput()) && meals.some((m) => m.ar.trim() !== "" && hasLatinLetters(m.ar.trim()))) {
       setNotice({
         title: dict.errorTitle,
         reason: dict.mealNameArScript,
@@ -235,42 +252,17 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
           : themeKey === "custom"
             ? (event?.themeOverride ?? null)
             : (INVITATION_LOOKS.find((l) => l.id === themeKey)?.theme ??
-              venues.find((v) => v.id === themeKey)?.theme ??
-              null);
+              // Legacy venue-id key: only the own venue's theme is
+              // at hand (picker options carry id+name only).
+              (ownVenue?.id === themeKey ? ownVenue.theme : null));
       const res = await hostFetch(`/api/events/${eventId}`, eventId, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          // Only when it moved — an unmoved date is not resent.
-          ...(dateMoved ? { date } : {}),
-          mealOptions,
-          mealOptionsAr: meals.map((m) => m.ar.trim()),
-          inviteText: inviteText.trim() || null,
-          ...(aiApproved ? { aiApproved: true } : {}),
-          customQuestions: questions.map((q) => q.trim()).filter(Boolean),
-          themeOverride,
-          // Transform3: no doorPin here — the Night room is its
-          // one home; settings save can never touch it.
-          // v2.5 (A9): the host confirmed removing meals guests chose.
-          ...(removedMealNames.length > 0 ? { confirmMealRemoval: true } : {}),
-          // v2.6 (P1-4): the deadline, only when it moved — null clears it.
-          ...(deadline !== originalDeadline
-            ? { numbersDeadline: deadline ? new Date(deadline).toISOString() : null }
-            : {}),
-          // Full-team round, Phase 2, door mode (design §1 + §7):
-          // the rule — only when it moved. The server enforces the
-          // mid-night lock; a 409 DOOR_MODE_LOCKED below says so
-          // plainly instead of failing silently.
-          ...(doorMode !== originalDoorMode ? { doorMode } : {}),
-          // v2.8 Wave 2 (control dial): the mode, the expectation and
-          // auto-approve-clean — only when they moved.
-          ...(pickMode !== originalPickMode ? { pickMode } : {}),
-          ...(approvalExpectation.trim() !== originalExpectation
-            ? { approvalExpectation: approvalExpectation.trim() || null }
-            : {}),
-          ...(autoApproveClean !== originalAutoClean ? { autoApproveClean } : {}),
-        }),
+        // Transform4: only changed fields ride (settings-patch) —
+        // a room instance can never clobber another room's edit.
+        body: JSON.stringify(
+          buildSettingsPatch({ ...patchInput(), themeOverride }),
+        ),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -488,7 +480,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
   }
 
   async function onPhoto(file: File | undefined) {
-    const venue = venues.find((v) => v.id === event?.venueId);
+    const venue = ownVenue;
     if (!file || !venue) return;
     const problem = validatePhotoFile(file);
     if (problem) {
@@ -520,7 +512,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
   }
 
   async function removePhoto() {
-    const venue = venues.find((v) => v.id === event?.venueId);
+    const venue = ownVenue;
     if (!venue) return;
     await fetch(`/api/venues/${venue.id}/photo`, { method: "DELETE" });
     setPhoto(null);

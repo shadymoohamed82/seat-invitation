@@ -11,7 +11,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
-import { withHost } from "@/lib/host-client";
 import { venueName } from "@/lib/i18n-client";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
@@ -99,7 +98,7 @@ export default function HallMapSection({
       {venue.isCustom && (
         <p className="mt-1">
           <Link
-            href={withHost(`/events/${eventId}/settings`, eventId)}
+            href="#settings-map"
             className="text-sm font-semibold underline"
           >
             {dict.editMap}

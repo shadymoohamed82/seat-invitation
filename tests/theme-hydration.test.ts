@@ -66,16 +66,6 @@ import GeneralLinkForm from "@/components/GeneralLinkForm";
 import SettingsForm from "@/components/SettingsForm";
 import Dashboard from "@/components/Dashboard";
 import InviteFlow from "@/components/InviteFlow";
-import { DEFAULT_VENUES } from "@/features/seating";
-import type { Venue } from "@/lib/types";
-
-// DEFAULT_VENUES rows omit layoutJson/isCustom (the DB adds them) —
-// complete them once here so the fixtures type as Venue[].
-const venues: Venue[] = DEFAULT_VENUES.map((v) => ({
-  ...v,
-  layoutJson: null,
-  isCustom: false,
-}));
 
 function renderWithLang(element: React.ReactElement): string {
   return renderToString(
@@ -98,7 +88,7 @@ describe("first paint: no theme-derived output while data loads", () => {
 
   it("SettingsForm renders skeletons, no inline theme background", () => {
     const html = renderWithLang(
-      React.createElement(SettingsForm, { eventId: "e1", venues }),
+      React.createElement(SettingsForm, { eventId: "e1", room: "home" }),
     );
     expect(html).toContain("skeleton");
     expect(html).not.toContain('style="background:');

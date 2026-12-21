@@ -48,6 +48,7 @@ import GuestManager from "./GuestManager";
 import DoorCredentialPanel from "./dashboard/DoorCredentialPanel";
 import { nightVisible } from "./dashboard/dashboardPlaces";
 import HostMenu from "./host-menu/HostMenu";
+import { RoomSettings, OptionalNightSettings } from "./dashboard/RoomSettings";
 import {
   placeNeedCounts, type DashboardPlaceId, type PlaceCaps,
 } from "./dashboard/dashboardPlaces";
@@ -164,30 +165,29 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
               pollStale={d.pollStale} hasSeating={d.seating} eventDate={event.date} />
           )}
           <RoomDoors caps={caps} />
+          <RoomSettings room="home" active={place.active === "home"} eventId={eventId} isDemo={isDemo} />
         </DashboardPlace>
 
         <DashboardPlace {...placeProps("guests")}>
           {simpleConfirmation && (
-            <p data-optional-door className="chrome-ink-2 mt-4 text-sm leading-relaxed">
-              {dict.optionalDoorQuiet}{" "}
-              <a href={`/events/${eventId}/settings#settings-door`} className="font-semibold underline">
-                {dict.optionalDoorQuietGo}
-              </a>
-            </p>
+            <OptionalNightSettings caps={caps} onOpenGuests={() => place.setActive("guests")}
+              eventId={eventId} isDemo={isDemo} />
           )}
           {guestsVisited && <GuestManager eventId={eventId} isDemo={isDemo} embedded />}
-          {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} />}
+          {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} active={place.active === "guests"} />}
           <SendQueue event={event} guests={guests} reminded={d.reminded}
             onApprove={(id) => d.guestAction(id, "approve")}
             onRemind={(id) => d.guestAction(id, "remind")}
             onInviteSent={(id) => d.guestAction(id, "invite-sent")} theme={theme} hasSeating={d.seating} />
           <NightReport event={event} guests={guests} theme={theme} />
           <AccessRequests guests={guests} theme={theme} />
+          <RoomSettings room="guests" active={place.active === "guests"} eventId={eventId} isDemo={isDemo} />
         </DashboardPlace>
 
         {/* Invitation: real guest preview, data-true share, edit. */}
         <DashboardPlace {...placeProps("invitation")}>
           <InvitationRoom eventId={eventId} />
+          <RoomSettings room="invitation" active={place.active === "invitation"} eventId={eventId} isDemo={isDemo} />
           <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount} onInviteSent={(id) => d.guestAction(id, "invite-sent")}
             resends={d.data.resends ?? []} theme={theme} busy={d.busy}
             onPatchSettings={d.patchSettings} hasSeating={d.seating} />
@@ -232,6 +232,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
             )}
             <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={d.seating}
               lastPrint={calm.lastPrint} onPrintPack={() => calm.act("print")} />
+            <RoomSettings room="night" active={place.active === "night"} eventId={eventId} isDemo={isDemo} />
           </DashboardPlace>
         )}
       </div>

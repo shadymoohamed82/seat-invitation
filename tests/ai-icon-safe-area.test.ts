@@ -36,7 +36,6 @@ const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 const PADDED_SURFACES = [
   "components/Dashboard.tsx",
   "components/GuestManager.tsx",
-  "components/SettingsForm.tsx",
   "components/DuplicateForm.tsx",
   // Locked dashboard/guests state — same registration, same icon.
   "components/dashboard/HostGate.tsx",
@@ -96,7 +95,6 @@ describe("AI-icon safe area — surfaces", () => {
       "app/home/page.tsx",
       "app/events/new/page.tsx",
       "app/events/[id]/page.tsx",
-      "app/events/[id]/settings/page.tsx",
       "app/events/[id]/duplicate/page.tsx",
     ];
     for (const page of pages) {
@@ -104,6 +102,10 @@ describe("AI-icon safe area — surfaces", () => {
     }
     // Transform3: the old guests address only redirects into the
     // Guests room of the event page, which registers above.
+    // Transform4: settings address only redirects into rooms.
+    const settings = read("app/events/[id]/settings/page.tsx");
+    expect(settings).toContain("SettingsLegacyRedirect");
+    expect(settings).not.toContain("AiAssistantRegistration");
     const guests = read("app/events/[id]/guests/page.tsx");
     expect(guests).toContain("#place-guests");
     expect(guests).not.toContain("AiAssistantRegistration");

@@ -205,9 +205,14 @@ export function queueCheckIn(
   method?: "qr" | "typed-code",
   doorCredential?: string,
   sectionId?: "men" | "women",
+  // D3 (Transform4): the door mints ONE operation id per scan and
+  // passes it here when the online POST fails/aborts, so the queued
+  // replay is the SAME operation the server may already have seen —
+  // dedup acks it instead of double-counting. Omitted = mint here.
+  operationId?: string,
 ): OutboxEntry {
   return append({
-    operationId: newOperationId(),
+    operationId: operationId ?? newOperationId(),
     code,
     scannedAt: new Date().toISOString(),
     deviceLabel,

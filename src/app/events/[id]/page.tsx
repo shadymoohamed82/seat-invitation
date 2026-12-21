@@ -63,6 +63,12 @@ export default async function EventPage({
         isDraft: (await getDraftHooks(id)).isDraft,
       })
     : null;
+  // Review defect 1: NO venue payload crosses here. This page
+  // renders before any host check, so picker venues (layoutJson,
+  // features, photo) must never ride the RSC payload — not for a
+  // stranger, not for a confirmation-only wedding. The Night
+  // settings fetch stripped picker options through the existing
+  // host-authenticated event GET when that room first opens.
   return (
     <>
       <AiAssistantRegistration pageKind="dashboard" pageName={dict.dashboard} eventId={id} hasBottomBar />

@@ -46,9 +46,12 @@ export default function ApprovalQueue({
   theme,
   onCountChange,
   refreshSignal,
+  active,
 }: {
   eventId: string;
   theme: VenueTheme;
+  /** Guests room is the active place: no approvals fetch outside it. */
+  active: boolean;
   onCountChange?: (count: number) => void;
   /** S-17: increments whenever the dashboard version tick sees a
    * change — reload the queue then (no own interval). */
@@ -87,8 +90,9 @@ export default function ApprovalQueue({
   // half the requests. Offline: keep the last queue, retry on the
   // next signal (load() also runs after every decide/bulk).
   useEffect(() => {
+    if (!active) return;
     load();
-  }, [load, refreshSignal]);
+  }, [load, refreshSignal, active]);
 
   async function decide(requestId: string, approve: boolean, reason?: string | null) {
     setBusy(true);

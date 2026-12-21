@@ -88,6 +88,10 @@ export interface DoorCtx {
   stopCamera: () => void;
   startCamera: () => Promise<void>;
   submitCode: (rawCode: string, via?: "qr" | "typed-code") => Promise<void>;
+  // Latest-wins card token, shared by scan / typed / invalid-code /
+  // manual check-in: claiming supersedes every earlier claim, and
+  // the returned check says whether this claim still owns the card.
+  claimDoorCard: () => () => boolean;
   searchGuests: () => Promise<void>;
   openGuest: (guestId: string) => Promise<void>;
   manualCheckIn: (guest: DoorGuest, opts?: { hostConfirmed?: boolean }) => Promise<void>;

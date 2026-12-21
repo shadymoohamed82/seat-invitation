@@ -38,13 +38,12 @@ describe("R2-8 wedding default = invitation + RSVP only, one link",()=>{
 });
 
 describe("R2-7 demo honesty",()=>{
-  it("banner copy exists EN+AR and mounts on dashboard/settings/guests",()=>{
+  it("banner copy exists EN+AR and mounts on dashboard/guests (settings in rooms)",()=>{
     expect(dicts.en.demoBanner).toContain("Live demo");
     expect(dicts.en.demoBanner.toLowerCase()).toContain("resets daily");
     expect(dicts.ar.demoBanner).toContain("تجريبي");
     expect(read("src/components/DemoBanner.tsx")).toContain("demoBanner");
     expect(read("src/components/Dashboard.tsx")).toContain("DemoBanner");
-    expect(read("src/components/SettingsForm.tsx")).toContain("DemoBanner");
     expect(read("src/components/GuestManager.tsx")).toContain("DemoBanner");
   });
   it("venue/layout change disabled in demo with reason (UI + server guard)",()=>{

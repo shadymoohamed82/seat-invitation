@@ -493,7 +493,7 @@ export function useDashboard(eventId: string): DashboardState {
   // upcoming event to make next year's). The copy still starts from
   // this event's setup and the host must set a new name + date.
   const settingsHref = data
-    ? hostHref(`/events/${data.event.id}/settings`, hostSecret)
+    ? hostHref(`/events/${data.event.id}#settings-name`, hostSecret)
     : "";
   const duplicateHref = data
     ? hostHref(`/events/${data.event.id}/duplicate`, hostSecret)

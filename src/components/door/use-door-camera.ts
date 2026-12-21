@@ -28,6 +28,30 @@ interface NativeDetector {
 }
 type NativeDetectorCtor = new (opts: { formats: string[] }) => NativeDetector;
 
+/**
+ * D1 (Transform4): cap the scan canvas at ~960px on its longest
+ * side. A cousin's Android happily delivers 1920×1080+ frames and
+ * jsQR over 2M pixels every 250ms is what made door scanning crawl
+ * in the zaffa rush; a QR fills enough of the frame that 960px
+ * decodes just as reliably at a quarter of the pixels. Aspect is
+ * kept, small frames are never upscaled.
+ */
+export const SCAN_CANVAS_MAX_SIDE = 960;
+export function scanCanvasSize(
+  videoWidth: number,
+  videoHeight: number,
+): { width: number; height: number } {
+  const longest = Math.max(videoWidth, videoHeight);
+  if (!longest || longest <= SCAN_CANVAS_MAX_SIDE) {
+    return { width: videoWidth, height: videoHeight };
+  }
+  const scale = SCAN_CANVAS_MAX_SIDE / longest;
+  return {
+    width: Math.max(1, Math.round(videoWidth * scale)),
+    height: Math.max(1, Math.round(videoHeight * scale)),
+  };
+}
+
 function nativeDetector(): NativeDetector | null {
   const ctor = (globalThis as { BarcodeDetector?: NativeDetectorCtor })
     .BarcodeDetector;
@@ -97,7 +121,7 @@ export function useDoorCamera(ctx: DoorCtx) {
     startingCameraRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
+        video: { facingMode: "environment", width: { ideal: 1280 } },
         audio: false,
       });
       if (generation !== generationRef.current) {
@@ -188,8 +212,9 @@ export function useDoorCamera(ctx: DoorCtx) {
       const video = videoRef.current;
       const canvas = canvasRef.current;
       if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+        const frame = scanCanvasSize(video.videoWidth, video.videoHeight);
+        if (canvas.width !== frame.width) canvas.width = frame.width;
+        if (canvas.height !== frame.height) canvas.height = frame.height;
         const ctx2d = canvas.getContext("2d", { willReadFrequently: true });
         if (ctx2d) {
           ctx2d.drawImage(video, 0, 0, canvas.width, canvas.height);

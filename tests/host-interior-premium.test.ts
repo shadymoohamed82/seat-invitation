@@ -6,7 +6,9 @@ describe("premium host interiors (slice 1)", () => {
   it("dashboard + settings share the host-interior grammar on calm chrome", () => {
     expect(read("src/components/Dashboard.tsx")).toContain("host-interior chrome-bg");
     expect(read("src/components/Dashboard.tsx")).not.toContain("background: theme.bg");
-    expect(read("src/components/SettingsForm.tsx")).toContain("host-interior chrome-bg");
+    // Transform4: settings fields live inside the dashboard's
+    // host-interior rooms — no second page chrome.
+    expect(read("src/components/SettingsForm.tsx")).not.toContain("host-interior");
     const css = read("src/app/globals.css");
     expect(css).toContain(".host-interior .card-admin");
     expect(css).toContain(".stat-ledger");
@@ -14,7 +16,8 @@ describe("premium host interiors (slice 1)", () => {
   });
   it("places are a numbered editorial index, not eyebrow-only", () => {
     expect(read("src/components/dashboard/DashboardPlace.tsx")).toContain("host-index");
-    expect(read("src/components/settings/SettingsGroup.tsx")).toContain("host-index");
+    // Transform4: SettingsGroup deleted with the settings page.
+    expect(() => read("src/components/settings/SettingsGroup.tsx")).toThrow();
   });
   it("mastheads: no opacity secondary text (design3: SaaS action pills supersede quiet links)", () => {
     for (const f of [

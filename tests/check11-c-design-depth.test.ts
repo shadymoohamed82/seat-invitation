@@ -15,12 +15,13 @@ describe("check11-c design depth: frame, single gold, event breadcrumb, skeleton
     const css = read("src/app/globals.css");
     expect(css).toContain(".wayfinding-link.is-active.is-next");
   });
-  it("breadcrumb carries the event parent on guests/settings/duplicate", () => {
+  it("breadcrumb carries the event parent on guests/duplicate (settings in rooms)", () => {
     const h = read("src/components/NavSpine.tsx");
     expect(h).toContain("parent");
     expect(h).toContain("wayfinding-crumb-parent");
     expect(read("src/components/GuestManager.tsx")).toContain("parent={event ?");
-    expect(read("src/components/settings/SettingsHeaderSection.tsx")).toContain("parent={{ href: `/events/${eventId}`, label: eventName }}");
+    // Transform4: no settings page/header — rooms carry wayfinding.
+    expect(read("src/components/settings/SettingsHeaderSection.tsx")).not.toContain("parent={{");
     expect(read("src/components/DuplicateForm.tsx")).toContain("parent={{ href: `/events/${event.id}`, label: event.name }}");
   });
   it("skeleton header mirrors the wayfinding bar and deep crumbs, copy-free", () => {

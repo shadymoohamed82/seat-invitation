@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 import { getDict } from "@/lib/i18n";
 import {
   SETTINGS_DELETE_ANCHOR,
-  SETTINGS_GROUPS,
+  SETTINGS_ROOMS,
 } from "@/components/settings/settingsGroups";
 
 const read = (p: string) =>
@@ -30,121 +30,69 @@ const SECTIONS = [
   "src/components/settings/SettingsDoorSection.tsx",
 ];
 
-describe("settings groups — the division", () => {
-  it("three groups in order: Event, Guests, Door (Access dissolved)", () => {
-    expect(SETTINGS_GROUPS.map((g) => g.id)).toEqual([
-      "event",
-      "guests",
-      "door",
+describe("settings rooms — the division (Transform4)", () => {
+  it("four rooms; every field anchor in exactly one; delete in Home", () => {
+    expect(Object.keys(SETTINGS_ROOMS)).toEqual([
+      "home", "guests", "invitation", "night",
     ]);
-    expect(SETTINGS_GROUPS.map((g) => g.anchor)).toEqual([
-      "settings-group-event",
-      "settings-group-guests",
-      "settings-group-door",
-    ]);
-  });
-
-  it("every field anchor belongs to exactly one group; delete is alone", () => {
-    const grouped = SETTINGS_GROUPS.flatMap((g) => [...g.fields]);
-    // The 15 field anchors the sticky nav has always listed, each
-    // exactly once — nothing dropped, nothing duplicated by the
-    // regrouping.
-    expect([...grouped].sort()).toEqual(
+    const all = Object.values(SETTINGS_ROOMS).flat();
+    expect(new Set(all).size).toBe(all.length);
+    expect([...all].sort()).toEqual(
       [
-        "settings-name",
-        "settings-date",
-        "settings-meals",
-        "settings-invite",
-        "settings-questions",
-        "settings-theme",
-        "settings-identity",
-        "settings-seating",
-        "settings-venue",
-        "settings-place",
-        "settings-map",
-        "settings-deadline",
-        "settings-pick",
-        "settings-disposition",
-        "settings-door",
+        "settings-name", "settings-date", "settings-delete",
+        "settings-questions", "settings-deadline", "settings-pick",
+        "settings-disposition", "settings-invite",
+        "settings-wedding-film", "settings-theme", "settings-identity",
+        "settings-seating", "settings-venue", "settings-place",
+        "settings-map", "settings-meals", "settings-door",
       ].sort(),
     );
-    expect(new Set(grouped).size).toBe(grouped.length);
     expect(SETTINGS_DELETE_ANCHOR).toBe("settings-delete");
-    expect(grouped).not.toContain(SETTINGS_DELETE_ANCHOR);
+    expect(SETTINGS_ROOMS.home).toContain(SETTINGS_DELETE_ANCHOR);
   });
 
-  it("the grouping is the host's mental model, field by field", () => {
-    const byId = Object.fromEntries(
-      SETTINGS_GROUPS.map((g) => [g.id, [...g.fields]]),
-    );
-    // Event: operational facts first, design inside the editor
-    // last (S-B one editor; anchors unchanged).
-    expect(byId.event).toEqual([
-      "settings-name",
-      "settings-date",
-      "settings-seating",
-      "settings-venue",
-      "settings-invite",
-      "settings-meals",
-      "settings-questions",
-      "settings-place",
-      "settings-map",
-      "settings-theme",
-      "settings-identity",
+  it("the division is the host's mental model, room by room", () => {
+    expect([...SETTINGS_ROOMS.home]).toEqual([
+      "settings-name", "settings-date", "settings-delete",
     ]);
-    // Guests: the rules that govern guests and their replies.
-    expect(byId.guests).toEqual([
-      "settings-deadline",
-      "settings-pick",
-      "settings-disposition",
+    expect([...SETTINGS_ROOMS.guests]).toEqual([
+      "settings-questions", "settings-deadline",
+      "settings-pick", "settings-disposition",
     ]);
-    // Door: how guests get in. Access dissolved into Night.
-    expect(byId.door).toEqual(["settings-door"]);
-    expect(byId.access).toBeUndefined();
+    expect([...SETTINGS_ROOMS.invitation]).toEqual([
+      "settings-invite", "settings-wedding-film",
+      "settings-theme", "settings-identity",
+    ]);
+    expect([...SETTINGS_ROOMS.night]).toEqual([
+      "settings-seating", "settings-venue", "settings-place",
+      "settings-map", "settings-meals", "settings-door",
+    ]);
   });
 
   it("each anchor id renders exactly once across form + sections", () => {
-    const src = [FORM, ...SECTIONS].map(read).join("\n");
-    for (const id of [
-      ...SETTINGS_GROUPS.flatMap((g) => [...g.fields]),
-      SETTINGS_DELETE_ANCHOR,
-    ]) {
+    const src = [FORM, ...SECTIONS,
+      "src/components/settings/WeddingFilmSection.tsx"].map(read).join("\n");
+    for (const id of Object.values(SETTINGS_ROOMS).flat()) {
       const occurrences = src.split(`id="${id}"`).length - 1;
       expect(occurrences, id).toBe(1);
     }
   });
 
-  it("the form composes the groups in order, delete last", () => {
+  it("the form renders one room at a time, delete in Home last", () => {
     const src = read(FORM);
-    const at = (needle: string) => {
-      const i = src.indexOf(needle);
-      expect(i, needle).toBeGreaterThan(-1);
-      return i;
-    };
-    const order = [
-      at('groupId="event"'),
-      at("<SettingsNameDateSection"),
-      at("<SettingsHallSection"),
-      at("<SettingsMealsQuestionsSection"),
-      // S-B: look + identity compose inside the editor slot.
-      at("designExtras={"),
-      at("<SettingsInvitationLookSection"),
-      at('id="settings-identity"'),
-      at('groupId="guests"'),
-      at('id="settings-deadline"'),
-      at("<SettingsGuestsSection"),
-      at('id="settings-disposition"'),
-      at('groupId="door"'),
-      at("<SettingsDoorSection"),
-      at('id="settings-delete"'),
-    ];
-    expect(order).toEqual([...order].sort((a, b) => a - b));
+    for (const room of ["home", "invitation", "guests"]) {
+      expect(src).toContain(`room === "${room}"`);
+    }
+    expect(src).toContain('data-settings-room="night"');
+    expect(src.indexOf('id="settings-delete"'))
+      .toBeGreaterThan(src.indexOf("<SettingsNameDateSection"));
+    expect(src).not.toContain("SettingsGroup");
   });
 
-  it("the sticky nav is the three groups only (R2-3)", () => {
-    const nav = read("src/components/settings/SettingsHeaderSection.tsx");
-    expect(nav).toContain("SETTINGS_GROUPS.map");
-    expect(nav).not.toContain('"settings-name"');
+  it("no sticky group nav — the rooms are the wayfinding", () => {
+    const head = read("src/components/settings/SettingsHeaderSection.tsx");
+    expect(head).not.toContain("SETTINGS_GROUPS");
+    expect(head).not.toContain("useScrollSpy");
   });
 });
 
@@ -190,8 +138,9 @@ describe("settings groups — save paths unchanged", () => {
     expect(form).not.toContain("SettingsAccessSection");
     expect(form).not.toContain("doorPin");
     const redirect = read("src/components/settings/SettingsLegacyRedirect.tsx");
-    expect(redirect).toContain("settings-pin");
-    expect(redirect).toContain("place-night");
+    expect(redirect).toContain("roomForSettingsHash");
+    expect(read("src/components/settings/settingsGroups.ts"))
+      .toContain("settings-pin");
     const night = read("src/components/dashboard/DoorCredentialPanel.tsx");
     expect(night).toContain("slice(0, 8)");
   });

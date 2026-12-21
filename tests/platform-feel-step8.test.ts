@@ -279,11 +279,10 @@ describe("source-order pins (F P8 / F P9a / F P11)", () => {
     expect(src).toContain("INVITATION_LOOKS");
     expect(src).toContain("data-invitation-look");
     expect(src).toContain("settings-theme");
-    // Sticky section nav at the top of Settings.
-    expect(src).toContain("sticky");
-    expect(src).toContain("settingsGroupEvent");
-    expect(src).toContain("settingsGroupGuests");
-    expect(src).toContain("settingsGroupDoor");
+    // Transform4: no settings page, no sticky group nav — the
+    // rooms are the wayfinding; anchors map to rooms instead.
+    expect(src).toContain("SETTINGS_ROOMS");
+    expect(src).not.toContain("settingsGroupEvent");
   });
 
   it("globals: exactly the two new container treatments", () => {

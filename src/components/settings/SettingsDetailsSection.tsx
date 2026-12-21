@@ -92,8 +92,10 @@ export function SettingsInvitationLookSection({venue,previewTheme,themeKey,setTh
   );
 }
 
-export function SettingsMealsQuestionsSection({meals,setMeals,mealCounts,mealDeleteArmed,setMealDeleteArmed,setRemovedMealNames,seatingNow,inviteText,setInviteText,questions,setQuestions}:{meals:{en:string;ar:string}[];setMeals:Dispatch<SetStateAction<{en:string;ar:string}[]>>;mealCounts:Record<string,number>;mealDeleteArmed:number|null;setMealDeleteArmed:Dispatch<SetStateAction<number|null>>;setRemovedMealNames:Dispatch<SetStateAction<string[]>>;seatingNow:boolean;inviteText:string;setInviteText:Dispatch<SetStateAction<string>>;questions:string[];setQuestions:Dispatch<SetStateAction<string[]>>}) {
-  const {dict,lang}=useLang();
+/** Transform4: invite words (Invitation room), meals (Night),
+ * questions (Guests) — one home each, split from the old bundle. */
+export function SettingsInviteTextSection({inviteText,setInviteText}:{inviteText:string;setInviteText:Dispatch<SetStateAction<string>>}) {
+  const {dict}=useLang();
   return <div className="chrome-card mt-4 space-y-6 p-5"><label id="settings-invite" className="block scroll-mt-24">
             <span className="eyebrow chrome-ink-2">{dict.inviteText}</span>
             <input
@@ -106,8 +108,13 @@ export function SettingsMealsQuestionsSection({meals,setMeals,mealCounts,mealDel
             />
             <span className="mt-1 block text-xs chrome-ink-3">{dict.inviteTextHint}</span>
           </label>
+          </div>;
+}
 
-          <div id="settings-meals" className="block">
+export function SettingsMealsSection({meals,setMeals,mealCounts,mealDeleteArmed,setMealDeleteArmed,setRemovedMealNames,seatingNow}:{meals:{en:string;ar:string}[];setMeals:Dispatch<SetStateAction<{en:string;ar:string}[]>>;mealCounts:Record<string,number>;mealDeleteArmed:number|null;setMealDeleteArmed:Dispatch<SetStateAction<number|null>>;setRemovedMealNames:Dispatch<SetStateAction<string[]>>;seatingNow:boolean}) {
+  const {dict,lang}=useLang();
+  return <div className="chrome-card mt-4 space-y-6 p-5">
+          <div id="settings-meals" className="block scroll-mt-24">
             <span className="eyebrow chrome-ink-2">{dict.mealOptions}</span>
             <div className="mt-2 space-y-2">
               {meals.map((meal, i) => (
@@ -223,8 +230,13 @@ export function SettingsMealsQuestionsSection({meals,setMeals,mealCounts,mealDel
               <p className="mt-2 text-xs chrome-ink-3">{dict.mealNoneHint}</p>
             )}
           </div>
+          </div>;
+}
 
-          <div id="settings-questions" className="block">
+export function SettingsQuestionsSection({questions,setQuestions}:{questions:string[];setQuestions:Dispatch<SetStateAction<string[]>>}) {
+  const {dict}=useLang();
+  return <div className="chrome-card mt-4 space-y-6 p-5">
+          <div id="settings-questions" className="block scroll-mt-24">
             <span className="eyebrow chrome-ink-2">{dict.customQuestions}</span>
             <span className="mt-1 block text-xs chrome-ink-3">{dict.customQuestionsHint}</span>
             <div className="mt-2 space-y-2">

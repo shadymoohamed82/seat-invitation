@@ -42,7 +42,7 @@ export default function DoorSetupChecklist({
         <h2 className="font-serif text-xl font-semibold">{dict.doorSimpleTitle}</h2>
         <p className="mt-1 text-sm leading-relaxed">{dict.doorSimpleWhat}</p>
         <a
-          href={`/events/${event.id}/settings`}
+          href="#settings-door"
           className="mt-3 inline-block text-sm font-semibold underline"
           style={{ color: "var(--chrome-accent-strong)" }}
         >
@@ -58,7 +58,7 @@ export default function DoorSetupChecklist({
   const pinSet =
     (event as unknown as { doorPinSet?: boolean }).doorPinSet ??
     event.doorPin !== null;
-  const settingsHref = `/events/${event.id}/settings#settings-door-link`;
+  const settingsHref = "#night-pin"; // credential panel, same Night room
 
   const steps: { done: boolean; text: string; href?: string; linkText?: string }[] = [
     {

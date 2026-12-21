@@ -275,6 +275,10 @@ export interface Venue {
   isCustom: boolean;
 }
 
+/** Hall-picker option: id+name only — layout/features/photo
+ *  never cross to the picker (review defect 1). */
+export type VenuePickerOption = Pick<Venue, "id" | "name">;
+
 export type DoorMode = "qr" | "name-list";
 
 /**

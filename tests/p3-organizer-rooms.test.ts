@@ -42,7 +42,7 @@ describe("P3 rooms by data", () => {
     expect(placeForHash("#links")).toBe("invitation");
   });
   it("one Needs-you + counts once on home; no readiness/AI strip surfaces", () => {
-    expect(sectionsForPlace("home", flagship)).toEqual(["ExceptionInbox", "StatsSection", "RoomDoors"]);
+    expect(sectionsForPlace("home", flagship)).toEqual(["ExceptionInbox", "StatsSection", "RoomDoors", "SettingsForm:home"]); // Transform4
     const dash = read("src/components/Dashboard.tsx");
     expect(dash).not.toContain("EventReadiness");
     expect(dash).not.toContain("AiJourneyStrip");
@@ -58,18 +58,20 @@ describe("P3 rooms by data", () => {
     const form = read("src/components/SettingsForm.tsx");
     expect(form).not.toContain("SettingsAccessSection");
     expect(form).not.toContain("doorPin");
+    // Transform4: route redirects by room; pin maps to Night.
     const redirect = read("src/components/settings/SettingsLegacyRedirect.tsx");
-    expect(redirect).toContain("place-night");
-    expect(redirect).toContain("settings-pin");
+    expect(redirect).toContain("roomForSettingsHash");
+    expect(read("src/components/settings/settingsGroups.ts")).toContain('"settings-pin": "night-pin"');
   });
   it("invitation room: real guest renderer preview + share + edit entry", () => {
     expect(sectionsForPlace("invitation", flagship)).toEqual([
-      "InvitationRoom", "LinksPanel", "TemplatesSection",
+      "InvitationRoom", "SettingsForm:invitation", "LinksPanel", "TemplatesSection",
     ]);
     const room = read("src/components/dashboard/InvitationRoom.tsx");
     expect(room).toContain("/guest-view");
     expect(room).toContain("GuestViewSample");
-    expect(room).toContain("/settings");
+    expect(room).toContain("#settings-wedding-film"); // Transform4: editor in-room
+    expect(room).not.toContain("/settings");
   });
   it("labels exist EN/AR pure", () => {
     expect(en.menuHome).toBeTruthy(); expect(ar.menuHome).toBeTruthy();

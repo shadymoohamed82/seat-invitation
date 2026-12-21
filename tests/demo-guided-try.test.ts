@@ -17,7 +17,8 @@ describe("demo guided try-it path", () => {
     expect(dicts.ar.demoTryOwn).toContain("فعاليتك");
   });
   it("every demo host surface passes its eventId", () => {
-    for (const f of ["src/components/Dashboard.tsx", "src/components/GuestManager.tsx", "src/components/SettingsForm.tsx"]) {
+    // Transform4: settings inside dashboard — banner once there.
+    for (const f of ["src/components/Dashboard.tsx", "src/components/GuestManager.tsx"]) {
       expect(read(f)).toContain("<DemoBanner eventId={eventId} />");
     }
   });

@@ -55,12 +55,12 @@ describe("S-B one editor", () => {
     }
   });
 
-  it("settings group order puts design with the editor, last in Event", () => {
+  it("design with the editor in the Invitation room (Transform4)", () => {
     const groups = read("src/components/settings/settingsGroups.ts");
-    const fields = groups.slice(groups.indexOf("fields: ["));
-    const order = ["settings-name", "settings-venue", "settings-invite",
-      "settings-meals", "settings-map", "settings-theme", "settings-identity"];
-    const positions = order.map((f) => fields.indexOf(`"${f}"`));
+    const invitation = groups.slice(groups.indexOf("invitation: ["));
+    const order = ["settings-invite", "settings-wedding-film",
+      "settings-theme", "settings-identity"];
+    const positions = order.map((f) => invitation.indexOf(`"${f}"`));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });

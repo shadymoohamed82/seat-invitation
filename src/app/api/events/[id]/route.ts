@@ -21,7 +21,7 @@ import { evaluateSeatingRules, listSeatingRules } from "@/features/seating";
 import { listLinkResends } from "@/features/guests";
 import { getDeputy } from "@/lib/host-recovery";
 import { listGuests } from "@/features/guests";
-import { getVenue } from "@/features/seating";
+import { getVenue, listBuiltInVenues } from "@/features/seating";
 import { getHostSecretHash } from "@/lib/host-auth";
 import { auditActor, authorizeEvent, resolveEventCaller } from "@/lib/auth-middleware";
 import { isTeamViewer, redactGuestForViewer } from "@/lib/shared/viewer-guest";
@@ -67,9 +67,25 @@ export async function GET(
     // keep the full working payload.
     const viewerOnly = isTeamViewer(caller.role, caller.teamRole);
     const guests = host ? await listGuests(id) : [];
+    // Review defect 1: hall-picker options cross ONLY here —
+    // host-authenticated, only when the Night settings ask
+    // (?picker=1 on first open), stripped to id+name. Built-ins
+    // plus THIS event's own venue (A12: never another event's
+    // hall); no layoutJson/features/photo ever rides along.
+    const pickerVenues =
+      host && req.nextUrl.searchParams.get("picker") === "1"
+        ? await listBuiltInVenues().then((builtIns) => {
+            const options = builtIns.map((v) => ({ id: v.id, name: v.name }));
+            if (venue && !options.some((v) => v.id === venue.id)) {
+              options.push({ id: venue.id, name: venue.name });
+            }
+            return options;
+          })
+        : [];
     return json({
       event: host ? publicEvent(event) : { ...publicEvent(event), hallSections: sectionsForPublic(event.hallSections) },
       venue,
+      pickerVenues,
       tables: await listTablesWithSeats(id),
       seats: await listSeats(id),
       stats: host ? await eventStats(id) : null,

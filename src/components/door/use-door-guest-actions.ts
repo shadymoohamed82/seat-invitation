@@ -1,8 +1,10 @@
 "use client";
-/** Door guest search, detail, manual check-in and walk-in recording. Moved verbatim from DoorView.tsx (row 6); behaviour unchanged. */
+/** Door guest search, detail, manual check-in and walk-in recording. Manual check-in claims the shared latest-wins card token (claimDoorCard) so scan/manual races resolve like scan/scan ones. */
 import { queueManualCheckIn, queueWalkIn } from "@/lib/checkin-queue";
+import { vibrateDoorResult } from "./door-feedback";
 import { newOperationId } from "@/lib/operation-id";
 import { doorCredentialHeaders, storedDoorCredential, type DoorGuest, type StillOutsideRow } from "@/lib/shared/door-types";
+import { useRef } from "react";
 import type { DoorCtx } from "./door-ctx";
 import { searchNamesFolded } from "@/lib/shared/guest-filter";
 
@@ -11,7 +13,11 @@ export function useDoorGuestActions(ctx: DoorCtx) {
     setResult, notice, setNotice, query, setSearching, searched, setSearched,
     searchResults, setSearchResults, setSelected, manualBusy, setManualBusy,
     setManualArm, outbox, setQueuedGuest, arrivedList, finished, refreshPending,
-    refreshStillOutside, sync, outsideParty, expected, doorSection } = ctx;
+    refreshStillOutside, sync, outsideParty, expected, doorSection,
+    claimDoorCard, setBusy, setQueuedCode } = ctx;
+  // One manual POST at a time, ref-held (manualBusy state can be a
+  // stale closure, same lesson as the scan busy flag).
+  const manualInFlightRef = useRef<(() => boolean) | null>(null);
 function doorGuestFromRow(row: StillOutsideRow): DoorGuest {
   return {
     guestId: row.guestId,
@@ -159,11 +165,20 @@ async function manualCheckIn(
   guest: DoorGuest,
   opts?: { hostConfirmed?: boolean },
 ) {
-  if (manualBusy || finished) return;
+  if (manualBusy || manualInFlightRef.current || finished) return;
   const hostConfirmed = opts?.hostConfirmed ?? false;
+  // Claim the card like a scan: a manual check-in supersedes an
+  // in-flight scan's card, and a later scan supersedes this one.
+  // The entry itself is never lost either way (POST / queue below).
+  const isLatest = claimDoorCard();
+  manualInFlightRef.current = isLatest;
   setManualBusy(true);
   setManualArm(null);
   setNotice(null);
+  setBusy(false); // a superseded scan's finally will not clear it
+  setResult(null);
+  setQueuedCode(null);
+  setQueuedGuest(null);
   try {
     const res = await fetch("/api/checkin/manual", {
       method: "POST",
@@ -181,6 +196,7 @@ async function manualCheckIn(
     });
     const data = await res.json();
     if (!res.ok) {
+      if (!isLatest()) return; // superseded: the newer action owns the card
       if (res.status === 403) {
         setUnlocked(false);
         setPin("");
@@ -237,10 +253,12 @@ async function manualCheckIn(
       status: "ARRIVED",
       checkedInAt: data.enteredAt,
     };
-    setSelected(updated);
     setSearchResults((prev) =>
       prev.map((g) => (g.guestId === guest.guestId ? updated : g)),
     );
+    void refreshStillOutside();
+    if (!isLatest()) return; // entry landed; a newer action owns the card
+    setSelected(updated);
     setQueuedGuest(null);
     setResult({
       guestName: guest.guestName,
@@ -254,7 +272,7 @@ async function manualCheckIn(
       alreadyEntered: data.alreadyEntered,
       isSample: guest.isSample,
     });
-    void refreshStillOutside();
+    vibrateDoorResult(Boolean(data.alreadyEntered));
   } catch {
     // Offline or unreachable: queue the guest id (never the code)
     // and show "Queued" for this guest — the outbox drains when
@@ -269,6 +287,8 @@ async function manualCheckIn(
       sectionId: doorSection ?? undefined,
     });
     refreshPending();
+    void sync();
+    if (!isLatest()) return; // queued + syncing; card belongs to the newer action
     setQueuedGuest({
       guestName: guest.guestName,
       tableLabel: guest.tableLabel,
@@ -276,9 +296,11 @@ async function manualCheckIn(
       isSample: guest.isSample,
     });
     setResult(null);
-    void sync();
   } finally {
-    setManualBusy(false);
+    if (manualInFlightRef.current === isLatest) {
+      manualInFlightRef.current = null;
+      setManualBusy(false);
+    }
   }
 }
 

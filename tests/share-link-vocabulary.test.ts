@@ -150,7 +150,7 @@ describe("share sheet is used by all five roles", () => {
     // the credential door link in Settings instead.
     const door = read("src/components/dashboard/DoorSetupChecklist.tsx");
     expect(door).not.toContain('role="door"');
-    expect(door).toContain("#settings-door-link");
+    expect(door).toContain("#night-pin"); // Transform4
   });
   it("HostAccessPanel Tier 1 loading: label kept, hairline, no bare Loading", () => {
     const host = read("src/components/dashboard/HostAccessPanel.tsx");

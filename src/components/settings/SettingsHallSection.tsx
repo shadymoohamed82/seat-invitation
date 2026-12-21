@@ -32,7 +32,7 @@ function preloadVenueEditor(): void {
 import { tablesToSpec } from "@/lib/shared/layout-generation";
 import { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
 import { isDataPhoto } from "@/lib/photo-storage";
-import type { Event, TableSpec, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
+import type { Event, TableSpec, TableWithSeats, Venue, VenuePickerOption, VenueTheme } from "@/lib/types";
 import { venueName, seatNoun } from "@/lib/i18n-client";
 import { PHOTO_ACCEPT } from "@/lib/photo";
 import { hostFetch } from "@/lib/host-client";
@@ -80,7 +80,8 @@ export default function SettingsHallSection({
   isDemo?: boolean;
   theme: VenueTheme;
   event: Event;
-  venues: Venue[];
+  /** Picker options, id+name only (review defect 1). */
+  venues: VenuePickerOption[];
   venue: Venue | undefined;
   seatingNow: boolean;
   seatingArmedFor: boolean | null;

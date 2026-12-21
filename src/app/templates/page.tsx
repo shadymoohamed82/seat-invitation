@@ -132,6 +132,7 @@ export default async function TemplatesGalleryPage({
         snapshot={starter.snapshot}
         dict={dict}
         lang={lang}
+        priority={i === 0}
       />
       </Reveal>
     );
@@ -184,6 +185,8 @@ export default async function TemplatesGalleryPage({
       />
 
       {active && active.id === "halls" && (
+        /* Band box: globals.css .ds-band already fixes
+           height: 10rem — no inline duplicate to drift. */
         <div className={`ds-band ds-band-${active.id} ds-grain`} aria-hidden="true">
           <PersonaPhoto persona={active.id} priority sizes="(max-width: 768px) 100vw, 768px" />
         </div>
