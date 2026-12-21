@@ -18,7 +18,7 @@ Three doors, named by **who you are** — never by our internal words
    occasion, invite people, watch replies. Everything an organiser
    touches lives here: ready-made invitations, my occasions, creating,
    one occasion (guests and replies, settings, report, repeat, halls,
-   helpers), help, privacy, developer docs.
+   helpers), help, pricing, privacy, developer docs.
 2. **I am a guest / أنا ضيف** — you received a link; open it, reply,
    keep your entry card. No account, no price, ever. Lost-link
    recovery lives here.

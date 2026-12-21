@@ -35,7 +35,7 @@ describe("visual system v2", () => {
     // Simplify1: PersonaCards deleted; photography over the
     // Atmosphere underlay now pinned on the landing hero itself.
     const cards = read("src/app/page.tsx");
-    expect(cards).toContain("PersonaPhoto");
+    expect(cards).toContain("data-live-demo-artefact");
     expect(read("src/components/design/PersonaPhoto.tsx")).toContain("Atmosphere");
     const page = read("src/app/page.tsx");
     expect(page).toContain("ds-hero");

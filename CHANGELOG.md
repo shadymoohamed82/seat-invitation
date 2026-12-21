@@ -7,6 +7,30 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Commercial pricing + demo journey (2026-12-21): Shady approved
+  the hybrid shape and EGP test bands — couples once per occasion
+  (entry 599–799, Complete 1,499–2,499 headline), organizers per
+  event, venues/planners subscription only after a free pilot;
+  free build/preview, exact amount confirmed before manual
+  InstaPay/Vodafone Cash payment, gateway later. New public
+  /pricing (joined to sitemap/robots/llms), Vodafone Cash channel
+  end to end, funnel shows the test bands instead of legacy USD.
+  No final price, checkout/gateway or refund claim; access lock
+  not flipped; no band gates a feature in code. Landing sample
+  now leads with the wedding sample guest door plus a quiet
+  organiser link; Meridian demoted to a quiet line naming
+  seating, meals, QR door and team; venue hall-twin stated as a
+  stylised twin from the organizer's layout. Verdict FIX-closer
+  until Shady's eyes/phone pass. Independent FIX review same day:
+  /pricing + llms now say plainly nothing is locked today (no
+  payment-opens claim while the lock is off), funnel copy drops
+  the guest-cap package the bands never named, the wedding
+  artefact stands without the demo row with Meridian as quiet
+  text links, the 3D legend renders once (always, view-only
+  included), the sample seat map follows dark mode, the arrival
+  push eases slower and a resize no longer kills Skip, and stale
+  pricing-undecided doc blockers were corrected.
+
 - Conversion measurement (2026-12-21): the visit funnel can see
   the Arabic beachhead again — `/ar|/en` public routes keep
   their language prefix in redacted analytics (bucketed UTM and

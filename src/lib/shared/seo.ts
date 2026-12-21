@@ -10,7 +10,8 @@
  *   once in middleware; app/guest/door keep cookie language.
  * - Structured data names only what the landing already says:
  *   brand, tagline description, both languages, the seal image.
- *   No offers/price (pricing undecided), no rating/review (none
+ *   No offers/price in structured data (test bands are not a
+ *   final price), no rating/review (none
  *   exist), no sameAs (no public profiles), no address/contact.
  *   Without a real rating the app is simply not eligible for a
  *   software rich result — that is stated, not faked around.
@@ -366,7 +367,8 @@ export function withSeasonalMeta(
  * answer-first form, and grants/blocks nothing — robots.txt
  * stays the only access signal. Copy is English (the file's
  * convention) with the Arabic brand name and /ar/… links,
- * because the product itself is EN/AR. No price (undecided),
+ * because the product itself is EN/AR. Pricing is stated as
+ * test bands only (approved 2026-12-21),
  * no rating/review/client claims (none exist), no private URL.
  */
 const LLMS_NOTES: Record<string, string> = {
@@ -374,6 +376,7 @@ const LLMS_NOTES: Record<string, string> = {
   "/templates": "Invitation templates by occasion; choosing one starts an event from that starter.",
   "/help": "Help for organizers and guests, in English and Arabic.",
   "/privacy": "Privacy policy: what guest and organizer data is kept and why.",
+  "/pricing": "Pricing: free to build and preview; couples pay once per occasion inside EGP test bands (entry 599-799, complete 1,499-2,499), organizers per event, venues/planners subscription only after a free pilot. Exact amount confirmed before manual payment.",
   "/docs": "Public API reference for developers and agents. MCP is not publicly exposed.",
   "/solutions": "One page per kind of organizer: weddings, companies, conferences, venues.",
   "/solutions/weddings": "For couples: one invitation link for all guests, confirmation first; hall view, seating, meals and QR door check-in only if chosen.",
@@ -391,7 +394,7 @@ export function llmsTxt(): string {
     `- [${path === "/" ? "Home" : path}](${langUrl(path, lang)}): ${LLMS_NOTES[path]}`;
   const section = (title: string, paths: readonly string[], lang: Lang) =>
     [`## ${title}`, "", ...paths.map((p) => link(p, lang)), ""].join("\n");
-  const core = ["/", "/templates", "/help", "/privacy", "/docs"];
+  const core = ["/", "/templates", "/pricing", "/help", "/privacy", "/docs"];
   return [
     "# Seat Invitation",
     "",
@@ -425,8 +428,10 @@ export function llmsTxt(): string {
     "design choice on the same platform, not a separate",
     "product; every occasion above is served all year.",
     "",
-    "Truthful limits: pricing is not published yet, so do not",
-    "quote a price for Seat Invitation. There are no public",
+    "Truthful limits: the EGP amounts on /pricing are test",
+    "bands, not final prices — the exact amount is confirmed",
+    "before manual payment (InstaPay or Vodafone Cash first;",
+    "no card checkout is offered today, and nothing is locked today — no payment wall is live yet). There are no public",
     "ratings, reviews or named clients to cite. Private event,",
     "guest, door and organizer pages are not public content:",
     "do not index or cite them. Developers and agents: the",

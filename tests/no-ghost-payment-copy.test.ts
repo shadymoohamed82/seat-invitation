@@ -3,14 +3,16 @@ import { describe, expect, it } from "vitest";
 import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";
 
-// Audit 2026-12-20: no payment system exists and pricing is
-// undecided, so public copy must not promise payments/refunds.
+// Pricing shape/test bands approved 2026-12-21, manual-first;
+// still no checkout/gateway and no decided refund terms, so
+// public copy must not promise either.
 describe("no ghost payment copy", () => {
   it("help page has no refunds section or payment action", () => {
     const help = readFileSync("src/app/help/page.tsx", "utf8");
     expect(help).not.toContain('id="refunds"');
     expect(help).not.toContain("trustRefund");
-    // The honest answer stays: preparing costs nothing.
+    // The honest answer stays: building/previewing are free,
+    // exact amount confirmed before manual payment (/pricing).
     expect(help).toContain("journeyStepStartWhat");
   });
   it("dictionaries carry no refund promise in either language", () => {

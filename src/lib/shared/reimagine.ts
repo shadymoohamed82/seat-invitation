@@ -49,9 +49,10 @@ export const EARNING_DOORS = [
 ] as const;
 
 /**
- * Honest plan state: pricing is undecided and the access lock
- * stays OFF, so the organizer home says exactly that — no
- * invented price, no fake checkout, nothing locks occasions.
+ * Honest plan state: hybrid EGP test bands approved
+ * 2026-12-21, manual-first payment, and the access lock is
+ * NOT flipped — free to build, no fake checkout, nothing
+ * locks occasions today.
  */
 export const PLAN_STATE = {
   paymentTakenToday: false,

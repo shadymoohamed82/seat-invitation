@@ -342,7 +342,7 @@ describe("robots + sitemap — private surfaces never indexed", () => {
     // private surface above stays disallowed and unlisted.
     // Transform6: one sitemap entry per language URL, Arabic first.
     const publicPaths = [
-      "/", "/help", "/privacy", "/templates", "/docs",
+      "/", "/help", "/privacy", "/pricing", "/templates", "/docs",
       "/solutions", "/solutions/weddings", "/solutions/companies",
       "/solutions/conferences", "/solutions/venues",
       "/solutions/egypt", "/solutions/egypt/engagement",

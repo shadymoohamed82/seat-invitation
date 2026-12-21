@@ -26,7 +26,7 @@ and `sitemap.ts`, so the four can never drift apart.
   `@graph`: `WebSite` + `Organization` + `WebApplication`, with
   both brand names (served name + `alternateName`), the existing
   meta description, `inLanguage: [en, ar]` and the seal image.
-  Nothing is invented: **no offers/price** (pricing is undecided),
+  Nothing is invented: **no offers/price in structured data** (EGP test bands on /pricing are not a final price),
   **no rating/review** (none exist — so no software rich result
   until real, visible reviews exist), no `sameAs` profiles, no
   address or contact. AEO/GEO answers can cite the entity, its
@@ -237,10 +237,10 @@ renders it, so flipping any half is one edit.
   `llmsTxt()` in the seo leaf, served static by
   `src/app/llms.txt/route.ts`, so links cannot drift from
   `PUBLIC_PATHS` (pinned: every URL public EN/AR, every public
-  path listed, no private URL, no price/rating/client claim).
+  path listed, no private URL, no final-price/rating/client claim).
   Answer-first entity statement, who each door serves,
-  truthful limits (pricing unpublished — do not quote a
-  price; no ratings/reviews/clients; MCP not publicly
+  truthful limits (EGP test bands on /pricing are not final
+  prices and nothing is locked today; no ratings/reviews/clients; MCP not publicly
   exposed; `/docs` is the API reference), EN links plus the
   Arabic `?lang=ar` set. Honest status: it is a community
   proposal, not a standard; Google Search says it does not

@@ -25,6 +25,9 @@ export interface Hall3DProps {
   viewMode: HallViewMode;
   /** WebGL context lost mid-scene — the wrapper falls back to 2D. */
   onContextLost?: () => void;
+  /** Arrival push controls (CameraRig): Skip signal + running state. */
+  skipEntrySignal?: number;
+  onEntryPushChange?: (pushing: boolean) => void;
 }
 
 export interface FlatSeat {

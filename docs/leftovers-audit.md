@@ -100,9 +100,9 @@ historical sections keep their basis commits.
 **Launch essentials** — the product cannot charge or flip flags
 without these; everything else waits behind them:
 
-1. Pricing model decision (SHADY): subscription vs per-event.
-   Entitlement stays neutral for either; blocks lock messaging and
-   team pricing, not engineering.
+1. Final amounts from test-band conversion evidence (shape
+   approved 2026-12-21: hybrid EGP test bands, manual-first).
+   Blocks lock flip messaging, not engineering.
 2. Custom domain (SHADY): passkey RP ID, magic link, Resend
    SPF/DKIM, OAuth redirects move in one coordinated step.
 3. Operator passkey enrolment (SHADY + ceremony build): ≥2 keys
@@ -423,11 +423,12 @@ behaviour). Do not raise until the end. Not a defect.
 
 ## 11. Pricing / domain / Shady decisions — SHADY, blocking flips not building
 
-- Pricing model: REOPENED, undecided (subscription vs per-event).
-  Entitlement design stays neutral; tiers/bands exist as the manual-
-  activation shape ($49–79 / $99–149 / $199–299, caps 120/300/600).
-  Blocks: lock flip messaging, team per-seat pricing. Does not block
-  engineering.
+- Pricing shape: APPROVED 2026-12-21 (hybrid; couple EGP test
+  bands entry 599–799 / Complete 1,499–2,499, organizers per
+  event, venues/planners subscription after free pilot; manual
+  InstaPay/Vodafone Cash first). Internal caps 120/300/600 size
+  passes; no band gates a feature. Final amounts + refund terms
+  still open. Blocks: lock flip messaging. Not engineering.
 - Custom domain: SHADY's later decision; blocks passkey enrolment,
   magic link, Resend SPF/DKIM, OAuth redirect move (one coordinated
   step, `docs/provider-setup-checklist.md`).

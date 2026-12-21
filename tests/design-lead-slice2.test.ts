@@ -34,8 +34,10 @@ describe("imagery: own, budgeted, never in DB, graceful fallback", () => {
     expect(photo).not.toMatch(/https?:\/\//);
   });
   it("doors + hero + gallery band use photography", () => {
-    // Simplify1: PersonaCards deleted; hero+gallery photography remain.
-    expect(read("src/app/page.tsx")).toContain("PersonaPhoto");
+    // Simplify1: PersonaCards deleted. 2026-12-21: the wedding
+    // sample artefact is the hero proof (no photo fallback), the
+    // gallery band keeps its photography.
+    expect(read("src/app/page.tsx")).toContain("data-live-demo-artefact");
     expect(read("src/app/templates/page.tsx")).toContain("PersonaPhoto");
   });
 });

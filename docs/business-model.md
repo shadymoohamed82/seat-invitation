@@ -1,13 +1,12 @@
 # Business model — flexible by design, priced by decision
 
-Status: design readiness only. Pricing is **undecided** by the owner
-(Shady); no amount, tier price, discount or "free forever" promise is
-stated or implied in this document, and none may be copied from it
-into customer copy. Research behind the shapes:
+Status: hybrid shape approved by Shady 2026-12-21: couples pay once per occasion inside EGP test bands (entry 599–799, Complete 1,499–2,499 headline), organizers per event, venues/planners subscription only after a free pilot; free build/preview, exact amount confirmed before manual InstaPay/Vodafone Cash payment, gateway later. Test bands are not final prices and no band gates a feature in code; the access lock is not flipped by this decision.
+No discount or "free forever" promise is stated or implied; customer
+copy reads the bands only from `src/lib/shared/pricing.ts` (/pricing). Research behind the shapes:
 `docs/saas-research.md`. Plain-Arabic decision map for the owner:
 `docs/decisions-plain.md`. Market-face honesty today:
-`docs/market-readiness.md` ("preparing an event costs nothing; exact
-prices appear before any payment").
+`docs/market-readiness.md` ("building and previewing are free; the
+exact amount is confirmed before any payment").
 
 Constants that every shape must obey, no exceptions: flags OFF until
 their own gate (the access lock does not flip for a pricing idea), no
@@ -44,12 +43,11 @@ Entitlement states already designed: available, active, consumed,
 expired, refunded, revoked. Grants are idempotent by source +
 source reference (manual code redemption first, provider webhook
 later); the recorded amount/currency is a server-written snapshot,
-never trusted from a client. The internal tier bands in
-`src/lib/shared/pricing.ts` are explicitly not a customer promise and
-are not announced; they get re-checked in launch research before
-anything is shown.
+never trusted from a client. The internal organizer guest-cap tiers in
+`src/lib/shared/pricing.ts` (legacy USD bands) are explicitly not a customer promise; the public couple EGP test bands beside them are
+the only announced ranges, labelled test-only wherever shown.
 
-## The four shapes (all supported, none chosen)
+## The shapes (hybrid chosen 2026-12-21; entitlement supports each)
 
 ### A. One-off occasion (individual / couple)
 
@@ -106,10 +104,10 @@ producers.
 - Sending: the organizer sends invitations themselves, manually;
   there is no per-message meter because there is no automatic sending.
 
-## Decision criteria (how the owner will be asked, at launch only)
+## Decision criteria (how test bands become final prices)
 
-Nothing is asked now. At the commercial-launch decision, the proposal
-brought to Shady must answer, with evidence gathered by then:
+The shape is decided; final amounts are set from evidence gathered
+at the tested bands. That proposal must answer:
 
 1. **Who actually arrived?** Segment mix from real sign-ups (couples
    vs companies vs venues), not forecasts.
@@ -124,20 +122,21 @@ brought to Shady must answer, with evidence gathered by then:
    first customers, currency handling recorded as paid (never a
    silent conversion rate), and support load per shape.
 
-The recommendation must name one primary shape per segment (they may
-differ: A for couples, C or D for professionals), the exact amounts
-proposed with reasons, and what happens to existing organizers
-(grandfathering) — then Shady approves or adjusts. Until that day:
-no lock blocks anyone, no price is shown, development waits on
-nothing in this document.
+The chosen primary shape per segment is A for couples, B for
+organizers, C/D for venues/planners after a free pilot. Final
+amounts and grandfathering return to Shady with conversion evidence.
+Until the lock's own gates verify: no lock blocks anyone, and the
+test bands on /pricing are the only amounts shown.
 
-## Launch sequence when the decision lands (engineering, not now)
+## Launch sequence from the approved shape
 
-1. Re-check internal bands against measured cost + market research;
-   update the single pricing leaf (`src/lib/shared/pricing.ts`) only.
-2. Terms + refund copy written from the decided shape, EN + AR.
-3. Payment producer behind the existing grant idempotency (webhook =
-   source reference); manual activation codes remain the fallback.
+1. Test bands live on /pricing from the single pricing leaf;
+   final amounts update that leaf only, from conversion evidence.
+2. Terms + refund copy: still to be decided and written, EN + AR —
+   no refund policy is promised until then.
+3. Manual InstaPay/Vodafone Cash activation first; a gateway
+   producer later behind the existing grant idempotency (webhook =
+   source reference), manual codes remain the fallback.
 4. Flag-on gates in order (`docs/flag-on-readiness.md`): backfill,
    operator passkey, provider setup — each verified before any flip.
 5. Market copy updated in the same release: price shown before
@@ -145,11 +144,10 @@ nothing in this document.
 
 ## Explicitly not decided / not built
 
-- No amounts, no tier names for customers, no discounts, no trials
-  with invented terms.
+- No final amounts beyond the labelled EGP test bands, no discounts,
+  no trials with invented terms, no refund terms yet.
 - No ticket selling or percentage-of-ticket revenue (guests never see
   price; we are not a ticketing marketplace).
 - No per-message, per-guest-reply or per-staff-seat metering.
-- No subscription table, payment provider or pricing page built in
-  this slice; entitlement code is owned by parallel slices and was
-  not touched here.
+- No subscription table or payment provider built; the pricing page
+  states the approved shape and test bands only.

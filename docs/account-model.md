@@ -32,8 +32,9 @@ Entitlement attaches to the EVENT, not the person
 that night — owner, team, door, guests — inherits its state.
 A future subscription mints/answers through the same
 entitlement shape (`kind='subscription_event' | 'subscription'`
-already named); pricing model (per-event vs subscription) is
-still an open decision and this model stays flexible for both.
+already named); the pricing shape is the approved hybrid
+(2026-12-21: per-occasion/per-event first, subscription only
+after a free pilot) and this model serves each producer.
 
 ## Platform admin (operator) — what exists
 

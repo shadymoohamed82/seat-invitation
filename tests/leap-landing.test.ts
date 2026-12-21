@@ -43,7 +43,7 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     expect(page).toContain("sample company dinner");
     expect(page).toContain("عشاء شركة تجريبي");
     expect(count(page, "data-demo-guest-cta")).toBe(1);
-    expect(count(page, "data-demo-organizer-cta")).toBe(1);
+    expect(count(page, "data-demo-organizer-cta")).toBe(0); // Meridian demoted to a quiet text line (2026-12-21)
     expect(count(page, "data-proof-trust")).toBe(0); // Transform1: demo explained once
   });
 

@@ -26,10 +26,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Help (Slice B). No payment system exists and pricing is
- * undecided (audit 2026-12-20), so this page promises no
- * payment or refund terms — only what is true today:
- * preparing costs nothing.
+ * Help (Slice B). Pricing shape approved 2026-12-21 (EGP
+ * test bands, manual-first payment — see /pricing); this page
+ * still promises no refund terms, only what is true today:
+ * building and previewing are free, exact amount confirmed
+ * before payment.
  */
 export default async function HelpPage() {
   const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
@@ -86,12 +87,13 @@ export default async function HelpPage() {
           ))}
         </div>
       </section>
-      {/* What starting costs, honestly: preparing costs
-          nothing. No payment/refund copy until a payment
-          system and pricing actually exist (audit 2026-12-20). */}
+      {/* What starting costs, honestly: free to build/preview,
+          test bands on /pricing, exact amount confirmed before
+          manual payment. No refund terms promised here. */}
       <TrustSection
         title={dict.pricePreviewTitle}
         what={dict.journeyStepStartWhat}
+        action={{ href: localizedHref("/pricing", lang), label: lang === "ar" ? "شوف الأسعار" : "See pricing" }}
       />
       {/* Declutter r3: password/API are rare detail — summary-
           then-detail. */}

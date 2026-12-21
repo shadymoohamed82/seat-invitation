@@ -367,3 +367,49 @@ export function seatViewPose(
     target: [far.x, 1.0, far.z],
   };
 }
+
+/**
+ * Arrival push (commercial demo coherence round): entering 3D is a
+ * short camera push — the eye starts pulled back along the SAME
+ * view direction (doors behind you, hall opening ahead) and eases
+ * to the pose. One factor, named, so the motion is a budget not a
+ * vibe: 1.35× distance reads as arrival without flying through
+ * walls. Reduced-motion and the Skip control jump straight to the
+ * pose (CameraRig); the final frame is identical either way.
+ */
+export const ARRIVAL_PUSH_FACTOR = 1.35;
+
+export function arrivalStartPose(pose: CameraPose): CameraPose {
+  const [px, py, pz] = pose.position;
+  const [tx, ty, tz] = pose.target;
+  return {
+    position: [
+      tx + (px - tx) * ARRIVAL_PUSH_FACTOR,
+      ty + (py - ty) * ARRIVAL_PUSH_FACTOR,
+      tz + (pz - tz) * ARRIVAL_PUSH_FACTOR,
+    ],
+    target: pose.target,
+  };
+}
+
+/**
+ * Sparse dust in the hall light — ONE static Points draw, no
+ * animation loop (frameloop="demand" stays: an idle scene costs
+ * nothing and reduced-motion guests see the same still air).
+ * Deterministic (seeded LCG) so every guest and every screenshot
+ * sees the same hall; the budget is the cap, not a target.
+ */
+export const HALL_PARTICLE_BUDGET = 140;
+
+export function hallParticlePositions(): number[] {
+  let seed = 20261221;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  const out: number[] = [];
+  for (let i = 0; i < HALL_PARTICLE_BUDGET; i++) {
+    out.push((rand() * 2 - 1) * 4.8, 0.4 + rand() * 2.9, (rand() * 2 - 1) * 6.2);
+  }
+  return out;
+}

@@ -111,11 +111,12 @@ describe("llms.txt — generated, public-only, truthful", () => {
     }
   });
 
-  it("states the entity and limits; invents no price, rating or client", () => {
+  it("states the entity and limits; test bands only, no rating or client", () => {
     expect(text).toContain("event management and");
-    expect(text).toContain("pricing is not published yet");
+    expect(text).toContain("not final prices");
+    expect(text).toContain("599");
     expect(text).toContain("MCP is not publicly exposed");
-    expect(text).not.toMatch(/\$\s?\d|EGP|جنيه|per month|\/mo\b/);
+    expect(text).not.toMatch(/\$\s?\d|per month|\/mo\b/);
     expect(text).not.toMatch(/\d(\.\d)?\s*(stars?|★)|\d+\s*(reviews?|clients?|customers?)/i);
   });
 

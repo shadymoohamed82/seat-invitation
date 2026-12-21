@@ -61,7 +61,7 @@ describe("landing comprehension: what, who, next, returning", () => {
   });
 
   it("hero is a slim emotion strip; doors are compact and near the top", () => {
-    expect(page).toContain('data-hero-strip');
+    expect(page).toContain('data-live-demo-artefact'); // wedding sample artefact is the hero proof (2026-12-21)
     // Simplify1: PersonaCards deleted (unmounted); persona worlds
     // live in the templates gallery, entrances on the landing.
     expect(page).toContain("data-entrances");
@@ -91,6 +91,6 @@ describe("landing comprehension: what, who, next, returning", () => {
 
   it("one proof with honest trust row kept", () => {
     expect(count(page, "data-proof-trust")).toBe(0); // Transform1: demo explained once
-    expect(count(page, "landing-secondary-cta")).toBe(2);
+    expect(count(page, "landing-secondary-cta")).toBe(1); // Meridian quiet line
   });
 });

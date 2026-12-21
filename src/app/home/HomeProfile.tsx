@@ -134,15 +134,16 @@ export default function HomeProfile({
           </div>
         )}
       </div>
-      {/* Honest plan state (pricing undecided, access lock OFF):
-          no invented price, no fake payment step — the organizer
-          reads exactly where paying stands today. */}
+      {/* Honest plan state (hybrid test bands approved
+          2026-12-21, access lock NOT flipped): free to build,
+          exact amount confirmed before manual payment — no
+          no fake payment page, nothing locks occasions today. */}
       <div data-plan-state className="mt-4 rounded-2xl border p-4" style={{ borderColor: "var(--gold-hairline)" }}>
         <p className="font-bold">{lang === "ar" ? "خطتك" : "Your plan"}</p>
         <p className="mt-0.5 text-sm leading-relaxed opacity-70">
           {lang === "ar"
-            ? "مفيش دفع بيتم هنا النهاردة، ومناسباتك مش مقفولة عليك. لما الخطط تفتح، هتشوف السعر بوضوح قبل أي خصم — وانت اللي تقرر."
-            : "No payment is taken here today, and nothing locks your occasions. When plans open, you will see the price plainly before anything is charged — and the choice stays yours."}
+            ? "البناء والمعاينة مجانًا، ومناسباتك مش مقفولة عليك. الأسعار الحالية نطاقات اختبار بالجنيه، والمبلغ الدقيق بيتأكد معاك قبل أي دفع يدوي — وانت اللي تقرر."
+            : "Building and previewing are free, and nothing locks your occasions. Current amounts are EGP test ranges; the exact amount is confirmed with you before any manual payment — and the choice stays yours."}
         </p>
       </div>
     </section>

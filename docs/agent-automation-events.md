@@ -207,12 +207,12 @@ Remaining, named with owners:
    ids/counts only, derived secrets, resolve-and-pin sender,
    organizer UI). Batch-window approval was rejected for v1
    (exact-body law); inbound webhooks are out of scope;
-   delivery metering waits for the pricing decision.
+   delivery metering waits for final amounts (shape decided 2026-12-21).
 2. **Entitlement metering** (owner: pricing/market slice). The
    checker exists (`src/lib/ops-entitlements.ts`: off/shadow/
    enforce, shrink-always-allowed, guest/door never see a lock,
    no invented price or limit). Counters storage and any
-   commercial limit wait for the pricing decision (parked);
+   commercial limit wait for final amounts (shape decided);
    automation rule counts are a named meter candidate.
 3. **Retention window** for dispatched outbox/terminal runs
    beyond erasure: rows are ids/counts only and bounded by

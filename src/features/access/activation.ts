@@ -1,8 +1,10 @@
 /**
  * Access feature — manual activation (slice 6, slice B/C §5.3/5.5).
  *
- * v1 money flow, exactly as locked: the host pays by InstaPay,
- * bank transfer, Fiverr or PayPal; a HUMAN confirms the money
+ * Manual-first money flow (approved 2026-12-21): the host
+ * pays by InstaPay or Vodafone Cash first (bank/Fiverr/PayPal
+ * stay recordable for operator-arranged cases); a HUMAN
+ * confirms the money
  * actually arrived (never a screenshot as proof, no provider
  * integration, nothing sent automatically — the code reaches the
  * host by whatever human channel they already talk on); the
@@ -39,7 +41,7 @@ import { DEMO_EVENT_ID } from "@/lib/host-auth";
 import { countBillableGuests } from "@/lib/shared/billable-guests";
 import { priceWithinBand, tierForCap, fittingTier } from "@/lib/shared/pricing";
 
-export const ACTIVATION_CHANNELS = ["instapay", "bank", "fiverr", "paypal"] as const;
+export const ACTIVATION_CHANNELS = ["instapay", "vodafone-cash", "bank", "fiverr", "paypal"] as const;
 export type ActivationChannel = (typeof ACTIVATION_CHANNELS)[number];
 
 /** A code lives 30 days from issue — long enough for a host

@@ -27,8 +27,9 @@
  * and confirmation steps are shared, world-styled.
  */
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useLang } from "@/components/LanguageProvider";
+import { useTheme } from "next-themes";
 import { formatPartyEcho } from "@/lib/i18n-client";
 import type { SampleDef, SampleStep } from "@/lib/shared/template-sample";
 import { worldEntry } from "@/lib/shared/world-entry";
@@ -75,6 +76,9 @@ import {
 import { occasionDefaults } from "@/lib/shared/occasion-defaults";
 import { occasionWorld, worldCountdownTarget, worldDateLabel, worldVars, type OccasionWorld } from "@/lib/shared/occasion-worlds";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
+import { demoLayoutTables } from "@/lib/shared/venue-layout";
+import { HALL_IDENTITIES } from "@/lib/shared/hall-identity";
+import type { SeatView } from "@/lib/types";
 
 const PHOTO_FOR: Record<string, AtmospherePersona> = {
   wedding: "weddings", "annual-dinner": "companies",
@@ -92,11 +96,14 @@ const STEP_LABEL = {
   confirmation: "samplePreviewStepConfirmation",
 } as const;
 
-const SAMPLE_TABLES: { label: string; taken: number[] }[] = [
-  { label: "1", taken: [2, 5] },
-  { label: "2", taken: [1] },
-  { label: "3", taken: [3, 4, 6] },
-];
+// The seat step is the REAL hall twin (commercial coherence: the
+// sample must not be a second, lesser product). Same SeatMap, same
+// demo layout, same 3D tap a guest gets — lazy like the ceremony
+// above so the sample's first load never carries the map chunk.
+const SampleSeatMap = dynamic(
+  () => import("@/components/SeatMap").then((m) => m.SeatMap),
+  { ssr: false, loading: CeremonyLoading },
+);
 
 
 function Countdown({ world }: { world: OccasionWorld }) {
@@ -149,6 +156,7 @@ export default function SamplePreview({
   const [attending, setAttending] = useState(true);
   const [party, setParty] = useState(2);
   const [seat, setSeat] = useState<string | null>(null);
+  const [seatLabel, setSeatLabel] = useState<string | null>(null);
   const [meal, setMeal] = useState<string | null>(null);
   // Wedding only: the reply opens after the seal tap, as for a guest.
   const [ceremonyOpened, setCeremonyOpened] = useState(false);
@@ -159,6 +167,32 @@ export default function SamplePreview({
     initialDesignId ?? occasion?.designId ?? "arch-ivory",
   );
   const design = resolveWeddingDesign(designId);
+  // Real demo hall, a few seats already booked so the legend and
+  // states read truthfully; picking is in-memory only, as before.
+  const sampleTables = useMemo(() => {
+    let n = 0;
+    return demoLayoutTables().map((t) => ({
+      ...t,
+      seats: t.seats.map((sv) => {
+        n += 1;
+        return n % 7 === 3 ? { ...sv, status: "BOOKED" as const } : sv;
+      }),
+    }));
+  }, []);
+  const { resolvedTheme } = useTheme();
+  const sampleTheme = resolvedTheme === "dark" ? HALL_IDENTITIES[0].themeDark : HALL_IDENTITIES[0].themeLight;
+  // Same 3D hero entry as the guest hall step (HallInviteMoment):
+  // the map reports availability, the hero button opens it.
+  const [threeD, setThreeD] = useState({ available: false, failed: false, mode: "2d" as "2d" | "3d" });
+  const handleThreeDStatus = useCallback(
+    (st: { available: boolean; failed: boolean; mode: "2d" | "3d" }) => {
+      setThreeD((prev) =>
+        prev.available === st.available && prev.failed === st.failed && prev.mode === st.mode ? prev : st,
+      );
+    },
+    [],
+  );
+  const [threeDRequest, setThreeDRequest] = useState(0);
   const step = steps[at];
   const last = at === steps.length - 1;
   const canNext =
@@ -169,7 +203,7 @@ export default function SamplePreview({
   const name = dict[def.nameKey];
 
   function restart() {
-    setAt(0); setAttending(true); setParty(2); setSeat(null); setMeal(null);
+    setAt(0); setAttending(true); setParty(2); setSeat(null); setSeatLabel(null); setMeal(null);
     setCeremonyOpened(false);
   }
 
@@ -328,33 +362,45 @@ export default function SamplePreview({
             </div>
           )}
           {step === "seat" && (
-            <>
+            <div className="-mx-2">
               <p className="chrome-ink-2 text-sm leading-relaxed">{dict.samplePreviewSeatWhat}</p>
-              <div className="mt-6 grid grid-cols-3 gap-4">
-                {SAMPLE_TABLES.map((t) => (
-                  <div key={t.label}>
-                    <div className="chrome-card mx-auto flex h-14 w-14 items-center justify-center rounded-full font-bold" dir="ltr">{t.label}</div>
-                    <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-                      {[1, 2, 3, 4, 5, 6].map((n) => {
-                        const id = `${t.label}-${n}`;
-                        const taken = t.taken.includes(n);
-                        return (
-                          <button key={id} type="button" disabled={taken} dir="ltr"
-                            aria-pressed={seat === id} aria-label={id}
-                            onClick={() => setSeat(id)}
-                            className="h-11 w-11 rounded-full text-sm font-bold disabled:opacity-40"
-                            style={{
-                              background: seat === id ? "var(--chrome-accent-solid)" : "var(--chrome-surface)",
-                              color: seat === id ? "var(--chrome-on-accent)" : "var(--chrome-ink)",
-                              border: "1px solid var(--chrome-accent)",
-                            }}>{n}</button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+              <div className="mt-4" data-sample-seat-map>
+                <SampleSeatMap
+                  tables={sampleTables}
+                  theme={sampleTheme}
+                  open3DSignal={threeDRequest}
+                  onThreeDStatus={handleThreeDStatus}
+                  mySeatIds={seat ? new Set([seat]) : new Set<string>()}
+                  onSeatClick={(sv: SeatView) => {
+                    if (sv.status !== "FREE" && sv.id !== seat) return;
+                    if (sv.id === seat) { setSeat(null); setSeatLabel(null); }
+                    else {
+                      setSeat(sv.id);
+                      const table = sampleTables.find((t) => t.id === sv.tableId);
+                      setSeatLabel(table ? `${table.label} · ${sv.label}` : sv.label);
+                    }
+                  }}
+                />
               </div>
-            </>
+              {threeD.available && threeD.mode === "2d" && (
+                <button
+                  type="button"
+                  onClick={() => setThreeDRequest((n) => n + 1)}
+                  className="mx-auto mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl border-2 px-4 py-2"
+                  style={{ borderColor: `${sampleTheme.gold}aa`, color: sampleTheme.ink }}
+                >
+                  <span className="text-center leading-tight">
+                    <span className="block text-[15px] font-bold">{dict.view3D}</span>
+                    <span className="block text-[11px] opacity-70">{dict.view3DHeroSub}</span>
+                  </span>
+                </button>
+              )}
+              {seatLabel && (
+                <p className="mt-3 text-sm font-bold" aria-live="polite">
+                  {dict.hallYourSeat.replace("{table}", seatLabel.split(" · ")[0])}
+                </p>
+              )}
+            </div>
           )}
           {step === "meal" && (
             <>
@@ -402,7 +448,7 @@ export default function SamplePreview({
                   <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.samplePreviewCardWhat}</p>
                   {(seat || meal) && (
                     <p className="mt-3 text-sm font-semibold">
-                      {[seat ? `${dict.samplePreviewStepSeat}: ${seat}` : null, meal].filter(Boolean).join(" · ")}
+                      {[seatLabel ? `${dict.samplePreviewStepSeat}: ${seatLabel}` : null, meal].filter(Boolean).join(" · ")}
                     </p>
                   )}
                 </>
@@ -423,7 +469,7 @@ export default function SamplePreview({
           ) : (
             <button type="button" disabled={!canNext} onClick={() => goTo(at + 1)}
               className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-40">
-              {step === "invitation" ? dict.samplePreviewStepRsvp : dict.samplePreviewNext}
+              {step === "invitation" ? dict[STEP_LABEL[steps[at + 1]]] : dict.samplePreviewNext}
             </button>
           )}
         </div>

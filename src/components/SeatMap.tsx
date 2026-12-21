@@ -462,7 +462,7 @@ export const SeatMap = memo(function SeatMap({
       </div>
       )}
 
-      {showLegend && (
+      {showLegend && mode !== "3d" && (
         <SeatMapLegend dict={dict} theme={theme} chromeInk={chromeInk} />
       )}
     </div>

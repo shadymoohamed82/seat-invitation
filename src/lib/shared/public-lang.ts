@@ -25,7 +25,7 @@ export const LOCAL_SOLUTION_PATHS = [
 ] as const;
 
 export const PUBLIC_PATHS = [
-  "/", "/help", "/privacy", "/templates", "/docs",
+  "/", "/help", "/privacy", "/pricing", "/templates", "/docs",
   ...SOLUTION_PATHS, ...LOCAL_SOLUTION_PATHS,
 ] as const;
 

@@ -67,8 +67,8 @@ describe("reimagined reference contract (2026-12-17 evening)", () => {
     expect(PLAN_STATE).toEqual({ paymentTakenToday: false, accessLockOn: false });
     const home = read("src/app/home/HomeProfile.tsx");
     expect(home).toContain("data-plan-state");
-    expect(home).toContain("No payment is taken here today");
-    expect(home).not.toMatch(/\$\s?\d|EGP|USD|checkout/i);
+    expect(home).toContain("nothing locks your occasions");
+    expect(home).not.toMatch(/\$\s?\d|USD|checkout/i);
   });
 
   it("teddy companion: platform/organizer only, never guest/door", () => {

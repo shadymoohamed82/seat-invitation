@@ -4,8 +4,9 @@
  * The vocabulary of the lock, defined once. Design:
  * access-control-20261212 REPORT.md + slice-a-lock.md §2/§5/§6.
  *
- * PRICING FLEXIBILITY (decided 2026-12-12: subscription vs
- * per-event is undecided): an entitlement is NOT synonymous with a
+ * PRICING SHAPE (hybrid approved 2026-12-21: per-occasion/
+ * per-event first, subscription only after a free pilot): an
+ * entitlement is NOT synonymous with a
  * pass. `EntitlementKind` already names 'subscription' so a future
  * subscription answers the same decision shape — either by minting
  * kind='subscription_event' pass rows, or by the access module
@@ -60,7 +61,7 @@ export type AccessReasonCode =
   | "EVENT_NOT_FOUND";
 
 /** Where an entitlement came from. 'subscription' has no producer
- *  yet — it exists so the shape is stable before pricing is. */
+ *  yet — it arrives only after a free pilot proves weekly use. */
 export type EntitlementKind =
   | "event_pass"
   | "subscription_event"

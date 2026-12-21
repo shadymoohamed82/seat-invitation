@@ -40,15 +40,21 @@ describe("scene wiring", () => {
   });
   it("camera easing is frame-rate independent and pan is clamped", () => {
     const src = read("CameraRig.tsx");
-    expect(src).toContain("Math.exp(-6 *");
+    expect(src).toContain("entryPushing.current ? 2.4 : 6"); // entry push eases slower, flights snappy
     expect(src).toContain("MathUtils.clamp(controls.target.x");
     expect(src).not.toContain("lerp(d.position, 0.18)");
   });
 });
 
 describe("wrapper chrome", () => {
-  it("canvas aspect leaves no empty band (100/98, not 100/128)", () => {
-    expect(read("Hall3DView.tsx")).toContain('aspectRatio: "100 / 98"');
+  it("canvas aspect leaves no empty band (portrait 3/4 phone, 100/98 wider)", () => {
+    // Arrival-journey round: portrait full-bleed on phones (the
+    // reel grammar), the proven 100/98 frame from sm up — never
+    // the old 100/128 empty band at any width.
+    const view = read("Hall3DView.tsx");
+    expect(view).toContain("aspect-[3/4]");
+    expect(view).toContain("sm:aspect-[100/98]");
+    expect(view).not.toContain("100 / 128");
   });
   it("Arabic labels never get letter-spacing (it disconnects letters)", () => {
     const src = read("Hall3DView.tsx");

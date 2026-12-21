@@ -10,7 +10,7 @@
 > engages, explicit `off` holds). Better Auth providers are NOT
 > a prerequisite for account authority (legacy email/password
 > sessions are account authority). Still OFF: `ACCESS_LOCK_MODE`
-> enforcing stages (pricing undecided; shadow only logs
+> enforcing stages (test bands approved, lock not flipped; shadow only logs
 > would-blocks, guest/door never see lock copy),
 > `AUTH_BETTER_ENABLED` (providers/domain),
 
@@ -136,7 +136,7 @@ Provider console setup (Shady, items 1–4) · custom domain
 (Shady's decision, item 5) · passkey enrolment/verification
 ceremony + plugin (domain round) · Resend code wiring + magic
 link (domain) · live backfill execution · every flag flip ·
-pricing model decision (subscription vs per-event — entitlement
+final amounts from test-band evidence (shape decided 2026-12-21 — entitlement
 stays neutral) · Paymob/Paddle (manual activation v1,
 `docs/activation-runbook.md`) · Facebook sign-in (later) · team
 OpenAPI (at team flip) · account-authority flip (item 8; readiness-script coverage

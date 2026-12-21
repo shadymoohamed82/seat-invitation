@@ -3,19 +3,20 @@
  * slice 6, W2-11 price half; slice C §5.4/§11 check 6: one
  * number, everywhere).
  *
- * Caps 120/300/600 and bands $49–79 / $99–149 / $199–299 were
- * decided 2026-12-12. A band, not a single figure, because the
- * done-for-you setup depth varies inside it — the exact amount
- * is confirmed with the host before money moves, and the
- * activation code records what was actually paid
- * (price_minor/currency on the code + pass, server-written).
- *
- * PRICING-MODEL FLEXIBILITY (decided 2026-12-12: subscription vs
- * per-event is undecided): nothing here names a billing model.
- * A tier is "opening an event of this size costs in this band
- * today" — copy built on it must promise neither a subscription
- * nor per-event pricing forever. If the model changes, this
- * leaf is the one place that changes with it.
+ * Two scopes live here and must never be confused:
+ * 1. PRICING_TIERS below: internal organizer guest-cap tiers
+ *    (caps 120/300/600, legacy USD bands from 2026-12-12). They
+ *    size an activation pass; they are NOT the couple ladder
+ *    and NOT a public price promise.
+ * 2. COUPLE_TEST_BANDS: the public hybrid shape Shady approved
+ *    2026-12-21 — couples pay once per occasion inside EGP test
+ *    bands, organizers per event, venues/planners by
+ *    subscription only after a free pilot. Test bands are not
+ *    final prices: the exact amount is confirmed with the host
+ *    before money moves, and the activation code records what
+ *    was actually paid (price_minor/currency, server-written).
+ *    No band gates a feature in code — entry/complete describe
+ *    the scope of a night, every capability stays an opt-in.
  *
  * Shared leaf (billable-guests precedent): the funnel screen
  * (client), the activation core (server) and any future
@@ -53,9 +54,11 @@ export function tierForCap(guestCap: number): PricingTier | null {
 }
 
 /** Is a recorded USD amount inside this tier's band? Amounts in
- *  another currency (an EGP transfer, say) are recorded as paid
- *  and not band-checked — the band is a USD promise, conversion
- *  is the operator's human judgement, never a silent rate. */
+ *  another currency are recorded as paid and not band-checked:
+ *  EGP is now the manual-first currency, but organizer per-event
+ *  amounts legitimately sit outside the couple test bands, so no
+ *  band here may reject them — the operator confirms the exact
+ *  amount with the host before issuing, never a silent rate. */
 export function priceWithinBand(
   tier: PricingTier,
   priceMinor: number,
@@ -64,3 +67,18 @@ export function priceWithinBand(
   if (currency !== tier.currency) return priceMinor > 0;
   return priceMinor >= tier.priceMinMinor && priceMinor <= tier.priceMaxMinor;
 }
+
+/** Public couple ladder (approved 2026-12-21): EGP test bands
+ *  per occasion, Complete is the headline. Exact amount inside
+ *  the band is confirmed before payment; no feature gate in
+ *  code is keyed to a band. */
+export const COUPLE_TEST_BANDS = [
+  { id: "entry", minEgp: 599, maxEgp: 799, headline: false },
+  { id: "complete", minEgp: 1499, maxEgp: 2499, headline: true },
+] as const;
+
+/** Manual-first payment channels (approved 2026-12-21): a
+ *  person confirms the money arrived, then activation follows.
+ *  A card gateway comes later, only when volume justifies it —
+ *  no gateway/checkout claim may be made from this leaf. */
+export const MANUAL_FIRST_CHANNELS = ["instapay", "vodafone-cash"] as const;

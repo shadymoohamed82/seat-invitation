@@ -16,7 +16,8 @@ Eleven distinct occasion ceremony worlds, each its own shape,
 imagery and ritual; the wedding opens with a couple-initials
 envelope seal tapped to enter (the brand monogram seal stays
 removed). The little teddy mascot is deliberately nameless and
-appears only on welcome/empty/success surfaces. Honest verdict:
+is always-present and draggable, never the formal face of a
+wedding invitation. Honest verdict:
 FIX-closer, not PASS — Shady's phone pass is the design PASS, and
 green tests alone never close a surface (research → Waheed theory →
 screens → before/after his eyes judge). The design-lead record

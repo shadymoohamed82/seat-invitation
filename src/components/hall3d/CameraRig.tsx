@@ -8,8 +8,8 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
-  SEAT_HEIGHT, doorViewPose, fitDistanceForCanvas, planToWorld,
-  seatViewPose, wholeHallPose, type CameraPose,
+  SEAT_HEIGHT, arrivalStartPose, doorViewPose, fitDistanceForCanvas,
+  planToWorld, seatViewPose, wholeHallPose, type CameraPose,
 } from "./geometry";
 import type { HallFeature, TableWithSeats } from "@/lib/types";
 import type { HallViewMode } from "./scene-shared";
@@ -30,6 +30,8 @@ export function CameraRig({
   entrance,
   stage,
   mySeatPos,
+  skipEntrySignal = 0,
+  onEntryPushChange,
 }: {
   focus: string | null;
   tables: TableWithSeats[];
@@ -37,6 +39,10 @@ export function CameraRig({
   entrance: HallFeature | null;
   stage: HallFeature | null;
   mySeatPos: { x: number; z: number } | null;
+  /** Incremented by the Skip control: jump the entry push to its pose. */
+  skipEntrySignal?: number;
+  /** True only while the entry push runs — the wrapper shows Skip. */
+  onEntryPushChange?: (pushing: boolean) => void;
 }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const controls = useThree((s) => s.controls) as unknown as {
@@ -53,6 +59,15 @@ export function CameraRig({
   });
   const placed = useRef(false);
   const animating = useRef(false);
+  const entryPushing = useRef(false);
+  const entryViewKey = useRef("");
+  const onEntryPushChangeRef = useRef(onEntryPushChange);
+  onEntryPushChangeRef.current = onEntryPushChange;
+  const setEntryPushing = (v: boolean) => {
+    if (entryPushing.current === v) return;
+    entryPushing.current = v;
+    onEntryPushChangeRef.current?.(v);
+  };
   // 3D Option 1: a guest who asked for reduced motion never gets
   // the eased camera flight — the camera jumps straight to its
   // target instead (the 0.18/frame lerp below is skipped). The
@@ -99,10 +114,16 @@ export function CameraRig({
     if (viewMode === "seat" && mySeatPos) {
       return seatViewPose(mySeatPos, stage);
     }
+    // Portrait canvas is width-bound (fitDistance grows), so the
+    // same factor leaves the hall small between empty bands —
+    // screenshot-proven. Portrait pushes closer: entering and
+    // table views crop the edges like a held phone photo; the
+    // whole-hall view stays readable, only slightly tighter.
+    const portraitScale = size.width < size.height ? 0.72 : 1;
     if (viewMode === "door") {
       // Closer than whole-hall: entering, not inspecting. The
       // stage stays the distinct element at the far end.
-      return scaleTo(doorViewPose(entrance, stage), fitDistance * 0.8);
+      return scaleTo(doorViewPose(entrance, stage), fitDistance * 0.8 * portraitScale);
     }
     if (viewMode === "table" && focus) {
       const table = tables.find((t) => t.label === focus);
@@ -114,11 +135,11 @@ export function CameraRig({
             position: [w.x + whole.position[0], whole.position[1], w.z + whole.position[2]],
             target: [w.x, 0, w.z],
           },
-          fitDistance * 0.36,
+          fitDistance * 0.36 * portraitScale,
         );
       }
     }
-    return scaleTo(wholeHallPose(), fitDistance * 0.92);
+    return scaleTo(wholeHallPose(), fitDistance * 0.92 * (portraitScale < 1 ? 0.88 : 1));
   })();
   const poseKey = `${viewMode}|${focus ?? ""}|${pose.position.join(",")}|${pose.target.join(",")}`;
 
@@ -136,21 +157,49 @@ export function CameraRig({
     desired.current.position.set(...pose.position);
     desired.current.target.set(...pose.target);
     if (!placed.current) {
-      // First frame IS the pose (door eye-level) — no flight from
-      // a doll's-house frame the guest never asked for.
       placed.current = true;
-      camera.position.copy(desired.current.position);
-      if (controls) {
+      if (prefersReducedMotion) {
+        // Reduced motion: first frame IS the pose, no push, no Skip.
+        camera.position.copy(desired.current.position);
         controls.target.copy(desired.current.target);
         controls.update();
+        invalidate();
+        return;
       }
+      // Arrival push: start pulled back along the view direction
+      // (doors behind, hall opening ahead) and ease to the pose.
+      // Essential info never waits for it — the wrapper's readout,
+      // legend and toolbar are DOM, visible from the first frame,
+      // and Skip jumps straight here.
+      const start = arrivalStartPose(pose);
+      camera.position.set(...start.position);
+      controls.target.copy(desired.current.target);
+      controls.update();
+      animating.current = true;
+      entryViewKey.current = `${viewMode}|${focus ?? ""}`;
+      setEntryPushing(true);
       invalidate();
       return;
     }
+    // A viewpoint change mid-push ends the entrance: the guest has
+    // taken over, Skip leaves with it. A mere resize (pose geometry
+    // changed, same viewpoint) keeps the push and its Skip.
+    if (entryViewKey.current !== `${viewMode}|${focus ?? ""}`) setEntryPushing(false);
     animating.current = true;
     invalidate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [poseKey, controls, camera]);
+
+  useEffect(() => {
+    if (skipEntrySignal === 0 || !entryPushing.current || !controls) return;
+    camera.position.copy(desired.current.position);
+    controls.target.copy(desired.current.target);
+    controls.update();
+    animating.current = false;
+    setEntryPushing(false);
+    invalidate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [skipEntrySignal]);
 
   useFrame((_, delta) => {
     if (!controls) return;
@@ -176,7 +225,9 @@ export function CameraRig({
     }
     // Frame-rate independent easing (the old fixed 0.18/frame
     // flew twice as fast on a 120 Hz phone as on a 60 Hz one).
-    const k = 1 - Math.exp(-6 * Math.min(delta, 0.05));
+    // The entry push eases slower (~1.5s) so arrival reads and
+    // Skip is a real choice; viewpoint flights stay snappy.
+    const k = 1 - Math.exp(-(entryPushing.current ? 2.4 : 6) * Math.min(delta, 0.05));
     camera.position.lerp(d.position, k);
     controls.target.lerp(d.target, k);
     controls.update();
@@ -188,6 +239,7 @@ export function CameraRig({
       controls.target.copy(d.target);
       controls.update();
       animating.current = false;
+      setEntryPushing(false);
     }
     invalidate();
   });

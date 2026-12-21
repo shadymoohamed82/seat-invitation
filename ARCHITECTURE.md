@@ -10,17 +10,19 @@ self-serve). Account authority + team workspaces ship default-ON
 explicit `off`/`0`/`false` rolls back); link-lifetime enforcement
 (`LINK_LIFETIME_MODE`), AI phrasing (`AI_ORG_QUERY_PHRASING`) and the
 deterministic agent-tools core (`AGENT_TOOLS`) also ship default-ON
-with the same explicit rollback. Still OFF: `ACCESS_LOCK_MODE`
+with the same explicit rollback. Automation (`AGENT_AUTOMATION`) is default-ON, rule-gated, explicit-off
+rollback. Still OFF: `ACCESS_LOCK_MODE`
 enforcing stages, `AUTH_BETTER_ENABLED` providers,
-`AGENT_AUTOMATION`, and `PHOTO_OBJECT_STORAGE` until its R2 config is
+and `PHOTO_OBJECT_STORAGE` until its R2 config is
 complete; `SENTRY_DSN` unset, deferred by Shady until development
 finishes.
 
 Current reality (live head; flag-off surfaces marked):
 
-- **Persona front door** — Weddings, Halls & Parties, Conferences, and
-  Companies are separated worlds with their own vocabulary and templates
-  (`src/components/PersonaCards.tsx`, `src/lib/shared/persona-front-door.ts`).
+- **Two public entrances** — "I'm celebrating" / "I'm organizing for
+  others" on the landing (worlds linked by name in the footer:
+  weddings, companies, conferences, halls), each world separated
+  with its own vocabulary and templates.
 - **Occasion defaults are persona-true** — wedding/engagement/katb
   kitab/henna/birthday/graduation/baby shower default to
   confirmation-only (one shared link, no hall, no meals, no QR); hall
@@ -83,8 +85,8 @@ Current reality (live head; flag-off surfaces marked):
   system (`src/app/identity.css`) across landing/organizer/gallery/
   editor/invitation/door, Winter Arch as its Christmas edition
   (`src/components/design/ChristmasEdition.tsx`, design id
-  `winter-arch`); nameless teddy mascot on welcome/empty/success
-  only (`src/components/mascot/SeatMascot.tsx`).
+  `winter-arch`); nameless teddy assistant, always-present and
+  draggable (`src/components/mascot/SeatMascot.tsx`).
 - **Editor + lifecycle** — numbered section editor beside live
   preview, tap-to-type edit-in-place, post-event thank-you/keepsake
   on the same link, storage quota guard
@@ -107,10 +109,9 @@ Current reality (live head; flag-off surfaces marked):
   tenant isolation, idempotency, audit hashes, durable task
   persistence (migration 044), deterministic event/seating
   analytics, event-driven automation core + durable outbox
-  (migration 045, behind the separate `AGENT_AUTOMATION` flag OFF;
-  domain emit points wired flag-off (zero behaviour change),
-  no scheduled worker, no route — flipping it today ingests
-  outbox rows only, executes/sends nothing) (`docs/agentic-tools.md`,
+  (migration 045; `AGENT_AUTOMATION` default-ON, rule-gated,
+  explicit-off rollback; prepared reminders/drafts wait for the
+  organizer's approval, nothing is sent automatically) (`docs/agentic-tools.md`,
   `docs/analytics-intelligence.md`,
   `docs/agent-automation-events.md`); proposer/approval/analytics
   routes answer 404 while `AGENT_TOOLS` is explicitly off, and agents never
@@ -210,7 +211,8 @@ roles are the only organizer authority, no new host
 secret/recovery/helper secret is issued, and legacy secrets retire
 when the event is saved into an account, in one transaction. Guest invitation links and the door
 credential are separate and stay in both models. The v2.11 record
-below is the history this model supersedes.
+below is HISTORICAL — superseded by the account model above; the
+that link there is not a current permission mechanism.
 
 - Host: per-event management link (256-bit, hashed) OR an account that
   owns the event. Helper: one named person, own revocable secret,

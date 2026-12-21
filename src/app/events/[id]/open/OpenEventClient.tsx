@@ -17,7 +17,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice } from "@/components/ui";
 import { noticeForCode } from "@/lib/error-ui";
 import { csrfHeaders } from "@/lib/host-client";
-import { PRICING_TIERS } from "@/lib/shared/pricing";
+import { COUPLE_TEST_BANDS } from "@/lib/shared/pricing";
 import { EditAnytimeNote } from "@/components/SelfServeJourney";
 
 interface Notice { title: string; reason?: string; action?: string }
@@ -35,7 +35,7 @@ export interface OpenEventProps {
   eventType?: string | null;
 }
 
-const CHANNELS = ["instapay", "bank", "fiverr", "paypal"] as const;
+const CHANNELS = ["instapay", "vodafone-cash", "bank", "fiverr", "paypal"] as const;
 
 export default function OpenEventClient(props: OpenEventProps) {
   const { dict, lang } = useLang();
@@ -55,6 +55,7 @@ export default function OpenEventClient(props: OpenEventProps) {
 
   const channelLabel = (c: string) => ({
     instapay: dict.activationChannelInstapay,
+    "vodafone-cash": dict.activationChannelVodafoneCash,
     bank: dict.activationChannelBank,
     fiverr: dict.activationChannelFiverr,
     paypal: dict.activationChannelPaypal,
@@ -256,30 +257,26 @@ export default function OpenEventClient(props: OpenEventProps) {
             ? fill(dict.pricePreviewFit, { guests: props.billableGuests, cap: props.fittingCap })
             : fill(dict.pricePreviewOver, { guests: props.billableGuests })}
         </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          {PRICING_TIERS.map((tier) => (
-            <div key={tier.guestCap}
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {COUPLE_TEST_BANDS.map((band) => (
+            <div key={band.id}
               className="rounded-2xl border p-4"
               style={{
-                borderColor: tier.guestCap === props.fittingCap ? "var(--brand-gold)" : "var(--gold-hairline)",
+                borderColor: band.headline ? "var(--brand-gold)" : "var(--gold-hairline)",
               }}>
               <p className="text-sm font-semibold">
-                {fill(dict.pricePreviewGuests, { cap: tier.guestCap })}
+                {band.id === "complete" ? dict.priceBandComplete : dict.priceBandEntry}
               </p>
               <p className="mt-1 font-serif text-2xl font-semibold" dir="ltr">
                 {fill(dict.pricePreviewRange, {
-                  min: tier.priceMinMinor / 100,
-                  max: tier.priceMaxMinor / 100,
+                  min: band.minEgp.toLocaleString("en-US"),
+                  max: band.maxEgp.toLocaleString("en-US"),
                 })}
               </p>
-              {tier.guestCap === props.fittingCap ? (
-                <p className="mt-1 text-xs font-bold uppercase tracking-widest">
-                  {dict.pricePreviewFitting}
-                </p>
-              ) : null}
             </div>
           ))}
         </div>
+        <p className="mt-3 text-sm">{dict.priceBandOrganizer}</p>
         <p className="mt-3 text-sm opacity-70">{dict.pricePreviewExact}</p>
       </section>
 

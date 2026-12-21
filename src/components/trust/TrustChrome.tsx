@@ -4,8 +4,8 @@
  * (the plain-spoken title), one next step per section, choice diet.
  * Contact renders ONLY from operator-configured env
  * (support-contact leaf): unset = no contact line at all, never an
- * invented address. No price anywhere — pricing is undecided and
- * these pages must not imply one.
+ * invented address. Pricing lives on /pricing (EGP test
+ * bands, approved 2026-12-21); trust pages link, never restate.
  */
 import Link from "next/link";
 import type { ReactNode } from "react";

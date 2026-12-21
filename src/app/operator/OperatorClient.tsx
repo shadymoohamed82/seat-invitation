@@ -65,7 +65,7 @@ export default function OperatorClient({
   } as Record<string, string>)[s] ?? s;
 
   const channelLabel = (c: string) => ({
-    instapay: dict.activationChannelInstapay, bank: dict.activationChannelBank,
+    instapay: dict.activationChannelInstapay, "vodafone-cash": dict.activationChannelVodafoneCash, bank: dict.activationChannelBank,
     fiverr: dict.activationChannelFiverr, paypal: dict.activationChannelPaypal,
   } as Record<string, string>)[c] ?? c;
   const day = (iso: string | null) => iso
@@ -115,13 +115,13 @@ export default function OperatorClient({
   }
 
   async function issueCode() {
-    const dollars = Number(actPrice);
+    const pounds = Number(actPrice);
     const data = await call("/api/operator/activation-codes", {
       accountId: actAccount.trim(), eventId: actEvent.trim(), guestCap: cap,
       channel: actChannel,
-      priceMinor: actPrice.trim() && Number.isFinite(dollars)
-        ? Math.round(dollars * 100) : undefined,
-      currency: "USD", reason: reason.trim(),
+      priceMinor: actPrice.trim() && Number.isFinite(pounds)
+        ? Math.round(pounds * 100) : undefined,
+      currency: "EGP", reason: reason.trim(),
     });
     if (data) {
       setIssuedCode(String(data.code));
@@ -278,7 +278,7 @@ export default function OperatorClient({
             <label className={label} htmlFor="op-act-channel">{dict.operatorActivationChannelLabel}</label>
             <select id="op-act-channel" className={field} value={actChannel}
               onChange={(e) => setActChannel(e.target.value)}>
-              {["instapay", "bank", "fiverr", "paypal"].map((c) => (
+              {["instapay", "vodafone-cash", "bank", "fiverr", "paypal"].map((c) => (
                 <option key={c} value={c}>{channelLabel(c)}</option>
               ))}
             </select>

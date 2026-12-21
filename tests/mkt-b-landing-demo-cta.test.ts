@@ -27,18 +27,18 @@ describe("landing demo CTAs land where their labels say", () => {
     // the guest CTA appears once (was twice, hero + artefact).
     expect(count(page, "href={`/invite/general/${demo.id}`}")).toBe(1);
     expect(count(page, "data-demo-guest-cta")).toBe(1);
-    expect(count(page, "dict.heroTryDemo")).toBe(1);
+    expect(count(page, "dict.heroTryDemo")).toBe(2); // hero CTA + artefact link label, same words
   });
 
   it("the organizer view of the sample stays one honest tap away", () => {
     expect(count(page, "href={`/events/${demo.id}`}")).toBe(1);
-    expect(page).toContain("data-demo-organizer-cta");
+    expect(page).toContain("dict.demoTryOrganizer"); // quiet text link, no second CTA button
     expect(page).toContain("dict.demoTryOrganizer");
   });
 
   it("still exactly one gold primary on the landing (the nav)", () => {
     expect(count(page, "btn-gold")).toBe(1); // leap: gold in hero
-    expect(count(page, "landing-secondary-cta")).toBe(2);
+    expect(count(page, "landing-secondary-cta")).toBe(1); // sample only; Meridian is a quiet line
   });
 
   it("new label is pure EN / pure AR with no invented claim", () => {

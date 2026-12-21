@@ -1,6 +1,6 @@
 # Market readiness — launch checklist
 
-Audited 2026-12-17 as a stranger ready to buy: landing, solutions
+Audited 2026-12-17, pricing/demo sections refreshed 2026-12-21, as a stranger ready to buy: landing, solutions
 (incl. Egypt occasions), templates + live samples, help, privacy.
 Rule throughout: trust before features, proof we can show beats
 proof we claim — no invented clients, testimonials, counts,
@@ -16,13 +16,9 @@ scarcity, prices or addresses anywhere on the market face.
   independent opt-ins; the one live proof is the labelled sample
   (no account to look, sample guests labelled, resets daily —
   the daily demo reset cron is real).
-- Pricing honesty today: "start free / preparing costs nothing"
-  is the whole promise; no price, model or "free forever" is
-  promised while pricing is parked (next section). Exact prices
-  and terms are stated to appear before any payment (help →
-  refunds), and help now answers what starting costs before the
-  refund section. Nothing on the market face implies a pricing
-  decision is needed now.
+- Pricing honesty today: hybrid shape approved by Shady 2026-12-21: couples pay once per occasion inside EGP test bands (entry 599–799, Complete 1,499–2,499 headline), organizers per event, venues/planners subscription only after a free pilot; free build/preview, exact amount confirmed before manual InstaPay/Vodafone Cash payment, gateway later. Test bands are not final prices and no band gates a feature in code; the access lock is not flipped by this decision. /pricing states it; help
+  answers what starting costs and links there. No "free forever",
+  checkout, gateway or refund promise is made.
 - Help + privacy are linked where a stranger decides: landing,
   signed-out home, sign-in, solutions, template gallery and live
   samples.
@@ -55,36 +51,28 @@ exists), and Shady's real-phone pass. Marketing entry also needs
 a green final-head CI + live health on the same commit; a red CI
 head fails entry however green local runs look.
 
-## Pricing and domain — parked until the launch decision
+## Pricing decided as test bands; domain still parked
 
-Shady's word (2026-12-17): pricing and domain details are not
-for now; we research, decide what we can, and bring him the
-whole picture at the end in plain words. The plain-Arabic map
-is `docs/decisions-plain.md`. Until the commercial launch
-decision:
+Shady approved the hybrid pricing shape and test bands
+2026-12-21 (above). Domain remains parked until its own decision.
+The plain-Arabic map is `docs/decisions-plain.md`. Until final
+amounts are set from conversion evidence:
 
-- The platform works fully without either: it lives on its
-  current Vercel address, preparing an event costs nothing, and
-  no development or demo step waits on a price or a domain.
-- No lock blocks anyone: the access-lock / paid-opening funnel
-  is built but its flag stays OFF (the funnel page does not
-  exist while off), so no customer meets a lock and no price
-  is shown. Guest and door surfaces never show price, lock or
-  registration in any stage.
-- No price is invented or promised: internal tier bands in code
-  are not a customer promise and are not announced; they get
-  re-checked in the launch research before anything is shown.
-  The billing shape (subscription vs per-event) is ours to
-  research and propose — the entitlement design already allows
-  either without a rebuild.
+- The platform works fully meanwhile: it lives on its current
+  Vercel address, building and previewing are free, and no demo
+  step waits on a final price or a domain.
+- No lock blocks anyone: the access-lock flag is NOT flipped by
+  the pricing decision, so no customer meets a lock wall. Guest
+  and door surfaces never show price, lock or registration.
+- No final price is invented or promised: internal organizer
+  guest-cap tiers in code are not a customer promise; only the
+  labelled EGP test bands are announced, exact amount confirmed
+  before manual payment.
 - Domain mechanics (pointing, certificate, redirects so no old
   link breaks) are engineering, never a question for Shady.
-- Exactly two things return to Shady, at launch only, presented
-  ready to choose: the final amounts a customer pays (our
-  researched proposal with its reasons; he approves or adjusts)
-  and the domain name (a short list of actually-available names
-  with their prices at that time). Nothing is bought, announced
-  or switched on before that.
+- Final amounts (from test-band conversion evidence) and the
+  domain name return to Shady as single decisions. Nothing is
+  bought or switched on before those.
 
 ## We finish (no decision needed from Shady)
 
@@ -105,10 +93,11 @@ decision:
 
 ## Only Shady (decisions and inputs, nothing engineering)
 
-Pricing amounts and the domain name are deliberately NOT on
-this active list — they are parked until the launch decision
-(section above; plain map in `docs/decisions-plain.md`), and
-nothing waits on them. What remains his, each asked plainly,
+Final pricing amounts (from test-band evidence) and the domain
+name are deliberately NOT on this active list — the hybrid shape
+and EGP test bands were approved 2026-12-21 (plain map in
+`docs/decisions-plain.md`), and nothing waits on final amounts.
+What remains his, each asked plainly,
 one at a time, when its moment comes:
 
 1. **Operator passkey + provider setup** — the sign-in/provider

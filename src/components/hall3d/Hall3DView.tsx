@@ -41,6 +41,7 @@ import { findMyTableLabel, freeSeatCount } from "./geometry";
 import { resolveTwinFeatures } from "@/lib/shared/twin-features";
 import type { HallFeature, SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { HallViewMode } from "./scene-shared";
+import { SeatMapLegend } from "@/components/seat-map/SeatMapChrome";
 
 /** 3D load timeout (ms) — loading-report L-11: a stalled chunk
  *  never sits on the skeleton indefinitely. */
@@ -261,6 +262,10 @@ export default function Hall3DView({
       clearTimeout(timer);
     };
   }, []);
+  // Arrival push: Skip shows only while the entry camera moves;
+  // reduced-motion guests never see it (the rig jumps, no push).
+  const [entryPushing, setEntryPushing] = useState(false);
+  const [skipEntrySignal, setSkipEntrySignal] = useState(0);
   const focusedTable =
     tables.find((t) => t.label === focusedLabel) ?? null;
   const myTableLabel = findMyTableLabel(tables, mySeatIds ?? new Set());
@@ -268,9 +273,8 @@ export default function Hall3DView({
   return (
     <div>
       <div
-        className="relative mx-auto w-full max-w-[560px] overflow-hidden rounded-2xl border"
+        className="relative mx-auto aspect-[3/4] w-full max-w-[560px] overflow-hidden rounded-2xl border sm:aspect-[100/98]"
         style={{
-          aspectRatio: "100 / 98",
           borderColor: `${theme.gold}55`,
           background: theme.bg,
         }}
@@ -288,11 +292,27 @@ export default function Hall3DView({
               focusedTableLabel={focusedLabel}
               onFocusTable={focusTable}
               onContextLost={onLoadFailed}
+              skipEntrySignal={skipEntrySignal}
+              onEntryPushChange={setEntryPushing}
             />
           ) : (
             <Hall3DSkeleton tables={tables} features={features} theme={theme} />
           )}
         </Hall3DErrorBoundary>
+        {entryPushing && (
+          <button
+            type="button"
+            onClick={() => setSkipEntrySignal((n) => n + 1)}
+            className="absolute bottom-3 end-3 min-h-[44px] rounded-full border px-4 py-2 text-sm font-bold"
+            style={{
+              borderColor: `${theme.gold}aa`,
+              background: `${theme.surface}e6`,
+              color: theme.ink,
+            }}
+          >
+            {dict.hallArrivalSkip}
+          </button>
+        )}
         {/* Orientation labels — DOM, not scene text, so they stay
             readable at every zoom and in both languages. Only the
             label that is TRUE from this viewpoint shows: from the
@@ -333,6 +353,18 @@ export default function Hall3DView({
           {dict.free}
         </p>
       )}
+
+      {/* Essential info is immediate DOM, never waiting on the
+          camera: whose seat, and what each seat state means in
+          shape + words (the same legend as the 2D map — one
+          product, state never colour-only). */}
+      {myTableLabel && (
+        <p data-hall-my-seat className="mt-3 text-center text-sm font-bold" style={{ color: theme.ink }}>
+          <span aria-hidden style={{ color: theme.goldDeep }}>◆ </span>
+          {dict.hallYourSeat.replace("{table}", myTableLabel)}
+        </p>
+      )}
+      <SeatMapLegend dict={dict} theme={theme} chromeInk={theme.ink} />
 
       {/* View choices — a calm segmented set, every option always
           present with its pressed state (the old toolbar hid the

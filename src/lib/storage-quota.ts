@@ -34,8 +34,9 @@
  *   (2 MB venue photo ≈ 2.8 MB data URL + 7 wedding photos ≈
  *   1.7 MB + hall photo) fits the per-event cap with headroom,
  *   and a busy organizer fits the account cap across ~10 such
- *   events. Pricing is undecided — these are safety rails, not
- *   a plan tier, and no copy names a price or an upgrade.
+ *   events. These are safety rails, not a plan tier (test bands
+ *   approved 2026-12-21 gate no feature), and no copy names an
+ *   upgrade.
  *
  * Bytes are stored-text length (data URLs are ASCII, so chars ==
  * bytes), the same measure as operator-overview storage. Object

@@ -65,8 +65,8 @@ describe("rethink slice2 landing clarity", () => {
   });
 
   it("sample card stays in page language; routes preserved", () => {
-    expect(page).toContain("demoEventName(demo.id, demo.name, lang)");
-    expect(page).toContain("venueName(demoVenue, lang)");
+    expect(page).toContain("dict.sampleNameWedding"); // wedding sample leads, in page language
+    expect(page).toContain('localizedHref("/pricing", lang)');
     for (const href of ['localizedHref("/studio", lang)', 'localizedHref("/home", lang)', 'localizedHref("/help", lang)', 'localizedHref("/privacy", lang)'])
       expect(page).toContain(href);
     expect(page).toContain("/invite/general/${demo.id}");

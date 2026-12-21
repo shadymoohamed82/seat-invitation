@@ -31,7 +31,7 @@ describe("landing proof: framed sample, honest trust", () => {
     for (const banned of ["testimonial", "trusted by", "first 50", "reachx"]) {
       expect(lower).not.toContain(banned);
     }
-    expect(page.split("landing-secondary-cta").length - 1).toBe(2);
+    expect(page.split("landing-secondary-cta").length - 1).toBe(1); // Meridian quiet line
     // CI362 root fix: pin was stale (zero gold) vs the landed
     // one-gold-primary landing pinned by check5/check7/agentic3.
     // Intent is "no rival primary": exactly one btn-gold.

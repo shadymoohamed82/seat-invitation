@@ -55,8 +55,8 @@ describe("R2-4 landing", () => {
     expect(at("data-utility-guest")).toBeGreaterThan(at("data-entrances"));
   });
   it("demo artefact uses registry identity, labelled live demo, no hardcoded black hero", () => {
-    expect(page).toContain("demoVenue.theme.bg");
-    expect(page).toContain("demoVenue.theme.ink");
+    expect(page).toContain("proofTheme.bg");
+    expect(page).toContain("proofTheme.ink");
     expect(page).toContain("dict.landingLiveDemo");
     expect(page).not.toContain("#171310");
     expect(page).not.toContain("night-curtain");

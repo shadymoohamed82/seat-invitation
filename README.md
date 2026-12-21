@@ -25,10 +25,11 @@ and [`CHANGELOG.md`](CHANGELOG.md)). Account-based ownership, teams,
 permissions, deterministic agent tools and rule-gated automation
 (`/automation`: the system prepares reminders/drafts for the
 organizer's approval, nothing is sent automatically) are the
-activated core, on by default with explicit-off rollback. Pricing/
-access lock, Better Auth providers, agent model execution and MCP
-exposure remain off for the named external or incomplete
-prerequisites in the changelog.
+activated core, on by default with explicit-off rollback. Pricing
+shape and EGP test bands are approved and live on /pricing
+(manual-first payment); the access lock, Better Auth providers,
+agent model execution and MCP exposure remain off for the named
+external or incomplete prerequisites in the changelog.
 The Git tag and GitHub Release are created only after final-head CI is
 green and live health reports the same commit.
 
@@ -227,10 +228,13 @@ a change breaks the contract.
 
 ## Demo state
 
-The public demo (Meridian Labs annual dinner, 120 seats) is reseeded
-daily by cron and carries clearly-badged sample guests; it is the only
-event anonymous visitors can see. Real events are never touched by the
-demo reset.
+The landing leads with the sample wedding (guest door:
+`/templates/sample/wedding`, nothing recorded) and a quiet organiser
+link; the Meridian Labs sample company dinner (seating, meals, QR
+door, team) is demoted to a quiet line. Meridian is reseeded daily
+by cron with clearly-badged sample guests and is the only event
+anonymous visitors can see. Real events are never touched by the
+demo reset. Migrations run `000`–`052`.
 
 ## Local setup
 
@@ -333,9 +337,10 @@ host calm, door-rush recovery, night producer, OpenAPI contract,
 operator platform-admin overview, account export/erasure, one
 Arch-in-the-Night identity with the Winter Arch edition, and the
 account-based authority, team workspaces and link-lifetime
-**activated on by default**; access lock / pricing and Better Auth
-providers remain **OFF** for their named external prerequisites
-(no price, lock or registration walls for guests or door team). Design verdict
+**activated on by default**; access lock and Better Auth providers
+remain **OFF** for their named external prerequisites, while
+pricing test bands are public on /pricing (no price, lock or
+registration walls for guests or door team). Design verdict
 is honestly FIX-closer, not PASS, until Shady's phone pass.
 
 ## Roadmap (current)
@@ -344,9 +349,10 @@ Market-readiness, not feature sprawl: prove commercial readiness of
 what exists, name only real launch gaps, keep the demo stable and
 clean. In order: (1) Shady's phone/visual verdict on the ceremony
 worlds and core surfaces; (2) the flag-flip chain, each step
-live-verified — pricing decision → custom domain → provider console
-setup → operator passkey enrolment → live grandfather backfill →
-staged flips (lock / auth / team / account-authority / link-lifetime),
+live-verified — final amounts from test-band evidence → custom
+domain → provider console setup → operator passkey enrolment → live
+grandfather backfill → staged flips (lock / auth / link-lifetime;
+account authority and team workspaces are already default-ON),
 never before their operating requirements verify; (3) launch ops
 proof (backup cadence, staging-Postgres proof; stranger-alone
 rehearsal is automated in-tree, real first-client run still owed). Sentry DSN, branch protection and the uptime monitor are
@@ -359,8 +365,8 @@ consolidated owned open list lives in
 
 What remains is also separated in
 [`docs/leftovers-audit.md`](docs/leftovers-audit.md): **launch
-essentials** (the flag-flip chain and its Shady decisions — pricing
-model, custom domain, operator passkey enrolment, provider console
+essentials** (the flag-flip chain and its Shady decisions — final
+amounts, custom domain, operator passkey enrolment, provider console
 setup) vs **deferrable** (subscription producer, support break-glass
 beyond today's operator recovery, account suspension / data export /
 storage quotas, checkout providers). No dates are promised; nothing

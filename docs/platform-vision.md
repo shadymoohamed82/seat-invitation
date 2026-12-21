@@ -221,10 +221,11 @@ not our internal tools.
 
 The platform is pre-market; the current release is recorded in
 `docs/versioning.md`. At the commercial launch decision, in
-order and with no invented numbers: pricing is researched and
-proposed for Shady's approval (subscription versus per-occasion
-is still a launch decision; any price appears before any
-payment); a shortlist of actually available domain names with
+order and with no invented numbers: the hybrid pricing shape
+and EGP test bands were approved 2026-12-21 (couples per
+occasion, organizers per event, venues/planners subscription
+only after a free pilot; exact amount confirmed before manual
+payment, final amounts from conversion evidence); a shortlist of actually available domain names with
 their prices at the time is offered for his choice, with linking,
 certificates and redirects handled so no link breaks; extra
 sign-in methods (Google, Microsoft, passkeys) are prepared in

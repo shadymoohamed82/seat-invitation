@@ -6,10 +6,10 @@ import { SansDigits, ThemeToggle } from "@/components/ui";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import ArchMark from "@/components/design/ArchMark";
 import { cookies } from "next/headers";
-import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
+import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { alternatesFor } from "@/lib/shared/seo";
 import { localizedHref } from "@/lib/shared/public-lang";
-import PersonaPhoto from "@/components/design/PersonaPhoto";
+import { HALL_IDENTITIES } from "@/lib/shared/hall-identity";
 import { SeatMascot } from "@/components/mascot";
 import { ArrowRight, CalendarHeart, CircleHelp, Eye, LayoutDashboard, Link2, ScanLine, ShieldCheck } from "lucide-react";
 
@@ -106,7 +106,13 @@ const COPY = {
     makeYours: "Make yours",
     makeYoursHint: "New here? Start with your names and see your invitation take shape — look around before any account.",
     demoExplained:
-      "A sample company dinner — not a real event, and nobody real is invited. Open it as a guest and reply, or as the organiser and watch the replies and the hall. Anything you try resets every day.",
+      "A sample wedding — not a real event, and nobody real is invited. Open it as a guest, tap the seal and reply; nothing you try is recorded.",
+    meridianLine:
+      "Organizing a bigger night? The sample company dinner shows replies, seating, meals, the QR door and your team in one place; anything you try there resets every day.",
+    venueLine:
+      "For halls: your space as a stylised twin guests can look around — drawn from the layout you set up, in your control.",
+    pricing: "Pricing",
+    artefactLine: "Tap the seal — reply in seconds.",
     entrancesTitle: "Which one sounds like you?",
     invitations: "I'm celebrating",
     invitationsWhat:
@@ -126,7 +132,13 @@ const COPY = {
     makeYours: "اعمل دعوتك",
     makeYoursHint: "جديد هنا؟ ابدأ بأسمائكم وشوف دعوتك وهي بتتكوّن — اتفرج براحتك قبل أي حساب.",
     demoExplained:
-      "عشاء شركة تجريبي — مش مناسبة حقيقية، ومفيش حد حقيقي مدعو. افتحه كضيف ورد، أو كمنظّم وشوف الردود والقاعة. أي حاجة تجربها بتتصفّر كل يوم.",
+      "فرح تجريبي — مش مناسبة حقيقية، ومفيش حد حقيقي مدعو. افتحه كضيف، دوس على الختم ورد؛ ومفيش حاجة بتجرّبها بتتسجّل.",
+    meridianLine:
+      "بتنظّم ليلة أكبر؟ عشاء شركة تجريبي بيوريك الردود والتسكين والوجبات وباب رمز الدخول وفريقك في مكان واحد؛ وأي حاجة تجربها هناك بتتصفّر كل يوم.",
+    venueLine:
+      "للقاعات: مكانك كنموذج مصغّر مرسوم الضيوف يتفرجوا عليه — مرسوم من التخطيط اللي انت ظبطته، وتحت سيطرتك.",
+    pricing: "الأسعار",
+    artefactLine: "دوس على الختم — ورد في ثوانٍ.",
     entrancesTitle: "إنت مين فيهم؟",
     invitations: "أنا بحتفل",
     invitationsWhat:
@@ -175,13 +187,10 @@ export default async function Home() {
   // enforced in SQL) — the front door never loads other hosts'
   // events, and now pays no DB query per stranger either.
   const demo = await loadDemoCard();
-  const demoDate = demo ? new Date(demo.date) : null;
-  const locale = lang === "ar" ? "ar-EG" : "en-US";
-  const dayNumeral = demoDate ? demoDate.toLocaleDateString(locale, { day: "numeric" }) : "";
-  const monthYear = demoDate ? demoDate.toLocaleDateString(locale, { month: "long", year: "numeric" }) : "";
-  const weekday = demoDate ? demoDate.toLocaleDateString(locale, { weekday: "long" }) : "";
-  const timeStr = demoDate ? formatEventTime(demoDate, lang) : "";
   const demoVenue = demo?.venue ?? undefined;
+  // The wedding sample leads whether or not the demo row loads:
+  // it is a static sample, never hostage to the Meridian demo.
+  const proofTheme = demoVenue?.theme ?? HALL_IDENTITIES[0].themeLight;
 
   return (
     <main className="ds-hero core-motion shape-shell pb-24 pt-5">
@@ -220,12 +229,10 @@ export default async function Home() {
               <span>{copy.makeYours}</span>
               <ArrowRight className="door-arrow h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
             </Link>
-            {demo && (
-              <Link href={`/invite/general/${demo.id}`} data-demo-guest-cta className="landing-secondary-cta">
-                <Eye className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                <span>{dict.heroTryDemo}</span>
-              </Link>
-            )}
+            <Link href="/templates/sample/wedding" data-demo-guest-cta className="landing-secondary-cta">
+              <Eye className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+              <span>{dict.heroTryDemo}</span>
+            </Link>
           </div>
           <p className="chrome-ink-2 mx-auto mt-3 max-w-md text-sm leading-relaxed lg:mx-0">{copy.makeYoursHint}</p>
         </div>
@@ -234,33 +241,27 @@ export default async function Home() {
             framed in our arch, explained above its links,
             mascot keeping the seat warm beside it. */}
         <div data-hero-proof className="relative mx-auto w-full max-w-md lg:max-w-none">
-          {demo && demoDate && demoVenue ? (
-            <section aria-label={dict.landingLiveDemo} data-live-demo-artefact>
+          <section aria-label={dict.landingLiveDemo} data-live-demo-artefact>
               <div className="text-center">
                 <p className="eyebrow">{dict.landingLiveDemo}</p>
                 <p data-demo-explained className="chrome-ink-2 mx-auto mt-2 max-w-md text-sm leading-relaxed">{copy.demoExplained}</p>
               </div>
-              <div data-proof-frame className="proof-frame relative mt-5">
+              <div className="relative">
+              <Link href="/templates/sample/wedding" data-proof-frame className="proof-frame core-hero-in relative mt-5 block" aria-label={dict.heroTryDemo}>
                 <div
-                  className="invitation-paper overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-5 pb-12 pt-16 text-center sm:px-10"
-                  style={{ background: demoVenue.theme.bg, color: demoVenue.theme.ink, borderColor: demoVenue.theme.goldDeep }}
+                  className="invitation-paper overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-5 pb-10 pt-14 text-center sm:px-10"
+                  style={{ background: proofTheme.bg, color: proofTheme.ink, borderColor: proofTheme.goldDeep }}
                 >
-                  <p className="eyebrow" style={{ color: demoVenue.theme.burgundy }}>{dict.cordiallyInvited}</p>
+                  <p className="eyebrow" style={{ color: proofTheme.burgundy }}>{dict.cordiallyInvited}</p>
                   <p className="font-script mt-4 break-words text-4xl leading-tight sm:text-5xl [overflow-wrap:anywhere]">
-                    <SansDigits text={demoEventName(demo.id, demo.name, lang)} />
+                    <SansDigits text={dict.sampleNameWedding} />
                   </p>
                   <div className="divider-diamond mx-auto mt-6 max-w-xs">
-                    <span className="text-xs" style={{ color: demoVenue.theme.goldDeep }}>◆</span>
+                    <span className="text-xs" style={{ color: proofTheme.goldDeep }}>◆</span>
                   </div>
-                  <div className="mt-6 flex items-center justify-center gap-4">
-                    <span className="text-5xl font-bold leading-none" style={{ color: demoVenue.theme.burgundy }}>{dayNumeral}</span>
-                    <span className="text-start text-[11px] font-semibold uppercase leading-relaxed tracking-wide" style={{ color: demoVenue.theme.muted }}>
-                      <span className="block"><bdi>{monthYear}</bdi></span>
-                      <span className="block"><bdi>{weekday}</bdi> — <span dir="ltr">{timeStr}</span></span>
-                      <span className="block"><bdi>{venueName(demoVenue, lang)}</bdi></span>
-                    </span>
-                  </div>
+                  <p className="mt-5 text-sm font-semibold" style={{ color: proofTheme.burgundy }}>{copy.artefactLine}</p>
                 </div>
+              </Link>
                 <figure className="pointer-events-none absolute -bottom-7 end-2 z-10 flex items-end gap-2">
                   <figcaption className="mb-3 hidden max-w-[11rem] rounded-2xl rounded-ee-sm bg-black/55 px-3 py-2 text-xs font-semibold leading-snug text-ivory backdrop-blur-sm sm:block">
                     {dict.mascotWelcome}
@@ -268,13 +269,18 @@ export default async function Home() {
                   <SeatMascot state="welcome" size={64} label={dict.mascotLabel} />
                 </figure>
               </div>
-              {/* Crowding diet: explained once above the artefact. */}
-            </section>
-          ) : (
-            <div className="ds-hero-panel ds-grain core-hero-in" data-hero-strip style={{ height: "22rem" }} aria-hidden="true">
-              <PersonaPhoto persona="hero" priority sizes="(max-width: 1024px) 100vw, 560px" />
-            </div>
-          )}
+              {demo && (
+                <p className="chrome-ink-2 mx-auto mt-9 max-w-md text-center text-sm leading-relaxed">
+                  {copy.meridianLine}{" "}
+                  <Link href={`/events/${demo.id}`} className="font-semibold underline underline-offset-4">
+                    {dict.demoTryOrganizer}
+                  </Link>{" "}
+                  <Link href={`/invite/general/${demo.id}`} className="font-semibold underline underline-offset-4">
+                    {dict.demoTryGuest}
+                  </Link>
+                </p>
+              )}
+          </section>
         </div>
       </section>
 
@@ -301,12 +307,9 @@ export default async function Home() {
                 <span>{copy.organizingStep}</span>
                 <ArrowRight className="door-arrow h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </Link>
-              {demo && (
-                <Link href={`/events/${demo.id}`} data-demo-organizer-cta className="landing-secondary-cta">
-                  <Eye className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                  <span>{dict.demoTryOrganizer}</span>
-                </Link>
-              )}
+              <Link href={localizedHref("/solutions/venues", lang)} className="text-sm font-semibold underline underline-offset-4">
+                {copy.venueLine}
+              </Link>
             </span>
           </div>
         </div>
@@ -332,6 +335,9 @@ export default async function Home() {
               <span>{world.label}</span>
             </Link>
           ))}
+          <Link href={localizedHref("/pricing", lang)} className="landing-footer-link">
+            <span>{copy.pricing}</span>
+          </Link>
           <Link href={localizedHref("/help", lang)} className="landing-footer-link">
             <CircleHelp className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{dict.trustFooterHelp}</span>
