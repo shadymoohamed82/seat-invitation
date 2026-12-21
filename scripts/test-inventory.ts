@@ -325,6 +325,7 @@ export const SCRIPT_FILE_CLASSES: Record<string, "entry" | "helper" | "operator"
   "check-feature-boundaries.mjs": "helper",
   "check-floating-promises.ts": "entry",
   "concurrency-test.ts": "entry",
+  "csp-hash-manifest.ts": "entry",
   "db-migrate.ts": "operator",
   "db-seed-demo.ts": "operator",
   "flag-on-readiness.ts": "entry",

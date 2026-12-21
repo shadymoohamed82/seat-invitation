@@ -30,12 +30,24 @@ const OUT_SEASON = new Date(2026, 5, 17); // 17 Jun
 describe("sitemap + robots — public only, no private leak", () => {
   it("sitemap is exactly the public face; /agent and samples absent", () => {
     const paths = sitemap().map((e) => new URL(e.url).pathname);
-    expect(paths).toEqual([...PUBLIC_PATHS]);
+    // Transform6 (CI #454): one entry per language URL, Arabic
+    // first — exactly the public face in both languages, nothing
+    // unprefixed, nothing private under either prefix.
+    expect(paths).toEqual(
+      PUBLIC_PATHS.flatMap((path) => [
+        `/ar${path === "/" ? "" : path}`,
+        `/en${path === "/" ? "" : path}`,
+      ]),
+    );
     for (const p of paths) {
-      expect(p).not.toMatch(/^\/(agent|invite|door|checkin|events|home|operator|team|halls|api)/);
+      expect(p).toMatch(/^\/(ar|en)(\/|$)/);
+      expect(p.replace(/^\/(ar|en)/, "")).not.toMatch(
+        /^\/(agent|invite|door|checkin|events|home|operator|team|halls|api)/,
+      );
       expect(p).not.toContain("/sample");
     }
-    expect(paths).toContain("/solutions/egypt/henna");
+    expect(paths).toContain("/ar/solutions/egypt/henna");
+    expect(paths).toContain("/en/solutions/egypt/henna");
   });
 
   it("every crawler group disallows /agent; canonical host is the live one", () => {

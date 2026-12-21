@@ -7,6 +7,18 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- CI #454 fix (2026-12-21): Transform6 localized the public links,
+  prefixed the sitemap (/ar + /en per public path) and added
+  scripts/csp-hash-manifest.ts, but four sibling pins outside the
+  affected breadth still asserted the old truth — trust-footer
+  /help anchors, the marketing sitemap exact list — and the new
+  script was unclassified in scripts/test-inventory.ts, which also
+  failed the pre-marketing plan checks that embed the inventory.
+  Pins strengthened to the localized truth (never weakened), the
+  spike script classified entry. Lesson, again: the final-tree
+  full suite must complete locally before push; CI must never be
+  the first full run.
+
 - Transform6 public language URLs (2026-12-21): the URL owns the
   language on the public face — /ar/… and /en/… canonicals with
   Arabic x-default (Egypt + Gulf first), unprefixed arrivals

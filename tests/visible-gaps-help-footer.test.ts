@@ -46,8 +46,12 @@ describe("visible gaps: version + map/journeys on the trust footer", () => {
   });
 
   it("footer links the system map and the journeys anchors", () => {
-    expect(chrome).toContain('href="/help#system-map"');
-    expect(chrome).toContain('href="/help#journeys"');
+    // Transform6: public links carry the language prefix end-to-end
+    // (CI #454 — the unprefixed pin went stale); never regress to a
+    // bare /help href that would flip language one click in.
+    expect(chrome).toContain('localizedHref("/help#system-map", lang)');
+    expect(chrome).toContain('localizedHref("/help#journeys", lang)');
+    expect(chrome).not.toContain('href="/help#');
     expect(read("src/components/trust/PlatformMap.tsx")).toContain('id="system-map"');
     expect(help).toContain('id="journeys"');
   });
