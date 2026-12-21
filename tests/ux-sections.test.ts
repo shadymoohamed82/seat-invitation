@@ -31,14 +31,14 @@ describe("sections say what they do", () => {
     expect(dash).not.toContain("EventReadiness");
   });
 
-  it("guests page connects guests → invitation → replies with one next link", () => {
+  it("guests manager lives in its room, no journey card", () => {
     const gm = read("src/components/GuestManager.tsx");
-    expect(gm).toContain("data-guests-journey");
-    // Transform2: one next link, to the Invitation room by its
-    // current anchor — never the retired Share section name.
-    expect(gm).toContain("#place-invitation");
+    // Transform3: embedded in the Guests room; the room bar
+    // connects guests → invitation → replies, no card needed.
+    expect(gm).toContain("data-guest-manager-embedded");
+    expect(gm).not.toContain("data-guests-journey");
     expect(gm).not.toContain("#place-share");
-    expect(gm.match(/#place-/g)).toHaveLength(1);
+    expect(gm.match(/#place-/g)).toBeNull();
     // The duplicate back link is deleted; HostHeader's parent
     // crumb is the one back path.
     expect(gm.match(/dict\.backToDashboard/g)).toBeNull();

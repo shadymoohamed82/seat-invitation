@@ -32,6 +32,8 @@ const GUEST_VISITOR_KEYS = [
   "askApprovalWaiting",
   "askChipApproval",
   "askDisclosure",
+  "askEntryName",
+  "askEntryQr",
   "chipConfirmationOnly",
   "chipDoorNameList",
   "chipDoorQr",

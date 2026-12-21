@@ -47,7 +47,6 @@ describe("check10-a unknown event: one calm labelled exit", () => {
   it("host doors gate unknown server-side, deleted keeps its words", () => {
     for (const p of [
       "src/app/events/[id]/page.tsx",
-      "src/app/events/[id]/guests/page.tsx",
       "src/app/events/[id]/settings/page.tsx",
       "src/app/events/[id]/duplicate/page.tsx",
       "src/app/events/[id]/open/page.tsx",
@@ -57,13 +56,17 @@ describe("check10-a unknown event: one calm labelled exit", () => {
       expect(page, p).toContain("<UnknownEventExit");
     }
     for (const p of [
-      "src/app/events/[id]/guests/page.tsx",
       "src/app/events/[id]/settings/page.tsx",
       "src/app/events/[id]/duplicate/page.tsx",
       "src/app/events/[id]/open/page.tsx",
     ]) {
       expect(read(p), p).toContain("<DeletedEventExit");
     }
+    // Transform3: the old guests address redirects into the
+    // Guests room; the event page above gates unknown/deleted.
+    expect(read("src/app/events/[id]/guests/page.tsx")).toContain(
+      "#place-guests",
+    );
     // Dashboard deleted still falls through to its DeletedView.
     expect(read("src/app/events/[id]/page.tsx")).not.toContain(
       "<DeletedEventExit",

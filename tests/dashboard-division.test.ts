@@ -48,14 +48,14 @@ describe("dashboard places — the five-place map", () => {
     ]);
   });
 
-  it("every existing section appears exactly once across places (20 sections)", () => {
+  it("every existing section appears exactly once across places (17 sections)", () => {
     const sections = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
-    expect(sections).toHaveLength(16);
-    expect(new Set(sections).size).toBe(16);
+    expect(sections).toHaveLength(17);
+    expect(new Set(sections).size).toBe(17);
     expect([...sections].sort()).toEqual(
       [
         "AccessRequests", "ApprovalQueue", "DoorCredentialPanel",
-        "DoorSetupChecklist", "ExceptionInbox", "HallMapSection", "HostAccessPanel",
+        "DoorSetupChecklist", "ExceptionInbox", "GuestManager", "HallMapSection", "HostAccessPanel",
         "InvitationRoom", "LinksPanel", "NightReport", "PrintSection", "RoomDoors",
         "SeatingSections", "SendQueue", "StatsSection", "TemplatesSection",
       ].sort(),

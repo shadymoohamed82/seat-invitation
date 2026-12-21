@@ -7,6 +7,15 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- CI #446 fix (2026-12-21): Transform3 moved GuestManager into
+  the Guests room (section pins 16→17, named; old guests
+  address redirects to the room; journey card + dead copy
+  deleted); the WhatsApp paste hint keeps its
+  VIP-reserved-from-dashboard guidance in both languages;
+  guest code copy is human «رمزك» (Your code), never internal
+  «رمز الدخول», pinned by the jargon purge; Settings keeps
+  its edit-anytime note without the guide card.
+
 - CI #441 fix (2026-12-20): four older source-pin tests still
   pinned surfaces Transform2 deleted (Share anchor, duplicate
   back link/arrow, repeated Home eyebrow) — pins updated to

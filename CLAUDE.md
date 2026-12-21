@@ -18,7 +18,7 @@ Everywhere else motion is quiet transform/opacity, and
 Success is text, never motion alone.
 
 Constants that never bend: security first; no automatic sending
-ever; account-based access, no secret host link; EN English only,
+ever; account-based access only; EN English only,
 AR Arabic only; guest/door never see price, lock or registration;
 no image generation; no paid services; teddy has no name and is
 never the formal face of a wedding invitation.

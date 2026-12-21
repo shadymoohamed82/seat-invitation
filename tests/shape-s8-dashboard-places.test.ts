@@ -70,7 +70,7 @@ describe("S8 places — five real places, capability-true", () => {
       }
     }
     const all = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
-    expect(all).toHaveLength(16);
+    expect(all).toHaveLength(17);
   });
   it("Share owns links+print+templates; no Templates/Print place or label", () => {
     expect(sectionsForPlace("invitation", flagship)).toEqual([

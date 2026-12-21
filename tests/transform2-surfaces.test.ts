@@ -19,18 +19,17 @@ import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(p, "utf8");
 
 describe("transform2 surfaces", () => {
-  it("guests: journey card names the Invitation room, one link, dict copy", () => {
+  it("guests: manager lives in the Guests room, no journey card", () => {
     const gm = read("src/components/GuestManager.tsx");
     expect(gm).not.toContain("Share & print");
     expect(gm).not.toContain("المشاركة والطباعة");
-    const card = gm.slice(gm.indexOf("data-guests-journey"));
-    const block = card.slice(0, card.indexOf("</div>"));
-    expect(block).toContain("#place-invitation");
-    expect(block).toContain("dict.guestsJourney");
-    // HostHeader parent already links back — no duplicate choice.
-    expect(block).not.toContain("backToDashboard");
-    expect(read("src/lib/i18n/en.ts")).toContain("guestsJourneyEmpty:");
-    expect(read("src/lib/i18n/ar.ts")).toContain("guestsJourneyEmpty:");
+    // Transform3: embedded in the room — the room bar is the
+    // wayfinding, the journey card and its copy are deleted.
+    expect(gm).toContain("data-guest-manager-embedded");
+    expect(gm).not.toContain("data-guests-journey");
+    expect(gm).not.toContain("backToDashboard");
+    expect(read("src/lib/i18n/en.ts")).not.toContain("guestsJourney");
+    expect(read("src/lib/i18n/ar.ts")).not.toContain("guestsJourney");
   });
 
   it("seatmap: legend labels every seat state, held included", () => {

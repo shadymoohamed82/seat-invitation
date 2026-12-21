@@ -115,8 +115,8 @@ describe("journey 4 — returning organizer: home, event, replies", () => {
     const card = read("src/app/home/EventCard.tsx");
     expect(card).toContain("[overflow-wrap:anywhere]");
     expect(card).toContain("data-home-next-step");
-    expect(card).toContain("/guests");
     expect(card).toContain("#place-guests");
+    expect(card).not.toContain("/guests`");
     expect(card).toContain("min-h-11");
   });
 

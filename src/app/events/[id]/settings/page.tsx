@@ -5,6 +5,7 @@ import { DEMO_EVENT_ID, getEvent } from "@/features/events";
 import { getVenue, listBuiltInVenues } from "@/features/seating";
 import SettingsForm from "@/components/SettingsForm";
 import SettingsLegacyRedirect from "@/components/settings/SettingsLegacyRedirect";
+import { EditAnytimeNote } from "@/components/SelfServeJourney";
 import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import {
@@ -87,6 +88,12 @@ export default async function SettingsPage({
             }))
         }
       />
+      {/* Edit-anytime reassurance survives the guide card:
+          editing updates the same guest link, lifetime by
+          occasion — one quiet note, no map card. */}
+      <section className="mx-auto mt-8 max-w-3xl px-4" aria-label={dict.journeyStepAnytime}>
+        <EditAnytimeNote dict={dict} eventType={event?.eventType} />
+      </section>
       <SettingsForm eventId={id} venues={venues} isDemo={id === DEMO_EVENT_ID} />
     </>
   );

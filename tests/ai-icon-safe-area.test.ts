@@ -91,18 +91,22 @@ describe("AI-icon safe area — surfaces", () => {
     expect(code).not.toMatch(/<main[^>]*\bpb-16\b/);
   });
 
-  it("registration surfaces are exactly the six known host pages", () => {
+  it("registration surfaces are exactly the five known host pages", () => {
     const pages = [
       "app/home/page.tsx",
       "app/events/new/page.tsx",
       "app/events/[id]/page.tsx",
-      "app/events/[id]/guests/page.tsx",
       "app/events/[id]/settings/page.tsx",
       "app/events/[id]/duplicate/page.tsx",
     ];
     for (const page of pages) {
       expect(read(page), page).toContain("AiAssistantRegistration");
     }
+    // Transform3: the old guests address only redirects into the
+    // Guests room of the event page, which registers above.
+    const guests = read("app/events/[id]/guests/page.tsx");
+    expect(guests).toContain("#place-guests");
+    expect(guests).not.toContain("AiAssistantRegistration");
   });
 
   it("door pages never register the assistant nor pad for it", () => {

@@ -23,7 +23,7 @@ describe("buildIcs", () => {
     const [guest] = await saveGuests(event.id, [{ name: "Sara", partySize: 1 }]);
     const venue = await getVenue(event.venueId);
     const ics = buildIcs(event, venue, guest, "T-03 · 4", "ar", getDict("ar"));
-    expect(ics).toContain("رمز الدخول");
+    expect(ics).toContain("رمزك");
     expect(ics).toContain("القاعة الكبرى");
     expect(ics).not.toContain("Entry code");
     // The event name is host data — it stays as typed.
@@ -54,7 +54,7 @@ describe("googleCalendarUrl", () => {
     const [guest] = await saveGuests(event.id, [{ name: "Sara", partySize: 1 }]);
     const venue = await getVenue(event.venueId);
     const url = new URL(googleCalendarUrl(event, venue, guest, "T-03 · 4", "ar", getDict("ar")));
-    expect(url.searchParams.get("details")).toContain("رمز الدخول");
+    expect(url.searchParams.get("details")).toContain("رمزك");
     expect(url.searchParams.get("location")).toContain("القاعة الكبرى");
     expect(url.searchParams.get("details")).not.toContain("Entry code");
   });

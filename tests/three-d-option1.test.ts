@@ -79,7 +79,7 @@ describe("3D Option 1 — dictionary", () => {
     expect(dicts.ar.ticketTellName).toBe(
       "اذكر اسمك عند الباب — الطاولة والمقعد مكتوبان على البطاقة",
     );
-    expect(dicts.ar.ticketCodeIfAsked).toBe("رمز الدخول — عند الطلب عند الباب فقط:");
+    expect(dicts.ar.ticketCodeIfAsked).toBe("رمزك — عند الطلب عند الباب فقط:");
     expect(LATIN.test(dicts.ar.ticketTellName)).toBe(false);
     expect(LATIN.test(dicts.ar.ticketCodeIfAsked)).toBe(false);
   });
