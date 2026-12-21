@@ -230,7 +230,7 @@ jobs:
       # instead: same checks, same ERR gate, no Docker Hub.
       - name: Install oasdiff (pinned binary, no Docker Hub)
         if: steps.base.outputs.ref != ''
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version: stable
       - name: Breaking changes vs base spec (oasdiff, ERR fails)
