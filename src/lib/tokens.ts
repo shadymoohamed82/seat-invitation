@@ -19,7 +19,7 @@ export function newId(): string {
   return crypto.randomUUID();
 }
 
-const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 function randomCodeChars(n: number): string {
   const bytes = crypto.randomBytes(n);
@@ -28,16 +28,22 @@ function randomCodeChars(n: number): string {
   return out;
 }
 
-/** e.g. "ML-7K2Q-48" — prefix is the event's initials, for the door staff. */
-export function newEntryCode(eventName: string): string {
-  const initials = eventName
+/** The non-secret entry-code prefix: the event's initials, for the
+ * door staff. Derived credentials store it so renaming an event
+ * never changes a code already in a guest's hand. */
+export function entryCodePrefix(eventName: string): string {
+  return eventName
     .split(/\s+/)
     .map((w) => w.replace(/[^A-Za-z]/g, "")[0] ?? "")
     .join("")
     .toUpperCase()
     .slice(0, 2)
     .padEnd(2, "X");
-  return `${initials}-${randomCodeChars(4)}-${randomCodeChars(2)}`;
+}
+
+/** e.g. "ML-7K2Q-48" — prefix is the event's initials, for the door staff. */
+export function newEntryCode(eventName: string): string {
+  return `${entryCodePrefix(eventName)}-${randomCodeChars(4)}-${randomCodeChars(2)}`;
 }
 
 /** Client-generated operation id for idempotent check-in replay. */

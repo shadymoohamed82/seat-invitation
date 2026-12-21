@@ -319,6 +319,7 @@ export const SCRIPT_FILE_CLASSES: Record<string, "entry" | "helper" | "operator"
   "audit-v1.2.ts": "operator",
   "backup-check.ts": "entry",
   "backup-drill.ts": "entry",
+  "backfill-guest-credentials.ts": "operator",
   "backup.ts": "operator",
   "check-bundle-budget.mjs": "entry",
   "check-feature-boundaries.mjs": "helper",

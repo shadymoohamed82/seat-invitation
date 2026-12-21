@@ -21,6 +21,7 @@
  * Server-only: imports the database — client components must never
  * import the feature index that re-exports this (1d lesson).
  */
+import { tokenLookupHash } from "@/lib/guest-credentials";
 import { getDb, row, rows } from "@/lib/db";
 import { isNumbersFrozen } from "@/lib/shared/numbers-deadline";
 
@@ -64,7 +65,7 @@ export async function eventVersion(eventId: string): Promise<string> {
 export async function eventVersionIfExists(
   eventId: string,
 ): Promise<string | null> {
-  const fp = await collectEventFingerprint("?", eventId);
+  const fp = await collectEventFingerprint("?", [eventId]);
   return fp.exists ? hashFingerprint(fp.json) : null;
 }
 
@@ -75,7 +76,7 @@ export async function eventVersionIfExists(
 export async function eventVersionWithRequests(
   eventId: string,
 ): Promise<{ version: string; requestsVersion: string }> {
-  const fp = await collectEventFingerprint("?", eventId);
+  const fp = await collectEventFingerprint("?", [eventId]);
   return { version: hashFingerprint(fp.json), requestsVersion: fp.requests };
 }
 
@@ -98,11 +99,24 @@ export async function inviteVersionByToken(token: string): Promise<{
   guestStatus: string;
   eventId: string;
 } | null> {
-  const fp = await collectEventFingerprint(
-    "(SELECT event_id FROM guests WHERE token = ?)",
-    token,
-    true,
-  );
+  // Hash-first with the legacy plaintext branch in the SAME
+  // statement (052 transition): a not-yet-backfilled legacy guest
+  // must not read as deleted, and the poll stays one statement.
+  let fp;
+  try {
+    fp = await collectEventFingerprint(
+      "(SELECT event_id FROM guests WHERE token_hash = ? OR token = ?)",
+      [tokenLookupHash(token), token],
+      true,
+    );
+  } catch {
+    // Pre-052 schema (migration tests): plaintext scope only.
+    fp = await collectEventFingerprint(
+      "(SELECT event_id FROM guests WHERE token = ?)",
+      [token],
+      true,
+    );
+  }
   if (fp.guestStatus === null || fp.guestEventId === null) return null;
   return {
     version: hashFingerprint(fp.json),
@@ -120,7 +134,7 @@ export async function inviteVersionByToken(token: string): Promise<{
  * relied on; grouped rows are sorted by key in code. */
 async function collectEventFingerprint(
   scopeSql: string,
-  param: string,
+  params: string[],
   byToken = false,
 ): Promise<{
   json: string;
@@ -130,11 +144,17 @@ async function collectEventFingerprint(
   guestEventId: string | null;
 }> {
   const db = await getDb();
-  // scopeSql is one of two literals built above ("?" or the token
-  // subquery) — never caller text. Every branch binds `param`.
+  // scopeSql is one of the literals built above ("?" or the token
+  // subquery) — never caller text. Every branch binds `params`;
+  // the guest branches bind the same credential params (hash +
+  // legacy plaintext during the 052 transition, or the raw token
+  // alone on a pre-052 schema).
+  const guestWhere = params.length > 1
+    ? "token_hash = ? OR token = ?"
+    : "token = ?";
   const guestBranches = byToken
-    ? ` UNION ALL SELECT 'u', status, 0 FROM guests WHERE token = ?
-        UNION ALL SELECT 'v', event_id, 0 FROM guests WHERE token = ?`
+    ? ` UNION ALL SELECT 'u', status, 0 FROM guests WHERE ${guestWhere}
+        UNION ALL SELECT 'v', event_id, 0 FROM guests WHERE ${guestWhere}`
     : "";
   const found = rows<{ kind: string; k: string | null; n: number }>(
     await db
@@ -150,7 +170,7 @@ async function collectEventFingerprint(
          UNION ALL SELECT 'o', numbers_deadline, general_link_opens FROM events WHERE id = ${scopeSql}
          UNION ALL SELECT 'r', MAX(decided_at), COUNT(*) FROM seat_hold_requests WHERE event_id = ${scopeSql}${guestBranches}`,
       )
-      .all(...Array.from({ length: byToken ? 9 : 7 }, () => param)),
+      .all(...Array.from({ length: byToken ? 9 : 7 }, () => params).flat()),
   );
   const grouped = (kind: string) =>
     found

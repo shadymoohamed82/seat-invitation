@@ -1,0 +1,413 @@
+/**
+ * Guest credentials at rest — deterministic derivation (2026-12-21,
+ * ADR docs/adr-guest-credential-derivation.md, phase 1).
+ *
+ * A guest token / entry code is a show-many-times secret (organizer
+ * re-copies the link, resend-my-link, entry card + QR, CSV), so
+ * hash-only storage would break the guest journey. Instead nothing
+ * usable is stored for a derived guest:
+ *
+ *   token     = base64url(HMAC-SHA256(pepper,
+ *                 "seat-guest-token:v1:{guestId}:{tokenVersion}"))
+ *   codeChars = 6 alphabet chars from HMAC-SHA256(pepper,
+ *                 "seat-entry-code:v1:{guestId}:{codeVersion}")
+ *   entryCode = "{eventInitials}-{chars4}-{chars2}" (prefix stored,
+ *                 it is not secret; storing it means renaming the
+ *                 event never changes a code already in a guest's
+ *                 hand)
+ *
+ * The database holds only lookup hashes + version counters:
+ * token_hash = SHA-256(token) (the token is 256-bit, a fast hash is
+ * safe), entry_code_hash = HMAC-SHA256(pepper, code) (the code is
+ * ~30-bit; the pepper is what makes a leaked hash unbruteforceable).
+ * Re-display recomputes; revoke/rotate bumps the versions.
+ *
+ * The pepper is an operator-set environment secret
+ * (GUEST_TOKEN_PEPPER, at least 32 characters; versioned as
+ * GUEST_TOKEN_PEPPER_V2… with GUEST_TOKEN_PEPPER_CURRENT naming the
+ * minting version, older peppers kept for recompute/verify). It is
+ * never CRON_SECRET and never set by code. Production without a
+ * pepper fails closed for MINTING (creation/rotation refuse with a
+ * named error, never a plaintext fallback); existing guests keep
+ * working — legacy rows verify against their plaintext during the
+ * transition and derived tokens still resolve by SHA-256 lookup.
+ * Dev/test derive with a fixed local pepper so tests and the local
+ * demo never need env. Server-only: imports node:crypto + the DB.
+ */
+import { createHash, createHmac } from "node:crypto";
+import { getDb, rows, type DbAdapter } from "@/lib/db";
+import { CODE_ALPHABET, entryCodePrefix } from "@/lib/tokens";
+
+export const GUEST_TOKEN_PEPPER_ENV = "GUEST_TOKEN_PEPPER";
+const MIN_PEPPER_LENGTH = 32;
+const DEV_PEPPER = "seat-invitation-dev-only-guest-pepper-do-not-use-in-prod";
+
+export interface Pepper {
+  id: string;
+  value: string;
+}
+
+export class GuestCredentialPepperError extends Error {
+  constructor() {
+    super(
+      `${GUEST_TOKEN_PEPPER_ENV} is not set (or shorter than ` +
+        `${MIN_PEPPER_LENGTH} characters): guest links cannot be ` +
+        `created safely, so creation is refused rather than storing ` +
+        `a usable token. The operator sets ${GUEST_TOKEN_PEPPER_ENV} ` +
+        `in the deployment environment; existing guest links keep working.`,
+    );
+    this.name = "GuestCredentialPepperError";
+  }
+}
+
+/** Every usable pepper in env, oldest first. Bare
+ * GUEST_TOKEN_PEPPER is v1; GUEST_TOKEN_PEPPER_V2, _V3… are the
+ * rotation successors. Short values are ignored (fail closed in
+ * production, fixed local pepper outside it). */
+export function configuredPeppers(
+  env: Record<string, string | undefined> = process.env,
+): Pepper[] {
+  const byId = new Map<string, string>();
+  // The public dev pepper is never a production secret, even if an
+  // operator pastes it into the deployment env by mistake (F2).
+  const usable = (v: string | undefined): v is string =>
+    Boolean(v && v.length >= MIN_PEPPER_LENGTH
+      && !(env.NODE_ENV === "production" && v === DEV_PEPPER));
+  const bare = env[GUEST_TOKEN_PEPPER_ENV];
+  if (usable(bare)) byId.set("v1", bare);
+  for (const [key, value] of Object.entries(env)) {
+    const m = /^GUEST_TOKEN_PEPPER_V(\d+)$/.exec(key);
+    if (m && usable(value)) byId.set(`v${m[1]}`, value);
+  }
+  const peppers = [...byId.entries()]
+    .map(([id, value]) => ({ id, value }))
+    .sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+  // Fixed local pepper ONLY in explicit development/test (F2). An
+  // operator shell with NODE_ENV unset gets none, so a backfill run
+  // there cannot silently hash under the public dev value and fake
+  // the phase-2 gate.
+  if (peppers.length === 0
+    && (env.NODE_ENV === "development" || env.NODE_ENV === "test")) {
+    return [{ id: "v1", value: DEV_PEPPER }];
+  }
+  return peppers;
+}
+
+/** The pepper new credentials are minted under, or null (fail
+ * closed). GUEST_TOKEN_PEPPER_CURRENT names it during rotation;
+ * otherwise the highest configured version mints. */
+export function currentPepper(
+  env: Record<string, string | undefined> = process.env,
+): Pepper | null {
+  const peppers = configuredPeppers(env);
+  if (peppers.length === 0) return null;
+  const wanted = env.GUEST_TOKEN_PEPPER_CURRENT;
+  if (wanted) return peppers.find((p) => p.id === wanted) ?? null;
+  return peppers[peppers.length - 1];
+}
+
+export function requireCurrentPepper(): Pepper {
+  const pepper = currentPepper();
+  if (!pepper) throw new GuestCredentialPepperError();
+  return pepper;
+}
+
+function pepperById(id: string | null | undefined): Pepper | null {
+  if (!id) return null;
+  return configuredPeppers().find((p) => p.id === id) ?? null;
+}
+
+export function deriveGuestToken(
+  pepper: string, guestId: string, tokenVersion: number,
+): string {
+  return createHmac("sha256", pepper)
+    .update(`seat-guest-token:v1:${guestId}:${tokenVersion}`)
+    .digest("base64url");
+}
+
+export function deriveEntryCode(
+  pepper: string, guestId: string, codeVersion: number, prefix: string,
+): string {
+  // Rejection sampling (bytes < 248 = 31*8) so every alphabet char
+  // is equiprobable; a counter block extends the stream if a block
+  // runs dry (probability negligible, loop bounded).
+  let chars = "";
+  for (let block = 0; chars.length < 6 && block < 8; block++) {
+    const bytes = createHmac("sha256", pepper)
+      .update(`seat-entry-code:v1:${guestId}:${codeVersion}:${block}`)
+      .digest();
+    for (const b of bytes) {
+      if (b < 248 && chars.length < 6) chars += CODE_ALPHABET[b % 31];
+    }
+  }
+  return `${prefix}-${chars.slice(0, 4)}-${chars.slice(4, 6)}`;
+}
+
+export function tokenLookupHash(token: string): string {
+  return createHash("sha256").update(token, "utf8").digest("hex");
+}
+
+export function entryCodeLookupHash(pepper: string, code: string): string {
+  return createHmac("sha256", pepper)
+    .update(`seat-entry-code-lookup:v1:${code}`)
+    .digest("hex");
+}
+
+/** Lookup hashes to try for a presented entry code: one per
+ * configured pepper (rotation-safe). Empty in production without a
+ * pepper — the legacy plaintext fallback is then the only path, so
+ * existing codes keep working and derived codes fail closed. */
+export function entryCodeLookupCandidates(code: string): string[] {
+  return configuredPeppers().map((p) => entryCodeLookupHash(p.value, code));
+}
+
+export interface GuestCredentialColumns {
+  token: string;
+  entryCode: string;
+  tokenHash: string;
+  entryCodeHash: string;
+  tokenVersion: number;
+  codeVersion: number;
+  pepperId: string;
+  entryCodePrefix: string;
+}
+
+const MAX_VERSION_TRIES = 32;
+
+/**
+ * Does this database carry the 052 columns? Migration tests build
+ * guests on partially-migrated databases (000-only, pre-010/016/020)
+ * exactly as an old production database would look mid-upgrade, so
+ * minting must tolerate that schema outside production. In
+ * production a pre-052 schema fails closed (applyGuestCredentials)
+ * rather than silently storing a usable credential — deploy order
+ * is migrate, then serve.
+ */
+export async function hasCredentialColumns(tx: DbAdapter): Promise<boolean> {
+  if (tx.kind === "pg") {
+    const r = await tx.prepare(
+      `SELECT 1 FROM information_schema.columns
+       WHERE table_name = 'guests' AND column_name = 'token_hash'`,
+    ).get();
+    return Boolean(r);
+  }
+  const cols = rows<{ name: string }>(
+    await tx.prepare(`PRAGMA table_info(guests)`).all(),
+  );
+  return cols.some((c) => c.name === "token_hash");
+}
+
+/**
+ * Write minted credentials onto an inserted guest row. Normal path:
+ * hashes + counters, plaintext columns cleared. Pre-052 schema
+ * (migration tests only): plaintext columns, and only outside
+ * production.
+ */
+export async function applyGuestCredentials(
+  tx: DbAdapter, guestId: string, cred: GuestCredentialColumns,
+): Promise<void> {
+  if (await hasCredentialColumns(tx)) {
+    await tx.prepare(
+      `UPDATE guests SET token = NULL, entry_code = NULL, token_hash = ?,
+         entry_code_hash = ?, token_version = ?, code_version = ?,
+         pepper_id = ?, entry_code_prefix = ? WHERE id = ?`,
+    ).run(cred.tokenHash, cred.entryCodeHash, cred.tokenVersion,
+      cred.codeVersion, cred.pepperId, cred.entryCodePrefix, guestId);
+    return;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "guests credential columns missing (migration 052 not applied): " +
+        "refusing to store a usable guest credential",
+    );
+  }
+  await tx.prepare(
+    `UPDATE guests SET token = ?, entry_code = ? WHERE id = ?`,
+  ).run(cred.token, cred.entryCode, guestId);
+}
+
+/**
+ * Mint derived credentials for a guest inside the caller's
+ * transaction, bumping a version counter past any lookup-hash (or
+ * legacy plaintext) collision. Bounded: 32 tries of a 256-bit /
+ * ~30-bit space is a proof of impossibility, not a hope — exhausting
+ * it throws and rolls the transaction back rather than minting a
+ * duplicate door code.
+ */
+export async function allocateGuestCredentials(
+  tx: DbAdapter,
+  input: {
+    guestId: string;
+    eventName: string;
+    tokenVersion?: number;
+    codeVersion?: number;
+    excludeGuestId?: string;
+  },
+): Promise<GuestCredentialColumns> {
+  const pepper = requireCurrentPepper();
+  const prefix = entryCodePrefix(input.eventName);
+  const derived = await hasCredentialColumns(tx);
+  const exclude = input.excludeGuestId ?? "";
+  let tokenVersion = input.tokenVersion ?? 1;
+  let token = "";
+  let tokenHash = "";
+  for (let tries = 0; ; tries++) {
+    if (tries >= MAX_VERSION_TRIES) throw new Error("guest token allocation exhausted");
+    token = deriveGuestToken(pepper.value, input.guestId, tokenVersion);
+    tokenHash = tokenLookupHash(token);
+    const clash = derived
+      ? await tx.prepare(
+          `SELECT 1 FROM guests WHERE (token_hash = ? OR token = ?) AND id != ?`,
+        ).get(tokenHash, token, exclude)
+      : await tx.prepare(
+          `SELECT 1 FROM guests WHERE token = ? AND id != ?`,
+        ).get(token, exclude);
+    if (!clash) break;
+    tokenVersion++;
+  }
+  let codeVersion = input.codeVersion ?? 1;
+  let entryCode = "";
+  let entryCodeHash = "";
+  for (let tries = 0; ; tries++) {
+    if (tries >= MAX_VERSION_TRIES) throw new Error("entry code allocation exhausted");
+    entryCode = deriveEntryCode(pepper.value, input.guestId, codeVersion, prefix);
+    entryCodeHash = entryCodeLookupHash(pepper.value, entryCode);
+    // Clash-check under EVERY configured pepper (F1): lookup tries
+    // all peppers, so a code hashed under an older pepper would
+    // resolve to that guest at the door — wrong-person check-in
+    // after rotation if allocation only checked the minting pepper.
+    const candidates = entryCodeLookupCandidates(entryCode);
+    const clash = derived
+      ? await tx.prepare(
+          `SELECT 1 FROM guests WHERE (entry_code_hash IN (${candidates.map(() => "?").join(",")}) OR entry_code = ?) AND id != ?`,
+        ).get(...candidates, entryCode, exclude)
+      : await tx.prepare(
+          `SELECT 1 FROM guests WHERE entry_code = ? AND id != ?`,
+        ).get(entryCode, exclude);
+    if (!clash) break;
+    codeVersion++;
+  }
+  return {
+    token, entryCode, tokenHash, entryCodeHash,
+    tokenVersion, codeVersion, pepperId: pepper.id, entryCodePrefix: prefix,
+  };
+}
+
+/**
+ * The displayable credentials for a guest row: legacy plaintext
+ * while the row still carries it (transition), otherwise recomputed
+ * from id + versions + the row's pepper. Null when the pepper is
+ * unavailable (production before the operator sets it) — display
+ * fails closed, token lookup by hash still works.
+ */
+export function resolveGuestCredentials(r: Record<string, unknown>): {
+  token: string | null;
+  entryCode: string | null;
+} {
+  const legacyToken = (r.token as string | null) ?? null;
+  const legacyCode = (r.entry_code as string | null) ?? null;
+  if (legacyToken !== null || legacyCode !== null) {
+    return { token: legacyToken, entryCode: legacyCode };
+  }
+  const pepper = pepperById(r.pepper_id as string | null);
+  const guestId = r.id as string | undefined;
+  if (!pepper || !guestId) return { token: null, entryCode: null };
+  return {
+    token: deriveGuestToken(pepper.value, guestId, Number(r.token_version ?? 1)),
+    entryCode: deriveEntryCode(
+      pepper.value, guestId, Number(r.code_version ?? 1),
+      (r.entry_code_prefix as string | null) ?? "XX",
+    ),
+  };
+}
+
+/**
+ * Backfill lookup hashes for legacy plaintext rows (operator script
+ * scripts/backfill-guest-credentials.ts; also the lazy per-row path
+ * in the guests feature). Idempotent; plaintext columns are NOT
+ * cleared here — that is the phase-2 contract, after the operator
+ * confirms the pepper in production (see ADR). Entry-code hashes
+ * need a pepper; without one they are skipped and counted, never
+ * faked with an unpeppered hash of a ~30-bit code.
+ */
+export async function backfillGuestCredentialHashes(): Promise<{
+  tokenHashes: number;
+  entryCodeHashes: number;
+  entryCodesSkippedNoPepper: number;
+  entryCodeCollisions: number;
+}> {
+  const db = await getDb();
+  const legacy = rows<{ id: string; token: string | null; entry_code: string | null;
+    token_hash: string | null; entry_code_hash: string | null }>(
+    await db.prepare(
+      `SELECT id, token, entry_code, token_hash, entry_code_hash FROM guests
+       WHERE (token IS NOT NULL AND token_hash IS NULL)
+          OR (entry_code IS NOT NULL AND entry_code_hash IS NULL)`,
+    ).all(),
+  );
+  const pepper = currentPepper();
+  let tokenHashes = 0;
+  let entryCodeHashes = 0;
+  let entryCodesSkippedNoPepper = 0;
+  let entryCodeCollisions = 0;
+  for (const g of legacy) {
+    if (g.token && !g.token_hash) {
+      tokenHashes += (await db.prepare(
+        `UPDATE guests SET token_hash = ? WHERE id = ? AND token_hash IS NULL`,
+      ).run(tokenLookupHash(g.token), g.id)).changes;
+    }
+    if (g.entry_code && !g.entry_code_hash) {
+      if (!pepper) {
+        entryCodesSkippedNoPepper++;
+      } else {
+        // Collision check under every pepper + legacy plaintext
+        // (F1): writing this hash when another guest already holds
+        // the same code would make one door code resolve to two
+        // people. Counted and left unwritten for the operator.
+        const candidates = entryCodeLookupCandidates(g.entry_code);
+        const clash = await db.prepare(
+          `SELECT 1 FROM guests WHERE id != ? AND (entry_code_hash IN (${candidates.map(() => "?").join(",")}) OR entry_code = ?)`,
+        ).get(g.id, ...candidates, g.entry_code);
+        if (clash) {
+          entryCodeCollisions++;
+        } else {
+          entryCodeHashes += (await db.prepare(
+            `UPDATE guests SET entry_code_hash = ? WHERE id = ? AND entry_code_hash IS NULL`,
+          ).run(entryCodeLookupHash(pepper.value, g.entry_code), g.id)).changes;
+        }
+      }
+    }
+  }
+  return {
+    tokenHashes, entryCodeHashes, entryCodesSkippedNoPepper,
+    entryCodeCollisions,
+  };
+}
+
+/** One legacy row's lazy backfill after a successful plaintext
+ * verify, so the next lookup is hash-first. Best-effort by design:
+ * a failed backfill never fails the guest's open/door scan. */
+export async function lazyBackfillGuestHashes(
+  r: Record<string, unknown>,
+): Promise<void> {
+  try {
+    const db = await getDb();
+    const token = r.token as string | null;
+    if (token && !r.token_hash) {
+      await db.prepare(
+        `UPDATE guests SET token_hash = ? WHERE id = ? AND token_hash IS NULL`,
+      ).run(tokenLookupHash(token), r.id as string);
+    }
+    const code = r.entry_code as string | null;
+    const pepper = currentPepper();
+    if (code && !r.entry_code_hash && pepper) {
+      await db.prepare(
+        `UPDATE guests SET entry_code_hash = ? WHERE id = ? AND entry_code_hash IS NULL`,
+      ).run(entryCodeLookupHash(pepper.value, code), r.id as string);
+    }
+  } catch {
+    // Pre-052 database or a racing writer: the verify already
+    // succeeded; backfill retries on the next lookup / operator run.
+  }
+}
+

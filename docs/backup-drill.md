@@ -100,8 +100,9 @@ remains undrilled.
 # Backup (read-only; safe against live). The operator supplies the
 # connection string in their own shell — never commit it, never paste
 # it into a report. File = database copy: store privately. It contains
-# RAW guest invitation tokens + entry codes (plaintext at rest,
-# Transform5 security review) beside hashed host/door secrets.
+# RAW guest invitation tokens + entry codes for LEGACY guests
+# (migration 052 phase 1; derived guests store hashes only —
+# docs/adr-guest-credential-derivation.md) beside hashed secrets.
 DATABASE_URL=<operator-supplied> npm run db:backup -- backups/<date>.json
 npm run db:backup-check -- backups/<date>.json   # checksum + age = RPO
 

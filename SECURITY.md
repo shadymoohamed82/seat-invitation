@@ -1,7 +1,7 @@
 # Security
 
 **Current state:** release `3.0.0-beta.1` (final-head CI + live health are the proof, recorded at push), migrations
-`000`–`051`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
+`000`–`052`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
 `tests/csp-nonce.test.ts`: script-src nonce + strict-dynamic, no
 unsafe-inline/eval in production; style-src unsafe-inline is the one
 pinned exception); account authority, team workspaces, link-lifetime
@@ -64,6 +64,7 @@ Out of scope for this file: the hosting platform's own security
 | Helper | Own revocable secret; cannot manage helpers, recover, or regenerate the host secret. Revoking kills only the helper. | `tests/host-recovery.test.ts` |
 | Door PIN | Stored as `sha256:<hex>` (v2.5.1); legacy plaintext rows accepted until the host next saves Settings. Never serialised — `publicEvent()` is the choke point for every response. Wrong-PIN attempts on the two PIN-gated read endpoints (`/api/checkin/guests`, `/api/checkin/still-outside`) spend a shared fail-closed `doorPin` budget (10/min per event + identity, S-8 / P2-1, Phase 2 §1); only failures spend it, so the door's correct-PIN 3 s poll can never lock the real door team out. | `tests/v251.test.ts`, live probe 45/45, `tests/door-pin-rate-limit.test.ts` |
 | Door credential | Independent 256-bit per-event credential, SHA-256 stored, host-only create/rotate/revoke (Settings → Access → Door link; shown once, travels in the link fragment, sent as `x-door-credential` header or per-entry in sync bodies). Mandatory on every door API for real events (guest list, manual, walk-in, sync, still-outside, event-scoped picker), PIN or no PIN — the event id travels in public guest links and is not a credential. A set door PIN is an additional factor. Demo door exempt (public sample data). Existing events fail closed until the host creates a door link. The logical backup carries the credential hash on the events row (never the raw credential); a pre-036 backup restores fail-closed. | `tests/close-secA-door-host-secret.test.ts`, `tests/design2-security-operator-recovery-backup.test.ts` |
+| Guest credentials at rest | Derived, never stored usable (migration 052, phase 1): token/entry code recompute from guest id + version counters + operator pepper (`GUEST_TOKEN_PEPPER`, env only); DB holds SHA-256/HMAC lookup hashes. Legacy plaintext rows verify during transition until phase-2 contract — HIGH narrowed, not closed (docs/adr-guest-credential-derivation.md). | `tests/guest-credential-derivation.test.ts` |
 | Entry code | Unguessable, unique per guest, event-scoped; the door page rejects other events' codes. QR entry by entry code is the guest's own credential, separate from the door credential. | `tests/checkin.test.ts` |
 | Booking atomicity | Conditional UPDATEs + UNIQUE(`bookings.seat_id`); 24 parallel processes → exactly 1 winner. | `npm run test:concurrency` |
 | Input validation | zod on every mutation body; `sanitize.ts` strips markup; every SQL query is parameterised. | `tests/validation.test.ts`, `tests/injection.test.ts` (SQL injection impossible — proven by test) |

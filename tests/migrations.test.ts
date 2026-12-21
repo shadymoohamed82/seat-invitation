@@ -269,7 +269,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // the rebuilt children need; see the 016 header). Table
         // name double-quoted by the rename, as above.
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          `CREATE TABLE "guests" (\n  id TEXT PRIMARY KEY,\n  event_id TEXT NOT NULL REFERENCES "events"(id) ON DELETE CASCADE,\n  name TEXT NOT NULL,\n  party_size INTEGER NOT NULL DEFAULT 1,\n  token TEXT UNIQUE,\n  entry_code TEXT UNIQUE,\n  status TEXT NOT NULL DEFAULT 'INVITED',\n  meal TEXT,\n  note TEXT,\n  mode TEXT NOT NULL DEFAULT 'choose',\n  source TEXT NOT NULL DEFAULT 'private',\n  approved INTEGER NOT NULL DEFAULT 1,\n  reminder_sent_at TEXT,\n  checked_in_at TEXT,\n  phone TEXT,\n  group_name TEXT,\n  answers TEXT,\n  created_at TEXT NOT NULL,\n  access_request TEXT,\n  is_vip INTEGER NOT NULL DEFAULT 0, is_sample INTEGER NOT NULL DEFAULT 0, is_walkin INTEGER NOT NULL DEFAULT 0, walkin_operation_id TEXT, waitlist_at TEXT, invite_sent_at TEXT, link_opened_at TEXT, link_last_opened_at TEXT, link_open_count INTEGER NOT NULL DEFAULT 0, reminder_count INTEGER NOT NULL DEFAULT 0, section_id TEXT,\n  UNIQUE (id, event_id)\n)`,
+          `CREATE TABLE "guests" (\n  id TEXT PRIMARY KEY,\n  event_id TEXT NOT NULL REFERENCES "events"(id) ON DELETE CASCADE,\n  name TEXT NOT NULL,\n  party_size INTEGER NOT NULL DEFAULT 1,\n  token TEXT UNIQUE,\n  entry_code TEXT UNIQUE,\n  status TEXT NOT NULL DEFAULT 'INVITED',\n  meal TEXT,\n  note TEXT,\n  mode TEXT NOT NULL DEFAULT 'choose',\n  source TEXT NOT NULL DEFAULT 'private',\n  approved INTEGER NOT NULL DEFAULT 1,\n  reminder_sent_at TEXT,\n  checked_in_at TEXT,\n  phone TEXT,\n  group_name TEXT,\n  answers TEXT,\n  created_at TEXT NOT NULL,\n  access_request TEXT,\n  is_vip INTEGER NOT NULL DEFAULT 0, is_sample INTEGER NOT NULL DEFAULT 0, is_walkin INTEGER NOT NULL DEFAULT 0, walkin_operation_id TEXT, waitlist_at TEXT, invite_sent_at TEXT, link_opened_at TEXT, link_last_opened_at TEXT, link_open_count INTEGER NOT NULL DEFAULT 0, reminder_count INTEGER NOT NULL DEFAULT 0, section_id TEXT, token_hash TEXT, entry_code_hash TEXT, token_version INTEGER NOT NULL DEFAULT 0, code_version INTEGER NOT NULL DEFAULT 0, pepper_id TEXT, entry_code_prefix TEXT,\n  UNIQUE (id, event_id)\n)`,
         );
         continue;
       }
@@ -483,7 +483,10 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_event_templates_owner_created" ||
         // 048 adds the InvitationDesign revision history.
         key === "table event_design_revisions" ||
-        key === "index idx_event_design_revisions_actor"
+        key === "index idx_event_design_revisions_actor" ||
+        // 052 adds derived-credential lookup indexes.
+        key === "index uq_guests_token_hash" ||
+        key === "index uq_guests_entry_code_hash"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -520,7 +523,7 @@ describe("migrations: fresh install (SQLite)", () => {
       }
       if (table === "guests") {
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
-          line + ' | is_vip INTEGER NOT NULL DEFAULT "0" | is_sample INTEGER NOT NULL DEFAULT "0" | is_walkin INTEGER NOT NULL DEFAULT "0" | walkin_operation_id TEXT | waitlist_at TEXT | invite_sent_at TEXT | link_opened_at TEXT | link_last_opened_at TEXT | link_open_count INTEGER NOT NULL DEFAULT "0" | reminder_count INTEGER NOT NULL DEFAULT "0" | section_id TEXT',
+          line + ' | is_vip INTEGER NOT NULL DEFAULT "0" | is_sample INTEGER NOT NULL DEFAULT "0" | is_walkin INTEGER NOT NULL DEFAULT "0" | walkin_operation_id TEXT | waitlist_at TEXT | invite_sent_at TEXT | link_opened_at TEXT | link_last_opened_at TEXT | link_open_count INTEGER NOT NULL DEFAULT "0" | reminder_count INTEGER NOT NULL DEFAULT "0" | section_id TEXT | token_hash TEXT | entry_code_hash TEXT | token_version INTEGER NOT NULL DEFAULT "0" | code_version INTEGER NOT NULL DEFAULT "0" | pepper_id TEXT | entry_code_prefix TEXT',
         );
         continue;
       }
@@ -821,7 +824,10 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
         key === "index idx_event_templates_owner_created" ||
         // 048 adds the InvitationDesign revision history.
         key === "table event_design_revisions" ||
-        key === "index idx_event_design_revisions_actor"
+        key === "index idx_event_design_revisions_actor" ||
+        // 052 adds derived-credential lookup indexes.
+        key === "index uq_guests_token_hash" ||
+        key === "index uq_guests_entry_code_hash"
         ) {
           parsed.objects.delete(key);
         }
@@ -1066,7 +1072,10 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_event_templates_owner_created" ||
           // 048's design-revision indexes.
           name.startsWith("sqlite_autoindex_event_design_revisions") ||
-          name === "idx_event_design_revisions_actor"
+          name === "idx_event_design_revisions_actor" ||
+          // 052's derived-credential lookup indexes.
+          name === "uq_guests_token_hash" ||
+          name === "uq_guests_entry_code_hash"
         ) {
           parsed.indexes.delete(name);
         }
@@ -1175,7 +1184,9 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             .replace(' | is_walkin INTEGER NOT NULL DEFAULT "0" | walkin_operation_id TEXT | waitlist_at TEXT', "")
             // 033 appends the HN1 chase columns the same way.
             .replace(" | invite_sent_at TEXT | link_opened_at TEXT | link_last_opened_at TEXT | link_open_count INTEGER NOT NULL DEFAULT \"0\" | reminder_count INTEGER NOT NULL DEFAULT \"0\"", "")
-            .replace(" | section_id TEXT", ""),
+            .replace(" | section_id TEXT", "")
+            // 052 appends the derived-credential columns.
+            .replace(' | token_hash TEXT | entry_code_hash TEXT | token_version INTEGER NOT NULL DEFAULT "0" | code_version INTEGER NOT NULL DEFAULT "0" | pepper_id TEXT | entry_code_prefix TEXT', ""),
         );
       }
       // 038 appends account_id to the audit_log columns line.
@@ -1313,7 +1324,7 @@ describe("migrations: Postgres path (pg-mem)", () => {
       // deadline_disposition (same list as POST_BASELINE_COLUMNS).
       events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type", "published_at", "cancelled_at", "hall_id", "hall_setup_version_id", "walkin_policy", "workspace_id", "door_credential_hash", "link_lifetime_grandfathered", "hall_sections"],
       // 007 appends is_vip to guests; 020 appends is_sample.
-      guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count", "section_id"],
+      guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count", "section_id", "token_hash", "entry_code_hash", "token_version", "code_version", "pepper_id", "entry_code_prefix"],
       // 010 appends event_id to bookings.
       bookings: [...BASELINE_TABLE_COLUMNS.bookings, "event_id"],
       // 043 appends section_id to tables; 046 appends straight.

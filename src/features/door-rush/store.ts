@@ -12,7 +12,8 @@
  * original entry time. Nothing here sends anything to anyone.
  */
 import { getDb, lockOperationId, nowIso, row, withTransaction, type DbAdapter } from "@/lib/db";
-import { newEntryCode, newId, newToken } from "@/lib/tokens";
+import { newId } from "@/lib/tokens";
+import { allocateGuestCredentials, applyGuestCredentials } from "@/lib/guest-credentials";
 import { recordAudit } from "@/lib/audit";
 import {
   decideWalkIn, normalizeWalkinPolicy, type WalkinOutcome,
@@ -159,24 +160,22 @@ export async function recordWalkIn(
     }
     const admitted = decision.outcome === "admitted";
     const id = newId();
-    let entryCode = newEntryCode(event.name);
-    for (let tries = 0; tries < 5; tries++) {
-      const clash = await tx.prepare(`SELECT 1 FROM guests WHERE entry_code = ?`).get(entryCode);
-      if (!clash) break;
-      entryCode = newEntryCode(event.name);
-    }
+    const cred = await allocateGuestCredentials(tx, {
+      guestId: id, eventName: event.name,
+    });
     await tx.prepare(
-      `INSERT INTO guests (id, event_id, name, party_size, token, entry_code,
+      `INSERT INTO guests (id, event_id, name, party_size,
          status, mode, source, approved, checked_in_at, is_walkin,
          walkin_operation_id, created_at, section_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'choose', 'walkin', ?, ?, 1, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, 'choose', 'walkin', ?, ?, 1, ?, ?, ?)`,
     ).run(
-      id, eventId, name, partySize, newToken(), entryCode,
+      id, eventId, name, partySize,
       admitted ? "ARRIVED" : "PENDING_APPROVAL",
       admitted ? 1 : 0,
       admitted ? input.scannedAt : null,
       input.operationId, nowIso(), sectionId,
     );
+    await applyGuestCredentials(tx, id, cred);
     if (admitted) {
       await tx.prepare(
         `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label, method)

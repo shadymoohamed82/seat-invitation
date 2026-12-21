@@ -6,6 +6,10 @@
 import { getDb, row, rows, withTransaction, nowIso } from "@/lib/db";
 import { getEvent } from "@/lib/events";
 import { assertGuestCapInTransaction } from "@/lib/shared/guest-cap";
+import {
+  currentPepper, entryCodeLookupHash, hasCredentialColumns,
+  requireCurrentPepper, tokenLookupHash,
+} from "@/lib/guest-credentials";
 
 export async function removeGuest(guestId: string): Promise<void> {
   // Removing a guest releases their holds and bookings atomically.
@@ -27,8 +31,24 @@ export async function removeGuest(guestId: string): Promise<void> {
         eventId: guestRow.event_id,
         name: guestRow.name,
         partySize: guestRow.party_size,
-        token: guestRow.token,
-        entryCode: guestRow.entry_code,
+        // Hashes + derivation counters only — a tombstone never
+        // copies a usable credential (052). Legacy rows snapshot
+        // their lookup hashes; restore keeps the old link/code
+        // working by hash, display returns on rotate.
+        tokenHash: (guestRow.token_hash as string | null)
+          ?? (guestRow.token ? tokenLookupHash(guestRow.token as string) : null),
+        // Hash at removal (F3): a legacy row whose hash was never
+        // backfilled would otherwise lose its door code on Undo —
+        // the snapshot must carry the lookup hash, never plaintext.
+        entryCodeHash: (guestRow.entry_code_hash as string | null)
+          ?? (guestRow.entry_code && currentPepper()
+            ? entryCodeLookupHash(
+                currentPepper()!.value, guestRow.entry_code as string)
+            : null),
+        tokenVersion: Number(guestRow.token_version ?? 0),
+        codeVersion: Number(guestRow.code_version ?? 0),
+        pepperId: (guestRow.pepper_id as string | null) ?? null,
+        entryCodePrefix: (guestRow.entry_code_prefix as string | null) ?? null,
         status: guestRow.status,
         meal: guestRow.meal,
         note: guestRow.note,
@@ -46,7 +66,10 @@ export async function removeGuest(guestId: string): Promise<void> {
       await tx.prepare(
         `INSERT OR IGNORE INTO deleted_guests (token, event_id, event_name, guest_name, snapshot, deleted_at) VALUES (?, ?, ?, ?, ?, ?)`,
       ).run(
-        guestRow.token as string | null,
+        // Tombstone key is the token LOOKUP HASH (the column keeps
+        // its historical name until the phase-2 contract renames it).
+        (guestRow.token_hash as string | null)
+          ?? (guestRow.token ? tokenLookupHash(guestRow.token as string) : null),
         guestRow.event_id as string,
         eventRow?.name ?? "",
         guestRow.name as string,
@@ -118,6 +141,17 @@ export async function restoreGuest(guestId: string, eventId?: string): Promise<b
     // published overflow admits with reconcile audit.
     const restoreDelta = snap.status === "DECLINED" ? 0 : (snap.partySize as number);
     await assertGuestCapInTransaction(tx, snap.eventId as string, restoreDelta, "restore");
+    // Pre-052 snapshots carry plaintext token/entryCode; they
+    // restore as legacy rows with hashes computed here. New
+    // snapshots carry hashes + counters only.
+    const legacyToken = (snap.token as string | null) ?? null;
+    const legacyCode = (snap.entryCode as string | null) ?? null;
+    let entryCodeHash = (snap.entryCodeHash as string | null) ?? null;
+    if (!entryCodeHash && legacyCode) {
+      try {
+        entryCodeHash = entryCodeLookupHash(requireCurrentPepper().value, legacyCode);
+      } catch { entryCodeHash = null; }
+    }
     await tx.prepare(
       `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, phone, group_name, created_at)
        VALUES (?, ?, ?, ?, ?, ?, 'INVITED', ?, ?, ?, ?, ?, ?)`,
@@ -126,8 +160,8 @@ export async function restoreGuest(guestId: string, eventId?: string): Promise<b
       snap.eventId as string,
       snap.name as string,
       snap.partySize as number,
-      snap.token as string | null,
-      snap.entryCode as string | null,
+      legacyToken,
+      legacyCode,
       snap.mode as string,
       snap.source as string,
       snap.approved as number,
@@ -135,6 +169,22 @@ export async function restoreGuest(guestId: string, eventId?: string): Promise<b
       (snap.group as string | null) ?? null,
       snap.createdAt as string,
     );
+    if (await hasCredentialColumns(tx)) {
+      await tx.prepare(
+        `UPDATE guests SET token_hash = ?, entry_code_hash = ?,
+           token_version = ?, code_version = ?, pepper_id = ?,
+           entry_code_prefix = ? WHERE id = ?`,
+      ).run(
+        (snap.tokenHash as string | null)
+          ?? (legacyToken ? tokenLookupHash(legacyToken) : null),
+        entryCodeHash,
+        Number(snap.tokenVersion ?? 0),
+        Number(snap.codeVersion ?? 0),
+        (snap.pepperId as string | null) ?? null,
+        (snap.entryCodePrefix as string | null) ?? null,
+        snap.id as string,
+      );
+    }
     // v2.12 (Wave 3, Worker C): restore the VIP flag when the
     // snapshot carries it — separate UPDATE, only when set, so a
     // pre-007 database (no is_vip column) still restores.
@@ -156,8 +206,9 @@ export async function getDeletedGuestByToken(token: string): Promise<{
   deletedAt: string;
 } | undefined> {
   const r = row<Record<string, unknown>>(
-    await (await getDb()).prepare(`SELECT * FROM deleted_guests WHERE token = ?`)
-      .get(token),
+    await (await getDb()).prepare(
+      `SELECT * FROM deleted_guests WHERE token = ? OR token = ?`,
+    ).get(tokenLookupHash(token), token),
   );
   if (!r) return undefined;
   return {

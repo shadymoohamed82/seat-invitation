@@ -7,6 +7,17 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Guest credential derivation phase 1 (2026-12-21, migration 052):
+  new/rotated guest tokens + entry codes are derived from guest id +
+  version counters + operator pepper (`GUEST_TOKEN_PEPPER`, env only,
+  set before deploy) and never stored usable — DB holds SHA-256/HMAC
+  lookup hashes only; re-display recomputes, tombstones hash-only.
+  Legacy guests keep working (hash-first lookup, plaintext-verify
+  transition fallback, lazy + script backfill); production minting
+  fails closed without the pepper. Phase-2 contract (drop plaintext
+  columns) named in docs/adr-guest-credential-derivation.md — the
+  plaintext-at-rest HIGH is narrowed, not yet closed.
+
 - Transform5 (2026-12-21): landing demo card cached 5min
   (minimal projection, no guest data), force-dynamic removed
   from public pages (static split blocked by per-request CSP

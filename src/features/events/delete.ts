@@ -11,6 +11,7 @@
  */
 import { getDb, row, rows, withTransaction, nowIso, type DbAdapter } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
+import { hasCredentialColumns, tokenLookupHash } from "@/lib/guest-credentials";
 
 /**
  * Write the delete tombstones (v2.4, item 5) inside the caller's
@@ -45,16 +46,27 @@ async function writeDeleteTombstones(tx: DbAdapter, id: string): Promise<void> {
     await tx.prepare(
       `INSERT OR IGNORE INTO deleted_events (event_id, event_name, deleted_at) VALUES (?, ?, ?)`,
     ).run(id, eventRow.name, deletedAt);
-    const tokens = rows<{ token: string | null }>(
+    // Tombstone keys are token LOOKUP HASHES (052) — a deleted
+    // event must not leave usable invitation tokens at rest. The
+    // column keeps its historical name until phase-2 contract.
+    const derived = await hasCredentialColumns(tx);
+    const tokens = rows<{ token: string | null; token_hash: string | null }>(
       await tx
-        .prepare(`SELECT token FROM guests WHERE event_id = ? AND token IS NOT NULL`)
+        .prepare(
+          derived
+            ? `SELECT token, token_hash FROM guests WHERE event_id = ?
+               AND (token IS NOT NULL OR token_hash IS NOT NULL)`
+            : `SELECT token, NULL AS token_hash FROM guests WHERE event_id = ?
+               AND token IS NOT NULL`,
+        )
         .all(id),
     );
     const insertInvite = tx.prepare(
       `INSERT OR IGNORE INTO deleted_event_invites (token, event_id, event_name, deleted_at) VALUES (?, ?, ?, ?)`,
     );
     for (const t of tokens) {
-      if (t.token) await insertInvite.run(t.token, id, eventRow.name, deletedAt);
+      const key = t.token_hash ?? (t.token ? tokenLookupHash(t.token) : null);
+      if (key) await insertInvite.run(key, id, eventRow.name, deletedAt);
     }
   }
 }
@@ -112,8 +124,9 @@ export async function getDeletedEvent(eventId: string): Promise<DeletedEvent | u
 /** The tombstone for a deleted guest's invitation token. */
 export async function getDeletedEventByToken(token: string): Promise<DeletedEvent | undefined> {
   const r = row<Record<string, unknown>>(
-    await (await getDb()).prepare(`SELECT * FROM deleted_event_invites WHERE token = ?`)
-      .get(token),
+    await (await getDb()).prepare(
+      `SELECT * FROM deleted_event_invites WHERE token = ? OR token = ?`,
+    ).get(tokenLookupHash(token), token),
   );
   if (!r) return undefined;
   return {

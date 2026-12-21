@@ -28,11 +28,12 @@
  *   target; until host accounts exist, backups are an operator
  *   action, run from a machine that can reach the database).
  * - Secrets: host secret, recovery code, door PIN, deputy secret
- *   and the door credential (migration 036) ride as hashes — but
- *   guest invitation tokens and entry codes are plaintext at rest
- *   (guests.token / entry_code, deleted_* tombstones; Transform5
- *   security review), so the dump DOES contain raw guest
- *   credentials. A pre-036
+ *   and the door credential (migration 036) ride as hashes. Guest
+ *   credentials are derived, not stored (migration 052 phase 1):
+ *   derived guests contribute only lookup hashes, but LEGACY guests
+ *   still carry plaintext token/entry_code until the phase-2
+ *   contract, so the dump DOES contain raw credentials for those
+ *   guests (docs/adr-guest-credential-derivation.md). A pre-036
  *   backup restores with no door credential (fail-closed until
  *   the host creates a fresh door link). Treat a backup
  *   file like a database copy: do not post it anywhere.

@@ -4,6 +4,7 @@
  */
 import type { Guest } from "@/lib/types";
 import { isHallSectionId } from "@/lib/shared/hall-sections";
+import { resolveGuestCredentials } from "@/lib/guest-credentials";
 
 export function mapGuest(r: Record<string, unknown>): Guest {
   let answers: Record<string, string> | null = null;
@@ -20,8 +21,9 @@ export function mapGuest(r: Record<string, unknown>): Guest {
     eventId: r.event_id as string,
     name: r.name as string,
     partySize: r.party_size as number,
-    token: (r.token as string | null) ?? null,
-    entryCode: (r.entry_code as string | null) ?? null,
+    // Derived credentials recompute here (legacy plaintext passes
+    // through during the transition) — see guest-credentials.ts.
+    ...resolveGuestCredentials(r),
     status: r.status as Guest["status"],
     meal: (r.meal as string | null) ?? null,
     note: (r.note as string | null) ?? null,

@@ -43,7 +43,8 @@
  */
 import { nowIso, row, type DbAdapter } from "@/lib/db";
 import { DEMO_EVENT_ID } from "@/lib/host-auth";
-import { newEntryCode, newId, newToken } from "@/lib/tokens";
+import { newId } from "@/lib/tokens";
+import { allocateGuestCredentials, applyGuestCredentials } from "@/lib/guest-credentials";
 
 export type SampleGuestStatus = "CONFIRMED" | "INVITED";
 
@@ -118,24 +119,17 @@ export async function seedDemoSamples(
   const createdAt = nowIso();
   for (const def of SAMPLE_GUESTS) {
     const id = newId();
-    const token = newToken();
-    // Entry codes must be unique; regenerate on the (astronomically
-    // unlikely) collision instead of failing the whole seed — the
-    // same loop saveGuests uses.
-    let entryCode = newEntryCode("Meridian Labs Annual Dinner");
-    for (let tries = 0; tries < 5; tries++) {
-      const clash = await tx
-        .prepare(`SELECT 1 FROM guests WHERE entry_code = ?`)
-        .get(entryCode);
-      if (!clash) break;
-      entryCode = newEntryCode("Meridian Labs Annual Dinner");
-    }
+    // Derived like every guest (052) — no sample plaintext path.
+    const cred = await allocateGuestCredentials(tx, {
+      guestId: id, eventName: "Meridian Labs Annual Dinner",
+    });
     await tx
       .prepare(
-        `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, phone, group_name, created_at, is_sample)
-         VALUES (?, ?, ?, 1, ?, ?, 'INVITED', 'choose', 'private', 1, NULL, NULL, ?, 1)`,
+        `INSERT INTO guests (id, event_id, name, party_size, status, mode, source, approved, phone, group_name, created_at, is_sample)
+         VALUES (?, ?, ?, 1, 'INVITED', 'choose', 'private', 1, NULL, NULL, ?, 1)`,
       )
-      .run(id, eventId, def.name, token, entryCode, createdAt);
+      .run(id, eventId, def.name, createdAt);
+    await applyGuestCredentials(tx, id, cred);
     if (def.status !== "CONFIRMED") continue;
     // The confirmed seat, by the twin's own labels — never by row
     // order, so a layout change that renumbers seats cannot move a

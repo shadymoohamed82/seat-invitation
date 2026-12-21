@@ -14,6 +14,7 @@
  */
 import { getDb, rows } from "@/lib/db";
 import { getEvent } from "@/lib/events";
+import { resolveGuestCredentials } from "@/lib/guest-credentials";
 
 /**
  * CSV FORMULA INJECTION (P2-11, Wave 5): quoting a cell does NOT
@@ -133,7 +134,7 @@ export async function buildGuestCsv(eventId: string): Promise<string> {
         esc((seatsByGuest.get(g.id as string) ?? []).join("; ")),
         esc((g.note as string | null) ?? ""),
         esc(formatGuestAnswers(g.answers as string | null)),
-        esc((g.entry_code as string | null) ?? ""),
+        esc(resolveGuestCredentials(g).entryCode ?? ""),
         esc((g.checked_in_at as string | null) ?? ""),
         ...(sections ? [esc(hallOf(g))] : []),
       ].join(","),

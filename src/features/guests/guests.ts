@@ -6,7 +6,14 @@
  * source 'general', approved = 0, for the host to approve/remove.
  */
 import { getDb, row, rows, withTransaction, nowIso } from "@/lib/db";
-import { newEntryCode, newId, newToken } from "@/lib/tokens";
+import { newId } from "@/lib/tokens";
+import {
+  allocateGuestCredentials,
+  applyGuestCredentials,
+  entryCodeLookupCandidates,
+  lazyBackfillGuestHashes,
+  tokenLookupHash,
+} from "@/lib/guest-credentials";
 import { sanitizeText } from "@/lib/sanitize";
 import type { Guest, GuestView } from "@/lib/types";
 import { getEvent } from "@/lib/events";
@@ -56,36 +63,30 @@ export async function saveGuests(
       0,
     );
     await assertGuestCapInTransaction(tx, eventId, deltaSeats, "guest_import");
+    // Derived credentials (052) land via applyGuestCredentials
+    // after the base insert (pre-052 migration-test schemas have no
+    // credential columns to name here).
     const insert = tx.prepare(
-      `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, phone, group_name, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'INVITED', 'choose', 'private', 1, ?, ?, ?)`,
+      `INSERT INTO guests (id, event_id, name, party_size, status, mode, source, approved, phone, group_name, created_at)
+       VALUES (?, ?, ?, ?, 'INVITED', 'choose', 'private', 1, ?, ?, ?)`,
     );
     for (const r of inputRows) {
       const name = sanitizeText(r.name, 120);
       if (!name) continue;
       const id = newId();
-      const token = newToken();
-      // Entry codes must be unique; regenerate on the (astronomically
-      // unlikely) collision instead of failing the whole import.
-      let entryCode = newEntryCode(event.name);
-      for (let tries = 0; tries < 5; tries++) {
-        const clash = await tx
-          .prepare(`SELECT 1 FROM guests WHERE entry_code = ?`)
-          .get(entryCode);
-        if (!clash) break;
-        entryCode = newEntryCode(event.name);
-      }
+      const cred = await allocateGuestCredentials(tx, {
+        guestId: id, eventName: event.name,
+      });
       await insert.run(
         id,
         eventId,
         name,
         Math.max(1, Math.min(20, Math.floor(r.partySize) || 1)),
-        token,
-        entryCode,
         storedPhone(r.phone),
         r.group ? sanitizeText(r.group, 40) : null,
         nowIso(),
       );
+      await applyGuestCredentials(tx, id, cred);
       // v2.12 (Wave 3, Worker C): the VIP flag is set by a separate
       // UPDATE, only when asked — the INSERT must keep working on a
       // pre-007 database (the migration upgrade test builds guests
@@ -123,7 +124,6 @@ export async function registerGeneralGuest(
   const name = sanitizeText(rawName, 120);
   if (!name) throw new Error("Name is required");
   const id = newId();
-  const token = newToken();
   await withTransaction(async (tx) => {
     // Lock the event row, then judge link state + seat cap inside
     // the transaction (market-ops slice C): the old shape read
@@ -176,20 +176,15 @@ export async function registerGeneralGuest(
     // answered calmly by the route gate. Delta is billable seats
     // (party size; a decline bills nothing).
     await assertGuestCapInTransaction(tx, eventId, attending ? partySize : 0, "general_link");
-    // Entry codes must be unique; regenerate on collision instead
-    // of failing the registration (saveGuests precedent).
-    let entryCode = newEntryCode(ev.name);
-    for (let tries = 0; tries < 5; tries++) {
-      const clash = await tx
-        .prepare(`SELECT 1 FROM guests WHERE entry_code = ?`)
-        .get(entryCode);
-      if (!clash) break;
-      entryCode = newEntryCode(ev.name);
-    }
+    const cred = await allocateGuestCredentials(tx, {
+      guestId: id, eventName: ev.name,
+    });
     await tx.prepare(
-      `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'choose', 'general', 0, ?)`,
-    ).run(id, eventId, name, partySize, token, entryCode, attending ? "INVITED" : "DECLINED", nowIso());
+      `INSERT INTO guests (id, event_id, name, party_size, status, mode, source, approved, created_at)
+       VALUES (?, ?, ?, ?, ?, 'choose', 'general', 0, ?)`,
+    ).run(id, eventId, name, partySize,
+      attending ? "INVITED" : "DECLINED", nowIso());
+    await applyGuestCredentials(tx, id, cred);
     if (isHallSectionId(family?.sectionId)) {
       await tx.prepare(`UPDATE guests SET section_id = ? WHERE id = ?`).run(family.sectionId, id);
     }
@@ -214,17 +209,47 @@ export async function getGuestById(id: string): Promise<Guest | undefined> {
 
 export async function getGuestByToken(token: string): Promise<Guest | undefined> {
   const db = await getDb();
-  const r = row<Record<string, unknown>>(
-    await db.prepare(`SELECT * FROM guests WHERE token = ?`).get(token),
-  );
+  // Hash-first (derived + backfilled legacy). The plaintext branch
+  // is the named transition fallback: a legacy link must keep
+  // working before the operator sets the pepper / backfill runs.
+  // Phase-2 contract deletes it with the plaintext columns.
+  let r: Record<string, unknown> | undefined;
+  try {
+    r = row<Record<string, unknown>>(
+      await db.prepare(`SELECT * FROM guests WHERE token_hash = ?`)
+        .get(tokenLookupHash(token)),
+    );
+  } catch {
+    r = undefined; // pre-052 schema: plaintext branch below
+  }
+  if (!r) {
+    r = row<Record<string, unknown>>(
+      await db.prepare(`SELECT * FROM guests WHERE token = ?`).get(token),
+    );
+    if (r) await lazyBackfillGuestHashes(r);
+  }
   return r ? mapGuest(r) : undefined;
 }
 
 export async function getGuestByEntryCode(code: string): Promise<Guest | undefined> {
   const db = await getDb();
+  const canonical = normalizeEntryCode(code) ?? code;
+  try {
+    for (const hash of entryCodeLookupCandidates(canonical)) {
+      const r = row<Record<string, unknown>>(
+        await db.prepare(`SELECT * FROM guests WHERE entry_code_hash = ?`).get(hash),
+      );
+      if (r) return mapGuest(r);
+    }
+  } catch {
+    // pre-052 schema: plaintext branch below
+  }
+  // Transition fallback (see getGuestByToken): legacy plaintext
+  // verify, then lazy-backfill the peppered hash.
   const r = row<Record<string, unknown>>(
-    await db.prepare(`SELECT * FROM guests WHERE entry_code = ?`).get(code),
+    await db.prepare(`SELECT * FROM guests WHERE entry_code = ?`).get(canonical),
   );
+  if (r) await lazyBackfillGuestHashes(r);
   return r ? mapGuest(r) : undefined;
 }
 
@@ -411,19 +436,17 @@ export async function revokeGuestLink(
     const eventRow = row<{ name: string }>(
       await tx.prepare(`SELECT name FROM events WHERE id = ?`).get(eventId),
     );
-    // Entry codes must stay unique; regenerate on collision, the
-    // same loop saveGuests uses at import.
-    let entryCode = newEntryCode(eventRow?.name ?? "");
-    for (let tries = 0; tries < 5; tries++) {
-      const clash = await tx
-        .prepare(`SELECT 1 FROM guests WHERE entry_code = ? AND id != ?`)
-        .get(entryCode, guestId);
-      if (!clash) break;
-      entryCode = newEntryCode(eventRow?.name ?? "");
-    }
-    await tx
-      .prepare(`UPDATE guests SET token = ?, entry_code = ? WHERE id = ?`)
-      .run(newToken(), entryCode, guestId);
+    // Rotate by version bump under the current pepper; plaintext
+    // columns are cleared so a rotated legacy guest leaves the
+    // transition set immediately.
+    const cred = await allocateGuestCredentials(tx, {
+      guestId,
+      eventName: eventRow?.name ?? "",
+      tokenVersion: Number(guestRow.token_version ?? 0) + 1,
+      codeVersion: Number(guestRow.code_version ?? 0) + 1,
+      excludeGuestId: guestId,
+    });
+    await applyGuestCredentials(tx, guestId, cred);
     await tx
       .prepare(
         `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL
