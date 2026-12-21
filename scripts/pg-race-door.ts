@@ -66,6 +66,13 @@ import { checkIn } from "@/features/checkin";
 import { admitWalkIn, declineWalkIn, recordWalkIn } from "@/features/door-rush";
 import { enforcePgRaceGate } from "./pg-race-gate";
 
+// Scratch-only test process (CI #452): seeding mints guest
+// credentials, and derivation gives no dev pepper when NODE_ENV is
+// unset (operator-shell protection, F2) — declare test when unset,
+// exactly as vitest does. Explicit production is respected and
+// still fails closed without a real pepper.
+(process.env as Record<string, string | undefined>)["NODE_ENV"] ??= "test";
+
 const AT = "2027-03-12T19:02:00.000Z";
 const CHECKIN_ROUNDS = 10;
 const CHECKIN_SCANS = 8;

@@ -7,6 +7,14 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- CI #452 fix (2026-12-21): the scratch concurrency + pg-race
+  scripts seed guests under tsx with NODE_ENV unset, so credential
+  derivation correctly refused the dev pepper (operator-shell
+  protection) and both jobs died at seed time while vitest stayed
+  green. Each scratch-only script now declares NODE_ENV=test when
+  unset (explicit production still fails closed without a real
+  pepper); pinned by tests/race-scripts-test-env.test.ts.
+
 - Guest credential derivation phase 1 (2026-12-21, migration 052):
   new/rotated guest tokens + entry codes are derived from guest id +
   version counters + operator pepper (`GUEST_TOKEN_PEPPER`, env only,
