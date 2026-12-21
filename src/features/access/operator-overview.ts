@@ -84,6 +84,20 @@ export interface OperatorOverview {
     /** Platform-total alert vs the free-tier database size. */
     alert: StorageAlert;
   };
+  /** One calm "needs the operator" queue, counts only. Every
+   *  item already has its own surface below; this exists so a
+   *  stuck erasure, dead-lettered automation/webhook, live
+   *  break-glass grant, waiting activation or over-cap account
+   *  is never buried inside aggregate statistics. */
+  attention: {
+    erasurePending: number;
+    automationDeadLetters: number;
+    webhookDeadLetters: number;
+    supportGrantsActive: number;
+    activationAwaiting: number;
+    storageOverCap: number;
+    total: number;
+  };
   team: { workspaces: number; members: number; invitesPending: number };
   security: {
     activeSessions: number; passkeys: number;
@@ -194,6 +208,16 @@ export async function getOperatorOverview(
       (SELECT COUNT(*) FROM halls) AS halls,
       (SELECT COUNT(*) FROM event_templates) AS templates`);
 
+  const attention = await one(db, `
+    SELECT
+      (SELECT COUNT(*) FROM erasure_requests WHERE status = 'pending') AS erasure,
+      (SELECT COUNT(*) FROM automation_outbox WHERE status = 'dead_letter')
+        + (SELECT COUNT(*) FROM automation_runs WHERE status = 'dead_letter') AS automation,
+      (SELECT COUNT(*) FROM webhook_deliveries WHERE status = 'dead_letter') AS webhooks,
+      (SELECT COUNT(*) FROM support_access_grants
+        WHERE revoked_at IS NULL AND expires_at > ?) AS support`,
+    nowIso());
+
   const team = await one(db, `
     SELECT (SELECT COUNT(*) FROM workspaces) AS ws,
       (SELECT COUNT(*) FROM workspace_members) AS members,
@@ -213,6 +237,15 @@ export async function getOperatorOverview(
   const vp = { count: n(storage, "vp_c"), bytes: n(storage, "vp_b") };
   const lg = { count: n(storage, "lg_c"), bytes: n(storage, "lg_b") };
   const wf = { count: n(storage, "wf_c"), bytes: n(storage, "wf_b") };
+  const quota = await storageQuotaOverview();
+  const attentionCounts = {
+    erasurePending: n(attention, "erasure"),
+    automationDeadLetters: n(attention, "automation"),
+    webhookDeadLetters: n(attention, "webhooks"),
+    supportGrantsActive: n(attention, "support"),
+    activationAwaiting: n(activation, "c"),
+    storageOverCap: quota.accountsOverCap,
+  };
 
   return {
     generatedAt: now.toISOString(),
@@ -250,8 +283,12 @@ export async function getOperatorOverview(
       hallPhotos: hp, venuePhotos: vp, organizerLogos: lg, weddingFilms: wf,
       totalBytes: hp.bytes + vp.bytes + lg.bytes + wf.bytes,
       halls: n(storage, "halls"), templates: n(storage, "templates"),
-      quota: await storageQuotaOverview(),
+      quota,
       alert: evaluateStorageAlert(hp.bytes + vp.bytes + lg.bytes + wf.bytes),
+    },
+    attention: {
+      ...attentionCounts,
+      total: Object.values(attentionCounts).reduce((sum, v) => sum + v, 0),
     },
     team: {
       workspaces: n(team, "ws"), members: n(team, "members"),

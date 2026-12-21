@@ -2,9 +2,9 @@
 
 export const en = {
   brand: "Seat Invitation",
-  // v1.5 (P1-4): the home headline is the decided positioning, word for
-  // word — "The invitation that seats itself."
-  tagline: "The invitation that seats itself.",
+  // Invitation first: seating is one optional module, never the
+  // headline a confirmation-only wedding meets.
+  tagline: "A beautiful invitation from one link.",
   taglineSub: "A beautiful invitation for every guest. They reply in seconds — and choose their seat, if you offer one — while you watch it all come together.",
   // Guest counts on the home cards (v1.5 P1-7) — English has one plural.
   guestCountZero: "0 guests", guestCountOne: "1 guest", guestCountTwo: "2 guests", guestCountFew: "{count} guests",
@@ -1155,6 +1155,12 @@ export const en = {
   errAccountNotFoundNext: "Search for the account again and pick it from the results.",
   operatorTitle: "Operator",
   operatorSubtitle: "Passes, ledger and audit — counts only, never guest data.",
+  operatorAttentionTitle: "Needs you",
+  operatorAttentionEmpty: "Nothing needs you right now.",
+  operatorAttentionErasure: "Erasure requests waiting",
+  operatorAttentionAutomation: "Automation stopped for good",
+  operatorAttentionWebhooks: "Webhook deliveries stopped for good",
+  operatorAttentionSupport: "Support access live now",
   operatorOverviewTitle: "Platform overview",
   operatorOverviewAccounts: "Accounts",
   operatorOverviewVerified: "Verified email",

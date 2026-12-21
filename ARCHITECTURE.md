@@ -32,10 +32,10 @@ Current reality (live head; flag-off surfaces marked):
 - **One door runtime** at `/door?event=<id>` (`src/app/door/page.tsx`);
   the legacy `/checkin` route only redirects there
   (`src/app/checkin/page.tsx`). There is no separate check-in page.
-- **Dashboard division + host menu** — five groups (Tonight · Guests &
-  replies · Seating · Share & print · Access & setup,
-  `src/components/dashboard/dashboardGroups.ts`) and a fixed host menu
-  (`src/components/host-menu/HostMenu.tsx`).
+- **Occasion rooms + host menu** — Home · Guests & replies ·
+  Invitation · Night (`src/components/dashboard/dashboardPlaces.ts`;
+  Night only when hall/door/meals exist, settings dissolved into the
+  rooms) and a fixed host menu (`src/components/host-menu/HostMenu.tsx`).
 - **Guest filter/search/bulk + paste-and-organize**
   (`src/features/guests/bulk.ts`, `src/lib/shared/guest-filter.ts`,
   `src/lib/shared/paste-organize.ts`).

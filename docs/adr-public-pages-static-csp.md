@@ -101,7 +101,8 @@ Explicitly rejected, with reasons:
 
 ## Phase 2 — Transform6 progress + how full static is reached
 
-Prepared 2026-12-21 (provisional until pushed, CI-green and live-verified) (Transform6): public language URLs are real —
+Landed 2026-12-21 (Transform6, CI #455/#456 Success, live EN/AR):
+public language URLs are real —
 `/ar/…` and `/en/…` canonicals, Arabic `x-default`, one 307
 negotiation for unprefixed arrivals (cookie →
 Accept-Language → Arabic default; internal links carry the

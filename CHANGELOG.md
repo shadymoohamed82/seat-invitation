@@ -7,6 +7,18 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Operator attention queue (2026-12-21): Platform Admin now opens
+  with one calm "Needs you" list, counts only — pending erasure,
+  dead-lettered automation and webhook deliveries, live support
+  grants, waiting activation and over-cap storage accounts — so
+  stuck work is never buried inside aggregate statistics. Same
+  aggregate-only privacy contract: no client identifier, reason,
+  endpoint or guest value is selected; the fail-first test seeds
+  recognisable secrets and proves none appears. No new page,
+  migration, permission or sending path. The public title/tagline
+  now also leads with the invitation in both languages; seating
+  no longer headlines a confirmation-only wedding.
+
 - Transform6 remainder spike verdict (2026-12-21): two clean
   production builds at 25d2af3, identical CSP hash manifests
   ({} — zero prerendered HTML exists to hash; public routes

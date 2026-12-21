@@ -4,9 +4,9 @@ import type { Dict } from "../i18n-core";
 
 export const ar: Dict = {
   brand: "دعوة المقعد",
-  // v1.5 (P1-4): العنوان في الرئيسية هو الوضعية المتفق عليها، حرفياً —
-  // "الدعوة التي تُجلسك."
-  tagline: "دعوة يختار فيها كل ضيف مقعده.",
+  // الدعوة أولاً: المقاعد وحدة اختيارية، مش العنوان اللي يقابل
+  // فرح التأكيد بس.
+  tagline: "دعوة جميلة من لينك واحد.",
   taglineSub: "دعوة جميلة لكل ضيف. بيردّ في ثواني — وبيختار مقعده لو حابب تقدّم له الاختيار — وانت شايف كل حاجة بتكتمل قدامك.",
   // عدد الضيوف على بطاقات الرئيسية (v1.5 P1-7) — العربية لها صيغ جمع
   // مختلفة حسب العدد: واحد، اثنان، ٣–١٠، ١١ فأكثر.
@@ -1050,6 +1050,12 @@ export const ar: Dict = {
   errAccountNotFoundNext: "دوّر على الحساب تاني واختاره من النتائج.",
   operatorTitle: "المشغّل",
   operatorSubtitle: "التصاريح والسجل والتدقيق — أعداد بس، من غير بيانات ضيوف أبداً.",
+  operatorAttentionTitle: "محتاجك",
+  operatorAttentionEmpty: "مفيش حاجة محتاجاك دلوقتي.",
+  operatorAttentionErasure: "طلبات حذف مستنية",
+  operatorAttentionAutomation: "أتمتة وقفت نهائياً",
+  operatorAttentionWebhooks: "تسليمات ويب هوك وقفت نهائياً",
+  operatorAttentionSupport: "دخول دعم شغال دلوقتي",
   operatorOverviewTitle: "نظرة عامة على المنصة",
   operatorOverviewAccounts: "الحسابات",
   operatorOverviewVerified: "بريد موثّق",

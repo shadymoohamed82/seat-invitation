@@ -95,6 +95,15 @@ function OverviewSection({ overview: o, dict }: {
   overview: OperatorOverview; dict: ReturnType<typeof getDict>;
 }) {
   const mb = (o.storage.totalBytes / (1024 * 1024)).toFixed(1);
+  const attentionAll: [string, number][] = [
+    [dict.operatorAttentionErasure, o.attention.erasurePending],
+    [dict.operatorAttentionAutomation, o.attention.automationDeadLetters],
+    [dict.operatorAttentionWebhooks, o.attention.webhookDeadLetters],
+    [dict.operatorAttentionSupport, o.attention.supportGrantsActive],
+    [dict.operatorOverviewAwaitingActivation, o.attention.activationAwaiting],
+    [dict.operatorStorageOverCap, o.attention.storageOverCap],
+  ];
+  const attention = attentionAll.filter(([, count]) => count > 0);
   const stats: [string, string][] = [
     [dict.operatorOverviewAccounts, String(o.accounts.total)],
     [dict.operatorOverviewVerified, String(o.accounts.emailVerified)],
@@ -116,7 +125,21 @@ function OverviewSection({ overview: o, dict }: {
   return (
     <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "var(--gold-hairline)" }}
       aria-label={dict.operatorOverviewTitle}>
-      <h2 className="font-serif text-2xl font-semibold">{dict.operatorOverviewTitle}</h2>
+      <h2 className="font-serif text-2xl font-semibold">{dict.operatorAttentionTitle}</h2>
+      {attention.length === 0 ? (
+        <p className="mt-3 text-sm opacity-80">{dict.operatorAttentionEmpty}</p>
+      ) : (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {attention.map(([label, count]) => (
+            <li key={label} className="flex items-center justify-between gap-4 rounded-xl border px-4 py-3"
+              style={{ borderColor: "var(--gold-hairline-solid)" }}>
+              <span className="text-sm font-semibold">{label}</span>
+              <strong className="text-xl" dir="ltr">{count}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+      <h2 className="mt-8 font-serif text-2xl font-semibold">{dict.operatorOverviewTitle}</h2>
       {o.storage.alert !== "ok" && (
         <p className="mt-3 rounded-xl border px-4 py-3 text-sm font-semibold"
           style={{ borderColor: "var(--gold-hairline-solid)" }} role="alert">

@@ -50,16 +50,16 @@ guests at the door, not a burden forced on every guest.
   on-tap 3D, seat picking, a meal choice, and a QR entry card for
   the ushers to verify at the door. An off feature leaves no ghost
   step. A "can't make it" path is one tap away.
-- **Host** — enters through a persona door (Weddings, Halls & Parties,
-  Conferences, or Companies; each door is its own world, never mixed),
-  creates the event (by form, template, or by describing it to the AI
-  assistant), pastes or imports the guest list (paste-and-organize tidies a
-  pasted list into reviewable rows), sends the links, and runs the night
-  from a live dashboard divided into five groups (Tonight · Guests &
-  replies · Seating · Share & print · Access & setup) with a fixed host
-  menu, guest filter/search and bulk edit: invited / confirmed / declined /
-  pending, the hall filling in real time, meal counts, and who still needs a
-  reminder. Reminders are always manual — nothing is ever sent automatically.
+- **Host** — enters as "I'm celebrating" or "I'm organizing for
+  others" (each world clean, never mixed), creates through the one
+  Studio door (professional setup behind its folded curtain), pastes
+  or imports the guest list (paste-and-organize tidies a pasted list
+  into reviewable rows), shares links manually, and runs the occasion
+  from four calm rooms (Home · Guests & replies · Invitation · Night;
+  Night appears only when hall/door/meals exist) with guest
+  filter/search and bulk edit: invited / confirmed / declined /
+  pending, the hall filling in real time, meal counts, and prepared
+  reminders waiting for approval. Nothing is ever sent automatically.
   Hall owners keep their halls in **My halls** — a hall remembers its photo,
   twin, setups, and past nights.
 - **Door team** — one door runtime at `/door?event=<id>` (the legacy
@@ -319,13 +319,12 @@ Architecture decisions: [`ARCHITECTURE.md`](ARCHITECTURE.md). Security model:
 
 ## Current state & what remains
 
-Built since historical base `36d19ca` (CI #319), through release `3.0.0-beta.1` and the Unreleased rounds in CHANGELOG.md — the agentic rounds: agent-tools registry/approvals/audit/idempotency with durable task persistence (migration 044) and owner approval panels, deterministic event/seating analytics, event-driven automation core with durable outbox (migration 045) and organizer inbox (migration 049; `/automation` live, drafts wait for organizer approval), MCP preparation with no exposure (manifest + pure handler + OAuth contract, every `tools/call` refused), SEO/AEO/GEO with solution and Egyptian local occasion pages, privacy-safe growth measurement, explained counters, personalized named invitations beside the one-link choice, and screens-depth passes over landing/dashboard/editor/invitation/door/solutions/trust — deterministic agent tools (`AGENT_TOOLS`) and automation (`AGENT_AUTOMATION`) **on by default** with explicit-off rollback, model execution (`AGENT_MODEL`) and MCP exposure still off; plus clarity wayfinding + one gold landing CTA + CmdK on /home + loading skeletons + on-device draft persistence, full nonce CSP, hardening rounds 1–2, R2 photo adapter engaging only with complete R2 config, team lifecycle + role UI (on by default), /privacy + /help trust pages, stranger-alone rehearsal, worlds-purity halls, template finder, guided demo try-it, teddy AI support, 3D aisle breathing room, plus persona front door with
-separated worlds, ten occasion starters, eleven occasion ceremony
+Built since historical base `36d19ca` (CI #319), through release `3.0.0-beta.1` and the Unreleased rounds in CHANGELOG.md — the agentic rounds: agent-tools registry/approvals/audit/idempotency with durable task persistence (migration 044) and owner approval panels, deterministic event/seating analytics, event-driven automation core with durable outbox (migration 045) and organizer inbox (migration 049; `/automation` live, drafts wait for organizer approval), MCP preparation with no exposure (manifest + pure handler + OAuth contract, every `tools/call` refused), SEO/AEO/GEO with solution and Egyptian local occasion pages, privacy-safe growth measurement, explained counters, personalized named invitations beside the one-link choice, and screens-depth passes over landing/dashboard/editor/invitation/door/solutions/trust — deterministic agent tools (`AGENT_TOOLS`) and automation (`AGENT_AUTOMATION`) **on by default** with explicit-off rollback, model execution (`AGENT_MODEL`) and MCP exposure still off; plus clarity wayfinding + one gold landing step + loading skeletons + on-device draft persistence, full nonce CSP, hardening rounds 1–2, R2 photo adapter engaging only with complete R2 config, team lifecycle + role UI (on by default), /privacy + /help trust pages, stranger-alone rehearsal, worlds-purity halls, guided demo, nameless teddy assistant, plus two public entrances with separated worlds, ten occasion starters, eleven occasion ceremony
 worlds with the seal tap-to-enter wedding, confirmation-only occasion
 defaults, organizer front centre (clients/calendar/my halls/team/
 repeat-a-night), numbered section editor + tap-to-type edit-in-place,
 post-event thank-you/keepsake, My halls, unified door with mandatory
-door credential, five-group dashboard, guest filter/search/bulk +
+door credential, four-room occasion dashboard, guest filter/search/bulk +
 paste-and-organize, host needs HN1–HN5, hall twin 2D with eye-level
 3D from door and seat (stylized-faithful, not photo-accurate — the
 real-photo side-by-side is still owed), AI assistant as ask/write/do

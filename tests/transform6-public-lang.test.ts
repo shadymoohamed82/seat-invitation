@@ -81,6 +81,9 @@ describe("transform6 public language URLs", () => {
     expect(en.metaDescription.startsWith("A beautiful invitation")).toBe(true);
     expect(ar.metaDescription.startsWith("دعوة جميلة")).toBe(true);
     expect(ar.metaDescription).not.toMatch(/[A-Za-z]{4,}/);
+    // Title/tagline too: seating never headlines the invitation.
+    expect(en.tagline.startsWith("A beautiful invitation")).toBe(true);
+    expect(ar.tagline.startsWith("دعوة جميلة")).toBe(true);
   });
 
   it("middleware rewrites prefixed, redirects unprefixed, never touches guest/door", () => {

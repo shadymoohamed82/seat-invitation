@@ -96,7 +96,32 @@ describe("operator overview (aggregate-only)", () => {
          latency_ms, created_at)
        VALUES (?, 'writing', 'account', 'x', 'draft', 'm', 'v1', 10, 20, 0, 5, ?)`)
       .run(randomUUID(), nowIso());
-    void op;
+    await db.prepare(
+      `INSERT INTO erasure_requests (id, account_id, status, preview_json, requested_at)
+       VALUES (?, ?, 'pending', '{}', ?)`).run(randomUUID(), host.id, nowIso());
+    await db.prepare(
+      `INSERT INTO automation_outbox (id, tenant_id, occasion_id, event_type,
+         version, idempotency_key, occurred_at, payload_json, payload_hash,
+         status, attempts, next_attempt_at, created_at, updated_at)
+       VALUES (?, ?, ?, 'guest.rsvp_confirmed', 1, ?, ?, '{}', 'h',
+         'dead_letter', 5, ?, ?, ?)`)
+      .run(randomUUID(), host.id, ev.id, randomUUID(), nowIso(), nowIso(), nowIso(), nowIso());
+    await db.prepare(
+      `INSERT INTO webhook_endpoints (id, tenant_id, url, created_by, created_at, updated_at)
+       VALUES (?, ?, 'https://example.com/hook', ?, ?, ?)`)
+      .run("endpoint-secret", host.id, host.id, nowIso(), nowIso());
+    await db.prepare(
+      `INSERT INTO webhook_deliveries (id, tenant_id, endpoint_id, run_id,
+         occasion_id, event_type, body_hash, status, attempts, created_at, updated_at)
+       VALUES (?, ?, 'endpoint-secret', ?, ?, 'guest.rsvp_confirmed', 'h',
+         'dead_letter', 5, ?, ?)`)
+      .run(randomUUID(), host.id, randomUUID(), ev.id, nowIso(), nowIso());
+    await db.prepare(
+      `INSERT INTO support_access_grants (id, operator_account_id,
+         target_account_id, event_id, reason, granted_at, expires_at)
+       VALUES (?, ?, ?, ?, 'secret support reason', ?, ?)`)
+      .run(randomUUID(), op.id, host.id, ev.id, nowIso(),
+        new Date(Date.now() + 30 * 60 * 1000).toISOString());
 
     const o = await getOperatorOverview();
     expect(o.accounts).toMatchObject({
@@ -120,11 +145,21 @@ describe("operator overview (aggregate-only)", () => {
     expect(o.storage.hallPhotos.bytes).toBeGreaterThan(1000);
     expect(o.storage.totalBytes).toBeGreaterThanOrEqual(o.storage.hallPhotos.bytes);
     expect(o.security.activeSessions).toBe(2);
+    expect(o.attention).toEqual({
+      erasurePending: 1,
+      automationDeadLetters: 1,
+      webhookDeadLetters: 1,
+      supportGrantsActive: 1,
+      activationAwaiting: 0,
+      storageOverCap: 0,
+      total: 4,
+    });
 
     const json = JSON.stringify(o);
     for (const secret of [
       "Secret Wedding Name", "Secret Guest", "0100-secret",
       host.email, op.email, "tok-", "CODE-", "Sample Guest",
+      "endpoint-secret", "secret support reason", "example.com/hook",
     ]) expect(json).not.toContain(secret);
   });
 
