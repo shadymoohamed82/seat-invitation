@@ -119,6 +119,67 @@ export interface OperatorOverview {
   };
 }
 
+/** One needs-you queue row: a count with its unit in the label,
+ *  and exactly one next action (href to the section that acts on
+ *  it) where such a surface exists. No href = no fake action:
+ *  dead-lettered automation/webhooks have no operator retry
+ *  surface today, and the activation queue does not render while
+ *  the funnel is off — the count stays visible, honestly
+ *  unlinked, instead of a dead link or a hidden payer. */
+export interface AttentionItem {
+  key: string; label: string;
+  count?: number; detail?: string; href?: string;
+}
+export interface AttentionLabels {
+  activation: string; erasure: string; automation: string;
+  webhooks: string; support: string; storageOverCap: string;
+  storageWarn: string; storageCritical: string;
+}
+
+/** Needs-you first, payments awaiting verification at the top.
+ *  The storage alert belongs here, not buried under statistics:
+ *  an empty queue must mean nothing needs the operator, so
+ *  "nothing needs you" can never render beside a critical
+ *  storage line. Pure: labels arrive from the caller's dict, so
+ *  EN/AR purity stays with i18n. */
+export function buildAttentionQueue(
+  o: OperatorOverview, labels: AttentionLabels, funnelEnabled: boolean,
+): AttentionItem[] {
+  const a = o.attention;
+  const items: AttentionItem[] = [];
+  if (a.activationAwaiting > 0) items.push({
+    key: "activation", label: labels.activation,
+    count: a.activationAwaiting,
+    ...(funnelEnabled ? { href: "#operator-activation" } : {}),
+  });
+  if (a.erasurePending > 0) items.push({
+    key: "erasure", label: labels.erasure, count: a.erasurePending,
+    href: "#operator-erasure",
+  });
+  if (a.automationDeadLetters > 0) items.push({
+    key: "automation", label: labels.automation,
+    count: a.automationDeadLetters,
+  });
+  if (a.webhookDeadLetters > 0) items.push({
+    key: "webhooks", label: labels.webhooks, count: a.webhookDeadLetters,
+  });
+  if (a.supportGrantsActive > 0) items.push({
+    key: "support", label: labels.support, count: a.supportGrantsActive,
+    href: "#operator-support",
+  });
+  if (a.storageOverCap > 0) items.push({
+    key: "storageOverCap", label: labels.storageOverCap,
+    count: a.storageOverCap,
+  });
+  if (o.storage.alert !== "ok") items.push({
+    key: "storageAlert",
+    label: o.storage.alert === "critical"
+      ? labels.storageCritical : labels.storageWarn,
+    detail: `${(o.storage.totalBytes / (1024 * 1024)).toFixed(1)} MB`,
+  });
+  return items;
+}
+
 type NumRow = Record<string, number | string | null>;
 
 async function one(db: DbAdapter, sql: string, ...args: unknown[]): Promise<NumRow> {
@@ -184,7 +245,10 @@ export async function getOperatorOverview(
       COALESCE(SUM(CASE WHEN status='CONFIRMED' THEN 1 ELSE 0 END),0) AS confirmed,
       COALESCE(SUM(CASE WHEN status='DECLINED' THEN 1 ELSE 0 END),0) AS declined,
       COALESCE(SUM(CASE WHEN checked_in_at IS NOT NULL THEN 1 ELSE 0 END),0) AS checked_in,
-      COALESCE(SUM(CASE WHEN approved = 0 THEN 1 ELSE 0 END),0) AS awaiting
+      -- Same filter as events/stats pending-approval: a guest who
+      -- DECLINED before approval (approved = 0) waits for nobody.
+      COALESCE(SUM(CASE WHEN approved = 0
+        AND status IN ('INVITED','CONFIRMED') THEN 1 ELSE 0 END),0) AS awaiting
     FROM guests WHERE event_id <> ? AND COALESCE(is_sample,0) = 0`, demo);
 
   const passesTotal = await one(db, `SELECT COUNT(*) AS c FROM event_passes`);

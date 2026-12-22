@@ -43,6 +43,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  console.error(err);
+  // Message only: a driver error object can carry connection
+  // details in its properties; logs must never hold them.
+  console.error(err instanceof Error ? err.message : "failed");
   process.exit(1);
 });

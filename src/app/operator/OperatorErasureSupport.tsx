@@ -109,7 +109,7 @@ export default function OperatorErasureSupport({
 
   return (
     <>
-      <section className="mt-8 rounded-2xl border p-5"
+      <section id="operator-erasure" className="mt-8 rounded-2xl border p-5"
         style={{ borderColor: "var(--gold-hairline)" }} aria-label={dict.operatorErasureTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.operatorErasureTitle}</h2>
         <p className="mt-1 text-sm opacity-80">{dict.operatorErasureBody}</p>
@@ -167,7 +167,7 @@ export default function OperatorErasureSupport({
         ))}
       </section>
 
-      <section className="mt-8 rounded-2xl border p-5"
+      <section id="operator-support" className="mt-8 rounded-2xl border p-5"
         style={{ borderColor: "var(--gold-hairline)" }} aria-label={dict.operatorSupportTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.operatorSupportTitle}</h2>
         <p className="mt-1 text-sm opacity-80">{dict.operatorSupportBody}</p>

@@ -259,6 +259,28 @@ describe("grant — reason, audit, idempotency, validation", () => {
     expect(await auditRows("pass_granted")).toHaveLength(1);
   });
 
+  it("concurrent double grant and double refund move money once, audit once", async () => {
+    const op = await actor(true);
+    const host = await actor();
+    const grantInput = {
+      operatorAccountId: op.accountId, targetAccountId: host.accountId,
+      guestCap: 120, source: "manual", sourceRef: "transfer-8841",
+      reason: "InstaPay verified by hand",
+    };
+    const grants = await Promise.all([grantPass(grantInput), grantPass(grantInput)]);
+    expect(grants.every((g) => g.ok)).toBe(true);
+    expect(grants.filter((g) => g.ok && !g.duplicate)).toHaveLength(1);
+    expect(await auditRows("pass_granted")).toHaveLength(1);
+    const passId = grants[0].ok ? grants[0].pass.id : "";
+    const refunds = await Promise.all([
+      revokePass({ operatorAccountId: op.accountId, passId, reason: "refund verified", mode: "refund" }),
+      revokePass({ operatorAccountId: op.accountId, passId, reason: "refund verified", mode: "refund" }),
+    ]);
+    expect(refunds.filter((r) => r.ok)).toHaveLength(1);
+    expect(refunds.filter((r) => !r.ok && r.code === "PASS_STATE_CONFLICT")).toHaveLength(1);
+    expect(await auditRows("pass_refunded")).toHaveLength(1);
+  });
+
   it("unknown target, bad cap and bad source are named refusals", async () => {
     const op = await actor(true);
     const host = await actor();

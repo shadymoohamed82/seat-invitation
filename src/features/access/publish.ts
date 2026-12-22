@@ -12,8 +12,15 @@
  * alone does not prevent the race, so both writes are CONDITIONAL
  * updates — the check and the write are one statement:
  *   pass:  ... WHERE id = ? AND status = 'available'
- *          AND attached_event_id IS NULL
+ *          AND attached_event_id IS NULL AND account_id = ?
+ *          AND guest_cap >= ? AND not expired
  *   event: ... WHERE id = ? AND published_at IS NULL
+ *          AND owner_account_id = ? AND cancelled_at IS NULL
+ * The predicates carry the full binding (S2): on Postgres a
+ * move/cap-change/transfer/cancel can commit between the SELECT
+ * and the UPDATE, so a predicate that only re-checks status
+ * would attach another account's pass, publish past a lowered
+ * cap or an expiry, or stamp a transferred/cancelled event.
  * Exactly one concurrent publisher wins each; a loser rolls back
  * (releasing any claim it made) and either retries with another
  * pass or answers the idempotent already-published success.
@@ -125,9 +132,11 @@ async function claimPass(
       .prepare(
         `UPDATE event_passes
          SET status = 'active', attached_event_id = ?, activated_at = ?
-         WHERE id = ? AND status = 'available' AND attached_event_id IS NULL`,
+         WHERE id = ? AND status = 'available' AND attached_event_id IS NULL
+           AND account_id = ? AND guest_cap >= ?
+           AND (expires_at IS NULL OR expires_at > ?)`,
       )
-      .run(eventId, now, candidate.id);
+      .run(eventId, now, candidate.id, accountId, billable, now);
     if (claimed.changes === 1) return candidate;
   }
   const any = row<{ id: string }>(
@@ -169,9 +178,11 @@ async function publishInTransaction(
   if ("code" in pass) return { ok: false, code: pass.code };
   const stamped = await db
     .prepare(
-      `UPDATE events SET published_at = ? WHERE id = ? AND published_at IS NULL`,
+      `UPDATE events SET published_at = ?
+       WHERE id = ? AND published_at IS NULL
+         AND owner_account_id = ? AND cancelled_at IS NULL`,
     )
-    .run(now, eventId);
+    .run(now, eventId, accountId);
   if (stamped.changes !== 1) throw new PublishRace();
   await db
     .prepare(
@@ -218,6 +229,10 @@ export async function publishEvent(input: {
     );
     if (event?.published_at && event.owner_account_id === input.accountId) {
       return alreadyPublished(event, await attachedPass(db, input.eventId));
+    }
+    if (event?.cancelled_at) return { ok: false, code: "EVENT_CANCELLED" };
+    if (event && event.owner_account_id !== input.accountId) {
+      return { ok: false, code: "OWNER_ACCOUNT_REQUIRED" };
     }
     return { ok: false, code: "ENTITLEMENT_REQUIRED" };
   }

@@ -79,7 +79,7 @@ export function TrustSection({
       <h2 className="chrome-title text-2xl">{title}</h2>
       <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{what}</p>
       {action && (
-        <Link href={action.href} className="trust-action mt-3 text-sm font-semibold underline">
+        <Link href={action.href} className="trust-action mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline">
           {action.label}
         </Link>
       )}

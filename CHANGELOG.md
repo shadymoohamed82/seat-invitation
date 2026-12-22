@@ -7,6 +7,17 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Head record (2026-12-22 late): Cards22 head `4e08c04` is the
+  verified live head; CI #476 is that head's run and its literal
+  result is pending coordinator read — not claimed here. Prior
+  lineage: CI #471 literal Success at `f3380ca`, teddy-cards
+  `9f341c3` CI #472 literal Success, axe head `5484303` CI #473
+  literal FAILED (inventory classification vs held ci.yml step,
+  root-cause fix below, no test weakened), union fix `15ed9b6`.
+  Lock OFF, no payment taken, no payment number invented;
+  pricing reopened (live test amounts only); email fail-closed;
+  token HIGH narrowed not closed; axe manual-local, not CI-wired.
+
 - Honesty fixes (2026-12-22, 5 parallel board cards): door
   credential create/revoke/PIN failures now surface an error
   instead of silently looking done (failed revoke keeps the link

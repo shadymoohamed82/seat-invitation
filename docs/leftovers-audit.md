@@ -1,4 +1,4 @@
-# Leftovers audit — whole program vs head c3c0301 (CI #226)
+# Leftovers audit — whole program vs head c3c0301 (CI #226) — HISTORICAL base, superseded by follow-ups below (latest: 2026-12-22 late, head `4e08c04`)
 
 Date: 2026-12-14. Updated in market-readiness round 2, slice D
 (health endpoint + docs sync), on top of the design3-round audit at
@@ -6,6 +6,34 @@ Date: 2026-12-14. Updated in market-readiness round 2, slice D
 where not superseded here. Classification: **DONE**, **OPEN**,
 **DEFERRED** (parked by a recorded decision, with its trigger),
 **SHADY** (only Shady can do/decide it).
+
+## Follow-up 2026-12-22 late — head `4e08c04` (Cards22; CI #476 literal result pending coordinator — NOT claimed here)
+
+Lineage since the follow-up below: CI #471 literal Success at
+`f3380ca`; teddy-cards head `9f341c3` CI #472 literal Success;
+axe head `5484303` CI #473 literal FAILED (test job:
+`test:a11y` classified "ci" while the ci.yml step is held for
+workflow permission — root-cause classification fix, no test
+weakened); union fix pushed at `15ed9b6`; Cards22 head
+`4e08c04` is the verified live head, its CI #476 literal result
+is monitored by the coordinator and is not claimed in this doc.
+Current truth, unchanged: access lock OFF, no payment taken yet,
+no manual-payment number given/invented/displayed; founding
+amounts are live test amounts only (business model reopened
+2026-12-22 19:24 EET, organizer core, invitations niche, unit
+economics owed, no price/lock change before Shady's decision);
+refund policy approved 2026-12-22; email fail-closed, sender/
+domain decision open, no email journey claimed; guest-token
+HIGH narrowed, NOT closed (operator backfill/soak/contract/
+backup rotation owed); axe-core gate adopted manual-local only
+(`npm run test:a11y`), CI wiring held on workflow permission,
+no CI claim; teddy operation cards landed (approval stays the
+organizer's tap, no auto-send, never a suggestion chatbot);
+RSVP SETTLED case-based (instant by default, approval queue
+organizer opt-in, named/private-link always instant) — removed
+from every open/Shady list. Verdict FIX-closer, rating zero
+until Shady's eyes/phone PASS; stranger-alone and real-phone
+door proofs still NOT RUN.
 
 ## Follow-up 2026-12-22 — cohesion system slice (base `c15957e`; CI #469 failed, superseded: CI #471 literal Success at `f3380ca`, teddy-cards head `9f341c3` CI #472 literal Success)
 
@@ -28,8 +56,7 @@ and a few component inline colours owned by the public/
 organizer slices — listed, not touched here. Exactly gated,
 not implemented by this slice: guest-token phase 2 operator
 backfill/soak/contract/backup rotation; email sender + custom
-domain/SPF/DKIM; wedding RSVP instant-vs-approval-queue
-decision; access lock flip (off, no payment taken yet);
+domain/SPF/DKIM; access lock flip (off, no payment taken yet);
 Better Auth providers/passkeys; MCP public exposure; Neon
 restore drill; branch protection/Sentry/uptime (deferred by
 Shady); DF-87 demo door PIN (very end); Shady eyes/phone PASS

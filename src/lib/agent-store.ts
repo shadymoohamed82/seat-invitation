@@ -19,6 +19,12 @@ export interface AgentStore {
   ): Promise<AgentTask | undefined>;
   putApproval(approval: AgentApproval): Promise<void>;
   getApproval(tenantId: string, id: string): Promise<AgentApproval | undefined>;
+  /** Atomically record a decision ONLY while the stored approval is
+   *  still pending and unconsumed (same tenant/task/binding).
+   *  Returns false when another decision already landed — the
+   *  single-use claim that makes concurrent decide() calls safe:
+   *  exactly one caller wins, the rest must not execute. */
+  claimApprovalDecision(approval: AgentApproval): Promise<boolean>;
   appendAudit(entry: AgentAuditEntry): Promise<void>;
   listAudit(tenantId: string, taskId?: string): Promise<AgentAuditEntry[]>;
   /** Crash recovery: running -> interrupted, never silently re-run.
@@ -59,6 +65,18 @@ export class MemoryAgentStore implements AgentStore {
   async getApproval(tenantId: string, id: string) {
     const a = this.approvals.get(id);
     return a && a.tenantId === tenantId ? clone(a) : undefined;
+  }
+  async claimApprovalDecision(approval: AgentApproval): Promise<boolean> {
+    // No await between check and set: atomic within the process.
+    const stored = this.approvals.get(approval.id);
+    if (!stored || stored.decision !== "pending" || stored.consumedAt
+      || stored.tenantId !== approval.tenantId
+      || stored.taskId !== approval.taskId
+      || stored.bindingHash !== approval.bindingHash) {
+      return false;
+    }
+    this.approvals.set(approval.id, clone(approval));
+    return true;
   }
   async appendAudit(entry: AgentAuditEntry): Promise<void> {
     this.audit.push(clone(entry));

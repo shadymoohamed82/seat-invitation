@@ -241,7 +241,7 @@ slice B; its own new test file makes 403 in the packaged tree).
 
 | # | Item | Status | Note |
 |---|---|---|---|
-| L1 | Final amounts from founding amounts | SHADY | Shape 2026-12-21, founding amounts 2026-12-22; blocks lock messaging only |
+| L1 | Corrected business model / final amounts | SHADY | Shape 2026-12-21; founding amounts approved then REOPENED 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before his decision; blocks lock messaging only |
 | L2 | Custom domain | SHADY | Flip chain step; ~$10–15/yr at first paying client |
 | L3 | Phone/visual pass on ceremony worlds + core surfaces; D-HT3 3D first frame; real-phone camera/drag/3D | SHADY | The design verdict only he can give |
 | L4 | Operator passkey ceremony (≥2 keys) + provider console setup (Google/Microsoft/Resend) | SHADY | Counting gate built, ceremony never faked |
@@ -263,8 +263,8 @@ H8 backup cadence (coordinator, before first paying client), H4
 staging-PG proof (backend-data, before first paid customer), I2
 real first-client stranger run (coordinator; automated rehearsal
 closed), E8 twin real-photo side-by-side (hall-twin + Shady's hall
-photo), E10 D-HT3 first frame (Shady), L11 wedding RSVP approval
-vs instant (Shady).
+photo), E10 D-HT3 first frame (Shady). L11 RSVP is SETTLED
+case-based 2026-12-22 and is NOT in this open list.
 
 Closed since the `2c5c9a6` refresh, with tree evidence above:
 clarity K10/I1 (wayfinding, one gold CTA, CmdK, skeletons, draft),

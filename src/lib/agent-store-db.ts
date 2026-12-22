@@ -195,6 +195,26 @@ export class DbAgentStore implements AgentStore {
     }
   }
 
+  async claimApprovalDecision(approval: AgentApproval): Promise<boolean> {
+    const db = await this.db();
+    // One conditional UPDATE: the decision lands only while the
+    // stored row is still pending and unconsumed, so two
+    // concurrent decide() calls (double-tap, two tabs, retry)
+    // cannot both win — exactly one sees changes === 1.
+    const { changes } = await db.prepare(
+      `UPDATE agent_approvals
+       SET decided_by = ?, decision = ?, decided_at = ?
+       WHERE id = ? AND tenant_id = ? AND task_id = ?
+         AND binding_hash = ? AND decision = 'pending'
+         AND consumed_at IS NULL`,
+    ).run(
+      approval.decidedBy, approval.decision, approval.decidedAt,
+      approval.id, approval.tenantId, approval.taskId,
+      approval.bindingHash,
+    );
+    return changes === 1;
+  }
+
   async getApproval(tenantId: string, id: string) {
     const db = await this.db();
     const found = row<Row>(await db.prepare(

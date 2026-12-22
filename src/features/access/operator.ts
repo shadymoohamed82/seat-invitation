@@ -188,42 +188,51 @@ export async function grantPass(
     return { ok: false, code: "VALIDATION_FAILED" };
   }
   const sourceRef = input.sourceRef?.trim() ? input.sourceRef.trim().slice(0, 200) : null;
-  return withTransaction(async (db) => {
-    if (!(await requireOperatorInTx(db, input.operatorAccountId))) {
-      return { ok: false, code: "OPERATOR_REQUIRED" } as const;
-    }
-    const target = row<{ id: string }>(
-      await db.prepare(`SELECT id FROM host_accounts WHERE id = ?`).get(input.targetAccountId),
-    );
-    if (!target) return { ok: false, code: "ACCOUNT_NOT_FOUND" } as const;
-    if (sourceRef) {
-      const existing = row<PassRow>(
-        await db.prepare(`${PASS_SELECT} WHERE p.source = ? AND p.source_ref = ?`)
-          .get(input.source, sourceRef),
+  try {
+    return await withTransaction(async (db) => {
+      if (!(await requireOperatorInTx(db, input.operatorAccountId))) {
+        return { ok: false, code: "OPERATOR_REQUIRED" } as const;
+      }
+      const target = row<{ id: string }>(
+        await db.prepare(`SELECT id FROM host_accounts WHERE id = ?`).get(input.targetAccountId),
       );
-      if (existing) return { ok: true, pass: toView(existing), duplicate: true } as const;
-    }
-    const now = nowIso();
-    const expiresAt = input.expiresAt ?? new Date(Date.now() + PASS_EXPIRY_MS).toISOString();
-    const id = randomUUID();
-    await db.prepare(
-      `INSERT INTO event_passes
-         (id, account_id, attached_event_id, kind, status, guest_cap, source,
-          source_ref, price_minor, currency, granted_by, note, granted_at, expires_at)
-       VALUES (?, ?, NULL, 'event_pass', 'available', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
-      id, input.targetAccountId, input.guestCap, input.source, sourceRef,
-      input.priceMinor ?? null, input.currency ?? null, input.operatorAccountId,
-      input.note?.trim().slice(0, 500) || null, now, expiresAt,
-    );
-    await audit(db, {
-      actorAccountId: input.operatorAccountId, action: "pass_granted",
-      passId: id, targetAccountId: input.targetAccountId, reason,
-      after: { guestCap: input.guestCap, source: input.source, sourceRef, expiresAt },
+      if (!target) return { ok: false, code: "ACCOUNT_NOT_FOUND" } as const;
+      if (sourceRef) {
+        const existing = row<PassRow>(await db
+          .prepare(`${PASS_SELECT} WHERE p.source = ? AND p.source_ref = ?`).get(input.source, sourceRef));
+        if (existing) return { ok: true, pass: toView(existing), duplicate: true } as const;
+      }
+      const now = nowIso();
+      const expiresAt = input.expiresAt ?? new Date(Date.now() + PASS_EXPIRY_MS).toISOString();
+      const id = randomUUID();
+      await db.prepare(
+        `INSERT INTO event_passes
+           (id, account_id, attached_event_id, kind, status, guest_cap, source,
+            source_ref, price_minor, currency, granted_by, note, granted_at, expires_at)
+         VALUES (?, ?, NULL, 'event_pass', 'available', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        id, input.targetAccountId, input.guestCap, input.source, sourceRef,
+        input.priceMinor ?? null, input.currency ?? null, input.operatorAccountId,
+        input.note?.trim().slice(0, 500) || null, now, expiresAt,
+      );
+      await audit(db, {
+        actorAccountId: input.operatorAccountId, action: "pass_granted",
+        passId: id, targetAccountId: input.targetAccountId, reason,
+        after: { guestCap: input.guestCap, source: input.source, sourceRef, expiresAt },
+      });
+        const created = await passById(db, id);
+        return { ok: true, pass: toView(created as PassRow), duplicate: false } as const;
     });
-    const created = await passById(db, id);
-    return { ok: true, pass: toView(created as PassRow), duplicate: false } as const;
-  });
+  } catch (err) {
+    // Concurrent replay: unique index refused the second mint;
+    // that is the idempotent answer, not a 500.
+    if (sourceRef) {
+      const existing = row<PassRow>(await (await getDb())
+        .prepare(`${PASS_SELECT} WHERE p.source = ? AND p.source_ref = ?`).get(input.source, sourceRef));
+      if (existing) return { ok: true, pass: toView(existing), duplicate: true };
+    }
+    throw err;
+  }
 }
 
 interface NightFacts {
@@ -304,15 +313,18 @@ export async function revokePass(
     const before = { status: pass.status, attachedEventId: pass.attached_event_id };
     let after: Record<string, unknown>;
     if (policy.passOutcome === "return_available") {
-      await db.prepare(
+      const claimed = await db.prepare(
         `UPDATE event_passes SET status = 'available', attached_event_id = NULL,
            activated_at = NULL WHERE id = ? AND status = ?`,
       ).run(pass.id, pass.status);
+      if (claimed.changes !== 1) return { ok: false, code: "PASS_STATE_CONFLICT" } as const;
       after = { status: "available", attachedEventId: null };
     } else {
       const status = input.mode === "refund" ? "refunded" : "revoked";
-      await db.prepare(`UPDATE event_passes SET status = ? WHERE id = ? AND status = ?`)
+      const claimed = await db.prepare(`UPDATE event_passes SET status = ? WHERE id = ? AND status = ?`)
         .run(status, pass.id, pass.status);
+      // Conditional update is the claim: no second ok/audit.
+      if (claimed.changes !== 1) return { ok: false, code: "PASS_STATE_CONFLICT" } as const;
       after = { status, attachedEventId: pass.attached_event_id };
     }
     await audit(db, {
@@ -375,8 +387,9 @@ export async function extendPass(input: {
     if (pass.expires_at && when <= new Date(pass.expires_at).getTime()) {
       return { ok: false, code: "VALIDATION_FAILED" };
     }
-    await db.prepare(`UPDATE event_passes SET expires_at = ? WHERE id = ?`)
-      .run(new Date(when).toISOString(), pass.id);
+    const claimed = await db.prepare(`UPDATE event_passes SET expires_at = ? WHERE id = ? AND status = ?`)
+      .run(new Date(when).toISOString(), pass.id, pass.status);
+    if (claimed.changes !== 1) return { ok: false, code: "PASS_STATE_CONFLICT" };
     return {
       ok: true,
       before: { expiresAt: pass.expires_at },
@@ -405,8 +418,9 @@ export async function setPassCap(input: {
       ? await countBillableGuests(db, pass.attached_event_id)
       : 0;
     if (input.guestCap < billable) return { ok: false, code: "PASS_STATE_CONFLICT" };
-    await db.prepare(`UPDATE event_passes SET guest_cap = ? WHERE id = ?`)
-      .run(input.guestCap, pass.id);
+    const claimed = await db.prepare(`UPDATE event_passes SET guest_cap = ? WHERE id = ? AND status = ?`)
+      .run(input.guestCap, pass.id, pass.status);
+    if (claimed.changes !== 1) return { ok: false, code: "PASS_STATE_CONFLICT" };
     return {
       ok: true,
       before: { guestCap: pass.guest_cap, overflowSeatsBefore: Math.max(0, billable - pass.guest_cap) },
@@ -429,8 +443,9 @@ export async function movePass(input: {
       await db.prepare(`SELECT id FROM host_accounts WHERE id = ?`).get(input.targetAccountId),
     );
     if (!target) return { ok: false, code: "ACCOUNT_NOT_FOUND" };
-    await db.prepare(`UPDATE event_passes SET account_id = ? WHERE id = ? AND status = 'available'`)
+    const claimed = await db.prepare(`UPDATE event_passes SET account_id = ? WHERE id = ? AND status = 'available'`)
       .run(input.targetAccountId, pass.id);
+    if (claimed.changes !== 1) return { ok: false, code: "PASS_STATE_CONFLICT" };
     return {
       ok: true, targetAccountId: input.targetAccountId,
       before: { accountId: pass.account_id },

@@ -62,7 +62,7 @@ const HELP_COPY = {
 export default async function HelpPage() {
   const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
-  const apiAction = { href: "/docs", label: dict.trustHelpApiAction };
+  const apiAction = { href: localizedHref("/docs", lang), label: dict.trustHelpApiAction };
   const help = HELP_COPY[lang];
   const journeys = helpJourneys(lang);
   return (
@@ -114,7 +114,7 @@ export default async function HelpPage() {
                 ))}
               </ol>
               <Link
-                href={journey.href}
+                href={localizedHref(journey.href, lang)}
                 className="chrome-btn-secondary mb-3 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold"
               >
                 {journey.action}

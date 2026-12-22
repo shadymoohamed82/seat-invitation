@@ -17,6 +17,7 @@
 import Link from "next/link";
 import { PLATFORM_MAP } from "@/lib/platform-map";
 import type { Lang } from "@/lib/i18n-core";
+import { localizedHref } from "@/lib/shared/public-lang";
 
 const TITLE = {
   en: "Who are you? Start from your place",
@@ -43,7 +44,7 @@ export function PlatformMap({
       <div className="mt-5 space-y-7">
         {PLATFORM_MAP.map((door) => {
           const listed = door.destinations
-            .filter((d) => d.listed && d.href && d.href !== currentPath)
+            .filter((d): d is typeof d & { href: string } => Boolean(d.listed && d.href && d.href !== currentPath))
             .sort((a, b) => Number(b.primary ?? false) - Number(a.primary ?? false));
           return (
             <nav key={door.id} aria-label={ar ? door.ar : door.en}>
@@ -55,7 +56,7 @@ export function PlatformMap({
                 {listed.map((d) => (
                   <li key={d.route}>
                     <Link
-                      href={d.href as string}
+                      href={localizedHref(d.href, lang)}
                       data-map-primary={d.primary ? door.id : undefined}
                       className={
                         d.primary

@@ -90,6 +90,36 @@ function cleanReason(reason: unknown): string | null {
   return clean.length >= 3 ? clean : null;
 }
 
+/**
+ * Anti-fraud key for a payer-typed transfer reference (the note).
+ * Only reference-shaped notes key: mostly digits, ≥6 of them,
+ * separators/case ignored — "IPN-2026-8841" = "ipn 2026 8841",
+ * prose never collides. A reference claimed for a DIFFERENT
+ * event cannot pay for a second night/account. Long-term shape
+ * is a structured column + unique index (migration); this scan
+ * is sized for the manual queue, human verify stays last word.
+ */
+function paymentReferenceKey(note: string | null | undefined): string | null {
+  if (!note) return null;
+  const alnum = note.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const digits = alnum.replace(/[^0-9]/g, "").length;
+  if (alnum.length < 8 || digits < 6 || digits * 2 < alnum.length) return null;
+  return alnum;
+}
+
+async function referenceClaimedForOtherEvent(
+  db: DbAdapter, key: string, eventId: string, statuses: readonly string[],
+): Promise<boolean> {
+  const placeholders = statuses.map(() => "?").join(", ");
+  const claimed = rows<{ note: string | null }>(
+    await db.prepare(
+      `SELECT note FROM activation_requests
+       WHERE event_id != ? AND status IN (${placeholders}) AND note IS NOT NULL`,
+    ).all(eventId, ...statuses),
+  );
+  return claimed.some((r) => paymentReferenceKey(r.note) === key);
+}
+
 interface EventRow {
   owner_account_id: string | null;
   published_at: string | null;
@@ -157,15 +187,20 @@ export async function issueActivationCode(
   if (!ACTIVATION_CHANNELS.includes(input.channel as ActivationChannel)) {
     return { ok: false, code: "VALIDATION_FAILED" };
   }
-  const currency = (input.currency?.trim() || "USD").toUpperCase().slice(0, 10);
+  // Exact amount + currency actually received are required:
+  // a code is the receipt for verified money, and the ledger
+  // (refund/credit reconciliation) cannot reconcile a null
+  // amount. No silent USD default for an EGP transfer either.
+  const currency = (input.currency?.trim() || "").toUpperCase();
   const priceMinor = input.priceMinor ?? null;
-  if (priceMinor !== null) {
-    if (!Number.isInteger(priceMinor) || priceMinor <= 0) {
-      return { ok: false, code: "VALIDATION_FAILED" };
-    }
-    if (!priceWithinBand(tier, priceMinor, currency)) {
-      return { ok: false, code: "VALIDATION_FAILED" };
-    }
+  if (priceMinor === null || !Number.isInteger(priceMinor) || priceMinor <= 0) {
+    return { ok: false, code: "VALIDATION_FAILED" };
+  }
+  if (!/^[A-Z]{3}$/.test(currency)) {
+    return { ok: false, code: "VALIDATION_FAILED" };
+  }
+  if (!priceWithinBand(tier, priceMinor, currency)) {
+    return { ok: false, code: "VALIDATION_FAILED" };
   }
   if (input.eventId === DEMO_EVENT_ID) return { ok: false, code: "VALIDATION_FAILED" };
   const expiresAt = input.expiresAt
@@ -191,19 +226,32 @@ export async function issueActivationCode(
     if (event.cancelled_at) return { ok: false, code: "EVENT_CANCELLED" } as const;
     if (event.published_at) return { ok: false, code: "PASS_STATE_CONFLICT" } as const;
 
+    const request = row<{ id: string; channel: string; note: string | null }>(
+      await db.prepare(
+        `SELECT id, channel, note FROM activation_requests
+         WHERE event_id = ? AND account_id = ? AND status = 'awaiting'
+         ORDER BY created_at DESC LIMIT 1`,
+      ).get(input.eventId, input.accountId),
+    );
+    if (request) {
+      // Issuing against a different channel than the payer
+      // claimed is a mismatch, not a silent correction.
+      if (request.channel !== input.channel) {
+        return { ok: false, code: "VALIDATION_FAILED" } as const;
+      }
+      // One transfer, one night: a reference already verified
+      // for another event can never verify here.
+      const key = paymentReferenceKey(request.note);
+      if (key && await referenceClaimedForOtherEvent(db, key, input.eventId, ["code_issued", "redeemed"])) {
+        return { ok: false, code: "VALIDATION_FAILED" } as const;
+      }
+    }
     const now = nowIso();
     // One live code per event: re-issuing kills the previous one.
     await db.prepare(
       `UPDATE activation_codes SET status = 'revoked'
        WHERE event_id = ? AND status = 'issued'`,
     ).run(input.eventId);
-    const request = row<{ id: string }>(
-      await db.prepare(
-        `SELECT id FROM activation_requests
-         WHERE event_id = ? AND account_id = ? AND status = 'awaiting'
-         ORDER BY created_at DESC LIMIT 1`,
-      ).get(input.eventId, input.accountId),
-    );
     const code = generateCode();
     const codeId = randomUUID();
     await db.prepare(
@@ -214,7 +262,7 @@ export async function issueActivationCode(
     ).run(
       codeId, hashCode(normaliseActivationCode(code)), input.accountId,
       input.eventId, request?.id ?? null, input.guestCap, input.channel,
-      priceMinor, priceMinor === null ? null : currency,
+      priceMinor, currency,
       input.operatorAccountId, now, expiresAt,
     );
     if (request) {
@@ -228,7 +276,7 @@ export async function issueActivationCode(
       targetAccountId: input.accountId, reason,
       after: {
         codeId, guestCap: input.guestCap, channel: input.channel,
-        priceMinor, currency: priceMinor === null ? null : currency, expiresAt,
+        priceMinor, currency, expiresAt,
       },
     });
     return { ok: true, code, codeId, expiresAt, guestCap: input.guestCap } as const;
@@ -270,6 +318,12 @@ export async function redeemActivationCode(input: {
     if (!found || found.account_id !== input.accountId || found.event_id !== input.eventId) {
       return { ok: false, code: "ACTIVATION_CODE_INVALID" } as const;
     }
+    // Ownership re-checked at spend time: if the event changed
+    // hands, the old owner's code must not publish it.
+    const event = await eventRow(db, input.eventId);
+    if (!event || event.owner_account_id !== input.accountId) {
+      return { ok: false, code: "ACTIVATION_CODE_INVALID" } as const;
+    }
     if (found.status === "redeemed") {
       return { ok: false, code: "ACTIVATION_CODE_USED" } as const;
     }
@@ -280,8 +334,6 @@ export async function redeemActivationCode(input: {
     if (found.expires_at <= now) {
       return { ok: false, code: "ACTIVATION_CODE_EXPIRED" } as const;
     }
-    const event = await eventRow(db, input.eventId);
-    if (!event) return { ok: false, code: "EVENT_NOT_FOUND" } as const;
     if (event.cancelled_at) return { ok: false, code: "EVENT_CANCELLED" } as const;
     if (event.published_at) return { ok: false, code: "PASS_STATE_CONFLICT" } as const;
     const billable = await countBillableGuests(db, input.eventId);
@@ -364,9 +416,13 @@ export async function revokeActivationCode(input: {
     if (!found || found.status !== "issued") {
       return { ok: false, code: "PASS_STATE_CONFLICT" } as const;
     }
-    await db.prepare(
+    const revoked = await db.prepare(
       `UPDATE activation_codes SET status = 'revoked' WHERE id = ? AND status = 'issued'`,
     ).run(input.codeId);
+    if (revoked.changes !== 1) {
+      // A concurrent revoke/redeem won; no second audit row.
+      return { ok: false, code: "PASS_STATE_CONFLICT" } as const;
+    }
     await audit(db, {
       actorAccountId: input.operatorAccountId, actorKind: "operator",
       action: "activation_code_revoked", eventId: found.event_id,
@@ -378,10 +434,11 @@ export async function revokeActivationCode(input: {
 }
 
 /**
- * The host's "I have paid" signal — the awaiting-activation
- * state. Channel + optional typed reference only; there is
- * deliberately no upload: proof is money arriving, checked by
- * a person. Idempotent while a request is open.
+ * The host's "I have paid" signal. Channel + optional typed
+ * reference only; no upload — proof is money arriving, checked
+ * by a person. Idempotent while open; a corrected channel/
+ * reference while awaiting updates the one request (audited,
+ * reference itself never audited) instead of keeping the typo.
  */
 export async function requestActivation(input: {
   accountId: string;
@@ -400,24 +457,43 @@ export async function requestActivation(input: {
     }
     if (event.cancelled_at) return { ok: false, code: "EVENT_CANCELLED" } as const;
     if (event.published_at) return { ok: false, code: "PASS_STATE_CONFLICT" } as const;
-    const open = row<{ id: string; status: string }>(
+    const note = input.note?.trim().slice(0, 500) || null;
+    const referenceKey = paymentReferenceKey(note);
+    if (referenceKey && await referenceClaimedForOtherEvent(db, referenceKey, input.eventId, ["awaiting", "code_issued", "redeemed"])) {
+      return { ok: false, code: "VALIDATION_FAILED" } as const;
+    }
+    const open = row<{ id: string; status: string; channel: string; note: string | null }>(
       await db.prepare(
-        `SELECT id, status FROM activation_requests
+        `SELECT id, status, channel, note FROM activation_requests
          WHERE event_id = ? AND account_id = ? AND status IN ('awaiting', 'code_issued')
          ORDER BY created_at DESC LIMIT 1`,
       ).get(input.eventId, input.accountId),
     );
-    if (open) return { ok: true, requestId: open.id, status: open.status } as const;
+    if (open) {
+      const correctedChannel = open.status === "awaiting" && input.channel !== open.channel;
+      const correctedNote = open.status === "awaiting" && note !== null && note !== open.note;
+      if (correctedChannel || correctedNote) {
+        const now = nowIso();
+        await db.prepare(
+          `UPDATE activation_requests SET channel = ?, note = ?, updated_at = ?
+           WHERE id = ? AND status = 'awaiting'`,
+        ).run(input.channel, correctedNote ? note : open.note, now, open.id);
+        await audit(db, {
+          actorAccountId: input.accountId, actorKind: "owner",
+          action: "activation_request_updated", eventId: input.eventId,
+          targetAccountId: input.accountId,
+          after: { requestId: open.id, channel: input.channel, referenceUpdated: correctedNote },
+        });
+      }
+      return { ok: true, requestId: open.id, status: open.status } as const;
+    }
     const now = nowIso();
     const requestId = randomUUID();
     await db.prepare(
       `INSERT INTO activation_requests
          (id, account_id, event_id, channel, note, status, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, 'awaiting', ?, ?)`,
-    ).run(
-      requestId, input.accountId, input.eventId, input.channel,
-      input.note?.trim().slice(0, 500) || null, now, now,
-    );
+    ).run(requestId, input.accountId, input.eventId, input.channel, note, now, now);
     await audit(db, {
       actorAccountId: input.accountId, actorKind: "owner",
       action: "activation_requested", eventId: input.eventId,

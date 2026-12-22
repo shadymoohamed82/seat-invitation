@@ -19,13 +19,16 @@
  * - Only event name, route PATTERN, error code and a scrubbed,
  *   length-capped message are sent. Never request bodies, headers,
  *   cookies, user identity or meta objects.
- * - Scrubbing redacts 43-char token shapes (guest tokens, host
- *   secrets, session/CSRF tokens), token/host/code/pin parameters,
- *   phone numbers and emails before anything leaves the process.
+ * - Scrubbing is the shared redactSecrets funnel (./redact.ts —
+ *   43-char tokens, Bearer credentials, URL passwords, JSON
+ *   credential fields, provider keys, emails, phones) before
+ *   anything leaves the process.
  * - Fire-and-forget with a short timeout; never throws, never blocks
  *   or fails the request that logged the error. Free-tier quota
  *   (5,000 errors/month) is protected by only forwarding logError.
  */
+
+import { redactSecrets } from "./redact";
 
 export interface SentryReport {
   event: string;
@@ -66,21 +69,12 @@ export function parseSentryDsn(dsn: string | undefined): ParsedDsn | null {
   };
 }
 
-const TOKEN_43_RE = /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g;
-const PARAM_RE = /\b(token|host|code|pin|secret|password|authorization)\s*[:=]\s*[^\s&"',;]+/gi;
-const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+/** Bare digit-run phone shape Sentry additionally sweeps. */
 const PHONE_RE = /\+?\d[\d\s()-]{7,}\d/g;
-/** Entry-code shape (lib/entry-code.ts), any case — a door credential
- * the phone/param sweeps above do not catch on its own. */
-const ENTRY_CODE_RE = /\b[A-Za-z]{2}-[A-Za-z0-9]{4}-[A-Za-z0-9]{2}\b/g;
 
 /** Redact anything credential- or PII-shaped; cap length. */
 export function scrubForSentry(value: string): string {
-  return value
-    .replace(PARAM_RE, "$1=[REDACTED]")
-    .replace(ENTRY_CODE_RE, "[REDACTED]")
-    .replace(TOKEN_43_RE, "[REDACTED]")
-    .replace(EMAIL_RE, "[REDACTED]")
+  return redactSecrets(value)
     .replace(PHONE_RE, "[REDACTED]")
     .slice(0, MAX_MESSAGE);
 }

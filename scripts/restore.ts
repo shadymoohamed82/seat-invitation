@@ -1,7 +1,7 @@
 /**
  * npm run db:restore — restore a backup JSON file into a database.
  * Usage: DATABASE_PATH=data/scratch.db npm run db:restore -- backups/2026-12-03.json
- * Refuses to restore into a database that already holds events
+ * Refuses to restore into a database holding any data (not only events)
  * (pass --force to overwrite). Verifies counts + checksum afterwards
  * and prints the result — a restore that does not verify is a failure.
  *
@@ -31,6 +31,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  console.error(err);
+  // Message only: a driver error object can carry connection
+  // details in its properties; logs must never hold them.
+  console.error(err instanceof Error ? err.message : "failed");
   process.exit(1);
 });

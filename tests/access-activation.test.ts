@@ -371,6 +371,103 @@ describe("awaiting activation: honest state, no screenshot proof", () => {
   });
 });
 
+describe("manual payment proof: reference reuse, correction, exact amount", () => {
+  it("a transfer reference cannot be reused for another event or account", async () => {
+    const host = await actor();
+    const other = await actor();
+    const event = await draftFor(host);
+    const secondEvent = await draftFor(host, "Second Night");
+    const otherEvent = await draftFor(other, "Other Host Night");
+    const first = await requestActivation({
+      accountId: host.accountId, eventId: event.id,
+      channel: "instapay", note: "IPN-2026-8841-5520",
+    });
+    expect(first.ok).toBe(true);
+    // Same reference, formatting changed, aimed at a second night:
+    // one transfer cannot pay for two events.
+    expect(await requestActivation({
+      accountId: host.accountId, eventId: secondEvent.id,
+      channel: "instapay", note: "ipn 2026 8841 5520",
+    })).toEqual({ ok: false, code: "VALIDATION_FAILED" });
+    // Nor can another account claim the same transfer.
+    expect(await requestActivation({
+      accountId: other.accountId, eventId: otherEvent.id,
+      channel: "vodafone-cash", note: "IPN202688415520",
+    })).toEqual({ ok: false, code: "VALIDATION_FAILED" });
+    const db = await getDb();
+    const n = await db.prepare(`SELECT COUNT(*) AS n FROM activation_requests`).get() as { n: number };
+    expect(n.n).toBe(1);
+  });
+
+  it("correcting the reference while awaiting updates the one request, audited without the reference", async () => {
+    const operator = await actor(true);
+    const host = await actor();
+    const event = await draftFor(host);
+    const first = await requestActivation({
+      accountId: host.accountId, eventId: event.id,
+      channel: "instapay", note: "IPN-1111-2222-3333",
+    });
+    if (!first.ok) throw new Error("request failed");
+    const corrected = await requestActivation({
+      accountId: host.accountId, eventId: event.id,
+      channel: "vodafone-cash", note: "VF-9999-8888-7777",
+    });
+    expect(corrected.ok && corrected.requestId === first.requestId).toBe(true);
+    const queue = await listOperatorActivationRequests();
+    expect(queue).toHaveLength(1);
+    expect(queue[0].channel).toBe("vodafone-cash");
+    expect(queue[0].note).toBe("VF-9999-8888-7777");
+    const db = await getDb();
+    const audit = await db.prepare(
+      `SELECT * FROM access_audit_log WHERE action = 'activation_request_updated'`,
+    ).all() as Record<string, unknown>[];
+    expect(audit).toHaveLength(1);
+    expect(JSON.stringify(audit)).not.toContain("9999");
+    // The operator verifies against the corrected channel/reference:
+    // issuing against the stale channel is a mismatch, refused.
+    expect(await issue(operator, host, event.id, { channel: "instapay" }))
+      .toEqual({ ok: false, code: "VALIDATION_FAILED" });
+    const issued = await issue(operator, host, event.id, { channel: "vodafone-cash" });
+    expect(issued.ok).toBe(true);
+  });
+
+  it("issue refuses without the exact amount and currency actually paid", async () => {
+    const operator = await actor(true);
+    const host = await actor();
+    const event = await draftFor(host);
+    expect(await issue(operator, host, event.id, { priceMinor: null }))
+      .toEqual({ ok: false, code: "VALIDATION_FAILED" });
+    expect(await issue(operator, host, event.id, { currency: null }))
+      .toEqual({ ok: false, code: "VALIDATION_FAILED" });
+    expect(await issue(operator, host, event.id, { currency: "pounds" }))
+      .toEqual({ ok: false, code: "VALIDATION_FAILED" });
+    const db = await getDb();
+    const n = await db.prepare(`SELECT COUNT(*) AS n FROM activation_codes`).get() as { n: number };
+    expect(n.n).toBe(0);
+  });
+
+  it("redeem refuses generically when the event no longer belongs to the code account", async () => {
+    const operator = await actor(true);
+    const host = await actor();
+    const newOwner = await actor();
+    const event = await draftFor(host);
+    const issued = await issue(operator, host, event.id);
+    if (!issued.ok) throw new Error("issue failed");
+    await (await getDb())
+      .prepare(`UPDATE events SET owner_account_id = ? WHERE id = ?`)
+      .run(newOwner.accountId, event.id);
+    expect(await redeemActivationCode({
+      accountId: host.accountId, eventId: event.id, code: issued.code,
+    })).toEqual({ ok: false, code: "ACTIVATION_CODE_INVALID" });
+    const db = await getDb();
+    const ev = await db.prepare(`SELECT published_at FROM events WHERE id = ?`)
+      .get(event.id) as { published_at: string | null };
+    expect(ev.published_at).toBeNull();
+    const passes = await db.prepare(`SELECT COUNT(*) AS n FROM event_passes`).get() as { n: number };
+    expect(passes.n).toBe(0);
+  });
+});
+
 describe("routes: flag, step-up, session, rate limit shape", () => {
   it("flag off = zero change: every funnel route answers 404, nothing minted", async () => {
     delete process.env.ACCESS_LOCK_MODE;

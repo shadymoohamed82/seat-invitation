@@ -20,6 +20,7 @@
  * docs/connection-budget.md. Server-only: imports `pg`.
  */
 import pg from "pg";
+import { redactSecrets } from "./redact";
 
 import { stripPgTlsUrlParams } from "./db-guards";
 import {
@@ -197,7 +198,7 @@ export function createPgPool(
   // An idle pooled client that errors (Neon restart, network drop) makes the Pool emit 'error'; with no listener Node treats it as an unhandled exception and kills the process — one dropped idle connection must never take the door down with it. The
   // pool has already evicted the client when this fires.
   pool.on("error", (err) => {
-    console.error("[db] idle Postgres client error (evicted from pool):", err.message);
+    console.error("[db] idle Postgres client error (evicted from pool):", redactSecrets(err.message));
   });
   instrumentPool(pool);
   return pool;

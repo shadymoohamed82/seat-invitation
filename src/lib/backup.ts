@@ -289,7 +289,7 @@ export interface RestoreReport {
  * DATABASE_PATH / DATABASE_URL at the scratch target first).
  * Deletes existing rows table by table (children first), inserts
  * the backup rows, then verifies counts + checksums. Refuses to
- * run when the target already holds events, unless `force` is set —
+ * run when the target holds ANY backed-up data (not only events), unless `force` is set —
  * restoring over live data by accident is the failure this guards.
  *
  * OLD BACKUP FILES (written before a table was added, e.g. the
@@ -317,13 +317,19 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
   await migrateDatabase();
   const db = await getDb();
   if (!opts?.force) {
-    const existing = rows<{ n: number }>(
-      await db.prepare(`SELECT COUNT(*) AS n FROM events`).all(),
-    )[0]?.n ?? 0;
-    if (existing > 0) {
-      throw new Error(
-        "Refusing to restore into a database that already holds events — point DATABASE_PATH at an empty scratch database, or pass force to overwrite it.",
-      );
+    // ANY backed-up table holding rows refuses: the restore below
+    // deletes every one of them, so guarding only `events` left an
+    // account/session/venue-only database silently wiped by an
+    // unforced restore (S3). A fresh migrated target is all-zero.
+    for (const table of BACKUP_TABLES) {
+      const existing = rows<{ n: number }>(
+        await db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).all(),
+      )[0]?.n ?? 0;
+      if (existing > 0) {
+        throw new Error(
+          "Refusing to restore into a database that already holds events — point DATABASE_PATH at an empty scratch database, or pass force to overwrite it.",
+        );
+      }
     }
   }
   const notes: string[] = [];

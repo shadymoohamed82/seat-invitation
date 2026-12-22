@@ -240,7 +240,7 @@ export default function OperatorClient({
 
 
       {funnelEnabled ? (
-      <section className={card} style={cardStyle} aria-label={dict.operatorActivationTitle}>
+      <section id="operator-activation" className={card} style={cardStyle} aria-label={dict.operatorActivationTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.operatorActivationTitle}</h2>
         <p className="mt-1 text-sm opacity-70">{dict.operatorActivationBody}</p>
         <h3 className="mt-5 text-sm font-bold uppercase tracking-widest">

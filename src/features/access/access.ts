@@ -118,6 +118,7 @@ async function publishEntitlement(
       .prepare(`SELECT id, kind, status, guest_cap, expires_at
                 FROM event_passes
                 WHERE account_id = ? AND status = 'available'
+                  AND attached_event_id IS NULL
                   AND (expires_at IS NULL OR expires_at > ?)
                   AND guest_cap >= ?
                 ORDER BY guest_cap ASC LIMIT 1`)
@@ -128,6 +129,7 @@ async function publishEntitlement(
     await db
       .prepare(`SELECT id FROM event_passes
                 WHERE account_id = ? AND status = 'available'
+                  AND attached_event_id IS NULL
                   AND (expires_at IS NULL OR expires_at > ?) LIMIT 1`)
       .get(accountId, now),
   );

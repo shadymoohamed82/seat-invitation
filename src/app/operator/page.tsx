@@ -8,6 +8,7 @@ import {
   listOperatorAudit, listOperatorLedger, listSupportGrants,
   recordOperatorView, type OperatorOverview,
 } from "@/features/access";
+import { buildAttentionQueue } from "@/features/access/operator-overview";
 import { listOperatorErasureQueue } from "@/features/account-data";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import HostHeader from "@/components/HostHeader";
@@ -82,7 +83,7 @@ async function OperatorSurface({ accountId, dict }: {
   });
   return (
     <>
-      <OverviewSection overview={overview} dict={dict} />
+      <OverviewSection overview={overview} dict={dict} funnelEnabled={accessFunnelEnabled()} />
       <OperatorClient initialPasses={passes} initialEntries={entries} initialRequests={requests} funnelEnabled={accessFunnelEnabled()} />
       <OperatorErasureSupport initialQueue={erasureQueue} initialGrants={supportGrants} />
     </>
@@ -91,19 +92,21 @@ async function OperatorSurface({ accountId, dict }: {
 
 /** Aggregate counts only (market-readiness slice A): the same
  *  privacy contract as the ledger — no guest data exists here. */
-function OverviewSection({ overview: o, dict }: {
+function OverviewSection({ overview: o, dict, funnelEnabled }: {
   overview: OperatorOverview; dict: ReturnType<typeof getDict>;
+  funnelEnabled: boolean;
 }) {
   const mb = (o.storage.totalBytes / (1024 * 1024)).toFixed(1);
-  const attentionAll: [string, number][] = [
-    [dict.operatorAttentionErasure, o.attention.erasurePending],
-    [dict.operatorAttentionAutomation, o.attention.automationDeadLetters],
-    [dict.operatorAttentionWebhooks, o.attention.webhookDeadLetters],
-    [dict.operatorAttentionSupport, o.attention.supportGrantsActive],
-    [dict.operatorOverviewAwaitingActivation, o.attention.activationAwaiting],
-    [dict.operatorStorageOverCap, o.attention.storageOverCap],
-  ];
-  const attention = attentionAll.filter(([, count]) => count > 0);
+  const attention = buildAttentionQueue(o, {
+    activation: dict.operatorOverviewAwaitingActivation,
+    erasure: dict.operatorAttentionErasure,
+    automation: dict.operatorAttentionAutomation,
+    webhooks: dict.operatorAttentionWebhooks,
+    support: dict.operatorAttentionSupport,
+    storageOverCap: dict.operatorStorageOverCap,
+    storageWarn: dict.operatorStorageAlertWarn,
+    storageCritical: dict.operatorStorageAlertCritical,
+  }, funnelEnabled);
   const stats: [string, string][] = [
     [dict.operatorOverviewAccounts, String(o.accounts.total)],
     [dict.operatorOverviewVerified, String(o.accounts.emailVerified)],
@@ -130,11 +133,18 @@ function OverviewSection({ overview: o, dict }: {
         <p className="mt-3 text-sm opacity-80">{dict.operatorAttentionEmpty}</p>
       ) : (
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {attention.map(([label, count]) => (
-            <li key={label} className="flex items-center justify-between gap-4 rounded-xl border px-4 py-3"
-              style={{ borderColor: "var(--gold-hairline-solid)" }}>
-              <span className="text-sm font-semibold">{label}</span>
-              <strong className="text-xl" dir="ltr">{count}</strong>
+          {attention.map((item) => (
+            <li key={item.key} className="flex items-center justify-between gap-4 rounded-xl border px-4 py-3"
+              style={{ borderColor: "var(--gold-hairline-solid)" }}
+              {...(item.key === "storageAlert" ? { role: "alert" } : {})}>
+              {item.href ? (
+                <a href={item.href} className="text-sm font-semibold underline">
+                  {item.label}
+                </a>
+              ) : (
+                <span className="text-sm font-semibold">{item.label}</span>
+              )}
+              <strong className="text-xl" dir="ltr">{item.count ?? item.detail}</strong>
             </li>
           ))}
         </ul>
@@ -155,14 +165,6 @@ function OverviewSection({ overview: o, dict }: {
         ))}
       </dl>
       <h2 className="mt-8 font-serif text-2xl font-semibold">{dict.operatorOverviewTitle}</h2>
-      {o.storage.alert !== "ok" && (
-        <p className="mt-3 rounded-xl border px-4 py-3 text-sm font-semibold"
-          style={{ borderColor: "var(--gold-hairline-solid)" }} role="alert">
-          {o.storage.alert === "critical"
-            ? dict.operatorStorageAlertCritical
-            : dict.operatorStorageAlertWarn}
-        </p>
-      )}
       <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
         {stats.map(([label, value]) => (
           <div key={label}>

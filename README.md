@@ -343,7 +343,7 @@ Arch-in-the-Night identity with the Winter Arch edition, and the
 account-based authority, team workspaces and link-lifetime
 **activated on by default**; access lock and Better Auth providers
 remain **OFF** for their named external prerequisites, while
-pricing founding amounts are public on /pricing (no price, lock or
+pricing founding amounts are public on /pricing as live test amounts only (model reopened 2026-12-22, under review; lock off, no payment taken yet, no manual-payment number displayed; no price, lock or
 registration walls for guests or door team). Design verdict
 is honestly FIX-closer, not PASS, until Shady's phone pass.
 
@@ -353,7 +353,7 @@ Market-readiness, not feature sprawl: prove commercial readiness of
 what exists, name only real launch gaps, keep the demo stable and
 clean. In order: (1) Shady's phone/visual verdict on the ceremony
 worlds and core surfaces; (2) the flag-flip chain, each step
-live-verified — final amounts from founding-amount evidence → custom
+live-verified — corrected business model/final amounts (founding amounts reopened 2026-12-22, live test amounts only) → custom
 domain → provider console setup → operator passkey enrolment → live
 grandfather backfill → staged flips (lock / auth / link-lifetime;
 account authority and team workspaces are already default-ON),

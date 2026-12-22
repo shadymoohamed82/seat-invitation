@@ -24,6 +24,7 @@ import { RefundTerms } from "@/components/trust/RefundTerms";
 const COPY = {
   en: {
     title: "Pricing",
+    subline: "One occasion, or every event you organize — free to build first.",
     what: "Build and preview free, with your own names — nothing locks your occasion today and no payment is taken here yet. These founding amounts show what opening will cost, confirmed with you before any payment.",
     freeTitle: "Start free",
     freeWhat:
@@ -44,7 +45,7 @@ const COPY = {
     venueTitle: "Halls and repeat planners",
     venueWhat:
       "Monthly only after a free pilot proves it in your real nights — never before.",
-    howTitle: "How paying works today",
+    howTitle: "How paying will work",
     howSteps: [
       "Build free and preview everything with your own names.",
       "When paid opening begins, you pay manually by InstaPay or Vodafone Cash.",
@@ -55,6 +56,7 @@ const COPY = {
   },
   ar: {
     title: "الأسعار",
+    subline: "مناسبة واحدة، أو كل مناسبة بتنظّمها — والبناء مجانًا الأول.",
     what: "ابنِ واتفرّج مجانًا، بأسمائكم انتم. مفيش حاجة مقفولة عليك النهاردة ومفيش دفع بيتم هنا لسه — مبالغ التأسيس دي بتوريك الفتح هيكلّف كام، وبتتأكد معاك قبل أي دفع.",
     freeTitle: "ابدأ مجانًا",
     freeWhat:
@@ -75,7 +77,7 @@ const COPY = {
     venueTitle: "القاعات والمنظّمين المتكررين",
     venueWhat:
       "شهريًا بعد تجربة مجانية تثبت نفسها في لياليك الحقيقية بس — مش قبل كده.",
-    howTitle: "الدفع ماشي إزاي النهاردة",
+    howTitle: "الدفع هيتم إزاي لما يبدأ",
     howSteps: [
       "ابنِ مجانًا واتفرّج على كل حاجة بأسمائكم.",
       "لما الفتح المدفوع يبدأ، بتدفع يدويًا عبر إنستاباي أو فودافون كاش.",
@@ -109,6 +111,7 @@ export default async function PricingPage() {
     <main className="rise core-motion mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8">
       <p className="eyebrow">{getDict(lang).brand}</p>
       <h1 className="chrome-title mt-2 text-4xl">{copy.title}</h1>
+      <p className="chrome-ink-2 mt-2 max-w-xl leading-relaxed">{copy.subline}</p>
       {/* Honesty banner, said once: free to build, founding
           amounts, lock off, no payment yet — never repeated
           per card below. */}

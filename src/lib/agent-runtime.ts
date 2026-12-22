@@ -142,12 +142,23 @@ export class AgentRuntime {
       throw new AgentError("TASK_STATE", `task is ${task.status}`);
     }
     const approval = await this.opts.store.getApproval(ctx.tenantId, task.approvalId);
-    if (!approval || approval.bindingHash !== task.inputHash) {
+    if (!approval || approval.bindingHash !== task.inputHash
+      || approval.taskId !== task.id
+      || approval.tenantId !== task.tenantId) {
       throw new AgentError("APPROVAL_INVALID", "approval does not bind this task");
+    }
+    // A decision already recorded is final, even if the task row
+    // never caught up (crash between the two writes): a rejected
+    // or expired approval can never be re-decided into execution.
+    if (approval.decision !== "pending" || approval.consumedAt) {
+      throw new AgentError(
+        "TASK_STATE", `approval already ${approval.decision}`);
     }
     if (this.now().getTime() > Date.parse(approval.expiresAt)) {
       approval.decision = "expired";
-      await this.opts.store.putApproval(approval);
+      if (!await this.opts.store.claimApprovalDecision(approval)) {
+        throw new AgentError("TASK_STATE", "approval already decided");
+      }
       task.status = "expired";
       await this.save(ctx, task);
       await this.audit(ctx, task, "approval_expired", `hash=${task.inputHash.slice(0, 12)}`);
@@ -156,7 +167,11 @@ export class AgentRuntime {
     approval.decision = approve ? "approved" : "rejected";
     approval.decidedBy = ctx.actorId;
     approval.decidedAt = this.now().toISOString();
-    await this.opts.store.putApproval(approval);
+    // Atomic single-use claim: a concurrent decide() that loses
+    // here must not audit an approval or reach the handler.
+    if (!await this.opts.store.claimApprovalDecision(approval)) {
+      throw new AgentError("TASK_STATE", "approval already decided");
+    }
     if (!approve) {
       task.status = "rejected";
       await this.save(ctx, task);

@@ -22,6 +22,9 @@ import { DEMO_EVENT_ID } from "@/lib/host-auth";
 import {
   getOperatorOverview, OVERVIEW_DEMO_EVENT_ID,
 } from "@/features/access";
+import {
+  buildAttentionQueue, type OperatorOverview,
+} from "@/features/access/operator-overview";
 import { GET as overviewRoute, POST as overviewPost } from "@/app/api/operator/overview/route";
 import { makeEvent, useTempDb } from "./setup";
 
@@ -178,6 +181,73 @@ describe("operator overview (aggregate-only)", () => {
       .get(op.id) as { c: number };
     expect(audit.c).toBe(1);
     expect((await overviewPost()).status).toBe(405);
+  });
+});
+
+describe("needs-you queue truth (Lane A operating picture)", () => {
+  it("awaitingApproval excludes a guest who declined before approval", async () => {
+    const db = await getDb();
+    const ev = await makeEvent("Approval Night");
+    const guest = (status: string, approved: number) => db.prepare(
+      `INSERT INTO guests (id, event_id, name, status, token, entry_code,
+         approved, created_at) VALUES (?, ?, 'G', ?, ?, ?, ?, ?)`)
+      .run(randomUUID(), ev.id, status, `tok-${randomUUID()}`,
+        `CODE-${randomUUID()}`, approved, nowIso());
+    await guest("INVITED", 0); // genuinely waiting for the host
+    await guest("CONFIRMED", 0); // genuinely waiting for the host
+    await guest("DECLINED", 0); // declined first — waiting for nobody
+    await guest("CONFIRMED", 1);
+    const o = await getOperatorOverview();
+    expect(o.guests.awaitingApproval).toBe(2);
+    expect(o.guests.declined).toBe(1);
+  });
+
+  const labels = {
+    activation: "Waiting for activation", erasure: "Erasure requests waiting",
+    automation: "Automation stopped for good",
+    webhooks: "Webhook deliveries stopped for good",
+    support: "Support access live now",
+    storageOverCap: "Accounts over the photo limit",
+    storageWarn: "storage warn", storageCritical: "storage critical",
+  };
+  const base = (patch: Partial<OperatorOverview["attention"]>,
+    alert: OperatorOverview["storage"]["alert"]): OperatorOverview =>
+    ({
+      attention: {
+        erasurePending: 0, automationDeadLetters: 0, webhookDeadLetters: 0,
+        supportGrantsActive: 0, activationAwaiting: 0, storageOverCap: 0,
+        total: 0, ...patch,
+      },
+      storage: { totalBytes: 3 * 1024 * 1024, alert },
+    }) as OperatorOverview;
+
+  it("storage alert is a needs-you item, never false calm", () => {
+    const items = buildAttentionQueue(base({}, "critical"), labels, true);
+    expect(items).toEqual([expect.objectContaining({
+      key: "storageAlert", label: "storage critical", detail: "3.0 MB",
+    })]);
+    expect(buildAttentionQueue(base({}, "ok"), labels, true)).toEqual([]);
+  });
+
+  it("payments awaiting verification first, each item one next action", () => {
+    const items = buildAttentionQueue(base({
+      activationAwaiting: 2, erasurePending: 1, supportGrantsActive: 1,
+      automationDeadLetters: 1,
+    }, "ok"), labels, true);
+    expect(items.map((i) => i.key)).toEqual(
+      ["activation", "erasure", "automation", "support"]);
+    expect(items[0]).toMatchObject({ count: 2, href: "#operator-activation" });
+    expect(items[1].href).toBe("#operator-erasure");
+    expect(items[3].href).toBe("#operator-support");
+    // No action surface exists for dead letters — no fake link.
+    expect(items[2].href).toBeUndefined();
+  });
+
+  it("activation count stays visible with no dead link when funnel is off", () => {
+    const items = buildAttentionQueue(
+      base({ activationAwaiting: 1 }, "ok"), labels, false);
+    expect(items[0]).toMatchObject({ key: "activation", count: 1 });
+    expect(items[0].href).toBeUndefined();
   });
 });
 
