@@ -86,7 +86,7 @@ export const PLATFORM_MAP: MapDoor[] = [
       { route: "/agent/approvals", href: "/prepared", en: "Requests waiting for you", ar: "طلبات مستنية قرارك", whatEn: "Nothing runs until you approve the exact change.", whatAr: "مفيش حاجة بتتنفذ غير لما توافق على التغيير بالظبط.", listed: false },
       { route: "/automation", href: "/prepared", en: "Reminders that prepare themselves", ar: "تذكيرات بتتجهز لوحدها", whatEn: "Watch for a moment and get a reminder or draft prepared. Nothing is sent for you.", whatAr: "راقب لحظة وخلي تذكير أو مسودة يتجهزوا ليك. مفيش حاجة بتتبعت بدالك.", listed: false },
       { route: "/help", href: "/help", en: "Help, without the runaround", ar: "مساعدة، من غير لف ودوران", whatEn: "Plain answers and this map.", whatAr: "إجابات بسيطة والخريطة دي.", listed: false },
-      { route: "/pricing", href: "/pricing", en: "Pricing", ar: "الأسعار", whatEn: "Free to build and preview; test ranges, exact amount confirmed before any payment.", whatAr: "البناء والمعاينة مجانًا؛ نطاقات اختبار، والمبلغ الدقيق بيتأكد قبل أي دفع.", listed: true },
+      { route: "/pricing", href: "/pricing", en: "Pricing", ar: "الأسعار", whatEn: "Free to build and preview; test ranges, exact amount confirmed before any payment.", whatAr: "البناء والمعاينة مجانًا؛ نطاقات اختبار، والمبلغ الدقيق بيتأكد قبل أي دفع.", listed: false },
       { route: "/privacy", href: "/privacy", en: "Your data stays yours", ar: "بياناتك بتفضل بتاعتك", whatEn: "What we keep, why, and how to take it or erase it.", whatAr: "بنحتفظ بإيه وليه، وإزاي تاخده أو تمسحه.", listed: false },
       { route: "/docs", href: "/docs", en: "For developers", ar: "للمطورين", whatEn: "The public interface, documented.", whatAr: "الواجهة العامة، موثقة.", listed: false },
     ],

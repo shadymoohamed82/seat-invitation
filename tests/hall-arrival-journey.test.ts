@@ -86,7 +86,7 @@ describe("arrival journey surfaces", () => {
   });
 
   it("sample seat step is the real SeatMap, fake grid deleted", () => {
-    const sample = read("src/components/templates/SamplePreview.tsx");
+    const sample = read("src/components/templates/SampleSeatStep.tsx");
     expect(sample).not.toContain("SAMPLE_TABLES");
     expect(sample).toContain("SeatMap");
     expect(sample).toContain("demoLayoutTables");
@@ -95,7 +95,7 @@ describe("arrival journey surfaces", () => {
     expect(sample).toContain("open3DSignal");
     expect(sample).toContain("dict.view3D");
     // Next button names the actual next step (seat samples said "The reply").
-    expect(sample).toContain("STEP_LABEL[steps[at + 1]]");
+    expect(read("src/components/templates/SamplePreview.tsx")).toContain("STEP_LABEL[steps[at + 1]]");
   });
 
   it("skip copy exists in both languages, language-pure", () => {

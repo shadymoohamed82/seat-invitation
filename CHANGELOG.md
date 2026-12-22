@@ -29,7 +29,12 @@ their original labels; no tags or releases are invented for them.
   text links, the 3D legend renders once (always, view-only
   included), the sample seat map follows dark mode, the arrival
   push eases slower and a resize no longer kills Skip, and stale
-  pricing-undecided doc blockers were corrected.
+  pricing-undecided doc blockers were corrected. CI #464 fix:
+  /pricing stays in the platform map unlisted (three listed
+  starts keep the choice diet; help/footer carry the link) and
+  the sample seat step loads behind its own dynamic boundary
+  so the demo layout + SeatMap leave the sample first load
+  (bundle budget).
 
 - Conversion measurement (2026-12-21): the visit funnel can see
   the Arabic beachhead again — `/ar|/en` public routes keep

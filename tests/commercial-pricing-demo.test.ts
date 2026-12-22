@@ -107,7 +107,7 @@ describe("independent FIX review 2026-12-21", () => {
   });
 
   it("sample seat map follows dark mode like the guest hall", () => {
-    const sample = readFileSync("src/components/templates/SamplePreview.tsx", "utf8");
+    const sample = readFileSync("src/components/templates/SampleSeatStep.tsx", "utf8");
     expect(sample).toContain("resolvedTheme");
     expect(sample).toContain("themeDark");
   });

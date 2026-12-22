@@ -40,10 +40,11 @@ describe("1. sample ceremonies emit no nonce-less script preload", () => {
     expect(preview).toContain(
       'import("@/components/invite/OccasionSampleCeremony")',
     );
-    // Both ceremony dynamic() calls + the real SeatMap chunk
+    // Both ceremony dynamic() calls + the real seat-step chunk
+    // (SeatMap + demo layout behind its own boundary, bundle budget)
     // (2026-12-21 sample coherence) load client-only, skeleton first.
     expect(preview.match(/ssr: false, loading: CeremonyLoading/g)).toHaveLength(3);
-    expect(preview).toContain('import("@/components/SeatMap")');
+    expect(preview).toContain('import("@/components/templates/SampleSeatStep")');
     expect(preview).toContain("rounded-t-[999px]");
   });
 
