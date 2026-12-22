@@ -39,7 +39,7 @@
     "@types/three": "^0.187.0",
     "autoprefixer": "^10.4.20",
     "cross-env": "^10.1.0",
-    "jsdom": "^26.1.0",
+    "jsdom": "^31.3.0",
     "knip": "6.56.2",
     "pg-mem": "^3.0.14",
     "playwright-core": "^1.49.1",
