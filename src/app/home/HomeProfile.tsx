@@ -134,7 +134,7 @@ export default function HomeProfile({
           </div>
         )}
       </div>
-      {/* Honest plan state (hybrid test bands approved
+      {/* Honest plan state (hybrid founding amounts approved
           2026-12-21, access lock NOT flipped): free to build,
           exact amount confirmed before manual payment — no
           no fake payment page, nothing locks occasions today. */}
@@ -142,8 +142,8 @@ export default function HomeProfile({
         <p className="font-bold">{lang === "ar" ? "خطتك" : "Your plan"}</p>
         <p className="mt-0.5 text-sm leading-relaxed opacity-70">
           {lang === "ar"
-            ? "البناء والمعاينة مجانًا، ومناسباتك مش مقفولة عليك. الأسعار الحالية نطاقات اختبار بالجنيه، والمبلغ الدقيق بيتأكد معاك قبل أي دفع يدوي — وانت اللي تقرر."
-            : "Building and previewing are free, and nothing locks your occasions. Current amounts are EGP test ranges; the exact amount is confirmed with you before any manual payment — and the choice stays yours."}
+            ? "البناء والمعاينة مجانًا، ومناسباتك مش مقفولة عليك. مبالغ التأسيس بالجنيه في صفحة الأسعار، وبتتأكد معاك قبل أي دفع يدوي — وانت اللي تقرر."
+            : "Building and previewing are free, and nothing locks your occasions. The EGP founding amounts are on the pricing page, confirmed with you before any manual payment — and the choice stays yours."}
         </p>
       </div>
     </section>

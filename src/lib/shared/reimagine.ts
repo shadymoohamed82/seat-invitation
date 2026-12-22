@@ -49,7 +49,7 @@ export const EARNING_DOORS = [
 ] as const;
 
 /**
- * Honest plan state: hybrid EGP test bands approved
+ * Honest plan state: hybrid EGP founding amounts approved
  * 2026-12-21, manual-first payment, and the access lock is
  * NOT flipped — free to build, no fake checkout, nothing
  * locks occasions today.

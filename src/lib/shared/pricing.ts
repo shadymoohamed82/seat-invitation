@@ -8,15 +8,17 @@
  *    (caps 120/300/600, legacy USD bands from 2026-12-12). They
  *    size an activation pass; they are NOT the couple ladder
  *    and NOT a public price promise.
- * 2. COUPLE_TEST_BANDS: the public hybrid shape Shady approved
- *    2026-12-21 — couples pay once per occasion inside EGP test
- *    bands, organizers per event, venues/planners by
- *    subscription only after a free pilot. Test bands are not
- *    final prices: the exact amount is confirmed with the host
- *    before money moves, and the activation code records what
- *    was actually paid (price_minor/currency, server-written).
- *    No band gates a feature in code — entry/complete describe
- *    the scope of a night, every capability stays an opt-in.
+ * 2. FOUNDING_AMOUNTS: the public hybrid shape Shady approved
+ *    2026-12-21, exact founding amounts approved 2026-12-22 —
+ *    couples once per occasion, done-for-you total, organizers
+ *    per event, venues monthly only after a free pilot.
+ *    Founding test amounts, not final-forever prices: the exact
+ *    amount is confirmed with the host before money moves, and
+ *    the activation code records what was actually paid
+ *    (price_minor/currency, server-written). No amount gates a
+ *    feature in code — entry/complete describe the scope of a
+ *    night, every capability stays an opt-in. The access lock
+ *    stays off and no payment is taken yet.
  *
  * Shared leaf (billable-guests precedent): the funnel screen
  * (client), the activation core (server) and any future
@@ -55,9 +57,9 @@ export function tierForCap(guestCap: number): PricingTier | null {
 
 /** Is a recorded USD amount inside this tier's band? Amounts in
  *  another currency are recorded as paid and not band-checked:
- *  EGP is now the manual-first currency, but organizer per-event
- *  amounts legitimately sit outside the couple test bands, so no
- *  band here may reject them — the operator confirms the exact
+ *  EGP is now the manual-first currency, and founding amounts
+ *  differ by shape (couple/organizer/venue), so no band here
+ *  may reject them — the operator confirms the exact
  *  amount with the host before issuing, never a silent rate. */
 export function priceWithinBand(
   tier: PricingTier,
@@ -68,14 +70,23 @@ export function priceWithinBand(
   return priceMinor >= tier.priceMinMinor && priceMinor <= tier.priceMaxMinor;
 }
 
-/** Public couple ladder (approved 2026-12-21): EGP test bands
- *  per occasion, Complete is the headline. Exact amount inside
- *  the band is confirmed before payment; no feature gate in
- *  code is keyed to a band. */
-export const COUPLE_TEST_BANDS = [
-  { id: "entry", minEgp: 599, maxEgp: 799, headline: false },
-  { id: "complete", minEgp: 1499, maxEgp: 2499, headline: true },
+/** Public founding amounts (shape approved 2026-12-21, exact
+ *  amounts approved by Shady 2026-12-22 11:15 EET): EGP,
+ *  Complete is the headline. Founding test amounts, confirmed
+ *  with the host before any payment; no feature gate in code
+ *  is keyed to an amount, and the lock stays off. */
+export const FOUNDING_AMOUNTS = [
+  { id: "entry", amountEgp: 699, unit: "occasion", headline: false },
+  { id: "complete", amountEgp: 1999, unit: "occasion", headline: true },
+  { id: "done-for-you", amountEgp: 4999, unit: "total", headline: false },
+  { id: "organizer", amountEgp: 2999, unit: "event", headline: false },
+  { id: "venue", amountEgp: 2499, unit: "month-after-pilot", headline: false },
 ] as const;
+
+/** The couple ladder inside the founding amounts. */
+export const COUPLE_FOUNDING_AMOUNTS = FOUNDING_AMOUNTS.filter(
+  (amount) => amount.unit === "occasion",
+);
 
 /** Manual-first payment channels (approved 2026-12-21): a
  *  person confirms the money arrived, then activation follows.

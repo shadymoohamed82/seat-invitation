@@ -33,8 +33,9 @@ that night — owner, team, door, guests — inherits its state.
 A future subscription mints/answers through the same
 entitlement shape (`kind='subscription_event' | 'subscription'`
 already named); the pricing shape is the approved hybrid
-(2026-12-21: per-occasion/per-event first, subscription only
-after a free pilot) and this model serves each producer.
+(2026-12-21, founding amounts 2026-12-22: per-occasion/
+per-event first, venue monthly only after a free pilot) and
+this model serves each producer.
 
 ## Platform admin (operator) — what exists
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";
 
-// Pricing shape/test bands approved 2026-12-21, manual-first;
+// Pricing shape 2026-12-21, founding amounts 2026-12-22, manual-first;
 // still no checkout/gateway and no decided refund terms, so
 // public copy must not promise either.
 describe("no ghost payment copy", () => {

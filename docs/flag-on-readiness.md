@@ -34,7 +34,7 @@ grandfathered/demo/bad-date fail-open), `AI_ORG_QUERY_PHRASING`
 model path, default budget cap $1) — and `PHOTO_OBJECT_STORAGE`
 engages when complete R2 config appears (explicit `off` holds it).
 Staying OFF, each for a named reason, not inertia:
-`ACCESS_LOCK_MODE` (hybrid test bands approved 2026-12-21, lock not flipped; even shadow exposes the
+`ACCESS_LOCK_MODE` (hybrid founding amounts approved 2026-12-21, lock not flipped; even shadow exposes the
 activation funnel + price preview; enforce needs grandfather
 backfill + operator passkey), `AUTH_BETTER_ENABLED` (provider
 credentials + custom domain are external; default-on would render
@@ -248,7 +248,7 @@ redeems → publish; nothing automatic, guest/door never see it).
 
 Custom domain (passkey RP ID + Resend + magic link), passkey
 enrolment/verification ceremony, provider console setup (Shady),
-live backfill execution, final amounts from test-band evidence
+live backfill execution, final amounts from founding-amount evidence
 (hybrid shape decided 2026-12-21), OpenAPI for team
 routes at flip time, account-authority flip (order above; readiness-script
 coverage landed 2026-12-16, hardening round 2 slice B). No flag flips on live in this slice.

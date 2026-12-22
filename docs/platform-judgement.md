@@ -21,7 +21,7 @@ diet, measured accent. Primer/Fluent/Azure (via platform-map):
 wayfinding by who-you-are, breadcrumbs, no orphan pages.
 Did not help / not taken: testimonial/logo proof bars (we have no
 real clients to show — inventing them is banned), pricing-led
-heroes (test bands live on /pricing, never the hero), ticket-sales framing (our guest is
+heroes (founding amounts live on /pricing, never the hero), ticket-sales framing (our guest is
 invited, not shopping), clothing e-commerce patterns.
 
 ## What was wrong on the landing (evidence → fix)

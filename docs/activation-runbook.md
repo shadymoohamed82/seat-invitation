@@ -3,17 +3,20 @@
 Status: machinery built and scratch-proven, re-verified
 2026-12-14 at base `cf0ad62` (CI #220) — tiers/bands re-checked (flags remain OFF by default at base `36d19ca`, CI #319 green, head given in brief; flip order unchanged)
 against `src/lib/shared/pricing.ts` (internal organizer caps
-120/300/600; public couple EGP test bands entry 599–799 /
-Complete 1,499–2,499, approved 2026-12-21) and the 30-day code life against
+120/300/600; public EGP founding amounts Entry 699 /
+Complete 1,999 / done-for-you 4,999 total / organizer 2,999
+per event / venue 2,499 a month after pilot, approved
+2026-12-22) and the 30-day code life against
 `ACTIVATION_CODE_TTL_MS`; flags ship **OFF**
 (`ACCESS_LOCK_MODE` unset = off). Final gate list:
 `docs/flag-on-final-checklist.md`. This runbook is what the
 operator (Shady alone) and the host do once the lock stages flip
 per `docs/flag-on-readiness.md`. It flips nothing by itself.
-Pricing shape is the approved hybrid (couples per occasion in
-EGP test bands, organizers per event, venues/planners
-subscription only after a free pilot); a pass still opens one
-event of a cap size, and no band gates a feature in code. Guest and door surfaces never show price, lock, or
+Pricing shape is the approved hybrid with founding amounts
+(couples per occasion, organizers per event, venues monthly
+only after a free pilot); a pass still opens one event of a
+cap size, and no amount gates a feature in code. Lock off,
+no payment taken yet. Guest and door surfaces never show price, lock, or
 registration in any stage. Nothing is ever sent automatically:
 every message below is typed and sent by a human.
 
@@ -23,9 +26,9 @@ every message below is typed and sent by a human.
   starts as one private draft (no working guest links, door, or
   print while draft).
 - Payment buys a pass with a guest cap — internal caps 120 /
-  300 / 600 billable guests; the customer-facing amount sits in
-  the approved EGP test band for their shape, exact amount
-  confirmed with the host **before** money moves
+  300 / 600 billable guests; the customer-facing amount is the
+  approved EGP founding amount for their shape, confirmed
+  with the host **before** money moves
   (`src/lib/shared/pricing.ts` is the one source; a list that
   outgrows 600 is said before payment, cap raised by hand).
 - The pass attaches to the **event**, not the person: helper,
@@ -52,7 +55,7 @@ every message below is typed and sent by a human.
    either way the operator works from the queue/ledger, not
    from screenshots.
 3. **Agree amount + channel in writing** (human to human):
-   tier cap, exact amount inside the band, channel, and what
+   tier cap, founding amount for their shape, channel, and what
    the pass opens. If the guest count may grow past the tier,
    say so now and pick the bigger tier or the hand-raised cap.
 4. **Money arrives first.** Operator confirms receipt in the

@@ -222,10 +222,11 @@ not our internal tools.
 The platform is pre-market; the current release is recorded in
 `docs/versioning.md`. At the commercial launch decision, in
 order and with no invented numbers: the hybrid pricing shape
-and EGP test bands were approved 2026-12-21 (couples per
-occasion, organizers per event, venues/planners subscription
-only after a free pilot; exact amount confirmed before manual
-payment, final amounts from conversion evidence); a shortlist of actually available domain names with
+and EGP founding amounts were approved 2026-12-22 (Entry 699 /
+Complete 1,999 per occasion, done-for-you 4,999 total,
+organizer 2,999/event, venue 2,499/month after a free pilot;
+confirmed before manual payment, lock off, final amounts from
+conversion evidence); a shortlist of actually available domain names with
 their prices at the time is offered for his choice, with linking,
 certificates and redirects handled so no link breaks; extra
 sign-in methods (Google, Microsoft, passkeys) are prepared in

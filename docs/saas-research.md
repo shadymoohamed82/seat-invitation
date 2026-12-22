@@ -42,8 +42,9 @@
 
 Study, never copy. Competitor prices below are theirs, read from the
 sources named at the end, checked 2026-12-17; they are market facts,
-not our prices. Our pricing shape and EGP test bands were approved
-2026-12-21 (see docs/business-model.md); no final price, client,
+not our prices. Our pricing shape was approved 2026-12-21 and EGP founding
+amounts 2026-12-22 (see docs/business-model.md); no final-forever
+price, client,
 testimonial or count for Seat Invitation is claimed
 anywhere in this document. Stack context for every verdict: Next.js /
 React / TypeScript / PostgreSQL, Tailwind, three.js for the hall twin,
@@ -304,7 +305,7 @@ Implemented in this slice (owned files only):
    entitlement concept, with decision criteria and no invented prices.
 3. `tests/saas-research-docs.test.ts` — pins both documents'
    truthfulness: all twelve products named, referenced repo paths
-   exist, business model carries only the labelled test bands,
+   exist, business model carries only the labelled founding amounts,
    guest/door and no-automatic-sending constants stated.
 
 Queued, with owners named by surface (not done here, honestly):

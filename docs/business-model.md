@@ -1,8 +1,10 @@
 # Business model — flexible by design, priced by decision
 
-Status: hybrid shape approved by Shady 2026-12-21: couples pay once per occasion inside EGP test bands (entry 599–799, Complete 1,499–2,499 headline), organizers per event, venues/planners subscription only after a free pilot; free build/preview, exact amount confirmed before manual InstaPay/Vodafone Cash payment, gateway later. Test bands are not final prices and no band gates a feature in code; the access lock is not flipped by this decision.
+Status: hybrid shape approved by Shady 2026-12-21, exact founding amounts approved 2026-12-22: couples once per occasion (Entry EGP 699, Complete EGP 1,999 headline), done-for-you EGP 4,999 in total, organizers EGP 2,999 per event, venues EGP 2,499 a month only after a free pilot; free build/preview, amount confirmed before manual InstaPay/Vodafone Cash payment, gateway later. Founding test amounts are not final-forever prices and no amount gates a feature in code; the access lock stays off and no payment is taken yet.
 No discount or "free forever" promise is stated or implied; customer
-copy reads the bands only from `src/lib/shared/pricing.ts` (/pricing). Research behind the shapes:
+copy reads the amounts from `src/lib/shared/pricing.ts` (/pricing,
+the funnel, llms.txt); the two dictionary copies are pinned to
+that leaf by test so they cannot silently desync. Research behind the shapes:
 `docs/saas-research.md`. Plain-Arabic decision map for the owner:
 `docs/decisions-plain.md`. Market-face honesty today:
 `docs/market-readiness.md` ("building and previewing are free; the
@@ -44,8 +46,8 @@ expired, refunded, revoked. Grants are idempotent by source +
 source reference (manual code redemption first, provider webhook
 later); the recorded amount/currency is a server-written snapshot,
 never trusted from a client. The internal organizer guest-cap tiers in
-`src/lib/shared/pricing.ts` (legacy USD bands) are explicitly not a customer promise; the public couple EGP test bands beside them are
-the only announced ranges, labelled test-only wherever shown.
+`src/lib/shared/pricing.ts` (legacy USD bands) are explicitly not a customer promise; the public EGP founding amounts beside them are
+the only announced amounts, labelled founding-test wherever shown.
 
 ## The shapes (hybrid chosen 2026-12-21; entitlement supports each)
 
@@ -104,10 +106,10 @@ producers.
 - Sending: the organizer sends invitations themselves, manually;
   there is no per-message meter because there is no automatic sending.
 
-## Decision criteria (how test bands become final prices)
+## Decision criteria (how founding amounts become final prices)
 
-The shape is decided; final amounts are set from evidence gathered
-at the tested bands. That proposal must answer:
+The shape and founding amounts are decided; final amounts are set from
+evidence gathered at the founding amounts. That proposal must answer:
 
 1. **Who actually arrived?** Segment mix from real sign-ups (couples
    vs companies vs venues), not forecasts.
@@ -126,11 +128,11 @@ The chosen primary shape per segment is A for couples, B for
 organizers, C/D for venues/planners after a free pilot. Final
 amounts and grandfathering return to Shady with conversion evidence.
 Until the lock's own gates verify: no lock blocks anyone, and the
-test bands on /pricing are the only amounts shown.
+founding amounts on /pricing are the only amounts shown.
 
 ## Launch sequence from the approved shape
 
-1. Test bands live on /pricing from the single pricing leaf;
+1. Founding amounts shown on /pricing from the single pricing leaf;
    final amounts update that leaf only, from conversion evidence.
 2. Terms + refund copy: still to be decided and written, EN + AR —
    no refund policy is promised until then.
@@ -144,10 +146,11 @@ test bands on /pricing are the only amounts shown.
 
 ## Explicitly not decided / not built
 
-- No final amounts beyond the labelled EGP test bands, no discounts,
+- No final-forever amounts beyond the labelled EGP founding test
+  amounts, no discounts,
   no trials with invented terms, no refund terms yet.
 - No ticket selling or percentage-of-ticket revenue (guests never see
   price; we are not a ticketing marketplace).
 - No per-message, per-guest-reply or per-staff-seat metering.
 - No subscription table or payment provider built; the pricing page
-  states the approved shape and test bands only.
+  states the approved shape and founding amounts only.

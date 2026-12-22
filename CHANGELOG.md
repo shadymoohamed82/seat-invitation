@@ -7,6 +7,17 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Founding amounts (2026-12-22): Shady approved the exact EGP
+  founding test amounts — Entry 699 and Complete 1,999 once per
+  occasion, done-for-you 4,999 in total, organizer 2,999 per
+  event, venue 2,499 a month only after a free pilot. One
+  pricing leaf (`FOUNDING_AMOUNTS`) feeds /pricing, the funnel
+  preview and llms.txt; home/help/journey copy names the
+  founding amounts and the dictionary copies are test-pinned
+  to the leaf. Ranges are gone everywhere. Founding test amounts, not final-forever prices;
+  the access lock stays off and no payment is taken yet.
+  Refund terms and email sender/domain remain Shady decisions.
+
 - Market-prep clear blockers (2026-12-22): pricing/help/privacy/
   docs share cards are complete again — a page-level openGraph
   object had silently dropped title, description and the seal
@@ -16,7 +27,7 @@ their original labels; no tags or releases are invented for them.
   credential rotated mid-backfill can never receive the old hash
   (token phase-2 Step 0b race note closed in code; operator
   backfill/soak/contract still gated, HIGH narrowed not closed).
-  Refund/final amounts and email sender/domain remain decisions
+  Refund terms and email sender/domain remain decisions
   for Shady — nothing implemented ahead of them.
 
 - Commercial pricing + demo journey (2026-12-21): Shady approved

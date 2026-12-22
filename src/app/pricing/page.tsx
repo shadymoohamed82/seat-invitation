@@ -4,23 +4,24 @@ import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/shared/public-lang";
 import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
-import { COUPLE_TEST_BANDS } from "@/lib/shared/pricing";
+import { FOUNDING_AMOUNTS } from "@/lib/shared/pricing";
 
 /**
- * Pricing (approved 2026-12-21): hybrid shape with EGP test
- * bands — not final prices. Free to build and preview; couples
- * pay once per occasion, organizers per event, venues and
- * repeat planners by subscription only after a free pilot.
+ * Pricing (shape approved 2026-12-21, founding amounts
+ * approved 2026-12-22): exact EGP founding test amounts — not
+ * final-forever prices. Free to build and preview; couples
+ * once per occasion, organizers per event, venues monthly
+ * only after a free pilot. Lock off, no payment taken yet.
  * Payment is manual first (InstaPay / Vodafone Cash), exact
  * amount confirmed before money moves; no card payment is
  * offered or implied here. Waheed: one distinct element (the
- * Complete band), one next step (start free), choice diet
- * (three shapes, nothing else competing).
+ * Complete amount), one next step (start free), choice diet
+ * (the shapes below, nothing else competing).
  */
 const COPY = {
   en: {
     title: "Pricing",
-    what: "Build and preview free, with your own names. Nothing locks your occasion today and no payment is taken here yet — these test ranges show what opening will cost, and the exact amount is confirmed with you before any payment.",
+    what: "Build and preview free, with your own names. Nothing locks your occasion today and no payment is taken here yet — these founding amounts show what opening will cost, confirmed with you before any payment.",
     freeTitle: "Start free",
     freeWhat:
       "Explore, build and preview the full invitation free. An account is only for saving your occasion; guests never pay, register or see a price.",
@@ -30,17 +31,20 @@ const COPY = {
     completeWhat:
       "The whole night in one place: guests, hall, seating, meals and the door — each only if you choose it. Nothing is forced.",
     perOccasion: "once, for one occasion",
-    testBand: "Test range while we learn what fits — not a final price.",
+    founding: "Founding amount while we learn what fits — not a final-forever price.",
     organizerTitle: "Organizing for others",
     organizerWhat:
-      "Priced per event, with the exact amount confirmed before payment. Your team, halls and settings are reused across every occasion.",
+      "Your team, halls and settings are reused across every occasion. The founding amount is confirmed with you before any payment.",
+    doneForYouTitle: "We set it up with you",
+    doneForYouWhat:
+      "Design, guests, hall and a door rehearsal, set up with you by arrangement — one total, confirmed before any payment.",
     venueTitle: "Halls and repeat planners",
     venueWhat:
-      "Subscription only after a free pilot proves it in your real nights — never before. Until then, per-event pricing applies.",
+      "Monthly only after a free pilot proves it in your real nights — never before.",
     howTitle: "How paying works today",
     howSteps: [
       "Build free and preview everything with your own names.",
-      "We confirm the exact amount with you — inside the range above, before any payment.",
+      "We confirm your founding amount with you before any payment.",
       "When paid opening begins, you pay manually by InstaPay or Vodafone Cash and a person confirms the money arrived. Until then, nothing locks your occasion today.",
     ],
     start: "Start free",
@@ -48,7 +52,7 @@ const COPY = {
   },
   ar: {
     title: "الأسعار",
-    what: "ابنِ واتفرّج مجانًا، بأسمائكم انتم. مفيش حاجة مقفولة عليك النهاردة ومفيش دفع بيتم هنا لسه — نطاقات الاختبار دي بتوريك الفتح هيكلّف كام، والمبلغ الدقيق بيتأكد معاك قبل أي دفع.",
+    what: "ابنِ واتفرّج مجانًا، بأسمائكم انتم. مفيش حاجة مقفولة عليك النهاردة ومفيش دفع بيتم هنا لسه — مبالغ التأسيس دي بتوريك الفتح هيكلّف كام، وبتتأكد معاك قبل أي دفع.",
     freeTitle: "ابدأ مجانًا",
     freeWhat:
       "اتفرّج وابنِ وشوف الدعوة كاملة مجانًا. الحساب بس لحفظ المناسبة؛ والضيوف عمرهم ما يدفعوا ولا يسجّلوا ولا يشوفوا سعر.",
@@ -58,17 +62,20 @@ const COPY = {
     completeWhat:
       "الليلة كلها في مكان واحد: الضيوف والقاعة والتسكين والوجبات والباب — كل حاجة بس لو اخترتها. مفيش حاجة مفروضة.",
     perOccasion: "مرة واحدة، لمناسبة واحدة",
-    testBand: "نطاق اختبار وإحنا بنتعلّم إيه اللي يناسب — مش سعر نهائي.",
+    founding: "مبلغ تأسيس وإحنا بنتعلّم إيه اللي يناسب — مش سعر نهائي للأبد.",
     organizerTitle: "بتنظّم لغيرك",
     organizerWhat:
-      "السعر لكل مناسبة، والمبلغ الدقيق بيتأكد قبل الدفع. فريقك وقاعاتك وإعداداتك بتتكرر مع كل مناسبة.",
+      "فريقك وقاعاتك وإعداداتك بتتكرر مع كل مناسبة. ومبلغ التأسيس بيتأكد معاك قبل أي دفع.",
+    doneForYouTitle: "بنجهّزها معاك",
+    doneForYouWhat:
+      "التصميم والضيوف والقاعة وبروفة الباب، بنجهّزهم معاك بالاتفاق — مبلغ واحد إجمالي، بيتأكد قبل أي دفع.",
     venueTitle: "القاعات والمنظّمين المتكررين",
     venueWhat:
-      "اشتراك بعد تجربة مجانية تثبت نفسها في لياليك الحقيقية بس — مش قبل كده. ولحد وقتها، سعر كل مناسبة هو اللي يمشي.",
+      "شهريًا بعد تجربة مجانية تثبت نفسها في لياليك الحقيقية بس — مش قبل كده.",
     howTitle: "الدفع ماشي إزاي النهاردة",
     howSteps: [
       "ابنِ مجانًا واتفرّج على كل حاجة بأسمائكم.",
-      "بنأكّد معاك المبلغ الدقيق — داخل النطاق اللي فوق، قبل أي دفع.",
+      "بنأكّد معاك مبلغ التأسيس قبل أي دفع.",
       "لما الفتح المدفوع يبدأ، بتدفع يدويًا عبر إنستاباي أو فودافون كاش وشخص بيأكّد إن الفلوس وصلت. ولحد وقتها، مفيش حاجة مقفولة عليك النهاردة.",
     ],
     start: "ابدأ مجانًا",
@@ -91,8 +98,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PricingPage() {
   const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
   const copy = COPY[lang];
-  const bandCopy = { entry: [copy.entry, copy.entryWhat], complete: [copy.complete, copy.completeWhat] } as const;
+  const coupleCopy = { entry: [copy.entry, copy.entryWhat], complete: [copy.complete, copy.completeWhat] } as const;
+  const amountOf = (id: string) => FOUNDING_AMOUNTS.find((a) => a.id === id)?.amountEgp ?? 0;
   const money = (n: number) => n.toLocaleString("en-US");
+  const egp = (n: number) => (lang === "ar" ? `${money(n)} جنيهًا` : `EGP ${money(n)}`);
   return (
     <main className="rise core-motion mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8">
       <p className="eyebrow">{getDict(lang).brand}</p>
@@ -105,30 +114,51 @@ export default async function PricingPage() {
       </section>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        {COUPLE_TEST_BANDS.map((band) => (
+        {FOUNDING_AMOUNTS.filter((a) => a.unit === "occasion").map((amount) => (
           <section
-            key={band.id}
-            data-pricing-band={band.id}
+            key={amount.id}
+            data-pricing-amount={amount.id}
             className="chrome-card p-5 sm:p-6"
-            style={band.headline ? { borderColor: "var(--brand-gold)" } : undefined}
-            aria-label={bandCopy[band.id][0]}
+            style={amount.headline ? { borderColor: "var(--brand-gold)" } : undefined}
+            aria-label={coupleCopy[amount.id as "entry" | "complete"][0]}
           >
-            <h2 className="chrome-title text-2xl">{bandCopy[band.id][0]}</h2>
+            <h2 className="chrome-title text-2xl">{coupleCopy[amount.id as "entry" | "complete"][0]}</h2>
             <p className="mt-2 font-serif text-3xl font-semibold" dir="ltr">
-              {lang === "ar" ? `${money(band.minEgp)}–${money(band.maxEgp)} جنيهًا` : `EGP ${money(band.minEgp)}–${money(band.maxEgp)}`}
+              {egp(amount.amountEgp)}
             </p>
             <p className="chrome-ink-2 mt-1 text-sm">{copy.perOccasion}</p>
-            <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{bandCopy[band.id][1]}</p>
-            <p className="chrome-ink-2 mt-3 text-xs leading-relaxed">{copy.testBand}</p>
+            <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{coupleCopy[amount.id as "entry" | "complete"][1]}</p>
+            <p className="chrome-ink-2 mt-3 text-xs leading-relaxed">{copy.founding}</p>
           </section>
         ))}
       </div>
 
       <section className="chrome-card mt-4 p-5 sm:p-6" aria-label={copy.organizerTitle}>
         <h2 className="chrome-title text-2xl">{copy.organizerTitle}</h2>
+        <p className="mt-2 font-serif text-3xl font-semibold" dir="ltr">
+          {egp(amountOf("organizer"))}
+          <span className="chrome-ink-2 ms-2 align-middle font-sans text-sm font-normal">
+            {lang === "ar" ? "لكل مناسبة" : "per event"}
+          </span>
+        </p>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.organizerWhat}</p>
         <h3 className="chrome-title mt-5 text-xl">{copy.venueTitle}</h3>
+        <p className="mt-2 font-serif text-3xl font-semibold" dir="ltr">
+          {egp(amountOf("venue"))}
+          <span className="chrome-ink-2 ms-2 align-middle font-sans text-sm font-normal">
+            {lang === "ar" ? "شهريًا، بعد التجربة المجانية" : "a month, after the free pilot"}
+          </span>
+        </p>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.venueWhat}</p>
+        <h3 className="chrome-title mt-5 text-xl">{copy.doneForYouTitle}</h3>
+        <p className="mt-2 font-serif text-3xl font-semibold" dir="ltr">
+          {egp(amountOf("done-for-you"))}
+          <span className="chrome-ink-2 ms-2 align-middle font-sans text-sm font-normal">
+            {lang === "ar" ? "إجمالي، بالاتفاق" : "in total, by arrangement"}
+          </span>
+        </p>
+        <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.doneForYouWhat}</p>
+        <p className="chrome-ink-2 mt-3 text-xs leading-relaxed">{copy.founding}</p>
       </section>
 
       <section className="chrome-card mt-4 p-5 sm:p-6" aria-label={copy.howTitle}>

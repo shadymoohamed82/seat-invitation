@@ -73,7 +73,7 @@ describe("llms.txt — assistant + season, truthfully, no private URL", () => {
     expect(text).toContain("Christmas Edition (Winter Arch)");
     expect(text).toContain("mid-November to");
     expect(text).toContain("not a separate");
-    expect(text).not.toMatch(/\$ ?\d|per month|limited|hurry/i); // EGP test bands allowed since 2026-12-21, never final
+    expect(text).not.toMatch(/\$ ?\d|per month|limited|hurry/i); // EGP founding amounts allowed since 2026-12-22, never final-forever
   });
 });
 

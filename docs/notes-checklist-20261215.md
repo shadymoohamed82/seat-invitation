@@ -204,10 +204,10 @@ slice B; its own new test file makes 403 in the packaged tree).
 | I1 | Shorten signup → first event (7.1) | CLOSED | Persona door → live sample → start-from-this → draft (on-device draft persistence, clarity remainder); occasions on homepage; template finder: two taps to one real starter, unknown answers never guess (`src/lib/shared/template-finder.ts`, `tests/check8-c-template-finder.test.ts` 8/8); guided demo try-it (C7) |
 | I2 | Organizer self-sufficient, self-serve not manual done-for-you (7.2) | CLOSED built + automated rehearsal / real-client proof OPEN | Stranger-alone rehearsal automated through real route handlers, flags OFF: register→confirmation-only wedding→edit→publish entry (ENTITLEMENT_REQUIRED by name)→guest RSVP, zero operator rows, second stranger sees nothing (`tests/stranger-alone-journey.test.ts` 2/2 in this slice); real first-client run — owner: coordinator, when: first real client |
 | I3 | Wedding organizers / companies / conferences / venues / recurring organizers served (7.3–7.7) | CLOSED | Own door/world each, core four first, quiet occasions collapsed not deleted |
-| I4 | Pricing shape (7.8) | DECIDED 2026-12-21 | Hybrid EGP test bands, manual-first; final amounts from conversion evidence (L1) |
+| I4 | Pricing shape (7.8) | DECIDED 2026-12-21 | Hybrid EGP founding amounts approved 2026-12-22, manual-first; final amounts from conversion evidence (L1) |
 | I5 | Payment path (7.9) | OPEN — deferred by design | v1 manual activation; Paymob then Paddle; first money ≈ $20/mo hosting + $10–15/yr domain at first paying client; budget owner = coordinator at pricing decision |
 | I6 | Real photography vs generated imagery (7.10) | OPEN — decision | Generated persona imagery, licences honest (`docs/imagery-licences.md`); replacement at his visual review |
-| I7 | Trust furniture: plain price, refund, privacy, human help (7.11) | CLOSED built; price on /pricing (test bands) | /privacy + /help (+ refund principle, terms before payment) linked from landing footer/signed-out home/sign-in, env-gated support contact, no invented price/email/address (`src/app/privacy/`, `src/app/help/`, `src/components/trust/TrustChrome.tsx`, `tests/trust-surfaces.test.ts` 6/6). /pricing states the EGP test bands + lock-off truth (2026-12-21); final amounts wait L1 |
+| I7 | Trust furniture: plain price, refund, privacy, human help (7.11) | CLOSED built; price on /pricing (founding amounts) | /privacy + /help (+ refund principle, terms before payment) linked from landing footer/signed-out home/sign-in, env-gated support contact, no invented price/email/address (`src/app/privacy/`, `src/app/help/`, `src/components/trust/TrustChrome.tsx`, `tests/trust-surfaces.test.ts` 6/6). /pricing states the EGP founding amounts + lock-off truth (2026-12-22); final amounts wait L1 |
 | I8 | Career model: anchor platform + small projects sold many times + Fiverr + global market | PROCESS | Context, not a slice; platform first |
 
 ## J. Platform admin — Shady's side (audit §9)
@@ -241,7 +241,7 @@ slice B; its own new test file makes 403 in the packaged tree).
 
 | # | Item | Status | Note |
 |---|---|---|---|
-| L1 | Final amounts from test bands | SHADY | Shape decided 2026-12-21; blocks lock messaging only |
+| L1 | Final amounts from founding amounts | SHADY | Shape 2026-12-21, founding amounts 2026-12-22; blocks lock messaging only |
 | L2 | Custom domain | SHADY | Flip chain step; ~$10–15/yr at first paying client |
 | L3 | Phone/visual pass on ceremony worlds + core surfaces; D-HT3 3D first frame; real-phone camera/drag/3D | SHADY | The design verdict only he can give |
 | L4 | Operator passkey ceremony (≥2 keys) + provider console setup (Google/Microsoft/Resend) | SHADY | Counting gate built, ceremony never faked |

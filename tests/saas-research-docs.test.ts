@@ -7,7 +7,7 @@
  * These pins keep both honest as they age: every product stays named
  * with a verdict, every repo path they reference still exists, the
  * business model never grows an invented price, and the constants
- * (hybrid test bands approved 2026-12-21, lock not flipped, no automatic sending, guest/door
+ * (hybrid founding amounts approved 2026-12-22, lock not flipped, no automatic sending, guest/door
  * never see price) stay stated where a future editor will meet them.
  */
 import fs from "node:fs";
@@ -64,7 +64,7 @@ describe("saas research doc", () => {
   it("states the constants the research was judged against", () => {
     expect(research).toContain("no automatic sending");
     expect(research).toContain("guest and door never see price");
-    expect(research).toContain("test bands were approved");
+    expect(research).toContain("founding\namounts 2026-12-22");
   });
 });
 
@@ -81,11 +81,11 @@ describe("business model doc", () => {
     }
   });
 
-  it("states only the approved test bands, never a final price", () => {
+  it("states only the approved founding amounts, never a final-forever price", () => {
     expect(model).not.toMatch(/\$\s?\d/);
-    expect(model).toContain("599–799");
-    expect(model).toContain("1,499–2,499");
-    expect(model).toContain("not final prices");
+    for (const amount of ["699", "1,999", "4,999", "2,999", "2,499"]) expect(model).toContain(amount);
+    expect(model).not.toContain("599–799");
+    expect(model).toContain("not final-forever prices");
     expect(model).toContain("not a customer promise");
   });
 

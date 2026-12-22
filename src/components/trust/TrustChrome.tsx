@@ -4,7 +4,7 @@
  * (the plain-spoken title), one next step per section, choice diet.
  * Contact renders ONLY from operator-configured env
  * (support-contact leaf): unset = no contact line at all, never an
- * invented address. Pricing lives on /pricing (EGP test
+ * invented address. Pricing lives on /pricing (EGP founding
  * bands, approved 2026-12-21); trust pages link, never restate.
  */
 import Link from "next/link";

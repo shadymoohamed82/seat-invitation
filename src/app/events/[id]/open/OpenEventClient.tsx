@@ -17,7 +17,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice } from "@/components/ui";
 import { noticeForCode } from "@/lib/error-ui";
 import { csrfHeaders } from "@/lib/host-client";
-import { COUPLE_TEST_BANDS } from "@/lib/shared/pricing";
+import { COUPLE_FOUNDING_AMOUNTS } from "@/lib/shared/pricing";
 import { EditAnytimeNote } from "@/components/SelfServeJourney";
 
 interface Notice { title: string; reason?: string; action?: string }
@@ -258,25 +258,24 @@ export default function OpenEventClient(props: OpenEventProps) {
             : fill(dict.pricePreviewOver, { guests: props.billableGuests })}
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {COUPLE_TEST_BANDS.map((band) => (
+          {COUPLE_FOUNDING_AMOUNTS.map((band) => (
             <div key={band.id}
               className="rounded-2xl border p-4"
               style={{
                 borderColor: band.headline ? "var(--brand-gold)" : "var(--gold-hairline)",
               }}>
               <p className="text-sm font-semibold">
-                {band.id === "complete" ? dict.priceBandComplete : dict.priceBandEntry}
+                {band.id === "complete" ? dict.priceFoundingComplete : dict.priceFoundingEntry}
               </p>
               <p className="mt-1 font-serif text-2xl font-semibold" dir="ltr">
-                {fill(dict.pricePreviewRange, {
-                  min: band.minEgp.toLocaleString("en-US"),
-                  max: band.maxEgp.toLocaleString("en-US"),
+                {fill(dict.pricePreviewAmount, {
+                  amount: band.amountEgp.toLocaleString("en-US"),
                 })}
               </p>
             </div>
           ))}
         </div>
-        <p className="mt-3 text-sm">{dict.priceBandOrganizer}</p>
+        <p className="mt-3 text-sm">{dict.priceFoundingOrganizer}</p>
         <p className="mt-3 text-sm opacity-70">{dict.pricePreviewExact}</p>
       </section>
 

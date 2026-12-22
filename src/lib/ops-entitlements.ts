@@ -13,7 +13,7 @@
  * Laws:
  * - No plans, no prices: the caller supplies `limit` from
  *   wherever the commercial decision lives (hybrid shape and
- *   EGP test bands approved 2026-12-21; final amounts open).
+ *   EGP founding amounts approved 2026-12-22; final amounts open).
  *   This module
  *   knows arithmetic, never money.
  * - Inert unless wired: mode defaults to "off" (never blocks,

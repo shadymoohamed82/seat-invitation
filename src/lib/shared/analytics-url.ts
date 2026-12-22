@@ -51,7 +51,7 @@ const ROUTE_TEMPLATES: readonly (readonly string[])[] = [
   ["docs"], // OpenAPI public API reference
   ["help"], // check2 trust surfaces (static, no credential segment)
   ["privacy"], // check2 trust surfaces (static, no credential segment)
-  ["pricing"], // commercial 2026-12-21 public test bands (static)
+  ["pricing"], // commercial public founding amounts (static)
   ["events"], // check10 bare route → /home (static, no credential segment)
   ["halls"], // check10 bare route → /home (static, no credential segment)
   ["invite"], // check10 bare route → /invite/recover (static, no token)

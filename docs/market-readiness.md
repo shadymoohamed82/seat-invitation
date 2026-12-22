@@ -16,7 +16,7 @@ scarcity, prices or addresses anywhere on the market face.
   independent opt-ins; the one live proof is the labelled sample
   (no account to look, sample guests labelled, resets daily —
   the daily demo reset cron is real).
-- Pricing honesty today: hybrid shape approved by Shady 2026-12-21: couples pay once per occasion inside EGP test bands (entry 599–799, Complete 1,499–2,499 headline), organizers per event, venues/planners subscription only after a free pilot; free build/preview, exact amount confirmed before manual InstaPay/Vodafone Cash payment, gateway later. Test bands are not final prices and no band gates a feature in code; the access lock is not flipped by this decision. /pricing states it; help
+- Pricing honesty today: hybrid shape approved by Shady 2026-12-21, founding amounts approved 2026-12-22: Entry EGP 699 / Complete EGP 1,999 once per occasion, done-for-you EGP 4,999 total, organizers EGP 2,999 per event, venues EGP 2,499 a month only after a free pilot; free build/preview, amount confirmed before manual InstaPay/Vodafone Cash payment, gateway later. Founding test amounts are not final-forever prices and no amount gates a feature in code; the access lock stays off and no payment is taken yet. /pricing states it; help
   answers what starting costs and links there. No "free forever",
   checkout, gateway or refund promise is made.
 - Help + privacy are linked where a stranger decides: landing,
@@ -51,10 +51,10 @@ exists), and Shady's real-phone pass. Marketing entry also needs
 a green final-head CI + live health on the same commit; a red CI
 head fails entry however green local runs look.
 
-## Pricing decided as test bands; domain still parked
+## Pricing decided as founding amounts; domain still parked
 
-Shady approved the hybrid pricing shape and test bands
-2026-12-21 (above). Domain remains parked until its own decision.
+Shady approved the hybrid pricing shape 2026-12-21 and the exact
+founding amounts 2026-12-22 (above). Domain remains parked until its own decision.
 The plain-Arabic map is `docs/decisions-plain.md`. Until final
 amounts are set from conversion evidence:
 
@@ -66,11 +66,11 @@ amounts are set from conversion evidence:
   and door surfaces never show price, lock or registration.
 - No final price is invented or promised: internal organizer
   guest-cap tiers in code are not a customer promise; only the
-  labelled EGP test bands are announced, exact amount confirmed
+  labelled EGP founding amounts are announced, confirmed
   before manual payment.
 - Domain mechanics (pointing, certificate, redirects so no old
   link breaks) are engineering, never a question for Shady.
-- Final amounts (from test-band conversion evidence) and the
+- Final amounts (from founding-amount conversion evidence) and the
   domain name return to Shady as single decisions. Nothing is
   bought or switched on before those.
 
@@ -93,9 +93,9 @@ amounts are set from conversion evidence:
 
 ## Only Shady (decisions and inputs, nothing engineering)
 
-Final pricing amounts (from test-band evidence) and the domain
+Final pricing amounts (from founding-amount evidence) and the domain
 name are deliberately NOT on this active list — the hybrid shape
-and EGP test bands were approved 2026-12-21 (plain map in
+and EGP founding amounts were approved 2026-12-22 (plain map in
 `docs/decisions-plain.md`), and nothing waits on final amounts.
 What remains his, each asked plainly,
 one at a time, when its moment comes:

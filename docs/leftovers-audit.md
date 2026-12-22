@@ -100,8 +100,8 @@ historical sections keep their basis commits.
 **Launch essentials** — the product cannot charge or flip flags
 without these; everything else waits behind them:
 
-1. Final amounts from test-band conversion evidence (shape
-   approved 2026-12-21: hybrid EGP test bands, manual-first).
+1. Final amounts from founding-amount conversion evidence (shape
+   approved 2026-12-21, founding amounts 2026-12-22, manual-first).
    Blocks lock flip messaging, not engineering.
 2. Custom domain (SHADY): passkey RP ID, magic link, Resend
    SPF/DKIM, OAuth redirects move in one coordinated step.
@@ -423,12 +423,13 @@ behaviour). Do not raise until the end. Not a defect.
 
 ## 11. Pricing / domain / Shady decisions — SHADY, blocking flips not building
 
-- Pricing shape: APPROVED 2026-12-21 (hybrid; couple EGP test
-  bands entry 599–799 / Complete 1,499–2,499, organizers per
-  event, venues/planners subscription after free pilot; manual
-  InstaPay/Vodafone Cash first). Internal caps 120/300/600 size
-  passes; no band gates a feature. Final amounts + refund terms
-  still open. Blocks: lock flip messaging. Not engineering.
+- Pricing shape: APPROVED 2026-12-21; founding amounts APPROVED
+  2026-12-22 (Entry 699 / Complete 1,999 per occasion,
+  done-for-you 4,999 total, organizer 2,999/event, venue
+  2,499/month after free pilot; manual InstaPay/Vodafone Cash
+  first). Internal caps 120/300/600 size passes; no amount
+  gates a feature. Final-forever amounts + refund terms still
+  open; lock off, no payment taken yet. Blocks: lock flip messaging. Not engineering.
 - Custom domain: SHADY's later decision; blocks passkey enrolment,
   magic link, Resend SPF/DKIM, OAuth redirect move (one coordinated
   step, `docs/provider-setup-checklist.md`).

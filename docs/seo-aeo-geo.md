@@ -26,7 +26,7 @@ and `sitemap.ts`, so the four can never drift apart.
   `@graph`: `WebSite` + `Organization` + `WebApplication`, with
   both brand names (served name + `alternateName`), the existing
   meta description, `inLanguage: [en, ar]` and the seal image.
-  Nothing is invented: **no offers/price in structured data** (EGP test bands on /pricing are not a final price),
+  Nothing is invented: **no offers/price in structured data** (EGP founding amounts on /pricing are not final-forever prices),
   **no rating/review** (none exist — so no software rich result
   until real, visible reviews exist), no `sameAs` profiles, no
   address or contact. AEO/GEO answers can cite the entity, its
@@ -239,7 +239,7 @@ renders it, so flipping any half is one edit.
   `PUBLIC_PATHS` (pinned: every URL public EN/AR, every public
   path listed, no private URL, no final-price/rating/client claim).
   Answer-first entity statement, who each door serves,
-  truthful limits (EGP test bands on /pricing are not final
+  truthful limits (EGP founding amounts on /pricing are not final-forever
   prices and nothing is locked today; no ratings/reviews/clients; MCP not publicly
   exposed; `/docs` is the API reference), EN links plus the
   Arabic `?lang=ar` set. Honest status: it is a community

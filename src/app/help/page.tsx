@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Help (Slice B). Pricing shape approved 2026-12-21 (EGP
- * test bands, manual-first payment — see /pricing); this page
+ * founding amounts, manual-first payment — see /pricing); this page
  * still promises no refund terms, only what is true today:
  * building and previewing are free, exact amount confirmed
  * before payment.
@@ -88,7 +88,7 @@ export default async function HelpPage() {
         </div>
       </section>
       {/* What starting costs, honestly: free to build/preview,
-          test bands on /pricing, exact amount confirmed before
+          founding amounts on /pricing, confirmed before
           manual payment. No refund terms promised here. */}
       <TrustSection
         title={dict.pricePreviewTitle}
