@@ -343,7 +343,7 @@ const resultBlock = (
             {result.tableLabel ? (
               <div className="mt-4 flex items-end justify-center gap-8">
                 <span className="text-center">
-                  <span className="block text-[11px] font-bold uppercase tracking-[0.25em] opacity-60">
+                  <span className={`block text-[11px] font-bold opacity-60 ${lang === "ar" ? "" : "uppercase tracking-[0.25em]"}`}>
                     {dict.table}
                   </span>
                   <span
@@ -355,7 +355,7 @@ const resultBlock = (
                 </span>
                 {result.seatLabel && (
                   <span className="text-center">
-                    <span className="block text-[11px] font-bold uppercase tracking-[0.25em] opacity-60">
+                    <span className={`block text-[11px] font-bold opacity-60 ${lang === "ar" ? "" : "uppercase tracking-[0.25em]"}`}>
                       {dict.seat}
                     </span>
                     <span

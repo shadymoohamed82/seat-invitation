@@ -85,6 +85,10 @@ export function useInviteFlow({ token }: { token: string }) {
   const [declineArmed, setDeclineArmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
+  // Cohesion22: QR generation can fail (chunk load on venue Wi-Fi).
+  // The ticket must say so by ending the skeleton — the typed entry
+  // code below is the fallback the door can always use.
+  const [qrFailed, setQrFailed] = useState(false);
   // Inline error notice (NN/g: what happened, why, what to do next) —
   // shown next to the action that failed, never an alert() popup.
   // v2.8 Wave 2: the shared helper (src/lib/error-ui.ts) replaces the
@@ -299,7 +303,7 @@ export function useInviteFlow({ token }: { token: string }) {
           if (!cancelled) setQrUrl(url);
         })
         .catch(() => {
-          if (!cancelled) setQrUrl(null);
+          if (!cancelled) setQrFailed(true);
         });
       return () => {
         cancelled = true;
@@ -428,6 +432,7 @@ export function useInviteFlow({ token }: { token: string }) {
     setDeclineArmed,
     busy,
     qrUrl,
+    qrFailed,
     notice,
     setNotice,
     pendingRequest,

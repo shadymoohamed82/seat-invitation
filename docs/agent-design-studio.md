@@ -48,7 +48,7 @@ worlds plus `courtyard-dawn` (photo-first split arch),
 inside Arch identity guardrails: evergreen/champagne-foil family
 themes as a full `VenueTheme` for the existing settings path,
 arch radius, EN+AR type pairing (Cormorant/Amiri display,
-Montserrat/Cairo body), motion level with a reduced-motion twin,
+Inter/IBM Plex Sans Arabic body), motion level with a reduced-motion twin,
 plain-words EN/AR name, why-it-fits, and what changes versus the
 disliked design.
 

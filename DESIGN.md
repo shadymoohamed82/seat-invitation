@@ -262,12 +262,24 @@ a star/diamond at its crown — landing hero, organizer band,
 dashboard masthead, invitation seal, Christmas scene. Materials:
 ivory paper, champagne foil hairlines, deep night ink; evergreen
 is the seasonal third material, burgundy only a berry note.
-Typography: Cormorant display / Montserrat UI / Great Vibes names /
-Amiri+Cairo Arabic (no new font, Arabic never letterspaced).
+Typography: Cormorant display / Great Vibes names / Amiri Arabic
+formal display; Arabic never letterspaced (blanket RTL guard,
+dir=ltr islands exempt).
 Cohesion22 public (2026-12-22): flat brass seal (no gold gradient),
 one arch keyline per invitation, public header on templates,
-Arabic eyebrow hierarchy by weight/size; spec UI fonts deferred
-(install blocked by work-tree disk quota), faces unchanged.
+Arabic eyebrow hierarchy by weight/size.
+Fonts slice (2026-12-22, spec §4): shared UI sans is now Inter
+(EN, variable) + IBM Plex Sans Arabic (AR, 400/600/700) via
+next/font/google in src/app/fonts.ts — build-time download,
+self-hosted from our origin (CSP font-src 'self', no runtime CDN),
+both SIL OFL 1.1, display swap. Montserrat imports deleted (one
+UI voice, not layered); Cairo kept only as birthday Arabic
+display voice (--font-display-birthday-ar); per-world display
+tokens --font-display-en/ar name the shipped voices. Fraunces /
+Aref Ruqaa / Bricolage Grotesque / IBM Plex Mono NOT adopted
+(bloat; Cormorant/Amiri/Cairo already separate the worlds).
+60-30-10 budgets remain tokens (--budget-* in tokens.css):
+accent ≤10% guest/public, ≤5% ops, brass ≤3% inside it.
 Colour: existing 12-step token contract untouched; identity.css
 adds evergreen + foil + arch-radius + focus/selection/micro-motion
 tokens, light and dark re-derived, contrast pairs named in report.

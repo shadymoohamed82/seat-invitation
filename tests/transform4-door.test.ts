@@ -349,7 +349,10 @@ describe.skipIf(!jsdomMod)("Transform4 door D1–D4", () => {
     expect(el.textContent).toContain("That code doesn't look right");
     expect(el.textContent).not.toContain("Welcome, First");
     expect(el.querySelector("[data-door-result]")).toBeNull();
-    expect(vibrate).not.toHaveBeenCalled();
+    // Cohesion22: a not-admitted verdict buzzes its own long
+    // pattern — exactly once, and never the entered/already buzz
+    // of the superseded scan.
+    expect(vibrate.mock.calls).toEqual([[[320]]]);
   });
 
   it("review (b): A→B→A while A in flight sends ONE A POST — no fresh operationId, no false buzz", async () => {

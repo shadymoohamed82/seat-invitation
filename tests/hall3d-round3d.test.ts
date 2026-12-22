@@ -31,7 +31,10 @@ describe("scene wiring", () => {
     const src = read("Hall3D.tsx");
     expect(src).toContain("PerspectiveCamera");
     expect(src).not.toContain("OrthographicCamera");
-    expect(src).toContain("dpr={[1, 1.5]}");
+    // Cohesion22 FPS budget: DPR still capped at 1.5, now via
+    // hall3dRenderBudget so low-end devices drop to 1.
+    expect(src).toContain("dpr={budget.dpr}");
+    expect(read("scene-shared.ts")).toContain("dpr: [1, 1.5]");
     expect(src).toContain('frameloop="demand"');
   });
   it("a lost WebGL context falls back instead of freezing", () => {

@@ -289,8 +289,8 @@ describe("F-2 — counting units named", () => {
     // invitation rows named separately, never mixed. StatsSection
     // is exception-only — silent when nothing is wrong.
     const guests = [
-      { status: "CONFIRMED", partySize: 4 },
-      { status: "INVITED", partySize: 3 },
+      { status: "CONFIRMED", partySize: 4, approved: true },
+      { status: "INVITED", partySize: 3, approved: true },
     ] as unknown as GuestView[];
     const htmlEn = renderToStaticMarkup(
       React.createElement(

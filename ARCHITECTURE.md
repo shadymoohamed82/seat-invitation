@@ -221,9 +221,15 @@ saved into an account
 roles are the only organizer authority, no new host
 secret/recovery/helper secret is issued, and legacy secrets retire
 when the event is saved into an account, in one transaction. Guest invitation links and the door
-credential are separate and stay in both models. The v2.11 record
-below is HISTORICAL — superseded by the account model above; the
-that link there is not a current permission mechanism.
+credential are separate and stay in both models.
+
+> **HISTORICAL (v2.11, superseded):** the bullets immediately below
+> describe the retired management-link product in their original
+> present tense. They are NOT current behaviour: accounts are the
+> organizer authority (default-on above), saving into an account
+> retires the legacy secret/recovery/helper, and no management link
+> is a current permission mechanism. Kept only as the migration
+> record for legacy unowned events.
 
 - Host: per-event management link (256-bit, hashed) OR an account that
   owns the event. Helper: one named person, own revocable secret,

@@ -120,8 +120,8 @@ describe("check-in unified error shape (Wave 4 D1)", () => {
     expect(deniedData).not.toHaveProperty("ok");
 
     const allowed = await doorGuestsRoute(
-      new NextRequest(`http://localhost/api/checkin/guests?event=${event.id}&pin=${PIN}`, {
-        headers: doorCredHeaders(event.id),
+      new NextRequest(`http://localhost/api/checkin/guests?event=${event.id}`, {
+        headers: { ...doorCredHeaders(event.id), "x-door-pin": PIN },
       }),
     );
     expect(allowed.status).toBe(200);

@@ -89,6 +89,7 @@ export default function InviteFlow({ token }: { token: string }) {
     setDeclineArmed,
     busy,
     qrUrl,
+    qrFailed,
     notice,
     setNotice,
     pendingRequest,
@@ -451,6 +452,7 @@ export default function InviteFlow({ token }: { token: string }) {
               organizer={data.organizer}
               seatsSummary={seatsSummary}
               qrUrl={qrUrl}
+              qrFailed={qrFailed}
               token={token}
               // M7-FIX (D1): the door line under the card is gated on
               // seating — the authoritative hasSeating(event, tables).

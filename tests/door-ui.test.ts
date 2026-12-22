@@ -58,8 +58,20 @@ function getRoute(
   url: string,
 ) {
   // Security A: door reads carry the setup-issued credential.
-  const eventId = new URL(url).searchParams.get("event");
-  return route(new NextRequest(url, { headers: doorCredHeaders(eventId) }));
+  // PIN is header-only: a pin= in the test URL is presented as the
+  // x-door-pin header and stripped from the request URL.
+  const parsed = new URL(url);
+  const eventId = parsed.searchParams.get("event");
+  const pin = parsed.searchParams.get("pin");
+  parsed.searchParams.delete("pin");
+  return route(
+    new NextRequest(parsed.toString(), {
+      headers: {
+        ...doorCredHeaders(eventId),
+        ...(pin ? { "x-door-pin": pin } : {}),
+      },
+    }),
+  );
 }
 
 describe("door tool — proof test (§d.4)", () => {

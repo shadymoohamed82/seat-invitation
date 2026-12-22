@@ -28,7 +28,10 @@ export async function GET(req: NextRequest) {
     const credGate = await requireDoorCredential(req, eventId);
     if (credGate) return credGate;
     if (event.doorPin) {
-      const pin = req.headers.get("x-door-pin") ?? req.nextUrl.searchParams.get("pin") ?? undefined;
+      // Header only: a PIN in the URL lands in logs/history/
+      // referers. The door client sends x-door-pin; ?pin= is
+      // ignored and counts exactly like a missing PIN.
+      const pin = req.headers.get("x-door-pin") ?? undefined;
       if (!doorPinMatches(event.doorPin, pin)) {
         // S-8 / P2-1: same fail-closed `doorPin` budget as the
         // guest-lookup route (10 wrong PINs/min per event +

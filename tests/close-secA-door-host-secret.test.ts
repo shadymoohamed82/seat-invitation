@@ -50,8 +50,13 @@ const headers = (extra: Record<string, string> = {}) => ({
   "x-vercel-forwarded-for": `203.0.113.${(ip++ % 250) + 1}`,
   ...extra,
 });
-const get = (route: (r: NextRequest) => Promise<Response>, url: string, cred?: string) =>
-  route(new NextRequest(url, { headers: headers(cred ? { [DOOR_CREDENTIAL_HEADER]: cred } : {}) }));
+const get = (route: (r: NextRequest) => Promise<Response>, url: string, cred?: string, pin?: string) =>
+  route(new NextRequest(url, {
+    headers: headers({
+      ...(cred ? { [DOOR_CREDENTIAL_HEADER]: cred } : {}),
+      ...(pin ? { "x-door-pin": pin } : {}),
+    }),
+  }));
 const post = (route: (r: NextRequest) => Promise<Response>, url: string, body: unknown, cred?: string) =>
   route(new NextRequest(url, {
     method: "POST",
@@ -136,7 +141,7 @@ describe("door credential mandatory (no-PIN event)", () => {
     expect(noPin.status).toBe(403);
     expect((await noPin.json()).code).toBe("WRONG_PIN");
     // Both: open.
-    expect((await get(doorGuests, `http://localhost/api/checkin/guests?event=${event.id}&pin=4321`, cred)).status).toBe(200);
+    expect((await get(doorGuests, `http://localhost/api/checkin/guests?event=${event.id}`, cred, "4321")).status).toBe(200);
   });
 
   it("QR guest entry is separate: entry code checks in without door credential", async () => {

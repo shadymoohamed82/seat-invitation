@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { AiAssistant } from "@/features/ai-assistant";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { siteBase } from "@/lib/shared/site-url";
+import { inter, plexArabic } from "./fonts";
 import { publicShareMetadata, serializeJsonLd, structuredData } from "@/lib/shared/seo";
 // S-A: three CSS layers only — tokens / base+components / identity.
 import "./tokens.css";
@@ -65,7 +66,12 @@ export default async function RootLayout({
     // suppressHydrationWarning: the theme script (next-themes) may add
     // the `dark` class to <html> before React hydrates; that mismatch
     // is expected, not an error.
-    <html lang={lang} dir={dirOf(lang)} suppressHydrationWarning>
+    <html
+      lang={lang}
+      dir={dirOf(lang)}
+      className={`${inter.variable} ${plexArabic.variable}`}
+      suppressHydrationWarning
+    >
       <body>
         {/* Truthful structured data (agentic-c): WebSite +
             Organization + WebApplication, no price/rating —

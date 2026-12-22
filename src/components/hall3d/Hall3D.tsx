@@ -59,7 +59,7 @@ import {
 import type { TableWithSeats } from "@/lib/types";
 import { CameraRig, SeatScreenBridge } from "./CameraRig";
 import { FloorAndStage, TablesAndSeats } from "./SceneBuilders";
-import { seatColor, type FlatSeat, type Hall3DProps } from "./scene-shared";
+import { hall3dRenderBudget, seatColor, type FlatSeat, type Hall3DProps } from "./scene-shared";
 
 // three-mesh-bvh: BVH-accelerated raycasting for the table, floor and
 // stage meshes — a tap resolves against a bounding-volume hierarchy
@@ -476,6 +476,18 @@ function Scene({
 
 export default function Hall3D(props: Hall3DProps) {
   const { theme } = props;
+  // FPS budget: quality follows the device + hall size (see
+  // hall3dRenderBudget) — computed once per mount, never mid-flight.
+  const budget = useMemo(
+    () =>
+      hall3dRenderBudget({
+        seatCount: props.tables.reduce((n, t) => n + t.seats.length, 0),
+        deviceMemory: (navigator as { deviceMemory?: number }).deviceMemory,
+        hardwareConcurrency: navigator.hardwareConcurrency,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   // The context-lost listener must not outlive this scene: R3F
   // force-loses the context while tearing the canvas down, and a
   // listener left behind reports that intentional teardown as a
@@ -493,8 +505,8 @@ export default function Hall3D(props: Hall3DProps) {
   return (
     <Canvas
       frameloop="demand"
-      shadows
-      dpr={[1, 1.5]}
+      shadows={budget.shadows}
+      dpr={budget.dpr}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
       onCreated={({ gl }) => {
         // A lost WebGL context (GPU reset, too many contexts,

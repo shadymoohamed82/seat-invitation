@@ -7,6 +7,20 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Parallel finish round (2026-12-22): Inter + IBM Plex Sans
+  Arabic adopted self-hosted (Montserrat deleted, Arabic
+  letter-spacing guard); organizer Home fact line with people
+  units, approved-only guest counts, visible Saved feedback;
+  door manual/walk-in offline same operation id, verdict
+  vibration for every outcome, hall 3D render budget, QR
+  failure fallback; door PIN header-only (`?pin=` fallback
+  removed), email fail-closed pinned (no sender faked, domain
+  decision pending); docs truth + stranger/door-camera
+  protocols prepared (humans/phone NOT yet run). Token HIGH
+  narrowed not closed (operator backfill/soak/contract gated);
+  lock OFF, no payment taken yet. FIX-closer, rating zero
+  until Shady's eyes/phone PASS.
+
 - Cohesion22 public slice (2026-12-22): landing sample badge in
   flow (was clipped at the arch edge); organizer strength shown as one connected occasion journey (guests/replies, hall/seats, meals, door/team) in the organizing entrance, wedding emotion first, sample-night proof moved there from under the wedding artefact; public templates get a
   public header (brand/sign-in/toggles), not the signed-in spine
@@ -121,7 +135,9 @@ their original labels; no tags or releases are invented for them.
   (token phase-2 Step 0b race note closed in code; operator
   backfill/soak/contract still gated, HIGH narrowed not closed).
   Refund terms and email sender/domain remain decisions
-  for Shady — nothing implemented ahead of them.
+  for Shady — nothing implemented ahead of them. (Refund terms
+  were approved and implemented later the same day — entry
+  above; email sender/domain remains a Shady decision.)
 
 - Commercial pricing + demo journey (2026-12-21): Shady approved
   the hybrid shape and EGP test bands — couples once per occasion

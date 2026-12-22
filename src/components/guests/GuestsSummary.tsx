@@ -11,26 +11,41 @@ import { useLang } from "@/components/LanguageProvider";
 import { formatPartyPeople } from "@/lib/i18n-client";
 import type { GuestView } from "@/lib/types";
 
+/** Approved parties are the occasion; unapproved general-link
+ * parties wait for the host and are named as such — never counted
+ * confirmed before approval (matches server stats). */
+export function guestsSummaryCounts(
+  guests: Pick<GuestView, "status" | "partySize" | "approved">[],
+) {
+  const approved = guests.filter((g) => g.approved);
+  const peopleBy = (statuses: string[]) =>
+    approved.filter((g) => statuses.includes(g.status))
+      .reduce((n, g) => n + g.partySize, 0);
+  return {
+    confirmed: peopleBy(["CONFIRMED", "ARRIVED"]),
+    waiting: peopleBy(["INVITED"]),
+    declined: peopleBy(["DECLINED"]),
+    invitations: approved.length,
+    waitingApproval: guests.filter((g) => !g.approved)
+      .reduce((n, g) => n + g.partySize, 0),
+  };
+}
+
 export default function GuestsSummary({ guests }: { guests: GuestView[] }) {
   const { lang } = useLang();
   if (guests.length === 0) return null;
-  const peopleBy = (statuses: string[]) =>
-    guests
-      .filter((g) => statuses.includes(g.status))
-      .reduce((n, g) => n + g.partySize, 0);
-  const confirmed = peopleBy(["CONFIRMED", "ARRIVED"]);
-  const waiting = peopleBy(["INVITED"]);
-  const declined = peopleBy(["DECLINED"]);
+  const { confirmed, waiting, declined, invitations: invitationCount, waitingApproval } =
+    guestsSummaryCounts(guests);
   const invitations =
     lang === "ar"
-      ? guests.length === 1
+      ? invitationCount === 1
         ? "دعوة واحدة"
-        : guests.length === 2
+        : invitationCount === 2
           ? "دعوتان"
-          : `${guests.length} دعوة`
-      : guests.length === 1
+          : `${invitationCount} دعوة`
+      : invitationCount === 1
         ? "1 invitation"
-        : `${guests.length} invitations`;
+        : `${invitationCount} invitations`;
   return (
     <div data-guests-summary className="mt-4">
       <p className="text-[20px] font-semibold leading-snug">
@@ -42,6 +57,9 @@ export default function GuestsSummary({ guests }: { guests: GuestView[] }) {
         {lang === "ar"
           ? `${formatPartyPeople(waiting, lang)} لسه ما ردّوش · ${formatPartyPeople(declined, lang)} اعتذروا · ${invitations}`
           : `${formatPartyPeople(waiting, lang)} haven't replied · ${formatPartyPeople(declined, lang)} can't come · ${invitations}`}
+        {waitingApproval > 0 && (lang === "ar"
+          ? ` · ${formatPartyPeople(waitingApproval, lang)} مستنيين موافقتكم`
+          : ` · ${formatPartyPeople(waitingApproval, lang)} waiting for your approval`)}
       </p>
     </div>
   );

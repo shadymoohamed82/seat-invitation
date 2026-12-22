@@ -3,8 +3,11 @@
 ## Decision
 The occasion dashboard is four rooms — Home · Guests · Invitation ·
 Night — replacing five places (Overview/Guests/Hall/Door/Share).
-Night exists only when hall/door/meals data exists; a
-confirmation-only occasion is complete with Guests + Invitation.
+Night exists only when the door is on (`nightVisible` =
+`caps.hasDoor`, `dashboardPlaces.ts`; amended 2026-12-22 design
+transformation — hall/seats in Home, meals in Guests, door PIN
+only in Night); a confirmation-only occasion is complete with
+three rooms and no ghost Night.
 One Needs-you (ExceptionInbox) and counts once on Home; readiness
 and AI-strip duplicate surfaces deleted. Door credential + PIN live
 only in Night; Settings points there. Account surfaces live on the

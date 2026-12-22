@@ -47,12 +47,17 @@ function nextIp(): string {
   return `203.0.113.${(ipCounter++ % 250) + 1}`;
 }
 
-function req(url: string, ip: string): NextRequest {
+function req(url: string, ip: string, pin?: string): NextRequest {
   // Security A: door reads carry the door credential (setup-issued).
+  // PIN is header-only (x-door-pin); ?pin= in a URL is ignored.
   const eventId = new URL(url).searchParams.get("event");
   return new NextRequest(url, {
     method: "GET",
-    headers: { "x-vercel-forwarded-for": ip, ...doorCredHeaders(eventId) },
+    headers: {
+      "x-vercel-forwarded-for": ip,
+      ...doorCredHeaders(eventId),
+      ...(pin ? { "x-door-pin": pin } : {}),
+    },
   });
 }
 
@@ -133,7 +138,7 @@ describe("wrong-PIN attempts spend the doorPin budget (still-outside)", () => {
     // matching: set B's PIN to something else first.
     await updateEventSettings(b.id, { doorPin: "2468" });
     const res = await stillOutsideRoute(
-      req(`http://localhost/api/checkin/still-outside?event=${b.id}&pin=${PIN}`, nextIp()),
+      req(`http://localhost/api/checkin/still-outside?event=${b.id}`, nextIp(), PIN),
     );
     expect(res.status).toBe(403);
     expect((await res.json()).code).toBe("WRONG_PIN");
@@ -155,11 +160,11 @@ describe("the legitimate door team is never locked out", () => {
     // 11th wrong PIN would be 429 — but the RIGHT pin still works:
     // correct attempts never consult the doorPin bucket.
     const ok = await stillOutsideRoute(
-      req(`http://localhost/api/checkin/still-outside?event=${event.id}&pin=${PIN}`, ip),
+      req(`http://localhost/api/checkin/still-outside?event=${event.id}`, ip, PIN),
     );
     expect(ok.status).toBe(200);
     const okGuests = await guestsRoute(
-      req(`http://localhost/api/checkin/guests?event=${event.id}&pin=${PIN}`, ip),
+      req(`http://localhost/api/checkin/guests?event=${event.id}`, ip, PIN),
     );
     expect(okGuests.status).toBe(200);
   });
@@ -169,7 +174,7 @@ describe("the legitimate door team is never locked out", () => {
     const ip = nextIp();
     for (let i = 0; i < 25; i++) {
       const res = await stillOutsideRoute(
-        req(`http://localhost/api/checkin/still-outside?event=${event.id}&pin=${PIN}`, ip),
+        req(`http://localhost/api/checkin/still-outside?event=${event.id}`, ip, PIN),
       );
       expect(res.status, `poll ${i}`).toBe(200);
     }
@@ -213,7 +218,7 @@ describe("isolation", () => {
     ).toBe(403);
     expect(
       (await stillOutsideRoute(
-        req(`http://localhost/api/checkin/still-outside?event=${b.id}&pin=${PIN}`, ip),
+        req(`http://localhost/api/checkin/still-outside?event=${b.id}`, ip, PIN),
       )).status,
     ).toBe(200);
   });

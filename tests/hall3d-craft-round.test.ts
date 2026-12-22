@@ -27,7 +27,8 @@ describe("hall twin craft", () => {
   });
   it("performance guards stay: demand loop, dpr cap, instancing", () => {
     expect(hall).toContain('frameloop="demand"');
-    expect(hall).toContain("dpr={[1, 1.5]}");
+    expect(hall).toContain("dpr={budget.dpr}");
+    expect(hall).toContain("hall3dRenderBudget");
     expect(builders.match(/instancedMesh/g)!.length).toBeGreaterThanOrEqual(4);
   });
 });

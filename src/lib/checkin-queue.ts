@@ -251,10 +251,15 @@ export function queueManualCheckIn(
     doorCredential?: string;
     hostConfirmed?: boolean;
     sectionId?: "men" | "women";
+    // Same rule as queueCheckIn (D3): the door mints ONE operation
+    // id per manual check-in and passes it here when the online
+    // POST fails/aborts, so a replay of a POST that actually
+    // landed dedups instead of re-entering the guest.
+    operationId?: string;
   },
 ): OutboxEntry {
   return append({
-    operationId: newOperationId(),
+    operationId: opts?.operationId ?? newOperationId(),
     guestId,
     method: opts?.hostConfirmed ? "manual-host-confirmed" : "manual-name",
     scannedAt: new Date().toISOString(),
@@ -269,9 +274,13 @@ export function queueManualCheckIn(
 export function queueWalkIn(
   name: string, partySize: number, eventId: string, pin?: string, doorCredential?: string,
   sectionId?: "men" | "women",
+  // Same D3 rule: a walk-in POST that landed but whose response
+  // was lost must replay as the SAME operation — a fresh id would
+  // create a second walk-in guest and double-count the party.
+  operationId?: string,
 ): OutboxEntry {
   return append({
-    operationId: newOperationId(),
+    operationId: operationId ?? newOperationId(),
     walkin: { name, partySize },
     scannedAt: new Date().toISOString(),
     deviceLabel: "door",

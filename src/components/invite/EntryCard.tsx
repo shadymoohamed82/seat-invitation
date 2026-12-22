@@ -125,6 +125,7 @@ export default function EntryCard({
   theme,
   seatsSummary,
   qrUrl,
+  qrFailed = false,
   token,
   onChangeSeat,
   onChangeMeal,
@@ -143,6 +144,8 @@ export default function EntryCard({
   theme: VenueTheme;
   seatsSummary: string;
   qrUrl: string | null;
+  /** QR generation failed: no endless skeleton — code is fallback. */
+  qrFailed?: boolean;
   token: string;
   /** v2.6 (P0-3): a confirmed guest changes seat/meal before the
       freeze — after it, the server refuses with a reason. */
@@ -331,7 +334,7 @@ export default function EntryCard({
             <div className="flex items-end justify-center gap-4">
               {heroTable && (
                 <span className="text-center">
-                  <span className="block text-[11px] font-bold tracking-[0.25em] uppercase opacity-60">
+                  <span className={`block text-[11px] font-bold opacity-60 ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}>
                     {dict.table}
                   </span>
                   <span
@@ -346,7 +349,7 @@ export default function EntryCard({
               )}
               {heroSeat && (
                 <span className="text-center">
-                  <span className="block text-[11px] font-bold tracking-[0.25em] uppercase opacity-60">
+                  <span className={`block text-[11px] font-bold opacity-60 ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}>
                     {dict.seat}
                   </span>
                   <span className="block text-2xl font-bold leading-tight tabular-nums" dir="ltr">
@@ -399,7 +402,7 @@ export default function EntryCard({
           <>
             {qrUrl ? (
               <img src={qrUrl} alt={dict.entryCode} className="mx-auto h-56 w-56" />
-            ) : (
+            ) : qrFailed ? null : (
               <DelayedLoading>
                 <LoadingRegion label={dict.nightBeingSet} className="mx-auto h-56 w-56">
                   <Skeleton className="h-56 w-56 rounded-2xl" />

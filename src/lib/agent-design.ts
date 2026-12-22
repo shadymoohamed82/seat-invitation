@@ -128,7 +128,7 @@ interface Pattern {
 
 const TYPE: DesignTokens["typePairing"] = {
   displayEn: "Cormorant Garamond", displayAr: "Amiri",
-  bodyEn: "Montserrat", bodyAr: "Cairo",
+  bodyEn: "Inter", bodyAr: "IBM Plex Sans Arabic",
   arabicLetterSpacing: 0, arabicUppercase: false, rtl: true,
 };
 const catalogue = (id: WeddingDesignId): VenueTheme =>

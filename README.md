@@ -59,7 +59,7 @@ guests at the door, not a burden forced on every guest.
   or imports the guest list (paste-and-organize tidies a pasted list
   into reviewable rows), shares links manually, and runs the occasion
   from four calm rooms (Home · Guests & replies · Invitation · Night;
-  Night appears only when hall/door/meals exist) with guest
+  Night appears only when the door is on; hall/seats live in Home, meals in Guests, so a confirmation-only occasion is complete with three rooms and no ghost Night) with guest
   filter/search and bulk edit: invited / confirmed / declined /
   pending, the hall filling in real time, meal counts, and prepared
   reminders waiting for approval. Nothing is ever sent automatically.

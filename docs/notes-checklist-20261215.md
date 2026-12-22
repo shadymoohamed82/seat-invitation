@@ -72,7 +72,7 @@ slice B; its own new test file makes 403 in the packaged tree).
 | A8 | No paid services; free tiers / self-built / DB-based only | PROCESS | Sentry/uptime hooks OFF pending Shady's free accounts (`docs/observability-setup.md`); running cost zero recorded 2026-12-14 |
 | A9 | Big architecture changes need written proposal + Shady approval | PROCESS | Standing order; none made silently in recorded rounds |
 | A10 | Per-account isolation; Shady operator cross-client view the sole exception, own design | CLOSED | Audit §6.4/§9.9; operator overview is aggregate-only with seeded-secrets-absent test |
-| A11 | Flags OFF until operating requirements complete + verified | CLOSED (held) | `ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`, `ORGANIZER_ACCOUNT_AUTHORITY`, link-lifetime all default off in `src/lib/shared/*-mode.ts`; `docs/flag-on-readiness.md`, `docs/flag-on-final-checklist.md` |
+| A11 | Flags OFF until operating requirements complete + verified | CLOSED (held) | `ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`, link-lifetime default off; `ORGANIZER_ACCOUNT_AUTHORITY` + `TEAM_WORKSPACES` activated default-on after their operating requirements verified (explicit-off rollback) in `src/lib/shared/*-mode.ts`; `docs/flag-on-readiness.md`, `docs/flag-on-final-checklist.md` |
 | A12 | Study competitors/references, never copy (Mithaq, Dribbble, Waheed) | PROCESS | Design-system header records study-never-copy; seal is own divider-diamond identity, brand monogram seal stays removed |
 
 ## B. Working method — how Shady wants the team to run
@@ -207,7 +207,7 @@ slice B; its own new test file makes 403 in the packaged tree).
 | I4 | Pricing shape (7.8) | DECIDED 2026-12-21 | Hybrid EGP founding amounts approved 2026-12-22, manual-first; final amounts from conversion evidence (L1) |
 | I5 | Payment path (7.9) | OPEN — deferred by design | v1 manual activation; Paymob then Paddle; first money ≈ $20/mo hosting + $10–15/yr domain at first paying client; budget owner = coordinator at pricing decision |
 | I6 | Real photography vs generated imagery (7.10) | OPEN — decision | Generated persona imagery, licences honest (`docs/imagery-licences.md`); replacement at his visual review |
-| I7 | Trust furniture: plain price, refund, privacy, human help (7.11) | CLOSED built; price on /pricing (founding amounts) | /privacy + /help (+ approved refund terms 2026-12-22, shared with /pricing) linked from landing footer/signed-out home/sign-in, env-gated support contact, no invented price/email/address (`src/app/privacy/`, `src/app/help/`, `src/components/trust/TrustChrome.tsx`, `tests/trust-surfaces.test.ts` 6/6). /pricing states the EGP founding amounts + lock-off truth (2026-12-22); final amounts wait L1 |
+| I7 | Trust furniture: plain price, refund, privacy, human help (7.11) | CLOSED built; price on /pricing (founding amounts) | /privacy + /help (+ approved refund terms 2026-12-22, shared with /pricing) linked from landing footer/signed-out home/sign-in, env-gated support contact, no invented price/email/address (`src/app/privacy/`, `src/app/help/`, `src/components/trust/TrustChrome.tsx`, `tests/trust-surfaces.test.ts` 6/6). /pricing states the approved EGP founding amounts (Entry 699 / Complete 1,999 / done-for-you 4,999 / organizer 2,999 / venue 2,499/mo after pilot) + lock-off/no-payment-yet truth (2026-12-22); founding amounts are test amounts, revised only from conversion evidence |
 | I8 | Career model: anchor platform + small projects sold many times + Fiverr + global market | PROCESS | Context, not a slice; platform first |
 
 ## J. Platform admin — Shady's side (audit §9)
@@ -250,12 +250,12 @@ slice B; its own new test file makes 403 in the packaged tree).
 | L7 | Excel BOM test; which camera page tested (`/checkin` vs `/door`); two foreign events question; hall photo for twin side-by-side | SHADY | Small owed answers, gathered not nagged |
 | L8 | DF-87 demo door PIN-less decision | DEFERRED to very end | Do not raise until then |
 | L10 | R2 flip: Cloudflare account/bucket + payment method on file (free tier), billing alert | SHADY | H15 pre-flip blockers; adapter OFF until then |
-| L11 | Wedding RSVP approval queue vs instant confirmation | SHADY | Open decision recorded 2026-12-16 (MEMORY); defaults stay persona-true until he decides |
+| L11 | Wedding RSVP confirmation | SETTLED 2026-12-22 | Case-based: instant by default, approval queue organizer opt-in (general link + limited capacity, controlled lists, VIP/paid, couple review); named/private-link always instant. Removed from Shady's open list |
 | L9 | Flip chain order: pricing → domain → provider → passkey → live backfill → staged flips (lock/auth/team/account-authority/link-lifetime), each live-verified | OPEN — gated | `docs/flag-on-final-checklist.md`; no step skipped |
 
 ## M. Consolidated OPEN list (nothing forgotten, each owned)
 
-Launch-essential open: L1 final amounts (Shady), L2 domain (Shady), L4
+Launch-essential open: L2 domain (Shady), L4
 passkey/provider (Shady), L9 flip chain (gated on L1/L2/L4), L3
 phone/visual verdict (Shady — the design PASS, incl. clarity +
 ceremony + 3D aisles), J3/D8 support decision (coordinator+Shady),

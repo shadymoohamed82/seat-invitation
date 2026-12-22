@@ -125,10 +125,22 @@
    * 0.7/0.8) repeated in five places). */
   --gold-glow: rgba(201, 162, 39, 0.7);
   --gold-glow-strong: rgba(201, 162, 39, 0.8);
+  /* Type voices (spec §4): UI = Inter / IBM Plex Sans Arabic via
+     next/font (src/app/fonts.ts, variables on <html>); display =
+     Cormorant + Great Vibes (EN names) / Amiri (AR formal), Cairo
+     kept only as the birthday AR display voice. Latin numerals
+     inside Arabic UI fall through Plex to Inter, so digits keep
+     one shape in both languages. */
   --font-serif: "Cormorant Garamond", "Times New Roman", serif;
   --font-script: "Great Vibes", cursive;
-  --font-sans: "Montserrat", system-ui, sans-serif;
-  --font-arabic: "Amiri", "Cairo", serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-arabic: "Amiri", serif;
+  --font-arabic-ui: var(--font-plex-arabic), var(--font-inter), system-ui, sans-serif;
+  --font-ui-en: var(--font-sans);
+  --font-ui-ar: var(--font-arabic-ui);
+  --font-display-en: var(--font-serif);
+  --font-display-ar: var(--font-arabic);
+  --font-display-birthday-ar: "Cairo", var(--font-plex-arabic), sans-serif;
   /* Chrome roles (R2-1): calm constant host chrome; see design-tokens CHROME_*. */
   --chrome-bg: #faf6ef; --chrome-surface: #fffdf8; --chrome-raised: #fffdf8; --chrome-overlay: #fffdf8;
   --chrome-ink: #2a1d13; --chrome-ink-2: #6b543f; --chrome-ink-3: #7a6748;

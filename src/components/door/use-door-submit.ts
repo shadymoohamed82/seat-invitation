@@ -30,11 +30,11 @@ import { isEntryCodeFormat } from "@/lib/entry-code";
 import { queueCheckIn } from "@/lib/checkin-queue";
 import { newOperationId } from "@/lib/operation-id";
 import { doorCredentialHeaders, doorPinHeaders, storedDoorCredential, type DoorGuest, type DoorScanResult } from "@/lib/shared/door-types";
-import { vibrateDoorResult } from "./door-feedback";
+import { DOOR_POST_TIMEOUT_MS, vibrateDoorResult, vibrateDoorVerdict } from "./door-feedback";
 import type { DoorCtx } from "./door-ctx";
 
 /** Hung-POST ceiling before the scan queues offline (D3). */
-export const DOOR_SUBMIT_TIMEOUT_MS = 8000;
+export const DOOR_SUBMIT_TIMEOUT_MS = DOOR_POST_TIMEOUT_MS;
 
 export function useDoorSubmit(ctx: DoorCtx) {
   const { eventId, dict, pin, setPin, setUnlocked, setPinError, setCode,
@@ -114,6 +114,7 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
     // busy — the superseded scan's finally no longer clears it.
     claimDoorCard();
     setBusy(false);
+    vibrateDoorVerdict("not-admitted");
     setNotice({
       title: dict.invalidCodeTitle,
       reason: dict.invalidCodeWhy,
@@ -151,6 +152,9 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
     const data = await res.json();
     if (!res.ok) {
       if (!isLatest()) return; // superseded: the newer scan owns the card
+      // 403 returns to the PIN gate (its own screen); every other
+      // refusal is a not-admitted verdict and buzzes like one.
+      if (res.status !== 403) vibrateDoorVerdict("not-admitted");
       if (res.status === 400) {
         setNotice({
           title: dict.invalidCodeTitle,
@@ -233,7 +237,10 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
     // scan queues — only the card is latest-wins, never the entry.
     queueCheckIn(clean, "door", eventId, pin || undefined, via, storedDoorCredential(eventId) || undefined, doorSection ?? undefined, operationId);
     refreshPending();
-    if (isLatest()) setQueuedCode(clean);
+    if (isLatest()) {
+      setQueuedCode(clean);
+      vibrateDoorVerdict("queued");
+    }
     // Sync on ANY queue, superseded or not: the entry must not sit
     // until the 15s poller just because a newer scan owns the card.
     void sync();

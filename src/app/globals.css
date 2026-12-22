@@ -26,8 +26,10 @@
  *   shadow per card. Mid-range phones stay fast — no blur shadows on
  *   120 moving dots (that was the v1 slowness bug); the glow lives on
  *   the hovered dot only.
- * - Fonts: Cormorant Garamond (display serif) + Montserrat (UI sans)
- *   + Great Vibes (script, names only) + Amiri/Cairo (Arabic).
+ * - Fonts: Inter (UI sans) + IBM Plex Sans Arabic (Arabic UI) via
+ *   next/font (fonts.ts); Cormorant Garamond (display serif) +
+ *   Great Vibes (script, names only) + Amiri (Arabic display) +
+ *   Cairo (birthday Arabic display only) via Fontsource below.
  *   Heavier weights (600–700) for headings and buttons so text reads
  *   clearly at arm's length on a phone.
  *
@@ -63,20 +65,18 @@
 @import "@fontsource/cormorant-garamond/600.css";
 @import "@fontsource/cormorant-garamond/700.css";
 @import "@fontsource/great-vibes/400.css";
-@import "@fontsource/montserrat/400.css";
-@import "@fontsource/montserrat/500.css";
-@import "@fontsource/montserrat/600.css";
-@import "@fontsource/montserrat/700.css";
+/* UI sans (Inter + IBM Plex Sans Arabic) loads via next/font in
+   fonts.ts — Montserrat imports deleted 2026-12-22 (spec §4.1),
+   one UI voice, not two layered. */
 @import "@fontsource/amiri/400.css";
 @import "@fontsource/amiri/700.css";
-/* Arabic body (P2-4): Cairo 400 + 700 only — the 600 file is dropped
-   (semibold falls back to 700, the nearest weight above, ~29 KB saved
-   on Arabic first loads). Amiri stays 400 + 700: it is the Arabic
-   display face, and its arabic subsets (~100 KB each) are already the
-   smallest the font ships — replacing the face is a design decision,
-   not a cleanup. Fontsource serves each weight as unicode-range
-   subsets, so the browser downloads only the arabic + latin files the
-   page actually renders. */
+/* Cairo 400 + 700: no longer the Arabic UI face (IBM Plex Sans
+   Arabic took that job, spec §4.1) — kept only as the birthday
+   world's Arabic display voice (--font-display-birthday-ar),
+   Kufi-based joyful weight against wedding Amiri. Amiri stays
+   400 + 700: the Arabic formal display face. Fontsource serves
+   each weight as unicode-range subsets, so the browser downloads
+   only the files the page actually renders. */
 @import "@fontsource/cairo/400.css";
 @import "@fontsource/cairo/700.css";
 
@@ -170,9 +170,10 @@ html.dark textarea {
   border-color: var(--alpha-white-20);
 }
 
-/* Arabic: Cairo for UI text, Amiri for serif headings. */
+/* Arabic: IBM Plex Sans Arabic for UI text, Amiri for serif
+   headings (spec §4.1 — one bilingual UI system). */
 html[dir="rtl"] body {
-  font-family: "Cairo", system-ui, sans-serif;
+  font-family: var(--font-arabic-ui);
 }
 html[dir="rtl"] .font-serif {
   font-family: "Amiri", serif;
@@ -183,7 +184,7 @@ html[dir="rtl"] .font-script {
 
 /* Letterspaced caps — the "expensive" heading treatment (best practice). */
 .eyebrow {
-  font-family: "Montserrat", "Cairo", system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.28em;
@@ -263,6 +264,18 @@ html[dir="rtl"] body {
  * (entry codes) that opts out with dir="ltr". */
 html[dir="rtl"] .tracking-\[0\.25em\]:not([dir="ltr"]) {
   letter-spacing: 0;
+}
+
+/* Blanket guard (spec §4.1, 2026-12-22): Arabic is a connected
+   script — ANY tracking (named classes, Tailwind tracking-*
+   utilities on dict strings, future classes) breaks the joins.
+   One rule ends the per-class whack-a-mole above; those rules
+   stay as documentation of intent. Specificity (0,1,1) beats
+   single-class utilities without !important. Latin islands that
+   opt out with dir="ltr" (entry codes, codes, URLs) keep their
+   tracking; inline styles still win and must not track Arabic. */
+html[dir="rtl"] *:not([dir="ltr"]):not([dir="ltr"] *) {
+  letter-spacing: var(--tracking-ar);
 }
 
 /**
@@ -805,7 +818,7 @@ button:active .seat-dot-available {
 /* Chrome role classes (R2-1) — components pick a role, never a hex
  * or opacity-as-colour. Radius restraint: card 16, input/button 12.
  * Serif stays invitation/event-name/landing-promise only; host
- * chrome headings use .chrome-title (Montserrat/Cairo via body). */
+ * chrome headings use .chrome-title (Inter/Plex via body). */
 .chrome-bg { background-color: var(--chrome-bg); color: var(--chrome-ink); }
 .chrome-surface { background-color: var(--chrome-surface); color: var(--chrome-ink); }
 .chrome-raised { background-color: var(--chrome-raised); color: var(--chrome-ink); box-shadow: 0 8px 24px var(--alpha-stone-8); }
@@ -819,7 +832,7 @@ html.dark .chrome-raised { box-shadow: none; border: 1px solid var(--chrome-line
 .chrome-accent-solid { background-color: var(--chrome-accent-solid); color: var(--chrome-on-accent); }
 .chrome-border { border-color: var(--chrome-line); }
 .chrome-title { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.01em; }
-html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; letter-spacing: 0; }
+html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spacing: 0; }
 .chrome-input { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: 12px; }
 .chrome-btn-secondary { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: 12px; }
 .chrome-btn-secondary:hover:not(:disabled) { border-color: var(--chrome-accent); color: var(--chrome-accent-strong); }
@@ -1675,6 +1688,10 @@ html[dir="rtl"] .world-name-script { font-family: var(--font-arabic); font-size:
 .world-name-serif { font-family: var(--font-serif); font-size: 2.35rem; line-height: 1.18; font-weight: 500; }
 html[dir="rtl"] .world-name-serif { font-family: var(--font-arabic); }
 .world-name-modern { font-family: var(--font-sans); font-size: 1.9rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+/* Birthday AR display voice (spec §4.2): Cairo joyful weight for
+   the modern-name world in Arabic; wedding keeps Amiri above, so
+   cover-the-words still tells the occasions apart. */
+html[dir="rtl"] .world-name-modern { font-family: var(--font-display-birthday-ar); }
 .world-name-display { font-family: var(--font-serif); font-size: 2.5rem; line-height: 1.12; font-weight: 600; }
 html[dir="rtl"] .world-name-display { font-family: var(--font-arabic); }
 .world-hero { position: relative; overflow: hidden; }

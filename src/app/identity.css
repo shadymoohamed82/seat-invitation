@@ -38,7 +38,7 @@
    Balance display lines, pretty body copy, kerning on.
    Arabic keeps joined letters: tracking stays neutralised
    under RTL (globals.css rule, reaffirmed for headings here)
-   and gets the taller line-height Amiri/Cairo need. */
+   and gets the taller line-height Amiri/Plex need. */
 body {
   text-rendering: optimizeLegibility;
   font-kerning: normal;

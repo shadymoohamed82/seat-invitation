@@ -178,3 +178,33 @@ export function placeNextSteps(input: {
       : null,
   };
 }
+
+export interface HomeFactStats {
+  invited: number; confirmed: number; pending: number;
+  declined: number; arrived: number; pendingApproval: number;
+}
+
+/**
+ * Home's one fact line (spec §2): the operational picture at a
+ * glance, people with units, from approved-only server stats.
+ * Waiting approval is its own named fact — never folded into
+ * confirmed, whichever RSVP path the occasion uses. Zero guests
+ * is a starting line, not a wall of zeros.
+ */
+export function homeFactLine(s: HomeFactStats, lang: "en" | "ar"): string {
+  if (s.invited === 0 && s.pendingApproval === 0) {
+    return lang === "ar"
+      ? "لسه مفيش ضيوف — ضيفوا ضيوفكم أو شاركوا رابط الدعوة."
+      : "No guests yet — add your guests or share the invitation link.";
+  }
+  const parts: string[] = lang === "ar"
+    ? [`${s.confirmed} شخصًا أكّدوا الحضور`, `${s.pending} شخصًا لسه ما ردّوش`]
+    : [`${s.confirmed} people confirmed`, `${s.pending} people haven't replied`];
+  if (s.arrived > 0)
+    parts.push(lang === "ar" ? `${s.arrived} شخصًا وصلوا` : `${s.arrived} people arrived`);
+  if (s.pendingApproval > 0)
+    parts.push(lang === "ar"
+      ? `${s.pendingApproval} شخصًا مستنيين موافقتكم`
+      : `${s.pendingApproval} people waiting for your approval`);
+  return parts.join(" · ");
+}

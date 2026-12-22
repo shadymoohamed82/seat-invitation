@@ -50,9 +50,9 @@ import { nightVisible } from "./dashboard/dashboardPlaces";
 import HostMenu from "./host-menu/HostMenu";
 import { RoomSettings, OptionalNightSettings } from "./dashboard/RoomSettings";
 import {
-  placeNeedCounts, placeNextSteps, type DashboardPlaceId, type PlaceCaps,
+  homeFactLine, placeNeedCounts, placeNextSteps, type DashboardPlaceId, type PlaceCaps,
 } from "./dashboard/dashboardPlaces";
-import { AccessRoleBanner, DashboardSkeleton, DeletedView, LoadErrorView } from "./dashboard/DashboardStates";
+import { AccessRoleBanner, DashboardSkeleton, DeletedView, LoadErrorView, SavedFeedback } from "./dashboard/DashboardStates";
 export default function Dashboard({ eventId, isDemo = false, publishHref = null }: {
   eventId: string;
   /** True only for the hosted demo event — shows the "Reset demo" button. */
@@ -61,7 +61,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   publishHref?: string | null;
 }) {
   const d = useDashboard(eventId);
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   // S8 places: capabilities from data, badges as before.
   const needs = useMemo(
     () =>
@@ -143,11 +143,13 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
             action={d.notice.action} onDismiss={d.dismissNotice} />
         )}
         {publishHref && <PublishDraftBanner href={publishHref} />}
+        {!d.notice && <SavedFeedback savedAt={d.savedAt} lang={lang} />}
 
         {/* Home: phase, ONE Needs-you, counts once, room doors. */}
         <DashboardPlace {...placeProps("home")}>
           <NightHeadlineLine stats={stats} eventDate={event.date}
             hasSeating={d.seating} fallback={<PhaseLine phase={phase} />} />
+          {stats && <p data-home-fact-line className="chrome-ink-2 mt-1 text-sm leading-relaxed">{homeFactLine(stats, lang)}</p>}
           <ExceptionInbox guests={guests} seatRequests={d.seatRequests}
             eventDate={event.date} theme={theme} eventId={eventId}
             eventName={event.name} hasSeating={d.seating}

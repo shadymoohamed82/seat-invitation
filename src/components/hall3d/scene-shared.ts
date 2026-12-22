@@ -53,3 +53,26 @@ export function seatColor(seat: SeatView, mine: boolean, theme: VenueTheme): str
   if (seat.status === "HELD") return mine ? theme.gold : "#A08A5A";
   return theme.gold;
 }
+
+/**
+ * FPS budget (Cohesion22): the arrival must glide on the cousin's
+ * phone, not only on a flagship. A low-memory / few-core device,
+ * or a very large hall, drops to dpr 1 and no shadow pass — the
+ * scene stays readable (same geometry, same seat colours) and
+ * the 2D map remains the static fallback underneath. Unknown
+ * device signals (Safari hides deviceMemory) keep full quality:
+ * degrade on evidence, never on a guess.
+ */
+export function hall3dRenderBudget(input: {
+  seatCount: number;
+  deviceMemory?: number;
+  hardwareConcurrency?: number;
+}): { dpr: [number, number]; shadows: boolean } {
+  const lowEnd =
+    (input.deviceMemory !== undefined && input.deviceMemory <= 2) ||
+    (input.hardwareConcurrency !== undefined &&
+      input.hardwareConcurrency <= 2);
+  const largeHall = input.seatCount > 600;
+  if (lowEnd || largeHall) return { dpr: [1, 1], shadows: false };
+  return { dpr: [1, 1.5], shadows: true };
+}

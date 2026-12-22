@@ -1,7 +1,7 @@
 "use client";
 /** Door guest search, detail, manual check-in and walk-in recording. Manual check-in claims the shared latest-wins card token (claimDoorCard) so scan/manual races resolve like scan/scan ones. */
 import { queueManualCheckIn, queueWalkIn } from "@/lib/checkin-queue";
-import { vibrateDoorResult } from "./door-feedback";
+import { DOOR_POST_TIMEOUT_MS, vibrateDoorResult, vibrateDoorVerdict } from "./door-feedback";
 import { newOperationId } from "@/lib/operation-id";
 import { doorCredentialHeaders, doorPinHeaders, storedDoorCredential, type DoorGuest, type StillOutsideRow } from "@/lib/shared/door-types";
 import { useRef } from "react";
@@ -179,12 +179,20 @@ async function manualCheckIn(
   setResult(null);
   setQueuedCode(null);
   setQueuedGuest(null);
+  // D3 for manual too (Cohesion22): ONE operation id for the POST
+  // and any offline queue entry, and the scan path's hung-POST
+  // ceiling — a manual check-in on dead Wi-Fi queues in ~8s
+  // instead of spinning while the queue behind the cousin grows.
+  const operationId = newOperationId();
+  const abort = new AbortController();
+  const timer = window.setTimeout(() => abort.abort(), DOOR_POST_TIMEOUT_MS);
   try {
     const res = await fetch("/api/checkin/manual", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...doorCredentialHeaders(eventId) },
+      signal: abort.signal,
       body: JSON.stringify({
-        operationId: newOperationId(),
+        operationId,
         eventId,
         guestId: guest.guestId,
         scannedAt: new Date().toISOString(),
@@ -197,6 +205,7 @@ async function manualCheckIn(
     const data = await res.json();
     if (!res.ok) {
       if (!isLatest()) return; // superseded: the newer action owns the card
+      if (res.status !== 403) vibrateDoorVerdict("not-admitted");
       if (res.status === 403) {
         setUnlocked(false);
         setPin("");
@@ -279,6 +288,7 @@ async function manualCheckIn(
     // connectivity returns, with the same operation-id idempotency
     // as a scan, so a later retry cannot double-count.
     queueManualCheckIn(guest.guestId, {
+      operationId,
       deviceLabel: "door",
       eventId,
       pin: pin || undefined,
@@ -289,6 +299,7 @@ async function manualCheckIn(
     refreshPending();
     void sync();
     if (!isLatest()) return; // queued + syncing; card belongs to the newer action
+    vibrateDoorVerdict("queued");
     setQueuedGuest({
       guestName: guest.guestName,
       tableLabel: guest.tableLabel,
@@ -297,6 +308,7 @@ async function manualCheckIn(
     });
     setResult(null);
   } finally {
+    window.clearTimeout(timer);
     if (manualInFlightRef.current === isLatest) {
       manualInFlightRef.current = null;
       setManualBusy(false);
@@ -305,12 +317,18 @@ async function manualCheckIn(
 }
 
 async function recordWalkInAtDoor(name: string, partySize: number, sectionId?: "men" | "women"): Promise<string> {
+  // Same D3 rule as scan/manual: one id POST -> queue, hung POST
+  // aborts into the queue — never a duplicate walk-in party.
+  const operationId = newOperationId();
+  const abort = new AbortController();
+  const timer = window.setTimeout(() => abort.abort(), DOOR_POST_TIMEOUT_MS);
   try {
     const res = await fetch("/api/checkin/walkin", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...doorCredentialHeaders(eventId) },
+      signal: abort.signal,
       body: JSON.stringify({
-        operationId: newOperationId(), eventId, name, partySize,
+        operationId, eventId, name, partySize,
         scannedAt: new Date().toISOString(), ...(pin ? { pin } : {}),
         // E11: explicit choice, else this gate's lane.
         ...((sectionId ?? doorSection) ? { sectionId: sectionId ?? doorSection } : {}),
@@ -324,9 +342,12 @@ async function recordWalkInAtDoor(name: string, partySize: number, sectionId?: "
     if (w.outcome === "closed") return dict.rushWalkInClosed;
     return w.reason === "capacity" ? dict.rushWalkInCapacity : dict.rushWalkInPending;
   } catch {
-    queueWalkIn(name, partySize, eventId, pin || undefined, storedDoorCredential(eventId) || undefined, sectionId ?? doorSection ?? undefined);
+    queueWalkIn(name, partySize, eventId, pin || undefined, storedDoorCredential(eventId) || undefined, sectionId ?? doorSection ?? undefined, operationId);
     refreshPending();
+    vibrateDoorVerdict("queued");
     return dict.rushWalkInQueued;
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 

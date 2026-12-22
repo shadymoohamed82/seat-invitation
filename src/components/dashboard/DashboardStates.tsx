@@ -6,6 +6,7 @@
  * shaped like the dashboard. Moved verbatim; no copy change.
  */
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { DelayedLoading, LoadingRegion, Skeleton, TableConstellation } from "@/components/shared/loading";
 import { accessRoleBanner } from "@/lib/shared/share-link";
@@ -121,4 +122,22 @@ export function AccessRoleBanner({ callerRole, isDemo }: { callerRole: "host" | 
     return <p className="mt-4 text-sm font-bold" role="status">{dict.accessBannerHost}</p>;
   }
   return null;
+}
+
+/** Transient "Saved ✓" after a settings save — silent success
+ * read as "did it save?"; failures show the notice instead. */
+export function SavedFeedback({ savedAt, lang }: { savedAt: number | null; lang: "en" | "ar" }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!savedAt) { setShown(false); return; }
+    setShown(true);
+    const t = setTimeout(() => setShown(false), 4000);
+    return () => clearTimeout(t);
+  }, [savedAt]);
+  if (!shown) return null;
+  return (
+    <p role="status" data-saved-feedback className="chrome-ink-2 mt-3 text-sm font-semibold">
+      {lang === "ar" ? "اتحفظ ✓" : "Saved ✓"}
+    </p>
+  );
 }

@@ -110,6 +110,9 @@ export interface DashboardState extends DashboardGuestLists {
    */
   lastUpdatedAt: number | null;
   pollStale: boolean;
+  /** When a settings save last succeeded — silent success read as
+   * "did it save?"; the composer announces it, failures clear it. */
+  savedAt: number | null;
   settingsHref: string;
   duplicateHref: string;
   load: () => Promise<void>;
@@ -169,6 +172,7 @@ export function useDashboard(eventId: string): DashboardState {
   // L-03: the stale line's clock (see the interface comment).
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   const [pollStale, setPollStale] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -271,12 +275,16 @@ export function useDashboard(eventId: string): DashboardState {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
+        setSavedAt(null);
         setNotice(noticeForCode(dict, d.code, res.status));
+      } else {
+        setSavedAt(Date.now());
       }
       await load();
     } catch {
       // Offline / unreachable: nothing was saved — say so instead of
       // an unhandled rejection from the tap.
+      setSavedAt(null);
       setNotice(noticeForCode(dict, undefined, 0));
     } finally {
       setBusy(false);
@@ -529,6 +537,7 @@ export function useDashboard(eventId: string): DashboardState {
     notice,
     lastUpdatedAt,
     pollStale,
+    savedAt,
     settingsHref,
     duplicateHref,
     load,
