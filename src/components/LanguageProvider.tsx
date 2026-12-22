@@ -180,7 +180,10 @@ export function LanguageToggle() {
       type="button"
       onClick={() => setLang(lang === "en" ? "ar" : "en")}
       className="shrink-0 whitespace-nowrap rounded-full border border-current min-h-11 px-4 py-2 text-xs font-semibold tracking-widest opacity-80 transition hover:opacity-100"
-      aria-label={dict.switchLanguage}
+      // WCAG 2.5.3 Label in Name (axe gate 2026-12-22): the
+      // accessible name must contain the visible "EN | عربي" so
+      // voice-control users can speak what they see.
+      aria-label={`EN | عربي — ${dict.switchLanguage}`}
     >
       {/* L-12(c): the toggle's chrome fades 200 ms on a language
           switch (keyed by lang so the fade replays). The page content

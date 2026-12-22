@@ -255,7 +255,12 @@ export default async function Home() {
         <div data-hero-proof className="relative mx-auto w-full max-w-md lg:max-w-none">
           <section aria-label={dict.landingLiveDemo} data-live-demo-artefact>
               <div className="relative">
-              <Link href="/templates/sample/wedding" data-proof-frame className="proof-frame core-hero-in relative block" aria-label={dict.heroTryDemo}>
+              {/* WCAG 2.5.3 (axe gate 2026-12-22): no aria-label
+                  hiding the card's visible text from its name —
+                  the intent rides as an sr-only prefix, the
+                  visible invitation text stays in the name. */}
+              <Link href="/templates/sample/wedding" data-proof-frame className="proof-frame core-hero-in relative block">
+                <span className="sr-only">{dict.heroTryDemo}: </span>
                 <div
                   className="invitation-paper relative overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-5 pb-10 pt-12 text-center sm:px-10"
                   style={{ background: proofTheme.bg, color: proofTheme.ink, borderColor: proofTheme.goldDeep }}

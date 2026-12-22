@@ -34,11 +34,48 @@ export default async function globalSetup() {
       `visual baselines need a scratch server at ${BASE} (got ${health.status}) — start one with DATABASE_PATH=$TMPDIR/screens.db npm run start, demo seeded, and pass its URL as BASE_URL.`,
     );
   }
+  // Account-based creation (settled 2026-12-14, no secret host
+  // link): anonymous event create now answers 403
+  // ACCOUNT_REQUIRED, which broke this harness silently while it
+  // stayed manual-local. Register one throwaway account on the
+  // SCRATCH server per run (unique email, random password, never
+  // written anywhere) and carry its session + CSRF cookies on
+  // every mutation, exactly as a browser would.
+  const registered = await fetch(`${BASE}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({
+      email: `baseline-${Date.now()}@scratch.invalid`,
+      password: `Scratch-${Math.random().toString(36).slice(2)}-${Date.now()}!`,
+    }),
+  });
+  if (registered.status !== 201) {
+    throw new Error(
+      `baseline account register failed: ${registered.status} ${(await registered.text()).slice(0, 200)}`,
+    );
+  }
+  const setCookies = registered.headers.getSetCookie();
+  const pick = (name: string) =>
+    setCookies
+      .find((c) => c.startsWith(`${name}=`))
+      ?.split(";")[0]
+      .slice(name.length + 1) ?? "";
+  const session = pick("si_session");
+  const csrf = pick("si_csrf");
+  if (!session || !csrf) {
+    throw new Error("baseline register issued no session/CSRF cookies");
+  }
+  const authHeaders = {
+    "Content-Type": "application/json",
+    Origin: BASE,
+    Cookie: `si_session=${session}; si_csrf=${csrf}`,
+    "x-csrf-token": csrf,
+  };
   const date = new Date(Date.now() + DAYS_AHEAD * 86400_000);
   date.setHours(19, 0, 0, 0);
   const created = await fetch(`${BASE}/api/events`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders,
     body: JSON.stringify({
       name: "Baseline Night",
       date: date.toISOString(),
@@ -63,7 +100,7 @@ export default async function globalSetup() {
     `${BASE}/api/events/${createdBody.event.id}/guests?host=${createdBody.hostSecret}`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders,
       body: JSON.stringify({ rows: [{ name: "Baseline Guest", partySize: 1 }] }),
     },
   );
@@ -77,4 +114,8 @@ export default async function globalSetup() {
   process.env.BASELINE_EVENT_ID = createdBody.event.id;
   process.env.BASELINE_HOST_SECRET = createdBody.hostSecret;
   process.env.BASELINE_GUEST_TOKEN = guests[0].token;
+  // Teardown deletes as the owning account; same in-memory-only
+  // rule as the host secret above.
+  process.env.BASELINE_COOKIE = authHeaders.Cookie;
+  process.env.BASELINE_CSRF = csrf;
 }

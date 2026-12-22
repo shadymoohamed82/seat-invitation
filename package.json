@@ -28,6 +28,7 @@
   },
   "description": "Seat Invitation — Event Management & Operations Platform linking organizer, guest, venue and operations team. Bilingual (English/Arabic), self-serve invitations with optional seating, hall twin and door check-in.",
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.49.1",
     "@redocly/cli": "2.91.0",
     "@types/node": "^22.13.0",
@@ -71,6 +72,7 @@
     "test:concurrency": "tsx scripts/concurrency-test.ts",
     "test:pg-race": "tsx scripts/pg-race-booking.ts all && cross-env PG_RACE_REQUIRED=1 tsx scripts/pg-race-door.ts all",
     "verify:screens": "tsx scripts/verify-screens.ts",
+    "test:a11y": "playwright test tests/visual/axe-a11y.spec.ts",
     "verify:v25": "tsx scripts/verify-v25.ts",
     "check:floating-promises": "tsx scripts/check-floating-promises.ts",
     "check:bundle": "node scripts/check-bundle-budget.mjs",

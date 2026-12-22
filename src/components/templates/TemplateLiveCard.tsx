@@ -106,8 +106,13 @@ export default function TemplateLiveCard({
         data-world-action="guest"
         className="world-preview world-card"
         style={world ? (worldVars(world) as CSSProperties) : undefined}
-        aria-label={`${journey?.previewLabel ?? dict.gallerySeeSample}: ${starterName}`}
       >
+        {/* WCAG 2.5.3 (axe gate 2026-12-22): intent as sr-only
+            prefix instead of an aria-label that excluded the
+            card's visible text from its accessible name. */}
+        <span className="sr-only">
+          {`${journey?.previewLabel ?? dict.gallerySeeSample}: ${starterName} — `}
+        </span>
         {world?.layout === "pattern" && (
           <span className="world-pattern-band" aria-hidden>
             <WorldMotif layout="pattern" className="h-7 w-48" />

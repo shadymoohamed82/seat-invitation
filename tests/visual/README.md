@@ -4,6 +4,26 @@ Playwright `toHaveScreenshot` baselines for the six money screens
 (open-source guide §5.1, takeaway 4). One runner, one baseline set:
 no second visual tool lives in this repo.
 
+## Axe accessibility gate — `axe-a11y.spec.ts`
+
+Zero WCAG 2.0/2.1 A+AA violations (axe-core via
+`@axe-core/playwright`, MPL-2.0, dev-only) on landing (`/en`,
+`/ar`), templates, pricing, studio and the token guest invitation,
+EN + AR at 390px, plus landing dark. A seeded-violation test
+(in-memory page, never shipped) proves the gate detects
+image-alt/button-name/label/color-contrast. No rule is disabled;
+wcag22aa and best-practice rules are explicitly out of scope in
+the spec header. This spec is **manual-local, not CI-wired**:
+run it beside the screens verification against a scratch server.
+The intended CI screens-job step is held back — the push
+credential lacks workflow permission (403 on
+`.github/workflows/ci.yml`) — and lands only with a
+workflow-scoped push; until then no CI claim is made.
+
+```sh
+BASE_URL=http://localhost:3100 npm run test:a11y
+```
+
 ## The set — 48 baselines
 
 6 screens × EN + AR × 390 + 1280 × light + dark:

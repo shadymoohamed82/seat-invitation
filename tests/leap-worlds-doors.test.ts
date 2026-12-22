@@ -104,7 +104,12 @@ describe("gallery card: preview is the real invitation, gold step", () => {
     // Preview label names the guest action for AT; the visible
     // honesty cue is the Sample badge on the miniature itself
     // (design transformation 2026-12-22 — no duplicate CTA bar).
-    expect(card).toContain("aria-label={`${journey?.previewLabel ?? dict.gallerySeeSample}: ${starterName}`}");
+    // Axe gate 2026-12-22 (WCAG 2.5.3): the label rides as an
+    // sr-only prefix, NOT aria-label — an aria-label excluding
+    // the card's visible text from its accessible name is a
+    // serious axe violation (label-content-name-mismatch).
+    expect(card).toContain("`${journey?.previewLabel ?? dict.gallerySeeSample}: ${starterName} — `");
+    expect(card).not.toContain("aria-label={`${journey?.previewLabel");
     expect(card).toContain('data-sample-badge');
     expect(card).toContain('lang === "ar" ? "نموذج" : "Sample"');
     expect(card).not.toContain("journey.shortJourney"); // T1-T4 declutter: ritual bar already says it; body keeps desc + start

@@ -15,8 +15,14 @@ export default async function globalTeardown() {
   const eventId = process.env.BASELINE_EVENT_ID;
   const hostSecret = process.env.BASELINE_HOST_SECRET;
   if (!eventId || !hostSecret) return;
+  const headers: Record<string, string> = { Origin: BASE };
+  if (process.env.BASELINE_COOKIE) headers.Cookie = process.env.BASELINE_COOKIE;
+  if (process.env.BASELINE_CSRF) {
+    headers["x-csrf-token"] = process.env.BASELINE_CSRF;
+  }
   const res = await fetch(`${BASE}/api/events/${eventId}?host=${hostSecret}`, {
     method: "DELETE",
+    headers,
   });
   if (res.status !== 200) {
     // eslint-disable-next-line no-console

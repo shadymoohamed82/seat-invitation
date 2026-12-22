@@ -7,6 +7,32 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Axe accessibility gate (2026-12-22): axe-core +
+  @axe-core/playwright 4.14.1 (MPL-2.0, devDependencies only, no
+  runtime dependency) adopted as a zero-violations WCAG 2.0/2.1
+  A+AA gate (`tests/visual/axe-a11y.spec.ts`, `npm run test:a11y`)
+  on landing (/en, /ar), templates, pricing, studio and the token
+  guest invitation, EN + AR at 390px plus landing dark. Gate is
+  manual-local for now (`npm run test:a11y` against a scratch
+  server, beside the screens run): the CI screens-job wiring is
+  NOT landed — the push credential lacks workflow permission
+  (403 on `.github/workflows/ci.yml`), so that one file is held
+  back until a workflow-scoped push can land it; no CI claim is
+  made until then. Complements the lighthouse >= 0.90 score gate (a score
+  tolerates violations; this does not). Fail-first: a seeded
+  in-memory page (never shipped) proves image-alt, button-name,
+  label and color-contrast are detected. No rule disabled;
+  wcag22aa and best-practice rules explicitly out of scope in the
+  spec header, deferred to their own card. First real scan found
+  one serious rule everywhere — label-content-name-mismatch
+  (WCAG 2.5.3) on the language toggle, the landing proof-frame
+  link and the template world cards — fixed at root (accessible
+  names now contain the visible text; intent as sr-only prefix),
+  no exclusions. The visual global setup was repaired for
+  account-based creation (it had silently broken: anonymous
+  create answers 403 ACCOUNT_REQUIRED) by registering a throwaway
+  scratch account per run.
+
 - Teddy operation cards + cohesion (2026-12-22): venue-layout
   approval card renders its exact tables/seats counts (was
   hidden); approvals load failure is an honest error, not stuck

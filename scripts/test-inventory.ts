@@ -119,6 +119,13 @@ export const INVENTORY: InventoryEntry[] = [
     note: "48 baselines ARE committed in tests/visual/__snapshots__ (premium round), so a run DIFFS instead of writing. Partial, not proven: manual-local only, never in CI, and the landing/gallery changed after the baselines were generated, so the next run must diff, eyeball every changed image, and regenerate deliberately in a commit naming the screen and why — a green diff run recorded here is what would earn more.",
   },
   {
+    id: "axe-a11y",
+    where: "manual-local",
+    status: "partial",
+    command: "npm run test:a11y",
+    note: "Axe-core WCAG 2.0/2.1 A+AA zero-violations gate (tests/visual/axe-a11y.spec.ts): landing/templates/pricing/studio/guest-invite EN+AR 390px + landing dark, seeded-violation fail-first proof. Manual-local beside the screens run against a scratch server — partial, not proven, and NOT CI-wired: the screens-job step in .github/workflows/ci.yml is held back because the push credential lacks workflow permission (403); it lands only with a workflow-scoped push. Local scratch run 13/13 green 2026-12-22. wcag22aa + best-practice rules out of scope by design (spec header).",
+  },
+  {
     id: "persona-journeys",
     where: "ci-push-pr",
     status: "proven",
@@ -288,6 +295,7 @@ export const SCRIPT_CLASSES: Record<string, "ci" | "manual" | "operator" | "dev"
   "test:concurrency": "ci",
   "test:pg-race": "ci",
   "verify:screens": "ci",
+  "test:a11y": "ci",
   "verify:v25": "manual",
   "check:floating-promises": "manual",
   "check:bundle": "ci",
