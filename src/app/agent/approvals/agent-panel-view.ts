@@ -16,6 +16,7 @@
  *   that is what keeps the Arabic surface Arabic-only.
  */
 import type { Dict, Lang } from "@/lib/i18n-core";
+import { agentCopy } from "@/app/agent/agent-copy";
 import type {
   AnalyticsRiskKind, AnalyticsSeverity, AnalyticsSuggestion,
   EventAnalytics,
@@ -326,4 +327,28 @@ export function parseEventAnalytics(data: unknown): EventAnalytics | null {
     suggestions: analysis.suggestions.map(
       (suggestion) => ({ ...suggestion, message: "" })),
   };
+}
+
+/** Exact venue counts for the approval card; null = not known,
+ *  so the card shows no invented numbers. */
+export function venueCountsLine(
+  lang: Lang, tables: number | null, seats: number | null,
+): string | null {
+  if (tables === null || seats === null) return null;
+  return fillTemplate(agentCopy[lang].venueCounts, {
+    tables: formatCount(lang, tables),
+    seats: formatCount(lang, seats),
+  });
+}
+
+/** Expiry judged now, not frozen at load: a card left open past
+ *  its expiry must stop offering Approve (server stays final). */
+export function approvalIsExpired(
+  item: { expired: boolean; expiresAt: string | null },
+  nowMs: number,
+): boolean {
+  if (item.expired) return true;
+  if (!item.expiresAt) return false;
+  const at = Date.parse(item.expiresAt);
+  return Number.isFinite(at) && nowMs > at;
 }

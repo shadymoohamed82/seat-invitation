@@ -60,6 +60,7 @@ export interface AgentCopy {
   cleanLine: string;
   issuesTitle: string;
   issueLines: Record<string, string>;
+  venueCounts: string;
   entryTitle: string;
   entryWhat: string;
   entryAction: string;
@@ -217,6 +218,7 @@ const en: AgentCopy = {
       "{parties} parties have no hall section yet — assign " +
       "their halls yourself.",
   },
+  venueCounts: "{tables} tables · {seats} seats",
   entryTitle: "Your assistant",
   entryWhat:
     "Designs, hall layout, seating, guest-list checks and " +
@@ -358,6 +360,7 @@ const ar: AgentCopy = {
     section_unassigned:
       "{parties} مجموعة لسه معندهاش قاعة — حدد قاعاتهم بنفسك.",
   },
+  venueCounts: "{tables} طاولة · {seats} كرسي",
   entryTitle: "مساعدك",
   entryWhat:
     "تصميمات وتخطيط قاعة ومقاعد وفحص قائمة ضيوف وجاهزية — " +

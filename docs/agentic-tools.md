@@ -61,7 +61,12 @@ below are verified is not allowed.
     sends. `src/lib/agent-catalog.ts` is the one allowlist the
     brain, plan, proposer, approvals and MCP proposal manifest
     all derive from; input contracts live once in
-    `src/lib/agent-proposal-contracts.ts`.
+    `src/lib/agent-proposal-contracts.ts`. Approval cards show
+    the exact change (venue cards now render their tables/seats
+    counts), expiry is judged at render so an open card stops
+    offering Approve once expired, and a failed approvals load
+    reads as an error (never stuck loading); the Prepared room
+    shows one waiting heading, not two.
 - `src/lib/agent-evals.ts` — golden scenarios (flag off, sensitive held,
   no self-approval, cross-tenant invisibility, business rules stand,
   idempotent replay). Any failure blocks enabling the flag.

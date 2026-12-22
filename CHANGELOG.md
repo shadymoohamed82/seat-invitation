@@ -7,6 +7,14 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Teddy operation cards + cohesion (2026-12-22): venue-layout
+  approval card renders its exact tables/seats counts (was
+  hidden); approvals load failure is an honest error, not stuck
+  loading, and recovery clears it; card expiry judged at render
+  (no Approve offered after expiry); Prepared room one waiting
+  heading. Fail-first `tests/teddy-cards-cohesion22.test.ts`.
+  No auto-send; approval stays the organizer's tap.
+
 - Parallel finish round (2026-12-22): Inter + IBM Plex Sans
   Arabic adopted self-hosted (Montserrat deleted, Arabic
   letter-spacing guard); organizer Home fact line with people

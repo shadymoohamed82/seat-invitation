@@ -11,6 +11,9 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { csrfHeaders } from "@/lib/host-client";
+import {
+  approvalIsExpired, venueCountsLine,
+} from "./agent-panel-view";
 
 type Summary =
   | { kind: "events.rename"; eventId: string; eventName: string | null; newName: string }
@@ -43,8 +46,8 @@ async function api(path: string, init?: RequestInit): Promise<Response> {
 }
 
 export default function ApprovalsPanel(
-  { dict, lang, refreshKey = 0 }:
-  { dict: Dict; lang: Lang; refreshKey?: number },
+  { dict, lang, refreshKey = 0, hideTitle = false }:
+  { dict: Dict; lang: Lang; refreshKey?: number; hideTitle?: boolean },
 ) {
   const [approvals, setApprovals] = useState<PendingApproval[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -52,10 +55,17 @@ export default function ApprovalsPanel(
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await api("/api/agent/approvals");
-    if (!res.ok) { setError(true); setApprovals([]); return; }
-    const data = (await res.json()) as { approvals: PendingApproval[] };
-    setApprovals(data.approvals);
+    try {
+      const res = await api("/api/agent/approvals");
+      if (!res.ok) { setError(true); setApprovals([]); return; }
+      const data = (await res.json()) as { approvals: PendingApproval[] };
+      setError(false);
+      setApprovals(data.approvals);
+    } catch {
+      // Network failure reads as an error, never stuck loading.
+      setError(true);
+      setApprovals([]);
+    }
   }, []);
   // Reloads when a proposal was just prepared above, so the new
   // request is waiting here without a page refresh.
@@ -97,7 +107,9 @@ export default function ApprovalsPanel(
   };
 
   const expiryText = (item: PendingApproval): string | null => {
-    if (item.expired) return dict.agentApprovalsExpired;
+    if (approvalIsExpired(item, Date.now())) {
+      return dict.agentApprovalsExpired;
+    }
     if (!item.expiresAt) return null;
     const time = new Intl.DateTimeFormat(
       lang === "ar" ? "ar-EG" : "en-GB",
@@ -107,10 +119,12 @@ export default function ApprovalsPanel(
   };
 
   return (
-    <section id="agent-approvals" className="scroll-mt-24" aria-labelledby="agent-approvals-title">
-      <h2 id="agent-approvals-title" className="text-lg font-bold">
-        {dict.agentApprovalsTitle}
-      </h2>
+    <section id="agent-approvals" className="scroll-mt-24" aria-labelledby={hideTitle ? undefined : "agent-approvals-title"}>
+      {!hideTitle && (
+        <h2 id="agent-approvals-title" className="text-lg font-bold">
+          {dict.agentApprovalsTitle}
+        </h2>
+      )}
       <div className="mt-4 space-y-4">
       {error && (
         <p className="text-sm font-semibold" role="alert">
@@ -131,13 +145,21 @@ export default function ApprovalsPanel(
         </p>
       )}
       {(approvals ?? []).map((item) => {
-        const canApprove = !item.expired && item.summary.kind !== "unknown";
+        const canApprove = !approvalIsExpired(item, Date.now())
+          && item.summary.kind !== "unknown";
         const expiry = expiryText(item);
         return (
           <section key={item.taskId} className="chrome-card p-5">
             <p className="text-base font-semibold leading-relaxed">
               <bdi>{summaryText(item)}</bdi>
             </p>
+            {item.summary.kind === "venue.layout-propose" && (() => {
+              const counts = venueCountsLine(
+                lang, item.summary.tables, item.summary.seats);
+              return counts ? (
+                <p className="mt-1 text-sm font-semibold">{counts}</p>
+              ) : null;
+            })()}
             {expiry && (
               <p className="mt-1 text-sm chrome-ink-2">{expiry}</p>
             )}

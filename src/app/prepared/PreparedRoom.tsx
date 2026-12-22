@@ -88,7 +88,7 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
           title={copy.waiting} what={copy.waitingWhat}
         />
         {agentOn && (
-          <ApprovalsPanel dict={dict} lang={lang} refreshKey={refreshKey} />
+          <ApprovalsPanel dict={dict} lang={lang} refreshKey={refreshKey} hideTitle />
         )}
         {automationOn && data && (
           <AutomationWaiting
