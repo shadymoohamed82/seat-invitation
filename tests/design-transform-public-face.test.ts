@@ -1,0 +1,91 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+// Design transformation slice A (2026-12-22, spec
+// public-invitation.md §3): simplify/delete first. The landing
+// disclaimer is one quiet caption, not a headline paragraph;
+// pricing honesty is said once; template worlds carry one
+// emotional line each, never the repeated ritual skeleton;
+// help/privacy open with a plain summary; studio names appear
+// live inside the arch as typed. Waheed: emotion before
+// features, one distinct element + one next step, choice diet.
+const read = (p: string) => readFileSync(p, "utf8");
+const count = (src: string, needle: string) => src.split(needle).length - 1;
+
+describe("landing — arch doorway, one step, no paragraph wall", () => {
+  const page = read("src/app/page.tsx");
+  it("deletes the hint + disclaimer paragraphs; sample is one quiet caption", () => {
+    expect(page).not.toContain("makeYoursHint");
+    expect(page).not.toContain("demoExplained");
+    expect(count(page, "data-sample-caption")).toBe(1);
+    expect(page).toContain("data-hero-seal");
+    expect(page).toContain("data-landing-eyebrow");
+  });
+  it("company dinner is one quiet line, no narration", () => {
+    expect(page).not.toContain("resets every day");
+    expect(page).not.toContain("بتتصفّر كل يوم");
+    expect(page).not.toContain("anything you try there");
+  });
+  it("one gold primary stays; how-it-works is three beats", () => {
+    expect(count(page, "btn-gold")).toBe(1);
+    expect(page).toContain("data-how-beats");
+  });
+});
+
+describe("templates — four worlds, one emotional line each", () => {
+  const card = read("src/components/templates/TemplateLiveCard.tsx");
+  it("card drops the repeated ritual skeleton for a per-world line", () => {
+    expect(card).not.toContain("journey.ritual");
+    expect(card).toContain("WORLD_LINE");
+    for (const key of ["wedding", "engagement", "birthday", "graduation"]) {
+      expect(card, key).toContain(`${key}:`);
+    }
+  });
+  it("heading before the preview; exactly two actions per world", () => {
+    expect(card.indexOf("<h2")).toBeLessThan(card.indexOf("world-preview"));
+    expect(count(card, "data-world-action")).toBe(2);
+  });
+});
+
+describe("pricing — honesty once, couple first, refund rows", () => {
+  const page = read("src/app/pricing/page.tsx");
+  it("founding disclaimer renders once, in the banner", () => {
+    expect(count(page, "copy.founding")).toBe(1);
+    expect(page).toContain("data-pricing-honesty");
+  });
+  it("amount lines use gap spacing, no logical-margin defect in LTR amounts", () => {
+    expect(page).not.toContain("ms-2 align-middle");
+  });
+  it("refund terms are short rows, not a bullet wall", () => {
+    const terms = read("src/components/trust/RefundTerms.tsx");
+    expect(terms).toContain("data-refund-row");
+    expect(terms).not.toContain("list-disc");
+  });
+});
+
+describe("help/privacy — editorial summary first, grouped questions", () => {
+  it("privacy opens with باختصار / In short before the sections", () => {
+    const page = read("src/app/privacy/page.tsx");
+    expect(page).toContain("data-editorial-summary");
+    expect(page).toContain("باختصار");
+    expect(page.indexOf("data-editorial-summary")).toBeLessThan(
+      page.indexOf("c.promiseTitle"),
+    );
+  });
+  it("help opens with the summary and groups journeys by person", () => {
+    const page = read("src/app/help/page.tsx");
+    expect(page).toContain("data-editorial-summary");
+    expect(page).toContain("باختصار");
+    expect(page).toContain("data-help-group");
+    expect(page).toContain("data-help-journey");
+  });
+});
+
+describe("studio entry — names live inside the arch as typed", () => {
+  const welcome = read("src/components/studio/StudioWelcome.tsx");
+  it("names step shows the typed name in an arch preview + arch ticks", () => {
+    expect(welcome).toContain("data-welcome-arch-preview");
+    expect(welcome).toContain("data-welcome-ticks");
+    expect(welcome).toContain("draft.name");
+  });
+});

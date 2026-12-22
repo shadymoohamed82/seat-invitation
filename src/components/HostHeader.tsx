@@ -22,6 +22,7 @@ export default function HostHeader({
   wayfinding = false,
   spineVariant = "personal",
   parent,
+  slim = false,
 }: {
   eyebrow: string;
   title: string;
@@ -37,6 +38,8 @@ export default function HostHeader({
   /** Event parent for deep event pages (guests/settings/duplicate):
    *  crumbs read Today › event › page, the event name host-typed. */
   parent?: { href: string; label: string };
+  /** 48px-bar form: emotion line + one fact line, no eyebrow/banner. */
+  slim?: boolean;
 }) {
   if (display) {
     return (
@@ -54,6 +57,15 @@ export default function HostHeader({
         <p className="eyebrow eyebrow-gold pt-12 sm:pt-16">{eyebrow}</p>
         <h1 className="display-promise mx-auto mt-5 max-w-3xl">{title}</h1>
         {subline && <p className="lede mx-auto mt-6 max-w-xl">{subline}</p>}
+      </header>
+    );
+  }
+  if (slim) {
+    return (
+      <header>
+        <NavSpine variant={spineVariant} title={title} parent={parent} />
+        <h1 className="chrome-title chrome-ink mt-4 text-[20px] font-semibold leading-snug">{title}</h1>
+        {subline && <p className="chrome-ink-2 mt-1 text-[13px] leading-relaxed">{subline}</p>}
       </header>
     );
   }

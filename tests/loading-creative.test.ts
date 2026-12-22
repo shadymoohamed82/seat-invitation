@@ -67,7 +67,6 @@ import ConfirmStep from "@/components/invite/ConfirmStep";
 import EntryCard, { CountUp } from "@/components/invite/EntryCard";
 import StepDescribe from "@/components/new-event/StepDescribe";
 import StatsSection, {
-  changedStatKeys,
   type DashboardStats,
 } from "@/components/dashboard/StatsSection";
 import { SeatMap } from "@/components/SeatMap";
@@ -285,17 +284,6 @@ describe("L-02 / S-27 retry wiring", () => {
 // ------------------------------------------------------------------ L-03
 
 describe("L-03 poll-change gold flash + stale line", () => {
-  it("changedStatKeys names only the counts that moved", () => {
-    const prev = { invited: 120, confirmed: 10, declined: 1, pending: 109 };
-    expect(changedStatKeys(null, prev)).toEqual([]);
-    expect(changedStatKeys(prev, { ...prev })).toEqual([]);
-    expect(
-      changedStatKeys(prev, { ...prev, confirmed: 11 }),
-    ).toEqual(["confirmed"]);
-    expect(
-      changedStatKeys(prev, { invited: 121, confirmed: 11, declined: 1, pending: 108 }),
-    ).toEqual(["invited", "confirmed", "pending"]);
-  });
 
   function statsFixture(): DashboardStats {
     return {

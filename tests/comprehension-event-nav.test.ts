@@ -34,13 +34,13 @@ describe("event workspace frame", () => {
       "dict.reportTitle"].map((k) => header.indexOf(k));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(header).toContain('id: "settings-link"');
+    expect(header).toContain('id="settings-link"');
     expect(header).not.toContain("dict.invitationLinks");
     expect(header).not.toContain("#dashboard-share");
   });
-  it("gold in header is demo setup only; place owns the next step", () => {
-    expect(header.match(/btn-gold/g)).toHaveLength(1);
-    expect(header).toContain("hubShown");
+  it("no gold in the slim bar; the room owns the next step", () => {
+    expect(header.match(/btn-gold/g) ?? []).toHaveLength(0);
+    expect(header).toContain("min-h-12");
   });
   it("places named by the heading landed on (S8 single source)", () => {
     expect(menu).toContain("visibleDestinations");

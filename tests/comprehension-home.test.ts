@@ -86,7 +86,7 @@ describe("signed-in /home: needs first, divisions labelled", () => {
     // assistant is ONE smart strip in the work (under needs),
     // not a generic card demoted below the events.
     expect(at('id="events"')).toBeLessThan(at("<HomeProfile"));
-    expect(at('id="events"')).toBeLessThan(at("<EditionRibbon"));
+    expect(signedIn).not.toContain("<EditionRibbon");
     expect(signedIn).not.toContain("<SmartStrip");
     expect(signedIn).not.toContain("AiJourneyStrip");
     expect(signedIn).not.toContain("AgentEntryCard");
@@ -96,12 +96,12 @@ describe("signed-in /home: needs first, divisions labelled", () => {
 
   it("divisions carry plain headings: business, events/occasions, templates anchor", () => {
     expect(signedIn).toContain("dict.homeBusinessNavLabel");
-    expect(signedIn).toContain("dict.homeIntro");
+    expect(signedIn).not.toContain("dict.homeIntro");
     expect(signedIn).toContain('id="events"');
     expect(page).toContain('id="home-templates"');
     // Personal/starter get the same map the business nav gives organizers.
-    expect(signedIn).toContain('href: "#home-needs"');
-    expect(signedIn).toContain('href: "#events"');
+    expect(signedIn).not.toContain('href: "#home-needs"'); // slice B: duplicate anchor nav deleted
+    expect(signedIn).toContain('id="events"');
     // S5: catalogue left the personal map (Create owns designs).
     expect(signedIn).not.toContain('href: "#home-templates"');
   });

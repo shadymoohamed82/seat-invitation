@@ -47,6 +47,21 @@ export default function StudioWelcome({
       className="rounded-3xl border p-5 shadow-sm"
     >
       <p className="text-sm opacity-75">{dict.studioWelcomeTeddy}</p>
+      {/* Three arch ticks: where you are, in the brand shape. */}
+      <p data-welcome-ticks aria-hidden="true" className="mt-3 flex items-end gap-2">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className="block w-5 rounded-t-full border"
+            style={{
+              height: i === question ? 22 : 14,
+              borderColor: "var(--gold,#C9A227)",
+              background: i === question ? "var(--gold,#C9A227)" : "transparent",
+              opacity: i < question ? 0.45 : 1,
+            }}
+          />
+        ))}
+      </p>
 
       {question === 0 && (
         <div className="mt-4">
@@ -90,6 +105,20 @@ export default function StudioWelcome({
             data-welcome-names
             className={field}
           />
+          {/* Names live inside the arch as typed — stationery
+              being set, not a form being filled. Sample name
+              stands in until they type theirs. */}
+          <div
+            data-welcome-arch-preview
+            aria-hidden="true"
+            className="mx-auto mt-5 max-w-xs rounded-b-2xl rounded-t-[999px] border px-5 pb-6 pt-10 text-center"
+            style={{ borderColor: "var(--gold,#C9A227)" }}
+          >
+            <p className="font-serif break-words text-2xl font-semibold leading-snug [overflow-wrap:anywhere]">
+              {draft.name.trim() ||
+                dict[STUDIO_OCCASIONS.find((o) => o.id === draft.occasion)?.sampleNameKey ?? "sampleNameWedding"]}
+            </p>
+          </div>
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" className={forward}
               onClick={() => setQuestion(2)}>

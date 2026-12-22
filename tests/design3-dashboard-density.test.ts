@@ -6,22 +6,11 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { statSharePct } from "@/components/dashboard/StatsSection";
 import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";
 
 const read = (p: string) => readFileSync(p, "utf8");
 
-describe("KPI share math (derived from real stats, never invented)", () => {
-  it("share of invited, clamped, zero-safe", () => {
-    expect(statSharePct(8, 12)).toBe(67);
-    expect(statSharePct(12, 12)).toBe(100);
-    expect(statSharePct(0, 12)).toBe(0);
-    expect(statSharePct(5, 0)).toBe(0);
-    expect(statSharePct(20, 12)).toBe(100);
-    expect(statSharePct(-1, 12)).toBe(0);
-  });
-});
 
 describe("dashboard density shell", () => {
   const dash = read("src/components/Dashboard.tsx");
@@ -42,24 +31,6 @@ describe("dashboard density shell", () => {
   });
 });
 
-describe("masthead imagery depth, host-only", () => {
-  const header = read("src/components/dashboard/DashboardHeader.tsx");
-  it("persona photo panel in the dashboard masthead", () => {
-    expect(header).toContain("PersonaPhoto");
-    expect(header).toContain("host-masthead");
-  });
-  it("guest and door surfaces never mount dashboard/header/menu", () => {
-    for (const p of [
-      "src/app/invite/[token]/page.tsx",
-      "src/app/door/page.tsx",
-    ]) {
-      const src = read(p);
-      expect(src).not.toContain("DashboardHeader");
-      expect(src).not.toContain("HostMenu");
-      expect(src).not.toContain("host-masthead");
-    }
-  });
-});
 
 describe("i18n purity for new density copy", () => {
   it("share label exists in both dicts, scripts pure", () => {

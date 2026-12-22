@@ -106,12 +106,9 @@ export default function GuestListSection({
   return (
     <>
       {/* Guest list */}
-      <section className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-5" style={{ borderColor: "var(--gold-hairline)" }}>
+      <section className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4" style={{ borderColor: "var(--gold-hairline)" }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-serif text-2xl font-semibold">
-            {dict.guests}{" "}
-            <span className="font-sans tabular-nums">({totalGuests})</span>
-          </h2>
+          <h2 className="text-base font-bold">{dict.guests}</h2>
           {/* v2.5 (A13): CSV export of the guest list / attendance. */}
           <button
             type="button"

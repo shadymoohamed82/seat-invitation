@@ -108,7 +108,12 @@ describe("gallery card: preview is the real invitation, gold step", () => {
     // duplicate gold CTA); quiet link targets creation.
     expect(card.match(/sampleHref\(key/g)?.length).toBe(1);
     expect(card).not.toContain("btn-gold");
-    expect(card).toContain("quiet-link inline-flex min-h-11");
+    // Design transformation 2026-12-22 §3.2 supersedes the leap
+    // rank: start is the primary step, the miniature tap is the
+    // quiet guest action — still exactly two actions, min-h-11.
+    expect(card).toContain("data-world-action=\"start\"");
+    expect(card).toContain("data-world-action=\"guest\"");
+    expect(card).toContain("min-h-11");
     expect(card).toContain("galleryStartWith");
   });
 });

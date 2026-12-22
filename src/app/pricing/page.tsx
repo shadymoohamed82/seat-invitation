@@ -24,7 +24,7 @@ import { RefundTerms } from "@/components/trust/RefundTerms";
 const COPY = {
   en: {
     title: "Pricing",
-    what: "Build and preview free, with your own names. Nothing locks your occasion today and no payment is taken here yet — these founding amounts show what opening will cost, confirmed with you before any payment.",
+    what: "Build and preview free, with your own names — nothing locks your occasion today and no payment is taken here yet. These founding amounts show what opening will cost, confirmed with you before any payment.",
     freeTitle: "Start free",
     freeWhat:
       "Explore, build and preview the full invitation free. An account is only for saving your occasion; guests never pay, register or see a price.",
@@ -35,20 +35,20 @@ const COPY = {
       "The whole night in one place: guests, hall, seating, meals and the door — each only if you choose it. Nothing is forced.",
     perOccasion: "once, for one occasion",
     founding: "Founding amount while we learn what fits — not a final-forever price.",
-    organizerTitle: "Organizing for others",
+    organizerTitle: "Organizing for others?",
     organizerWhat:
-      "Your team, halls and settings are reused across every occasion. The founding amount is confirmed with you before any payment.",
+      "Your team, halls and settings are reused across every occasion.",
     doneForYouTitle: "We set it up with you",
     doneForYouWhat:
-      "Design, guests, hall and a door rehearsal, set up with you by arrangement — one total, confirmed before any payment.",
+      "Design, guests, hall and a door rehearsal, set up with you by arrangement — one total.",
     venueTitle: "Halls and repeat planners",
     venueWhat:
       "Monthly only after a free pilot proves it in your real nights — never before.",
     howTitle: "How paying works today",
     howSteps: [
       "Build free and preview everything with your own names.",
-      "We confirm your founding amount with you before any payment.",
-      "When paid opening begins, you pay manually by InstaPay or Vodafone Cash and a person confirms the money arrived. Until then, nothing locks your occasion today.",
+      "When paid opening begins, you pay manually by InstaPay or Vodafone Cash.",
+      "A person confirms the money arrived — nothing is charged or sent automatically.",
     ],
     start: "Start free",
     sample: "Open the sample wedding",
@@ -66,20 +66,20 @@ const COPY = {
       "الليلة كلها في مكان واحد: الضيوف والقاعة والتسكين والوجبات والباب — كل حاجة بس لو اخترتها. مفيش حاجة مفروضة.",
     perOccasion: "مرة واحدة، لمناسبة واحدة",
     founding: "مبلغ تأسيس وإحنا بنتعلّم إيه اللي يناسب — مش سعر نهائي للأبد.",
-    organizerTitle: "بتنظّم لغيرك",
+    organizerTitle: "بتنظّم لغيرك؟",
     organizerWhat:
-      "فريقك وقاعاتك وإعداداتك بتتكرر مع كل مناسبة. ومبلغ التأسيس بيتأكد معاك قبل أي دفع.",
+      "فريقك وقاعاتك وإعداداتك بتتكرر مع كل مناسبة.",
     doneForYouTitle: "بنجهّزها معاك",
     doneForYouWhat:
-      "التصميم والضيوف والقاعة وبروفة الباب، بنجهّزهم معاك بالاتفاق — مبلغ واحد إجمالي، بيتأكد قبل أي دفع.",
+      "التصميم والضيوف والقاعة وبروفة الباب، بنجهّزهم معاك بالاتفاق — مبلغ واحد إجمالي.",
     venueTitle: "القاعات والمنظّمين المتكررين",
     venueWhat:
       "شهريًا بعد تجربة مجانية تثبت نفسها في لياليك الحقيقية بس — مش قبل كده.",
     howTitle: "الدفع ماشي إزاي النهاردة",
     howSteps: [
       "ابنِ مجانًا واتفرّج على كل حاجة بأسمائكم.",
-      "بنأكّد معاك مبلغ التأسيس قبل أي دفع.",
-      "لما الفتح المدفوع يبدأ، بتدفع يدويًا عبر إنستاباي أو فودافون كاش وشخص بيأكّد إن الفلوس وصلت. ولحد وقتها، مفيش حاجة مقفولة عليك النهاردة.",
+      "لما الفتح المدفوع يبدأ، بتدفع يدويًا عبر إنستاباي أو فودافون كاش.",
+      "وشخص بيأكّد إن الفلوس وصلت — مفيش خصم أو إرسال بيحصل تلقائيًا.",
     ],
     start: "ابدأ مجانًا",
     sample: "افتح نموذج الفرح",
@@ -109,11 +109,14 @@ export default async function PricingPage() {
     <main className="rise core-motion mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8">
       <p className="eyebrow">{getDict(lang).brand}</p>
       <h1 className="chrome-title mt-2 text-4xl">{copy.title}</h1>
-      <p className="chrome-ink-2 mt-3 max-w-xl leading-relaxed">{copy.what}</p>
-
-      <section className="chrome-card mt-8 p-5 sm:p-6" aria-label={copy.freeTitle}>
+      {/* Honesty banner, said once: free to build, founding
+          amounts, lock off, no payment yet — never repeated
+          per card below. */}
+      <section data-pricing-honesty className="chrome-card mt-6 rounded-t-[999px] p-5 pt-10 text-center sm:p-6 sm:pt-12" aria-label={copy.freeTitle}>
         <h2 className="chrome-title text-2xl">{copy.freeTitle}</h2>
-        <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.freeWhat}</p>
+        <p className="chrome-ink-2 mx-auto mt-2 max-w-xl leading-relaxed">{copy.what}</p>
+        <p className="chrome-ink-2 mx-auto mt-2 max-w-xl text-sm leading-relaxed">{copy.freeWhat}</p>
+        <p className="chrome-ink-2 mx-auto mt-2 max-w-xl text-xs leading-relaxed">{copy.founding}</p>
       </section>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -131,37 +134,35 @@ export default async function PricingPage() {
             </p>
             <p className="chrome-ink-2 mt-1 text-sm">{copy.perOccasion}</p>
             <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{coupleCopy[amount.id as "entry" | "complete"][1]}</p>
-            <p className="chrome-ink-2 mt-3 text-xs leading-relaxed">{copy.founding}</p>
           </section>
         ))}
       </div>
 
       <section className="chrome-card mt-4 p-5 sm:p-6" aria-label={copy.organizerTitle}>
         <h2 className="chrome-title text-2xl">{copy.organizerTitle}</h2>
-        <p className="mt-2 font-serif text-3xl font-semibold" dir="ltr">
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 font-serif text-3xl font-semibold">
           {egp(amountOf("organizer"))}
-          <span className="chrome-ink-2 ms-2 align-middle font-sans text-sm font-normal">
+          <span className="chrome-ink-2 font-sans text-sm font-normal">
             {lang === "ar" ? "لكل مناسبة" : "per event"}
           </span>
         </p>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.organizerWhat}</p>
         <h3 className="chrome-title mt-5 text-xl">{copy.venueTitle}</h3>
-        <p className="mt-2 font-serif text-3xl font-semibold" dir="ltr">
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 font-serif text-3xl font-semibold">
           {egp(amountOf("venue"))}
-          <span className="chrome-ink-2 ms-2 align-middle font-sans text-sm font-normal">
+          <span className="chrome-ink-2 font-sans text-sm font-normal">
             {lang === "ar" ? "شهريًا، بعد التجربة المجانية" : "a month, after the free pilot"}
           </span>
         </p>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.venueWhat}</p>
         <h3 className="chrome-title mt-5 text-xl">{copy.doneForYouTitle}</h3>
-        <p className="mt-2 font-serif text-3xl font-semibold" dir="ltr">
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 font-serif text-3xl font-semibold">
           {egp(amountOf("done-for-you"))}
-          <span className="chrome-ink-2 ms-2 align-middle font-sans text-sm font-normal">
+          <span className="chrome-ink-2 font-sans text-sm font-normal">
             {lang === "ar" ? "إجمالي، بالاتفاق" : "in total, by arrangement"}
           </span>
         </p>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.doneForYouWhat}</p>
-        <p className="chrome-ink-2 mt-3 text-xs leading-relaxed">{copy.founding}</p>
       </section>
 
       <section className="chrome-card mt-4 p-5 sm:p-6" aria-label={copy.howTitle}>

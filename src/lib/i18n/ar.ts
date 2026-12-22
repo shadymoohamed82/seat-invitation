@@ -476,7 +476,7 @@ export const ar: Dict = {
   accountLastSeen: "آخر استخدام",
   accountSaveToAccount: "احفظ المناسبة دي في حسابي",
   accountSaveToAccountWhat:
-    "سجّل دخولك، والمناسبة هتتربط بحسابك جنب رابط الإدارة.",
+    "الحساب لحفظ مناسبتك بس — كل اللي فات ماحتاجش حساب.",
   accountWrong: "البريد الإلكتروني أو كلمة المرور غلط — راجعهم وحاول تاني.",
   accountWrongWhy: "البريد الإلكتروني أو كلمة المرور مش مطابقين للحساب.",
   accountExists: "في حساب بالبريد الإلكتروني ده — سجّل دخولك بدل كده.",
@@ -2650,7 +2650,7 @@ export const ar: Dict = {
 
   // Homepage occasions door — individuals beside professionals.
   galleryTitle: "قوالب جاهزة",
-  galleryWhat: "اتفرّج قبل ما تسجّل دخولك. ابدأ من قالب يعجبك وخلّيه على ذوقك — وغيّر أي حاجة قبل ما ضيوفك يشوفوها.",
+  galleryWhat: "اتفرّج قبل أي حساب. افتح واحد كضيف، أو ابدأ بالعالم اللي يعجبك.",
   galleryStartWith: "ابدأ بالقالب ده",
   galleryWorkTitle: "للشغل والقاعات",
   galleryHallsWhat: "قاعاتك مستنياك في حسابك — صورها ولياليها اللي فاتت، جاهزة للعميل الجاي. سجّل دخولك عشان تفتحها.",

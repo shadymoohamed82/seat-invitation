@@ -31,7 +31,7 @@ export default function MealCounts({
       id="meals"
       className="card-admin mt-6 p-4"
     >
-      <h2 className="font-serif text-2xl font-semibold">{dict.mealOptions}</h2>
+      <h2 className="text-base font-bold">{dict.mealOptions}</h2>
       <p className="mt-1 text-sm chrome-ink-2">{dict.mealCountsUnit}</p>
       {event.numbersDeadline && (
         <p className="mt-1 text-sm chrome-ink-2">
@@ -39,18 +39,11 @@ export default function MealCounts({
           <bdi>{new Date(event.numbersDeadline).toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</bdi>
         </p>
       )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {event.mealOptions.map((meal) => (
-          <span
-            key={meal}
-            className="rounded-full border px-4 py-2 text-sm font-semibold"
-            style={{ borderColor: `${theme.gold}66` }}
-          >
-            {mealDisplayName(event.mealOptions, event.mealOptionsAr, meal, lang)}:{" "}
-            <span dir="ltr">{stats.meals[meal] ?? 0}</span>
-          </span>
-        ))}
-      </div>
+      <p data-meals-line className="mt-2 text-[20px] font-semibold leading-snug">
+        {event.mealOptions
+          .map((meal) => `${mealDisplayName(event.mealOptions, event.mealOptionsAr, meal, lang)} ${stats.meals[meal] ?? 0}`)
+          .join(" · ")}
+      </p>
     </section>
   );
 }

@@ -22,8 +22,11 @@ describe("one edition system, every surface", () => {
     expect(src).not.toContain("SeatMascot");
   });
 
-  it("organizer home mounts the ribbon; S3 gallery is launch-4 pure", () => {
-    expect(read("src/app/home/page.tsx")).toContain("<EditionRibbon dict={dict} />");
+  it("organizer home is ribbon-free (declutter); S3 gallery is launch-4 pure", () => {
+    // Design transformation B deleted the home ribbon/banner:
+    // account home leads with the nearest occasion, no edition
+    // marketing above a real night.
+    expect(read("src/app/home/page.tsx")).not.toContain("<EditionRibbon");
     const tpl = read("src/app/templates/page.tsx");
     expect(tpl).not.toContain("EditionRibbon");
   });

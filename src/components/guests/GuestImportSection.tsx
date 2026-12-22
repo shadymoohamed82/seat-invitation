@@ -47,7 +47,7 @@ export default function GuestImportSection({
     <>
       {/* Import */}
       <section className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-5" style={{ borderColor: "var(--gold-hairline)" }}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.importGuests}</h2>
+        <h2 className="text-base font-bold">{dict.pasteList}</h2>
         {notice && (
           <ErrorNotice
             title={notice.title}
@@ -77,7 +77,7 @@ export default function GuestImportSection({
           </div>
         )}
         <label className="mt-4 block">
-          <span className="text-sm font-semibold">{dict.pasteList}</span>
+          <span className="sr-only">{dict.pasteList}</span>
           {/* The help text wraps in full (v1.2 — P1-2): it used to be cut
               off mid-sentence, so the host never saw the format. */}
           <span className="mt-1 block text-xs leading-relaxed opacity-70">

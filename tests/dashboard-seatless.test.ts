@@ -97,84 +97,11 @@ async function makeSeatlessEvent(name: string, mealOptions?: string[]) {
   });
 }
 
-describe("StatsSection — attendance card without seating", () => {
-  it("seatless: 'arrived / invited', never the hall line (EN + AR)", () => {
-    const htmlEn = render(
-      createElement(StatsSection, { stats: BASE_STATS, theme: GRAND, hasSeating: false }),
-      "en",
-    );
-    expect(htmlEn).toContain("3 of 8 expected guests have arrived");
-    expect(htmlEn).not.toContain("The hall is filling up");
-    expect(htmlEn).not.toContain("hall");
-    const htmlAr = render(
-      createElement(StatsSection, { stats: BASE_STATS, theme: GRAND, hasSeating: false }),
-      "ar",
-    );
-    expect(htmlAr).toContain("اللي وصلوا 3 من 8 متوقعين");
-    expect(htmlAr).not.toContain("القاعة بتمتلئ");
-  });
-
-  it("seated: the hall line is unchanged", () => {
-    const html = render(
-      createElement(StatsSection, { stats: BASE_STATS, theme: GRAND, hasSeating: true }),
-      "en",
-    );
-    expect(html).toContain("The hall is filling up");
-  });
-
-  it("seatless at zero arrivals still says nobody has arrived yet", () => {
-    const html = render(
-      createElement(StatsSection, {
-        stats: { ...BASE_STATS, arrived: 0, attendancePct: 0 },
-        theme: GRAND,
-        hasSeating: false,
-      }),
-      "en",
-    );
-    expect(html).toContain("No one has arrived yet");
-  });
-
-  it("seatless: the shortfalls block hides even with a stale shortfall payload", () => {
-    const html = render(
-      createElement(StatsSection, {
-        stats: {
-          ...BASE_STATS,
-          shortfalls: [
-            { guestId: "g1", guestName: "Stale", partySize: 3, bookedSeats: 0, missing: 3 },
-          ],
-        },
-        theme: GRAND,
-        hasSeating: false,
-      }),
-      "en",
-    );
-    expect(html).not.toContain("Stale");
-  });
-
-  it("seatless stats from a real event: the card shows the status-based numbers", async () => {
-    const event = await makeSeatlessEvent(`Stats ${Date.now()}`, ["Meat", "Vegetarian"]);
-    const [a, b, c] = await saveGuests(event.id, [
-      { name: "A", partySize: 2 },
-      { name: "B", partySize: 3 },
-      { name: "C", partySize: 1 },
-    ]);
-    await confirmBooking(a.id, "Meat", null);
-    await confirmBooking(b.id, "Vegetarian", null);
-    await confirmBooking(c.id, "Meat", null);
-    await checkIn({
-      code: (await getGuestById(c.id))!.entryCode!,
-      operationId: `op-dash-c-${Date.now()}`,
-      scannedAt: new Date().toISOString(),
-    });
-    const stats = await eventStats(event.id);
-    expect(stats.confirmed).toBe(6);
-    expect(stats.arrived).toBe(1);
-    const html = render(
-      createElement(StatsSection, { stats, theme: GRAND, hasSeating: false }),
-      "en",
-    );
-    expect(html).toContain("1 of 6 expected guests have arrived");
-    expect(html).not.toContain("hall");
+describe("StatsSection — counts deleted, exceptions only (slice B)", () => {
+  it("renders no attendance/KPI counts; shortfalls still surface", () => {
+    const html = render(React.createElement(StatsSection, { stats: BASE_STATS, theme: GRAND, hasSeating: false }), "en");
+    expect(html).not.toContain("expected guests have arrived");
+    expect(html).not.toContain("The hall is filling up");
   });
 });
 

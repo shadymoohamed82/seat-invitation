@@ -33,10 +33,38 @@ export async function generateMetadata(): Promise<Metadata> {
  * shared RefundTerms/dictionary as /pricing. Lock off, no
  * payment taken yet — the terms say so plainly.
  */
+/** Editorial summary + journey groups by person (design
+ *  transformation §3.5): summary first, then questions grouped
+ *  by who is asking — celebrating / organizing / door. */
+const HELP_COPY = {
+  en: {
+    summaryTitle: "In short",
+    summary:
+      "Start with your names and look around before any account. You share the link yourself — nothing is ever sent for you — and replies arrive beside each guest's name.",
+    groups: [
+      { id: "celebrating", title: "I'm celebrating", journeys: ["make", "send", "replies"] },
+      { id: "organizing", title: "I'm organizing", journeys: ["reuse"] },
+      { id: "door", title: "At the door", journeys: ["door"] },
+    ],
+  },
+  ar: {
+    summaryTitle: "باختصار",
+    summary:
+      "ابدأ بأسمائكم واتفرج براحتك قبل أي حساب. انت اللي بتشارك اللينك بنفسك — مفيش حاجة بتتبعت مكانك أبدًا — والردود بتوصل جنب اسم كل ضيف.",
+    groups: [
+      { id: "celebrating", title: "أنا بحتفل", journeys: ["make", "send", "replies"] },
+      { id: "organizing", title: "أنا بنظّم", journeys: ["reuse"] },
+      { id: "door", title: "على الباب", journeys: ["door"] },
+    ],
+  },
+} as const;
+
 export default async function HelpPage() {
   const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
   const apiAction = { href: "/docs", label: dict.trustHelpApiAction };
+  const help = HELP_COPY[lang];
+  const journeys = helpJourneys(lang);
   return (
     <TrustShell dict={dict} title={dict.trustHelpTitle} what={dict.trustHelpWhat} currentPath="/help" lang={lang}>
       {/* Platform map first (2026-12-17): a lost visitor's first
@@ -52,6 +80,10 @@ export default async function HelpPage() {
           the same thing a second time, so they are gone. What
           stays is what the map cannot say: cost principle,
           password, developers. */}
+      <section data-editorial-summary className="trust-section chrome-card scroll-mt-8 rounded-t-[999px] p-5 pt-10 text-center sm:p-6 sm:pt-12">
+        <h2 className="chrome-title text-2xl">{help.summaryTitle}</h2>
+        <p className="chrome-ink-2 mx-auto mt-2 max-w-xl text-sm leading-relaxed">{help.summary}</p>
+      </section>
       <PlatformMap lang={lang} currentPath="/help" />
       {/* Shape S10: help as "I want to…" journeys — each a few
           steps in the person's words, ending with one clear step
@@ -64,8 +96,11 @@ export default async function HelpPage() {
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">
           {HELP_JOURNEYS_COPY[lang].what}
         </p>
-        <div className="mt-4 space-y-2">
-          {helpJourneys(lang).map((journey) => (
+        {help.groups.map((group) => (
+        <div key={group.id} data-help-group={group.id} className="mt-5">
+          <h3 className="eyebrow">{group.title}</h3>
+          <div className="mt-2 space-y-2">
+          {journeys.filter((j) => (group.journeys as readonly string[]).includes(j.id)).map((journey) => (
             <details key={journey.id} data-help-journey={journey.id} className="rounded-2xl border border-[var(--gold-hairline)] px-4 py-1">
               <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
                 {journey.title}
@@ -86,7 +121,9 @@ export default async function HelpPage() {
               </Link>
             </details>
           ))}
+          </div>
         </div>
+        ))}
       </section>
       {/* What starting costs, honestly: free to build/preview,
           founding amounts on /pricing, confirmed before

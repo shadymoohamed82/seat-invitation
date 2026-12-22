@@ -242,8 +242,9 @@ describe("source-order pins (F P8 / F P9a / F P11)", () => {
     expect(camera).toBeGreaterThan(-1);
     // The 1-2-3 numbered list is gone — one line under the camera.
     expect(src).not.toContain("<ol");
-    expect(src).toContain("dict.checkInHowTo");
-    expect(src).toContain("dict.checkInHowToNameList");
+    // Slice B: the how-to intro paragraphs are deleted — the
+    // scanner itself is the instruction, counts live once.
+    expect(src).not.toContain("dict.checkInHowTo");
   });
 
   it("meal picker: the shared PlateIcon with a gold selected state and a check", () => {
@@ -254,12 +255,12 @@ describe("source-order pins (F P8 / F P9a / F P11)", () => {
     expect(src).toMatch(/meal === m[\s\S]{0,400}✓/);
   });
 
-  it("door success: the live card, the welcome headline, gold — never generic green", () => {
+  it("door success: full verdict field, the welcome headline, colour + word", () => {
     const src = readSrc("components/door/door-scan-sections.tsx");
     const resultAt = src.indexOf("Last-scan result");
     expect(resultAt).toBeGreaterThan(-1);
     const resultBlock = src.slice(resultAt, resultAt + 8000);
-    expect(resultBlock).toContain("card-live");
+    expect(resultBlock).toContain("--chrome-success-bg");
     expect(resultBlock).toContain("dict.doorWelcome");
     expect(resultBlock).not.toContain("text-green-800");
   });

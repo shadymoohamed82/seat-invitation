@@ -147,10 +147,7 @@ export default function GuestFilterBar({
                   : { borderColor: "var(--gold-hairline-solid)" }
               }
             >
-              {dict[CHIP_LABEL[status]]}{" "}
-              <span className="tabular-nums">
-                {formatFilterCount(counts[status], lang)}
-              </span>
+              {dict[CHIP_LABEL[status]]}
             </button>
           );
         })}

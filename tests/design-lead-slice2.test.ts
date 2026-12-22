@@ -6,7 +6,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { donutSegments, mealBars, segmentDash } from "@/components/dashboard/night-viz";
 
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
 
@@ -64,30 +63,6 @@ describe("Cmd+K host-only", () => {
   });
 });
 
-describe("night viz math (real stats only)", () => {
-  it("donut fractions sum to 1 and starts accumulate", () => {
-    const segs = donutSegments([
-      { key: "confirmed", value: 60 },
-      { key: "pending", value: 30 },
-      { key: "declined", value: 10 },
-    ]);
-    expect(segs.map((s) => s.fraction)).toEqual([0.6, 0.3, 0.1]);
-    expect(segs[2].start).toBeCloseTo(0.9);
-    expect(segmentDash(segs[0], 52).dash).toContain(" ");
-  });
-  it("zero invited is safe; meal bars sort + scale", () => {
-    expect(donutSegments([{ key: "a", value: 0 }])[0].fraction).toBe(0);
-    expect(mealBars({ Beef: 10, Fish: 20, None: 0 })).toEqual([
-      { name: "Fish", count: 20, pct: 100 },
-      { name: "Beef", count: 10, pct: 50 },
-    ]);
-  });
-  it("viz is labelled, not colour-only", () => {
-    const viz = read("src/components/dashboard/NightViz.tsx");
-    expect(viz).toContain("sr-only");
-    expect(viz).toContain("aria-label");
-  });
-});
 
 describe("envelope physics + motion", () => {
   it("flap rotates in 3D with spring; reduced motion stills it", () => {

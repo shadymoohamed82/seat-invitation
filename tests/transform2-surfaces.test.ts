@@ -42,9 +42,9 @@ describe("transform2 surfaces", () => {
   });
 
   it("door: offline indicator shows even with an empty outbox", () => {
-    const shell = read("src/components/door/door-shell.tsx");
-    expect(shell).toContain("data-door-offline");
-    expect(shell).toContain("dict.rushOffline");
+    const rush = read("src/components/door/DoorRush.tsx");
+    expect(rush).toContain("data-door-offline");
+    expect(rush).toContain("!online || queued > 0");
   });
 
   it("dashboard masthead: no repeated room eyebrow / unexplained Live", () => {

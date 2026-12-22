@@ -6,13 +6,10 @@
  * VIP tap hints ("tap a gold seat" / "selected seat: …"). Moved
  * verbatim; no copy, class, or behaviour change.
  */
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
-import { venueName } from "@/lib/i18n-client";
-import { isDataPhoto } from "@/lib/photo-storage";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import { tablesForHallView, type HallSection, type HallView } from "@/lib/shared/hall-sections";
 import { selectedSeatLabel } from "./dashboardDerived";
@@ -88,13 +85,20 @@ export default function HallMapSection({
     prevSeatsRef.current = seats;
   }, [seats]);
   return (
-    <section className="card-live mt-6 p-4">
-      <h2 className="font-serif text-2xl font-semibold">{dict.hallMap}</h2>
+    <section className="card-live mt-6 p-4" data-hall-room>
+      <h2 className="text-base font-bold">{dict.hallMap}</h2>
       {/* Custom hall (v2.3, §3.3): the map is editable from
           Settings. v2.5 (A12): a booked map is no longer frozen —
           the host may still edit it WITH a warning (booked guests
           keep their seats when the new map has them), so the entry
           point stays and the screen says what editing does. */}
+      {seats.length > 0 && (
+        <p data-hall-seated className="chrome-ink-2 mt-1 text-sm">
+          {lang === "ar"
+            ? `${seats.filter((x) => x.status === "BOOKED").length} من ${seats.length} مقعد محجوز · ${seats.filter((x) => x.status !== "BOOKED").length} مقعد متاح`
+            : `${seats.filter((x) => x.status === "BOOKED").length} of ${seats.length} seats taken · ${seats.filter((x) => x.status !== "BOOKED").length} seats free`}
+        </p>
+      )}
       {venue.isCustom && (
         <p className="mt-1">
           <Link
@@ -111,36 +115,19 @@ export default function HallMapSection({
       {/* v2.23 Scope 4: the venue photo is a full-width 16/10 banner
           with the scrim + frosted caption chip — the old 128×80
           thumbnail was too small to read the place from. */}
-      {venue.photo && (
-        <div className="relative mt-3 aspect-[16/10] overflow-hidden rounded-2xl">
-          <Image
-            src={venue.photo}
-            alt={venueName(venue, lang)}
-            width={800}
-            height={500}
-            loading="lazy"
-            unoptimized={isDataPhoto(venue.photo)}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="photo-scrim absolute inset-0" aria-hidden />
-          <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
-            {dict.thePlace}
-          </p>
-        </div>
-      )}
       {hallSections && (
         <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label={dict.sepHallsTitle}>
           {hallSections.map((s) => (
             <button key={s.id} type="button" role="radio" aria-checked={hallView === s.id}
               onClick={() => setHallView(s.id)}
-              className={hallView === s.id ? "btn-gold min-h-11 rounded-full px-4 py-2 text-sm font-bold" : "min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"}>
+              className={hallView === s.id ? "min-h-11 rounded-full border-2 px-4 py-2 text-sm font-bold" : "min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"}>
               {lang === "ar" ? s.labelAr : s.labelEn}
             </button>
           ))}
           {hasUnassigned && (
             <button type="button" role="radio" aria-checked={hallView === "unassigned"}
               onClick={() => setHallView("unassigned")}
-              className={hallView === "unassigned" ? "btn-gold min-h-11 rounded-full px-4 py-2 text-sm font-bold" : "min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"}>
+              className={hallView === "unassigned" ? "min-h-11 rounded-full border-2 px-4 py-2 text-sm font-bold" : "min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"}>
               {dict.sepHallsNoHall}
             </button>
           )}

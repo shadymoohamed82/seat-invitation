@@ -84,11 +84,13 @@ describe("privacy plain promise", () => {
     }
   });
 
-  it("both languages carry the same seven sections", () => {
+  it("both languages carry the same sections (summary first, then the seven)", () => {
     const keys = (block: string) =>
       [...block.matchAll(/^    (\w+):/gm)].map((m) => m[1]);
     expect(keys(copyBlock("en"))).toEqual(keys(copyBlock("ar")));
-    expect(keys(copyBlock("en"))).toHaveLength(15);
+    // +summaryTitle/+summary (design transformation 2026-12-22 §3.5:
+    // plain summary first); the seven detail sections are unchanged.
+    expect(keys(copyBlock("en"))).toHaveLength(17);
   });
 
   it("one next step: the profile, where the controls live", () => {

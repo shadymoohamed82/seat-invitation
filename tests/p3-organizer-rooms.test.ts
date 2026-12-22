@@ -29,20 +29,21 @@ describe("P3 rooms by data", () => {
     expect(visiblePlaces(confirmationOnly).map((p) => p.id)).toEqual(["home", "guests", "invitation"]);
     expect(visibleDestinations("bar", confirmationOnly).map((d) => d.id)).toEqual(["home", "guests", "invitation"]);
   });
-  it("hall-view-no-QR and meals-only each earn Night; flagship has it", () => {
-    for (const caps of [flagship, hallView, mealsOnly]) {
-      expect(visiblePlaces(caps).map((p) => p.id)).toContain("night");
+  it("Night only when the door is on; hall/meals alone stay three rooms", () => {
+    expect(visiblePlaces(flagship).map((p) => p.id)).toContain("night");
+    for (const caps of [hallView, mealsOnly]) {
+      expect(visiblePlaces(caps).map((p) => p.id)).toEqual(["home", "guests", "invitation"]);
     }
   });
   it("legacy hashes land in their room", () => {
     expect(placeForHash("#place-overview")).toBe("home");
     expect(placeForHash("#place-share")).toBe("invitation");
-    expect(placeForHash("#place-hall")).toBe("night");
+    expect(placeForHash("#place-hall")).toBe("home");
     expect(placeForHash("#place-door")).toBe("night");
     expect(placeForHash("#links")).toBe("invitation");
   });
   it("one Needs-you + counts once on home; no readiness/AI strip surfaces", () => {
-    expect(sectionsForPlace("home", flagship)).toEqual(["ExceptionInbox", "StatsSection", "RoomDoors", "SettingsForm:home"]); // Transform4
+    expect(sectionsForPlace("home", flagship)).toEqual(["ExceptionInbox", "StatsSection", "RoomDoors", "HallMapSection", "SeatingSections", "SettingsForm:home"]);
     const dash = read("src/components/Dashboard.tsx");
     expect(dash).not.toContain("EventReadiness");
     expect(dash).not.toContain("AiJourneyStrip");

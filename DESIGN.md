@@ -47,6 +47,72 @@ birthday terracotta, katb-kitab sage-brass, baby-shower sage,
 conference steel, organizer calm paper + bronze, door night +
 candle. Gold is ONE accent where persona-true, never the system.
 
+**Visual-system tokens (2026-12-22 spec §2–§8, slice C):** layers
+stay exactly three (tokens / globals / identity); the gaps S-A left
+are now tokens in `tokens.css`, gated by
+`tests/visual-system-tokens.test.ts`. Budgets are tokens, not vibes:
+`--budget-ground` 60% / `--budget-structure` 30% /
+`--budget-accent` 10% (guest/public ceiling) /
+`--budget-accent-ops` 5% (product/ops) / `--budget-brass` 3%.
+Brass is a rationed material (hairlines, seal edge, arch keyline,
+initials, stamp ink): `--brass` `#a97c2f` decorative/graphic only,
+`--brass-ink` `#7a5a12` the text-safe brass, `--brass-graphic`
+`#c9a227`, `--brass-on-night` `#e7c873`; never body text on light
+ground, never a fill larger than the seal, never a gradient — the
+former foil-gradient token and its two uses (Christmas eyebrow
+hairline, stat share bar) are deleted, replaced by flat
+`--foil-hairline` / `--brass-graphic`. Semantic role aliases
+(`--ground`/`--surface`/`--ink`/`--ink-muted`/`--line`/`--accent`/
+`--success`/`--warning`/`--focus`) resolve through the chrome
+tokens. Arabic rules live in tokens: `--type-ar-scale` 1.1,
+`--leading-ar-body` 1.75 (RTL body consumes it),
+`--leading-ar-heading` 1.25, `--tracking-ar` 0; every letterspaced
+class is neutralised under RTL (night-viz label, world-panel number
+and landing secondary CTA were the three gaps, now closed). Motion
+has one scale: `--motion-micro` 120ms / `-standard` 200ms /
+`-enter` 280ms / `-exit` 180ms / `-staged` 900ms cap,
+`--ease-enter`/`-exit`/`-standard`; under
+`prefers-reduced-motion` staged/enter collapse to a 120ms crossfade
+budget with identical end states. Radius/elevation/touch is a
+closed set: `--radius-control` 8 / `-guest-control` 12 / `-surface`
+12 / `-sheet` 16, `--elev-0/1` none (line separation), `--elev-2`
+floating shadow, `--scrim`, `--touch-min` 44 / `--touch-door` 56,
+`--focus-width/offset` 2/2 (identity focus ring consumes them).
+Spacing steps are the closed 4px grid (`--space-1`…`--space-24`).
+Rule layers now carry zero raw colour — no hex and no `rgb()` in
+globals/identity (52 translucent literals became `--alpha-*`
+primitives in tokens.css; comments and the `.bg-[#FAF6EF]` utility
+selector exempt). No badge or glass utilities existed to remove
+(the one `backdrop-filter` is `none` under forced-colors);
+remaining gradients are photo scrims, hairline fades, dot pattern
+and scroll masks — never fills, borders-as-decoration or text.
+
+**Measured AA ratios (2026-12-22, computed from token values):**
+chrome light on paper `#faf6ef` — ink 15.19:1, ink-2 6.57:1,
+ink-3 5.05:1, accent 4.55:1, accent-strong 6.49:1, on-accent on
+gold solid 6.76:1, danger 6.07:1, success 5.98:1, warning 6.58:1;
+brass-ink on paper 5.91:1 and on ivory `#f5eedd` 5.50:1 (AA body;
+the spec's ~6.3 estimate was optimistic — measured wins),
+decorative brass on paper 3.47:1 (graphic bar only), brass on
+night `#171310` 4.93:1, brass-graphic on night 7.63:1,
+brass-on-night on night 11.35:1. Chrome dark on night — ink
+15.97:1, ink-2 10.12:1, ink-3 6.83:1, accent 9.59:1,
+accent-strong 11.35:1, danger 9.73:1, success 12.01:1, warning
+12.81:1; ink on dark surface 14.38:1. Per-world pairs
+(ink/ground · muted/ground · accent/ground · on-accent/accent ·
+ink/soft), all ≥ 4.5:1 — wedding 14.58 · 6.05 · 4.96 · 4.96 ·
+12.59; engagement 13.65 · 5.80 · 6.57 · 6.57 · 11.48; birthday
+12.29 · 4.84 · 5.98 · 5.98 · 10.77; graduation 13.05 · 5.52 ·
+8.15 · 8.15 · 11.21; organizer 15.19 · 6.57 · 6.49 · 6.49 ·
+14.02; door 15.97 · 10.12 · 11.35 · 11.35 · 14.38; katb-kitab
+12.32 · 5.10 · 4.76 · 4.76 · 10.24; henna 12.48 · 7.78 · 6.68 ·
+6.68 · 10.46; baby-shower 10.44 · 5.22 · 4.98 · 4.98 · 9.09;
+annual-dinner 15.45 · 7.94 · 7.63 · 7.63 · 13.48; conference
+15.49 · 6.89 · 7.25 · 7.25 · 13.58; standing-reception 10.96 ·
+4.72 · 5.75 · 5.75 · 9.17; halls 14.92 · 7.67 · 7.37 · 7.37 ·
+12.97. Weakest body pair in the system: standing-reception muted
+4.72:1 — passes, with the least headroom; do not lighten it.
+
 **Do / don't (ours, from the tokens above):** do — one distinct
 element + one next step per screen, emotion before features,
 calm real imagery, quiet product motion (transform/opacity,

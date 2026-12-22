@@ -527,7 +527,7 @@ export const en = {
   accountLastSeen: "Last seen",
   accountSaveToAccount: "Save this event to my account",
   accountSaveToAccountWhat:
-    "Sign in, and the event is tied to your account as well as the management link.",
+    "The account is only for saving your occasion — everything before this needed no account.",
   accountWrong: "That email or password is wrong — check both and try again.",
   accountWrongWhy: "The email or the password does not match the account.",
   accountExists: "An account with this email already exists — sign in instead.",
@@ -2801,7 +2801,7 @@ export const en = {
 
   // Homepage occasions door — individuals beside professionals.
   galleryTitle: "Ready-made templates",
-  galleryWhat: "Have a look before you sign in. Start from one you love and make it yours — change anything before your guests see it.",
+  galleryWhat: "Look around before any account. Open one as a guest, or start with the world you love.",
   galleryStartWith: "Start with this template",
   galleryWorkTitle: "For work and venues",
   galleryHallsWhat: "Your halls are waiting in your account — their photos and past nights, ready for the next client. Sign in to open them.",

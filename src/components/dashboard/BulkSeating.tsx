@@ -66,7 +66,7 @@ export default function BulkSeating({
       verdicts work without a Dashboard change. */
   eventId?: string;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const resolvedEventId = eventId ?? guests[0]?.eventId ?? null;
   const [rules, setRules] = useState<BulkRuleView[]>([]);
   // Per-table rule verdicts (§b.3): the rules for this event, read
@@ -362,8 +362,14 @@ export default function BulkSeating({
     <section
       className="card-admin mt-6 p-4"
     >
-      <h2 className="font-serif text-2xl font-semibold">{dict.bulkTitle}</h2>
-      <p className="mt-1 text-sm chrome-ink-2">{dict.bulkWhat}</p>
+      <h2 className="text-base font-bold">{dict.bulkTitle}</h2>
+      {unplaced.length > 0 && (
+        <p data-seat-remaining className="mt-1 text-[20px] font-semibold leading-snug">
+          {lang === "ar"
+            ? `لسه ${unplaced.reduce((n, g) => n + g.partySize, 0)} شخص من غير مكان`
+            : `${unplaced.reduce((n, g) => n + g.partySize, 0)} people still need a place`}
+        </p>
+      )}
       {unplaced.length === 0 ? (
         <p className="mt-2 text-sm chrome-ink-2">{dict.noUnseated}</p>
       ) : (

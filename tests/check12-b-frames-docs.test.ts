@@ -22,14 +22,19 @@ describe("check12-b frames markup merge: one item, every frame", () => {
     const h = read("src/components/NavSpine.tsx");
     const m = read("src/components/host-menu/HostMenu.tsx");
     const d = read("src/components/dashboard/DashboardHeader.tsx");
-    for (const s of [h, m, d]) expect(s).toContain("FrameNavItem");
-    // No hand-rolled frame item markup left in the three frames.
+    for (const s of [h, m]) expect(s).toContain("FrameNavItem");
+    // Design transformation B deleted the dashboard masthead/pills:
+    // the occasion bar is 48px with one quiet More, no frame pills.
+    expect(d).not.toContain("FrameNavItem");
+    // No hand-rolled frame item markup left in the frames.
     expect(h).not.toMatch(/wayfinding-link(?![\w-])/);
     expect(m).not.toContain("host-rail-item");
     expect(d).not.toContain("host-action-pill");
-    // Single-gold + icon pins from check11-c survive the merge.
+    // Single-gold + icon pins from check11-c survive the merge;
+    // the occasion bar itself carries no gold (the room's own
+    // action owns the filled button).
     expect(h).toContain('d.id === "create" && active !== "create" && !insideEvent');
-    expect(d.match(/btn-gold/g)).toHaveLength(1);
+    expect(d.match(/btn-gold/g)).toBeNull();
   });
   it("rail brand draws the same ArchMark as the wayfinding bar", () => {
     const m = read("src/components/host-menu/HostMenu.tsx");

@@ -3,11 +3,12 @@
  *
  *   Home · Guests · Invitation · Night
  *
- * Home = occasion home (identity above, one Needs-you, counts
- * once, three calm doors). Night exists ONLY with hall/door/
- * meals data — a confirmation-only wedding is complete with
- * Guests + Invitation and no Night ghost anywhere (rooms, bottom
- * bar, rail). Capability follows DATA, never the type label.
+ * Home = occasion home (stage, one Needs-you, room doors, the
+ * hall when there is one). Guests owns reply counts and meals.
+ * Night exists ONLY when the door is ON — hall-only and
+ * confirmation-only occasions are complete with three rooms and
+ * no Night ghost anywhere (rooms, bottom bar, rail). Capability
+ * follows DATA, never the type label.
  * Legacy hashes (place-overview/share/hall/door, section anchors)
  * land in their room so old links keep working.
  */
@@ -37,25 +38,25 @@ export interface DashboardPlaceDef {
 
 export const DASHBOARD_PLACES: readonly DashboardPlaceDef[] = [
   { id: "home", anchor: "place-home", labelKey: "menuHome",
-    purposeEn: "Who needs you, the numbers once, and the doors to each room.",
-    purposeAr: "من يحتاجك، والأعداد مرة واحدة، وأبواب كل غرفة.",
+    purposeEn: "Here is your night, coming together.",
+    purposeAr: "دي ليلتك، وبتتجهز خطوة خطوة.",
     distinctEn: "who needs you" },
   { id: "guests", anchor: "place-guests", labelKey: "menuGuests",
-    purposeEn: "Replies, approvals and reminders — chase who has not answered yet.",
-    purposeAr: "الردود والموافقات والتذكيرات — تابع من لم يرد بعد.",
+    purposeEn: "You know exactly who is coming.",
+    purposeAr: "عارف بالظبط مين جاي.",
     distinctEn: "who has not answered yet" },
   { id: "invitation", anchor: "place-invitation", labelKey: "menuInvitation",
     purposeEn: "What your guests see — preview it, share it, edit it.",
     purposeAr: "ما يراه ضيوفكم — عاينوه وشاركوه وعدّلوه.",
     distinctEn: "the invitation itself" },
   { id: "night", anchor: "place-night", labelKey: "menuNight",
-    purposeEn: "Hall, door team and catering — ready for the night.",
-    purposeAr: "القاعة وفريق الباب والضيافة — جاهزون لليلة.",
+    purposeEn: "Calm control before the doors open.",
+    purposeAr: "هدوء وسيطرة قبل ما الأبواب تفتح.",
     distinctEn: "ready for the night" },
 ];
 
 export function nightVisible(caps: PlaceCaps): boolean {
-  return caps.hasHall || caps.hasDoor || caps.hasMeals;
+  return caps.hasDoor;
 }
 
 export function placeVisible(id: DashboardPlaceId, caps: PlaceCaps): boolean {
@@ -66,36 +67,43 @@ export function visiblePlaces(caps: PlaceCaps): DashboardPlaceDef[] {
   return DASHBOARD_PLACES.filter((p) => placeVisible(p.id, caps));
 }
 
-/** Section names per room, render order; exactly-once tested. */
+/** Section names per room, render order; exactly-once tested.
+ * Hall/seats live Home, meals live Guests, Night is the door. */
 export function sectionsForPlace(id: DashboardPlaceId, caps: PlaceCaps): string[] {
   switch (id) {
     case "home":
-      return ["ExceptionInbox", "StatsSection", "RoomDoors", "SettingsForm:home"];
+      return [
+        "ExceptionInbox", "StatsSection", "RoomDoors",
+        ...(caps.hasHall ? ["HallMapSection"] : []),
+        ...(caps.hasSeating ? ["SeatingSections"] : []),
+        ...(!caps.hasDoor ? ["PrintSection"] : []),
+        "SettingsForm:home",
+      ];
     case "guests":
-      return ["GuestManager", "ApprovalQueue", "SendQueue", "NightReport", "AccessRequests", "SettingsForm:guests"];
+      return [
+        "GuestManager", "ApprovalQueue", "SendQueue", "NightReport",
+        "AccessRequests",
+        ...(caps.hasMeals ? ["MealCounts", "CateringFreeze"] : []),
+        "SettingsForm:guests",
+      ];
     case "invitation":
       return ["InvitationRoom", "SettingsForm:invitation", "LinksPanel", "TemplatesSection"];
     case "night":
-      return [
-        ...(caps.hasDoor ? ["DoorSetupChecklist", "DoorCredentialPanel", "HostAccessPanel"] : []),
-        ...(caps.hasHall ? ["HallMapSection"] : []),
-        ...(caps.hasSeating ? ["SeatingSections"] : []),
-        ...(caps.hasMeals ? ["MealCounts", "CateringFreeze"] : []),
-        "PrintSection",
-        "SettingsForm:night",
-      ];
+      return caps.hasDoor
+        ? ["DoorSetupChecklist", "DoorCredentialPanel", "HostAccessPanel", "PrintSection", "SettingsForm:night"]
+        : [];
   }
 }
 
 const ANCHOR_PLACE: Record<string, DashboardPlaceId> = {
   "place-overview": "home", "place-share": "invitation",
-  "place-hall": "night", "place-door": "night",
+  "place-hall": "home", "place-door": "night",
   "dashboard-tonight": "home", "dashboard-guests": "guests",
-  "dashboard-seating": "night", "dashboard-share": "invitation",
+  "dashboard-seating": "home", "dashboard-share": "invitation",
   "dashboard-access": "night", "exception-inbox": "home",
-  meals: "night", "seat-requests": "guests", "non-responders": "guests",
+  meals: "guests", "seat-requests": "guests", "non-responders": "guests",
   "night-report": "guests", "access-requests": "guests",
-  vip: "night", swap: "night", links: "invitation",
+  vip: "home", swap: "home", links: "invitation",
   "night-pin": "night", "print-plan": "night", "print-cards": "night", "print-pack": "night",
 };
 

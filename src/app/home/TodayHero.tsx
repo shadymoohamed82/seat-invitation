@@ -48,7 +48,7 @@ export default function TodayHero({
   return (
     <section
       data-today-hero={next ? next.state : "empty"}
-      className="chrome-card home-anchor mt-6 scroll-mt-8 p-5"
+      className="chrome-card home-anchor mt-4 scroll-mt-8 p-5"
       aria-label={copy.title}
     >
       <p className="eyebrow eyebrow-gold">
@@ -88,29 +88,9 @@ export default function TodayHero({
         </>
       )}
 
-      {today.needsPeople > 0 ? (
-        <p data-today-needs className="mt-3 text-sm font-semibold">
-          {today.needsPeople === 1
-            ? copy.needsSummaryOne
-            : copy.needsSummary.replace("{count}", String(today.needsPeople))}
-        </p>
-      ) : next ? (
+      {today.needsPeople === 0 && next ? (
         <p className="chrome-ink-2 mt-3 text-sm">{copy.allClear}</p>
       ) : null}
-
-      {today.preparedWaiting !== null && (
-        <p data-today-prepared className="mt-1 text-sm leading-relaxed">
-          <span className="font-semibold">
-            {today.preparedWaiting === 1
-              ? copy.preparedWaitingOne
-              : copy.preparedWaiting.replace(
-                  "{count}",
-                  String(today.preparedWaiting),
-                )}
-          </span>{" "}
-          <span className="chrome-ink-2">{copy.preparedWhat}</span>
-        </p>
-      )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Link

@@ -473,7 +473,7 @@ export default function EntryCard({
           href={googleCalendarUrl(event, venue, guest, seatsSummary, lang, dict)}
           target="_blank"
           rel="noreferrer"
-          className="btn-gold block rounded-full px-6 py-3.5 text-sm font-bold"
+          className="pill-action block w-full rounded-full border px-6 py-3.5 text-sm font-semibold"
         >
           {dict.addToCalendarGoogle}
         </a>

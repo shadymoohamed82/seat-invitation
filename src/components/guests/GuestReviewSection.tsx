@@ -44,7 +44,14 @@ export default function GuestReviewSection({
   tidyNotice: string | null;
 }) {
   const uncertainCount = rows.filter((r) => r.flags.includes("uncertain")).length;
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
+  const validPeople = rows
+    .filter((r) => r.name.trim().length > 0)
+    .reduce((n, r) => n + r.partySize, 0);
+  const addLabel =
+    lang === "ar"
+      ? `إضافة ${validCount} دعوة · ${validPeople} شخص`
+      : `Add ${validCount} invitations · ${validPeople} people`;
   const updateRow = onUpdateRow;
 
   return (
@@ -54,10 +61,7 @@ export default function GuestReviewSection({
         <section className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-5" style={{ borderColor: "var(--gold-hairline)" }}>
           {/* v2.4 (item 7): counts ride in a sans span — in the serif
               heading, "(0)" read as "(o)". */}
-          <h2 className="font-serif text-2xl font-semibold">
-            {dict.reviewTitle}{" "}
-            <span className="font-sans tabular-nums">({rows.length})</span>
-          </h2>
+          <h2 className="text-base font-bold">{dict.reviewTitle}</h2>
           {/* v2.6 (P2-2): the summary line forces the eye to the
               skipped rows before saving — no host saves a list
               believing 120 imported when 8 were skipped. */}
@@ -210,10 +214,10 @@ export default function GuestReviewSection({
             {saving ? (
               <span className="inline-flex items-center justify-center gap-2">
                 <PendingSpinner />
-                {dict.pendingSavingGuests} ({validCount})
+                {dict.pendingSavingGuests}
               </span>
             ) : (
-              `${dict.saveGuests} (${validCount})`
+              addLabel
             )}
           </button>
           {skippedCount > 0 && (

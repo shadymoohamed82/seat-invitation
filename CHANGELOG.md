@@ -7,6 +7,30 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Design transformation (2026-12-22): art-directed whole-platform
+  pass from the imagined-screens specs. Public face: landing hero
+  is the arch doorway with the sample seal as the one distinct
+  element and one gold step, paragraph wall and demo-disclaimer
+  headline deleted; templates lead with heading + one emotional
+  line per world and exactly two actions; pricing honesty banner
+  said once (founding disclaimer 3x→1x), couple amounts first,
+  refund as short rows; help/privacy open with a plain summary;
+  studio names appear live inside the arch. Organizer heart:
+  dashboard masthead deleted for a 48px bar + emotion line, one
+  filled button per screen, counts once with units (parties ≠
+  people), Night exists only when the door is on (confirmation-
+  only and hall/meals-only occasions are three complete rooms,
+  hall/seats in Home, meals in Guests, door PIN only in Night),
+  guests summary owns the counts with WhatsApp paste behind one
+  quiet disclosure, door merged to one count line with colour-
+  field verdicts, guest reply/ticket sticky with the code large
+  only when the door is on. Visual system: 60-30-10 and brass
+  ≤3% budgets as tokens, Arabic/motion/radius/elevation token
+  sets, gold gradient token deleted for flat brass, raw rgb()
+  literals replaced by alpha primitives, AA ratios measured and
+  recorded in DESIGN.md. Verdict stays FIX-closer until Shady's
+  eyes and phone pass.
+
 - Refund terms (2026-12-22): Shady approved — full refund
   before publish; full within 14 days of paying if unsent to
   guests; after sending, free postponement keeping the same

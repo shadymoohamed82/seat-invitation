@@ -20,7 +20,7 @@ import { getHostSecret } from "@/lib/host-client";
 import { ErrorNotice } from "@/components/ui";
 import { useLang } from "@/components/LanguageProvider";
 import HostGate from "./dashboard/HostGate";
-import StatsSection from "./dashboard/StatsSection";
+import StatsSection, { nightHeadline } from "./dashboard/StatsSection";
 import MealCounts from "./dashboard/MealCounts";
 import LinksPanel from "./dashboard/LinksPanel";
 import SendQueue from "./dashboard/SendQueue"; import NightReport from "./dashboard/NightReport";
@@ -123,6 +123,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
     invitation: { href: "#links", label: dict.invitationLinks },
     night: caps.hasDoor ? { href: `/door?event=${eventId}`, label: dict.doorCheckIn } : null,
   };
+  const printSection = renderPrintSection(event, guests, tables, theme, d.seating, calm);
   const placeProps = (placeId: DashboardPlaceId) => ({
     placeId,
     active: place.active === placeId,
@@ -152,7 +153,14 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
 
         {/* Home: phase, ONE Needs-you, counts once, room doors. */}
         <DashboardPlace {...placeProps("home")}>
-          <PhaseLine phase={phase} />
+          {(() => {
+            const headline = stats ? nightHeadline({ invited: stats.invited, arrived: stats.arrived, declined: stats.declined, eventDate: event.date, hasSeating: d.seating }) : null;
+            return headline ? (
+              <p data-night-headline className="mt-4 text-[20px] font-semibold leading-snug">
+                {headline.key === "nightBeginsIn" ? dict.nightBeginsIn.replace("{days}", String(headline.days)) : dict[headline.key]}
+              </p>
+            ) : <PhaseLine phase={phase} />;
+          })()}
           <ExceptionInbox guests={guests} seatRequests={d.seatRequests}
             eventDate={event.date} theme={theme} eventId={eventId}
             eventName={event.name} hasSeating={d.seating}
@@ -165,13 +173,24 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
               pollStale={d.pollStale} hasSeating={d.seating} eventDate={event.date} />
           )}
           <RoomDoors caps={caps} />
+          {/* The hall lives Home (spec §5a/§7), door or no door. */}
+          {caps.hasHall && venue && (
+            <HallMapSection eventId={eventId} venue={venue} tables={tables} hallSections={event.hallSections}
+              seats={d.data.seats} theme={theme} assignGuestId={d.assignGuestId}
+              selectedSeatId={d.selectedSeatId} onSeatClick={d.onSeatClick}
+              layoutLocked={d.data.layoutLocked} showSampleLegend={isDemo} />
+          )}
+          {d.seating && (
+            <SeatingSections d={d} eventId={eventId} guests={guests} tables={tables} theme={theme} />
+          )}
+          {!caps.hasDoor && printSection}
           <RoomSettings room="home" active={place.active === "home"} eventId={eventId} isDemo={isDemo} />
         </DashboardPlace>
 
         <DashboardPlace {...placeProps("guests")}>
-          {simpleConfirmation && (
+          {!caps.hasDoor && (
             <OptionalNightSettings caps={caps} onOpenGuests={() => place.setActive("guests")}
-              eventId={eventId} isDemo={isDemo} />
+              eventId={eventId} isDemo={isDemo} simpleConfirmation={simpleConfirmation} />
           )}
           {guestsVisited && <GuestManager eventId={eventId} isDemo={isDemo} embedded />}
           {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} active={place.active === "guests"} />}
@@ -181,6 +200,13 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
             onInviteSent={(id) => d.guestAction(id, "invite-sent")} theme={theme} hasSeating={d.seating} />
           <NightReport event={event} guests={guests} theme={theme} />
           <AccessRequests guests={guests} theme={theme} />
+          {caps.hasMeals && stats && <MealCounts event={event} stats={stats} theme={theme} />}
+          {caps.hasMeals && (
+            <CateringFreeze event={event} guests={guests} theme={theme}
+              hasSeating={d.seating} freeze={calm.freeze} busy={calm.busy}
+              onFreeze={() => void calm.act("freeze", d.seating)}
+              onUnfreeze={() => void calm.act("unfreeze")} />
+          )}
           <RoomSettings room="guests" active={place.active === "guests"} eventId={eventId} isDemo={isDemo} />
         </DashboardPlace>
 
@@ -194,7 +220,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           <TemplatesSection eventId={eventId} eventName={event.name} theme={theme} />
         </DashboardPlace>
 
-        {/* Night only with hall/door/meals data — no ghost. */}
+        {/* Night only when the door is on — no ghost. */}
         {nightVisible(caps) && (
           <DashboardPlace {...placeProps("night")}>
             {caps.hasDoor && stats && (
@@ -214,29 +240,27 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
                 <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={d.data.deputy?.name ?? null} />
               </>
             )}
-            {caps.hasHall && venue && (
-              <HallMapSection eventId={eventId} venue={venue} tables={tables} hallSections={event.hallSections}
-                seats={d.data.seats} theme={theme} assignGuestId={d.assignGuestId}
-                selectedSeatId={d.selectedSeatId} onSeatClick={d.onSeatClick}
-                layoutLocked={d.data.layoutLocked} showSampleLegend={isDemo} />
-            )}
-            {d.seating && (
-              <SeatingSections d={d} eventId={eventId} guests={guests} tables={tables} theme={theme} />
-            )}
-            {caps.hasMeals && stats && <MealCounts event={event} stats={stats} theme={theme} />}
-            {caps.hasMeals && (
-              <CateringFreeze event={event} guests={guests} theme={theme}
-                hasSeating={d.seating} freeze={calm.freeze} busy={calm.busy}
-                onFreeze={() => void calm.act("freeze", d.seating)}
-                onUnfreeze={() => void calm.act("unfreeze")} />
-            )}
-            <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={d.seating}
-              lastPrint={calm.lastPrint} onPrintPack={() => calm.act("print")} />
+            {printSection}
             <RoomSettings room="night" active={place.active === "night"} eventId={eventId} isDemo={isDemo} />
           </DashboardPlace>
         )}
       </div>
     </main>
     </>
+  );
+}
+
+/** One print element, rendered Home (doorless) XOR Night (door on). */
+function renderPrintSection(
+  event: Parameters<typeof PrintSection>[0]["event"],
+  guests: Parameters<typeof PrintSection>[0]["guests"],
+  tables: Parameters<typeof PrintSection>[0]["tables"],
+  theme: Parameters<typeof PrintSection>[0]["theme"],
+  hasSeating: boolean,
+  calm: ReturnType<typeof useHostCalm>,
+) {
+  return (
+    <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={hasSeating}
+      lastPrint={calm.lastPrint} onPrintPack={() => calm.act("print")} />
   );
 }

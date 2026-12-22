@@ -49,11 +49,12 @@ describe("S8 places — five real places, capability-true", () => {
       "home", "guests", "invitation",
     ]);
   });
-  it("hall-view-no-QR: Hall look-only present, Door absent", () => {
+  it("hall-view-no-QR: three rooms, hall lives Home, no Night ghost", () => {
     expect(visiblePlaces(hallViewNoQr).map((p) => p.id)).toEqual([
-      "home", "guests", "invitation", "night",
+      "home", "guests", "invitation",
     ]);
-    expect(sectionsForPlace("night", hallViewNoQr)).toEqual(["HallMapSection", "PrintSection", "SettingsForm:night"]);
+    expect(sectionsForPlace("home", hallViewNoQr)).toContain("HallMapSection");
+    expect(sectionsForPlace("night", hallViewNoQr)).toEqual([]);
   });
   it("company without hall keeps Door, loses Hall", () => {
     expect(visiblePlaces(companyNoHall).map((p) => p.id)).toEqual([
@@ -100,13 +101,13 @@ describe("S8 anchor-soup gone — hashes resolve to places", () => {
     expect(placeForHash("#place-share")).toBe("invitation");
     expect(placeForHash("#dashboard-tonight")).toBe("home");
     expect(placeForHash("#dashboard-guests")).toBe("guests");
-    expect(placeForHash("#dashboard-seating")).toBe("night");
+    expect(placeForHash("#dashboard-seating")).toBe("home");
     expect(placeForHash("#dashboard-share")).toBe("invitation");
     expect(placeForHash("#dashboard-access")).toBe("night");
     expect(placeForHash("#links")).toBe("invitation");
-    expect(placeForHash("#vip")).toBe("night");
+    expect(placeForHash("#vip")).toBe("home");
     expect(placeForHash("#non-responders")).toBe("guests");
-    expect(placeForHash("#meals")).toBe("night");
+    expect(placeForHash("#meals")).toBe("guests");
     expect(placeForHash("#print-plan")).toBe("night");
     expect(placeForHash("#exception-inbox")).toBe("home");
     expect(placeForHash("#nope")).toBeNull();

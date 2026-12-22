@@ -26,9 +26,18 @@ export function RefundTerms({ dict }: { dict: Dict }) {
       <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">
         {dict.trustRefundWhat}
       </p>
-      <ul className="chrome-ink-2 mt-3 list-disc space-y-2 ps-5 text-sm leading-relaxed">
+      {/* Short rows, hairline-separated — scannable terms,
+          never a wall of text (design transformation §3.4). */}
+      <ul className="mt-2">
         {lines.map((line) => (
-          <li key={line}>{line}</li>
+          <li
+            key={line}
+            data-refund-row
+            className="chrome-ink-2 hairline-rule flex items-start gap-3 py-3 text-sm leading-relaxed first:border-t-0"
+          >
+            <span aria-hidden="true" className="mt-0.5 font-bold">—</span>
+            <span>{line}</span>
+          </li>
         ))}
       </ul>
     </section>

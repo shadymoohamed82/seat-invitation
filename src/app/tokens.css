@@ -258,20 +258,13 @@ html.dark {
   --evergreen-11: #10291d;
   --evergreen-12: #0d231a;
 
-  /* Champagne foil: a gradient, not a flat gold — light moving
-     across metal. Hairlines + the one CTA only. */
+  /* Champagne foil stops: flat brass material (spec §2.3 —
+     brass is never a gradient; the former foil-gradient token
+     was removed 2026-12-22, its uses are flat foil/hairline). */
   --foil-1: #8a6d1b;
   --foil-2: #c9a227;
   --foil-3: #e7c873;
   --foil-4: #f5e9c8;
-  --foil-gradient: linear-gradient(
-    100deg,
-    var(--foil-1) 0%,
-    var(--foil-2) 28%,
-    var(--foil-4) 50%,
-    var(--foil-3) 68%,
-    var(--foil-1) 100%
-  );
   --foil-hairline: color-mix(in srgb, var(--foil-2) 55%, transparent);
   --foil-hairline-soft: color-mix(in srgb, var(--foil-2) 32%, transparent);
 
@@ -575,4 +568,177 @@ html.dark {
 [data-palette="halls"] {
   --world-60: #1b1712; --world-30: #f3ead8; --world-10: #c9a227;
   --world-muted: #b8a88e; --world-soft: #2a231b; --world-on-accent: #1b1712;
+}
+
+/* ============================================================
+   Visual-system tokens — 2026-12-22 spec §2-§8 (slice C).
+   S-A gave three layers + per-world palettes; this section
+   closes the named gaps without renaming anything other
+   slices reference: brass as a rationed material, accent
+   budgets, Arabic type rules, one motion scale, closed
+   radius/elevation/touch set, semantic role aliases, and
+   alpha primitives so rule layers carry zero raw colour.
+   Measured AA ratios for these pairs live in DESIGN.md.
+   ============================================================ */
+:root {
+  /* Measured 60-30-10 budgets (spec §2.2): visual weight per
+     screen, audited on 390px screenshots. Accent 10% is the
+     guest/public ceiling; product/ops ration to 5%; brass
+     sits inside the accent allowance at <=3%. */
+  --budget-ground: 60%;
+  --budget-structure: 30%;
+  --budget-accent: 10%;
+  --budget-accent-ops: 5%;
+  --budget-brass: 3%;
+
+  /* Brass is a material, never a theme (spec §2.3): hairlines,
+     seal edge, arch keyline, initials, stamp ink. Never body
+     text on light ground (use --brass-ink, AA on paper/ivory),
+     never a fill larger than the seal, never a gradient —
+     flat material plus one highlight line at most. Removing
+     brass from a screen must leave it still warm (ivory
+     ground + warm ink carry the warmth). */
+  --brass: #a97c2f;
+  --brass-ink: #7a5a12;
+  --brass-graphic: #c9a227;
+  --brass-on-night: #e7c873;
+
+  /* Semantic role aliases (spec §2.1): components may use the
+     role name; values resolve through the chrome tokens, so
+     light/dark follow automatically. State colours are shared
+     across worlds and always pair with icon + word. */
+  --ground: var(--chrome-bg);
+  --surface: var(--chrome-surface);
+  --ink: var(--chrome-ink);
+  --ink-muted: var(--chrome-ink-2);
+  --line: var(--chrome-line);
+  --accent: var(--chrome-accent-strong);
+  --accent-solid: var(--chrome-accent-solid);
+  --accent-ink: var(--chrome-on-accent);
+  --focus: var(--chrome-focus);
+  --success: var(--chrome-success);
+  --warning: var(--chrome-warning);
+
+  /* Arabic type rules (spec §4.1, non-negotiable): Arabic is a
+     connected script — tracking is always 0; size runs ~10%
+     larger than the Latin equivalent; body leading 1.75,
+     headings 1.25 (Latin body 1.55, display ~1.02). Hierarchy
+     by weight/size/colour, never uppercase. */
+  --type-ar-scale: 1.1;
+  --leading-body: 1.55;
+  --leading-display: 1.02;
+  --leading-ar-body: 1.75;
+  --leading-ar-heading: 1.25;
+  --tracking-ar: 0;
+  --tracking-display: -0.02em;
+  --tracking-label: 0.06em;
+  --measure-ar-max: 65ch;
+
+  /* Motion (spec §7): choreography with a job — transform and
+     opacity only. Staged moments (seal/arch/hall/stamp) cap
+     at 900ms total, skippable, never blocking input. No
+     linear except progress; no bounce except the stamp's
+     single settle. Legacy --ds-dur* values stay for existing
+     rules; new work uses this scale. */
+  --motion-micro: 120ms;
+  --motion-standard: 200ms;
+  --motion-enter: 280ms;
+  --motion-exit: 180ms;
+  --motion-staged: 900ms;
+  --motion-stagger: 50ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Radius / elevation / touch (spec §5): one knob per family.
+     Product controls 8, guest controls 12, surfaces 12,
+     sheets/modals 16; pill CTA is guest/invitation only.
+     Elevation: E0 flat, E1 line separation (no shadow in
+     light), E2 floating, E3 modal over --scrim. One
+     separation method per element — border OR shadow OR
+     background shift, never two. No glass, no blur panels. */
+  --radius-control: 8px;
+  --radius-guest-control: 12px;
+  --radius-surface: 12px;
+  --radius-sheet: 16px;
+  --radius-pill: 999px;
+  --elev-0: none;
+  --elev-1: none;
+  --elev-2: 0 8px 24px rgb(18 16 30 / 0.14);
+  --scrim: rgb(18 16 30 / 0.45);
+  --touch-min: 44px;
+  --touch-door: 56px;
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  /* Spacing: 4px base grid, closed step set (spec §5). */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* Alpha primitives: every translucent colour the rule
+     layers use, named by base + percent. Rule layers carry
+     no raw rgb() — a new alpha is a token change here. */
+  --alpha-amber-10: rgb(251 191 36 / 0.1);
+  --alpha-amber-16: rgb(251 191 36 / 0.16);
+  --alpha-amber-light-45: rgb(252 211 77 / 0.45);
+  --alpha-black-0: rgb(0 0 0 / 0);
+  --alpha-black-30: rgb(0 0 0 / 0.3);
+  --alpha-black-35: rgb(0 0 0 / 0.35);
+  --alpha-black-40: rgb(0 0 0 / 0.4);
+  --alpha-black-45: rgb(0 0 0 / 0.45);
+  --alpha-black-50: rgb(0 0 0 / 0.5);
+  --alpha-black-55: rgb(0 0 0 / 0.55);
+  --alpha-black-65: rgb(0 0 0 / 0.65);
+  --alpha-black-75: rgb(0 0 0 / 0.75);
+  --alpha-candle-10: rgb(242 201 107 / 0.1);
+  --alpha-evergreen-42: rgb(4 14 9 / 0.42);
+  --alpha-gold-16: rgb(201 162 39 / 0.16);
+  --alpha-gold-35: rgb(201 162 39 / 0.35);
+  --alpha-ink-14: rgb(42 29 19 / 0.14);
+  --alpha-ink-45: rgb(42 29 19 / 0.45);
+  --alpha-ivory-25: rgb(245 238 221 / 0.25);
+  --alpha-ivory-5: rgb(245 238 221 / 0.05);
+  --alpha-ivory-8: rgb(245 238 221 / 0.08);
+  --alpha-night-28: rgb(22 17 12 / 0.28);
+  --alpha-night-32: rgb(22 17 12 / 0.32);
+  --alpha-night-45: rgb(22 17 12 / 0.45);
+  --alpha-red-12: rgb(239 68 68 / 0.12);
+  --alpha-red-light-45: rgb(252 165 165 / 0.45);
+  --alpha-stone-12: rgb(28 25 23 / 0.12);
+  --alpha-stone-22: rgb(28 25 23 / 0.22);
+  --alpha-stone-35: rgb(28 25 23 / 0.35);
+  --alpha-stone-4: rgb(28 25 23 / 0.04);
+  --alpha-stone-5: rgb(28 25 23 / 0.05);
+  --alpha-stone-8: rgb(28 25 23 / 0.08);
+  --alpha-walnut-40: rgb(59 42 30 / 0.4);
+  --alpha-walnut-5-5: rgb(59 42 30 / 0.055);
+  --alpha-white-10: rgb(255 255 255 / 0.1);
+  --alpha-white-20: rgb(255 255 255 / 0.2);
+  --alpha-white-6: rgb(255 255 255 / 0.06);
+  --alpha-white-8: rgb(255 255 255 / 0.08);
+}
+html.dark {
+  --elev-2: 0 8px 24px rgb(0 0 0 / 0.5);
+  --scrim: rgb(0 0 0 / 0.6);
+}
+/* Reduced motion (spec §7.3): staged moments collapse to an
+   instant state + 120ms crossfade budget; end states are
+   identical — reduced motion never means missing information. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-micro: 0ms;
+    --motion-standard: 120ms;
+    --motion-enter: 120ms;
+    --motion-exit: 120ms;
+    --motion-staged: 120ms;
+    --motion-stagger: 0ms;
+  }
 }

@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { formatEventTime, type Dict, type Lang } from "@/lib/i18n";
 import { homeReadiness, type HomeEvent, type HomeVenueMap } from "./organizer-home";
-import { SeatMap } from "@/components/SeatMap";
 import { SansDigits } from "@/components/ui";
-import { expandTablePreviews } from "@/lib/shared/table-preview";
 import ClientLabelEditor from "./ClientLabelEditor";
 
 /**
@@ -66,7 +64,7 @@ export default function EventCard({
       : event.state === "finished"
         ? { borderColor: "var(--gold-hairline)", opacity: 0.65 }
         : { borderColor: "var(--gold-hairline-solid)" };
-  const layout = event.venueId ? venueMaps[event.venueId] : undefined;
+  void venueMaps;
   const date = new Date(event.date);
   const locale = lang === "ar" ? "ar-EG" : "en-US";
   const dayNumeral = date.toLocaleDateString(locale, { day: "numeric" });
@@ -79,27 +77,13 @@ export default function EventCard({
 
   return (
     <article
-      className="rounded-3xl border p-5 shadow-sm"
+      className="rounded-2xl border p-5"
       style={{
         borderColor: event.state === "tonight" ? "var(--brand-gold)" : "var(--gold-hairline)",
       }}
     >
-      {layout && (
-        <div
-          className="mb-4 overflow-hidden rounded-2xl"
-          style={{ background: layout.theme.bg }}
-        >
-          <SeatMap
-            tables={expandTablePreviews(layout.tables)}
-            theme={layout.theme}
-            features={layout.features}
-            compact
-            showLegend={false}
-          />
-        </div>
-      )}
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-serif min-w-0 break-words text-2xl font-semibold leading-tight [overflow-wrap:anywhere]">
+        <h3 className="min-w-0 break-words text-xl font-semibold leading-tight [overflow-wrap:anywhere]">
           <SansDigits text={event.name} />
         </h3>
         <span
@@ -109,25 +93,12 @@ export default function EventCard({
           {chip}
         </span>
       </div>
-      <div className="mt-3 flex items-center gap-3">
-        <span
-          className="text-4xl font-bold leading-none"
-          style={{ color: "var(--chrome-accent-strong)" }}
-        >
-          {dayNumeral}
-        </span>
-        <span className="text-start text-[11px] font-semibold uppercase leading-relaxed tracking-wide opacity-80">
-          <span className="block">
-            <bdi>{monthYear}</bdi>
-          </span>
-          <span className="block">
-            <bdi>{weekday}</bdi> — <span dir="ltr">{timeStr}</span>
-          </span>
-          <span className="block break-words [overflow-wrap:anywhere]">
-            <bdi>{event.venueName ?? dict.homeNoVenue}</bdi>
-          </span>
-        </span>
-      </div>
+      <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">
+        <bdi>{weekday} {dayNumeral} {monthYear}</bdi>
+        {" · "}
+        <span dir="ltr">{timeStr}</span>
+        {event.venueName ? <>{" · "}<bdi>{event.venueName}</bdi></> : null}
+      </p>
       {showClientLabel && (
         <ClientLabelEditor
           eventId={event.id}
@@ -155,9 +126,9 @@ export default function EventCard({
       )}
       {event.counts !== null && (
         <p className="mt-2 text-sm">
-          {dict.homeConfirmed.replace("{count}", String(event.counts.confirmed))}
-          {" · "}
-          {dict.homeArrived.replace("{count}", String(event.counts.arrived))}
+          {lang === "ar"
+            ? `${event.counts.confirmed} شخص أكّدوا الحضور`
+            : `${event.counts.confirmed} people confirmed`}
         </p>
       )}
       <div className="mt-4 flex flex-wrap gap-3">
@@ -179,6 +150,14 @@ export default function EventCard({
         >
           {dict.homeOpen}
         </Link>
+        {event.state === "finished" && (
+          <Link
+            href={`/events/${event.id}/report`}
+            className="quiet-link inline-flex min-h-11 items-center px-2 text-sm font-semibold"
+          >
+            {dict.homeReport}
+          </Link>
+        )}
         <Link
           href={`/events/${event.id}/duplicate`}
           className="quiet-link inline-flex min-h-11 items-center px-2 text-sm font-semibold"
@@ -186,12 +165,6 @@ export default function EventCard({
           {event.state === "finished"
             ? dict.homeRepeatNextYear
             : dict.duplicateEvent}
-        </Link>
-        <Link
-          href={`/events/${event.id}/report`}
-          className="quiet-link inline-flex min-h-11 items-center px-2 text-sm font-semibold"
-        >
-          {dict.homeReport}
         </Link>
       </div>
     </article>

@@ -71,8 +71,11 @@ describe("dashboard places — the five-place map", () => {
     expect(sectionsForPlace("home", { hasHall: false, hasSeating: false, hasDoor: false, hasMeals: false }))
       .not.toContain("HostAccessPanel");
     expect(sectionsForPlace("night", flagship)).toContain("HostAccessPanel");
+    // Slice B: Night is door-only; hall/print live Home.
     expect(sectionsForPlace("night", { hasHall: true, hasSeating: false, hasDoor: false, hasMeals: false }))
-      .toEqual(["HallMapSection", "PrintSection", "SettingsForm:night"]);
+      .toEqual([]);
+    expect(sectionsForPlace("home", { hasHall: true, hasSeating: false, hasDoor: false, hasMeals: false }))
+      .toContain("HallMapSection");
   });
 });
 
@@ -122,11 +125,11 @@ describe("dashboard places — hash landing (legacy anchors preserved)", () => {
     expect(placeForHash("#seat-requests")).toBe("guests");
     expect(placeForHash("#access-requests")).toBe("guests");
     expect(placeForHash("#links")).toBe("invitation");
-    expect(placeForHash("#vip")).toBe("night");
-    expect(placeForHash("#swap")).toBe("night");
-    expect(placeForHash("#meals")).toBe("night");
+    expect(placeForHash("#vip")).toBe("home");
+    expect(placeForHash("#swap")).toBe("home");
+    expect(placeForHash("#meals")).toBe("guests");
     expect(placeForHash("#print-plan")).toBe("night");
-    expect(placeForHash("#dashboard-seating")).toBe("night");
+    expect(placeForHash("#dashboard-seating")).toBe("home");
     expect(placeForHash("#dashboard-access")).toBe("night");
     expect(placeForHash("#place-door")).toBe("night");
     expect(placeForHash("#nope")).toBeNull();
@@ -154,8 +157,12 @@ describe("dashboard places — composer shape (structural pin)", () => {
       ) ?? [];
       expect(uses, section).toHaveLength(1);
       const at = composed.indexOf(needle);
-      expect(at, section).toBeGreaterThan(last);
-      last = at;
+      // PrintSection is one element rendered in Home (doorless)
+      // XOR Night (door on); its definition sits above the rooms.
+      if (section !== "PrintSection") {
+        expect(at, section).toBeGreaterThan(last);
+        last = at;
+      }
     }
   });
 

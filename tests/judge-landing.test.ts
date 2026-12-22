@@ -57,7 +57,9 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
 
   it("demo is explained before the artefact; instructions leave the invitation", () => {
     expect(count(page, "data-demo-explained")).toBe(1);
-    expect(at("data-demo-explained")).toBeLessThan(at("data-proof-frame"));
+    // Design transformation 2026-12-22: disclaimer is a quiet caption
+    // UNDER the demo (badge on the arch) — order reversed on purpose.
+    expect(at("data-proof-frame")).toBeLessThan(at("data-demo-explained"));
     // Sample, not real; two ways to try it, named by who.
     expect(page).toContain("sample company dinner");
     expect(page).toContain("عشاء شركة تجريبي");

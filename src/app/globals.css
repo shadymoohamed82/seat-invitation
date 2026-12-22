@@ -125,25 +125,25 @@ html.dark .bg-white {
   background-color: var(--neutral-3);
 }
 html.dark .bg-white\/60 {
-  background-color: rgb(255 255 255 / 0.06);
+  background-color: var(--alpha-white-6);
 }
 html.dark .bg-white\/70 {
-  background-color: rgb(255 255 255 / 0.08);
+  background-color: var(--alpha-white-8);
 }
 html.dark .bg-black\/5 {
-  background-color: rgb(255 255 255 / 0.06);
+  background-color: var(--alpha-white-6);
 }
 html.dark .bg-\[\#FAF6EF\] {
   background-color: var(--neutral-3);
 }
 html.dark .bg-amber-50 {
-  background-color: rgb(251 191 36 / 0.1);
+  background-color: var(--alpha-amber-10);
 }
 html.dark .bg-amber-100 {
-  background-color: rgb(251 191 36 / 0.16);
+  background-color: var(--alpha-amber-16);
 }
 html.dark .bg-red-50 {
-  background-color: rgb(239 68 68 / 0.12);
+  background-color: var(--alpha-red-12);
 }
 html.dark .text-red-900,
 html.dark .text-red-900\/80,
@@ -155,13 +155,13 @@ html.dark .text-amber-900 {
   color: var(--amber-text);
 }
 html.dark .bg-black\/10 {
-  background-color: rgb(255 255 255 / 0.08);
+  background-color: var(--alpha-white-8);
 }
 html.dark .border-amber-300 {
-  border-color: rgb(252 211 77 / 0.45);
+  border-color: var(--alpha-amber-light-45);
 }
 html.dark .border-red-300 {
-  border-color: rgb(252 165 165 / 0.45);
+  border-color: var(--alpha-red-light-45);
 }
 /* Inputs inherit the page text colour; on dark pages that is light, so
  * their borders must stay visible. (Their backgrounds are covered by
@@ -169,7 +169,7 @@ html.dark .border-red-300 {
 html.dark input,
 html.dark select,
 html.dark textarea {
-  border-color: rgb(255 255 255 / 0.2);
+  border-color: var(--alpha-white-20);
 }
 
 /* Arabic: Cairo for UI text, Amiri for serif headings. */
@@ -303,9 +303,9 @@ html[dir="rtl"] .tracking-\[0\.25em\]:not([dir="ltr"]) {
 .photo-scrim {
   background: linear-gradient(
     180deg,
-    rgb(0 0 0 / 0) 40%,
-    rgb(0 0 0 / 0.55) 75%,
-    rgb(0 0 0 / 0.75) 100%
+    var(--alpha-black-0) 40%,
+    var(--alpha-black-55) 75%,
+    var(--alpha-black-75) 100%
   );
 }
 
@@ -327,7 +327,7 @@ html[dir="rtl"] .tracking-\[0\.25em\]:not([dir="ltr"]) {
   background: linear-gradient(
     105deg,
     transparent 40%,
-    rgb(255 255 255 / 0.1) 50%,
+    var(--alpha-white-10) 50%,
     transparent 60%
   );
   transform: translateX(-100%);
@@ -408,10 +408,10 @@ button:hover:not(:disabled) {
 }
 .card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgb(42 29 19 / 0.14);
+  box-shadow: 0 8px 24px var(--alpha-ink-14);
 }
 html.dark .card-hover:hover {
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  box-shadow: 0 8px 24px var(--alpha-black-50);
 }
 
 /* Step 8 (F P4) — the two container treatments. Dark = "the
@@ -828,7 +828,7 @@ button:active .seat-dot-available {
  * chrome headings use .chrome-title (Montserrat/Cairo via body). */
 .chrome-bg { background-color: var(--chrome-bg); color: var(--chrome-ink); }
 .chrome-surface { background-color: var(--chrome-surface); color: var(--chrome-ink); }
-.chrome-raised { background-color: var(--chrome-raised); color: var(--chrome-ink); box-shadow: 0 8px 24px rgb(28 25 23 / 0.08); }
+.chrome-raised { background-color: var(--chrome-raised); color: var(--chrome-ink); box-shadow: 0 8px 24px var(--alpha-stone-8); }
 html.dark .chrome-raised { box-shadow: none; border: 1px solid var(--chrome-line); }
 .chrome-card { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line); border-radius: 16px; }
 .chrome-ink { color: var(--chrome-ink); }
@@ -889,7 +889,7 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  box-shadow: 0 4px 18px rgb(0 0 0 / 0.35);
+  box-shadow: 0 4px 18px var(--alpha-black-35);
   padding: 0;
   transition: left 0.18s ease, top 0.18s ease;
 }
@@ -902,7 +902,7 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
 .ai-icon[data-dragging="true"] {
   cursor: grabbing;
   transition: none;
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
+  box-shadow: 0 10px 28px var(--alpha-black-45);
 }
 /* Gentle idle presence: the glyph bobs, the disc stays put so a
  * tap target never moves. Transform-only; still while dragging
@@ -973,7 +973,7 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
   line-height: 1.2;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 4px 18px rgb(0 0 0 / 0.35);
+  box-shadow: 0 4px 18px var(--alpha-black-35);
 }
 .ai-icon-hint[data-bottom-bar="true"] {
   bottom: calc(var(--ai-icon-offset) + var(--ai-icon-size) + 14px);
@@ -1024,7 +1024,7 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
   background: var(--night);
   color: var(--brand-ivory);
   border: 1px solid var(--gold-hairline-strong);
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.45);
+  box-shadow: 0 12px 40px var(--alpha-black-45);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1068,7 +1068,7 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgb(0 0 0 / 0.4);
+  background: var(--alpha-black-40);
 }
 @media (min-width: 768px) {
   .ai-panel-backdrop {
@@ -1143,7 +1143,7 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
   color: var(--brand-ivory);
 }
 .host-menu-sheet::backdrop {
-  background: rgb(0 0 0 / 0.45);
+  background: var(--alpha-black-45);
 }
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -1188,7 +1188,7 @@ html[dir="rtl"] .persona-door .door-num { letter-spacing: 0; }
 html[dir="rtl"] .persona-door .door-name { font-family: "Amiri", serif; line-height: 1.4; }
 .persona-door .door-what { margin-top: 0.5rem; font-size: 0.9375rem; line-height: 1.65; color: var(--chrome-ink-2); max-width: 26rem; }
 .persona-door .door-open { margin-top: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--chrome-accent-strong); }
-.persona-door .door-arrow { transition: transform 0.2s ease; }
+.persona-door .door-arrow { transition: transform var(--motion-standard) var(--ease-standard); }
 .persona-door:hover .door-arrow { transform: translateX(4px); }
 html[dir="rtl"] .persona-door .door-arrow { transform: scaleX(-1); }
 html[dir="rtl"] .persona-door:hover .door-arrow { transform: scaleX(-1) translateX(4px); }
@@ -1300,7 +1300,7 @@ html[dir="rtl"] .host-interior h1.font-serif { line-height: 1.3; }
 /* B-INVITE + B-TICKET — the seal draws itself (SVG stroke-dashoffset,
  * 600 ms, once) and the monogram fades in after it. */
 .night-seal-glow {
-  box-shadow: 0 0 24px rgb(201 162 39 / 0.35);
+  box-shadow: 0 0 24px var(--alpha-gold-35);
 }
 .night-seal-draw {
   animation: night-seal-draw 600ms ease-out forwards;
@@ -1372,7 +1372,7 @@ html[dir="rtl"] .host-interior h1.font-serif { line-height: 1.3; }
   flex: 1;
   height: 3px;
   border-radius: 2px;
-  background: var(--night-track, rgb(245 238 221 / 0.25));
+  background: var(--night-track, var(--alpha-ivory-25));
 }
 .night-progress i.on {
   background: var(--night-gold, var(--brand-gold));
@@ -1381,14 +1381,14 @@ html[dir="rtl"] .host-interior h1.font-serif { line-height: 1.3; }
   background: linear-gradient(
     90deg,
     var(--night-gold, var(--brand-gold)) 50%,
-    var(--night-track, rgb(245 238 221 / 0.25)) 50%
+    var(--night-track, var(--alpha-ivory-25)) 50%
   );
 }
 html[dir="rtl"] .night-progress i.half {
   background: linear-gradient(
     -90deg,
     var(--night-gold, var(--brand-gold)) 50%,
-    var(--night-track, rgb(245 238 221 / 0.25)) 50%
+    var(--night-track, var(--alpha-ivory-25)) 50%
   );
 }
 
@@ -1549,7 +1549,7 @@ html[dir="rtl"] .ds-occasion-name { font-family: "Amiri", serif; line-height: 1.
   display: inline-flex; align-items: center; gap: 0.45rem;
   font-weight: 700; color: var(--chrome-accent-strong);
 }
-.ds-occasion-start .door-arrow { transition: transform 0.2s ease; }
+.ds-occasion-start .door-arrow { transition: transform var(--motion-standard) var(--ease-standard); }
 .ds-occasion-start:hover .door-arrow { transform: translateX(4px); }
 html[dir="rtl"] .ds-occasion-start .door-arrow { transform: scaleX(-1); }
 html[dir="rtl"] .ds-occasion-start:hover .door-arrow { transform: scaleX(-1) translateX(4px); }
@@ -1591,11 +1591,11 @@ html[dir="rtl"] .ds-occasion-start:hover .door-arrow { transform: scaleX(-1) tra
 /* Grain: paper tooth from a dot lattice, no image bytes. */
 .ds-grain::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: radial-gradient(rgb(59 42 30 / 0.055) 1px, transparent 1px);
+  background-image: radial-gradient(var(--alpha-walnut-5-5) 1px, transparent 1px);
   background-size: 5px 5px; mix-blend-mode: multiply;
 }
 html.dark .ds-grain::after {
-  background-image: radial-gradient(rgb(245 238 221 / 0.05) 1px, transparent 1px);
+  background-image: radial-gradient(var(--alpha-ivory-5) 1px, transparent 1px);
   mix-blend-mode: screen;
 }
 
@@ -1612,13 +1612,13 @@ html.dark .ds-grain::after {
   background: var(--chrome-surface);
   border: 1px solid var(--chrome-line);
   border-radius: 16px;
-  box-shadow: 0 1px 2px rgb(28 25 23 / 0.04), 0 12px 32px -16px rgb(28 25 23 / 0.12);
+  box-shadow: 0 1px 2px var(--alpha-stone-4), 0 12px 32px -16px var(--alpha-stone-12);
   padding: 1.5rem;
   margin-top: 1rem;
 }
 html.dark .host-interior .card-admin,
 html.dark .host-interior .chrome-card:not(.host-keep-card) {
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.55);
+  box-shadow: 0 1px 2px var(--alpha-black-30), 0 12px 32px -16px var(--alpha-black-55);
 }
 .host-interior .host-group-body > .card-admin:first-child,
 .host-interior .host-group-body > .chrome-card:first-child { margin-top: 1rem; padding-top: 1.5rem; }
@@ -1639,7 +1639,7 @@ html.dark .host-interior .chrome-card:not(.host-keep-card) {
   border: 1px solid var(--chrome-line);
   border-radius: 16px;
   padding: 1.25rem 1.25rem 1rem;
-  box-shadow: 0 1px 2px rgb(28 25 23 / 0.04);
+  box-shadow: 0 1px 2px var(--alpha-stone-4);
 }
 .stat-ledger > div + div { border-inline-start: 1px solid var(--chrome-line); }
 @media (max-width: 640px) {
@@ -1662,7 +1662,7 @@ html.dark .host-interior .chrome-card:not(.host-keep-card) {
 .ds-photo-img { object-fit: cover; }
 .ds-photo-shade {
   position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, transparent 55%, rgb(22 17 12 / 0.28));
+  background: linear-gradient(180deg, transparent 55%, var(--alpha-night-28));
 }
 @media (prefers-reduced-motion: no-preference) {
   .ds-hero-panel .ds-photo-img { animation: ds-photo-drift 24s ease-in-out infinite alternate; }
@@ -1705,6 +1705,7 @@ html.dark .host-interior .chrome-card:not(.host-keep-card) {
 .night-viz-seg { transition: stroke-dasharray var(--ds-dur) var(--ds-ease); }
 .night-viz-centre { font-size: 1.6rem; font-weight: 700; fill: var(--chrome-ink); font-variant-numeric: tabular-nums; }
 .night-viz-centre-label { font-size: 0.62rem; letter-spacing: 0.14em; fill: var(--chrome-ink-2); }
+html[dir="rtl"] .night-viz-centre-label { letter-spacing: 0; }
 .night-viz-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; font-size: 0.9rem; }
 .night-viz-legend li { display: flex; align-items: center; gap: 0.55rem; }
 .night-viz-legend strong { margin-inline-start: auto; padding-inline-start: 1rem; }
@@ -1737,7 +1738,7 @@ html[dir="rtl"] .night-viz-bar i { transform-origin: right; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .host-interior .card-admin:hover {
     transform: translateY(-2px);
-    box-shadow: 0 2px 4px rgb(28 25 23 / 0.05), 0 20px 40px -20px rgb(28 25 23 / 0.22);
+    box-shadow: 0 2px 4px var(--alpha-stone-5), 0 20px 40px -20px var(--alpha-stone-22);
   }
 }
 
@@ -1754,7 +1755,7 @@ html[dir="rtl"] .night-viz-bar i { transform-origin: right; }
 .host-masthead-photo { display: none; }
 .host-masthead-photo::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, transparent 40%, rgb(22 17 12 / 0.32));
+  background: linear-gradient(180deg, transparent 40%, var(--alpha-night-32));
 }
 @media (min-width: 768px) {
   .host-masthead { grid-template-columns: minmax(0, 1fr) 17rem; }
@@ -1779,7 +1780,7 @@ html[dir="rtl"] .night-viz-bar i { transform-origin: right; }
     box-shadow var(--ds-dur-fast) var(--ds-ease);
 }
 .host-action-pill:hover, .host-action-pill:focus-visible {
-  transform: translateY(-1px); box-shadow: 0 8px 20px -10px rgb(28 25 23 / 0.35);
+  transform: translateY(-1px); box-shadow: 0 8px 20px -10px var(--alpha-stone-35);
 }
 
 /* KPI cards: label top, loud tabular number, honest share bar. */
@@ -1810,8 +1811,8 @@ html[dir="rtl"] .stat-share-track i { transform-origin: right; }
 
 /* Rail: active destination is a pill, hover lifts quietly. */
 .host-rail-item { transition: background var(--ds-dur-fast) var(--ds-ease), opacity var(--ds-dur-fast) var(--ds-ease); }
-.host-rail-item:hover { background: rgb(245 238 221 / 0.08); opacity: 1; }
-.host-rail-item-on { background: rgb(201 162 39 / 0.16); box-shadow: inset 0 0 0 1px var(--gold-hairline); }
+.host-rail-item:hover { background: var(--alpha-ivory-8); opacity: 1; }
+.host-rail-item-on { background: var(--alpha-gold-16); box-shadow: inset 0 0 0 1px var(--gold-hairline); }
 
 @media (prefers-reduced-motion: reduce) {
   .host-action-pill, .host-rail-item { transition: none; }
@@ -1841,7 +1842,7 @@ html[dir="rtl"] .world-name-display { font-family: var(--font-arabic); }
 .world-hero-numeral-back { height: 12rem; }
 .world-hero-ledger-top { height: 9.5rem; }
 /* Digits are sans/tabular, never serif (serif-digit rule). */
-.world-numeral { position: absolute; inset-inline-end: .4rem; bottom: -1.4rem; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 7.5rem; line-height: 1; font-weight: 600; color: var(--world-art-ink); opacity: .92; text-shadow: 0 2px 18px rgb(0 0 0 / .35); }
+.world-numeral { position: absolute; inset-inline-end: .4rem; bottom: -1.4rem; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 7.5rem; line-height: 1; font-weight: 600; color: var(--world-art-ink); opacity: .92; text-shadow: 0 2px 18px var(--alpha-black-35); }
 .world-pattern-band { height: 2.6rem; display: flex; align-items: center; justify-content: center; color: var(--w-accent); background: var(--w-soft); }
 .world-prog { text-align: start; }
 .world-prog li { display: flex; gap: .8rem; padding: .65rem 0; border-top: 1px solid color-mix(in srgb, var(--w-accent) 35%, transparent); font-size: .92rem; }
@@ -1882,7 +1883,7 @@ html[dir="rtl"] .world-count span { letter-spacing: 0; }
   display: flex; align-items: center; justify-content: center;
   padding: 0.45rem 0.8rem; border-radius: 999px;
   background: color-mix(in srgb, var(--w-ground) 88%, transparent);
-  color: var(--w-accent); box-shadow: 0 8px 24px -12px rgb(22 17 12 / 0.45);
+  color: var(--w-accent); box-shadow: 0 8px 24px -12px var(--alpha-night-45);
 }
 .ds-door-num { color: var(--w-accent); }
 html.dark .ds-door-num { color: color-mix(in srgb, var(--w-accent) 55%, var(--chrome-ink)); }
@@ -1913,6 +1914,7 @@ html.dark .ds-door-num { color: color-mix(in srgb, var(--w-accent) 55%, var(--ch
   flex: none; padding-top: 0.4rem; font-size: 0.6875rem; font-weight: 700;
   letter-spacing: 0.28em; color: var(--w-accent);
 }
+html[dir="rtl"] .world-panel-num { letter-spacing: 0; }
 .world-panel-what { color: var(--w-muted); }
 .world-panel-sample { color: var(--w-ink); text-decoration: underline; text-underline-offset: 4px; }
 .world-panel-sample:hover { color: var(--w-accent); }
@@ -1938,7 +1940,7 @@ html.dark .ds-door-num { color: color-mix(in srgb, var(--w-accent) 55%, var(--ch
   padding: 0.9rem; border-radius: 20px;
   background: var(--w-ground); color: var(--w-ink);
   border: 1px solid color-mix(in srgb, var(--w-accent) 38%, transparent);
-  box-shadow: 0 14px 34px -22px rgb(59 42 30 / 0.4);
+  box-shadow: 0 14px 34px -22px var(--alpha-walnut-40);
   transition: transform var(--ds-dur-med) var(--ds-ease), box-shadow var(--ds-dur-med) var(--ds-ease);
 }
 .ds-occ-card:hover { transform: translateY(-3px); box-shadow: var(--ds-shadow); }
@@ -1964,7 +1966,7 @@ html[dir="rtl"] .ds-occ-motif { transform: translateX(50%); }
 .ds-occ-numeral {
   position: absolute; inset-inline-end: 0.2rem; top: -0.9rem; z-index: 1;
   font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 4.2rem; line-height: 1; font-weight: 600;
-  color: var(--world-art-ink); opacity: 0.94; text-shadow: 0 2px 16px rgb(0 0 0 / 0.4);
+  color: var(--world-art-ink); opacity: 0.94; text-shadow: 0 2px 16px var(--alpha-black-40);
 }
 .ds-occ-card .ds-occ-name { line-height: 1.15; overflow-wrap: anywhere; }
 .ds-occ-card .world-name-script { font-size: 1.85rem; }
@@ -2128,7 +2130,7 @@ html[dir="rtl"] .attendance-fill { transform-origin: right; }
   position: relative;
 }
 .host-menu-bar [aria-current="true"] {
-  background: rgb(201 162 39 / 0.16);
+  background: var(--alpha-gold-16);
   box-shadow: inset 0 0 0 1px var(--gold-hairline);
   border-radius: var(--frame-item-radius);
   font-weight: 800;

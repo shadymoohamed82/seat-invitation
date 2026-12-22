@@ -1,14 +1,9 @@
 "use client";
-
 /**
- * Guest import + management.
- * Paste messy text or upload Excel → deterministic parse → review screen
- * (edit names/seat counts, drop rows) → save. Every saved guest gets a
- * private token link and an entry code. General-link guests appear here
- * for approve/remove.
- *
- * Row 4D: the import / review / guest-list sections render from
- * src/components/guests/; all state and actions stay here.
+ * Guest import + management: paste/Excel → review → save.
+ * Summary owns counts; list first, add-guests behind one quiet
+ * disclosure when a list exists. Sections render from
+ * src/components/guests/; state and actions stay here.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
@@ -20,6 +15,7 @@ import { translateKnownMessage } from "@/lib/i18n-client";
 import GuestImportSection, { type GuestImportNotice } from "@/components/guests/GuestImportSection";
 import GuestReviewSection from "@/components/guests/GuestReviewSection";
 import GuestListSection from "@/components/guests/GuestListSection";
+import GuestsSummary from "@/components/guests/GuestsSummary";
 import { runGuestAction } from "@/components/guests/guest-action";
 import { parseGuestListExcel } from "@/lib/shared/parse-guest-list";
 import {
@@ -48,7 +44,6 @@ import type { BulkChange } from "@/components/guests/GuestBulkBar";
 import type { BulkHistoryEntry } from "@/components/guests/GuestBulkPreview";
 import { BULK_UNDO_WINDOW_SECONDS } from "@/lib/shared/guest-bulk-preview";
 import type { Event, GuestView } from "@/lib/types";
-
 export default function GuestManager({ eventId, isDemo = false, embedded = false }: { eventId: string; isDemo?: boolean; embedded?: boolean }) {
   const { dict, lang } = useLang();
   const [event, setEvent] = useState<Event | null>(null);
@@ -68,7 +63,6 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
   // silently dropped.
   const [skipped, setSkipped] = useState<{ name: string; reason: string }[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
-
   const load = useCallback(async () => {
     const res = await hostFetch(`/api/events/${eventId}`, eventId, {
       cache: "no-store",
@@ -83,11 +77,9 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
     setHost(data.host === true);
     setHasHostSecret(data.hasHostSecret === true);
   }, [eventId]);
-
   useEffect(() => {
     load();
   }, [load]);
-
   function review() {
     if (text.trim().length === 0) {
       setNotice({
@@ -111,7 +103,6 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
     );
     setError(null);
   }
-
   async function onExcel(file: File | undefined) {
     if (!file) return;
     // Validate before reading: spreadsheet / CSV / TSV / text list,
@@ -168,11 +159,9 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
       });
     }
   }
-
   function updateRow(i: number, patch: Partial<OrganizedRow>) {
     setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
-
   // W2-08: optional AI tidy of uncertain rows only. The payload is
   // built locally with phones redacted (buildModelPayload); failure
   // leaves the deterministic review card untouched — honest fallback.
@@ -484,16 +473,7 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
     );
   }
 
-  const body = (
-    <>
-      {/* Transform3: the manager lives INSIDE the Guests room.
-          Embedded, the room header is the header — no second
-          title, no journey card pointing at another room. */}
-      {!embedded && (
-        <HostHeader eyebrow={event?.name ?? dict.nightBeingSet} title={dict.guests} parent={event ? { href: `/events/${eventId}`, label: event.name } : undefined} />
-      )}
-      {!embedded && isDemo && <DemoBanner eventId={eventId} />}
-
+  const importSection = (
       <GuestImportSection
         notice={notice}
         onDismissNotice={() => setNotice(null)}
@@ -505,7 +485,8 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
         onExcelFile={onExcel}
         warnings={warnings}
       />
-
+  );
+  const reviewSection = (
       <GuestReviewSection
         rows={rows}
         onUpdateRow={updateRow}
@@ -524,7 +505,8 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
         tidyWorking={tidyWorking}
         tidyNotice={tidyNotice}
       />
-
+  );
+  const listSection = (
       <GuestListSection
         guests={filteredGuests}
         totalGuests={guests.length}
@@ -574,6 +556,38 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
         revokeNotice={revokeNotice}
         revokeFailed={revokeFailed}
       />
+  );
+
+  const body = (
+    <>
+      {/* Transform3: the manager lives INSIDE the Guests room.
+          Embedded, the room header is the header — no second
+          title, no journey card pointing at another room. */}
+      {!embedded && (
+        <HostHeader slim eyebrow={event?.name ?? dict.nightBeingSet} title={dict.guests} parent={event ? { href: `/events/${eventId}`, label: event.name } : undefined} />
+      )}
+      {!embedded && isDemo && <DemoBanner eventId={eventId} />}
+
+      <GuestsSummary guests={guests} />
+      {guests.length === 0 ? (
+        <>
+      {importSection}
+      {reviewSection}
+      {listSection}
+        </>
+      ) : (
+        <>
+      {listSection}
+          <details data-add-guests className="mt-6">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold [&::-webkit-details-marker]:hidden">
+              {dict.importGuests}
+              <span aria-hidden="true" className="ms-1">⌄</span>
+            </summary>
+      {importSection}
+      {reviewSection}
+          </details>
+        </>
+      )}
     </>
   );
   if (embedded) return <div data-guest-manager-embedded>{body}</div>;

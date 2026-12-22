@@ -43,6 +43,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const COPY = {
   en: {
+    summaryTitle: "In short",
+    summary:
+      "Your guests are yours — we do not know them, message them, or sell anything about them. What exists here is only what running your night needs, and you can download it or ask for it to be erased.",
     promiseTitle: "Your guests are yours. We don't know them.",
     promiseWhat:
       "The people on your guest list are your people, not ours. Their names and details are here only because you put them here, for your occasion — and they stay yours. We do not build profiles of your guests, we do not follow them around the internet, and we do not want to know who they are.",
@@ -72,6 +75,9 @@ const COPY = {
       "From your profile you can download a copy of your account data, and you can ask for your account to be erased. Erasure is reviewed by a person before it runs — so an upcoming night is never wiped by accident — then your occasions, guests, halls and templates are deleted and your account becomes an anonymous record. Deleting one occasion deletes its guests, seats and check-ins with it; a small marker with the occasion's name stays so old links can honestly say it was deleted, and removing one guest keeps an undo copy so you can bring them back. Backup copies are kept privately for recovery, so deletion reaches them as they rotate — not instantly, and we will not pretend otherwise.",
   },
   ar: {
+    summaryTitle: "باختصار",
+    summary:
+      "ضيوفك لك — لا نعرفهم، ولا نراسلهم، ولا نبيع شيئاً عنهم. الموجود هنا هو فقط ما تحتاجه ليلتك لتعمل، ويمكنك تنزيله أو طلب محوه.",
     promiseTitle: "ضيوفك لك. نحن لا نعرفهم.",
     promiseWhat:
       "الناس في قائمة ضيوفك هم ناسك أنت، لا ناسنا. أسماؤهم وبياناتهم موجودة هنا فقط لأنك وضعتها هنا، من أجل مناسبتك — وتبقى لك. لا نبني ملفات عن ضيوفك، ولا نتتبّعهم على الإنترنت، ولا نريد أن نعرف من هم.",
@@ -108,6 +114,11 @@ export default async function PrivacyPage() {
   const c = lang === "ar" ? COPY.ar : COPY.en;
   return (
     <TrustShell dict={dict} title={dict.trustPrivacyTitle} what={dict.trustPrivacyWhat} currentPath="/privacy" lang={lang}>
+      {/* Editorial template: plain summary first, detail after. */}
+      <section data-editorial-summary className="trust-section chrome-card scroll-mt-8 rounded-t-[999px] p-5 pt-10 text-center sm:p-6 sm:pt-12">
+        <h2 className="chrome-title text-2xl">{c.summaryTitle}</h2>
+        <p className="chrome-ink-2 mx-auto mt-2 max-w-xl text-sm leading-relaxed">{c.summary}</p>
+      </section>
       <section className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
         <h2 className="chrome-title text-2xl">{c.promiseTitle}</h2>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{c.promiseWhat}</p>

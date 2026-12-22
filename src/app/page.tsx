@@ -100,53 +100,57 @@ const loadDemoCard = unstable_cache(
  */
 const COPY = {
   en: {
+    eyebrow: "Weddings and engagements in Egypt",
     promise: "A beautiful invitation your guests open from one link.",
     subline:
-      "And when you need it: the guests, the hall, the seats and the door for the whole night — from one account. Use only what your night needs; nothing is ever sent for you.",
-    makeYours: "Make yours",
-    makeYoursHint: "New here? Start with your names and see your invitation take shape — look around before any account.",
-    demoExplained:
-      "A sample wedding — not a real event, and nobody real is invited. Open it as a guest, tap the seal and reply; nothing you try is recorded.",
+      "Build it with your names and share the link yourself. And when you need them: the guests, the hall, the seats and the door — only what your night needs.",
+    makeYours: "Start yours — see it with your names",
+    sampleCaption: "A sample — not a real event; nothing you try is recorded.",
+    sealInitials: "L · O",
     meridianLine:
-      "Organizing a bigger night? The sample company dinner shows replies, seating, meals, the QR door and your team in one place; anything you try there resets every day.",
-    venueLine:
-      "For halls: your space as a stylised twin guests can look around — drawn from the layout you set up, in your control.",
+      "Organizing a bigger night? The sample company dinner shows seating, meals, the QR door and your team:",
+    venueLine: "For halls: your space as a stylised twin",
     pricing: "Pricing",
+    pricingTeaser: "Build and look around free",
     artefactLine: "Tap the seal — reply in seconds.",
+    howTitle: "How it works",
+    howBeats: ["Build it with your names", "Share one link yourself — nothing is ever sent for you", "Watch the replies arrive"],
     entrancesTitle: "Which one sounds like you?",
     invitations: "I'm celebrating",
     invitationsWhat:
-      "Weddings, engagements, birthdays and graduations — a few beautiful starting designs, your names and photos, section by section. One link for everyone, or a named invitation for each guest. Confirmation only, with no hall and no entry code, is a complete way to do it.",
+      "Weddings, engagements, birthdays and graduations — your names and photos, one link for everyone. Confirmation only is a complete way to do it.",
     invitationsStep: "See the invitations",
     organizing: "I'm organizing for others",
     organizingWhat:
-      "For companies, conference organisers and hall owners: occasions, guests, halls and seating, your team at the door, and the report after the night — under your own account, reused across every occasion.",
+      "Companies, conferences and halls: guests, seating, your team at the door, and the report after the night — under your account.",
     organizingStep: "Start organizing",
     guestUtility: "Got an invitation link and lost it?",
     doorUtility: "Working the door tonight? Open the door link your organizer sent you",
   },
   ar: {
+    eyebrow: "أفراح وخطوبة في مصر",
     promise: "دعوة جميلة ضيوفك يفتحوها من لينك واحد.",
     subline:
-      "ولو احتجت: الضيوف والقاعة والمقاعد والباب لليلة كلها، من حساب واحد. خد اللي ليلتك محتاجاه بس، ومفيش حاجة بتتبعت مكانك أبدًا.",
-    makeYours: "اعمل دعوتك",
-    makeYoursHint: "جديد هنا؟ ابدأ بأسمائكم وشوف دعوتك وهي بتتكوّن — اتفرج براحتك قبل أي حساب.",
-    demoExplained:
-      "فرح تجريبي — مش مناسبة حقيقية، ومفيش حد حقيقي مدعو. افتحه كضيف، دوس على الختم ورد؛ ومفيش حاجة بتجرّبها بتتسجّل.",
+      "ابنِها بأسمائكم وشارك اللينك بنفسك. ولو احتجت: الضيوف والقاعة والمقاعد والباب — اللي ليلتك محتاجاه بس.",
+    makeYours: "ابدأ دعوتك — شوفها بأسمائكم",
+    sampleCaption: "نموذج تجريبي — مش مناسبة حقيقية، ومفيش حاجة بتتسجّل.",
+    sealInitials: "ل · ع",
     meridianLine:
-      "بتنظّم ليلة أكبر؟ عشاء شركة تجريبي بيوريك الردود والتسكين والوجبات وباب رمز الدخول وفريقك في مكان واحد؛ وأي حاجة تجربها هناك بتتصفّر كل يوم.",
-    venueLine:
-      "للقاعات: مكانك كنموذج مصغّر مرسوم الضيوف يتفرجوا عليه — مرسوم من التخطيط اللي انت ظبطته، وتحت سيطرتك.",
+      "بتنظّم ليلة أكبر؟ عشاء شركة تجريبي بيوريك التسكين والوجبات وباب رمز الدخول وفريقك:",
+    venueLine: "للقاعات: مكانك كنموذج مصغّر مرسوم",
     pricing: "الأسعار",
+    pricingTeaser: "ابنِ واتفرّج مجانًا",
     artefactLine: "دوس على الختم — ورد في ثوانٍ.",
+    howTitle: "ماشية إزاي",
+    howBeats: ["ابنِها بأسمائكم", "شارك لينك واحد بنفسك — ومفيش حاجة بتتبعت مكانك أبدًا", "شوف الردود وهي بتوصل"],
     entrancesTitle: "إنت مين فيهم؟",
     invitations: "أنا بحتفل",
     invitationsWhat:
-      "أفراح وخطوبة وأعياد ميلاد وتخرج — تصميمات بداية جميلة وقليلة، أسمائكم وصوركم، قسم قسم. رابط واحد للكل، أو دعوة باسم كل ضيف. والتأكيد بس، من غير قاعة ومن غير رمز دخول، طريقة كاملة تمامًا.",
+      "أفراح وخطوبة وأعياد ميلاد وتخرج — أسمائكم وصوركم، ولينك واحد للكل. والتأكيد بس طريقة كاملة تمامًا.",
     invitationsStep: "شوف الدعوات",
     organizing: "أنا بنظّم لغيري",
     organizingWhat:
-      "للشركات ومنظّمي المؤتمرات وأصحاب القاعات: المناسبات والضيوف والقاعات والتسكين وفريقك على الباب، والتقرير بعد الليلة — تحت حسابك انت، وبيتكرر مع كل مناسبة.",
+      "شركات ومؤتمرات وقاعات: الضيوف والتسكين وفريقك على الباب، والتقرير بعد الليلة — تحت حسابك.",
     organizingStep: "ابدأ التنظيم",
     guestUtility: "وصلك لينك دعوة وضاع منك؟",
     doorUtility: "شغال على الباب الليلة؟ افتح لينك الباب اللي المنظّم بعتهولك",
@@ -218,7 +222,8 @@ export default async function Home() {
       {/* One promise + one gold step | the working artefact. */}
       <section data-landing-hero className="shape-hero grid items-center lg:grid-cols-[1.05fr_0.95fr]">
         <div className="text-center lg:text-start">
-          <h1 className="display-promise mx-auto max-w-xl lg:mx-0">{copy.promise}</h1>
+          <p data-landing-eyebrow className="eyebrow">{copy.eyebrow}</p>
+          <h1 className="display-promise mx-auto mt-3 max-w-xl lg:mx-0">{copy.promise}</h1>
           <p className="lede mx-auto mt-5 max-w-xl lg:mx-0">{copy.subline}</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
             <Link
@@ -234,7 +239,6 @@ export default async function Home() {
               <span>{dict.heroTryDemo}</span>
             </Link>
           </div>
-          <p className="chrome-ink-2 mx-auto mt-3 max-w-md text-sm leading-relaxed lg:mx-0">{copy.makeYoursHint}</p>
         </div>
 
         {/* The one distinct element: the real live sample,
@@ -242,26 +246,29 @@ export default async function Home() {
             mascot keeping the seat warm beside it. */}
         <div data-hero-proof className="relative mx-auto w-full max-w-md lg:max-w-none">
           <section aria-label={dict.landingLiveDemo} data-live-demo-artefact>
-              <div className="text-center">
-                <p className="eyebrow">{dict.landingLiveDemo}</p>
-                <p data-demo-explained className="chrome-ink-2 mx-auto mt-2 max-w-md text-sm leading-relaxed">{copy.demoExplained}</p>
-              </div>
               <div className="relative">
-              <Link href="/templates/sample/wedding" data-proof-frame className="proof-frame core-hero-in relative mt-5 block" aria-label={dict.heroTryDemo}>
+              <Link href="/templates/sample/wedding" data-proof-frame className="proof-frame core-hero-in relative block" aria-label={dict.heroTryDemo}>
                 <div
-                  className="invitation-paper overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-5 pb-10 pt-14 text-center sm:px-10"
+                  className="invitation-paper relative overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-5 pb-10 pt-14 text-center sm:px-10"
                   style={{ background: proofTheme.bg, color: proofTheme.ink, borderColor: proofTheme.goldDeep }}
                 >
+                  <span className="absolute inset-x-0 top-4 mx-auto w-fit rounded-full border px-2.5 py-1 text-[11px] font-bold" style={{ borderColor: proofTheme.goldDeep, color: proofTheme.burgundy }}>
+                    {dict.landingLiveDemo}
+                  </span>
                   <p className="eyebrow" style={{ color: proofTheme.burgundy }}>{dict.cordiallyInvited}</p>
                   <p className="font-script mt-4 break-words text-4xl leading-tight sm:text-5xl [overflow-wrap:anywhere]">
                     <SansDigits text={dict.sampleNameWedding} />
                   </p>
-                  <div className="divider-diamond mx-auto mt-6 max-w-xs">
-                    <span className="text-xs" style={{ color: proofTheme.goldDeep }}>◆</span>
-                  </div>
-                  <p className="mt-5 text-sm font-semibold" style={{ color: proofTheme.burgundy }}>{copy.artefactLine}</p>
+                  {/* The seal: couple's initials, the one distinct
+                      element — tapping anywhere opens the sample
+                      exactly as a guest taps it. */}
+                  <span data-hero-seal aria-hidden="true" className="mx-auto mt-6 flex h-16 w-16 items-center justify-center rounded-full border text-base font-bold shadow-sm" style={{ borderColor: proofTheme.goldDeep, color: proofTheme.burgundy, background: proofTheme.bg }}>
+                    {copy.sealInitials}
+                  </span>
+                  <p className="mt-4 text-sm font-semibold" style={{ color: proofTheme.burgundy }}>{copy.artefactLine}</p>
                 </div>
               </Link>
+              <p data-sample-caption data-demo-explained className="chrome-ink-2 mx-auto mt-3 max-w-md text-center text-xs leading-relaxed">{copy.sampleCaption}</p>
                 <figure className="pointer-events-none absolute -bottom-7 end-2 z-10 flex items-end gap-2">
                   <figcaption className="mb-3 hidden max-w-[11rem] rounded-2xl rounded-ee-sm bg-black/55 px-3 py-2 text-xs font-semibold leading-snug text-ivory backdrop-blur-sm sm:block">
                     {dict.mascotWelcome}
@@ -270,7 +277,7 @@ export default async function Home() {
                 </figure>
               </div>
               {demo && (
-                <p className="chrome-ink-2 mx-auto mt-9 max-w-md text-center text-sm leading-relaxed">
+                <p className="chrome-ink-2 mx-auto mt-4 max-w-md text-center text-sm leading-relaxed">
                   {copy.meridianLine}{" "}
                   <Link href={`/events/${demo.id}`} className="font-semibold underline underline-offset-4">
                     {dict.demoTryOrganizer}
@@ -313,6 +320,25 @@ export default async function Home() {
             </span>
           </div>
         </div>
+      </section>
+
+      {/* One idea, three beats — nothing-sent said once, proudly.
+          Pricing teaser carries no amounts on the landing. */}
+      <section data-how-beats aria-label={copy.howTitle} className="mx-auto mt-14 max-w-3xl text-center">
+        <h2 className="section-title">{copy.howTitle}</h2>
+        <ol className="mt-6 grid gap-4 text-start sm:grid-cols-3">
+          {copy.howBeats.map((beat, i) => (
+            <li key={beat} className="chrome-card p-5">
+              <span className="eyebrow" dir="ltr" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+              <span className="mt-2 block text-sm font-semibold leading-relaxed">{beat}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-6 text-sm">
+          <Link href={localizedHref("/pricing", lang)} className="font-semibold underline underline-offset-4">
+            {copy.pricingTeaser}
+          </Link>
+        </p>
       </section>
 
       <footer className="hairline-rule mx-auto mt-12 max-w-3xl pt-8">

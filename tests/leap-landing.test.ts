@@ -39,7 +39,9 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     expect(count(page, "data-live-demo-artefact")).toBe(1);
     expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
     expect(count(page, "data-demo-explained")).toBe(1);
-    expect(at("data-demo-explained")).toBeLessThan(at("data-proof-frame"));
+    // Design transformation 2026-12-22: disclaimer is a quiet caption
+    // UNDER the demo (badge on the arch) — order reversed on purpose.
+    expect(at("data-proof-frame")).toBeLessThan(at("data-demo-explained"));
     expect(page).toContain("sample company dinner");
     expect(page).toContain("عشاء شركة تجريبي");
     expect(count(page, "data-demo-guest-cta")).toBe(1);

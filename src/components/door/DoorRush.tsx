@@ -19,33 +19,33 @@ export interface SyncReport {
 }
 
 export function RushHeader({
-  insideNow, last10, queued, online, rush, onToggleRush,
+  insideNow, expected, queued, online, rush, onToggleRush,
 }: {
   insideNow: number;
-  last10: number;
+  expected: number;
   queued: number;
   online: boolean;
   rush: boolean;
   onToggleRush: () => void;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
+  const toCome = Math.max(0, expected - insideNow);
   return (
-    <section className="card-live mt-4 p-4" aria-label={dict.rushMode}>
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm opacity-70">{dict.rushInsideNow}</p>
-          <p className={rush ? "text-6xl font-bold leading-none" : "text-4xl font-bold leading-none"}>
-            <span dir="ltr">{insideNow}</span>
-          </p>
-        </div>
-        <div className="text-end text-sm">
-          <p>{dict.rushLast10}: <strong dir="ltr">{last10}</strong></p>
-          <p>{dict.rushQueued}: <strong dir="ltr">{queued}</strong></p>
-          {!online && <p className="font-semibold">{dict.rushOffline}</p>}
-        </div>
-      </div>
+    <section className="card-live mt-4 p-4" aria-label={dict.rushMode} data-door-counts>
+      <p className="text-[20px] font-semibold leading-snug">
+        {lang === "ar"
+          ? `${insideNow} شخص دخلوا · ${toCome} شخص لسه جايين`
+          : `${insideNow} ${insideNow === 1 ? "person" : "people"} in · ${toCome} ${toCome === 1 ? "person" : "people"} to come`}
+      </p>
+      {(!online || queued > 0) && (
+        <p data-door-offline role="status" className="mt-2 inline-block rounded-full border px-3 py-1 text-sm font-bold" style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)", backgroundColor: "var(--chrome-warning-bg)" }}>
+          {lang === "ar"
+            ? `لا يوجد إنترنت · ${queued} عملية هتتزامن بعدين`
+            : `No internet · ${queued} scans will sync later`}
+        </p>
+      )}
       <button type="button" onClick={onToggleRush} aria-pressed={rush}
-        className="pill-action mt-3 min-h-12 w-full rounded-full border-2 px-6 py-3 text-base font-bold">
+        className="mt-2 flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
         {dict.rushMode}{rush ? " ✓" : ""}
       </button>
     </section>

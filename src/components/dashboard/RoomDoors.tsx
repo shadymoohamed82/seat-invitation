@@ -19,19 +19,18 @@ export default function RoomDoors({ caps }: { caps: PlaceCaps }) {
   const doors = visiblePlaces(caps).filter((p) => p.id !== "home");
   return (
     <nav aria-label={dict.menuLabel} data-room-doors={doors.length}
-      className="mt-6 grid gap-3 sm:grid-cols-3">
+      className="mt-6 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
       {doors.map((door) => {
         const Icon = ICONS[door.id];
         return (
           <Link key={door.id} href={`#${door.anchor}`} data-room-door={door.id}
-            className="chrome-card flex min-h-24 flex-col justify-center gap-1 p-5 transition hover:border-[var(--gold-hairline-strong)] focus-visible:outline focus-visible:outline-2">
-            <span className="flex items-center gap-2 text-base font-bold">
-              <Icon aria-hidden size={20} strokeWidth={1.8} />
-              {dict[door.labelKey]}
-            </span>
-            <span className="chrome-ink-2 text-sm leading-relaxed">
+            className="flex min-h-14 items-center gap-3 py-3 focus-visible:outline focus-visible:outline-2">
+            <Icon aria-hidden size={20} strokeWidth={1.8} />
+            <span className="text-base font-bold">{dict[door.labelKey]}</span>
+            <span className="chrome-ink-2 min-w-0 flex-1 truncate text-sm">
               {lang === "ar" ? door.purposeAr : door.purposeEn}
             </span>
+            <span aria-hidden className="chrome-ink-2 rtl:-scale-x-100">›</span>
           </Link>
         );
       })}

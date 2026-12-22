@@ -27,12 +27,10 @@ import { listSharedWithMe } from "@/features/team";
 import ClaimLegacyEvent from "./ClaimLegacyEvent";
 import HomeShared from "./HomeShared";
 import Reveal from "@/components/design/Reveal";
-import EditionRibbon from "@/components/design/EditionRibbon";
 import HomeBusiness from "./HomeBusiness";
 import { ContextualHint, TeachingEmptyState } from "@/components/help";
 import { EMPTY_COPY } from "@/lib/help-journeys";
 import HomeSignedOutAnchors from "./HomeSignedOutAnchors";
-import HomeBusinessNav from "./HomeBusinessNav";
 import { redirect } from "next/navigation";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import { authBetterEnabled } from "@/lib/shared/auth-better-mode";
@@ -111,7 +109,7 @@ export default async function OrganizerHomePage({
   if (session && nextPath) redirect(nextPath);
 
   return (
-    <main className="rise core-motion shape-shell shape-home ai-icon-safe-area pt-8">
+    <main className="rise core-motion shape-shell shape-home ai-icon-safe-area pt-4">
       {!session ? (
         <>
           <HostHeader
@@ -301,6 +299,7 @@ async function SignedInHome({
               : dict.homePersonalWhat
         }
         spineVariant={business ? "business" : "personal"}
+        slim
       />
       {/* The assistant registers on the signed-in home only: an
           anonymous visitor gets the sign-in path above, never the
@@ -339,15 +338,6 @@ async function SignedInHome({
       </div>
       )}
 
-      {!business && (
-        <HomeBusinessNav
-          label={dict.homePersonalNav}
-          items={[
-            { href: "#home-needs", label: dict.needsYouTitle },
-            { href: "#events", label: dict.homePersonalNav },
-          ]}
-        />
-      )}
 
       <Reveal><HomeNeedsYou items={needItems} dict={dict} /></Reveal>
 
@@ -358,8 +348,7 @@ async function SignedInHome({
           the panels (templates above Finished). Cards render on
           the server (fresh counts) as nodes with search text. */}
       <div id="events" className="mt-10 scroll-mt-8">
-      <h2 className="chrome-title text-2xl">{business ? dict.homeTitle : dict.homePersonalNav}</h2>
-      <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.homeIntro}</p>
+      <h2 className="chrome-title text-xl">{business ? dict.homeTitle : dict.homePersonalNav}</h2>
       {home.upcoming.length === 0 && home.past.length === 0 ? (
         <TeachingEmptyState
           title={EMPTY_COPY[lang].occasionsTitle}
@@ -427,7 +416,6 @@ async function SignedInHome({
       {/* Below the events: profile, ribbon, operator. The assistant
           no longer sits here as two generic cards — "Needs you" above is the one surface that asks for him. */}
       <Reveal><HomeProfile profile={profile} dict={dict} lang={lang} personal={!business} /></Reveal>
-      <Reveal><EditionRibbon dict={dict} /></Reveal>
       {isOperator && (
         <p className="mt-4 text-sm">
           <Link href="/operator" className="quiet-link inline-flex min-h-11 items-center font-semibold">Operator</Link>

@@ -31,6 +31,32 @@ import { worldJourney } from "@/lib/shared/world-journey";
  * the quiet link. Nobody is asked to create before they have
  * opened the invitation their guests will open.
  */
+/**
+ * One emotional line per launch world (design transformation
+ * 2026-12-22): the repeated "open one link… reply in seconds"
+ * skeleton died here — each world speaks in its own register,
+ * recognisable before the shape is even read. Local copy, one
+ * language rendered (purity by construction).
+ */
+const WORLD_LINE: Record<string, { en: string; ar: string }> = {
+  wedding: {
+    en: "The seal, your names, the night itself.",
+    ar: "الختم، وأسمائكم، والليلة نفسها.",
+  },
+  engagement: {
+    en: "The first yes, told gently.",
+    ar: "أول أيوه، بتتقال على مهلها.",
+  },
+  birthday: {
+    en: "A poster for the one you love.",
+    ar: "بوستر للي بتحبه، بصوت عالي وفرحة.",
+  },
+  graduation: {
+    en: "The proud news, set like a certificate.",
+    ar: "الخبر الحلو، مكتوب زي الشهادة.",
+  },
+};
+
 const PHOTO_FOR: Record<string, AtmospherePersona> = {
   wedding: "weddings",
   "annual-dinner": "companies",
@@ -59,10 +85,25 @@ export default function TemplateLiveCard({
   const sample = sampleForKey(key);
   const world = occasionWorld(key);
   const journey = sample ? worldJourney(sample.key, lang) : null;
+  const worldLine = WORLD_LINE[key]?.[lang];
+  const startHref = ["wedding", "engagement", "birthday", "graduation"].includes(key)
+    ? localizedHref(`/studio?occasion=${encodeURIComponent(key)}`, lang)
+    : localizedHref(`/events/new?template=${encodeURIComponent(starterId)}`, lang);
   return (
     <article className="template-live" data-template-live={key} data-world={world?.layout}>
+      {/* Heading + the world's one line lead; the miniature is
+          the proof under them, never text after the card. */}
+      <div className="template-live-body">
+        <h2 className="door-name">{starterName}</h2>
+        {worldLine && (
+          <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{worldLine}</p>
+        )}
+      </div>
+      {/* Action one of two: the miniature itself opens the real
+          invitation as a guest. */}
       <Link
         href={sampleHref(key as SampleKey)}
+        data-world-action="guest"
         className="world-preview world-card"
         style={world ? (worldVars(world) as CSSProperties) : undefined}
         aria-label={`${journey?.previewLabel ?? dict.gallerySeeSample}: ${starterName}`}
@@ -98,30 +139,21 @@ export default function TemplateLiveCard({
             </span>
           )}
         </span>
-        {journey && world && (
-          <span
-            className="block px-5 py-3 text-center text-sm font-bold"
-            style={{ background: world.palette.soft, color: world.palette.ink }}
-          >
-            {journey.previewLabel}
-            <span className="mt-0.5 block text-[0.8125rem] font-semibold" style={{ color: world.palette.muted }}>
-              {journey.ritual}
-            </span>
-          </span>
-        )}
       </Link>
-      <div className="template-live-body">
-        <h2 className="door-name">{starterName}</h2>
-        <div className="mt-5 flex flex-wrap items-center gap-4">
-          <Link
-            href={["wedding", "engagement", "birthday", "graduation"].includes(key)
-              ? localizedHref(`/studio?occasion=${encodeURIComponent(key)}`, lang)
-              : localizedHref(`/events/new?template=${encodeURIComponent(starterId)}`, lang)}
-            className="quiet-link inline-flex min-h-11 items-center text-sm font-bold"
-          >
-            {dict.galleryStartWith}
-          </Link>
-        </div>
+      {/* Action two: start with this world — the one next step
+          under the preview. No third choice competes. */}
+      <div className="template-live-body flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Link
+          href={startHref}
+          data-world-action="start"
+          className="inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-bold"
+          style={world ? { borderColor: world.palette.accent, color: world.palette.ink } : undefined}
+        >
+          {dict.galleryStartWith}
+        </Link>
+        <span className="chrome-ink-2 text-sm font-semibold">
+          {journey ? journey.previewLabel : dict.gallerySeeSample}
+        </span>
       </div>
     </article>
   );

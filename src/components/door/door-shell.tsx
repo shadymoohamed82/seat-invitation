@@ -20,34 +20,25 @@ export interface DoorBlocks {
 export function doorShell(ctx: DoorCtx, blocks: DoorBlocks) {
   const { eventId, dict, lang, eventName, eventDate, pinSet, isNameList, scanOpen,
     setScanOpen, metaError, metaLoading, pinInput, setPinInput, unlocked, pinError, doorLocked,
-    pinBusy, progress, code, result, selected, outbox, pending, arrivedList, finished, online,
-    refreshPending, sync, tryPin, loadMeta, outsideParty, expected, arrivedParty, pct } = ctx;
+    pinBusy, outbox, arrivedList, finished, sync, tryPin, loadMeta, refreshPending } = ctx;
   const { rushBlock, scanBlock, typeCodeBlock, noticeBlock, resultBlock,
     searchBlock, detailBlock, listBlock } = blocks;
 return (
-  <main className="door-screen mx-auto max-w-xl px-4 pb-16 pt-8">
-    <header className="flex items-start justify-between gap-4">
-      <div>
-        <p className="eyebrow eyebrow-gold">
-          {dict.doorTitle}
-          {eventName ? ` — ${eventName}` : ""}
-        </p>
-        <h1 className="font-serif mt-2 break-words text-4xl font-semibold [overflow-wrap:anywhere]">
-          {eventName ? (
-            <SansDigits text={eventName} />
-          ) : (
-            dict.doorCheckIn
-          )}
+  <main className="door-screen mx-auto max-w-xl px-4 pb-16 pt-4">
+    <header className="flex min-h-12 items-center gap-2">
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-xl font-semibold leading-tight">
+          {eventName ? <SansDigits text={eventName} /> : dict.doorCheckIn}
         </h1>
         {eventDate && (
-          <p className="mt-1 text-sm opacity-70">
-            <bdi>{formatEventDate(new Date(eventDate), lang)}</bdi>
+          <p className="chrome-ink-2 truncate text-[13px]">
+            {dict.doorTitle} · <bdi>{formatEventDate(new Date(eventDate), lang)}</bdi>
             {" · "}
             <bdi>{formatEventTime(new Date(eventDate), lang)}</bdi>
           </p>
         )}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1">
         <ThemeToggle />
         <LanguageToggle />
       </div>
@@ -78,17 +69,12 @@ return (
         /checkin runtime): name-list doors are told to search by
         name, QR doors to scan — never QR copy on a name-list
         night. Only after meta resolves, so first paint stays
-        the honest loading state above. */}
-    {eventName && !metaLoading && (
+        the honest loading state above. Before unlock only: once
+        scanning, the glance machine carries no intro paragraph. */}
+    {eventName && !metaLoading && !unlocked && (
       <p className="mt-3 text-sm opacity-80">
         {isNameList ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat}{" "}
         {isNameList ? dict.checkInHowToNameList : dict.checkInHowTo}
-      </p>
-    )}
-
-    {eventName && pinSet && unlocked && (
-      <p className="mt-2 inline-block rounded-full border px-3 py-1 text-xs font-semibold" style={{ borderColor: "var(--gold-hairline-solid)" }}>
-        {dict.doorPinSetMark}
       </p>
     )}
 
@@ -151,55 +137,9 @@ return (
       </section>
     )}
 
-    {/* Step 8 (F P8): the progress card is a LIVE card — the dark
-        night surface with the night headline ("Arrived X /
-        Expected Y — Z%"), not a white admin box. The bar track is
-        translucent ivory so it reads on the dark surface. */}
-    {unlocked && progress && (
-      <section className="card-live mt-4 p-4" aria-label={dict.doorTitle}>
-        {/* R13c: the percentage is its own headline unit — the
-            old single line ("Arrived 1 / Expected 9 — 11%")
-            stranded "11%" alone at 390px. The counts ride as the
-            caption line under it, so the % can never dangle. */}
-        <p className="font-serif text-3xl font-semibold">
-          <span dir="ltr">
-            {dict.doorProgressPct.replace("{pct}", String(pct))}
-          </span>
-        </p>
-        <p className="mt-1 text-sm opacity-70">
-          {dict.doorProgressCount
-            .replace("{arrived}", String(arrivedParty))
-            .replace("{expected}", String(expected))}
-        </p>
-        <div
-          className="mt-3 h-3 w-full overflow-hidden rounded-full"
-          style={{ background: "var(--live-track)" }}
-          role="progressbar"
-          aria-valuenow={pct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div
-            className="h-full rounded-full"
-            style={{ width: `${pct}%`, background: "var(--chrome-accent-solid)" }}
-          />
-        </div>
-        <p className="mt-2 text-sm opacity-70">
-          {dict.doorStillOutsideCount.replace("{count}", formatGuestCount(outsideParty, lang))}
-        </p>
-      </section>
-    )}
 
-    {/* Transform2: offline is stated the moment it happens, not
-        only once a scan queues — the volunteer knows scans are
-        saved on this phone before the first guest arrives. */}
-    {unlocked && !online && (
-      <p data-door-offline role="status" className="mt-4 rounded-full border px-4 py-2 text-center text-sm font-bold" style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)", backgroundColor: "var(--chrome-warning-bg)" }}>
-        {dict.rushOffline}
-      </p>
-    )}
 
-    {outbox && outbox.total > 0 && (
+    {outbox && (outbox.rejected > 0 || outbox.failed > 0 || outbox.persistFailed || outbox.overCapacity) && (
       <section
         className="mt-4 rounded-2xl border-2 p-4"
         // Pinned colours: this is an operational warning and must

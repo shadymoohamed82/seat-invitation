@@ -354,8 +354,12 @@ export default function ConfirmStep({
             reworded to step-free access only, and the "near the
             entrance" option hides. The data is still useful to the
             host; only the wording didn't fit. */}
-        <div className="mt-6">
-          <h3 className="font-serif text-xl font-semibold">{dict.accessRequestLabel}</h3>
+        <details className="mt-6">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold [&::-webkit-details-marker]:hidden">
+            {dict.accessRequestLabel}
+            <span aria-hidden="true" className="ms-1">⌄</span>
+          </summary>
+          <div className="mt-2">
           <p className="mt-1 text-sm opacity-70">
             {hasSeating ? dict.accessChoiceTitle : dict.accessChoiceTitleSeatless}
           </p>
@@ -379,7 +383,6 @@ export default function ConfirmStep({
               </label>
             ))}
           </div>
-        </div>
         <label className="mt-4 block">
           <span className="text-sm font-semibold">{dict.anythingWeShouldKnow}</span>
           <input
@@ -390,9 +393,12 @@ export default function ConfirmStep({
             style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
           />
         </label>
+          </div>
+        </details>
         {/* Door mode (§2): what the night will ask at the door —
             read before the guest taps confirm. */}
-        <p className="mt-6 text-center text-sm opacity-70">{doorLine}</p>
+        <div data-sticky-reply className="sticky bottom-3 z-10 mt-6 rounded-3xl border p-3 shadow-lg" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
+        <p className="text-center text-sm opacity-70">{doorLine}</p>
         <button
           type="button"
           onClick={onConfirm}
@@ -401,7 +407,7 @@ export default function ConfirmStep({
           // attendance with the button enabled from the start.
           disabled={busy || (hasMeals && !meal)}
           aria-busy={busy}
-          className={`btn-gold mt-6 w-full rounded-full px-6 py-3.5 text-sm font-bold ${busy ? "btn-shimmer" : "disabled:opacity-50"}`}
+          className={`btn-gold mt-3 min-h-14 w-full rounded-full px-6 py-3.5 text-sm font-bold ${busy ? "btn-shimmer" : "disabled:opacity-50"}`}
         >
           {busy ? (
             <span className="inline-flex items-center justify-center gap-2">
@@ -432,6 +438,7 @@ export default function ConfirmStep({
             {dict.changeSeat}
           </button>
         )}
+        </div>
       </div>
       )}
     </section>

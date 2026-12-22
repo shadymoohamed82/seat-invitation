@@ -34,11 +34,11 @@ export function doorScanSections(ctx: DoorCtx) {
   const { dict, lang, hasSeating, mealOptions, mealOptionsAr, walkinPolicy, rush,
     setRush, online, syncReport, isNameList, unlocked, progress, code, setCode, busy,
     result, queuedCode, notice, setNotice, cameraOn, cameraError, cameraOpening, hallSections, doorSection,
-    searchInputRef, pending, queuedGuest, finished, videoRef, canvasRef, stopCamera,
+    searchInputRef, pending, queuedGuest, finished, videoRef, canvasRef, stopCamera, expected,
     startCamera, submitCode, recordWalkInAtDoor, accessLabel, partyLine, arrivedParty } = ctx;
 const rushBlock = unlocked && !finished ? (
   <>
-    <RushHeader insideNow={arrivedParty} last10={progress?.arrivedRecent ?? 0}
+    <RushHeader insideNow={arrivedParty} expected={expected}
       queued={pending} online={online} rush={rush}
       onToggleRush={() => setRush((r) => !r)} />
     {syncReport && <SyncReportCard report={syncReport} />}
@@ -169,12 +169,28 @@ const typeCodeBlock = (
 const noticeBlock = (
   <>
     {notice && (
-      <ErrorNotice
-        title={notice.title}
-        reason={notice.reason}
-        action={notice.action}
-        onDismiss={() => setNotice(null)}
-      />
+      <section
+        data-door-verdict="not-admitted"
+        role="alert"
+        className="mt-6 rounded-3xl p-6 text-center"
+        style={{ backgroundColor: "var(--chrome-danger-bg)", color: "var(--chrome-danger)" }}
+      >
+        <p className="break-words text-3xl font-extrabold leading-tight [overflow-wrap:anywhere]">{notice.title}</p>
+        {notice.reason && <p className="mt-2 text-base font-semibold">{notice.reason}</p>}
+        {notice.action && <p className="mt-1 text-sm">{notice.action}</p>}
+        <button
+          type="button"
+          onClick={() => {
+            setNotice(null);
+            searchInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+            searchInputRef.current?.focus();
+          }}
+          className="mt-4 min-h-14 w-full rounded-full border-2 px-6 py-3 text-base font-bold"
+          style={{ borderColor: "var(--chrome-danger)" }}
+        >
+          {dict.doorNoPhone}
+        </button>
+      </section>
     )}
   </>
 );
@@ -206,14 +222,16 @@ const resultBlock = (
         reads it at arm's length in a loud, dark hall. */}
     {(result || queuedCode || queuedGuest) && (
       <section
-        className="card-live rise sticky top-2 z-10 mt-6 p-6 text-center"
+        className="rise sticky top-2 z-10 mt-6 rounded-3xl p-6 text-center"
         data-door-result={
           queuedCode || queuedGuest ? "queued" : result?.alreadyEntered ? "already-entered" : "entered"
         }
         style={
-          result?.alreadyEntered && !queuedCode && !queuedGuest
-            ? { borderWidth: 3, borderStyle: "solid", borderColor: "var(--amber-text)" }
-            : undefined
+          queuedCode || queuedGuest
+            ? { backgroundColor: "var(--chrome-warning-bg)", color: "var(--chrome-warning)" }
+            : result?.alreadyEntered
+              ? { backgroundColor: "var(--chrome-warning-bg)", color: "var(--chrome-warning)", borderWidth: 3, borderStyle: "solid", borderColor: "var(--chrome-warning)" }
+              : { backgroundColor: "var(--chrome-success-bg)", color: "var(--chrome-success)" }
         }
       >
         {queuedCode ? (

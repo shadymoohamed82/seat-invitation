@@ -313,16 +313,18 @@ describe.skipIf(!HAS_JSDOM)("Step 9 item 4 — seatless door success has no seat
   // R13c: the progress headline is the % as its own unit — the
   // counts ride as the caption line under it, so the % can never
   // strand alone on a line at 390px.
-  it("progress headline: '11%' stands alone as the headline, counts as the caption — never the old one-line string", async () => {
-    // arrivedParty = expected − still-outside party size, so one
-    // party of 8 still outside of 9 expected leaves 1 arrived.
+  it("progress is one count line with units — no % headline, no repeated surfaces", async () => {
+    // Design transformation B merged the door's four count
+    // surfaces into one line. arrivedParty = expected −
+    // still-outside party size, so one party of 8 still outside
+    // of 9 expected leaves 1 arrived.
     const el = await renderPage("grand-hall", {
       expected: 9,
       list: [{ ...veraRow, partySize: 8 }],
     });
-    expect(el.textContent).toContain("11%");
-    expect(el.textContent).toContain("Arrived 1 of 9");
-    expect(el.textContent).not.toContain("Arrived 1 / Expected 9 — 11%");
+    expect(el.textContent).toContain("1 person in · 8 people to come");
+    expect(el.textContent).not.toContain("11%");
+    expect(el.textContent).not.toContain("Arrived 1 / Expected 9");
   });
 
   const veraRow = {

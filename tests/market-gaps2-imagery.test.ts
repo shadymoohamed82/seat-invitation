@@ -54,9 +54,11 @@ describe("occasion photography: own, separated, budgeted, provenanced", () => {
     // The old borrowing is gone: couple occasions no longer map to
     // the weddings room, family group art is not the halls ballroom.
     expect(photo).not.toContain('engagement: "/imagery/weddings.jpg"');
-    // Simplify1: occasions-door groups deleted with the door.
+    // Design transformation B: the dashboard masthead photo is
+    // deleted — the occasion bar carries no occasion imagery at
+    // all, so no persona room can leak into another's header.
     const header = read("src/components/dashboard/DashboardHeader.tsx");
-    for (const name of OCCASION_FILES) expect(header).toContain(`"${name}"`);
+    for (const name of OCCASION_FILES) expect(header).not.toContain(`"${name}"`);
   });
 
   it("provenance doc records every file with its real SHA-256", () => {

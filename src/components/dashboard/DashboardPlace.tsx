@@ -35,8 +35,17 @@ export function useDashboardPlace(caps: PlaceCaps) {
   capsRef.current = caps;
 
   const showForHash = useCallback((hash: string) => {
-    const placeId = placeForHash(hash);
-    if (!placeId || !placeVisible(placeId, capsRef.current)) return;
+    const found = placeForHash(hash);
+    if (!found) return;
+    // Night exists only with the door on. A legacy night/hall/
+    // print anchor on a doorless occasion lands where that work
+    // now lives (hall/print Home, hall-meals-door settings behind
+    // the quiet line in Guests) — never a ghost room, never lost.
+    const placeId = placeVisible(found, capsRef.current)
+      ? found
+      : hash.startsWith("#settings-") || hash === "#night-pin"
+        ? "guests"
+        : "home";
     setActive(placeId);
     const raw = hash.replace(/^#/, "");
     if (!raw.startsWith("place-")) {
@@ -113,35 +122,32 @@ export default function DashboardPlace({
       data-place-distinct={def.distinctEn}
       aria-labelledby={headingId}
       hidden={!active}
-      className={`mt-8 scroll-mt-6 ${!active && placeId === "night" ? "print:block" : ""}`}
+      className={`mt-6 scroll-mt-6 ${!active && placeId === "night" ? "print:block" : ""}`}
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span aria-hidden className="host-index">
-          {String(DASHBOARD_PLACES.findIndex((pl) => pl.id === placeId) + 1).padStart(2, "0")}
-        </span>
-        <h2 id={headingId} className="chrome-title text-lg sm:text-xl">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 id={headingId} className="chrome-title text-xl">
           {dict[def.labelKey]}
         </h2>
         {needCount > 0 && (
-          <span className="bg-gold-solid inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold">
-            <span aria-hidden>{needCount}</span>
+          <span className="inline-flex items-center" data-place-needs-dot>
+            <span aria-hidden className="bg-gold-solid h-2.5 w-2.5 rounded-full" />
             <span className="sr-only">
               {formatNeedsCount(needCount, dict.dashGroupNeedsOne, dict.dashGroupNeeds)}
             </span>
           </span>
         )}
-        <span aria-hidden className="chrome-border min-w-8 flex-1 border-t" />
+        <span className="flex-1" />
         {nextStep && (
           <Link
             href={nextStep.href}
             data-place-next={placeId}
-            className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold"
+            className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
           >
             {nextStep.label}
           </Link>
         )}
       </div>
-      <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">
+      <p className="mt-1 text-[20px] font-semibold leading-snug">
         {lang === "ar" ? def.purposeAr : def.purposeEn}
       </p>
       <div className="host-group-body">{children}</div>

@@ -37,11 +37,11 @@ describe("declutter4 dashboard: exceptions above the phone fold", () => {
     expect(banner).toContain("flex-nowrap");
     expect(banner).toContain("overflow-x-auto");
   });
-  it("header pills: Guests cut (bottom bar owns it), rest one row", () => {
+  it("header is a slim bar: no pills, one quiet More", () => {
     const header = read("src/components/dashboard/DashboardHeader.tsx");
-    expect(header).not.toContain("dict.guests, Icon: Users");
-    expect(header).toContain("flex-nowrap");
-    expect(header).toContain("overflow-x-auto");
+    expect(header).not.toContain("PersonaPhoto");
+    expect(header).not.toContain("flex-nowrap");
+    expect(header).toContain("min-h-12");
   });
 });
 
