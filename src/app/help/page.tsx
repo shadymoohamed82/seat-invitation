@@ -4,7 +4,7 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/shared/public-lang";
 import { TrustSection, TrustShell } from "@/components/trust/TrustChrome";
 import { PlatformMap } from "@/components/trust/PlatformMap";
-import { alternatesFor, ogLocale } from "@/lib/shared/seo";
+import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 import Link from "next/link";
 import { HELP_JOURNEYS_COPY, helpJourneys } from "@/lib/help-journeys";
 
@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: `${dict.trustFooterHelp} — ${dict.brand}`,
     description: dict.metaDescription,
     alternates: alternatesFor("/help", lang),
-    openGraph: { type: "website", siteName: dict.brand, ...ogLocale(lang) },
+    ...publicShareMetadata(lang, dict.brand, `${dict.trustFooterHelp} — ${dict.brand}`, dict.metaDescription),
   };
 }
 

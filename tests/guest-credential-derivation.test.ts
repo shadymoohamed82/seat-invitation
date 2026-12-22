@@ -32,6 +32,7 @@ import {
   configuredPeppers,
   deriveEntryCode,
   entryCodeLookupHash,
+  lazyBackfillGuestHashes,
 } from "@/lib/guest-credentials";
 import { getDb } from "@/lib/db";
 
@@ -122,6 +123,31 @@ describe("derived guest credentials (phase 1)", () => {
     const second = await backfillGuestCredentialHashes();
     expect(second.tokenHashes).toBe(0);
     expect(second.entryCodeHashes).toBe(0);
+  });
+
+  it("lazy backfill with a stale record never writes the old hash", async () => {
+    const event = await makeEvent("Race Night");
+    const db = await getDb();
+    await db.prepare(
+      `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, created_at)
+       VALUES ('race-1', ?, 'Race', 1, 'currentToken_0123456789abcdefghijklmnopq', 'RN-AB12-CD', 'INVITED', 'choose', 'private', 1, ?)`,
+    ).run(event.id, new Date().toISOString());
+    // Stale snapshot from before a rotation: plaintext A, row holds B.
+    await lazyBackfillGuestHashes({
+      id: "race-1", token: "staleToken_0123456789abcdefghijklmnopqrs",
+      entry_code: "RN-ZZ99-ZZ", token_hash: null, entry_code_hash: null,
+    });
+    let raw = await rawGuest("race-1");
+    expect(raw.token_hash).toBeNull();
+    expect(raw.entry_code_hash).toBeNull();
+    // Matching snapshot writes both hashes.
+    await lazyBackfillGuestHashes({
+      id: "race-1", token: "currentToken_0123456789abcdefghijklmnopq",
+      entry_code: "RN-AB12-CD", token_hash: null, entry_code_hash: null,
+    });
+    raw = await rawGuest("race-1");
+    expect(raw.token_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(raw.entry_code_hash).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it("revoke rotates by version bump: old dies, new works, nothing plaintext", async () => {

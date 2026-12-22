@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { TrustSection, TrustShell } from "@/components/trust/TrustChrome";
-import { alternatesFor, ogLocale } from "@/lib/shared/seo";
+import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 
 // Transform5: no force-dynamic — this page stays dynamic via
 // the language cookie + per-request CSP nonce (root layout),
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: `${dict.trustFooterPrivacy} — ${dict.brand}`,
     description: dict.metaDescription,
     alternates: alternatesFor("/privacy", lang),
-    openGraph: { type: "website", siteName: dict.brand, ...ogLocale(lang) },
+    ...publicShareMetadata(lang, dict.brand, `${dict.trustFooterPrivacy} — ${dict.brand}`, dict.metaDescription),
   };
 }
 

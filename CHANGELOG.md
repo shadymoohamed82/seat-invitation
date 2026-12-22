@@ -7,6 +7,18 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Market-prep clear blockers (2026-12-22): pricing/help/privacy/
+  docs share cards are complete again — a page-level openGraph
+  object had silently dropped title, description and the seal
+  image from chat previews; one `publicShareMetadata` helper now
+  carries the whole card. Guest-credential backfill (operator +
+  lazy) only writes a hash when the plaintext is unchanged, so a
+  credential rotated mid-backfill can never receive the old hash
+  (token phase-2 Step 0b race note closed in code; operator
+  backfill/soak/contract still gated, HIGH narrowed not closed).
+  Refund/final amounts and email sender/domain remain decisions
+  for Shady — nothing implemented ahead of them.
+
 - Commercial pricing + demo journey (2026-12-21): Shady approved
   the hybrid shape and EGP test bands — couples once per occasion
   (entry 599–799, Complete 1,499–2,499 headline), organizers per

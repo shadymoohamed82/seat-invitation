@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/shared/public-lang";
-import { alternatesFor, ogLocale } from "@/lib/shared/seo";
+import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 import { COUPLE_TEST_BANDS } from "@/lib/shared/pricing";
 
 /**
@@ -84,7 +84,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: `${copy.title} — ${dict.brand}`,
     description: copy.what,
     alternates: alternatesFor("/pricing", lang),
-    openGraph: { type: "website", siteName: dict.brand, ...ogLocale(lang) },
+    ...publicShareMetadata(lang, dict.brand, `${copy.title} — ${dict.brand}`, copy.what),
   };
 }
 

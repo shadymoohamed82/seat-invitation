@@ -353,8 +353,10 @@ export async function backfillGuestCredentialHashes(): Promise<{
   for (const g of legacy) {
     if (g.token && !g.token_hash) {
       tokenHashes += (await db.prepare(
-        `UPDATE guests SET token_hash = ? WHERE id = ? AND token_hash IS NULL`,
-      ).run(tokenLookupHash(g.token), g.id)).changes;
+        // Plaintext-unchanged guard: a credential rotated between
+        // SELECT and UPDATE must never receive the old hash.
+        `UPDATE guests SET token_hash = ? WHERE id = ? AND token = ? AND token_hash IS NULL`,
+      ).run(tokenLookupHash(g.token), g.id, g.token)).changes;
     }
     if (g.entry_code && !g.entry_code_hash) {
       if (!pepper) {
@@ -372,8 +374,8 @@ export async function backfillGuestCredentialHashes(): Promise<{
           entryCodeCollisions++;
         } else {
           entryCodeHashes += (await db.prepare(
-            `UPDATE guests SET entry_code_hash = ? WHERE id = ? AND entry_code_hash IS NULL`,
-          ).run(entryCodeLookupHash(pepper.value, g.entry_code), g.id)).changes;
+            `UPDATE guests SET entry_code_hash = ? WHERE id = ? AND entry_code = ? AND entry_code_hash IS NULL`,
+          ).run(entryCodeLookupHash(pepper.value, g.entry_code), g.id, g.entry_code)).changes;
         }
       }
     }
@@ -395,15 +397,15 @@ export async function lazyBackfillGuestHashes(
     const token = r.token as string | null;
     if (token && !r.token_hash) {
       await db.prepare(
-        `UPDATE guests SET token_hash = ? WHERE id = ? AND token_hash IS NULL`,
-      ).run(tokenLookupHash(token), r.id as string);
+        `UPDATE guests SET token_hash = ? WHERE id = ? AND token = ? AND token_hash IS NULL`,
+      ).run(tokenLookupHash(token), r.id as string, token);
     }
     const code = r.entry_code as string | null;
     const pepper = currentPepper();
     if (code && !r.entry_code_hash && pepper) {
       await db.prepare(
-        `UPDATE guests SET entry_code_hash = ? WHERE id = ? AND entry_code_hash IS NULL`,
-      ).run(entryCodeLookupHash(pepper.value, code), r.id as string);
+        `UPDATE guests SET entry_code_hash = ? WHERE id = ? AND entry_code = ? AND entry_code_hash IS NULL`,
+      ).run(entryCodeLookupHash(pepper.value, code), r.id as string, code);
     }
   } catch {
     // Pre-052 database or a racing writer: the verify already

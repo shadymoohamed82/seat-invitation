@@ -143,6 +143,29 @@ export function ogLocale(lang: Lang): { locale: string; alternateLocale: string[
 }
 
 /**
+ * One complete share card for public pages (market-prep
+ * 2026-12-22): a page-level openGraph object replaces the root
+ * layout's in Next metadata merging, so a bare
+ * {type, siteName, locale} silently dropped title, description
+ * and the seal image from WhatsApp/chat previews — the exact
+ * first impression a stranger forwards. Every public page
+ * spreads this instead of hand-rolling a partial card.
+ */
+export function publicShareMetadata(
+  lang: Lang, brand: string, title: string, description: string,
+): Pick<Metadata, "openGraph" | "twitter"> {
+  return {
+    openGraph: {
+      type: "website", siteName: brand, ...ogLocale(lang), title, description,
+      images: [{ url: "/og-seal.png", alt: brand, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image", title, description, images: ["/og-seal.png"],
+    },
+  };
+}
+
+/**
  * WebSite + Organization + WebApplication graph for the root
  * layout. `dict` is the served language; the other brand name is
  * the alternateName, so both names a searcher may type resolve
