@@ -21,8 +21,16 @@ describe("landing proof: framed sample, honest trust", () => {
 
   it("demo explained once, no repeating trust row (Transform1)", () => {
     expect(page).not.toContain("landingProof");
-    expect(page).toContain("data-demo-explained");
-    expect(page).toContain("resets every day");
+    // Explained exactly once, under the artefact. The hero
+    // sample is static (nothing recorded), so "resets every
+    // day" no longer belongs on the landing; that truth now
+    // sits at the point of change — the demo banner inside
+    // the organizer demo itself (both dicts).
+    expect(page.split("data-demo-explained").length - 1).toBe(1);
+    expect(page).toContain("A sample — not a real event; nothing you try is recorded.");
+    expect(page).toContain("نموذج تجريبي — مش مناسبة حقيقية، ومفيش حاجة بتتسجّل.");
+    expect(en).toContain("Anything you change here resets every day.");
+    expect(ar).toContain("بيتصفّر كل يوم");
     expect(page.toLowerCase()).not.toMatch(/discount|% off|testimonial/);
   });
 

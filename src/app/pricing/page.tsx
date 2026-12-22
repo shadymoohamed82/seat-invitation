@@ -112,7 +112,7 @@ export default async function PricingPage() {
       {/* Honesty banner, said once: free to build, founding
           amounts, lock off, no payment yet — never repeated
           per card below. */}
-      <section data-pricing-honesty className="chrome-card mt-6 rounded-t-[999px] p-5 pt-10 text-center sm:p-6 sm:pt-12" aria-label={copy.freeTitle}>
+      <section data-pricing-honesty className="chrome-card mt-6 rounded-t-[2.5rem] p-5 pt-7 text-center sm:p-6 sm:pt-8" aria-label={copy.freeTitle}>
         <h2 className="chrome-title text-2xl">{copy.freeTitle}</h2>
         <p className="chrome-ink-2 mx-auto mt-2 max-w-xl leading-relaxed">{copy.what}</p>
         <p className="chrome-ink-2 mx-auto mt-2 max-w-xl text-sm leading-relaxed">{copy.freeWhat}</p>
@@ -129,7 +129,7 @@ export default async function PricingPage() {
             aria-label={coupleCopy[amount.id as "entry" | "complete"][0]}
           >
             <h2 className="chrome-title text-2xl">{coupleCopy[amount.id as "entry" | "complete"][0]}</h2>
-            <p className="mt-2 font-serif text-3xl font-semibold" dir="ltr">
+            <p className="mt-2 text-3xl font-bold tabular-nums">
               {egp(amount.amountEgp)}
             </p>
             <p className="chrome-ink-2 mt-1 text-sm">{copy.perOccasion}</p>
@@ -140,7 +140,7 @@ export default async function PricingPage() {
 
       <section className="chrome-card mt-4 p-5 sm:p-6" aria-label={copy.organizerTitle}>
         <h2 className="chrome-title text-2xl">{copy.organizerTitle}</h2>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 font-serif text-3xl font-semibold">
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-3xl font-bold tabular-nums">
           {egp(amountOf("organizer"))}
           <span className="chrome-ink-2 font-sans text-sm font-normal">
             {lang === "ar" ? "لكل مناسبة" : "per event"}
@@ -148,7 +148,7 @@ export default async function PricingPage() {
         </p>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.organizerWhat}</p>
         <h3 className="chrome-title mt-5 text-xl">{copy.venueTitle}</h3>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 font-serif text-3xl font-semibold">
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-3xl font-bold tabular-nums">
           {egp(amountOf("venue"))}
           <span className="chrome-ink-2 font-sans text-sm font-normal">
             {lang === "ar" ? "شهريًا، بعد التجربة المجانية" : "a month, after the free pilot"}
@@ -156,7 +156,7 @@ export default async function PricingPage() {
         </p>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.venueWhat}</p>
         <h3 className="chrome-title mt-5 text-xl">{copy.doneForYouTitle}</h3>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 font-serif text-3xl font-semibold">
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-3xl font-bold tabular-nums">
           {egp(amountOf("done-for-you"))}
           <span className="chrome-ink-2 font-sans text-sm font-normal">
             {lang === "ar" ? "إجمالي، بالاتفاق" : "in total, by arrangement"}

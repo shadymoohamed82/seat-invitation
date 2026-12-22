@@ -39,13 +39,9 @@ export function useDashboardPlace(caps: PlaceCaps) {
     if (!found) return;
     // Night exists only with the door on. A legacy night/hall/
     // print anchor on a doorless occasion lands where that work
-    // now lives (hall/print Home, hall-meals-door settings behind
-    // the quiet line in Guests) — never a ghost room, never lost.
-    const placeId = placeVisible(found, capsRef.current)
-      ? found
-      : hash.startsWith("#settings-") || hash === "#night-pin"
-        ? "guests"
-        : "home";
+    // now lives (hall/print/settings behind the quiet line in
+    // Home) — never a ghost room, never lost.
+    const placeId = placeVisible(found, capsRef.current) ? found : "home";
     setActive(placeId);
     const raw = hash.replace(/^#/, "");
     if (!raw.startsWith("place-")) {
@@ -91,6 +87,19 @@ export function useDashboardPlace(caps: PlaceCaps) {
   }, [caps]);
 
   return { active, setActive };
+}
+
+/**
+ * Mount-on-first-visit, then keep: a room's heavy manager (guest
+ * paste draft, selection) survives room switches, while the
+ * occasion home never pays for it before the host goes there.
+ */
+export function useMountedWhenActive(active: boolean): boolean {
+  const [visited, setVisited] = useState(false);
+  useEffect(() => {
+    if (active) setVisited(true);
+  }, [active]);
+  return visited;
 }
 
 export interface PlaceNextStep {

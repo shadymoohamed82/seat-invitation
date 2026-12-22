@@ -375,7 +375,7 @@ async function SignedInHome({
             searchText: homeEventSearchText(event),
             node: (
               <Reveal delay={Math.min(i, 5) * 70}>
-                <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} showClientLabel={business} />
+                <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} showClientLabel={business} isNext={today.next?.id === event.id} />
               </Reveal>
             ),
           }))}

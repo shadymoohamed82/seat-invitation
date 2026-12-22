@@ -80,7 +80,7 @@ return (
     </header>
     <section
       className="mt-4 rounded-2xl border bg-white/60 p-4"
-      style={{ borderColor: "#C9A22744" }}
+      style={{ borderColor: "var(--gold-hairline)" }}
       aria-label={dict.checkinPickEvent}
     >
       <h2 className="font-serif text-xl font-semibold">
@@ -103,7 +103,7 @@ return (
           dir="ltr"
           autoComplete="off"
           className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
-          style={{ borderColor: "#C9A22766" }}
+          style={{ borderColor: "var(--gold-hairline-strong)" }}
         />
       </label>
       {linkInvalid && (
@@ -133,7 +133,7 @@ return (
             type="button"
             onClick={() => void loadEvents()}
             className="pill-action mt-2 rounded-full border px-4 py-2 text-sm font-bold"
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {dict.tryAgain}
           </button>
@@ -151,7 +151,7 @@ return (
                 <a
                   href={`/events/${encodeURIComponent(ev.id)}/settings#settings-door-link`}
                   className="block w-full rounded-2xl border bg-white p-4 shadow-sm"
-                  style={{ borderColor: "#C9A22766" }}
+                  style={{ borderColor: "var(--gold-hairline-strong)" }}
                 >
                   <span className="block break-words font-serif text-lg font-semibold [overflow-wrap:anywhere]">
                     <SansDigits text={ev.name} />

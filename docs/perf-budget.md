@@ -24,6 +24,7 @@ The gate fails when a route is over its recorded budget in
 | `/invite/[token]` | 173 kB | 190 kB | The guest invitation — the product's front door |
 | `/door` | 134 kB | 150 kB | Door team on the night, venue Wi-Fi, queue behind them |
 | `/templates/sample/[key]` | 135 kB | 150 kB | Live sample a prospect opens before signing up |
+| `/pricing` | 111 kB (2026-12-22) | 125 kB | The money page — founding amounts, lock-off honesty |
 
 CSS is measured and reported but not gated (Next reports it
 separately too). A budgeted route missing from the build output —

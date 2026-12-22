@@ -34,8 +34,13 @@ describe("shape S2 landing subtraction", () => {
 
   it("demo explained once, no repeating trust row (Transform1)", () => {
     expect(page).not.toContain("landingProof");
-    expect(page).toContain("data-demo-explained");
-    expect(page).toContain("resets every day");
+    // Static wedding sample: explained once as nothing
+    // recorded; the resetting Meridian demo explains itself
+    // at its own banner, not repeated on the landing.
+    expect(page.split("data-demo-explained").length - 1).toBe(1);
+    expect(page).toContain("A sample — not a real event; nothing you try is recorded.");
+    expect(readFileSync("src/lib/i18n/en.ts", "utf8"))
+      .toContain("Anything you change here resets every day.");
     expect(page.toLowerCase()).not.toMatch(/discount|% off|testimonial/);
   });
 

@@ -105,12 +105,19 @@ const scanBlock = (
 const typeCodeBlock = (
   <>
     {unlocked && !finished && (
+      /* Cohesion22: typed code is the fallback, not a second
+         filled primary beside the scanner — one quiet disclosure,
+         opened only when a code will not scan. */
+      <details data-door-type-code className="mt-2">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center text-sm font-semibold underline underline-offset-4 [&::-webkit-details-marker]:hidden">
+          {dict.doorTypeCode}
+        </summary>
         <section
-          className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
+          className="mt-2 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
           style={{ borderColor: "var(--gold-hairline)" }}
         >
           <label className="block">
-            <span className="text-sm font-semibold">
+            <span className="sr-only">
               {dict.doorTypeCode}
             </span>
             <input
@@ -162,6 +169,7 @@ const typeCodeBlock = (
             </button>
           )}
         </section>
+      </details>
     )}
   </>
 );

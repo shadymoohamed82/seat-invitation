@@ -157,9 +157,10 @@ describe("dashboard places — composer shape (structural pin)", () => {
       ) ?? [];
       expect(uses, section).toHaveLength(1);
       const at = composed.indexOf(needle);
-      // PrintSection is one element rendered in Home (doorless)
-      // XOR Night (door on); its definition sits above the rooms.
-      if (section !== "PrintSection") {
+      // PrintSection/NightReport are one element each rendered in
+      // Home (doorless) XOR Night (door on); definitions sit above
+      // the rooms, so source order does not apply to them.
+      if (section !== "PrintSection" && section !== "NightReport") {
         expect(at, section).toBeGreaterThan(last);
         last = at;
       }

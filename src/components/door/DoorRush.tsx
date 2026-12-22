@@ -34,14 +34,18 @@ export function RushHeader({
     <section className="card-live mt-4 p-4" aria-label={dict.rushMode} data-door-counts>
       <p className="text-[20px] font-semibold leading-snug">
         {lang === "ar"
-          ? `${insideNow} شخص دخلوا · ${toCome} شخص لسه جايين`
-          : `${insideNow} ${insideNow === 1 ? "person" : "people"} in · ${toCome} ${toCome === 1 ? "person" : "people"} to come`}
+          ? `${formatPartyPeople(insideNow, lang)} دخلوا · ${formatPartyPeople(toCome, lang)} لسه جايين`
+          : `${formatPartyPeople(insideNow, lang)} in · ${formatPartyPeople(toCome, lang)} to come`}
       </p>
       {(!online || queued > 0) && (
         <p data-door-offline role="status" className="mt-2 inline-block rounded-full border px-3 py-1 text-sm font-bold" style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)", backgroundColor: "var(--chrome-warning-bg)" }}>
-          {lang === "ar"
-            ? `لا يوجد إنترنت · ${queued} عملية هتتزامن بعدين`
-            : `No internet · ${queued} scans will sync later`}
+          {online
+            ? lang === "ar"
+              ? `${queued} عملية هتتزامن بعدين`
+              : `${queued} ${queued === 1 ? "scan" : "scans"} will sync later`
+            : lang === "ar"
+              ? `لا يوجد إنترنت · ${queued} عملية هتتزامن بعدين`
+              : `No internet · ${queued} ${queued === 1 ? "scan" : "scans"} will sync later`}
         </p>
       )}
       <button type="button" onClick={onToggleRush} aria-pressed={rush}
@@ -95,13 +99,15 @@ export function WalkInLane({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   if (policy === "closed" && !open) {
+    // Cohesion22: walk-in is a quiet door, not a card competing
+    // with the scanner (choice diet — scan is the distinct step).
     return (
-      <section className="mt-4 rounded-2xl border p-4">
+      <section className="mt-2 text-center">
         <button type="button" onClick={() => setOpen(true)}
-          className="min-h-12 w-full rounded-full border-2 px-6 py-3 text-base font-bold">
+          className="inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-4">
           {dict.rushWalkIn}
         </button>
-        <p className="mt-2 text-center text-sm opacity-70">{dict.rushWalkInClosed}</p>
+        <p className="text-sm opacity-70">{dict.rushWalkInClosed}</p>
       </section>
     );
   }
@@ -115,10 +121,10 @@ export function WalkInLane({
     } finally { setBusy(false); }
   }
   return (
-    <section className="mt-4 rounded-2xl border p-4" aria-label={dict.rushWalkIn}>
+    <section className={open ? "mt-4 rounded-2xl border p-4" : "mt-2 text-center"} aria-label={dict.rushWalkIn}>
       {!open ? (
         <button type="button" onClick={() => setOpen(true)}
-          className="min-h-12 w-full rounded-full border-2 px-6 py-3 text-base font-bold">
+          className="inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-4">
           {dict.rushWalkIn}
         </button>
       ) : (

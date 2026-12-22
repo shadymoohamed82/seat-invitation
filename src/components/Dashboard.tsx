@@ -15,12 +15,12 @@
  * (single source; host menu derives from it), rendering in
  * DashboardPlace.tsx. Legacy anchors resolve into their place.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { getHostSecret } from "@/lib/host-client";
 import { ErrorNotice } from "@/components/ui";
 import { useLang } from "@/components/LanguageProvider";
 import HostGate from "./dashboard/HostGate";
-import StatsSection, { nightHeadline } from "./dashboard/StatsSection";
+import StatsSection, { NightHeadlineLine } from "./dashboard/StatsSection";
 import MealCounts from "./dashboard/MealCounts";
 import LinksPanel from "./dashboard/LinksPanel";
 import SendQueue from "./dashboard/SendQueue"; import NightReport from "./dashboard/NightReport";
@@ -41,7 +41,7 @@ import { useDashboard } from "./dashboard/useDashboard";
 import DashboardHeader from "./dashboard/DashboardHeader";
 import DemoBanner from "./DemoBanner";
 import HallMapSection from "./dashboard/HallMapSection";
-import DashboardPlace, { useDashboardPlace } from "./dashboard/DashboardPlace";
+import DashboardPlace, { useDashboardPlace, useMountedWhenActive } from "./dashboard/DashboardPlace";
 import RoomDoors, { PhaseLine } from "./dashboard/RoomDoors";
 import InvitationRoom from "./dashboard/InvitationRoom";
 import GuestManager from "./GuestManager";
@@ -50,7 +50,7 @@ import { nightVisible } from "./dashboard/dashboardPlaces";
 import HostMenu from "./host-menu/HostMenu";
 import { RoomSettings, OptionalNightSettings } from "./dashboard/RoomSettings";
 import {
-  placeNeedCounts, type DashboardPlaceId, type PlaceCaps,
+  placeNeedCounts, placeNextSteps, type DashboardPlaceId, type PlaceCaps,
 } from "./dashboard/dashboardPlaces";
 import { AccessRoleBanner, DashboardSkeleton, DeletedView, LoadErrorView } from "./dashboard/DashboardStates";
 export default function Dashboard({ eventId, isDemo = false, publishHref = null }: {
@@ -86,13 +86,8 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
     [hasHall, d.seating, hasDoor, hasMeals],
   );
   const place = useDashboardPlace(caps);
-  // Transform3: the guest manager lives in the Guests room,
-  // mounted on first visit and kept (paste draft/selection
-  // survive room switches; the dashboard home stays light).
-  const [guestsVisited, setGuestsVisited] = useState(false);
-  useEffect(() => {
-    if (place.active === "guests") setGuestsVisited(true);
-  }, [place.active]);
+  // Guest manager mounts on first Guests visit, then stays.
+  const guestsVisited = useMountedWhenActive(place.active === "guests");
   const calm = useHostCalm(eventId);
 
   if (d.deleted) return <DeletedView eventName={d.deleted.eventName} />;
@@ -115,15 +110,13 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
     hasSeating: d.seating, mealCount: event.mealOptions.length,
   });
   const phase = eventPhase(event.date, new Date());
-  const nextSteps: Record<DashboardPlaceId, { href: string; label: string } | null> = {
-    home: needs.guests > 0
-      ? { href: "#place-guests", label: dict.menuGuests }
-      : { href: "#place-invitation", label: dict.menuInvitation },
-    guests: { href: "#place-invitation", label: dict.menuInvitation },
-    invitation: { href: "#links", label: dict.invitationLinks },
-    night: caps.hasDoor ? { href: `/door?event=${eventId}`, label: dict.doorCheckIn } : null,
-  };
+  const nextSteps = placeNextSteps({
+    guestsNeed: needs.guests, hasDoor: caps.hasDoor, eventId, labels: dict,
+  });
   const printSection = renderPrintSection(event, guests, tables, theme, d.seating, calm);
+  // Cohesion22: one report element, Home XOR Night (doorless has
+  // no Night room; door-on report lives with the night).
+  const nightReport = <NightReport event={event} guests={guests} theme={theme} />;
   const placeProps = (placeId: DashboardPlaceId) => ({
     placeId,
     active: place.active === placeId,
@@ -153,14 +146,8 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
 
         {/* Home: phase, ONE Needs-you, counts once, room doors. */}
         <DashboardPlace {...placeProps("home")}>
-          {(() => {
-            const headline = stats ? nightHeadline({ invited: stats.invited, arrived: stats.arrived, declined: stats.declined, eventDate: event.date, hasSeating: d.seating }) : null;
-            return headline ? (
-              <p data-night-headline className="mt-4 text-[20px] font-semibold leading-snug">
-                {headline.key === "nightBeginsIn" ? dict.nightBeginsIn.replace("{days}", String(headline.days)) : dict[headline.key]}
-              </p>
-            ) : <PhaseLine phase={phase} />;
-          })()}
+          <NightHeadlineLine stats={stats} eventDate={event.date}
+            hasSeating={d.seating} fallback={<PhaseLine phase={phase} />} />
           <ExceptionInbox guests={guests} seatRequests={d.seatRequests}
             eventDate={event.date} theme={theme} eventId={eventId}
             eventName={event.name} hasSeating={d.seating}
@@ -183,22 +170,22 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           {d.seating && (
             <SeatingSections d={d} eventId={eventId} guests={guests} tables={tables} theme={theme} />
           )}
+          {!caps.hasDoor && (
+            <OptionalNightSettings caps={caps} onOpenGuests={() => place.setActive("home")}
+              eventId={eventId} isDemo={isDemo} simpleConfirmation={simpleConfirmation} />
+          )}
           {!caps.hasDoor && printSection}
+          {!caps.hasDoor && nightReport}
           <RoomSettings room="home" active={place.active === "home"} eventId={eventId} isDemo={isDemo} />
         </DashboardPlace>
 
         <DashboardPlace {...placeProps("guests")}>
-          {!caps.hasDoor && (
-            <OptionalNightSettings caps={caps} onOpenGuests={() => place.setActive("guests")}
-              eventId={eventId} isDemo={isDemo} simpleConfirmation={simpleConfirmation} />
-          )}
           {guestsVisited && <GuestManager eventId={eventId} isDemo={isDemo} embedded />}
           {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} active={place.active === "guests"} />}
           <SendQueue event={event} guests={guests} reminded={d.reminded}
             onApprove={(id) => d.guestAction(id, "approve")}
             onRemind={(id) => d.guestAction(id, "remind")}
             onInviteSent={(id) => d.guestAction(id, "invite-sent")} theme={theme} hasSeating={d.seating} />
-          <NightReport event={event} guests={guests} theme={theme} />
           <AccessRequests guests={guests} theme={theme} />
           {caps.hasMeals && stats && <MealCounts event={event} stats={stats} theme={theme} />}
           {caps.hasMeals && (
@@ -217,7 +204,15 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount} onInviteSent={(id) => d.guestAction(id, "invite-sent")}
             resends={d.data.resends ?? []} theme={theme} busy={d.busy}
             onPatchSettings={d.patchSettings} hasSeating={d.seating} />
-          <TemplatesSection eventId={eventId} eventName={event.name} theme={theme} />
+          {/* Cohesion22: no template storefront inside a live
+              occasion (spec §5b) — one quiet row, opened on purpose. */}
+          <details data-templates-quiet className="mt-6">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              {dict.templatesTitle}
+              <span aria-hidden="true" className="ms-1">⌄</span>
+            </summary>
+            <TemplatesSection eventId={eventId} eventName={event.name} theme={theme} />
+          </details>
         </DashboardPlace>
 
         {/* Night only when the door is on — no ghost. */}
@@ -241,6 +236,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
               </>
             )}
             {printSection}
+            {nightReport}
             <RoomSettings room="night" active={place.active === "night"} eventId={eventId} isDemo={isDemo} />
           </DashboardPlace>
         )}

@@ -28,7 +28,13 @@ export default function RoomDoors({ caps }: { caps: PlaceCaps }) {
             <Icon aria-hidden size={20} strokeWidth={1.8} />
             <span className="text-base font-bold">{dict[door.labelKey]}</span>
             <span className="chrome-ink-2 min-w-0 flex-1 truncate text-sm">
-              {lang === "ar" ? door.purposeAr : door.purposeEn}
+              {/* Name the operational strength inside, capability-true:
+                  meals only when meals exist; Night is door + team. */}
+              {door.id === "guests" && caps.hasMeals
+                ? lang === "ar" ? "الردود والوجبات — مين جاي وهياكل إيه." : "Replies and meals — who is coming, what they eat."
+                : door.id === "night"
+                  ? lang === "ar" ? "استقبال الضيوف عند الباب وفريقكم، جاهزين قبل ما تفتحوا." : "Door check-in and your door team, ready before doors."
+                  : lang === "ar" ? door.purposeAr : door.purposeEn}
             </span>
             <span aria-hidden className="chrome-ink-2 rtl:-scale-x-100">›</span>
           </Link>

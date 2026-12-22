@@ -4,7 +4,7 @@
  * Mounted on first visit and kept (unsaved edits survive room
  * switches; a room never opened costs nothing). Confirmation-
  * only has no Night room: its hall/meals/door upgrade controls
- * sit behind the one quiet optional line in Guests, and a
+ * sit behind the one quiet optional line in Home (spec §5a), and a
  * legacy night anchor opens that line instead of a ghost room.
  */
 import { useEffect, useState } from "react";
@@ -70,7 +70,7 @@ export function OptionalNightSettings({
       // until the lazy form renders it.
       const target = resolveSettingsAnchor(hash);
       scrollToAnchorWhenReady(target === "night-pin" ? "settings-door" : target, {
-        fallbacks: ["place-guests"],
+        fallbacks: ["place-home"],
         expectedHash: hash,
       });
     };

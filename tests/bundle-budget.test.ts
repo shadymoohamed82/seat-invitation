@@ -158,6 +158,7 @@ describe("bundle budget gate", () => {
       "/invite/[token]",
       "/door",
       "/templates/sample/[key]",
+      "/pricing",
     ]);
     for (const route of budgets.routes) {
       // Budget must leave real headroom over the recorded baseline…

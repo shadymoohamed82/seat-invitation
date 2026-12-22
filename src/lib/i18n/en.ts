@@ -60,7 +60,7 @@ export const en = {
   showLess: "Show less", remind: "Remind",
   reminded: "Reminder noted", guests: "Guests",
   importGuests: "Import guests", pasteList: "Paste your list — from WhatsApp, Notes, anywhere",
-  pasteHint: "One guest per line, exactly as the list reached you. A heading like \"Groom's family:\" labels everyone under it. Seat count and group are optional: Sara — 2 | Family. Nothing is sent to anyone — you review every row first. VIP seats are reserved from the dashboard.",
+  pasteHint: "One guest per line, exactly as the list reached you — from WhatsApp, Notes, anywhere. A heading like \"Groom's family:\" labels everyone under it. People and group are optional: Sara — 2 | Family. With seating on, VIP seats are reserved later in the Home room. Nothing is sent to anyone; you review every row first.",
   uploadExcel: "Upload a spreadsheet or list file", parse: "Review list",
   reviewTitle: "Review before saving", saveGuests: "Save guests",
   name: "Name", partySize: "Seats", stepperFewer: "One fewer", stepperMore: "One more",
@@ -333,7 +333,6 @@ export const en = {
   invalidHostLinkWhy:
     "The link may be mistyped, or it was replaced — ask the person who created the event for the current link.",
   seatStateHeld: "Held",
-  checkinsStarted: "Check-ins have started",
   invalidCodeTitle: "That code doesn't look right",
   invalidCodeWhy:
     "Entry codes look like QW-XXXX-XX — two letters, four characters, two letters.",
@@ -1694,8 +1693,6 @@ export const en = {
   visionCheckTable: "Check the tables marked below — they need your eye first.",
   // v2.6 UI — bulk seating + print.
   bulkTitle: "Seat groups in bulk",
-  bulkWhat:
-    "Pick a group and a table — or let the suggestions seat everyone unplaced, and review the plan before anything is applied.",
   bulkGroupLabel: "Group",
   bulkTableLabel: "Table",
   bulkSeatGroup: "Seat this group here",
@@ -2077,7 +2074,6 @@ export const en = {
   danceFloorFixReduce: "Use {count} round tables",
   // F-2 (§2c): the stat cards count PEOPLE — the unit under each
   // card's label, so "4 invited" is never read as 4 rows.
-  statUnitPeople: "People",
   // Creative loading (full-team round, Phase 2, L-01/L-03/L-05/
   // L-06/L-07/L-08/L-09): pending-button verbs — the specific verb,
   // never bare "Loading"; the vision phases; the dashboard stale
@@ -2197,7 +2193,6 @@ export const en = {
   // Phase 3 (M5): dashboard + settings, seatless rendering — the
   // attendance card, the VIP reason line, the seating toggle, the
   // caterer-only print, and adding a hall to a no-hall event.
-  attendanceArrivedOf: "{arrived} of {total} expected guests have arrived",
   vipNeedsSeating:
     "There are no seats to reserve on this event — guests simply confirm they're coming.",
   seatingTitle: "Seating",
@@ -2288,10 +2283,7 @@ export const en = {
   homeChipUpcoming: "Upcoming",
   homeChipTonight: "Tonight",
   homeChipFinished: "Finished",
-  homeConfirmed: "{count} confirmed",
-  homeArrived: "{count} arrived",
   homeOpen: "Open",
-  homeNoVenue: "No hall",
   homeNoEventsWhat: "Create your first event — it takes a few minutes.",
   homeNoUpcoming: "Nothing coming up yet.",
   homeSignedOutTitle: "All your events in one place",
@@ -3012,10 +3004,6 @@ export const en = {
   rushWalkInCapacity: "The hall is full — recorded for the host to decide.",
   rushWalkInQueued: "Saved on this phone — will sync when the connection returns.",
   rushMode: "Rush mode",
-  rushInsideNow: "Inside now",
-  rushLast10: "Arrived in the last 10 minutes",
-  rushQueued: "Waiting to sync",
-  rushOffline: "Offline — scans are saved on this phone",
   rushSyncDone: "Sync finished",
   rushSyncDuplicates: "already inside (counted once)",
   rushSyncRejected: "could not be recorded",

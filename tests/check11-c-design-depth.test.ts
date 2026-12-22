@@ -31,14 +31,29 @@ describe("check11-c design depth: frame, single gold, event breadcrumb, skeleton
     expect(s).not.toContain("useLang");
     expect(s).not.toContain("dict.");
   });
-  it("dashboard pills are icon+label, one gold only for demo setup", () => {
+  it("occasion bar: back home, one quiet More, zero gold (pills deleted)", () => {
+    // Design transformation B deleted the masthead action pills
+    // that filled a phone screen. Stronger than "one gold pill":
+    // the bar spends no gold at all — the room below owns the one
+    // next step — and Settings/Report/Duplicate (demo: setup)
+    // live in one quiet More, each a 44px target.
     const d = read("src/components/dashboard/DashboardHeader.tsx");
-    for (const i of ["Home", "Settings", "FileText", "Copy"]) // declutter4: Guests pill cut, bottom bar owns it expect(d).toContain(i);
-    expect(d).not.toContain("ScanLine"); // S8: door is a place, not a header pill
-    expect(d.match(/btn-gold/g)).toHaveLength(1);
-    // check12-b: pills render through FrameNavItem, which owns aria-hidden.
-    expect(d).toContain("FrameNavItem");
-    expect(read("src/components/design/FrameNavItem.tsx")).toContain('aria-hidden="true"');
+    expect(d).toContain('href="/home"');
+    expect(d).toContain("dict.menuMyEvents");
+    expect(d).toContain("<details");
+    expect(d).toContain('id="settings-link"');
+    expect(d).toContain("href={settingsHref}");
+    expect(d).toContain("dict.eventSettings");
+    expect(d).toContain("`/events/${event.id}/report`");
+    expect(d).toContain("dict.reportTitle");
+    expect(d).toContain("href={duplicateHref}");
+    expect(d).toContain("isDemo ? dict.demoUseSetup : dict.duplicateEvent");
+    expect(d).toContain("min-h-11");
+    expect(d.match(/btn-gold/g) ?? []).toHaveLength(0);
+    expect(d).not.toContain("FrameNavItem");
+    expect(d).not.toContain("host-action-pill");
+    expect(d).not.toContain("ScanLine"); // door is a room, not a header pill
+    expect(d).not.toContain("PersonaPhoto"); // no masthead photo
   });
   it("no new copy, price, lock or bear on these surfaces", () => {
     for (const p of ["src/components/HostHeader.tsx", "src/components/shared/RouteSkeleton.tsx", "src/components/dashboard/DashboardHeader.tsx"]) {

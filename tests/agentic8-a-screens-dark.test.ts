@@ -26,8 +26,14 @@ describe("agentic8-a dark matrix defects", () => {
     expect(globals).toMatch(
       /html\.dark \.text-amber-900[^{]*\{[^}]*color: var\(--amber-text\)/,
     );
+    // Tokenised in the CSS merge: the dark ground is the alpha
+    // token, whose exact value stays pinned in tokens.css so the
+    // measured 0.08 white ground cannot drift silently.
     expect(globals).toMatch(
-      /html\.dark \.bg-black\\\/10 \{[^}]*background-color: rgb\(255 255 255 \/ 0\.08\)/,
+      /html\.dark \.bg-black\\\/10 \{[^}]*background-color: var\(--alpha-white-8\)/,
+    );
+    expect(read("src/app/tokens.css")).toContain(
+      "--alpha-white-8: rgb(255 255 255 / 0.08);",
     );
   });
 

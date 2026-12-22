@@ -76,15 +76,24 @@ describe("core surfaces adopt the motion", () => {
     expect(home.match(/<Reveal/g)?.length).toBeGreaterThanOrEqual(3);
     expect(home).toContain("delay={Math.min(i, 5) * 70}");
   });
-  it("dashboard header enters, pills stagger, stats stagger", () => {
+  it("occasion bar enters once; no pill/ledger stagger remains to animate", () => {
+    // Design transformation B deleted the header pills and the
+    // KPI ledger, so their stagger targets are gone by design —
+    // what remains is one calm entrance for the bar, and an
+    // exception-only stats line (counts live once, in the Guests
+    // summary) with no attendance bar repeating them.
     const header = read("src/components/dashboard/DashboardHeader.tsx");
-    expect(header).toContain("core-motion");
-    expect(header).toContain("core-enter");
-    expect(header).toContain("core-stagger");
+    expect(header).toContain("core-motion core-enter");
+    expect(header).not.toContain("core-stagger");
+    expect(header).not.toContain("host-action-pill");
     const stats = read("src/components/dashboard/StatsSection.tsx");
-    expect(stats).toContain("stat-ledger core-stagger");
-    expect(stats).toContain("attendance-fill");
+    expect(stats).not.toContain("stat-ledger");
+    expect(stats).not.toContain("attendance-fill");
     expect(stats).not.toContain("transition-all");
+    expect(stats).toContain("stats.shortfalls");
+    expect(read("src/components/guests/GuestsSummary.tsx")).toContain(
+      "data-guests-summary",
+    );
   });
   it("templates gallery: core-motion, shelf reveal wrappers keep height", () => {
     const tpl = read("src/app/templates/page.tsx");

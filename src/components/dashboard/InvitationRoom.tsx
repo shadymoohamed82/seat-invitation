@@ -32,7 +32,7 @@ export default function InvitationRoom({ eventId }: { eventId: string }) {
         {/* Transform4: the editor lives below in this room —
             no Edit link to a settings page that no longer exists. */}
         <a href="#settings-wedding-film"
-          className="btn-gold inline-flex min-h-11 items-center rounded-full px-6 py-2.5 text-sm font-bold">
+          className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-6 py-2.5 text-sm font-semibold">
           {COPY.edit[lang]}
         </a>
         <Link href={guestView}

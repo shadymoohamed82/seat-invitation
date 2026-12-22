@@ -7,6 +7,34 @@ where not superseded here. Classification: **DONE**, **OPEN**,
 **DEFERRED** (parked by a recorded decision, with its trigger),
 **SHADY** (only Shady can do/decide it).
 
+## Follow-up 2026-12-22 — cohesion system slice (base `c15957e`, CI #469 parent-verifying)
+
+Delete/merge cleanup, no redesign: orphan CSS (57 globals + 7
+identity dead classes, 4 orphan keyframes), 11 nowhere-referenced
+dictionary keys (61 test-only keys stay until their pinning
+tests retire with their surfaces — deleting them first broke
+tsc and ~40 pinning test files, root-caused in this slice), last eight hand-rolled share
+cards moved to the one `publicShareMetadata` helper, two orphan
+alpha tokens, `/pricing` added to bundle budgets, SEO doc
+truth refreshed. Remaining named debt from this audit:
+test-pinned CSS classes with no component (`.ds-hero-panel`,
+`.host-masthead`, `.night-viz-centre`, `.stat-ledger`,
+`.attendance-fill`, `.core-stagger`, `.persona-door`,
+`.proof-trust`, door/ds-occ-thumb/world-hero families) retire
+only with their pinning tests; raw hex in TSX is data palettes,
+SVG art, canvas/print and meta theme colours (var() cannot
+reach them) except the wedding-ceremony module gradient stops
+and a few component inline colours owned by the public/
+organizer slices — listed, not touched here. Exactly gated,
+not implemented by this slice: guest-token phase 2 operator
+backfill/soak/contract/backup rotation; email sender + custom
+domain/SPF/DKIM; wedding RSVP instant-vs-approval-queue
+decision; access lock flip (off, no payment taken yet);
+Better Auth providers/passkeys; MCP public exposure; Neon
+restore drill; branch protection/Sentry/uptime (deferred by
+Shady); DF-87 demo door PIN (very end); Shady eyes/phone PASS
+(verdict FIX-closer, rating zero until then).
+
 ## Follow-up 2026-12-17 — agentic8 slice C (base `36d19ca`, CI #319)
 
 Current base is `36d19ca` (CI #319 green, brief-given); migrations

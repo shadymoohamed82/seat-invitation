@@ -3,7 +3,7 @@
 import { PendingSpinner, SansDigits } from "@/components/ui";
 import SampleBadge from "@/components/SampleBadge";
 import { CrownIcon, PlateIcon } from "@/components/icons";
-import { formatEventTime, formatGuestCount, guestStatusLabel, mealDisplayName } from "@/lib/i18n-client";
+import { formatEventTime, formatGuestCount, formatPartyPeople, guestStatusLabel, mealDisplayName } from "@/lib/i18n-client";
 import type { DoorCtx } from "./door-ctx";
 
 export function doorGuestSections(ctx: DoorCtx) {
@@ -77,8 +77,8 @@ const searchBlock = (
               const seat = tableSeat(g);
               const seatLine =
                 seat && g.partySize > 1
-                  ? `${seat} · ${g.partySize}`
-                  : (seat ?? (g.partySize > 1 ? String(g.partySize) : null));
+                  ? `${seat} · ${formatPartyPeople(g.partySize, lang)}`
+                  : (seat ?? (g.partySize > 1 ? formatPartyPeople(g.partySize, lang) : null));
               return (
               <li key={g.guestId}>
                 <button
@@ -346,7 +346,7 @@ const listBlock = (
                         <SansDigits text={g.guestName} />
                       </strong>
                       {g.partySize > 1 && (
-                        <span className="opacity-70"> · {g.partySize}</span>
+                        <span className="opacity-70"> · {formatPartyPeople(g.partySize, lang)}</span>
                       )}
                       <span className="ms-2 rounded-full border px-2 py-0.5 text-xs font-semibold">
                         {guestStatusLabel(g.status, dict)}
@@ -390,7 +390,7 @@ const listBlock = (
                         <SansDigits text={g.guestName} />
                       </strong>
                       {g.partySize > 1 && (
-                        <span className="opacity-70"> · {g.partySize}</span>
+                        <span className="opacity-70"> · {formatPartyPeople(g.partySize, lang)}</span>
                       )}
                     </span>
                     <span className="rounded-full border px-2 py-0.5 text-xs font-semibold opacity-80">

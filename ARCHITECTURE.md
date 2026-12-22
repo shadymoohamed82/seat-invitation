@@ -87,6 +87,17 @@ Current reality (live head; flag-off surfaces marked):
   (`src/components/design/ChristmasEdition.tsx`, design id
   `winter-arch`); nameless teddy assistant, always-present and
   draggable (`src/components/mascot/SeatMascot.tsx`).
+- **Visual system, three CSS layers** — `tokens.css` is the one
+  token source (primitives, semantic roles, per-world 60-30-10
+  palettes, brass ≤3% material, spacing/motion/radius/elevation
+  scales, alpha primitives); `globals.css` + `identity.css` are
+  rule layers with no variable definitions and no raw hex
+  (test-pinned). Orphan rules for deleted surfaces were pruned
+  2026-12-22 (cohesion slice). Every forwarded-link share card
+  spreads the one `publicShareMetadata` helper in
+  `src/lib/shared/seo.ts`; first-load JS budgets
+  (`scripts/bundle-budgets.json`, incl. `/pricing`) gate CI
+  after build.
 - **Editor + lifecycle** — numbered section editor beside live
   preview, tap-to-type edit-in-place, post-event thank-you/keepsake
   on the same link, storage quota guard

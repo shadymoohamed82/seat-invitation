@@ -76,12 +76,15 @@ export function sectionsForPlace(id: DashboardPlaceId, caps: PlaceCaps): string[
         "ExceptionInbox", "StatsSection", "RoomDoors",
         ...(caps.hasHall ? ["HallMapSection"] : []),
         ...(caps.hasSeating ? ["SeatingSections"] : []),
-        ...(!caps.hasDoor ? ["PrintSection"] : []),
+        // Cohesion22: capability choices are one quiet Home row
+        // (spec §5a), never a banner above the guest list; the
+        // after-night report is Home when there is no Night room.
+        ...(!caps.hasDoor ? ["OptionalNightSettings", "PrintSection", "NightReport"] : []),
         "SettingsForm:home",
       ];
     case "guests":
       return [
-        "GuestManager", "ApprovalQueue", "SendQueue", "NightReport",
+        "GuestManager", "ApprovalQueue", "SendQueue",
         "AccessRequests",
         ...(caps.hasMeals ? ["MealCounts", "CateringFreeze"] : []),
         "SettingsForm:guests",
@@ -90,7 +93,7 @@ export function sectionsForPlace(id: DashboardPlaceId, caps: PlaceCaps): string[
       return ["InvitationRoom", "SettingsForm:invitation", "LinksPanel", "TemplatesSection"];
     case "night":
       return caps.hasDoor
-        ? ["DoorSetupChecklist", "DoorCredentialPanel", "HostAccessPanel", "PrintSection", "SettingsForm:night"]
+        ? ["DoorSetupChecklist", "DoorCredentialPanel", "HostAccessPanel", "PrintSection", "NightReport", "SettingsForm:night"]
         : [];
   }
 }
@@ -141,5 +144,37 @@ export function placeNeedCounts(input: PlaceNeedInput): PlaceNeedCounts {
     guests: guestsNeedingHost + (input.hasSeating ? input.seatRequests : 0),
     invitation: 0,
     night: vipUnseated,
+  };
+}
+
+export interface PlaceNextStepLabels {
+  menuGuests: string;
+  menuInvitation: string;
+  invitationLinks: string;
+  doorCheckIn: string;
+}
+
+/**
+ * Each room's one quiet next step, in journey order: Home points
+ * at whoever needs the host (guests first, else the invitation),
+ * Guests hands over to the invitation, the invitation to its
+ * links, Night to the door — only when the door exists.
+ */
+export function placeNextSteps(input: {
+  guestsNeed: number;
+  hasDoor: boolean;
+  eventId: string;
+  labels: PlaceNextStepLabels;
+}): Record<DashboardPlaceId, { href: string; label: string } | null> {
+  const { labels } = input;
+  return {
+    home: input.guestsNeed > 0
+      ? { href: "#place-guests", label: labels.menuGuests }
+      : { href: "#place-invitation", label: labels.menuInvitation },
+    guests: { href: "#place-invitation", label: labels.menuInvitation },
+    invitation: { href: "#links", label: labels.invitationLinks },
+    night: input.hasDoor
+      ? { href: `/door?event=${input.eventId}`, label: labels.doorCheckIn }
+      : null,
   };
 }

@@ -46,12 +46,13 @@ export default function StudioPreview({
       data-studio-preview={draft.occasion}
       className="mx-auto w-full max-w-sm"
     >
-      <figcaption className="px-5 py-2 text-center text-[11px] font-bold uppercase tracking-[0.18em] chrome-ink-2">
+      <figcaption className="eyebrow chrome-ink-2 px-5 py-2 text-center">
         {dict.editorPreview}
       </figcaption>
       {/* Inert: the real guest page, but no choices inside the
           preview compete with the one open step. */}
-      <div className="editor-preview-well" inert aria-hidden="true">
+      {/* No arch well around the arch card: one keyline. */}
+      <div inert aria-hidden="true">
         {draft.occasion === "wedding" ? (
           // T1 parity: the published wedding page itself,
           // sealed-first — tap the seal exactly as guests do.

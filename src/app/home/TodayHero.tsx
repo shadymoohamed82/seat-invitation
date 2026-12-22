@@ -103,7 +103,7 @@ export default function TodayHero({
         {next && (
           <Link
             href="/studio"
-            className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
+            className="quiet-link inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
           >
             {newOccasionLabel}
           </Link>

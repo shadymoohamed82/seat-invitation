@@ -11,12 +11,13 @@ import HostHeader from "@/components/HostHeader";
 import DemoBanner from "@/components/DemoBanner";
 import HostGate from "@/components/dashboard/HostGate";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
-import { translateKnownMessage } from "@/lib/i18n-client";
+import { formatPartyPeople, translateKnownMessage } from "@/lib/i18n-client";
 import GuestImportSection, { type GuestImportNotice } from "@/components/guests/GuestImportSection";
 import GuestReviewSection from "@/components/guests/GuestReviewSection";
 import GuestListSection from "@/components/guests/GuestListSection";
 import GuestsSummary from "@/components/guests/GuestsSummary";
 import { runGuestAction } from "@/components/guests/guest-action";
+import { parseBulkHistory } from "@/components/guests/guest-bulk-history";
 import { parseGuestListExcel } from "@/lib/shared/parse-guest-list";
 import {
   buildModelPayload,
@@ -59,6 +60,8 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
   const [saving, setSaving] = useState(false);
   // Inline error notice (what / why / what to do next) — never an alert().
   const [notice, setNotice] = useState<GuestImportNotice | null>(null);
+  // Save success is said, not implied by a reload (spec §6a).
+  const [savedNotice, setSavedNotice] = useState<{ invitations: number; people: number } | null>(null);
   // Rows the server refused, with the reason for each — nothing is
   // silently dropped.
   const [skipped, setSkipped] = useState<{ name: string; reason: string }[]>([]);
@@ -208,6 +211,10 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? dict.error);
       setSkipped(data.skipped ?? []);
+      setSavedNotice({
+        invitations: valid.length,
+        people: valid.reduce((sum, r) => sum + (r.partySize || 1), 0),
+      });
       setRows([]);
       setText("");
       await load();
@@ -327,33 +334,7 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
       const res = await hostFetch(`/api/events/${eventId}/audit`, eventId, { cache: "no-store" });
       if (!res.ok) return; // deputy: audit is host-only; history stays hidden, undo window still works
       const data = await res.json();
-      const rows = (data.audit ?? []) as { id: string; action: string; detail: string | null; createdAt: string }[];
-      const undoneIds = new Set<string>();
-      const entries: BulkHistoryEntry[] = [];
-      for (const row of rows) {
-        if (row.action !== "guests_bulk_updated" && row.action !== "guests_bulk_undone") continue;
-        try {
-          const d = JSON.parse(row.detail ?? "{}");
-          if (row.action === "guests_bulk_undone" && d.undoes) undoneIds.add(d.undoes);
-          entries.push({
-            auditId: row.id,
-            action: row.action,
-            change: d.action,
-            value: d.value ?? null,
-            count: d.count ?? (d.guests?.length ?? 0),
-            // Privacy slice A: audit detail carries guest IDS only.
-            // Names join from the current guest list at read time —
-            // a removed/erased guest resolves to nothing, and the
-            // history line falls back to the count alone.
-            names: (d.guests ?? [])
-              .map((g: { id: string }) => guests.find((x) => x.id === g.id)?.name)
-              .filter((n: string | undefined): n is string => Boolean(n)),
-            createdAt: row.createdAt,
-            undone: false,
-          });
-        } catch { /* non-JSON detail: not a bulk record we render */ }
-      }
-      setBulkHistory(entries.map((e) => ({ ...e, undone: undoneIds.has(e.auditId) })).slice(0, 10));
+      setBulkHistory(parseBulkHistory(data.audit ?? [], guests));
     } catch { /* history is a record view; failing to load never blocks bulk */ }
   }, [eventId, guests]);
 
@@ -568,6 +549,13 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
       )}
       {!embedded && isDemo && <DemoBanner eventId={eventId} />}
 
+      {savedNotice && (
+        <p data-guests-saved role="status" className="mt-4 text-sm font-semibold leading-relaxed">
+          {lang === "ar"
+            ? `اتحفظوا: ${savedNotice.invitations} دعوة · ${formatPartyPeople(savedNotice.people, lang)}. لم يتم إرسال أي رسالة — شاركوا الدعوة لما تكونوا جاهزين.`
+            : `Saved: ${savedNotice.invitations} ${savedNotice.invitations === 1 ? "invitation" : "invitations"} · ${formatPartyPeople(savedNotice.people, lang)}. Nobody has been messaged — share the invitation when you're ready.`}
+        </p>
+      )}
       <GuestsSummary guests={guests} />
       {guests.length === 0 ? (
         <>
@@ -580,7 +568,7 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
       {listSection}
           <details data-add-guests className="mt-6">
             <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold [&::-webkit-details-marker]:hidden">
-              {dict.importGuests}
+              {lang === "ar" ? "ضيفوا ضيوف" : "Add guests"}
               <span aria-hidden="true" className="ms-1">⌄</span>
             </summary>
       {importSection}

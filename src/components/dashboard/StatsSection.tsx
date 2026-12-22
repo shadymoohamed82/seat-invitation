@@ -9,6 +9,7 @@
  * what is an exception, not a count: parties holding fewer seats
  * than they need, the demo sample note, and the stale-data line.
  */
+import type { ReactNode } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { calendarDaysUntil } from "@/lib/shared/days-to-go";
 
@@ -62,6 +63,42 @@ export function nightHeadline(input: {
   if (days === 0) return { key: "nightBeginsTonight" };
   if (days === 1) return { key: "nightBeginsTomorrow" };
   return { key: "nightBeginsIn", days };
+}
+
+/**
+ * The Home room's one emotion line: the night headline when the
+ * counts earn one, else the caller's phase line — never both,
+ * never a second count surface beside GuestsSummary.
+ */
+export function NightHeadlineLine({
+  stats,
+  eventDate,
+  hasSeating,
+  fallback,
+}: {
+  stats: DashboardStats | null;
+  eventDate: string;
+  hasSeating: boolean;
+  fallback: ReactNode;
+}) {
+  const { dict } = useLang();
+  const headline = stats
+    ? nightHeadline({
+        invited: stats.invited,
+        arrived: stats.arrived,
+        declined: stats.declined,
+        eventDate,
+        hasSeating,
+      })
+    : null;
+  if (!headline) return <>{fallback}</>;
+  return (
+    <p data-night-headline className="mt-4 text-[20px] font-semibold leading-snug">
+      {headline.key === "nightBeginsIn"
+        ? dict.nightBeginsIn.replace("{days}", String(headline.days))
+        : dict[headline.key]}
+    </p>
+  );
 }
 
 export default function StatsSection({

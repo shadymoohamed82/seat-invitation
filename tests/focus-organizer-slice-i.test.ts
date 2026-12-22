@@ -127,10 +127,16 @@ describe("gallery: core family first, quiet families collapsed", () => {
     expect(page).not.toContain("data-gallery-family");
     expect(page).toContain("galleryKeysForPersona");
     expect(page).toContain("data-organizing-entrance");
-    // Organizer entry on the gallery too — clarity round: the
-    // shared wayfinding frame inside HostHeader replaced the
-    // duplicate OrganizerNav here (one nav system, not two).
-    expect(page).toContain("<HostHeader");
+    // Organizer entry on the gallery too. 390px audit
+    // 2026-12-22 superseded HostHeader here: the signed-in
+    // spine read as an app bottom-nav to strangers, so the
+    // gallery wears the public header (brand home + sign-in
+    // + toggles) and the organizing entrance stays a named
+    // 44px link — organizer journey visible, no app chrome.
+    expect(page).toContain("data-public-header");
+    expect(page).toContain("dict.landingHostSignIn");
+    expect(page).toContain('data-organizing-entrance className="quiet-link inline-flex min-h-11');
+    expect(page).not.toContain("<HostHeader");
     expect(page).not.toContain("<OrganizerNav");
   });
 });

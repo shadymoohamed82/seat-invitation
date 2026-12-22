@@ -5,7 +5,7 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { siteBase } from "@/lib/shared/site-url";
 import {
   alternatesFor,
-  ogLocale,
+  publicShareMetadata,
   serializeJsonLd,
   solutionStructuredData,
   withSeasonalMeta,
@@ -58,20 +58,7 @@ export async function generateMetadata({
     title,
     description,
     alternates: alternatesFor(solution.path, lang),
-    openGraph: {
-      type: "website",
-      siteName: dict.brand,
-      ...ogLocale(lang),
-      title,
-      description,
-      images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: ["/og-seal.png"],
-    },
+    ...publicShareMetadata(lang, dict.brand, title, description),
   };
 }
 

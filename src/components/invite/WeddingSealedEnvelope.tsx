@@ -67,7 +67,7 @@ export default function WeddingSealedEnvelope({
           or layered arch line-art when they share no photo —
           either way the sealed object is the one distinct
           element and the seal sits on its boundary. */}
-      <span aria-hidden data-part="cover" className="relative -mx-6 -mt-0 block h-60 w-[calc(100%+3rem)] shrink-0 overflow-hidden">
+      <span aria-hidden data-part="cover" className="relative -mx-6 -mt-0 block h-52 w-[calc(100%+3rem)] shrink-0 overflow-hidden">
         {cover ? (
           <Image src={cover.src} alt="" width={720} height={540} unoptimized={cover.src.startsWith("data:")} className={`${styles.kenburns} h-full w-full object-cover`} style={{ objectPosition: focalObjectPosition(cover) }} />
         ) : (
@@ -76,9 +76,7 @@ export default function WeddingSealedEnvelope({
         <span className={`${styles.veil} absolute inset-0`} />
         {winter && <span aria-hidden className={`${styles.winterSnow} absolute inset-0`} />}
         {winter && <span aria-hidden className={`${styles.candleGlow} absolute inset-0`} />}
-        <span aria-hidden data-part="cover-frame" className="absolute inset-x-10 top-8 bottom-0 border border-b-0 opacity-50" style={{ borderColor: `${theme.gold}80`, borderRadius: "999px 999px 0 0" }} />
       </span>
-      {!cover && <span aria-hidden className={styles.flap} />}
       <span aria-hidden data-part="seal" className={`${styles.seal} ${styles.sealPulse} relative z-10 -mt-9`}>
         <span className={`${styles.sealRing} ${styles.sealWax}`} />
         <span className={`${styles.sealInitials} relative font-serif text-lg font-bold`} style={{ color: "#fffaf0" }}>

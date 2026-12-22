@@ -12,6 +12,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { publicShareMetadata } from "@/lib/shared/seo";
 
 const ROOT = process.cwd();
 
@@ -32,7 +33,14 @@ describe("og seal PNG", () => {
       path.join(ROOT, "src", "app", "invite", "[token]", "page.tsx"),
       "utf8",
     );
-    expect(src).toContain('"/og-seal.png"');
+    // Market-prep 2026-12-22: image comes from the shared
+    // publicShareMetadata helper — pin its returned card.
+    expect(src).toContain("...publicShareMetadata(lang, dict.brand, title, description)");
+    const card = publicShareMetadata("ar", "Brand", "Title", "Desc");
+    expect(card.openGraph?.images).toEqual([
+      { url: "/og-seal.png", alt: "Brand", width: 1200, height: 630 },
+    ]);
+    expect(card.twitter?.images).toEqual(["/og-seal.png"]);
     expect(src).not.toMatch(/images:\s*\[\s*"?\/?favicon\.svg"?/);
     expect(src).not.toContain('url: "/favicon.svg"');
   });

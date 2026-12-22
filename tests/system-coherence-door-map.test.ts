@@ -72,7 +72,11 @@ describe("confirmation-only occasion has no ghost door", () => {
     const html = header("en", false);
     expect(html).not.toContain("/door?event=");
     const dash = readFileSync("src/components/Dashboard.tsx", "utf8");
-    expect(dash).toContain("/door?event=${eventId}");
+    // Cohesion22: door lane fact lives in dashboardPlaces.ts
+    // (placeNextSteps, Night only when a door really runs).
+    const places = readFileSync("src/components/dashboard/dashboardPlaces.ts", "utf8");
+    expect(places).toContain("/door?event=${input.eventId}");
+    expect(places).toContain("input.hasDoor");
     expect(dash).toContain("dict.doorCheckInWhatNameList");
     expect(dash).toContain("{caps.hasDoor && (");
   });

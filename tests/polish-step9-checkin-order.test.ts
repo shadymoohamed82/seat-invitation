@@ -43,9 +43,12 @@ describe("Step 9 items 9 + D-C1 — scan first, result follows, list last", () =
     expect(result).toBeLessThan(search);
     expect(search).toBeLessThan(list);
     expect(picker).toBeGreaterThan(list);
-    // The how-to stays one line, mode-aware, no numbered list.
-    expect(src).toContain("dict.checkInHowTo");
-    expect(src).toContain("dict.checkInHowToNameList");
+    // Slice B deleted the how-to line (scanner/search is the
+    // instruction); the mode-aware what-sentence stays, and no
+    // numbered list ever returns.
+    expect(src).not.toContain("dict.checkInHowTo");
+    expect(src).toContain("dict.doorCheckInWhat");
+    expect(src).toContain("dict.doorCheckInWhatNameList");
     expect(src).not.toContain("<ol");
   });
 });

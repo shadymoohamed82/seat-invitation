@@ -288,7 +288,7 @@ export default function SamplePreview({
         style={{ borderColor: "var(--chrome-line-strong)" }}
       >
         <div aria-hidden className="mx-auto mt-3 h-1.5 w-24 rounded-full" style={{ background: "var(--chrome-line-strong)" }} />
-        <p className="chrome-accent-strong mt-4 text-center text-[11px] font-bold uppercase tracking-[0.2em]">
+        <p className="eyebrow chrome-accent-strong mt-4 text-center">
           {dict.samplePreviewBadge}
         </p>
         <ol className="mt-4 flex justify-center gap-2" aria-label={dict.samplePreviewTitle}>
@@ -361,7 +361,7 @@ export default function SamplePreview({
               <p className={`mt-3 break-words ${world ? `world-name-${world.typeVoice}` : "font-script text-4xl leading-tight"}`}>{name}</p>
               <p className="mt-3 font-semibold">{dict[def.guestKey]}</p>
               {world && <p className="mt-2 text-sm font-semibold">{worldDateLabel(world, dict, lang)}</p>}
-              <p className="chrome-accent-strong mt-6 text-xs font-bold uppercase tracking-[0.2em]">{dict.samplePreviewBadge}</p>
+              <p className="eyebrow chrome-accent-strong mt-6">{dict.samplePreviewBadge}</p>
               <p className="mt-3 text-sm leading-relaxed" style={world ? { color: world.palette.muted } : undefined}>
                 {attending ? dict.samplePreviewConfirmationWhat : dict.samplePreviewDeclinedWhat}
               </p>
@@ -380,7 +380,7 @@ export default function SamplePreview({
                         style={{ background: (i * 7) % 3 === 0 ? "var(--chrome-ink)" : "transparent" }} />
                     ))}
                   </div>
-                  <p className="chrome-accent-strong mt-3 text-xs font-bold uppercase tracking-[0.2em]">{dict.samplePreviewBadge}</p>
+                  <p className="eyebrow chrome-accent-strong mt-3">{dict.samplePreviewBadge}</p>
                   <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.samplePreviewCardWhat}</p>
                   {(seat || meal) && (
                     <p className="mt-3 text-sm font-semibold">

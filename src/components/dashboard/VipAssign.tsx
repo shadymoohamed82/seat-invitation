@@ -13,7 +13,7 @@
  * happened.
  */
 import { useLang } from "@/components/LanguageProvider";
-import { seatDisplayLabel, seatNoun } from "@/lib/i18n-client";
+import { formatPartyPeople, seatDisplayLabel, seatNoun } from "@/lib/i18n-client";
 import type { GuestView, SeatView, VenueTheme } from "@/lib/types";
 
 export default function VipAssign({
@@ -72,7 +72,7 @@ export default function VipAssign({
             <option value="">{dict.chooseOption}</option>
             {unseatedGuests.map((g) => (
               <option key={g.id} value={g.id}>
-                {g.name} ({g.partySize})
+                {g.name} ({formatPartyPeople(g.partySize, lang)})
               </option>
             ))}
           </select>

@@ -432,7 +432,7 @@ export default function EntryCard({
               : dict.ticketTellNameSeatless
             : dict.showAtDoor}
       </p>
-      {onSeeHallAgain && (
+      {onSeeHallAgain && !onFindMyTable && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <button
             type="button"
@@ -468,20 +468,21 @@ export default function EntryCard({
           )}
         </div>
       )}
-      <div className="mt-6 space-y-2">
+      {/* Cohesion22: calendar is a keepsake extra, not two
+          full-width choices under the ticket — one quiet row. */}
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
         <a
           href={googleCalendarUrl(event, venue, guest, seatsSummary, lang, dict)}
           target="_blank"
           rel="noreferrer"
-          className="pill-action block w-full rounded-full border px-6 py-3.5 text-sm font-semibold"
+          className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
         >
           {dict.addToCalendarGoogle}
         </a>
         <a
           href={`/api/invite/${token}/ics`}
           download
-          className="pill-action w-full rounded-full border px-6 py-3.5 text-sm font-semibold"
-          style={{ borderColor: `${theme.gold}88` }}
+          className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
         >
           {/* v2.5 (B): ".ics" rides in its own LTR span — at the end
               of the Arabic label it used to render as "ics.". */}

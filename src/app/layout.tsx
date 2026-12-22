@@ -6,7 +6,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { AiAssistant } from "@/features/ai-assistant";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { siteBase } from "@/lib/shared/site-url";
-import { ogLocale, serializeJsonLd, structuredData } from "@/lib/shared/seo";
+import { publicShareMetadata, serializeJsonLd, structuredData } from "@/lib/shared/seo";
 // S-A: three CSS layers only — tokens / base+components / identity.
 import "./tokens.css";
 import "./globals.css";
@@ -29,20 +29,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title: `${dict.brand} — ${dict.tagline}`,
     description: dict.metaDescription,
     icons: { icon: "/favicon.svg" },
-    openGraph: {
-      type: "website",
-      siteName: dict.brand,
-      ...ogLocale(lang),
-      title: `${dict.brand} — ${dict.tagline}`,
-      description: dict.metaDescription,
-      images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${dict.brand} — ${dict.tagline}`,
-      description: dict.metaDescription,
-      images: ["/og-seal.png"],
-    },
+    ...publicShareMetadata(
+      lang, dict.brand, `${dict.brand} — ${dict.tagline}`, dict.metaDescription,
+    ),
   };
 }
 

@@ -483,13 +483,14 @@ describe.skipIf(!HAS_JSDOM)("M7-FIX D2 — door intro + steps (W3-01: DoorView i
     return container;
   }
 
-  it("seatless name-list: name-list intro + one-liner, no QR card, no table", async () => {
+  it("seatless name-list: name-list intro only, no QR card, no table", async () => {
     meta = { doorMode: "name-list", venueId: null, tables: [] };
     const el = await renderPage();
     const text = el.textContent ?? "";
     expect(text).toContain(dicts.en.doorCheckInWhatNameList);
-    // Step 8 (P11): the 1-2-3 list collapsed into one line under the camera.
-    expect(text).toContain(dicts.en.checkInHowToNameList);
+    // Slice B: the how-to line is deleted — search is the instruction.
+    expect(text).not.toContain(dicts.en.checkInHowToNameList);
+    expect(text).not.toContain(dicts.en.checkInHowTo);
     expect(el.querySelector("ol")).toBeNull();
     expect(text).not.toContain(dicts.en.checkInStep1NameList);
     expect(text).not.toContain(dicts.en.checkInStep2NameList);
@@ -499,13 +500,13 @@ describe.skipIf(!HAS_JSDOM)("M7-FIX D2 — door intro + steps (W3-01: DoorView i
     expect(text).not.toContain(dicts.en.checkInStep3);
   });
 
-  it("seated QR: QR intro + one-liner with the table, no name-list copy", async () => {
+  it("seated QR: QR intro only, no name-list copy", async () => {
     meta = { doorMode: "qr", venueId: "grand-hall", tables: [{ id: "t1" }] };
     const el = await renderPage();
     const text = el.textContent ?? "";
     expect(text).toContain(dicts.en.doorCheckInWhat);
-    // Step 8 (P11): the 1-2-3 list collapsed into one line under the camera.
-    expect(text).toContain(dicts.en.checkInHowTo);
+    // Slice B: the how-to line is deleted — the scanner is the instruction.
+    expect(text).not.toContain(dicts.en.checkInHowTo);
     expect(text).not.toContain(dicts.en.checkInHowToNameList);
     expect(el.querySelector("ol")).toBeNull();
     expect(text).not.toContain(dicts.en.checkInStep1);

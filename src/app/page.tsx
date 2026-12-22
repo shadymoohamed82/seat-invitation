@@ -11,7 +11,7 @@ import { alternatesFor } from "@/lib/shared/seo";
 import { localizedHref } from "@/lib/shared/public-lang";
 import { HALL_IDENTITIES } from "@/lib/shared/hall-identity";
 import { SeatMascot } from "@/components/mascot";
-import { ArrowRight, CalendarHeart, CircleHelp, Eye, LayoutDashboard, Link2, ScanLine, ShieldCheck } from "lucide-react";
+import { Armchair, ArrowRight, CalendarHeart, CircleHelp, Eye, LayoutDashboard, Link2, ScanLine, ShieldCheck, Users, UtensilsCrossed } from "lucide-react";
 
 // Transform5: no force-dynamic. The landing stays dynamic via
 // the language cookie + per-request CSP nonce (root layout),
@@ -107,8 +107,12 @@ const COPY = {
     makeYours: "Start yours — see it with your names",
     sampleCaption: "A sample — not a real event; nothing you try is recorded.",
     sealInitials: "L · O",
-    meridianLine:
-      "Organizing a bigger night? The sample company dinner shows seating, meals, the QR door and your team:",
+    organizerJourney: [
+      ["Guests & replies", "Every reply beside a name"],
+      ["Hall & seats", "Your hall, seat by seat"],
+      ["Meals", "Counts the kitchen can trust"],
+      ["Door & team", "QR entry code or name list — your team on it"],
+    ],
     venueLine: "For halls: your space as a stylised twin",
     pricing: "Pricing",
     pricingTeaser: "Build and look around free",
@@ -122,7 +126,7 @@ const COPY = {
     invitationsStep: "See the invitations",
     organizing: "I'm organizing for others",
     organizingWhat:
-      "Companies, conferences and halls: guests, seating, your team at the door, and the report after the night — under your account.",
+      "Companies, conferences and halls — one occasion, managed end to end under your account, each part only if you switch it on.",
     organizingStep: "Start organizing",
     guestUtility: "Got an invitation link and lost it?",
     doorUtility: "Working the door tonight? Open the door link your organizer sent you",
@@ -135,8 +139,12 @@ const COPY = {
     makeYours: "ابدأ دعوتك — شوفها بأسمائكم",
     sampleCaption: "نموذج تجريبي — مش مناسبة حقيقية، ومفيش حاجة بتتسجّل.",
     sealInitials: "ل · ع",
-    meridianLine:
-      "بتنظّم ليلة أكبر؟ عشاء شركة تجريبي بيوريك التسكين والوجبات وباب رمز الدخول وفريقك:",
+    organizerJourney: [
+      ["الضيوف والردود", "كل رد جنب اسم صاحبه"],
+      ["القاعة والمقاعد", "قاعتك، مقعد مقعد"],
+      ["الوجبات", "أعداد المطبخ يثق فيها"],
+      ["الباب والفريق", "رمز دخول أو قائمة أسماء — وفريقك عليه"],
+    ],
     venueLine: "للقاعات: مكانك كنموذج مصغّر مرسوم",
     pricing: "الأسعار",
     pricingTeaser: "ابنِ واتفرّج مجانًا",
@@ -150,7 +158,7 @@ const COPY = {
     invitationsStep: "شوف الدعوات",
     organizing: "أنا بنظّم لغيري",
     organizingWhat:
-      "شركات ومؤتمرات وقاعات: الضيوف والتسكين وفريقك على الباب، والتقرير بعد الليلة — تحت حسابك.",
+      "شركات ومؤتمرات وقاعات — مناسبة واحدة تتدبّر من أولها لآخرها تحت حسابك، وكل جزء بس لو شغّلته.",
     organizingStep: "ابدأ التنظيم",
     guestUtility: "وصلك لينك دعوة وضاع منك؟",
     doorUtility: "شغال على الباب الليلة؟ افتح لينك الباب اللي المنظّم بعتهولك",
@@ -249,13 +257,15 @@ export default async function Home() {
               <div className="relative">
               <Link href="/templates/sample/wedding" data-proof-frame className="proof-frame core-hero-in relative block" aria-label={dict.heroTryDemo}>
                 <div
-                  className="invitation-paper relative overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-5 pb-10 pt-14 text-center sm:px-10"
+                  className="invitation-paper relative overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-5 pb-10 pt-12 text-center sm:px-10"
                   style={{ background: proofTheme.bg, color: proofTheme.ink, borderColor: proofTheme.goldDeep }}
                 >
-                  <span className="absolute inset-x-0 top-4 mx-auto w-fit rounded-full border px-2.5 py-1 text-[11px] font-bold" style={{ borderColor: proofTheme.goldDeep, color: proofTheme.burgundy }}>
+                  {/* Badge in flow, clear of the arch curve — an
+                      absolute badge clipped at the arch edge. */}
+                  <span data-sample-badge className="mx-auto block w-fit rounded-full border px-2.5 py-1 text-[11px] font-bold" style={{ borderColor: proofTheme.goldDeep, color: proofTheme.burgundy }}>
                     {dict.landingLiveDemo}
                   </span>
-                  <p className="eyebrow" style={{ color: proofTheme.burgundy }}>{dict.cordiallyInvited}</p>
+                  <p className="eyebrow mt-4" style={{ color: proofTheme.burgundy }}>{dict.cordiallyInvited}</p>
                   <p className="font-script mt-4 break-words text-4xl leading-tight sm:text-5xl [overflow-wrap:anywhere]">
                     <SansDigits text={dict.sampleNameWedding} />
                   </p>
@@ -276,17 +286,6 @@ export default async function Home() {
                   <SeatMascot state="welcome" size={64} label={dict.mascotLabel} />
                 </figure>
               </div>
-              {demo && (
-                <p className="chrome-ink-2 mx-auto mt-4 max-w-md text-center text-sm leading-relaxed">
-                  {copy.meridianLine}{" "}
-                  <Link href={`/events/${demo.id}`} className="font-semibold underline underline-offset-4">
-                    {dict.demoTryOrganizer}
-                  </Link>{" "}
-                  <Link href={`/invite/general/${demo.id}`} className="font-semibold underline underline-offset-4">
-                    {dict.demoTryGuest}
-                  </Link>
-                </p>
-              )}
           </section>
         </div>
       </section>
@@ -309,14 +308,39 @@ export default async function Home() {
             <LayoutDashboard className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" style={{ color: "var(--world-10)" }} />
             <span className="mt-4 block text-xl font-bold leading-snug">{copy.organizing}</span>
             <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingWhat}</span>
+            {/* Professional depth, connected: one occasion from
+                replies to the door — not a feature grid. Each
+                step is opt-in by data; off leaves no ghost. */}
+            <ol data-organizer-journey className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4">
+              {copy.organizerJourney.map(([title, what], i) => {
+                const Icon = [Users, Armchair, UtensilsCrossed, ScanLine][i];
+                return (
+                  <li key={title} className="border-t pt-3" style={{ borderColor: "var(--chrome-line)" }}>
+                    <Icon className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" style={{ color: "var(--world-10)" }} />
+                    <span className="mt-1.5 block text-sm font-bold leading-snug">{title}</span>
+                    <span className="chrome-ink-2 mt-0.5 block text-xs leading-relaxed">{what}</span>
+                  </li>
+                );
+              })}
+            </ol>
             <span className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <Link href={localizedHref("/home", lang)} data-organizing-step className="inline-flex items-center gap-1.5 text-sm font-bold">
+              <Link href={localizedHref("/home", lang)} data-organizing-step className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold">
                 <span>{copy.organizingStep}</span>
                 <ArrowRight className="door-arrow h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </Link>
-              <Link href={localizedHref("/solutions/venues", lang)} className="text-sm font-semibold underline underline-offset-4">
+              <Link href={localizedHref("/solutions/venues", lang)} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
                 {copy.venueLine}
               </Link>
+              {demo && (
+                <>
+                  <Link href={`/events/${demo.id}`} data-organizer-proof className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+                    {dict.demoTryOrganizer}
+                  </Link>
+                  <Link href={`/invite/general/${demo.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+                    {dict.demoTryGuest}
+                  </Link>
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -335,7 +359,7 @@ export default async function Home() {
           ))}
         </ol>
         <p className="mt-6 text-sm">
-          <Link href={localizedHref("/pricing", lang)} className="font-semibold underline underline-offset-4">
+          <Link href={localizedHref("/pricing", lang)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
             {copy.pricingTeaser}
           </Link>
         </p>

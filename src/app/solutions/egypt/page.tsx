@@ -7,7 +7,7 @@ import Reveal from "@/components/design/Reveal";
 import { siteBase } from "@/lib/shared/site-url";
 import {
   alternatesFor,
-  ogLocale,
+  publicShareMetadata,
   serializeJsonLd,
   solutionsIndexStructuredData,
 } from "@/lib/shared/seo";
@@ -45,20 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title,
     description: copy.metaDescription,
     alternates: alternatesFor(EGYPT_OCCASIONS_PATH, lang),
-    openGraph: {
-      type: "website",
-      siteName: dict.brand,
-      ...ogLocale(lang),
-      title,
-      description: copy.metaDescription,
-      images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description: copy.metaDescription,
-      images: ["/og-seal.png"],
-    },
+    ...publicShareMetadata(lang, dict.brand, title, copy.metaDescription),
   };
 }
 

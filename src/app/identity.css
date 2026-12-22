@@ -101,8 +101,8 @@ html {
 }
 
 /* ---- Arch silhouette, tokenised --------------------------- */
-.ds-hero-panel, .ds-occasion-art { border-radius: var(--arch-radius); }
-.ds-door-art-weddings, .ds-band-weddings { border-radius: var(--arch-radius-sm); }
+.ds-hero-panel { border-radius: var(--arch-radius); }
+.ds-band-weddings { border-radius: var(--arch-radius-sm); }
 
 /* ---- Micro-interactions via existing classes --------------
    Dashboard + landing share one hand: foil hairline warms on
@@ -134,21 +134,18 @@ html {
   /* Card lift: landing doors/previews + dashboard cards.
      a.chrome-card is the landing/organizer tile; .card-hover
      and host-interior cards are the dashboard's. */
-  .ds-door, .world-preview, .template-live-preview, .ds-occ-card,
-  a.chrome-card, .card-hover,
-  .host-interior .card-admin, .host-interior .chrome-card {
+  .ds-door, .world-preview, a.chrome-card, .card-hover, .host-interior .card-admin, .host-interior .chrome-card {
     transition: transform 320ms var(--ds-ease, ease),
       box-shadow 320ms var(--ds-ease, ease),
       border-color 320ms var(--ds-ease, ease);
   }
-  .ds-door:hover, .world-preview:hover, .template-live-preview:hover,
-  .ds-occ-card:hover, a.chrome-card:hover, .card-hover:hover {
+  .ds-door:hover, .world-preview:hover, a.chrome-card:hover, .card-hover:hover {
     transform: translateY(-4px);
     border-color: var(--foil-hairline);
     box-shadow: var(--identity-shadow-lift);
   }
   .host-interior .card-admin:hover,
-  .host-interior .chrome-card:not(.host-keep-card):hover {
+  .host-interior .chrome-card:hover {
     transform: translateY(-2px);
     border-color: var(--foil-hairline-soft);
     box-shadow: var(--identity-card-shadow);
@@ -159,11 +156,7 @@ html {
 }
 @media (prefers-reduced-motion: reduce) {
   .btn-gold, .quiet-link { transition: none; }
-  .btn-gold:hover, .btn-gold:active,
-  .ds-door:hover, .world-preview:hover, .template-live-preview:hover,
-  .ds-occ-card:hover, a.chrome-card:hover, .card-hover:hover,
-  .host-interior .card-admin:hover,
-  .host-interior .chrome-card:hover { transform: none; }
+  .btn-gold:hover, .btn-gold:active, .ds-door:hover, .world-preview:hover, a.chrome-card:hover, .card-hover:hover, .host-interior .card-admin:hover, .host-interior .chrome-card:hover { transform: none; }
 }
 
 /* ============================================================
@@ -501,8 +494,7 @@ html[dir="rtl"] .xmas-cta svg { transform: scaleX(-1); }
      .invitation-paper .hairline-rule .quiet-link
    dashboard: .host-interior .host-masthead(-body/-photo)
      .host-action-pill .host-rail-item(-on) .stat-ledger
-     .stat-share(-track) .card-admin .chrome-card .card-live
-     .night-viz-legend .attendance-fill
+     .card-admin .chrome-card .card-live .attendance-fill
    editor: .host-interior label/input/select/textarea/details
      .chrome-input .chrome-btn-secondary (SettingsForm +
      InvitationEditor share the host-interior root)
@@ -549,7 +541,7 @@ body::before {
   text-wrap: balance;
 }
 .host-interior .tabular-nums,
-.stat-ledger, .night-viz-legend strong {
+.stat-ledger {
   font-variant-numeric: tabular-nums lining-nums;
 }
 .chrome-title { letter-spacing: -0.012em; }
@@ -635,7 +627,7 @@ html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
 .host-masthead-photo { z-index: 2; }
 .host-masthead-body { z-index: 2; }
 .host-interior .card-admin,
-.host-interior .chrome-card:not(.host-keep-card) {
+.host-interior .chrome-card {
   box-shadow: var(--depth-edge-soft), var(--depth-elev-1);
 }
 .host-interior .card-admin > h2:first-child,
@@ -653,18 +645,9 @@ html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
       color-mix(in srgb, var(--chrome-surface) 94%, var(--candle) 6%),
       var(--chrome-surface) 55%);
 }
-.stat-share-track {
-  box-shadow: var(--depth-well);
-  background: color-mix(in srgb, var(--chrome-line) 78%, transparent);
-}
-.stat-share-track i, .attendance-fill {
+.attendance-fill {
   background: var(--brass-graphic);
 }
-.night-viz-legend li {
-  padding-block: 0.32rem;
-  background: var(--depth-hairline) bottom / 100% 1px no-repeat;
-}
-.night-viz-legend li:last-child { background: none; }
 .host-action-pill {
   box-shadow: var(--depth-edge-soft), 0 1px 2px var(--alpha-stone-5);
 }

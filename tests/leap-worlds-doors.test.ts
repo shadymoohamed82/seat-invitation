@@ -101,7 +101,12 @@ describe("gallery card: preview is the real invitation, gold step", () => {
   it("gold opens the invitation; start is the quiet step", () => {
     const card = read("src/components/templates/TemplateLiveCard.tsx");
     expect(card).toContain("worldJourney");
-    expect(card).toContain("journey.previewLabel");
+    // Preview label names the guest action for AT; the visible
+    // honesty cue is the Sample badge on the miniature itself
+    // (design transformation 2026-12-22 — no duplicate CTA bar).
+    expect(card).toContain("aria-label={`${journey?.previewLabel ?? dict.gallerySeeSample}: ${starterName}`}");
+    expect(card).toContain('data-sample-badge');
+    expect(card).toContain('lang === "ar" ? "نموذج" : "Sample"');
     expect(card).not.toContain("journey.shortJourney"); // T1-T4 declutter: ritual bar already says it; body keeps desc + start
     expect(card).not.toContain("samplePreviewBadge"); // T1-T4: badge removed from card; sample page carries the honesty line
     // T1-T4: the miniature itself is the one preview step (no

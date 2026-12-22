@@ -17,7 +17,8 @@ and `sitemap.ts`, so the four can never drift apart.
   cookie → Accept-Language → Arabic) via 307; legacy `?lang=`
   links redirect to the prefixed canonical; a shared `/ar` link
   never flips the visitor's saved cookie. Every public page
-  (`/`, `/help`, `/privacy`, `/templates`, `/docs`) declares a
+  (`/`, `/help`, `/privacy`, `/pricing`, `/templates`, `/docs`,
+  the solutions and Egyptian local pages) declares a
   self-canonical in the served language plus the reciprocal
   EN/AR/x-default set, in both the head and the sitemap.
   Persona doors (`/templates?persona=…`) canonicalise to the one
@@ -31,20 +32,29 @@ and `sitemap.ts`, so the four can never drift apart.
   until real, visible reviews exist), no `sameAs` profiles, no
   address or contact. AEO/GEO answers can cite the entity, its
   two names and what it does, truthfully.
-- **Robots.** `Googlebot`, `Bingbot` and `OAI-SearchBot` (ChatGPT
-  search) are named explicitly beside `*`, so a future wildcard
-  change cannot silently drop the site from search or AI answers.
-  A named group replaces `*` for that crawler (RFC 9309), so each
-  group repeats the full private disallow list (`/api/`,
-  `/invite/`, `/door`, `/checkin`, `/events/`, `/home`,
-  `/operator`, `/team`, `/halls`). Only the five public pages are
-  allowed; guest/door/host surfaces stay unindexed even if a link
-  is pasted somewhere public.
+- **Robots.** The search/answer crawlers in `SEARCH_CRAWLERS`
+  (seo.ts) are named explicitly beside `*`, so a future wildcard
+  change cannot silently drop the site from search or AI answers;
+  training crawlers are refused (policy section below). A named
+  group replaces `*` for that crawler (RFC 9309), so each group
+  repeats the full disallow list (`PRIVATE_PATHS` +
+  `NON_INDEXED_PATHS` in seo.ts — api, invite, door, checkin,
+  events, home, operator, team, halls, agent, automation,
+  prepared, settings, template samples). Only `PUBLIC_PATHS`
+  are allowed; guest/door/host surfaces stay unindexed even if a
+  link is pasted somewhere public.
 - **Sitemap.** Public pages only, one entry per language URL,
   each with the EN/AR/x-default group matching the head.
-- **Open Graph.** `og:type`, `og:site_name`, `og:locale` +
-  `og:locale:alternate` (en_US / ar_EG) on the layout and public
-  pages; seal image and Twitter card were already present.
+- **Open Graph.** One helper builds every share card:
+  `publicShareMetadata` in seo.ts (`og:type`, `og:site_name`,
+  `og:locale` + alternate en_US / ar_EG, title, description,
+  seal image, Twitter large card). Root layout, templates,
+  pricing, help, privacy, docs, all solutions/Egyptian pages
+  and both invite metadata surfaces spread it — a page-level
+  openGraph object replaces the root one in Next merging, so a
+  hand-rolled partial card silently dropped title/description/
+  image from chat previews; none remain (pinned by
+  `tests/cohesion22-system.test.ts`).
 - **Semantics/a11y (safe fixes).** The landing and trust-page
   footer `<nav>` landmarks now carry an accessible label
   (`menuMore`, existing copy in both languages), matching every
@@ -95,7 +105,7 @@ beyond the QR code format).
 - **Internal linking.** Quiet footer link from the landing
   (no second gold CTA) and from the templates switch/gallery;
   breadcrumbs and the footer switch link the worlds together;
-  sitemap priority 0.8 per world, 0.7 for the index; robots
+  sitemap entries carry no priority/changeFrequency (honesty note below); robots
   allows them via `PUBLIC_PATHS` for every named crawler,
   private disallows unchanged.
 - **Semantics/a11y.** One `<main>`, one `<h1>`, h2 sections,
@@ -135,7 +145,7 @@ purity rule enforced by `tests/agentic5-c-local-seo.test.ts`).
   the FAQ schema verbatim.
 - **Signals.** Same leaf as every public page: self-canonical
   in the served language, reciprocal EN/AR/x-default hreflang
-  in head and sitemap (priority 0.8 per occasion, 0.7 index),
+  in head and sitemap,
   OG/Twitter `ar_EG`/`en_US`, robots allow via `PUBLIC_PATHS`
   for every named crawler, private disallows unchanged.
   Breadcrumbs run Home › Solutions › Occasions in Egypt › the
@@ -242,7 +252,7 @@ renders it, so flipping any half is one edit.
   truthful limits (EGP founding amounts on /pricing are not final-forever
   prices and nothing is locked today; no ratings/reviews/clients; MCP not publicly
   exposed; `/docs` is the API reference), EN links plus the
-  Arabic `?lang=ar` set. Honest status: it is a community
+  Arabic `/ar/…` set. Honest status: it is a community
   proposal, not a standard; Google Search says it does not
   use it, no AI search engine documents reading it, and 2026
   log studies find most files never requested — coding agents

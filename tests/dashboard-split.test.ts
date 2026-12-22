@@ -211,10 +211,16 @@ describe("dashboard split — structural pins", () => {
   });
 
   it("each moved section keeps its copy and hooks in its own file", () => {
-    // check12-b: pills are data rendered through FrameNavItem, which forwards id.
-    expect(header).toContain('id: "settings-link"');
-    expect(header).toContain("FrameNavItem");
+    // Design transformation B: the occasion bar's quiet More holds
+    // the exits directly — settings keeps its stable id on the
+    // real link (anchors/tests land there), report and duplicate
+    // beside it, no pill renderer in between.
+    expect(header).toContain('id="settings-link"');
+    expect(header).toContain("href={settingsHref}");
+    expect(header).toContain("dict.eventSettings");
+    expect(header).toContain("dict.reportTitle");
     expect(header).toContain("dict.duplicateEvent");
+    expect(header).not.toContain("FrameNavItem");
     // S8: door explainer lives in the Door place, not the header.
     expect(header).not.toContain("dict.doorCheckInWhat");
     expect(composer).toContain("dict.doorCheckInWhat");

@@ -10,12 +10,14 @@ import {
   isPersonaId,
   type PersonaId,
 } from "@/lib/shared/persona-front-door";
-import HostHeader from "@/components/HostHeader";
+import ArchMark from "@/components/design/ArchMark";
+import { LanguageToggle } from "@/components/LanguageProvider";
+import { ThemeToggle } from "@/components/ui";
 import PersonaWorld from "./PersonaWorld";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import TemplateLiveCard from "@/components/templates/TemplateLiveCard";
 import { siteBase } from "@/lib/shared/site-url";
-import { alternatesFor, ogLocale } from "@/lib/shared/seo";
+import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 import WorldMotif from "@/components/templates/WorldMotif";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 import { sampleHref } from "@/lib/shared/template-sample";
@@ -44,20 +46,9 @@ export async function generateMetadata(): Promise<Metadata> {
     // Persona doors (?persona=) canonicalise to the one gallery;
     // hreflang alternates are the plain EN/AR gallery urls.
     alternates: alternatesFor("/templates", lang),
-    openGraph: {
-      type: "website",
-      siteName: dict.brand,
-      ...ogLocale(lang),
-      title: `${dict.galleryTitle} — ${dict.brand}`,
-      description: dict.galleryWhat,
-      images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${dict.galleryTitle} — ${dict.brand}`,
-      description: dict.galleryWhat,
-      images: ["/og-seal.png"],
-    },
+    ...publicShareMetadata(
+      lang, dict.brand, `${dict.galleryTitle} — ${dict.brand}`, dict.galleryWhat,
+    ),
   };
 }
 
@@ -168,7 +159,7 @@ export default async function TemplatesGalleryPage({
       <p className="mt-5 flex flex-wrap items-center justify-center gap-4">
         <Link
           href={localizedHref("/home#my-halls", lang)}
-          className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+          className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold"
         >
           {dict.galleryHallsAction}
         </Link>
@@ -181,13 +172,26 @@ export default async function TemplatesGalleryPage({
 
   return (
     <main className={`rise core-motion mx-auto px-5 pb-20 pt-6 ${persona === null ? "max-w-5xl" : "max-w-3xl"}`}>
-      <HostHeader
-        display
-        wayfinding
-        eyebrow={dict.brand}
-        title={active ? dict[active.titleKey] : dict.galleryTitle}
-        subline={active ? undefined : dict.galleryWhat}
-      />
+      {/* Public header: brand home + sign-in + toggles. The
+          signed-in spine read as an app bottom-nav here and
+          confused strangers (390px audit 2026-12-22). */}
+      <header data-public-header className="flex items-center justify-between gap-3">
+        <Link href={localizedHref("/", lang)} className="flex min-h-11 min-w-0 items-center gap-2 font-bold">
+          <ArchMark className="h-7 w-7 shrink-0" />
+          <span className="truncate">{dict.brand}</span>
+        </Link>
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <Link href={localizedHref("/home", lang)} className="inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-bold" style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
+            {dict.landingHostSignIn}
+          </Link>
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
+      </header>
+      <div className="pt-10 text-center sm:pt-14">
+        <h1 className="display-promise mx-auto max-w-3xl">{active ? dict[active.titleKey] : dict.galleryTitle}</h1>
+        {!active && <p className="lede mx-auto mt-5 max-w-xl">{dict.galleryWhat}</p>}
+      </div>
 
       {active && active.id === "halls" && (
         /* Band box: globals.css .ds-band already fixes

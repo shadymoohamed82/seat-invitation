@@ -190,7 +190,9 @@ export default function LinksPanel({
           <p className="text-sm">
             <Link href={`/events/${event.id}/guests`} className="underline">
               {dict.manageGuests}
-              {guests.length > shown.length ? ` (${guests.length})` : ""}
+              {guests.length > shown.length
+                ? ` — ${guests.length} ${lang === "ar" ? "دعوة" : guests.length === 1 ? "invitation" : "invitations"}`
+                : ""}
             </Link>
           </p>
         </div>

@@ -34,7 +34,16 @@ contrast pairs >= 4.5:1 gated in CI; Tier 3 component
 patch layers merged verbatim in cascade order, section banners
 keep them findable), `src/app/identity.css` (per-world identity,
 loads last). Rule layers define no variables and carry no raw
-hex (pinned by `tests/shape-sa-tokens.test.ts`).
+hex (pinned by `tests/shape-sa-tokens.test.ts`). Cohesion
+cleanup 2026-12-22 deleted the orphan rules those layers still
+carried for removed surfaces (globals 3,078 → 2,835 lines,
+identity 1,073 → 1,057; 57 + 7 dead classes, 4 orphan
+keyframes) — selector-level pruning, live rules untouched,
+`:not()`-only references simplified away. Classes still named
+by tests but by no component (e.g. `.ds-hero-panel`,
+`.host-masthead`, `.night-viz-centre`) remain until their
+pinning tests are retired with their surfaces; they are named
+remaining debt, not a system.
 
 **Per-world palettes (harmony, gold not a prison):** every world
 declares measured 60-30-10 in tokens.css as
@@ -255,6 +264,10 @@ ivory paper, champagne foil hairlines, deep night ink; evergreen
 is the seasonal third material, burgundy only a berry note.
 Typography: Cormorant display / Montserrat UI / Great Vibes names /
 Amiri+Cairo Arabic (no new font, Arabic never letterspaced).
+Cohesion22 public (2026-12-22): flat brass seal (no gold gradient),
+one arch keyline per invitation, public header on templates,
+Arabic eyebrow hierarchy by weight/size; spec UI fonts deferred
+(install blocked by work-tree disk quota), faces unchanged.
 Colour: existing 12-step token contract untouched; identity.css
 adds evergreen + foil + arch-radius + focus/selection/micro-motion
 tokens, light and dark re-derived, contrast pairs named in report.

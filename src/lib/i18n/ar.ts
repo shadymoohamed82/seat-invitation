@@ -44,7 +44,7 @@ export const ar: Dict = {
   showLess: "عرض أقل", remind: "ذكّر",
   reminded: "اتسجّل التذكير", guests: "الضيوف",
   importGuests: "استيراد الضيوف", pasteList: "الصقوا القائمة — من واتساب أو الملاحظات أو أي مكان",
-  pasteHint: "ضيف في كل سطر، زي ما القائمة وصلتكم بالظبط. عنوان زي «أهل العريس:» بيعلّم كل اللي تحته، و«أهل العروسة» كذلك. عدد المقاعد والمجموعة اختياري: سارة — ٢ | العائلة. ومش بيتبعت حاجة لحد — بتراجعوا كل سطر الأول. ومقاعد كبار الضيوف بتتحجز من اللوحة.",
+  pasteHint: "ضيف في كل سطر، زي ما القائمة وصلتكم بالظبط — من واتساب أو الملاحظات أو أي مكان. عنوان زي «أهل العريس:» بيعلّم كل اللي تحته، و«أهل العروسة» كذلك. عدد الأشخاص والمجموعة اختياري: سارة — 2 | العائلة. ولو المقاعد شغالة، مقاعد كبار الضيوف بتتحجز بعدين من «الرئيسية». ومش بيتبعت حاجة لحد؛ بتراجعوا كل سطر الأول.",
   uploadExcel: "ارفع ملف جدول بيانات", parse: "مراجعة القائمة",
   reviewTitle: "راجع قبل الحفظ", saveGuests: "حفظ الضيوف",
   name: "الاسم", partySize: "المقاعد", stepperFewer: "واحد أقل", stepperMore: "واحد أكثر",
@@ -290,7 +290,6 @@ export const ar: Dict = {
   invalidHostLinkWhy:
     "ممكن يكون الرابط مكتوب غلط، أو اتبدّل — اطلب الرابط الحالي من اللي عمل الفعالية.",
   seatStateHeld: "محجوز مؤقتاً",
-  checkinsStarted: "بدأ تسجيل الحضور",
   invalidCodeTitle: "الكود ده مش شكله صح",
   invalidCodeWhy:
     "أكواد الدخول شكلها زي QW-XXXX-XX — حرفين، وبعدين أربع حروف، وبعدين حرفين.",
@@ -1586,8 +1585,6 @@ export const ar: Dict = {
   visionCheckTable: "راجع الطاولات المتعلمة تحت — دي محتاجة عينك الأول.",
   // v2.6 UI — bulk seating + print.
   bulkTitle: "وزّع المجموعات دفعة واحدة",
-  bulkWhat:
-    "اختار مجموعة وطاولة — أو خلّي الاقتراحات تقعّد كل اللي لسه مالهمش مكان، وراجع الخطة قبل ما يتنفذ أي حاجة.",
   bulkGroupLabel: "المجموعة",
   bulkTableLabel: "الطاولة",
   bulkSeatGroup: "قعّد المجموعة دي هنا",
@@ -1948,7 +1945,6 @@ export const ar: Dict = {
   danceFloorFixClear: "فضّي الوسط عشان حلبة الرقص تدخل — {count} طاولات",
   danceFloorFixReduce: "استخدم {count} طاولات مستديرة",
   // F-2 (§2c): بطاقات الإحصائيات بتعد أشخاص.
-  statUnitPeople: "أشخاص",
   // التحميل الإبداعي (الجولة الكاملة، المرحلة 2، L-01/L-03/L-05/
   // L-06/L-07/L-08/L-09): أفعال الأزرار وهي شغالة — الفعل المحدد،
   // مش "بيحمّل" بس؛ ومراحل قراءة الصورة؛ وسطر البيانات القديمة في
@@ -2062,7 +2058,6 @@ export const ar: Dict = {
   // Phase 3 (M5): dashboard + settings, seatless rendering — the
   // attendance card, the VIP reason line, the seating toggle, the
   // caterer-only print, and adding a hall to a no-hall event.
-  attendanceArrivedOf: "اللي وصلوا {arrived} من {total} متوقعين",
   vipNeedsSeating:
     "مفيش مقاعد تتحجز في الفعالية دي — الضيوف بيأكدوا حضورهم وخلاص.",
   seatingTitle: "المقاعد",
@@ -2151,10 +2146,7 @@ export const ar: Dict = {
   homeChipUpcoming: "قادمة",
   homeChipTonight: "الليلة",
   homeChipFinished: "انتهت",
-  homeConfirmed: "{count} أكّدوا الحضور",
-  homeArrived: "{count} وصلوا",
   homeOpen: "افتح",
-  homeNoVenue: "من غير قاعة",
   homeNoEventsWhat: "اعمل أول مناسبة — الموضوع بياخد دقايق.",
   homeNoUpcoming: "لسه مفيش حاجة جاية.",
   homeSignedOutTitle: "كل فعالياتك في مكان واحد",
@@ -2859,10 +2851,6 @@ export const ar: Dict = {
   rushWalkInCapacity: "القاعة مليانة — اتسجل عشان المضيف يقرر.",
   rushWalkInQueued: "اتحفظ على الموبايل ده — هيتزامن لما النت يرجع.",
   rushMode: "وضع الزحمة",
-  rushInsideNow: "جوه دلوقتي",
-  rushLast10: "وصلوا في آخر ١٠ دقائق",
-  rushQueued: "مستني المزامنة",
-  rushOffline: "بدون شبكة — المسح بيتحفظ على الموبايل ده",
   rushSyncDone: "المزامنة خلصت",
   rushSyncDuplicates: "كانوا جوه بالفعل (اتحسبوا مرة واحدة)",
   rushSyncRejected: "مقدرناش نسجلهم",

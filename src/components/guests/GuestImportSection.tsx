@@ -101,11 +101,13 @@ export default function GuestImportSection({
           >
             {dict.parse}
           </button>
+          {/* Paste is the way in; a file is the quiet alternative,
+              not a second pill competing with Review. */}
           <button
             type="button"
+            data-guest-upload-quiet
             onClick={() => fileRef.current?.click()}
-            className="rounded-full border px-5 py-2.5 text-sm font-semibold"
-            style={{ borderColor: "var(--gold-hairline-solid)" }}
+            className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
           >
             {dict.uploadExcel}
           </button>

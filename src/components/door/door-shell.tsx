@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, SansDigits } from "@/components/ui";
 import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
-import { formatEventDate, formatEventTime, formatGuestCount } from "@/lib/i18n-client";
+import { formatEventDate, formatEventTime, formatGuestCount, formatPartyPeople } from "@/lib/i18n-client";
 import { dismissRejected } from "@/lib/checkin-queue";
 import SampleBadge from "@/components/SampleBadge";
 import { recoverHref } from "@/lib/shared/share-link";
@@ -27,7 +27,7 @@ return (
   <main className="door-screen mx-auto max-w-xl px-4 pb-16 pt-4">
     <header className="flex min-h-12 items-center gap-2">
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-xl font-semibold leading-tight">
+        <h1 className="break-words text-xl font-semibold leading-tight [overflow-wrap:anywhere]">
           {eventName ? <SansDigits text={eventName} /> : dict.doorCheckIn}
         </h1>
         {eventDate && (
@@ -65,16 +65,16 @@ return (
       </div>
     )}
 
-    {/* Mode-aware intro (audit D2/D3, ported from the retired
-        /checkin runtime): name-list doors are told to search by
-        name, QR doors to scan — never QR copy on a name-list
-        night. Only after meta resolves, so first paint stays
-        the honest loading state above. Before unlock only: once
-        scanning, the glance machine carries no intro paragraph. */}
+    {/* Mode-aware intro (audit D2/D3): name-list doors are told
+        to search by name, QR doors to scan — never QR copy on a
+        name-list night. Slice B deleted the how-to line: the
+        scanner/search itself is the instruction, so only the
+        one what-sentence remains, before unlock only. Only after
+        meta resolves, so first paint stays the honest loading
+        state above. */}
     {eventName && !metaLoading && !unlocked && (
       <p className="mt-3 text-sm opacity-80">
-        {isNameList ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat}{" "}
-        {isNameList ? dict.checkInHowToNameList : dict.checkInHowTo}
+        {isNameList ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat}
       </p>
     )}
 
@@ -279,12 +279,12 @@ return (
               key={g.guestId}
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-2"
             >
-              <span>
+              <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                 <strong>
                   <SansDigits text={g.guestName} />
                 </strong>
                 {g.partySize > 1 && (
-                  <span className="opacity-70"> · {g.partySize}</span>
+                  <span className="opacity-70"> · {formatPartyPeople(g.partySize, lang)}</span>
                 )}
                 {/* Living Demo (D-LD2): the finished-event history
                     labels a sample that checked in. */}

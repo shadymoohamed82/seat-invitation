@@ -42,8 +42,14 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     // Design transformation 2026-12-22: disclaimer is a quiet caption
     // UNDER the demo (badge on the arch) — order reversed on purpose.
     expect(at("data-proof-frame")).toBeLessThan(at("data-demo-explained"));
-    expect(page).toContain("sample company dinner");
-    expect(page).toContain("عشاء شركة تجريبي");
+    // Egypt beachhead 2026-12-22: wedding sample leads the
+    // hero; Meridian company dinner demoted to quiet links.
+    expect(page).toContain("A sample — not a real event; nothing you try is recorded.");
+    expect(page).toContain("نموذج تجريبي — مش مناسبة حقيقية، ومفيش حاجة بتتسجّل.");
+    expect(page).toContain('href="/templates/sample/wedding"');
+    expect(page).toContain("data-sample-badge");
+    expect(page).not.toContain("sample company dinner");
+    expect(count(page, "data-organizer-proof")).toBe(1);
     expect(count(page, "data-demo-guest-cta")).toBe(1);
     expect(count(page, "data-demo-organizer-cta")).toBe(0); // Meridian demoted to a quiet text line (2026-12-21)
     expect(count(page, "data-proof-trust")).toBe(0); // Transform1: demo explained once

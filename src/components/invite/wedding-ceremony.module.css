@@ -14,23 +14,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Flap folds: two hairlines meeting under the seal. */
-.flap {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 11rem;
-  pointer-events: none;
-  background:
-    linear-gradient(to bottom left, transparent calc(50% - 1px), var(--ceremony-line) 50%, transparent calc(50% + 1px)),
-    linear-gradient(to bottom right, transparent calc(50% - 1px), var(--ceremony-line) 50%, transparent calc(50% + 1px));
-  transform-origin: top center;
-  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1) 160ms, opacity 680ms ease 160ms;
-}
-
-.opening .flap {
-  transform: rotateX(78deg);
-  opacity: 0.2;
-}
+/* One arch keyline only: flap diagonals deleted (cohesion22). */
 
 /* The seal: a rotated square ring holding the initials upright —
    the divider diamond grown into a seal. */
@@ -158,7 +142,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flap,
   .seal {
     transition: none;
   }
@@ -194,13 +177,12 @@
   background: linear-gradient(to bottom, rgba(30,20,12,.08), transparent 38%, var(--ceremony-seal-bg) 96%);
 }
 .foil {
-  background: linear-gradient(115deg, #8a6a1f, var(--ceremony-gold) 38%, #e8cf8f 52%, var(--ceremony-gold) 66%, #8a6a1f);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+  color: var(--ceremony-gold);
 }
 .sealWax {
-  background: radial-gradient(circle at 32% 28%, #e8cf8f, var(--ceremony-gold) 55%, #7d5f1a 100%);
+  background: var(--ceremony-gold);
   border: none !important;
-  box-shadow: 0 14px 28px -10px rgba(90,64,16,.65), inset 0 1px 2px rgba(255,255,255,.65), inset 0 -3px 6px rgba(70,48,8,.45);
+  box-shadow: 0 14px 28px -10px rgba(90,64,16,.55), inset 0 1px 0 rgba(255,248,225,.55);
 }
 .sealWax::after { border-color: rgba(255,248,225,.55); }
 .sealPulse { animation: ceremony-seal-breathe 2.6s ease-in-out infinite; }
@@ -209,8 +191,8 @@
 }
 .opening .sealPulse { animation: ceremony-seal-crack 680ms cubic-bezier(0.22,1,0.36,1) both; }
 .tapPill {
-  background: linear-gradient(115deg, #7d5f1a, var(--ceremony-gold) 55%, #a37f27);
-  color: #fffaf0; box-shadow: 0 12px 26px -12px rgba(90,64,16,.7);
+  background: var(--ceremony-gold);
+  color: #fffaf0; box-shadow: 0 12px 26px -12px rgba(90,64,16,.55);
 }
 .sectionFrame {
   position: relative; border: 1px solid var(--ceremony-line);
@@ -226,7 +208,7 @@
 .petal {
   position: absolute; top: -8px; width: 9px; height: 13px; pointer-events: none;
   border-radius: 80% 0 80% 0; opacity: 0;
-  background: linear-gradient(140deg, rgba(232,207,143,.95), rgba(196,154,74,.75));
+  background: var(--ceremony-gold); opacity: 0;
   animation: ceremony-petal 3.4s ease-in forwards;
 }
 @keyframes ceremony-petal {
@@ -296,15 +278,7 @@
 /* Wax, not a gold sticker: one light source top-left, a
    pressed inner ring, a darker foot where the stamp lifted,
    initials embossed (light below, shade above), one stud. */
-.sealWax {
-  background:
-    radial-gradient(circle at 30% 24%, #f3dfa4 0%, #e2c476 34%, var(--ceremony-gold) 62%, #6f5214 100%);
-  box-shadow:
-    0 16px 30px -10px rgba(90, 64, 16, 0.62),
-    inset 0 1px 2px rgba(255, 252, 235, 0.8),
-    inset 0 -4px 8px rgba(70, 48, 8, 0.5),
-    inset 3px 3px 7px rgba(255, 244, 200, 0.35);
-}
+.sealWax { background: var(--ceremony-gold); }
 .sealWax::before {
   content: ""; position: absolute; inset: 9px; border-radius: 0.55rem;
   border: 1px solid rgba(255, 248, 225, 0.5);
@@ -354,17 +328,6 @@
   letter-spacing: 0.08em;
 }
 :global(html[dir="rtl"]) .tapPill { letter-spacing: 0; }
-.tapPill::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(105deg, transparent 32%, rgba(255, 250, 230, 0.45) 50%, transparent 68%);
-  transform: translateX(-120%);
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .envelope:hover .tapPill::after, a.tapPill:hover::after {
-    transform: translateX(120%);
-    transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
 
 /* Sections: the arch crown stays, the cavern goes. */
 .sectionFrame {
@@ -441,7 +404,6 @@
 @media (prefers-reduced-motion: reduce) {
   .envelope, .veil { transition: none; }
   .envelope:hover, .envelope:active { transform: none; }
-  .tapPill::after { display: none; }
   .sealPulse, .petal { animation: none; }
   .petal { display: none; }
 }

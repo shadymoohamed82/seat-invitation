@@ -1,5 +1,10 @@
 import Link from "next/link";
-import { formatEventTime, type Dict, type Lang } from "@/lib/i18n";
+import {
+  formatEventTime,
+  formatPartyPeople,
+  type Dict,
+  type Lang,
+} from "@/lib/i18n";
 import { homeReadiness, type HomeEvent, type HomeVenueMap } from "./organizer-home";
 import { SansDigits } from "@/components/ui";
 import ClientLabelEditor from "./ClientLabelEditor";
@@ -20,15 +25,12 @@ import ClientLabelEditor from "./ClientLabelEditor";
  * existing duplicate form (same authorisation, same never-carry
  * rules). No ?host= anywhere on this page.
  *
- * Step 7 (integration round, F P3): the card carries its visual
- * identity — the mini twin map (the compact SeatMap preview from
- * StepLook, looked up by venue id in the page's scoped venue
- * map; a seatless event, or an event whose venue row is gone,
- * shows no map) above the name, and the invitation-style date
- * numeral (InviteScreen's masthead block at card scale: a giant
- * gold numeral beside the stacked month / weekday + time / venue)
- * in place of the old one-line date. Same information, arranged
- * as a masthead — the numeral itself is locale-shaped.
+ * Design transformation B: no mini hall map and no giant gold
+ * date numeral on every card — name, one quiet date line (ink,
+ * never gold-as-text), the confirmed-people line with its unit,
+ * and the next step as a door. Gold is spent once, on publish;
+ * Open is a bordered step, the rest quiet. The nearest occasion
+ * (isNext) says its count and next step once, in TodayHero.
  */
 export default function EventCard({
   event,
@@ -37,6 +39,7 @@ export default function EventCard({
   venueMaps = {},
   publishHref = null,
   showClientLabel = true,
+  isNext = false,
 }: {
   event: HomeEvent;
   dict: Dict;
@@ -45,6 +48,9 @@ export default function EventCard({
    * tool — the couple/family home never shows it. The label data
    * is untouched either way; the business view edits it as before. */
   showClientLabel?: boolean;
+  /** Cohesion22: the nearest occasion's count + next step already
+   * lead in TodayHero — its card does not say them a second time. */
+  isNext?: boolean;
   /** Market journey: draft publish entry (flag on + draft), else
    * null — the card is unchanged while the funnel is off. */
   publishHref?: string | null;
@@ -106,7 +112,7 @@ export default function EventCard({
           dict={dict}
         />
       )}
-      {event.state !== "finished" && homeReadiness(event.counts) && (
+      {!isNext && event.state !== "finished" && homeReadiness(event.counts) && (
         <p className="mt-1 text-sm font-semibold">
           {/* The next step is a door, not a label: add-guests goes
               to the guests page, waiting/set to the replies group
@@ -124,11 +130,11 @@ export default function EventCard({
           </Link>
         </p>
       )}
-      {event.counts !== null && (
+      {!isNext && event.counts !== null && (
         <p className="mt-2 text-sm">
           {lang === "ar"
-            ? `${event.counts.confirmed} شخص أكّدوا الحضور`
-            : `${event.counts.confirmed} people confirmed`}
+            ? `${formatPartyPeople(event.counts.confirmed, lang)} أكّدوا الحضور`
+            : `${formatPartyPeople(event.counts.confirmed, lang)} confirmed`}
         </p>
       )}
       <div className="mt-4 flex flex-wrap gap-3">

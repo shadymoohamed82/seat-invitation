@@ -18,6 +18,7 @@ import { UnknownInviteExit } from "@/app/_frame/CalmExit";
 import type { Event, Guest } from "@/lib/types";
 import InviteFlow from "@/components/InviteFlow";
 import { siteBase } from "@/lib/shared/site-url";
+import { publicShareMetadata } from "@/lib/shared/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -75,17 +76,7 @@ export async function generateMetadata({
     metadataBase: new URL(base),
     title: `${title} — ${dict.brand}`,
     description,
-    openGraph: {
-      title,
-      description,
-      images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: ["/og-seal.png"],
-    },
+    ...publicShareMetadata(lang, dict.brand, title, description),
   };
 }
 

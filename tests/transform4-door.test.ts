@@ -303,7 +303,13 @@ describe.skipIf(!jsdomMod)("Transform4 door D1–D4", () => {
     const card = el.querySelector<HTMLElement>("[data-door-result='already-entered']");
     expect(card).not.toBeNull();
     expect(el.querySelector("[data-door-live]")?.textContent).toContain("Already entered");
-    expect(card!.style.borderColor).toMatch(/var\(--amber-text\)/);
+    // Border+ground+ink are one verified pair: --chrome-warning
+    // on --chrome-warning-bg (AA text pair in design-tokens,
+    // same fg values as --amber-text in both themes). Pinning
+    // the whole pair is stronger than the old border-only pin.
+    expect(card!.style.borderColor).toMatch(/var\(--chrome-warning\)/);
+    expect(card!.style.backgroundColor).toMatch(/var\(--chrome-warning-bg\)/);
+    expect(card!.style.color).toMatch(/var\(--chrome-warning\)/);
     expect(card!.querySelector("[data-door-icon='already-entered']")).not.toBeNull();
     const hero = [...card!.querySelectorAll("p")].find((p) => p.textContent?.includes("Already entered"));
     expect(hero?.className).toMatch(/text-(3xl|4xl|5xl)/);

@@ -41,6 +41,8 @@ import { getDict } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
 import StatsSection from "@/components/dashboard/StatsSection";
+import GuestsSummary from "@/components/guests/GuestsSummary";
+import type { GuestView } from "@/lib/types";
 import NeedsYou from "@/components/dashboard/NeedsYou";
 import StepReview from "@/components/new-event/StepReview";
 import DoorView from "@/features/door";
@@ -280,21 +282,60 @@ describe("F-2 — counting units named", () => {
     sampleGuests: 0,
   };
 
-  it("stat cards count PEOPLE (EN + AR)", () => {
+  it("counts live once in Guests, people and invitations named (EN + AR)", () => {
+    // Design transformation B deleted the stat cards that repeated
+    // the same people four ways. The one count home is the Guests
+    // summary: confirmed PEOPLE lead, waiting/declined people and
+    // invitation rows named separately, never mixed. StatsSection
+    // is exception-only — silent when nothing is wrong.
+    const guests = [
+      { status: "CONFIRMED", partySize: 4 },
+      { status: "INVITED", partySize: 3 },
+    ] as unknown as GuestView[];
     const htmlEn = renderToStaticMarkup(
+      React.createElement(
+        LanguageProvider,
+        providerProps("en", React.createElement(GuestsSummary, { guests })),
+      ),
+    );
+    expect(htmlEn).toContain("4 people confirmed");
+    expect(htmlEn).toContain("3 people");
+    expect(htmlEn).toContain("0 people");
+    expect(htmlEn).toContain("2 invitations");
+    const htmlAr = renderToStaticMarkup(
+      React.createElement(
+        LanguageProvider,
+        providerProps("ar", React.createElement(GuestsSummary, { guests })),
+      ),
+    );
+    expect(htmlAr).toContain("4 أشخاص أكّدوا الحضور");
+    expect(htmlAr).toContain("3 أشخاص");
+    expect(htmlAr).toContain("دعوتان");
+    const quiet = renderToStaticMarkup(
       React.createElement(
         LanguageProvider,
         providerProps("en", React.createElement(StatsSection, { stats, theme: GRAND })),
       ),
     );
-    expect(htmlEn).toContain("People");
-    const htmlAr = renderToStaticMarkup(
+    expect(quiet).toBe("");
+    const shortfall = renderToStaticMarkup(
       React.createElement(
         LanguageProvider,
-        providerProps("ar", React.createElement(StatsSection, { stats, theme: GRAND })),
+        providerProps(
+          "en",
+          React.createElement(StatsSection, {
+            stats: {
+              ...stats,
+              shortfalls: [
+                { guestId: "g1", guestName: "Sara", partySize: 4, bookedSeats: 2, missing: 2 },
+              ],
+            },
+            theme: GRAND,
+          }),
+        ),
       ),
     );
-    expect(htmlAr).toContain("أشخاص");
+    expect(shortfall).toContain("Sara — 2 of 4 seats (2 short)");
   });
 
   it("\"Needs you\" counts guest rows: 3 guests haven't replied (EN + AR)", () => {

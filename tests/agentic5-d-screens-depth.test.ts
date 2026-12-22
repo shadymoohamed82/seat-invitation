@@ -32,9 +32,14 @@ describe("agentic5-d screens depth: invitation/door/editor/dashboard", () => {
   });
 
   it("door: named hook, loud progress, 56px gold step and guest rows", () => {
-    expect(read("src/components/door/door-shell.tsx")).toContain(
-      'className="door-screen mx-auto max-w-xl px-4 pb-16 pt-8"',
+    // Cohesion compact door header: pt-4 + min-h-12 header keeps
+    // the scan above the fold on a phone; the named door-screen
+    // hook and measure are unchanged from the pt-8 era.
+    const shell = read("src/components/door/door-shell.tsx");
+    expect(shell).toContain(
+      'className="door-screen mx-auto max-w-xl px-4 pb-16 pt-4"',
     );
+    expect(shell).toContain('className="flex min-h-12 items-center gap-2"');
     expect(slice).toMatch(/\.door-screen > section\.card-live:not\(\.sticky\) p\.font-serif \{[^}]*clamp\(2rem, 7vw, 2\.6rem\)/);
     expect(slice).toMatch(/\.door-screen \.btn-gold \{ min-height: 3\.5rem; \}/);
     expect(slice).toMatch(/\.door-screen li > button \{ min-height: 3\.5rem; \}/);

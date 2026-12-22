@@ -16,6 +16,7 @@ import {
   DISALLOW_PATHS,
   PUBLIC_PATHS,
   llmsTxt,
+  publicShareMetadata,
   solutionStructuredData,
   structuredData,
   withSeasonalMeta,
@@ -162,12 +163,24 @@ describe("solutions coherence — every door, one gold step", () => {
       "src/app/solutions/egypt/[occasion]/page.tsx",
     ]) {
       const src = read(f);
+      // Market-prep 2026-12-22: OG/Twitter come from the one
+      // publicShareMetadata helper (a page-level partial
+      // openGraph silently dropped the seal image) — every
+      // page spreads it; its card is pinned below by value.
       for (const key of [
         "generateMetadata", "title", "description",
-        "alternatesFor", "openGraph", "twitter", "og-seal.png",
+        "alternatesFor", "...publicShareMetadata(",
       ]) {
         expect(src, `${f} missing ${key}`).toContain(key);
       }
     }
+    const card = publicShareMetadata("en", "Brand", "Title", "Desc");
+    expect(card.openGraph).toMatchObject({
+      title: "Title", description: "Desc",
+      images: [{ url: "/og-seal.png", width: 1200, height: 630 }],
+    });
+    expect(card.twitter).toMatchObject({
+      card: "summary_large_image", images: ["/og-seal.png"],
+    });
   });
 });

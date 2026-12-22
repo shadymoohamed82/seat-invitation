@@ -72,12 +72,18 @@ describe("CSS gates: transform/opacity only, stills visible", () => {
     expect(read(CEREMONY_CSS)).toContain("prefers-reduced-motion");
   });
 
-  it("seal physics: press, hover lift, crack, flap with perspective", () => {
+  it("seal physics: press, hover lift, crack — flap diagonals deleted", () => {
     const css = read(CEREMONY_CSS);
     expect(css).toContain(".envelope:active .seal");
     expect(css).toContain("ceremony-seal-crack");
     expect(css).toContain("perspective: 900px");
-    expect(css).toContain("rotateX(78deg)");
+    // Cohesion22 delete pass: flap diagonals + rotateX flap
+    // fold are gone — one arch keyline only; the seal crack
+    // (press -> split-pop -> lift) carries the opening.
+    expect(css).toContain("flap diagonals deleted (cohesion22)");
+    expect(css).not.toContain("rotateX(");
+    expect(css).toContain("@keyframes ceremony-seal-crack");
+    expect(css).toContain("@keyframes ceremony-seal-split");
   });
 });
 

@@ -127,10 +127,29 @@ describe("rebuild shape: adaptive layer", () => {
   });
 
   it("world grounds consumed as 60-30-10, dark-safe support tint", () => {
-    expect(css).toContain("background: var(--w-ground");
-    expect(css).toContain("var(--w-soft");
+    // S-A three-layer truth: palettes declared per world in
+    // tokens.css (--world-60/30/10/soft), bridged to the
+    // --w-* consumption names in identity.css, consumed in
+    // globals.css world classes + landing inline vars. Pin
+    // the whole chain, not one layer's slice.
+    const globals = read("src/app/globals.css");
+    const identity = read("src/app/identity.css");
+    const tokens = read("src/app/tokens.css");
+    for (const decl of ["--world-60:", "--world-30:", "--world-10:", "--world-soft:"])
+      expect(tokens, decl).toContain(decl);
+    expect(tokens).toContain('[data-palette="wedding"]');
+    expect(tokens).toContain('[data-palette="organizer"]');
+    for (const bridge of [
+      "--w-ground: var(--world-60);", "--w-ink: var(--world-30);",
+      "--w-accent: var(--world-10);", "--w-soft: var(--world-soft);",
+    ]) expect(identity, bridge).toContain(bridge);
+    expect(globals).toContain("background: var(--w-ground");
+    expect(globals).toContain("background: var(--w-soft)");
+    const page = read("src/app/page.tsx");
+    expect(page).toContain('background: "var(--world-60)"');
+    expect(page).toContain('borderColor: "var(--world-soft)"');
     // Support tint mixes into the theme surface, never a light fill.
-    expect(css).toMatch(/color-mix\([\s\S]*?var\(--chrome-surface\)\s*\)/);
+    expect(globals).toMatch(/color-mix\(in srgb,[^;]*var\(--chrome-surface\)\)/);
     expect(css).toContain("html.dark");
   });
 
@@ -156,10 +175,14 @@ describe("rebuild shape: adaptive layer", () => {
     // ushers to verify guests, hall + 3D + templates one system.
     // S2 vision copy: invitations + organizing, nothing sent for you.
     expect(page).toContain("A beautiful invitation your guests open from one link.");
-    expect(page).toContain("companies, conference organisers and hall owners");
+    // Slice-2 person-named entrances superseded the vision
+    // sentence: organizing door names companies/conferences/
+    // halls in both languages, managed end to end, opt-in.
+    expect(page).toContain("Companies, conferences and halls — one occasion, managed end to end");
+    expect(page).toContain("each part only if you switch it on");
     expect(page).toContain("nothing is ever sent for you");
     expect(page).toContain("دعوة جميلة ضيوفك يفتحوها من لينك واحد.");
-    expect(page).toContain("للشركات ومنظّمي المؤتمرات وأصحاب القاعات");
+    expect(page).toContain("شركات ومؤتمرات وقاعات — مناسبة واحدة تتدبّر من أولها لآخرها");
     const home = read("src/app/home/page.tsx");
     expect(home).toContain("shape-shell shape-home");
     expect(home).toContain("shape-home-start");

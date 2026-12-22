@@ -43,8 +43,13 @@ describe("reimagined reference contract (2026-12-17 evening)", () => {
     const page = read("src/app/page.tsx");
     expect(page).toContain('data-entrance="invitations"');
     expect(page).toContain('data-entrance="organizing"');
-    // QR stays organizer-to-ushers internal, never the headline.
-    expect(page).toContain("no entry code"); // confirmation-only is complete
+    // QR stays organizer-to-ushers internal, never the headline:
+    // confirmation-only is a complete way, said positively in
+    // both languages without naming internal entry machinery
+    // on the public face (guest copy never exposes internals).
+    expect(page).toContain("Confirmation only is a complete way to do it.");
+    expect(page).toContain("والتأكيد بس طريقة كاملة تمامًا.");
+    expect(page).not.toContain("no entry code");
     // Christmas band is the seasonal edition component (gated).
     expect(page).not.toContain("<ChristmasEdition"); // S2 off landing
     expect(read("src/components/design/ChristmasEdition.tsx")).toContain(

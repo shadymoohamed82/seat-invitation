@@ -7,6 +7,61 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Cohesion22 public slice (2026-12-22): landing sample badge in
+  flow (was clipped at the arch edge); organizer strength shown as one connected occasion journey (guests/replies, hall/seats, meals, door/team) in the organizing entrance, wedding emotion first, sample-night proof moved there from under the wedding artefact; public templates get a
+  public header (brand/sign-in/toggles), not the signed-in spine
+  that read as an app bottom-nav; pricing/help/privacy summary
+  arch calmed from a giant empty dome, amounts tabular sans;
+  wedding seal/foil/tap-pill flat brass (gold gradients deleted),
+  envelope one arch keyline (flap diagonals + cover frame
+  deleted), cover shorter so names clear fixed overlays; studio
+  preview drops its extra arch well, header compact, bottom
+  clearance for teddy/pill/nav (teddy untouched); Arabic
+  letter-spacing removed from studio/template eyebrows, Arabic
+  eyebrow hierarchy by weight/size with line-height air. Spec
+  fonts (Inter/IBM Plex Sans Arabic) NOT adopted this slice:
+  package install blocked by disk quota in the work tree, so
+  Montserrat/Cairo + Cormorant/Amiri/Great Vibes stay and only
+  hierarchy was fixed — named honestly, not claimed. Verdict
+  stays FIX-closer, rating zero until Shady's eyes/phone PASS.
+- Cohesion22 organizer heart (2026-12-22): delete/merge pass on
+  the organizer/guest/door rooms. Nearest occasion said once on
+  account home (TodayHero owns its count/next step; its card no
+  longer repeats them, New occasion is a quiet link); capability
+  choices moved from above the guest list to one quiet Home row
+  and the after-night report to Night (Home when doorless, no
+  ghost room); template storefront folded behind one quiet row
+  in the Invitation room and Edit demoted from a second filled
+  primary; guests summary pluralised with people/invitations
+  separate and the paste hint no longer sends hosts to another
+  room; door typed-code and walk-in demoted to quiet doors so
+  scan is the one filled step, offline wording only when truly
+  offline; guest ticket has one hall door and a quiet calendar
+  row; paste stays first with file upload a quiet door, and
+  door/VIP party sizes carry their people unit, never bare;
+  room doors name meals/door-team strength capability-true,
+  and guest save says it saved (units, nobody messaged). Verdict stays FIX-closer until Shady's eyes/phone pass.
+- Cohesion system cleanup (2026-12-22): delete/merge before
+  adding, measured against the visual-system spec. Orphan CSS
+  for deleted surfaces removed from the rule layers (57 dead
+  classes / 92 rules + 4 orphan keyframes in globals.css,
+  7 classes in identity.css; dynamic `ds-band-*`/`world-hero-*`/
+  `world-name-*` classes verified live and kept; test-pinned
+  classes for still-named surfaces stay and are listed as
+  remaining). 11 dictionary keys referenced by nothing deleted
+  from both dictionaries; 61 further keys referenced only by
+  tests pinning retired surfaces stay until those pins retire
+  with their surfaces (deleting them broke tsc + those tests —
+  root-caused, not stacked); no live copy changed. The last eight hand-rolled share cards
+  (root layout, templates, the four solutions pages, both
+  invite metadata surfaces) now spread the one
+  `publicShareMetadata` helper — invite previews gain the
+  type/site-name/locale they lacked; title/description/image
+  unchanged. Two orphan alpha tokens deleted. `/pricing`
+  joins the first-load bundle budgets. No visual redesign, no
+  flag flip, lock still off, no payment taken yet; verdict
+  stays FIX-closer until Shady's eyes and phone pass.
+
 - Design transformation (2026-12-22): art-directed whole-platform
   pass from the imagined-screens specs. Public face: landing hero
   is the arch doorway with the sample seal as the one distinct
@@ -53,7 +108,8 @@ their original labels; no tags or releases are invented for them.
   founding amounts and the dictionary copies are test-pinned
   to the leaf. Ranges are gone everywhere. Founding test amounts, not final-forever prices;
   the access lock stays off and no payment is taken yet.
-  Refund terms and email sender/domain remain Shady decisions.
+  (Refund terms were approved later the same day — entry
+  above; email sender/domain remains a Shady decision.)
 
 - Market-prep clear blockers (2026-12-22): pricing/help/privacy/
   docs share cards are complete again — a page-level openGraph

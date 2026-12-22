@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { siteBase } from "@/lib/shared/site-url";
-import { alternatesFor, ogLocale, serializeJsonLd, solutionStructuredData } from "@/lib/shared/seo";
+import { alternatesFor, publicShareMetadata, serializeJsonLd, solutionStructuredData } from "@/lib/shared/seo";
 import { SOLUTIONS_CHROME } from "@/lib/shared/solutions";
 import {
   EGYPT_OCCASIONS_PATH,
@@ -48,20 +48,7 @@ export async function generateMetadata({
     title,
     description: copy.metaDescription,
     alternates: alternatesFor(solution.path, lang),
-    openGraph: {
-      type: "website",
-      siteName: dict.brand,
-      ...ogLocale(lang),
-      title,
-      description: copy.metaDescription,
-      images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description: copy.metaDescription,
-      images: ["/og-seal.png"],
-    },
+    ...publicShareMetadata(lang, dict.brand, title, copy.metaDescription),
   };
 }
 

@@ -74,8 +74,10 @@ guests at the door, not a burden forced on every guest.
 
 ## Features
 
-- **Cinematic invitation** — black and champagne gold, script names, serif
-  wording, an organizer brand-colour accent with guaranteed contrast.
+- **Cinematic invitation** — each occasion its own world (shape,
+  ritual, palette; brass rationed as a material, never the whole
+  identity), editorial names, an organizer brand-colour accent
+  with guaranteed contrast.
 - **Seat self-pick** — 5-minute holds, atomic confirm-and-book; a seat can
   never be double-booked (proven under 24-way concurrency, see Testing).
 - **Hall twin** — a faithful 2D map and an on-tap 3D view of the venue;

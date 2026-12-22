@@ -20,6 +20,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";
+import { publicShareMetadata } from "@/lib/shared/seo";
 
 const read = (rel: string) =>
   fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
@@ -66,7 +67,6 @@ describe("settings controls found unlabeled by the screen audit", () => {
   it("door eyebrows use the verified token pair, not raw gold hex", () => {
     for (const f of [
       "src/features/door/door-picker.tsx",
-      "src/components/door/door-shell.tsx",
       "src/components/door/door-scan-sections.tsx",
       "src/app/not-found.tsx",
       "src/components/dashboard/HostGate.tsx",
@@ -76,6 +76,14 @@ describe("settings controls found unlabeled by the screen audit", () => {
       expect(src, f).toContain('className="eyebrow eyebrow-gold"');
       expect(src, f).not.toContain('eyebrow" style={{ color: "#C9A227" }}');
     }
+    // The door shell's compact header carries no eyebrow at all
+    // (event name is the h1); the stronger invariant there is no
+    // raw gold hex in any alpha, hairlines included — tokens only.
+    const shell = read("src/components/door/door-shell.tsx");
+    expect(shell).not.toContain("eyebrow");
+    expect(shell).not.toMatch(/#c9a227/i);
+    const picker = read("src/features/door/door-picker.tsx");
+    expect(picker).not.toMatch(/#c9a227/i);
   });
 });
 
@@ -83,10 +91,21 @@ describe("general-link invitation preview", () => {
   const page = read("src/app/invite/general/[eventId]/page.tsx");
 
   it("carries OG + Twitter image like the private invite", () => {
-    expect(page).toContain("openGraph");
-    expect(page).toContain('"/og-seal.png"');
-    expect(page).toContain("summary_large_image");
+    // Market-prep 2026-12-22: the card is built once by
+    // publicShareMetadata and spread here — pin the helper's
+    // actual returned card (stronger than source literals,
+    // which a partial hand-rolled card also satisfied).
+    expect(page).toContain("...publicShareMetadata(lang, dict.brand, title, description)");
     expect(page).toContain("metadataBase");
+    const card = publicShareMetadata("en", "Brand", "Title", "Desc");
+    expect(card.openGraph).toMatchObject({
+      title: "Title", description: "Desc",
+      images: [{ url: "/og-seal.png", width: 1200, height: 630 }],
+    });
+    expect(card.twitter).toMatchObject({
+      card: "summary_large_image", title: "Title",
+      images: ["/og-seal.png"],
+    });
   });
 
   it("never exposes seat, meal, entry code or price", () => {

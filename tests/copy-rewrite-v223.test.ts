@@ -95,13 +95,22 @@ describe("copy rewrite v2.23", () => {
   });
 
   it("the paste hint no longer teaches '| VIP' as a VIP marker (F3)", () => {
+    // The hint guides VIP to where it actually happens — seating
+    // in the Home room — without sending the host "to the
+    // dashboard" they are already inside, and only when seating
+    // is on (a seatless occasion has no VIP seats to reserve).
     expect(en.pasteHint).not.toContain("| VIP");
-    expect(en.pasteHint).toContain("VIP seats are reserved from the dashboard");
+    expect(en.pasteHint).toContain(
+      "With seating on, VIP seats are reserved later in the Home room",
+    );
+    expect(en.pasteHint).not.toContain("from the dashboard");
+    expect(en.pasteHint).toContain("Nothing is sent to anyone");
     expect(en.pastePlaceholder).not.toContain("| VIP");
     expect(en.pastePlaceholder).not.toMatch(/[؀-ۿ]/);
     expect(ar.pasteHint).not.toContain("| VIP");
     expect(ar.pastePlaceholder).not.toContain("| VIP");
-    expect(ar.pasteHint).toContain("كبار الضيوف");
+    expect(ar.pasteHint).toContain("مقاعد كبار الضيوف بتتحجز بعدين من «الرئيسية»");
+    expect(ar.pasteHint).toContain("مش بيتبعت حاجة لحد");
   });
 
   it("visionNoKey says the same generic thing in both languages (F15)", () => {

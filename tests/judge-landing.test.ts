@@ -26,9 +26,15 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
     // The arc names the whole platform in both languages (local
     // copy pattern, dicts untouched): invitation/editor, replies,
     // hall/seating, door, organiser home/report.
-    for (const word of ["invitation", "replies", "hall", "door", "report"])
+    // Organizer journey visible as four connected steps in
+    // the organizing entrance (replies -> hall/seats -> meals
+    // -> door/team); "report" left the landing copy when the
+    // arc became the journey itself — pin the journey, both
+    // languages, not a stray noun.
+    expect(count(page, "data-organizer-journey")).toBe(1);
+    for (const word of ["invitation", "replies", "hall", "seats", "meals", "door"])
       expect(page.toLowerCase()).toContain(word);
-    for (const word of ["دعوة", "ردود", "قاعة", "باب", "تقرير"])
+    for (const word of ["دعوة", "ردود", "قاعة", "مقاعد", "وجبات", "باب"])
       expect(page).toContain(word);
     // Everything available, nothing forced — said once, plainly.
     expect(page).toContain("nothing is ever sent for you");
@@ -60,9 +66,17 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
     // Design transformation 2026-12-22: disclaimer is a quiet caption
     // UNDER the demo (badge on the arch) — order reversed on purpose.
     expect(at("data-proof-frame")).toBeLessThan(at("data-demo-explained"));
-    // Sample, not real; two ways to try it, named by who.
-    expect(page).toContain("sample company dinner");
-    expect(page).toContain("عشاء شركة تجريبي");
+    // Sample, not real. Egypt beachhead 2026-12-22: the
+    // wedding sample leads the hero (static, nothing recorded
+    // — stronger than a resetting demo); the Meridian company
+    // dinner is demoted to quiet organizer/guest text links
+    // inside the organizing entrance, never the hero proof.
+    expect(page).toContain("A sample — not a real event; nothing you try is recorded.");
+    expect(page).toContain("نموذج تجريبي — مش مناسبة حقيقية، ومفيش حاجة بتتسجّل.");
+    expect(page).toContain('href="/templates/sample/wedding"');
+    expect(page).toContain("data-sample-badge");
+    expect(page).not.toContain("sample company dinner");
+    expect(count(page, "data-organizer-proof")).toBe(1);
     // Crowding diet 2026-12-19: one explanation, above the frame;
     // no second guidance line under the artefact.
     expect(page).not.toContain("dict.heroDemoWhat");

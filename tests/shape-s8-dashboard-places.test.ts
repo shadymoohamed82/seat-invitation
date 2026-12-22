@@ -178,8 +178,12 @@ describe("S8 counts honest + untouched proofs", () => {
   it("300-seat render + door lane mounted unchanged, files not in slice", () => {
     const dash = read("src/components/Dashboard.tsx");
     expect(dash.match(/<HallMapSection[\s>]/g)).toHaveLength(1);
-    // Door lane is the Door place's next step, existing route.
-    expect(dash).toContain("/door?event=");
+    // Door lane is the Night place's next step, existing route.
+    // Cohesion22: next-step facts moved to dashboardPlaces.ts
+    // (placeNextSteps) — pin the lane there, gated on a real door.
+    const places = read("src/components/dashboard/dashboardPlaces.ts");
+    expect(places).toContain("/door?event=${input.eventId}");
+    expect(places).toContain("input.hasDoor");
     for (const f of [
       "src/components/dashboard/HallMapSection.tsx",
       "src/components/dashboard/BulkSeating.tsx",

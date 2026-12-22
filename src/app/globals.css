@@ -145,8 +145,6 @@ html.dark .bg-amber-100 {
 html.dark .bg-red-50 {
   background-color: var(--alpha-red-12);
 }
-html.dark .text-red-900,
-html.dark .text-red-900\/80,
 html.dark .text-red-800 {
   color: var(--danger);
 }
@@ -247,6 +245,14 @@ html[dir="rtl"] .btn-gold {
 }
 html[dir="rtl"] .eyebrow {
   text-transform: none;
+  /* Arabic hierarchy by weight/size, never tracking (spec
+     §4.1): one optical step up, air for joined letterforms. */
+  font-size: 0.75rem;
+  line-height: 1.6;
+  font-weight: 700;
+}
+html[dir="rtl"] body {
+  line-height: 1.75;
 }
 
 /* F2 (frontend round): EntryCard's TABLE/SEAT labels and the Hall3D
@@ -786,39 +792,13 @@ button:active .seat-dot-available {
  * LinksPanel invite button, Shady-approved follow-up) — the
  * migration round adopts the rest file by file (see the
  * premium-round report's audit list). */
-.text-gold-contrast {
-  color: var(--gold-text);
-}
-.text-gold-contrast-strong {
-  color: var(--gold-12);
-}
 .bg-gold-solid {
   background-color: var(--gold-9);
   color: var(--ink-on-gold);
 }
-.bg-burgundy-solid {
-  background-color: var(--burgundy-9);
-  color: var(--ivory-on-burgundy);
-}
 .bg-whatsapp-solid {
   background-color: var(--whatsapp-green);
   color: var(--ink-on-whatsapp);
-}
-.border-gold-hairline {
-  border-color: var(--gold-hairline);
-}
-.border-gold-hairline-strong {
-  border-color: var(--gold-hairline-strong);
-}
-.text-danger-contrast {
-  color: var(--danger);
-}
-.bg-danger-tint {
-  background-color: var(--danger-bg);
-  color: var(--danger);
-}
-.text-amber-contrast {
-  color: var(--amber-text);
 }
 
 
@@ -838,7 +818,6 @@ html.dark .chrome-raised { box-shadow: none; border: 1px solid var(--chrome-line
 .chrome-accent-strong { color: var(--chrome-accent-strong); }
 .chrome-accent-solid { background-color: var(--chrome-accent-solid); color: var(--chrome-on-accent); }
 .chrome-border { border-color: var(--chrome-line); }
-.chrome-border-strong { border-color: var(--chrome-line-strong); }
 .chrome-title { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.01em; }
 html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; letter-spacing: 0; }
 .chrome-input { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: 12px; }
@@ -1125,26 +1104,6 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
 }
 /* More sheet: native <dialog> as a bottom sheet. Top layer puts it
  * above the robot; Esc/backdrop close come from the platform. */
-.host-menu-sheet {
-  position: fixed;
-  inset-inline: 0;
-  /* UA modal dialog sets top+bottom 0 to centre; a sheet anchors low. */
-  top: auto;
-  bottom: 0;
-  margin: 0;
-  width: 100%;
-  max-width: none;
-  max-height: 85dvh;
-  padding: 0 0 var(--host-safe-b);
-  border: none;
-  border-top: 1px solid var(--gold-hairline-strong);
-  border-radius: 20px 20px 0 0;
-  background: var(--night);
-  color: var(--brand-ivory);
-}
-.host-menu-sheet::backdrop {
-  background: var(--alpha-black-45);
-}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1210,7 +1169,7 @@ html[dir="rtl"] .persona-door:hover .door-arrow { transform: scaleX(-1) translat
 .host-interior ::selection { background: var(--chrome-accent-solid); color: var(--chrome-on-accent); }
 /* De-card: admin sections are chapters on the page, ruled not boxed. */
 .host-interior .card-admin,
-.host-interior .chrome-card:not(.host-keep-card) {
+.host-interior .chrome-card {
   background: transparent; color: var(--chrome-ink);
   border: none; border-top: 1px solid var(--chrome-line);
   border-radius: 0; box-shadow: none;
@@ -1255,7 +1214,6 @@ html.dark .host-interior .bg-black\/5 { background: transparent; }
 }
 html[dir="rtl"] .host-index { letter-spacing: 0; }
 /* Masthead action row: quiet text links, one primary. */
-.host-actions a { min-height: 2.75rem; display: inline-flex; align-items: center; }
 /* Stat ledger: numerals in columns over one rule, no boxes. */
 .stat-ledger { border-top: 1px solid var(--chrome-line-strong); }
 .stat-ledger > div { padding: 1.25rem 0.75rem 0.25rem; }
@@ -1299,31 +1257,6 @@ html[dir="rtl"] .host-interior h1.font-serif { line-height: 1.3; }
 
 /* B-INVITE + B-TICKET — the seal draws itself (SVG stroke-dashoffset,
  * 600 ms, once) and the monogram fades in after it. */
-.night-seal-glow {
-  box-shadow: 0 0 24px var(--alpha-gold-35);
-}
-.night-seal-draw {
-  animation: night-seal-draw 600ms ease-out forwards;
-}
-@keyframes night-seal-draw {
-  from {
-    stroke-dashoffset: 100;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.night-seal-letter {
-  animation: night-letter-in 400ms ease 200ms both;
-}
-@keyframes night-letter-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 
 /* B-INVITE — the gold CTA. The ONE place gold fills a button, only on
  * the guest invitation's primary action (echoes the existing
@@ -1347,17 +1280,6 @@ html[dir="rtl"] .host-interior h1.font-serif { line-height: 1.3; }
  * (it moves the page to the CTA) and it bounces vertically. */
 .night-chevron {
   /* premium round: static quiet hint, no bounce */
-}
-@keyframes night-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.6;
-  }
-  50% {
-    transform: translateY(5px);
-    opacity: 1;
-  }
 }
 
 /* B-INVITE — the 4-segment story progress bar. Filled = frames done,
@@ -1396,13 +1318,6 @@ html[dir="rtl"] .night-progress i.half {
  * state visible. The chevron (pure invitation to scroll) is gone
  * entirely — the CTA is still right there. */
 @media (prefers-reduced-motion: reduce) {
-  .night-seal-draw {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-  .night-seal-letter {
-    animation: none;
-  }
   .night-chevron {
     display: none;
   }
@@ -1525,35 +1440,12 @@ html[dir="rtl"] .display-promise { letter-spacing: 0; line-height: 1.25; }
   transition: transform 1200ms var(--ds-ease);
 }
 .ds-door:hover .ds-door-art svg { transform: scale(1.045); }
-.ds-door-body { padding: 1.5rem 1.5rem 1.75rem; }
 .ds-door .door-name { margin-top: 0.35rem; font-size: 1.85rem; font-family: var(--font-serif); font-weight: 500; line-height: 1.15; color: var(--chrome-ink); }
 .ds-door .door-what { max-width: none; }
 
 /* Homepage occasions door: quiet editorial index under the four
    persona doors — group photo strip (imagery reused), hairline
    rows, text actions. Gold stays ~10%: eyebrow + start arrow. */
-.ds-occasion-art {
-  position: relative; overflow: hidden; height: 8.5rem;
-  border-radius: 999px 999px var(--ds-radius) var(--ds-radius);
-  box-shadow: var(--ds-shadow);
-}
-.ds-occasion-art svg { width: 100%; height: 100%; display: block; }
-.ds-occasion-row { padding: 1.1rem 0 1.15rem; border-bottom: 1px solid var(--chrome-line); }
-.ds-occasion-name {
-  font-family: var(--font-serif); font-weight: 500; font-size: 1.45rem;
-  line-height: 1.2; color: var(--chrome-ink);
-}
-html[dir="rtl"] .ds-occasion-name { font-family: "Amiri", serif; line-height: 1.45; }
-.ds-occasion-what { margin-top: 0.3rem; font-size: 0.9375rem; line-height: 1.65; color: var(--chrome-ink-2); }
-.ds-occasion-start {
-  display: inline-flex; align-items: center; gap: 0.45rem;
-  font-weight: 700; color: var(--chrome-accent-strong);
-}
-.ds-occasion-start .door-arrow { transition: transform var(--motion-standard) var(--ease-standard); }
-.ds-occasion-start:hover .door-arrow { transform: translateX(4px); }
-html[dir="rtl"] .ds-occasion-start .door-arrow { transform: scaleX(-1); }
-html[dir="rtl"] .ds-occasion-start:hover .door-arrow { transform: scaleX(-1) translateX(4px); }
-@media (prefers-reduced-motion: reduce) { .ds-occasion-start .door-arrow { transition: none; } }
 
 /* Reveal: sections rise once when they enter. IO adds .ds-in;
    no JS / reduced motion = fully visible, never hidden content. */
@@ -1608,7 +1500,7 @@ html.dark .ds-grain::after {
    Wedding/guest surfaces never see this layer. ---- */
 .host-interior { font-size: 0.875rem; line-height: 1.55; }
 .host-interior .card-admin,
-.host-interior .chrome-card:not(.host-keep-card) {
+.host-interior .chrome-card {
   background: var(--chrome-surface);
   border: 1px solid var(--chrome-line);
   border-radius: 16px;
@@ -1617,7 +1509,7 @@ html.dark .ds-grain::after {
   margin-top: 1rem;
 }
 html.dark .host-interior .card-admin,
-html.dark .host-interior .chrome-card:not(.host-keep-card) {
+html.dark .host-interior .chrome-card {
   box-shadow: 0 1px 2px var(--alpha-black-30), 0 12px 32px -16px var(--alpha-black-55);
 }
 .host-interior .host-group-body > .card-admin:first-child,
@@ -1679,47 +1571,12 @@ html.dark .host-interior .chrome-card:not(.host-keep-card) {
   background: var(--chrome-surface); box-shadow: var(--ds-shadow);
 }
 @media (min-width: 640px) { .template-live { grid-template-columns: 340px 1fr; align-items: center; } }
-.template-live-preview {
-  display: block; overflow: hidden; border-radius: 18px;
-  border: 1px solid var(--chrome-line); background: var(--ds-paper);
-  transition: transform var(--ds-dur-med) var(--ds-ease), box-shadow var(--ds-dur-med) var(--ds-ease);
-}
-.template-live-preview:hover, .template-live-preview:focus-visible {
-  transform: translateY(-4px); box-shadow: var(--ds-shadow);
-}
-.template-live-photo { position: relative; display: block; height: 10rem; overflow: hidden; }
-.template-live-paper { display: block; padding: 1.25rem 1.25rem 1.5rem; text-align: center; color: var(--chrome-ink); }
 .template-live-name { display: block; margin-top: 0.5rem; font-size: 2.4rem; line-height: 1.15; overflow-wrap: anywhere; }
-.template-live-steps { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; margin-top: 1rem; }
-.template-live-steps i {
-  font-style: normal; font-size: 0.72rem; font-weight: 600;
-  padding: 0.25rem 0.6rem; border-radius: 999px;
-  background: var(--chrome-surface); border: 1px solid var(--chrome-line);
-}
 
 /* Night viz. */
-.night-viz-grid { display: grid; gap: 1.5rem; }
-@media (min-width: 640px) { .night-viz-grid { grid-template-columns: auto 1fr; align-items: center; } }
-.night-viz-donut { display: flex; align-items: center; gap: 1.25rem; }
-.night-viz-donut svg { width: 8rem; height: 8rem; flex: none; }
-.night-viz-seg { transition: stroke-dasharray var(--ds-dur) var(--ds-ease); }
 .night-viz-centre { font-size: 1.6rem; font-weight: 700; fill: var(--chrome-ink); font-variant-numeric: tabular-nums; }
 .night-viz-centre-label { font-size: 0.62rem; letter-spacing: 0.14em; fill: var(--chrome-ink-2); }
 html[dir="rtl"] .night-viz-centre-label { letter-spacing: 0; }
-.night-viz-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; font-size: 0.9rem; }
-.night-viz-legend li { display: flex; align-items: center; gap: 0.55rem; }
-.night-viz-legend strong { margin-inline-start: auto; padding-inline-start: 1rem; }
-.night-viz-dot { width: 0.65rem; height: 0.65rem; border-radius: 999px; flex: none; }
-.night-viz-meals ul { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.6rem; font-size: 0.9rem; }
-.night-viz-meals li { display: grid; grid-template-columns: minmax(6rem, 10rem) 1fr auto; align-items: center; gap: 0.75rem; }
-.night-viz-meal-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.night-viz-bar { height: 0.55rem; border-radius: 999px; background: var(--chrome-line); overflow: hidden; display: block; }
-.night-viz-bar i { display: block; height: 100%; border-radius: 999px; background: var(--chrome-accent-solid); transition: transform var(--ds-dur) var(--ds-ease); transform-origin: left; }
-html[dir="rtl"] .night-viz-bar i { transform-origin: right; }
-@media (prefers-reduced-motion: reduce) {
-  .template-live-preview, .night-viz-seg { transition: none; }
-  .template-live-preview:hover { transform: none; }
-}
 
 /* ---- Design3 slice 1: dashboard density + SaaS host interior.
    Dribbble-best pattern studied, never copied: wide canvas,
@@ -1728,12 +1585,12 @@ html[dir="rtl"] .night-viz-bar i { transform-origin: right; }
    Transform/opacity motion only; reduced-motion stills it. ---- */
 .host-shell { max-width: 72rem; margin-inline: auto; width: 100%; }
 .host-interior .card-admin,
-.host-interior .chrome-card:not(.host-keep-card) {
+.host-interior .chrome-card {
   padding: 1.25rem; margin-top: 1rem; border-radius: 18px;
 }
 @media (min-width: 640px) {
   .host-interior .card-admin,
-  .host-interior .chrome-card:not(.host-keep-card) { padding: 1.5rem; }
+  .host-interior .chrome-card { padding: 1.5rem; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .host-interior .card-admin:hover {
@@ -1786,19 +1643,7 @@ html[dir="rtl"] .night-viz-bar i { transform-origin: right; }
 /* KPI cards: label top, loud tabular number, honest share bar. */
 .stat-ledger { gap: 0.75rem; }
 .stat-ledger > div { text-align: start; padding: 1rem 1.1rem 0.9rem; border-radius: 18px; }
-.stat-share { margin-top: 0.7rem; }
-.stat-share-track {
-  display: block; height: 0.4rem; border-radius: 999px;
-  background: var(--chrome-line); overflow: hidden;
-}
-.stat-share-track i {
-  display: block; height: 100%; border-radius: 999px;
-  background: var(--chrome-accent-solid); transform-origin: left;
-}
-html[dir="rtl"] .stat-share-track i { transform-origin: right; }
 @media (prefers-reduced-motion: no-preference) {
-  .stat-share-track i { animation: stat-grow 700ms var(--ds-ease) both; }
-  @keyframes stat-grow { from { transform: scaleX(0); } }
 }
 
 /* Tonight grid: viz beside live attendance; meals beside freeze. */
@@ -1806,7 +1651,6 @@ html[dir="rtl"] .stat-share-track i { transform-origin: right; }
 .host-tonight-grid > * { margin-top: 0 !important; min-width: 0; }
 @media (min-width: 1024px) {
   .host-tonight-grid { grid-template-columns: 7fr 5fr; }
-  .host-tonight-grid-even { grid-template-columns: 1fr 1fr; }
 }
 
 /* Rail: active destination is a pill, hover lifts quietly. */
@@ -1853,7 +1697,6 @@ html[dir="rtl"] .world-name-display { font-family: var(--font-arabic); }
 html[dir="rtl"] .world-count span { letter-spacing: 0; }
 .world-cta { background: var(--w-accent); color: var(--w-ground); }
 .world-cta:hover { filter: brightness(1.07); }
-.world-ghost { border: 1px solid color-mix(in srgb, var(--w-accent) 55%, transparent); color: var(--w-ink); }
 /* Gallery card preview: same world, miniature composition. */
 .world-preview { display: block; overflow: hidden; border-radius: 18px; border: 1px solid var(--chrome-line); transition: transform var(--ds-dur-med) var(--ds-ease), box-shadow var(--ds-dur-med) var(--ds-ease); }
 .world-preview:hover, .world-preview:focus-visible { transform: translateY(-4px); box-shadow: var(--ds-shadow); }
@@ -1874,10 +1717,6 @@ html[dir="rtl"] .world-count span { letter-spacing: 0; }
 
 /* Persona doors: art shape + motif medallion per world. */
 .ds-door { position: relative; }
-.ds-door-art-weddings { border-radius: 999px 999px 0 0; margin: 1.1rem 2.2rem 0; }
-.ds-door-art-halls { margin: 1rem 1rem 0; border: 1px solid var(--w-accent); outline: 3px double var(--w-accent); outline-offset: 4px; }
-.ds-door-art-conferences { border-bottom: 3px solid var(--w-accent); }
-.ds-door-art-companies { border-bottom: 3px double var(--w-accent); }
 .ds-door-motif {
   position: absolute; inset-inline-start: 1rem; bottom: 1rem; z-index: 2;
   display: flex; align-items: center; justify-content: center;
@@ -1933,63 +1772,19 @@ html[dir="rtl"] .world-panel-num { letter-spacing: 0; }
 .world-card-when { color: var(--w-ink); }
 
 /* Homepage occasions: miniature live-sample cards. */
-.ds-occasion-art-couple { border-radius: 999px 999px var(--ds-radius) var(--ds-radius); }
-.ds-occasion-art-family { border-radius: var(--ds-radius) var(--ds-radius) 50% 50% / var(--ds-radius) var(--ds-radius) 2.4rem 2.4rem; }
-.ds-occ-card {
-  display: grid; grid-template-columns: 7rem 1fr; gap: 1.1rem; align-items: center;
-  padding: 0.9rem; border-radius: 20px;
-  background: var(--w-ground); color: var(--w-ink);
-  border: 1px solid color-mix(in srgb, var(--w-accent) 38%, transparent);
-  box-shadow: 0 14px 34px -22px var(--alpha-walnut-40);
-  transition: transform var(--ds-dur-med) var(--ds-ease), box-shadow var(--ds-dur-med) var(--ds-ease);
-}
-.ds-occ-card:hover { transform: translateY(-3px); box-shadow: var(--ds-shadow); }
 .ds-occ-thumb {
   position: relative; display: block; overflow: hidden; height: 7.5rem;
   background: var(--w-soft);
 }
 .ds-occ-thumb-arch { border-radius: 999px 999px 12px 12px; }
-.ds-occ-thumb-ribbon { border-radius: 999px; }
-.ds-occ-thumb-curtain { border-radius: 6px; border-inline: 4px double var(--w-accent); }
 .ds-occ-thumb-pattern { border-radius: 12px; border-top: 6px solid var(--w-accent); }
-.ds-occ-thumb-numeral { border-radius: 18px; }
-.ds-occ-thumb-certificate { border-radius: 4px; border: 1px solid var(--w-accent); outline: 3px double var(--w-accent); outline-offset: -7px; }
 .ds-occ-thumb-cloud { border-radius: 12px 12px 50% 50% / 12px 12px 1.8rem 1.8rem; }
-.ds-occ-motif {
-  position: absolute; inset-inline-start: 50%; bottom: 0.45rem; z-index: 2;
-  transform: translateX(-50%);
-  display: flex; padding: 0.2rem 0.55rem; border-radius: 999px;
-  background: color-mix(in srgb, var(--w-ground) 90%, transparent);
-  color: var(--w-accent);
-}
-html[dir="rtl"] .ds-occ-motif { transform: translateX(50%); }
-.ds-occ-numeral {
-  position: absolute; inset-inline-end: 0.2rem; top: -0.9rem; z-index: 1;
-  font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 4.2rem; line-height: 1; font-weight: 600;
-  color: var(--world-art-ink); opacity: 0.94; text-shadow: 0 2px 16px var(--alpha-black-40);
-}
-.ds-occ-card .ds-occ-name { line-height: 1.15; overflow-wrap: anywhere; }
-.ds-occ-card .world-name-script { font-size: 1.85rem; }
-html[dir="rtl"] .ds-occ-card .world-name-script { font-size: 1.55rem; }
-.ds-occ-card .world-name-serif { font-size: 1.5rem; }
-.ds-occ-card .world-name-modern { font-size: 1.3rem; }
-.ds-occ-card .world-name-display { font-size: 1.55rem; }
-.ds-occ-what { margin-top: 0.3rem; font-size: 0.9rem; line-height: 1.6; color: var(--w-muted); }
-.ds-occ-sample { font-weight: 600; color: var(--w-ink); text-decoration: underline; text-underline-offset: 4px; }
-.ds-occ-sample:hover { color: var(--w-accent); }
-.ds-occ-card .ds-occasion-start { color: var(--w-accent); }
 @media (max-width: 420px) {
-  .ds-occ-card { grid-template-columns: 5.6rem 1fr; gap: 0.85rem; padding: 0.75rem; }
   .ds-occ-thumb { height: 6.4rem; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ds-occ-card { transition: none; }
-  .ds-occ-card:hover { transform: none; }
 }
 /* Slice D fix by eye: motif medallions must not inherit the
    art-panel svg sizing (.ds-door-art svg = 100% x 100%). */
 .ds-door-motif svg { width: 5rem; height: 1.5rem; flex: none; }
-.ds-occ-motif svg { width: 3.5rem; height: 1.25rem; flex: none; }
 
 /* ---- Visualfeed slice C: core motion polish (2026-12-15).
    Surfaces: landing, organizer home, dashboard header/stats,
@@ -2041,9 +1836,7 @@ html[dir="rtl"] .attendance-fill { transform-origin: right; }
   .core-motion .chrome-btn-secondary:active:not(:disabled),
   .core-motion .host-action-pill:active { transform: translateY(1px) scale(0.98); }
   .core-motion .ds-door:active,
-  .core-motion .world-preview:active,
-  .core-motion .template-live-preview:active,
-  .core-motion .ds-occ-card:active { transform: translateY(-1px) scale(0.995); }
+  .core-motion .world-preview:active { transform: translateY(-1px) scale(0.995); }
   .core-motion summary { transition: opacity var(--ds-dur-fast) var(--ds-ease); }
   .core-motion summary:active { opacity: 0.72; }
   .core-motion .quiet-link { transition: color var(--ds-dur-fast) var(--ds-ease), opacity var(--ds-dur-fast) var(--ds-ease); }
@@ -2064,14 +1857,7 @@ html[dir="rtl"] .attendance-fill { transform-origin: right; }
   .core-motion .btn-gold, .core-motion .chrome-btn-secondary,
   .core-motion .host-action-pill, .core-motion summary,
   .core-motion .quiet-link, .core-motion a.chrome-card { transition: none; }
-  .core-motion .btn-gold:hover, .core-motion .btn-gold:active,
-  .core-motion .chrome-btn-secondary:hover,
-  .core-motion .chrome-btn-secondary:active,
-  .core-motion .host-action-pill:active,
-  .core-motion .ds-door:active, .core-motion .world-preview:active,
-  .core-motion .template-live-preview:active,
-  .core-motion .ds-occ-card:active,
-  .core-motion a.chrome-card:hover { transform: none; }
+  .core-motion .btn-gold:hover, .core-motion .btn-gold:active, .core-motion .chrome-btn-secondary:hover, .core-motion .chrome-btn-secondary:active, .core-motion .host-action-pill:active, .core-motion .ds-door:active, .core-motion .world-preview:active, .core-motion a.chrome-card:hover { transform: none; }
 }
 
 /* ===== former layer: frame-unify.css (verbatim, cascade order kept) ===== */
@@ -2290,11 +2076,6 @@ html[dir="rtl"] .attendance-fill { transform-origin: right; }
   flex-direction: column;
 }
 .ds-door-art { flex: none; }
-.ds-door-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
 .ds-door .door-num {
   font-size: 0.6875rem;
   font-weight: 700;
@@ -2432,7 +2213,7 @@ html[dir="rtl"] .stat-ledger .tabular-nums { letter-spacing: 0; }
 
 /* Cards answer the finger/keyboard the same way doors do. */
 .host-interior .card-admin:focus-within,
-.host-interior .chrome-card:not(.host-keep-card):focus-within {
+.host-interior .chrome-card:focus-within {
   border-color: var(--foil-hairline);
 }
 
@@ -2612,7 +2393,7 @@ html[dir="rtl"] .door-screen h1 { line-height: 1.35; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .host-interior .card-admin,
-  .host-interior .chrome-card:not(.host-keep-card) {
+  .host-interior .chrome-card {
     transition: border-color 180ms ease, box-shadow 180ms ease;
   }
 }
@@ -2779,7 +2560,7 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
   .night-cta-gold,
   .door-screen li > button,
   .host-interior .card-admin,
-  .host-interior .chrome-card:not(.host-keep-card),
+  .host-interior .chrome-card,
   .solution-world-card,
   .trust-section { transition: none; }
   .landing-secondary-cta:hover,
@@ -2946,8 +2727,7 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
    only to the viewport. */
 @supports (container-type: inline-size) {
   .shape-hero,
-  .shape-doors,
-  .shape-agent {
+  .shape-doors {
     container-type: inline-size;
     container-name: shape;
   }
@@ -2961,12 +2741,6 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
       inline-size: 100%;
     }
   }
-  @container shape (max-width: 40rem) {
-    .shape-doors-grid,
-    .shape-agent-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
   @container shape (min-width: 64rem) {
     .shape-shell .display-promise {
       max-inline-size: 12ch;
@@ -2976,7 +2750,6 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 
 /* ---- Section rhythm: one beat, doors -> worlds -> agent ---- */
 .shape-shell [data-who-row],
-.shape-shell .shape-agent,
 .shape-shell [data-agent-band] {
   margin-block-start: var(--shape-space-section);
 }
@@ -3001,14 +2774,6 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 .shape-shell .ds-door {
   border-radius: var(--shape-radius-card);
   block-size: 100%;
-}
-.shape-shell .ds-door-body {
-  background: color-mix(
-    in srgb,
-    var(--w-soft, var(--chrome-surface)) 22%,
-    var(--chrome-surface)
-  );
-  padding: var(--shape-space-card);
 }
 .shape-shell .ds-door-art {
   background: var(--w-ground, var(--chrome-bg));

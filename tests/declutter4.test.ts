@@ -19,7 +19,12 @@ describe("declutter4 gallery persona: previews carry the choice", () => {
     );
   });
   it("persona masthead drops the prose subline (panel carries who/ritual)", () => {
-    expect(page).toContain("subline={active ? undefined : dict.galleryWhat}");
+    // Masthead inlined since declutter4: the galleryWhat lede
+    // renders only with NO active persona — same subtraction,
+    // now structural (no subline prop to pass prose through).
+    expect(page).toContain("{!active && <p className=\"lede mx-auto mt-5 max-w-xl\">{dict.galleryWhat}</p>}");
+    expect(page).toContain("active ? dict[active.titleKey] : dict.galleryTitle");
+    expect(page).not.toContain("subline=");
   });
   it("no duplicate photo: band only where no invitation card carries it", () => {
     // Delete pass (Shady 17:59): band + card showed the same room

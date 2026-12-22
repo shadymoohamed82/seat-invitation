@@ -5,12 +5,21 @@ import { winterEditionInSeason } from "@/lib/shared/edition-season";
 const read = (p: string) => readFileSync(p, "utf8");
 
 describe("pages audit — no stranded screens, no orphan public pages", () => {
-  it("dashboard header exits home and reaches the counts report", () => {
+  it("dashboard header exits home and reaches settings, report, duplicate", () => {
+    // Occasion bar (design transformation B): back arrow exits to
+    // the account home; the quiet More holds every other exit —
+    // settings (stable id), the counts report, duplicate/demo
+    // setup. No pill renderer, no stranded screen.
     const h = read("src/components/dashboard/DashboardHeader.tsx");
     expect(h).toContain('href="/home"');
     expect(h).toContain("dict.menuMyEvents");
-    expect(h).toContain("FrameNavItem");
-    expect(h).toContain("/report`,");
+    expect(h).toContain("<details");
+    expect(h).toContain('id="settings-link"');
+    expect(h).toContain("href={settingsHref}");
+    expect(h).toContain("`/events/${event.id}/report`");
+    expect(h).toContain("dict.reportTitle");
+    expect(h).toContain("href={duplicateHref}");
+    expect(h).not.toContain("FrameNavItem");
   });
   it("deleted/load-error/guest-closed/gate screens all carry an exit", () => {
     expect(read("src/components/dashboard/DashboardStates.tsx")).toContain('href="/home"');

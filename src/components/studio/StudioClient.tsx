@@ -267,14 +267,14 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   const field =
     "mt-2 w-full rounded-xl border bg-white px-4 py-3 text-[var(--ink,#3B2A1E)]";
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-16 pt-8">
+    <main className="mx-auto max-w-6xl px-4 pb-40 pt-6 lg:pb-16">
       <header className="max-w-2xl">
         <p className="eyebrow eyebrow-gold">{dict.studioGuideEyebrow}</p>
-        <h1 className="font-serif mt-2 text-4xl font-semibold">{dict.editorTitle}</h1>
-        <p className="mt-2 opacity-80">{dict.studioGuideWhat}</p>
+        <h1 className="font-serif mt-2 text-3xl font-semibold sm:text-4xl">{dict.editorTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed opacity-80 sm:text-base">{dict.studioGuideWhat}</p>
       </header>
 
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_380px]">
+      <div className="mt-6 grid items-start gap-8 lg:mt-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-3">
           {welcomeOpen && (
             <StudioWelcome draft={draft} onOccasion={pickOccasion}

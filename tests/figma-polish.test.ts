@@ -42,15 +42,24 @@ describe("figma polish — gold is never failing text on light", () => {
     expect(door).not.toContain('color: "#C9A227"');
     expect(door).toContain("var(--gold-eyebrow)");
   });
-  it("organizer day numeral + monograms use accent-strong", () => {
+  it("monograms use accent-strong; event card carries no gold text at all", () => {
     for (const p of [
-      "src/app/home/EventCard.tsx",
       "src/app/home/HomeProfile.tsx",
       "src/app/home/profile/ProfileIdentitySections.tsx",
     ]) {
       expect(read(p), p).not.toContain('color: "#C9A227"');
       expect(read(p), p).toContain("var(--chrome-accent-strong)");
     }
+    // Design transformation B deleted the giant gold date numeral
+    // from every card — stronger than recolouring it: the date is
+    // one quiet ink line, gold survives only as border/chip fill,
+    // never as text that can fail contrast on light.
+    const card = read("src/app/home/EventCard.tsx");
+    expect(card).not.toContain('color: "#C9A227"');
+    expect(card).not.toContain('color: "var(--brand-gold)"');
+    expect(card).not.toContain("var(--chrome-accent-strong)");
+    expect(card).toContain('className="chrome-ink-2 mt-1 text-sm leading-relaxed"');
+    expect(card).toContain("formatPartyPeople");
   });
   it("door-setup done check is ink on gold, never white on gold", () => {
     const checklist = read("src/components/dashboard/DoorSetupChecklist.tsx");

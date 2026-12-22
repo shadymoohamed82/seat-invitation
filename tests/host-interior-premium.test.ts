@@ -14,12 +14,26 @@ describe("premium host interiors (slice 1)", () => {
     expect(css).toContain(".stat-ledger");
     expect(css).toContain(".host-index");
   });
-  it("places are a numbered editorial index, not eyebrow-only", () => {
-    expect(read("src/components/dashboard/DashboardPlace.tsx")).toContain("host-index");
+  it("places are purpose-led rooms, not a numbered index", () => {
+    // Rooms are not a sequence to number: each place leads with
+    // its name, one plain purpose line in the host's language,
+    // a needs dot whose count is spoken (sr-only), and one quiet
+    // next step. Room doors name the strength inside each room.
+    const place = read("src/components/dashboard/DashboardPlace.tsx");
+    expect(place).toContain("data-place={placeId}");
+    expect(place).toContain("dict[def.labelKey]");
+    expect(place).toContain('lang === "ar" ? def.purposeAr : def.purposeEn');
+    expect(place).toContain("data-place-needs-dot");
+    expect(place).toContain("formatNeedsCount");
+    expect(place).toContain("data-place-next={placeId}");
+    expect(place).not.toContain("host-index");
+    const doors = read("src/components/dashboard/RoomDoors.tsx");
+    expect(doors).toContain("data-room-door={door.id}");
+    expect(doors).toContain("dict[door.labelKey]");
     // Transform4: SettingsGroup deleted with the settings page.
     expect(() => read("src/components/settings/SettingsGroup.tsx")).toThrow();
   });
-  it("mastheads: no opacity secondary text (design3: SaaS action pills supersede quiet links)", () => {
+  it("mastheads: no opacity secondary text; occasion bar is quiet links, no pills", () => {
     for (const f of [
       "src/components/dashboard/DashboardHeader.tsx",
       "src/components/settings/SettingsHeaderSection.tsx",
@@ -29,13 +43,30 @@ describe("premium host interiors (slice 1)", () => {
       expect(s, f).not.toContain("opacity-70");
       expect(s, f).not.toMatch(/#[0-9A-Fa-f]{6}/);
     }
-    // check12-b: pill class lives in FrameNavItem; header renders through it.
-    expect(read("src/components/dashboard/DashboardHeader.tsx")).toContain("FrameNavItem");
-    expect(read("src/components/design/FrameNavItem.tsx")).toContain("host-action-pill");
+    // Design transformation B: the masthead pills are deleted;
+    // the bar is back + name + one quiet More (Settings · Report
+    // · Duplicate), zero gold, every target 44px.
+    const header = read("src/components/dashboard/DashboardHeader.tsx");
+    expect(header).not.toContain("FrameNavItem");
+    expect(header).not.toContain("host-action-pill");
+    expect(header).not.toContain("btn-gold");
+    expect(header).toContain('href="/home"');
+    expect(header).toContain("<details");
+    expect(header).toContain("min-h-11");
   });
-  it("stats are a ledger, not four boxes", () => {
+  it("stats are exceptions only; counts live once in Guests", () => {
+    // The KPI ledger repeated the same people four ways and is
+    // deleted. What remains: seat shortfalls, the demo sample
+    // note, the stale line. Reply counts live once, with units,
+    // in the Guests summary.
     const s = read("src/components/dashboard/StatsSection.tsx");
-    expect(s).toContain("stat-ledger");
+    expect(s).not.toContain("stat-ledger");
     expect(s).not.toContain("shadow-sm");
+    expect(s).toContain("stats.shortfalls");
+    expect(s).toContain("dict.demoSampleCountsNote");
+    expect(s).toContain("dict.dashboardStale");
+    const summary = read("src/components/guests/GuestsSummary.tsx");
+    expect(summary).toContain("data-guests-summary");
+    expect(summary).toContain("formatPartyPeople");
   });
 });
