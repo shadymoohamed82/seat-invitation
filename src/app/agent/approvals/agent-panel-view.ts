@@ -341,6 +341,24 @@ export function venueCountsLine(
   });
 }
 
+/**
+ * What a decide response actually means. Approve runs the domain
+ * handler, which can still refuse (its rules stay final): the
+ * runtime then answers 200 with status "failed", and the card must
+ * never read that as "Done. The change was made." Only a succeeded
+ * approve is done; only a rejected reject is rejected; anything
+ * else (failed, expired, missing) is an honest error.
+ */
+export function approvalDecisionOutcome(
+  decision: "approve" | "reject",
+  taskStatus: string | undefined,
+): "done" | "rejected" | "error" {
+  if (decision === "approve") {
+    return taskStatus === "succeeded" ? "done" : "error";
+  }
+  return taskStatus === "rejected" ? "rejected" : "error";
+}
+
 /** Expiry judged now, not frozen at load: a card left open past
  *  its expiry must stop offering Approve (server stays final). */
 export function approvalIsExpired(

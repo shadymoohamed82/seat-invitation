@@ -199,6 +199,16 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
           });
           return;
         }
+        // Separated halls: guide to the other entrance, never
+        // mislabel as no confirmed booking.
+        if (data.code === "WRONG_HALL") {
+          setNotice({
+            title: dict.wrongHallTitle,
+            reason: dict.wrongHallWhy,
+            action: dict.wrongHallNext,
+          });
+          return;
+        }
         setNotice({
           title: dict.notConfirmedTitle,
           reason: dict.notConfirmedWhy,

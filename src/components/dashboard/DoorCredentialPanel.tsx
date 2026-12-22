@@ -8,7 +8,8 @@
  */
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { CopyButton } from "@/components/ui";
+import { CopyButton, ErrorNotice } from "@/components/ui";
+import { noticeForCode, type ErrorNoticePayload } from "@/lib/error-ui";
 import { hostFetch } from "@/lib/host-client";
 
 const COPY = {
@@ -31,32 +32,50 @@ export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState("");
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<ErrorNoticePayload | null>(null);
 
+  // Save honesty: a failed create/revoke/PIN must never look done.
+  // Revoke especially — clearing the link locally on a failed DELETE
+  // would tell the organizer door access ended while it still lives.
   async function create() {
-    setBusy(true);
+    setBusy(true); setError(null);
     try {
       const res = await hostFetch(`/api/events/${eventId}/door-credential`, eventId, { method: "POST" });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data.doorLink) setDoorLink(data.doorLink);
-    } finally { setBusy(false); }
+      if (!res.ok || !data.doorLink) { setError(noticeForCode(dict, data.code, res.status)); return; }
+      setDoorLink(data.doorLink);
+    } catch { setError(noticeForCode(dict, undefined, 0)); }
+    finally { setBusy(false); }
   }
   async function revoke() {
-    setBusy(true);
+    setBusy(true); setError(null);
     try {
-      await hostFetch(`/api/events/${eventId}/door-credential`, eventId, { method: "DELETE" });
+      const res = await hostFetch(`/api/events/${eventId}/door-credential`, eventId, { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(noticeForCode(dict, data.code, res.status));
+        return;
+      }
       setDoorLink(null);
-    } finally { setBusy(false); }
+    } catch { setError(noticeForCode(dict, undefined, 0)); }
+    finally { setBusy(false); }
   }
   async function savePin(value: string | null) {
-    setBusy(true); setSaved(false);
+    setBusy(true); setSaved(false); setError(null);
     try {
       const res = await hostFetch(`/api/events/${eventId}`, eventId, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ doorPin: value }),
       });
-      if (res.ok) { setSaved(true); setPin(""); }
-    } finally { setBusy(false); }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(noticeForCode(dict, data.code, res.status));
+        return;
+      }
+      setSaved(true); setPin("");
+    } catch { setError(noticeForCode(dict, undefined, 0)); }
+    finally { setBusy(false); }
   }
 
   return (
@@ -81,6 +100,10 @@ export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
           </>
         )}
       </div>
+      {error && (
+        <ErrorNotice title={error.title} reason={error.reason}
+          action={error.action} onDismiss={() => setError(null)} />
+      )}
       <div id="night-pin">
         <span className="eyebrow chrome-ink-2">{dict.doorPinLabel}</span>
         <span className="chrome-ink-3 mt-1 block text-xs">{dict.doorPinHint}</span>

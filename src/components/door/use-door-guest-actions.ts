@@ -239,6 +239,14 @@ async function manualCheckIn(
         });
         return;
       }
+      if (res.status === 409 && data.code === "WRONG_HALL") {
+        setNotice({
+          title: dict.wrongHallTitle,
+          reason: dict.wrongHallWhy,
+          action: dict.wrongHallNext,
+        });
+        return;
+      }
       if (res.status === 409) {
         setNotice({
           title: dict.notConfirmedTitle,

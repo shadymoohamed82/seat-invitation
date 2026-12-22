@@ -312,6 +312,9 @@ export const ar: Dict = {
   notConfirmedWhy:
     "الضيف ده لسه مأكدش مقعد — الكود بتاعه بيشتغل بس بعد التأكيد.",
   notConfirmedNext: "اطلب من الضيف يأكد من رابط دعوته الأول.",
+  wrongHallTitle: "مدخل قاعة تانية",
+  wrongHallWhy: "الدعوة دي للقاعة التانية.",
+  wrongHallNext: "وجّه الضيف لمدخل القاعة التانية.",
   csvExport: "نزّل قائمة الضيوف كملف",
   phoneLabel: "الهاتف",
   guestNameLabel: "الاسم",

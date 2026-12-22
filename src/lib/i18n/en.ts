@@ -355,6 +355,9 @@ export const en = {
   notConfirmedWhy:
     "This guest hasn't confirmed a seat yet — their code only works once they confirm.",
   notConfirmedNext: "Ask the guest to confirm from their invitation link first.",
+  wrongHallTitle: "Wrong hall entrance",
+  wrongHallWhy: "This invitation is for the other hall.",
+  wrongHallNext: "Guide the guest to the other hall entrance.",
   csvExport: "Download guest list (CSV)",
   phoneLabel: "Phone",
   guestNameLabel: "Name",

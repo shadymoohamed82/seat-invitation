@@ -7,6 +7,16 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Honesty fixes (2026-12-22, 5 parallel board cards): door
+  credential create/revoke/PIN failures now surface an error
+  instead of silently looking done (failed revoke keeps the link
+  visible); separated-hall guests at the wrong entrance get
+  WRONG_HALL guidance to the other hall instead of "no confirmed
+  booking"; agent approval panel shows Done only when the
+  operation actually succeeded and refreshes on refusal. MCP/
+  WebMCP exposure remains closed pending verified permissions,
+  approval and audit. Fail-first tests card1/card3/card5.
+
 - CI #473 root-cause fix (2026-12-22): axe head `5484303` failed
   the test job — `test:a11y` was classified "ci" in
   `scripts/test-inventory.ts` while the ci.yml step is held back

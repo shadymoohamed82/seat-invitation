@@ -89,7 +89,9 @@ export async function POST(req: NextRequest) {
             ? "NOT_APPROVED"
             : result.error === "CONFLICT"
               ? "CONFLICT"
-              : "NOT_FOUND";
+              : result.error === "WRONG_HALL"
+                ? "WRONG_HALL"
+                : "NOT_FOUND";
       return errorResponse(result.message, status, code);
     }
     return json(result);

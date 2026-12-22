@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { csrfHeaders } from "@/lib/host-client";
 import {
-  approvalIsExpired, venueCountsLine,
+  approvalDecisionOutcome, approvalIsExpired, venueCountsLine,
 } from "./agent-panel-view";
 
 type Summary =
@@ -80,11 +80,19 @@ export default function ApprovalsPanel(
         method: "POST",
         body: JSON.stringify({ decision, bindingHash: item.bindingHash }),
       });
-      if (!res.ok) { setError(true); return; }
-      setNotice(decision === "approve"
+      // Refused (expired, already decided, changed): refresh so
+      // the stale card clears instead of erroring forever, then
+      // re-raise the error load() cleared on success.
+      if (!res.ok) { await load(); setError(true); return; }
+      const data = (await res.json().catch(() => null)) as
+        { task?: { status?: string } } | null;
+      const outcome = approvalDecisionOutcome(
+        decision, data?.task?.status);
+      await load();
+      if (outcome === "error") { setError(true); return; }
+      setNotice(outcome === "done"
         ? dict.agentApprovalsDone
         : dict.agentApprovalsRejected);
-      await load();
     } catch {
       setError(true);
     } finally {
