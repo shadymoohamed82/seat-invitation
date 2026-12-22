@@ -145,19 +145,6 @@ export function personaForStarterId(id: string | null | undefined): PersonaId | 
   return PERSONAS.find((p) => personaStarterId(p.id) === id)?.id ?? null;
 }
 
-/**
- * One controlled accent per world, from the existing black +
- * champagne-gold system (burgundy is the locked booked-seat /
- * wedding fabric colour) — identity without a second palette.
- * Accents are hairlines/eyebrows only; gold stays the one action.
- */
-export const PERSONA_ACCENT: Record<PersonaId, string> = {
-  weddings: "#6D1A2D",
-  halls: "#C9A227",
-  conferences: "#171310",
-  companies: "#C9A227",
-};
-
 /** The snapshot facts a starter card may claim — nothing else. */
 export interface StarterFacts {
   hall: unknown | null;

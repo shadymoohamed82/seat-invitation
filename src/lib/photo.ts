@@ -28,7 +28,6 @@ import {
   encodeOrder,
   extensionFor,
   fitWithinEdge,
-  MAX_SOURCE_PHOTO_BYTES,
   PHOTO_ACCEPT,
   PHOTO_MAX_EDGE,
   photoFileProblem,
@@ -41,23 +40,6 @@ import {
 import { unsupportedFormatName } from "@/lib/shared/image-format";
 
 export { PHOTO_ACCEPT };
-export const MAX_PHOTO_BYTES = MAX_SOURCE_PHOTO_BYTES; // before compression
-export const MAX_PHOTO_DIMENSION = PHOTO_MAX_EDGE;
-export const ALLOWED_PHOTO_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "image/avif",
-  "image/bmp",
-  "image/tiff",
-  "image/svg+xml",
-  "image/heic",
-  "image/heif",
-  "image/heic-sequence",
-  "image/heif-sequence",
-  "image/x-icon",
-];
 
 /** Formats some browsers cannot decode: the refusal names them so
  *  the host knows the next step instead of retrying blindly. */

@@ -88,10 +88,6 @@ export function agentToolMeta(name: string): AgentToolMeta | undefined {
   return BY_NAME.get(name);
 }
 
-export function isAgentToolName(name: unknown): name is AgentToolName {
-  return typeof name === "string" && BY_NAME.has(name);
-}
-
 /** Tools the assistant may propose: approval-gated writes only. */
 export const PROPOSABLE_AGENT_TOOLS: ReadonlySet<string> = new Set(
   AGENT_TOOL_CATALOG.filter((t) => t.proposable).map((t) => t.name),

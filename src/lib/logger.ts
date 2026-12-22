@@ -115,8 +115,3 @@ export function logError(event: string, fields?: Omit<LogEvent, "ts" | "level" |
     message: fields?.message,
   });
 }
-
-/** Request id: the caller's x-request-id when present, else a fresh uuid. */
-export function requestIdFrom(req: { headers: { get(name: string): string | null } }): string {
-  return req.headers.get("x-request-id") ?? crypto.randomUUID();
-}

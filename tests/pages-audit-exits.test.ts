@@ -33,7 +33,11 @@ describe("pages audit — no stranded screens, no orphan public pages", () => {
     expect(home).toContain('href="/operator"');
   });
   it("docs is linked, titled, and sample carries wayfinding", () => {
-    expect(read("src/app/help/page.tsx")).toContain('href: "/docs"');
+    // Lane C (Eleven22): help links preserve the visitor's language —
+    // the docs exit is localized, never a bare "/docs" that drops it.
+    const help = read("src/app/help/page.tsx");
+    expect(help).toContain('href: localizedHref("/docs", lang)');
+    expect(help).not.toContain('href: "/docs"');
     expect(read("src/app/docs/layout.tsx")).toContain("generateMetadata");
     expect(read("src/app/templates/sample/[key]/page.tsx")).toContain("wayfinding");
   });

@@ -6,9 +6,8 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import {
   getOperatorOverview, isOperatorAccount, listOperatorActivationRequests,
   listOperatorAudit, listOperatorLedger, listSupportGrants,
-  recordOperatorView, type OperatorOverview,
+  recordOperatorView, buildAttentionQueue, type OperatorOverview,
 } from "@/features/access";
-import { buildAttentionQueue } from "@/features/access/operator-overview";
 import { listOperatorErasureQueue } from "@/features/account-data";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import HostHeader from "@/components/HostHeader";

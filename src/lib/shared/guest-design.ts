@@ -20,12 +20,9 @@ import {
 } from "@/lib/types";
 import {
   isWeddingDesignId,
-  nameStyleClass,
   resolveWeddingDesign,
   type WeddingDesignId,
 } from "./wedding-design";
-
-export { nameStyleClass as guestDesignNameClass };
 
 export interface GuestDesignShape {
   ritual: string;

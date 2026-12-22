@@ -292,6 +292,3 @@ export class ResultCache {
     };
   }
 }
-
-/** Shared process-local instance; construct your own in tests. */
-export const proposalResultCache = new ResultCache();

@@ -62,14 +62,6 @@ export const nameSchema = z
     message: "Name is too long — at most 120 characters",
   });
 
-export const mealSchema = z
-  .string()
-  .transform((v) => cleanText(v))
-  .refine((v) => v.length <= 40, {
-    message: "Meal is too long — at most 40 characters",
-  })
-  .optional();
-
 export const noteSchema = z
   .string()
   .transform((v) => cleanText(v))

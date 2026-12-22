@@ -20,11 +20,9 @@ import { getDb, nowIso } from "@/lib/db";
 import { createAccount, createSession } from "@/lib/host-accounts";
 import { DEMO_EVENT_ID } from "@/lib/host-auth";
 import {
-  getOperatorOverview, OVERVIEW_DEMO_EVENT_ID,
+  buildAttentionQueue, getOperatorOverview, OVERVIEW_DEMO_EVENT_ID,
+  type OperatorOverview,
 } from "@/features/access";
-import {
-  buildAttentionQueue, type OperatorOverview,
-} from "@/features/access/operator-overview";
 import { GET as overviewRoute, POST as overviewPost } from "@/app/api/operator/overview/route";
 import { makeEvent, useTempDb } from "./setup";
 

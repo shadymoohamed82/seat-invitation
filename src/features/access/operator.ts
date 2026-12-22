@@ -1,35 +1,20 @@
 /**
  * Access feature — operator mutations + ledger/audit reads
- * (slice 4 + atlas W2-02, slice A §4/§5.4).
- *
- * Shady alone: every function here takes an operatorAccountId the
- * route resolved from a session whose account carries is_operator
- * (DB-set only, never a UI grant, no secret URL, no shared key).
- * This module re-checks the flag inside each mutation transaction
- * — a route bug cannot mint money — and every mutation requires a
- * typed reason and appends one access_audit_log row in the SAME
- * transaction as the pass change (DDIA: the audit log is the
- * ledger; the pass row is current truth; they commit together or
- * not at all).
- *
- * What the operator can never reach from here: guest rows. Reads
- * return accounts, passes, event names/dates and COUNTS only — no
- * guest name, token, entry code, party size or door data is ever
- * selected. Support access to client data stays D8's separate,
- * break-glass decision.
- *
- * Refund/revoke executes refundPolicy (terms approved
- * 2026-12-22) verbatim: full before publish and within 14 days
- * of paying while unsent; after sending, free postponement on
- * the same link/entitlement or 12-month credit on cancellation;
- * full on material platform failure. Guest protection after
- * invitations are live (links/door keep working —
- * evaluateAccess already answers ALLOWED_GUEST_PROTECTION for a
- * revoked/refunded published night); a consumed night is spent
- * and refuses unless the platform materially failed. This
- * surface holds no sent/payment facts, so unverified cases stay
- * operator_decision: the typed reason records what the operator
- * verified with the host. Nothing auto-refunds or auto-sends.
+ * (slice 4 + atlas W2-02, slice A §4/§5.4). Shady alone: routes
+ * resolve operatorAccountId from a session whose account carries
+ * is_operator (DB-set only, never a UI grant, no secret URL, no
+ * shared key); this module re-checks the flag inside each
+ * mutation transaction — a route bug cannot mint money — and
+ * every mutation requires a typed reason and appends one
+ * access_audit_log row in the SAME transaction as the pass
+ * change (the audit log is the ledger; they commit together).
+ * Reads return accounts, passes, event names/dates and COUNTS
+ * only — guest rows are never selected. Refund/revoke executes
+ * refundPolicy (terms approved 2026-12-22) verbatim, with guest
+ * protection after invitations are live and a spent night
+ * refusing unless the platform materially failed; unverified
+ * cases stay operator_decision, recorded in the typed reason.
+ * Nothing auto-refunds or auto-sends.
  */
 import { randomUUID } from "node:crypto";
 import { getDb, nowIso, row, rows, withTransaction, type DbAdapter } from "@/lib/db";
@@ -283,14 +268,9 @@ export interface RevokePassInput {
   mode: "revoke" | "refund";
 }
 
-/**
- * Revoke/refund one pass, executing slice 3's refundPolicy. The
- * operator IS the decision-maker for 'operator_decision' phases —
- * the typed reason is that decision, recorded with the policy's
- * guest-protection terms in the audit row. A spent (consumed)
- * night refuses: money for a night that happened is not clawed
- * back through this surface.
- */
+/** Revoke/refund one pass via refundPolicy; the typed reason is
+ * the operator's decision for 'operator_decision' phases, audited
+ * with the policy terms. A spent night refuses. */
 export async function revokePass(
   input: RevokePassInput,
 ): Promise<OperatorResult<{ pass: OperatorPassView; policy: RefundPolicy }>> {

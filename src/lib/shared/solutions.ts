@@ -591,7 +591,3 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
   conferences: CONFERENCES,
   venues: VENUES,
 };
-
-export function solutionPath(slug: SolutionSlug): string {
-  return SOLUTIONS[slug].path;
-}

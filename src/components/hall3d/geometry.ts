@@ -301,11 +301,6 @@ export function freeSeatCount(table: TableWithSeats): number {
   return table.seats.filter((s) => s.status === "FREE").length;
 }
 
-/** Is the hall a row hall (rows, not tables)? Same rule as SeatMap. */
-export function isRowHallHall(tables: TableWithSeats[]): boolean {
-  return tables.some((t) => t.kind === "row");
-}
-
 /** A camera pose: where the eye stands, what it looks at. */
 export interface CameraPose {
   position: [number, number, number];

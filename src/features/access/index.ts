@@ -185,6 +185,7 @@ export {
   type StepUpResult,
 } from "./operator-auth";
 export {
+  buildAttentionQueue,
   getOperatorOverview,
   OVERVIEW_DEMO_EVENT_ID,
   type OperatorOverview,

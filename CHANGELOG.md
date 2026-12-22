@@ -7,9 +7,18 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Head record (2026-12-22 late): Cards22 head `4e08c04` is the
-  verified live head; CI #476 is that head's run and its literal
-  result is pending coordinator read — not claimed here. Prior
+- Head record (2026-12-22 late): Eleven22 head `d241537`; CI #476
+  literal Success at Cards22 `4e08c04`; CI #477 at `d241537`
+  literal FAILED (test job) — root cause: Lane C localized the
+  help docs exit (`localizedHref("/docs", lang)`) but the
+  pages-audit source pin still asserted the bare `href: "/docs"`;
+  the pin now asserts the stronger localized truth and forbids
+  the bare href, no test weakened. The same full-suite run also
+  caught two more Eleven22 breaks CI would have hit:
+  `buildAttentionQueue` deep-imported past the access feature
+  boundary (now exported from the feature index, imports via
+  the public API) and `operator.ts` at 610 lines over the
+  600-line ratchet (header condensed, 590, no cap raised). Prior
   lineage: CI #471 literal Success at `f3380ca`, teddy-cards
   `9f341c3` CI #472 literal Success, axe head `5484303` CI #473
   literal FAILED (inventory classification vs held ci.yml step,
@@ -17,6 +26,19 @@ their original labels; no tags or releases are invented for them.
   Lock OFF, no payment taken, no payment number invented;
   pricing reopened (live test amounts only); email fail-closed;
   token HIGH narrowed not closed; axe manual-local, not CI-wired.
+
+- Delete/merge lane (2026-12-22): removed provably dead code only
+  (knip + repo-wide reference grep, zero references incl. tests/
+  docs/dynamic): `isRowHallHall`, `isAgentToolName`,
+  `requestIdFrom`, photo `MAX_PHOTO_BYTES`/`MAX_PHOTO_DIMENSION`/
+  `ALLOWED_PHOTO_TYPES`, `proposalResultCache`, `mealSchema`,
+  `guestDesignNameClass` re-export, `PERSONA_ACCENT`,
+  `solutionPath`, and the unused `@fontsource/montserrat`
+  dependency (imports were already deleted; lock updated).
+  No behaviour change; no test weakened or deleted. Held as
+  decisions, not deleted: `AgentEntryCard` (ready to mount),
+  `ChristmasEdition` (seasonal band off landing), dict-key and
+  duplicate-helper merges.
 
 - Honesty fixes (2026-12-22, 5 parallel board cards): door
   credential create/revoke/PIN failures now surface an error
