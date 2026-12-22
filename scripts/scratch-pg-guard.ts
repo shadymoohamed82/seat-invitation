@@ -9,6 +9,13 @@
  * production-shaped name refuses before any connection is made.
  * There is no override env var: a staging database, when one
  * exists, changes this file in review.
+ *
+ * Query strings refuse too (gate22 audit): pg-connection-string
+ * lets `?host=` override the URL hostname, so
+ * `postgres://…@localhost/seat_drill?host=<remote>` passed the
+ * hostname check while pg connected to the remote host. A scratch
+ * URL needs no query params; refusing all of them keeps the
+ * checked target and the connected target the same.
  */
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
@@ -28,6 +35,13 @@ export function assertScratchPgUrl(
     throw new Error(
       `${purpose}: protocol ${parsed.protocol} is not postgres: — ` +
         `this proof only runs on Postgres.`,
+    );
+  }
+  if (parsed.search) {
+    throw new Error(
+      `${purpose}: query string refused — pg lets ` +
+        `?host= override the URL hostname, so the checked target ` +
+        `must be the connected target. Remove the query string.`,
     );
   }
   if (!LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {

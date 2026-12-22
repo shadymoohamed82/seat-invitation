@@ -61,6 +61,18 @@ export function pgRaceGate(
       reason: `DATABASE_URL protocol '${parsed.protocol}' is not postgres: — the race proof only runs on real Postgres.`,
     };
   }
+  if (parsed.search) {
+    // pg-connection-string lets ?host= override the URL hostname:
+    // a loopback-looking DATABASE_URL could race against a remote
+    // database. Scratch/CI URLs need no query params.
+    return {
+      action: "refuse",
+      reason:
+        `DATABASE_URL carries a query string — pg lets ` +
+        `?host= override the URL hostname, so race fixtures could write ` +
+        `to a remote database. Remove the query string.`,
+    };
+  }
   if (!LOCAL_HOSTS.has(parsed.hostname)) {
     return {
       action: "refuse",

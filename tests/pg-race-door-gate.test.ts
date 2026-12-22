@@ -45,6 +45,20 @@ describe("pg-race gate (door + booking proofs)", () => {
     expect(pgRaceGate(remote, true).action).toBe("refuse");
   });
 
+  it("a query string cannot redirect the race past the localhost check", () => {
+    // pg-connection-string lets ?host= override the URL hostname, so
+    // a loopback-looking DATABASE_URL could run race fixtures on a
+    // remote database. Any query string refuses.
+    for (const bad of [
+      "postgres://postgres:postgres@localhost:5432/pgrace?host=db.example.com",
+      "postgres://postgres:postgres@localhost:5432/pgrace?hostaddr=203.0.113.9",
+      "postgres://postgres:postgres@localhost:5432/pgrace?sslmode=require",
+    ]) {
+      expect(pgRaceGate(bad, false).action).toBe("refuse");
+      expect(pgRaceGate(bad, true).action).toBe("refuse");
+    }
+  });
+
   it("a set-but-wrong DATABASE_URL refuses instead of skipping", () => {
     expect(pgRaceGate("file:./dev.db", false).action).toBe("refuse");
     expect(pgRaceGate("not a url", false).action).toBe("refuse");

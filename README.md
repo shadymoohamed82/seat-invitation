@@ -28,7 +28,7 @@ organizer's approval, nothing is sent automatically) are the
 activated core, on by default with explicit-off rollback. Pricing
 shape and EGP founding amounts (Entry 699, Complete 1,999,
 done-for-you 4,999 total, organizer 2,999/event, venue
-2,499/month after a free pilot) are approved and shown on
+2,499/month after a free pilot) were approved 2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision; shown on
 /pricing (manual-first payment, lock off, none taken yet); the access lock, Better Auth providers,
 agent model execution and MCP exposure remain off for the named
 external or incomplete prerequisites in the changelog.

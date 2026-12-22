@@ -7,6 +7,40 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- CI #473 root-cause fix (2026-12-22): axe head `5484303` failed
+  the test job — `test:a11y` was classified "ci" in
+  `scripts/test-inventory.ts` while the ci.yml step is held back
+  (push credential lacks workflow permission), so the inventory
+  gate and both comprehensive-testing plan checks failed on the
+  contradiction. Classification corrected to "manual", matching
+  the manual-local gate truth everywhere else; it flips back to
+  "ci" in the same push that lands the workflow step. No test
+  weakened or deleted.
+
+- Recovery-guard audit (2026-12-22, gate22): scratch-PG and
+  pg-race guards now refuse any query string in the Postgres URL
+  — pg-connection-string lets `?host=` override the URL hostname,
+  so a loopback-looking drill/load/race URL could have connected
+  to a remote database. Fail-first tests in
+  `tests/maturity-b-load-pool-drill.test.ts` +
+  `tests/pg-race-door-gate.test.ts`; local scratch backup drill
+  re-run PASS (58 tables, 137 rows, restore+verify 1,393 ms).
+  Neon branch drill still NOT run — recovery gate stays RED.
+- Business model REOPENED (2026-12-22 19:24 EET): the founding
+  amounts approved earlier that day (entry below) are live test
+  amounts only, under review — not right/not most suitable as
+  settled prices, operating costs not properly calculated,
+  invitations are a niche and the organizer (individual or
+  company) is the core. A research-backed corrected model with
+  unit economics is owed for Shady's decision; no price or lock
+  change before it. Lock stays OFF, no payment taken yet;
+  refund policy approved 2026-12-22 stands.
+- CI record (2026-12-22): CI #471 literal Success at head
+  `f3380ca` (superseding failed CI #469 at `c15957e`); teddy-cards
+  head `9f341c3` CI #472 literal Success. Live EN/AR mobile
+  visual + Shady's eyes/phone PASS still owed; verdict stays
+  FIX-closer, rating zero until then.
+
 - Axe accessibility gate (2026-12-22): axe-core +
   @axe-core/playwright 4.14.1 (MPL-2.0, devDependencies only, no
   runtime dependency) adopted as a zero-violations WCAG 2.0/2.1

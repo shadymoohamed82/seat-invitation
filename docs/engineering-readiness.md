@@ -53,7 +53,7 @@ written, not built; **missing** = named gap, not built.
 | PG pool budget / TLS / timeouts | implemented | `src/lib/pg-pool.ts`, max 2/instance, shared app+auth |
 | Concurrency (booking/door/idempotency) | implemented | Row locks + advisory operation lock in base; not re-opened without evidence |
 | Batch input caps | implemented | Zod array maxima (guests 2000, bulk 600, sync 200, layout 34…) + 12 MB body cap |
-| Accessibility labels/focus | partial | This slice's labels/focus; full axe pass on every surface still **missing** (dashboard selects + contrast already pinned in base) |
+| Accessibility labels/focus | partial | This slice's labels/focus; axe-core gate adopted 2026-12-22 as manual-local (`npm run test:a11y`, named surfaces EN/AR 390px); CI wiring held (workflow permission 403 on ci.yml), every-surface coverage still **missing** |
 | RTL logical properties | partial | Fixed surfaces above; seat-map absolute positioning is intentionally physical (venue geometry) |
 | Dark-mode contrast tokens | implemented | Token contrast tests in base; not re-audited here |
 | Error/loading boundaries | implemented | Root `error.tsx`/`global-error.tsx`/`loading.tsx` + per-route loading in base |
@@ -67,7 +67,7 @@ written, not built; **missing** = named gap, not built.
 
 - No pagination UI/API contract change (cap only, named above).
 - Operator queue payload caps + erasure-preview N+1 (feature-owned).
-- No full axe/RTL sweep of landing/home/dashboard (parallel slices).
+- No full axe/RTL sweep of every surface: axe gate is manual-local on named surfaces only, CI wiring held on workflow permission (403 ci.yml); dashboard not in its surface list.
 - Migration 047 not applied anywhere by this slice — deploy runs
   `db:migrate`; code works without it, just slower.
 - No flag flips, no automatic sending, no paid services.

@@ -295,7 +295,7 @@ export const SCRIPT_CLASSES: Record<string, "ci" | "manual" | "operator" | "dev"
   "test:concurrency": "ci",
   "test:pg-race": "ci",
   "verify:screens": "ci",
-  "test:a11y": "ci",
+  "test:a11y": "manual", // manual until ci.yml step lands (workflow permission); flip to "ci" in that same push
   "verify:v25": "manual",
   "check:floating-promises": "manual",
   "check:bundle": "ci",

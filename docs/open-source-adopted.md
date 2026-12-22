@@ -6,7 +6,7 @@ evaluated the candidates below against what already runs
 (Playwright visual specs, Lighthouse CI via
 `treosh/lighthouse-ci-action` with an accessibility gate, CodeQL,
 Dependabot, `scripts/check-bundle-budget.mjs`, `scripts/k6/`) and
-adopted exactly one.
+adopted exactly one in that round; axe-core was adopted later (2026-12-22, below).
 
 ## Adopted: knip 6.56.2 (ISC)
 
@@ -61,11 +61,22 @@ Proof: gate exits 0 clean; planting a dead
 `src/lib/__deadcode_probe__.ts` makes it exit 1 naming the file;
 removing the probe returns to 0.
 
-## Evaluated and not adopted (this round)
+## Adopted later: axe-core + @axe-core/playwright 4.14.1 (MPL-2.0, 2026-12-22)
+
+Dev-only zero-violations WCAG 2.0/2.1 A+AA gate
+(`tests/visual/axe-a11y.spec.ts`, `npm run test:a11y`) on landing
+(/en, /ar), templates, pricing, studio and the token guest
+invitation, EN + AR at 390px plus landing dark. Status honest:
+manual-local gate only — the CI screens-job wiring in
+`.github/workflows/ci.yml` is held back (push credential lacks
+workflow permission, 403) until a workflow-scoped push lands it;
+no CI claim is made until then. See CHANGELOG 2026-12-22 axe entry.
+
+## Evaluated and not adopted (2026-12-17 round; axe row superseded above)
 
 | Candidate | Licence | Verdict |
 | --- | --- | --- |
-| `@axe-core/playwright` 4.14.1 | MPL-2.0 | Strongest runner-up. Lighthouse CI already runs the axe engine with an accessibility gate on 3 public URLs, and source-scan a11y pins exist. Axe-in-Playwright would add post-interaction states (open menus, error states) — worth adopting next, but it needs the scratch-server visual harness in CI first; adopting it half-wired would be decoration. |
+| `@axe-core/playwright` 4.14.1 | MPL-2.0 | SUPERSEDED 2026-12-22: adopted as manual-local gate (see above); CI wiring held on workflow permission, not claimed. |
 | `pa11y` 10.0.0 | LGPL-3.0-only | Duplicates axe, pulls Puppeteer/Chromium of its own; copyleft for no gain. |
 | `linkinator` 8.1.0 | MIT | Good tool, wrong moment: meaningful runs crawl a running server or the live site, so in CI it is either flaky (external links) or needs the same scratch-server wiring as axe. Revisit with that harness. |
 | `depcheck` 1.4.7 | MIT | Strict subset of knip (dependencies only), effectively superseded. |

@@ -43,7 +43,7 @@
 Study, never copy. Competitor prices below are theirs, read from the
 sources named at the end, checked 2026-12-17; they are market facts,
 not our prices. Our pricing shape was approved 2026-12-21 and EGP founding
-amounts 2026-12-22 (see docs/business-model.md); no final-forever
+amounts 2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision (see docs/business-model.md); no final-forever
 price, client,
 testimonial or count for Seat Invitation is claimed
 anywhere in this document. Stack context for every verdict: Next.js /

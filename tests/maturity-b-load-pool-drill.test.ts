@@ -166,6 +166,12 @@ describe("maturity B — scratch PG guard", () => {
       "postgres://u:p@localhost:5432/postgres",
       "mysql://u:p@localhost/seat_drill",
       "not-a-url",
+      // Query params redirect pg's own parser past the hostname
+      // check (pg-connection-string: ?host= overrides the URL host),
+      // so a loopback-looking URL could seed/restore a remote DB.
+      "postgres://u:p@localhost/seat_drill?host=ep-x.aws.neon.tech",
+      "postgres://u:p@localhost/seat_drill?hostaddr=203.0.113.9",
+      "postgres://u:p@localhost/seat_drill?sslmode=require",
     ]) {
       expect(() => assertScratchPgUrl(bad)).toThrow();
     }

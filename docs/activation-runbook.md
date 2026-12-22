@@ -6,13 +6,15 @@ against `src/lib/shared/pricing.ts` (internal organizer caps
 120/300/600; public EGP founding amounts Entry 699 /
 Complete 1,999 / done-for-you 4,999 total / organizer 2,999
 per event / venue 2,499 a month after pilot, approved
-2026-12-22) and the 30-day code life against
+2026-12-22 then reopened same day — live test amounts only,
+under review; no price/lock change before Shady's decision) and the 30-day code life against
 `ACTIVATION_CODE_TTL_MS`; flags ship **OFF**
 (`ACCESS_LOCK_MODE` unset = off). Final gate list:
 `docs/flag-on-final-checklist.md`. This runbook is what the
 operator (Shady alone) and the host do once the lock stages flip
 per `docs/flag-on-readiness.md`. It flips nothing by itself.
-Pricing shape is the approved hybrid with founding amounts
+Pricing shape is the hybrid with founding amounts (reopened
+2026-12-22, live test amounts only, under review)
 (couples per occasion, organizers per event, venues monthly
 only after a free pilot); a pass still opens one event of a
 cap size, and no amount gates a feature in code. Lock off,
@@ -27,7 +29,8 @@ every message below is typed and sent by a human.
   print while draft).
 - Payment buys a pass with a guest cap — internal caps 120 /
   300 / 600 billable guests; the customer-facing amount is the
-  approved EGP founding amount for their shape, confirmed
+  EGP founding test amount for their shape (model reopened,
+  under review), confirmed
   with the host **before** money moves
   (`src/lib/shared/pricing.ts` is the one source; a list that
   outgrows 600 is said before payment, cap raised by hand).

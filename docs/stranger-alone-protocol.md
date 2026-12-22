@@ -23,7 +23,8 @@ Checklist (pass = unaided, understands each next step):
 1. Opens `/ar` (then `/en` run): says in own words what this
    is and who it is for, within 30 seconds.
 2. Finds pricing: states Entry 699 / Complete 1,999 EGP per
-   occasion and that nothing is paid/locked yet today.
+   occasion (live test amounts; business model reopened
+   2026-12-22, under review) and that nothing is paid/locked yet.
 3. Starts a wedding from the celebrating door; explores a
    template sample before signup without being forced in.
 4. Registers an account unaided; lands back on their occasion.
@@ -82,6 +83,9 @@ proof on an emulator or desktop webcam does NOT count.
 - Email sender/domain decision still open (no email journey
   claim); access lock OFF, no payment taken yet — founding
   amounts Entry 699 / Complete 1,999 / done-for-you 4,999 /
-  organizer 2,999 per event / venue 2,499/month after pilot,
+  organizer 2,999 per event / venue 2,499/month after pilot are
+  live test amounts only — business model reopened 2026-12-22
+  19:24 EET, under review, no price/lock change before Shady's
+  corrected-model decision;
   refund terms approved 2026-12-22 (see /pricing, /help).
 - Verdict stays FIX-closer until Shady's eyes/phone PASS.

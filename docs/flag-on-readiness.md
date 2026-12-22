@@ -34,7 +34,7 @@ grandfathered/demo/bad-date fail-open), `AI_ORG_QUERY_PHRASING`
 model path, default budget cap $1) — and `PHOTO_OBJECT_STORAGE`
 engages when complete R2 config appears (explicit `off` holds it).
 Staying OFF, each for a named reason, not inertia:
-`ACCESS_LOCK_MODE` (hybrid founding amounts approved 2026-12-21, lock not flipped; even shadow exposes the
+`ACCESS_LOCK_MODE` (hybrid founding amounts approved 2026-12-22 then reopened same day — live test amounts only, under review; lock not flipped; even shadow exposes the
 activation funnel + price preview; enforce needs grandfather
 backfill + operator passkey), `AUTH_BETTER_ENABLED` (provider
 credentials + custom domain are external; default-on would render

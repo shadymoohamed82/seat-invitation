@@ -59,7 +59,13 @@ Same proof shape on the PG dialect: seed source, dump
 (REPEATABLE READ snapshot), restore into a separate target,
 verify counts/checksum/events. Real mode requires both URLs
 loopback + scratch-named (`scripts/scratch-pg-guard.ts`, no
-override) and distinct; `DATABASE_URL` set refuses the run.
+override) and distinct; with no drill URLs, a set `DATABASE_URL`
+refuses the pg-mem run (in real mode the guarded drill URLs are
+the only connection targets; `DATABASE_URL` is never read).
+Query strings in drill/load/race Postgres URLs also refuse
+(gate22 audit 2026-12-22): pg lets `?host=` override the URL
+hostname, so a loopback-looking URL could otherwise connect
+remote — the checked target must be the connected target.
 Operator recovery sequence: `docs/recovery-runbook.md`.
 
 Measured 2026-12-17 (maturity B; **no real Postgres was

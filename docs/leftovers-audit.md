@@ -7,7 +7,7 @@ where not superseded here. Classification: **DONE**, **OPEN**,
 **DEFERRED** (parked by a recorded decision, with its trigger),
 **SHADY** (only Shady can do/decide it).
 
-## Follow-up 2026-12-22 — cohesion system slice (base `c15957e`, CI #469 parent-verifying)
+## Follow-up 2026-12-22 — cohesion system slice (base `c15957e`; CI #469 failed, superseded: CI #471 literal Success at `f3380ca`, teddy-cards head `9f341c3` CI #472 literal Success)
 
 Delete/merge cleanup, no redesign: orphan CSS (57 globals + 7
 identity dead classes, 4 orphan keyframes), 11 nowhere-referenced
@@ -128,8 +128,8 @@ historical sections keep their basis commits.
 **Launch essentials** — the product cannot charge or flip flags
 without these; everything else waits behind them:
 
-1. Final amounts from founding-amount conversion evidence (shape
-   approved 2026-12-21, founding amounts 2026-12-22, manual-first).
+1. Corrected business model + final amounts (shape approved
+   2026-12-21, founding amounts approved then reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision, manual-first).
    Blocks lock flip messaging, not engineering.
 2. Custom domain (SHADY): passkey RP ID, magic link, Resend
    SPF/DKIM, OAuth redirects move in one coordinated step.
@@ -451,8 +451,8 @@ behaviour). Do not raise until the end. Not a defect.
 
 ## 11. Pricing / domain / Shady decisions — SHADY, blocking flips not building
 
-- Pricing shape: APPROVED 2026-12-21; founding amounts APPROVED
-  2026-12-22 (Entry 699 / Complete 1,999 per occasion,
+- Pricing shape: approved 2026-12-21; founding amounts approved
+  2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision (Entry 699 / Complete 1,999 per occasion,
   done-for-you 4,999 total, organizer 2,999/event, venue
   2,499/month after free pilot; manual InstaPay/Vodafone Cash
   first). Internal caps 120/300/600 size passes; no amount

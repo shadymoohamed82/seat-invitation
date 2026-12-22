@@ -10,7 +10,7 @@
 > engages, explicit `off` holds). Better Auth providers are NOT
 > a prerequisite for account authority (legacy email/password
 > sessions are account authority). Still OFF: `ACCESS_LOCK_MODE`
-> enforcing stages (founding amounts approved, lock not flipped; shadow only logs
+> enforcing stages (founding amounts approved then reopened 2026-12-22 — live test amounts only, under review; lock not flipped; shadow only logs
 > would-blocks, guest/door never see lock copy),
 > `AUTH_BETTER_ENABLED` (providers/domain),
 
