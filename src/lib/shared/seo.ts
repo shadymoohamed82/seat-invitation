@@ -20,6 +20,7 @@ import type { Metadata } from "next";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { siteBase } from "./site-url";
 import { FOUNDING_AMOUNTS } from "./pricing";
+import { REFUND_CREDIT_MONTHS, REFUND_UNSENT_WINDOW_DAYS } from "./refund-policy";
 import { winterEditionInSeason } from "./edition-season";
 import {
   LOCAL_SOLUTION_PATHS,
@@ -403,7 +404,7 @@ const LLMS_NOTES: Record<string, string> = {
   "/templates": "Invitation templates by occasion; choosing one starts an event from that starter.",
   "/help": "Help for organizers and guests, in English and Arabic.",
   "/privacy": "Privacy policy: what guest and organizer data is kept and why.",
-  "/pricing": `Pricing: free to build and preview; founding amounts in EGP — couples once per occasion (entry ${egpOf("entry")}, complete ${egpOf("complete")}), we set it up with you ${egpOf("done-for-you")} in total, organizers ${egpOf("organizer")} per event, venues ${egpOf("venue")} a month only after a free pilot. Confirmed before manual payment; nothing is locked today and no payment is taken yet.`,
+  "/pricing": `Pricing: free to build and preview; founding amounts in EGP — couples once per occasion (entry ${egpOf("entry")}, complete ${egpOf("complete")}), we set it up with you ${egpOf("done-for-you")} in total, organizers ${egpOf("organizer")} per event, venues ${egpOf("venue")} a month only after a free pilot. Confirmed before manual payment; nothing is locked today and no payment is taken yet. Refund terms: full before publish; full within ${REFUND_UNSENT_WINDOW_DAYS} days of paying if unsent to guests; after sending, free postponement on the same link/entitlement or ${REFUND_CREDIT_MONTHS}-month credit on cancellation; full on material platform failure.`,
   "/docs": "Public API reference for developers and agents. MCP is not publicly exposed.",
   "/solutions": "One page per kind of organizer: weddings, companies, conferences, venues.",
   "/solutions/weddings": "For couples: one invitation link for all guests, confirmation first; hall view, seating, meals and QR door check-in only if chosen.",

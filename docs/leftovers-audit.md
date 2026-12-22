@@ -428,8 +428,9 @@ behaviour). Do not raise until the end. Not a defect.
   done-for-you 4,999 total, organizer 2,999/event, venue
   2,499/month after free pilot; manual InstaPay/Vodafone Cash
   first). Internal caps 120/300/600 size passes; no amount
-  gates a feature. Final-forever amounts + refund terms still
-  open; lock off, no payment taken yet. Blocks: lock flip messaging. Not engineering.
+  gates a feature. Refund terms APPROVED 2026-12-22 (see
+  activation runbook); final-forever amounts still open; lock
+  off, no payment taken yet. Blocks: lock flip messaging.
 - Custom domain: SHADY's later decision; blocks passkey enrolment,
   magic link, Resend SPF/DKIM, OAuth redirect move (one coordinated
   step, `docs/provider-setup-checklist.md`).

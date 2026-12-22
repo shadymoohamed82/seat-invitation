@@ -77,6 +77,8 @@ export {
   gateRedate,
   getConsumptionState,
   refundPolicy,
+  REFUND_CREDIT_MONTHS,
+  REFUND_UNSENT_WINDOW_DAYS,
   type CancelResult,
   type ConsumptionReason,
   type ConsumptionState,

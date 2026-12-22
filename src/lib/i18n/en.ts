@@ -3328,11 +3328,17 @@ export const en = {
   mascotSuccess: "Your seat is saved.",
   mascotLabel: "The little teddy",
 
-  // Slice B (check2) — trust surfaces: privacy / help / refund principle.
+  // Slice B (check2) — trust surfaces: privacy / help / refund terms (approved 2026-12-22).
   // No invented price, address or email: contact renders only from
   // operator-configured env (support-contact leaf).
   trustPrivacyTitle: "Your privacy, plainly",
   trustPrivacyWhat: "What we keep, why, and the controls that are already in your hands — written the way we would want it read to us.",
+  trustRefundTitle: "If plans change",
+  trustRefundWhat: "No payment is taken here yet and nothing locks your occasion today. When paid opening begins, these terms apply — a person confirms every case with you, and nothing is refunded or sent automatically.",
+  trustRefundBeforePublish: "Before you publish: a full refund.",
+  trustRefundUnsent: "Within 14 days of paying, if you have not sent the invitation to guests yet: a full refund.",
+  trustRefundAfterSent: "After you have sent it: postpone free and keep the same link and entitlement, or, if the occasion is cancelled, keep the amount as credit for 12 months.",
+  trustRefundPlatformFailure: "If the platform itself materially fails you: a full refund.",
   trustHelpTitle: "Help, without the runaround",
   trustHelpWhat: "The shortest honest answers to the things people actually get stuck on.",
   trustHelpStartTitle: "Starting your first event",

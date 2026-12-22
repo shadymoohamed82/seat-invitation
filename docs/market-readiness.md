@@ -17,8 +17,14 @@ scarcity, prices or addresses anywhere on the market face.
   (no account to look, sample guests labelled, resets daily —
   the daily demo reset cron is real).
 - Pricing honesty today: hybrid shape approved by Shady 2026-12-21, founding amounts approved 2026-12-22: Entry EGP 699 / Complete EGP 1,999 once per occasion, done-for-you EGP 4,999 total, organizers EGP 2,999 per event, venues EGP 2,499 a month only after a free pilot; free build/preview, amount confirmed before manual InstaPay/Vodafone Cash payment, gateway later. Founding test amounts are not final-forever prices and no amount gates a feature in code; the access lock stays off and no payment is taken yet. /pricing states it; help
-  answers what starting costs and links there. No "free forever",
-  checkout, gateway or refund promise is made.
+  answers what starting costs and links there. Refund terms
+  approved 2026-12-22 (full before publish; full within 14 days
+  of paying while unsent; after sending, free postponement on
+  the same link/entitlement or 12-month credit on cancellation;
+  full on material platform failure) render on both pages from
+  one dictionary source, lock-off truth included, operator-
+  manual execution. No "free forever", checkout or gateway
+  promise is made.
 - Help + privacy are linked where a stranger decides: landing,
   signed-out home, sign-in, solutions, template gallery and live
   samples.
@@ -85,7 +91,7 @@ amounts are set from conversion evidence:
 - Register-first clarity: the sign-in form defaults to
   "welcome back"; a brand-new visitor should meet create-account
   as plainly as sign-in.
-- Contact-dependent copy ("tell us" in refunds, lost reset
+- Contact-dependent copy (refund cases, lost reset
   code) becomes fully honest only once the support contact
   below is set; until then no channel is faked.
 - Final stranger pass on the live site after the last push:

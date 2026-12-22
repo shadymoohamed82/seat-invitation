@@ -40,8 +40,8 @@ every message below is typed and sent by a human.
   A gateway comes later when volume justifies it — not wired,
   do not promise one.
 - Activation follows once money has actually arrived and a
-  person confirms it. Refund/postponement terms below are a
-  PROPOSAL, not decided policy — do not quote them to customers.
+  person confirms it. Refund/postponement terms below were
+  approved 2026-12-22 and are stated on /pricing and /help.
 
 ## Step by step
 
@@ -87,13 +87,31 @@ every message below is typed and sent by a human.
    pre-lock events are grandfathered by the backfill, never
    charged retroactively.
 
-## Refunds, revocation, mistakes — PROPOSED, not decided policy
+## Refunds, revocation, mistakes — approved 2026-12-22
 
-- **Before publish:** full refund on request; operator revokes
-  the code/pass (audited), draft stays private.
-- **After publish:** the night runs. Money disputes are settled
-  human-to-human after the event; revocation never strands
-  guests mid-night.
+Lock off, no payment taken yet: these terms apply when paid
+opening begins, stated on /pricing and /help (one dictionary
+source). Execution is operator-manual — nothing auto-refunds
+or auto-sends. The platform tracks neither whether the host
+sent the link nor a payment date, so the operator verifies
+sent/payment/material-failure facts with the host and records
+them in the typed audit reason; unverified facts never refund
+automatically (`src/lib/shared/refund-policy.ts`).
+
+- **Before publish:** full refund; operator revokes the
+  code/pass (audited), draft stays private.
+- **Within 14 days of paying, unsent to guests:** full refund.
+- **After sending:** free postponement keeping the same link
+  and entitlement (re-date, existing span rules), or on
+  cancellation the amount held as credit for 12 months —
+  recorded in the ledger/audit and honoured by the operator.
+  A dedicated credit-return operator action is NOT built yet;
+  until paid opening, credit is executed by hand (replacement
+  grant/extend, audited) and never promised as automatic.
+- **Material platform failure:** full refund, even after
+  sending or the night; guests stay protected either way.
+- **After publish otherwise:** the night runs; revocation
+  never strands guests mid-night.
 - **Wrong cap issued:** revoke the live code, issue a corrected
   one (step 5) — never edit a redeemed pass silently; the
   ledger must read as what actually happened.

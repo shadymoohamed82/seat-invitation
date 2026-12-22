@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/shared/public-lang";
 import { TrustSection, TrustShell } from "@/components/trust/TrustChrome";
+import { RefundTerms } from "@/components/trust/RefundTerms";
 import { PlatformMap } from "@/components/trust/PlatformMap";
 import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 import Link from "next/link";
@@ -27,10 +28,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Help (Slice B). Pricing shape approved 2026-12-21 (EGP
- * founding amounts, manual-first payment — see /pricing); this page
- * still promises no refund terms, only what is true today:
- * building and previewing are free, exact amount confirmed
- * before payment.
+ * founding amounts, manual-first payment — see /pricing) and
+ * refund terms approved 2026-12-22, rendered from the same
+ * shared RefundTerms/dictionary as /pricing. Lock off, no
+ * payment taken yet — the terms say so plainly.
  */
 export default async function HelpPage() {
   const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
@@ -89,12 +90,14 @@ export default async function HelpPage() {
       </section>
       {/* What starting costs, honestly: free to build/preview,
           founding amounts on /pricing, confirmed before
-          manual payment. No refund terms promised here. */}
+          manual payment — then the approved refund terms,
+          same words as /pricing. */}
       <TrustSection
         title={dict.pricePreviewTitle}
         what={dict.journeyStepStartWhat}
         action={{ href: localizedHref("/pricing", lang), label: lang === "ar" ? "شوف الأسعار" : "See pricing" }}
       />
+      <RefundTerms dict={dict} />
       {/* Declutter r3: password/API are rare detail — summary-
           then-detail. */}
       <details data-help-password-details className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">

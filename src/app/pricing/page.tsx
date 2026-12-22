@@ -5,6 +5,7 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/shared/public-lang";
 import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 import { FOUNDING_AMOUNTS } from "@/lib/shared/pricing";
+import { RefundTerms } from "@/components/trust/RefundTerms";
 
 /**
  * Pricing (shape approved 2026-12-21, founding amounts
@@ -14,7 +15,9 @@ import { FOUNDING_AMOUNTS } from "@/lib/shared/pricing";
  * only after a free pilot. Lock off, no payment taken yet.
  * Payment is manual first (InstaPay / Vodafone Cash), exact
  * amount confirmed before money moves; no card payment is
- * offered or implied here. Waheed: one distinct element (the
+ * offered or implied here. Refund terms approved 2026-12-22
+ * render below from the shared RefundTerms/dictionary — the
+ * same words /help shows, lock-off truth included. Waheed: one distinct element (the
  * Complete amount), one next step (start free), choice diet
  * (the shapes below, nothing else competing).
  */
@@ -169,6 +172,8 @@ export default async function PricingPage() {
           ))}
         </ol>
       </section>
+
+      <RefundTerms dict={getDict(lang)} />
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <Link

@@ -81,10 +81,10 @@ describe("declutter round 3", () => {
     const help = read("src/app/help/page.tsx");
     expect(help).toContain("data-help-password-details");
     expect(help).toContain("data-help-api-details");
-    // Price stays a full card; refunds section deleted as ghost
-    // payment copy (no payment system, audit 2026-12-20).
+    // Price stays a full card; approved refund terms (2026-12-22)
+    // render as one shared card below it, lock-off truth inside.
     expect(help).toContain("pricePreviewTitle");
-    expect(help).not.toContain('id="refunds"');
+    expect(help).toContain("RefundTerms");
   });
 
   it("constants: no internal copy on touched surfaces", () => {

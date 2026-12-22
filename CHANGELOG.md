@@ -7,6 +7,19 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Refund terms (2026-12-22): Shady approved — full refund
+  before publish; full within 14 days of paying if unsent to
+  guests; after sending, free postponement keeping the same
+  link and entitlement or the amount held as credit for
+  12 months on cancellation; full refund on material platform
+  failure. One shared RefundTerms rendering + dictionary copy
+  (EN/AR) on /pricing and /help, lock-off/no-payment-yet truth
+  stated plainly; refundPolicy aligned over operator-verified
+  facts only (unknown sent/payment facts never auto-refund),
+  operator audit records the money outcome, guest protection
+  unchanged. Credit-return execution stays operator-manual
+  until paid opening — no automatic refund or sending, ever.
+
 - Founding amounts (2026-12-22): Shady approved the exact EGP
   founding test amounts — Entry 699 and Complete 1,999 once per
   occasion, done-for-you 4,999 in total, organizer 2,999 per

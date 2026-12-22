@@ -16,12 +16,15 @@
  * never auto-refunds a pass — refundPolicy below says what may
  * happen to the money, and slice 4's operator surface executes it.
  *
- * Refund/revoke (policy, executed by slice 4 operator actions):
- * full refund before publish; after publish with guests holding
- * live invitations, guest protection bounds everything — links
- * and door keep working through date+48h, host editing freezes,
- * the money is the operator's case-by-case decision. A consumed
- * night is spent. Nothing here sends anything automatically.
+ * Refund/revoke (terms approved 2026-12-22, executed by slice 4
+ * operator actions): full before publish; full within 14 days
+ * of paying while unsent; after sending, free postponement on
+ * the same link/entitlement or 12-month credit on cancellation;
+ * full on material platform failure. Guest protection bounds
+ * everything — links and door keep working, host editing
+ * freezes. A consumed night is spent. Sent/payment facts are
+ * operator-verified (the platform tracks neither); unknown
+ * facts never auto-refund. Nothing here sends automatically.
  */
 import { randomUUID } from "node:crypto";
 import type { NextResponse } from "next/server";
@@ -252,6 +255,8 @@ export async function cancelEvent(input: {
  */
 export {
   refundPolicy,
+  REFUND_CREDIT_MONTHS,
+  REFUND_UNSENT_WINDOW_DAYS,
   type RefundPhase,
   type RefundPolicy,
   type RefundPolicyInput,

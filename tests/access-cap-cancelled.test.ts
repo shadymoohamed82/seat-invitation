@@ -415,9 +415,12 @@ describe("refund / revoke policy", () => {
       .toMatchObject({ passOutcome: "operator_decision", guestAccess: "protected", hostEditing: "frozen" });
   });
 
-  it("published, never opened, nobody confirmed: operator may refund and close calmly", () => {
+  it("published, never opened: unverified sent/payment facts never auto-refund", () => {
     expect(refundPolicy({ phase: "published", confirmedGuests: 0, checkedIn: false, invitationsOpened: false }))
-      .toMatchObject({ passOutcome: "refunded", guestAccess: "calm_closed" });
+      .toMatchObject({ passOutcome: "operator_decision", moneyOutcome: "operator_decision" });
+    // Verified unsent within 14 days of paying: full refund.
+    expect(refundPolicy({ phase: "published", confirmedGuests: 0, checkedIn: false, invitationsOpened: false, sentToGuests: false, daysSincePayment: 14 }))
+      .toMatchObject({ passOutcome: "refunded", moneyOutcome: "full_refund", guestAccess: "calm_closed" });
   });
 
   it("consumed / checked-in night is spent — no automatic refund, guests protected", () => {
@@ -425,11 +428,11 @@ describe("refund / revoke policy", () => {
       .toMatchObject({ passOutcome: "spent", guestAccess: "protected" });
   });
 
-  it("host cancellation never auto-refunds a published pass; return-to-available only if never opened", () => {
-    expect(refundPolicy({ phase: "cancelled", confirmedGuests: 3, checkedIn: false, invitationsOpened: true }).passOutcome)
-      .toBe("operator_decision");
+  it("host cancellation never auto-refunds; sent = postponement/12-month credit", () => {
+    expect(refundPolicy({ phase: "cancelled", confirmedGuests: 3, checkedIn: false, invitationsOpened: true }))
+      .toMatchObject({ passOutcome: "operator_decision", moneyOutcome: "postponement_or_credit", creditMonths: 12 });
     expect(refundPolicy({ phase: "cancelled", confirmedGuests: 0, checkedIn: false, invitationsOpened: false }).passOutcome)
-      .toBe("return_available");
+      .toBe("operator_decision");
   });
 
   it("enforce: revoked pass after publish does not break guest link or door (guest protection)", async () => {

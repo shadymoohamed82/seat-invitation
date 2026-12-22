@@ -18,13 +18,18 @@
  * selected. Support access to client data stays D8's separate,
  * break-glass decision.
  *
- * Refund/revoke executes slice 3's refundPolicy verbatim: full
- * refund before publish; guest protection after invitations are
- * live (links/door keep working — evaluateAccess already answers
- * ALLOWED_GUEST_PROTECTION for a revoked/refunded published
- * night); a consumed night is spent and refuses; cancelled
- * before invitations opened returns the pass to available.
- * Nothing here sends anything automatically, ever.
+ * Refund/revoke executes refundPolicy (terms approved
+ * 2026-12-22) verbatim: full before publish and within 14 days
+ * of paying while unsent; after sending, free postponement on
+ * the same link/entitlement or 12-month credit on cancellation;
+ * full on material platform failure. Guest protection after
+ * invitations are live (links/door keep working —
+ * evaluateAccess already answers ALLOWED_GUEST_PROTECTION for a
+ * revoked/refunded published night); a consumed night is spent
+ * and refuses unless the platform materially failed. This
+ * surface holds no sent/payment facts, so unverified cases stay
+ * operator_decision: the typed reason records what the operator
+ * verified with the host. Nothing auto-refunds or auto-sends.
  */
 import { randomUUID } from "node:crypto";
 import { getDb, nowIso, row, rows, withTransaction, type DbAdapter } from "@/lib/db";
@@ -317,6 +322,7 @@ export async function revokePass(
       targetAccountId: pass.account_id, reason, before,
       after: {
         ...after, policyOutcome: policy.passOutcome,
+        moneyOutcome: policy.moneyOutcome, creditMonths: policy.creditMonths,
         guestAccess: policy.guestAccess, hostEditing: policy.hostEditing,
       },
     });

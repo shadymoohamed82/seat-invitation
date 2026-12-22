@@ -134,8 +134,12 @@ founding amounts on /pricing are the only amounts shown.
 
 1. Founding amounts shown on /pricing from the single pricing leaf;
    final amounts update that leaf only, from conversion evidence.
-2. Terms + refund copy: still to be decided and written, EN + AR —
-   no refund policy is promised until then.
+2. Refund terms approved 2026-12-22 and written EN + AR on
+   /pricing and /help (full before publish; full within 14 days
+   of paying while unsent; after sending, free postponement on
+   the same link/entitlement or 12-month credit on cancellation;
+   full on material platform failure). A standalone terms page
+   is still to be written from real behaviour.
 3. Manual InstaPay/Vodafone Cash activation first; a gateway
    producer later behind the existing grant idempotency (webhook =
    source reference), manual codes remain the fallback.
@@ -148,9 +152,10 @@ founding amounts on /pricing are the only amounts shown.
 
 - No final-forever amounts beyond the labelled EGP founding test
   amounts, no discounts,
-  no trials with invented terms, no refund terms yet.
+  no trials with invented terms. Refund terms are the approved
+  2026-12-22 terms above; no checkout/gateway is promised.
 - No ticket selling or percentage-of-ticket revenue (guests never see
   price; we are not a ticketing marketplace).
 - No per-message, per-guest-reply or per-staff-seat metering.
 - No subscription table or payment provider built; the pricing page
-  states the approved shape and founding amounts only.
+  states the approved shape, founding amounts and refund terms.

@@ -92,8 +92,8 @@ describe("help: map first, no duplicate sections, where-am-I shown", () => {
     expect(help).not.toContain("trustHelpStartTitle");
     expect(help).not.toContain("trustHelpGuestTitle");
     expect(help).toContain("<PlatformMap");
-    // Price/password/API answers stay — the map cannot say those.
-    // No refund answer: no payment system exists (audit 2026-12-20).
+    // Price/refund/password/API answers stay — the map cannot
+    // say those. Refund terms approved 2026-12-22 (shared card).
     for (const k of ["pricePreviewTitle", "trustHelpPasswordTitle", "trustHelpApiTitle"])
       expect(help, k).toContain(k);
   });

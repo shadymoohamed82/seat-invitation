@@ -337,15 +337,19 @@ describe("revoke / refund — slice-3 policy executed, guest protection", () => 
     expect((await res.json()).code).toBe("PASS_STATE_CONFLICT");
   });
 
-  it("cancelled before invitations opened: pass returns to available, detached", async () => {
+  it("cancelled, operator verified unsent within 14 days: manual refund, audited", async () => {
     const { op, host, passId, eventId } = await publishedNight();
     await (await getDb()).prepare(`UPDATE events SET cancelled_at = ? WHERE id = ?`).run(new Date().toISOString(), eventId);
-    const res = await act(op, passId, { action: "refund", reason: "cancelled, never opened" });
+    const res = await act(op, passId, { action: "refund", reason: "cancelled, verified unsent within 14 days of paying" });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.pass.status).toBe("available");
-    expect(body.pass.attachedEventId).toBeNull();
+    // Unverified facts in code stay operator_decision; the
+    // operator's verified reason is the decision, never automatic.
+    expect(body.policy.passOutcome).toBe("operator_decision");
+    expect(body.pass.status).toBe("refunded");
     expect(body.pass.accountId).toBe(host.accountId);
+    const rows = await auditRows("pass_refunded");
+    expect(JSON.parse(rows[0].after_json as string).moneyOutcome).toBe("operator_decision");
   });
 });
 

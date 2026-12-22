@@ -45,11 +45,11 @@ describe("trust doors where a stranger decides", () => {
     }
   });
 
-  it("help answers what starting costs, honestly, no ghost refunds", () => {
+  it("help answers what starting costs + approved refund terms, honestly", () => {
     const src = read("src/app/help/page.tsx");
     expect(src).toContain("pricePreviewTitle");
     expect(src).toContain("journeyStepStartWhat");
-    expect(src).not.toContain('id="refunds"');
+    expect(src).toContain("RefundTerms");
   });
 });
 

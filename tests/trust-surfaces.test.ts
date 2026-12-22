@@ -27,9 +27,11 @@ describe("trust copy", () => {
     }
   });
 
-  it("no ghost payment/refund promise (no payment system yet)", () => {
-    expect("trustRefundWhat" in en).toBe(false);
-    expect("trustRefundWhat" in ar).toBe(false);
+  it("refund terms approved 2026-12-22, lock-off truth stated", () => {
+    expect(en.trustRefundWhat).toContain("No payment is taken here yet");
+    expect(ar.trustRefundWhat).not.toMatch(/[A-Za-z]/);
+    expect(en.trustRefundUnsent).toContain("14");
+    expect(ar.trustRefundAfterSent).toContain("12");
   });
 });
 
@@ -38,7 +40,7 @@ describe("trust wiring", () => {
 
   it("routes render through the shared shell with env-gated contact", () => {
     expect(read("src/app/privacy/page.tsx")).toContain("TrustShell");
-    expect(read("src/app/help/page.tsx")).not.toContain('id="refunds"');
+    expect(read("src/app/help/page.tsx")).toContain("RefundTerms");
     const chrome = read("src/components/trust/TrustChrome.tsx");
     expect(chrome).toContain("supportContact()");
     expect(chrome).toContain("hasSupportContact");
