@@ -94,6 +94,39 @@ export function hall3dShadowCasterSignature(
   return `${seats.map((s) => `${s.id}:${s.x}:${s.z}`).join("|")}#${scaled}#${tables}`;
 }
 
+/**
+ * Content signature of everything the scene reads from the tables:
+ * geometry (kind/position/scale/orientation/straight/VIP), identity
+ * (table id+label, seat id+label) and seat status. The 3 s poll
+ * hands back new arrays/objects with the same truth; keying Scene's
+ * derived memos on identity re-ran every instance-writing layout
+ * effect per unchanged poll — full instance-buffer re-uploads and
+ * a demand frame every 3 s while the guest reads. Stabilising by
+ * this signature (Hall3D) makes an unchanged poll a no-op, while
+ * any field above changing re-derives exactly as before. Fields
+ * the scene never reads (displayName, hold owner/expiry) are
+ * absent on purpose: they cannot change a pixel or a tap target,
+ * and the DOM readout reads the fresh prop, not the stable copy.
+ */
+export function hall3dTablesSignature(tables: TableWithSeats[]): string {
+  return tables
+    .map(
+      (t) =>
+        `${t.id}:${t.label}:${t.kind}:${t.x}:${t.y}:${t.vip ? 1 : 0}:` +
+        `${t.scale ?? ""}:${t.hPct ?? ""}:${t.orient ?? ""}:${t.straight ? 1 : 0}` +
+        `[${t.seats.map((s) => `${s.id}:${s.label}:${s.status}`).join(",")}]`,
+    )
+    .join("|");
+}
+
+/** Membership signature for a seat-id set: the parent rebuilds the
+ *  Set per render, so identity churn alone rewrote seat/hero
+ *  instances. Order-insensitive; undefined and empty are the same
+ *  truth to the scene (no seat is mine/selected). */
+export function hall3dSeatIdsSignature(ids?: Set<string>): string {
+  return ids ? [...ids].sort().join(",") : "";
+}
+
 /** One seat's screen position, as published for the verify harness. */
 export interface SeatScreenPoint {
   id: string;

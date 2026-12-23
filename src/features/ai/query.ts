@@ -14,11 +14,14 @@
  *
  * Minimisation: named columns only; phones, tokens and entry codes
  * are never selected; guest NAMES appear only in name-list tools
- * (names/event details are the allowed boundary). Sample guests
- * are excluded from name lists; demo scope never reaches here.
- * `body` + `protectedTerms` feed query-phrasing.ts: the model may
- * reword the body under exact-number/name validation, sources are
- * appended deterministically, template is the fallback.
+ * and only in the organizer-facing answer. Sample guests are
+ * excluded from name lists; demo scope never reaches here.
+ * `body` + `protectedTerms` feed query-phrasing.ts, which replaces
+ * every protected term (guest/event/meal name) with a placeholder
+ * before any prompt is built — no guest data reaches the model —
+ * then restores names deterministically after exact-number
+ * validation; sources are appended deterministically, template
+ * is the fallback.
  */
 import { getDb, rows } from "@/lib/db";
 import { eventStats } from "@/lib/events";
@@ -394,18 +397,27 @@ async function responseRateAnswer(ev: OwnEvent, lang: AiLanguage): Promise<OrgQu
 
 async function shortfallsAnswer(ev: OwnEvent, lang: AiLanguage): Promise<OrgQueryAnswer> {
   const s = await eventStats(ev.id);
+  // Cost bound (2026-12-23): cap the list like namesAnswer
+  // (MAX_NAMES + and-more). This body is the phrasing model's
+  // prompt; joining every shortfall guest made prompt size — and
+  // the protectedTerms validation scan — grow with the guest
+  // count for a cosmetic reword. The total stays stated so the
+  // organizer still sees the full scale; the dashboard list
+  // (eventStats) is untouched and remains complete.
+  const shown = s.shortfalls.slice(0, MAX_NAMES);
+  const more = s.shortfalls.length > MAX_NAMES;
   const body =
     s.shortfalls.length === 0
       ? lang === "ar"
         ? `مفيش حد ناقصه كراسي في «${ev.name}».`
         : `No one is short of seats for ${ev.name}.`
       : lang === "ar"
-        ? `الناقصهم كراسي في «${ev.name}»: ${s.shortfalls.map((x) => `${x.guestName} ناقصه ${x.missing}`).join("، ")}.`
-        : `Short of seats for ${ev.name}: ${s.shortfalls.map((x) => `${x.guestName} needs ${x.missing} more`).join(", ")}.`;
+        ? `الناقصهم كراسي في «${ev.name}»: ${shown.map((x) => `${x.guestName} ناقصه ${x.missing}`).join("، ")}${more ? `، وغيرهم (${s.shortfalls.length} ضيف إجمالاً)` : ""}.`
+        : `Short of seats for ${ev.name}: ${shown.map((x) => `${x.guestName} needs ${x.missing} more`).join(", ")}${more ? `, and more (${s.shortfalls.length} guests in total)` : ""}.`;
   return withSources(
     body,
     [sourceLine(lang, lang === "ar" ? "أعداد الكراسي" : "seat counts", ev)],
-    [ev.name, ...s.shortfalls.map((x) => x.guestName)],
+    [ev.name, ...shown.map((x) => x.guestName)],
   );
 }
 

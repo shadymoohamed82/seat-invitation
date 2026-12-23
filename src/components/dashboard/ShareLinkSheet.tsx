@@ -55,13 +55,23 @@ export default function ShareLinkSheet({
   const secret = shareLinkIsSecret(role);
   const [revealed, setRevealed] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
-  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  // The QR is keyed to the link it encodes: a QR generated for a
+  // previous link must never stand for the current one.
+  const [qr, setQr] = useState<{ url: string; dataUrl: string } | null>(null);
+  // A failed generation is not "no QR": it says so and offers retry
+  // instead of the tap appearing to do nothing.
+  const [qrFailed, setQrFailed] = useState(false);
+  const [qrBusy, setQrBusy] = useState(false);
+  const [qrAttempt, setQrAttempt] = useState(0);
+  const qrUrl = qr && qr.url === url ? qr.dataUrl : null;
 
   // QR generated on the device, library loaded on demand (the
   // entry-card pattern) — only after the host asks to see it.
   useEffect(() => {
     if (!qrOpen || qrUrl) return;
     let cancelled = false;
+    setQrBusy(true);
+    setQrFailed(false);
     import("qrcode")
       .then((mod) =>
         mod.default.toDataURL(url, {
@@ -72,15 +82,18 @@ export default function ShareLinkSheet({
         }),
       )
       .then((dataUrl) => {
-        if (!cancelled) setQrUrl(dataUrl);
+        if (!cancelled) setQr({ url, dataUrl });
       })
       .catch(() => {
-        if (!cancelled) setQrUrl(null);
+        if (!cancelled) setQrFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setQrBusy(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [qrOpen, qrUrl, url]);
+  }, [qrOpen, qrUrl, url, qrAttempt]);
 
   const shown = revealed ? url : maskShareLink(role, url);
   const borderColor = theme ? `${theme.gold}44` : undefined;
@@ -141,6 +154,20 @@ export default function ShareLinkSheet({
         )}
         {children}
       </div>
+
+      {qrOpen && qrFailed && !qrUrl && (
+        <p className="mt-3 text-sm font-semibold" role="alert">
+          {dict.errorWhy}{" "}
+          <button
+            type="button"
+            onClick={() => setQrAttempt((n) => n + 1)}
+            disabled={qrBusy}
+            className="underline disabled:opacity-50"
+          >
+            {dict.tryAgain}
+          </button>
+        </p>
+      )}
 
       {qrOpen && qrUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- data URL QR, generated on device

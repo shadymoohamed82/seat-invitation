@@ -7,6 +7,18 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Inventory28 (2026-12-23): CI #488 at `386a905` literal
+  Success. Silent-load bulk/share honesty, hall3d poll identity,
+  AI organizer-query privacy (guest names no longer reach the
+  phrasing model; deterministic body + protected terms only),
+  retention/erasure docs truth, demo-reset and audit sync.
+  Package completeness rechecked file-by-file (every pushed
+  test read target and new import in the paths list or already
+  on remote head — F15 prevention); full suite on the exact
+  tree 610 files passed/1 skipped, 6,157 tests passed/5
+  skipped, one named vitest-worker onTaskUpdate timeout
+  unhandled, tsc clean. Gate 10/10 RED, pricing deferred,
+  lock OFF.
 - CI487 root fix (2026-12-23): CI #487 at final head `c2b5f77`
   literal FAILED (run 51317126357) — `silent-load-siblings`
   structural pin expected `LoadFailedNotice`/`onCalmRetry` in

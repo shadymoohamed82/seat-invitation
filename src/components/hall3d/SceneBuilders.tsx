@@ -6,9 +6,9 @@
  * the orchestrator (state, tap handling); these builders draw
  * what Scene hands them and own the non-round/crown instancing.
  */
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
-import { WORLD_D, WORLD_W, boxTableInstance, planToWorld } from "./geometry";
+import { WORLD_D, WORLD_W, boxTableInstance, heroSeatInstance, planToWorld } from "./geometry";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
 import type { FlatSeat, SceneGeometries } from "./scene-shared";
 
@@ -359,5 +359,87 @@ export function TablesAndSeats(props: {
         <meshStandardMaterial color={theme.gold} roughness={0.3} metalness={0.9} emissive={theme.gold} emissiveIntensity={0.12} />
       </instancedMesh>
 
+  </>);
+}
+
+/** Hero seats — the guest's own (or just-picked) seats lit:
+ * floor ring + still beam, shape and light never colour alone,
+ * never raycast (taps pass through). Was up to 12 seats x 2
+ * meshes, each with its own geometry + material (24 draw
+ * calls); now two instanced meshes sharing one geometry +
+ * material each, same transforms (heroSeatInstance). */
+export function HeroSeats(props: {
+  theme: VenueTheme;
+  heroSeats: FlatSeat[];
+  invalidate: () => void;
+}) {
+  const { theme, heroSeats, invalidate } = props;
+  const geometries = useMemo(
+    () => ({
+      ring: new THREE.RingGeometry(0.3, 0.42, 32),
+      beam: new THREE.ConeGeometry(0.42, 3.2, 24, 1, true),
+    }),
+    [],
+  );
+  useEffect(
+    () => () => {
+      geometries.ring.dispose();
+      geometries.beam.dispose();
+    },
+    [geometries],
+  );
+  const heroRingRef = useRef<THREE.InstancedMesh>(null);
+  const heroBeamRef = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const e = new THREE.Euler();
+    const q = new THREE.Quaternion();
+    const s = new THREE.Vector3(1, 1, 1);
+    const p = new THREE.Vector3();
+    for (const [mesh, part] of [
+      [heroRingRef.current, "ring"],
+      [heroBeamRef.current, "beam"],
+    ] as const) {
+      if (!mesh) continue;
+      heroSeats.forEach((fs, i) => {
+        const t = heroSeatInstance(fs, part);
+        p.set(t.x, t.y, t.z);
+        e.set(t.rotX, 0, 0);
+        q.setFromEuler(e);
+        m.compose(p, q, s);
+        mesh.setMatrixAt(i, m);
+      });
+      mesh.count = heroSeats.length;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    invalidate();
+  }, [heroSeats, invalidate]);
+  return (<>
+    {/* data-hero-seat: named for the journey test + harness. */}
+    <instancedMesh
+      name="data-hero-seat"
+      key={`hero-rings-${heroSeats.length}`}
+      ref={heroRingRef}
+      args={[undefined, undefined, Math.max(1, heroSeats.length)]}
+      geometry={geometries.ring}
+      raycast={() => null}
+    >
+      <meshBasicMaterial color={theme.gold} transparent opacity={0.9} />
+    </instancedMesh>
+    <instancedMesh
+      key={`hero-beams-${heroSeats.length}`}
+      ref={heroBeamRef}
+      args={[undefined, undefined, Math.max(1, heroSeats.length)]}
+      geometry={geometries.beam}
+      raycast={() => null}
+    >
+      <meshBasicMaterial
+        color={theme.gold}
+        transparent
+        opacity={0.14}
+        depthWrite={false}
+        side={THREE.DoubleSide}
+      />
+    </instancedMesh>
   </>);
 }

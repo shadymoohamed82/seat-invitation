@@ -1,6 +1,6 @@
 # Account data export + erasure — decision (market gap 9.10)
 
-Status: export + erasure preview/request shipped flag-off (no flag
+Status: export + erasure preview/request shipped ungated (no flag
 gates them; they are privacy rights, not entitlement). Erasure
 **execution** ships as an operator queue (market-gaps2 slice B,
 migration 039) — never automatic, never owner-triggered alone:
@@ -148,7 +148,15 @@ Decisions still needed (Shady/operator):
 ## Stranger-alone proof (gap 7.2)
 
 `tests/stranger-alone-journey.test.ts` runs the whole journey on
-a scratch DB through the real routes, flags OFF: register →
+a scratch DB through the real routes under the shipped config
+truth (`src/lib/shared/flag-registry.ts`): core account authority,
+team workspaces and link lifetime are default-ON (unset engages;
+link lifetime unset = enforce, grandfathered), the access lock
+(`ACCESS_LOCK_MODE`) is OFF, and the staged default-off flags stay
+off for their named reasons (`AUTH_BETTER_ENABLED` external
+provider/domain, `PHOTO_OBJECT_STORAGE` external R2 config,
+`AGENT_MODEL` model spend; MCP has no flag and no exposure):
+register →
 create confirmation-only wedding saved to the account → edit →
 publish entry (refused by name, `ENTITLEMENT_REQUIRED` — a pass
 is bought/issued, never self-minted) → guest RSVP on the one
@@ -156,5 +164,6 @@ general link → host sees the reply. It proves zero operator
 intervention (no pass, code, request or operator row exists) and
 that a second stranger sees/edits none of it. Remaining gap,
 named: under a future lock flip the stranger's last step is
-payment/manual activation by design; flag-off the guest journey
-already works, which is today's product.
+payment/manual activation by design; with the lock OFF (core
+default-ON, staged flags as named above — not "flags OFF") the
+guest journey already works, which is today's product.

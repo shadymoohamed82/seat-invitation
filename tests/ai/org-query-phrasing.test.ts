@@ -85,7 +85,7 @@ describe("phrasing validator (numbers never from the model)", () => {
     const out = await phraseOrganizerAnswer(
       countsAnswer,
       "en",
-      fakeProvider("Annual Dinner so far: 2 invited, 0 confirmed, 1 still to reply, 1 declined and 0 arrived."),
+      fakeProvider("⟦A⟧ so far: 2 invited, 0 confirmed, 1 still to reply, 1 declined and 0 arrived."),
     );
     expect(out.phrased).toBe(true);
     expect(out.text).toContain("Annual Dinner so far: 2 invited");
@@ -94,10 +94,10 @@ describe("phrasing validator (numbers never from the model)", () => {
 
   it("rejects invented, changed, dropped and word-numbers", async () => {
     for (const bad of [
-      "Annual Dinner: 3 invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived.",
-      "Annual Dinner: 2 invited, 1 still to reply, 1 declined.",
-      "Annual Dinner: two invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived.",
-      "Annual Dinner: 2 invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived, plus one more table.",
+      "⟦A⟧: 3 invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived.",
+      "⟦A⟧: 2 invited, 1 still to reply, 1 declined.",
+      "⟦A⟧: two invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived.",
+      "⟦A⟧: 2 invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived, plus one more table.",
     ]) {
       const out = await phraseOrganizerAnswer(countsAnswer, "en", fakeProvider(bad));
       expect(out.phrased).toBe(false);
@@ -108,10 +108,10 @@ describe("phrasing validator (numbers never from the model)", () => {
   it("rejects renamed/dropped protected terms, fake names, contacts, source lines, wrong language", async () => {
     for (const bad of [
       "For Spring Gala: 2 invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived.",
-      "Annual Dinner with Omar: 2 invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived.",
-      "Annual Dinner: 2 invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived. Call +201001234567.",
-      "Annual Dinner: 2 invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived.\nSource: made up",
-      "في Annual Dinner: 2 مدعوون، 0 مؤكدون، 1 لسه، 1 معتذرون، 0 وصلوا.",
+      "⟦A⟧ with Omar: 2 invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived.",
+      "⟦A⟧: 2 invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived. Call +201001234567.",
+      "⟦A⟧: 2 invited, 0 confirmed, 1 still to reply, 1 declined, 0 arrived.\nSource: made up",
+      "في ⟦A⟧: 2 مدعوون، 0 مؤكدون، 1 لسه، 1 معتذرون، 0 وصلوا.",
     ]) {
       const out = await phraseOrganizerAnswer(countsAnswer, "en", fakeProvider(bad));
       expect(out.phrased).toBe(false);
@@ -136,7 +136,8 @@ describe("phrasing validator (numbers never from the model)", () => {
     const seen: string[] = [];
     const err = await phraseOrganizerAnswer(countsAnswer, "en", fakeProvider(new Error("boom"), seen));
     expect(err).toMatchObject({ phrased: false, text: countsAnswer.text });
-    expect(seen[0]).toContain(countsAnswer.body);
+    expect(seen[0]).not.toContain("Annual Dinner");
+    expect(seen[0]).toContain("⟦A⟧");
     expect(seen[0]).not.toContain(seed.guestPhoneA);
     expect(seen[0]).not.toContain(seed.guestEntryCodeA);
     expect(seen[0]).not.toContain(seed.guestTokenA);
@@ -154,13 +155,13 @@ describe("phrasing validator (numbers never from the model)", () => {
     const ok = await phraseOrganizerAnswer(
       ar,
       "ar",
-      fakeProvider("«حفل الشتاء» لحد دلوقتي: المدعوون ٤، المؤكدون ٣، لسه مردّوش ٠، المعتذرون ١، واللي وصلوا ٢."),
+      fakeProvider("«⟦A⟧» لحد دلوقتي: المدعوون ٤، المؤكدون ٣، لسه مردّوش ٠، المعتذرون ١، واللي وصلوا ٢."),
     );
     expect(ok.phrased).toBe(true);
     const bad = await phraseOrganizerAnswer(
       ar,
       "ar",
-      fakeProvider("«حفل الشتاء»: المدعوون ٥، المؤكدون ٣، لسه مردّوش ٠، المعتذرون ١، واللي وصلوا ٢."),
+      fakeProvider("«⟦A⟧»: المدعوون ٥، المؤكدون ٣، لسه مردّوش ٠، المعتذرون ١، واللي وصلوا ٢."),
     );
     expect(bad.phrased).toBe(false);
   });
@@ -260,7 +261,7 @@ function postChatReq(opts: {
 describe("route integration (phrasing seam, refusals unchanged)", () => {
   it("phrases through the seam; invented numbers fall back to template", async () => {
     __setOrgQueryProviderForTests(
-      fakeProvider("Annual Dinner so far: 2 invited, 0 confirmed, 1 still to reply, 1 declined and 0 arrived."),
+      fakeProvider("⟦A⟧ so far: 2 invited, 0 confirmed, 1 still to reply, 1 declined and 0 arrived."),
     );
     const res = await postChatReq({
       message: "How many confirmed and how many still to reply?",

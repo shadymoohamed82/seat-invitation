@@ -69,35 +69,55 @@ export default function BulkSeating({
   const { dict, lang } = useLang();
   const resolvedEventId = eventId ?? guests[0]?.eventId ?? null;
   const [rules, setRules] = useState<BulkRuleView[]>([]);
+  // A failed rules load is not "no rules": until a load succeeds the
+  // picker must not claim a table fits the rules, and a failed reload
+  // keeps the known rules standing beside the honest notice + retry.
+  const [rulesKnown, setRulesKnown] = useState(false);
+  const [rulesFailed, setRulesFailed] = useState(false);
+  const [rulesBusy, setRulesBusy] = useState(false);
+  const [rulesAttempt, setRulesAttempt] = useState(0);
   // Per-table rule verdicts (§b.3): the rules for this event, read
   // client-side from the same seating-rules GET the panel uses. The
   // backend is untouched — the verdict is a pre-check; the assign
-  // API still refuses a hard-rule breach per seat.
+  // API still refuses a hard-rule breach per seat, so seating stays
+  // available while the rules are unknown.
   useEffect(() => {
     if (!resolvedEventId) return;
     let cancelled = false;
+    setRulesBusy(true);
     // S-27 (L-11): the background rules prefetch is bounded at
-    // 10 s — on a timeout the catch below falls back to free-seat
-    // counts only, exactly as when offline.
+    // 10 s — a timeout lands in the same honest failure as offline.
     const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
     void hostFetch(
       `/api/events/${resolvedEventId}/seating-rules`,
       resolvedEventId,
       { signal: wait.signal },
     )
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (!res.ok) throw new Error("seating-rules load failed");
+        return res.json();
+      })
       .then((data: { rules?: BulkRuleView[] } | null) => {
-        if (!cancelled && data) setRules(data.rules ?? []);
+        if (cancelled) return;
+        if (!data || !Array.isArray(data.rules)) {
+          setRulesFailed(true);
+          return;
+        }
+        setRules(data.rules);
+        setRulesKnown(true);
+        setRulesFailed(false);
       })
       .catch(() => {
-        // No verdicts without the rules — the picker falls back to
-        // free-seat counts only, exactly as before.
+        if (!cancelled) setRulesFailed(true);
       })
-      .finally(() => wait.done());
+      .finally(() => {
+        wait.done();
+        if (!cancelled) setRulesBusy(false);
+      });
     return () => {
       cancelled = true;
     };
-  }, [resolvedEventId]);
+  }, [resolvedEventId, rulesAttempt]);
   const unplaced = useMemo(
     () =>
       guests.filter(
@@ -285,7 +305,8 @@ export default function BulkSeating({
   function tableBadge(table: TableWithSeats): string | null {
     if (!chosenGroup) return null;
     const v = verdictFor(table, chosenGroup.members);
-    if (v.level === "fits") return dict.bulkVerdictFits;
+    // No fits claim until the rules have actually been read.
+    if (v.level === "fits") return rulesKnown ? dict.bulkVerdictFits : null;
     if (v.level === "soft")
       return dict.bulkVerdictSoft.replace(
         "{reason}",
@@ -374,6 +395,19 @@ export default function BulkSeating({
         <p className="mt-2 text-sm chrome-ink-2">{dict.noUnseated}</p>
       ) : (
         <>
+          {rulesFailed && (
+            <p className="mt-3 text-sm font-semibold" role="alert">
+              {dict.rulesLoadFailed}{" "}
+              <button
+                type="button"
+                onClick={() => setRulesAttempt((n) => n + 1)}
+                disabled={rulesBusy}
+                className="underline disabled:opacity-50"
+              >
+                {dict.tryAgain}
+              </button>
+            </p>
+          )}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="text-sm font-semibold">{dict.bulkGroupLabel}</span>
@@ -438,7 +472,9 @@ export default function BulkSeating({
           {chosenGroup && chosenTable && fits && chosenVerdict && (
             <div className="mt-2 text-sm">
               {chosenVerdict.level === "fits" ? (
-                <p className="font-semibold">{dict.bulkVerdictFits}</p>
+                rulesKnown ? (
+                  <p className="font-semibold">{dict.bulkVerdictFits}</p>
+                ) : null
               ) : chosenVerdict.level === "soft" ? (
                 <p className="font-semibold">
                   {dict.bulkVerdictSoft.replace(

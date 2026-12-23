@@ -58,8 +58,8 @@ import {
 } from "./geometry";
 import type { TableWithSeats } from "@/lib/types";
 import { CameraRig, SeatScreenBridge } from "./CameraRig";
-import { FloorAndStage, TablesAndSeats, useTableInstances } from "./SceneBuilders";
-import { hall3dRenderBudget, hall3dShadowCasterSignature, seatColor, type FlatSeat, type Hall3DProps } from "./scene-shared";
+import { FloorAndStage, HeroSeats, TablesAndSeats, useTableInstances } from "./SceneBuilders";
+import { hall3dRenderBudget, hall3dSeatIdsSignature, hall3dShadowCasterSignature, hall3dTablesSignature, seatColor, type FlatSeat, type Hall3DProps } from "./scene-shared";
 
 // three-mesh-bvh: BVH-accelerated raycasting for the table, floor and
 // stage meshes — a tap resolves against a bounding-volume hierarchy
@@ -87,11 +87,29 @@ function buildBVH(geometry: THREE.BufferGeometry): void {
   ) as unknown as NonNullable<THREE.BufferGeometry["boundsTree"]>;
 }
 
+/**
+ * Identity stabiliser: return the previous value while its content
+ * signature is unchanged. The poll (and the parent's per-render
+ * seat-id Sets) churn identities every few seconds; without this,
+ * every memo/effect below re-ran per unchanged poll — rewriting
+ * all instance matrices/colours, re-uploading the GPU buffers and
+ * invalidating a demand frame while the guest just reads. A
+ * discarded concurrent render can only cache a content-equal
+ * value, so the render-phase ref write cannot go stale.
+ */
+function useStableBySignature<T>(value: T, signature: string): T {
+  const ref = useRef<{ signature: string; value: T } | null>(null);
+  if (ref.current === null || ref.current.signature !== signature) {
+    ref.current = { signature, value };
+  }
+  return ref.current.value;
+}
+
 function Scene({
-  tables,
+  tables: tablesProp,
   theme,
-  mySeatIds,
-  selectedSeatIds,
+  mySeatIds: mySeatIdsProp,
+  selectedSeatIds: selectedSeatIdsProp,
   onSeatClick,
   focusedTableLabel,
   onFocusTable,
@@ -101,6 +119,15 @@ function Scene({
   onEntryPushChange,
 }: Hall3DProps) {
   const invalidate = useThree((s) => s.invalidate);
+  // Content-stable inputs (see useStableBySignature): an unchanged
+  // poll keeps these identities, so no derived memo or instance
+  // effect below runs and the demand loop stays asleep.
+  const tables = useStableBySignature(
+    tablesProp, hall3dTablesSignature(tablesProp));
+  const mySeatIds = useStableBySignature(
+    mySeatIdsProp, hall3dSeatIdsSignature(mySeatIdsProp));
+  const selectedSeatIds = useStableBySignature(
+    selectedSeatIdsProp, hall3dSeatIdsSignature(selectedSeatIdsProp));
 
   // Flat seat list, in table order — the instanced mesh's instanceId
   // IS the index into this list, so a tap resolves to a real seat.
@@ -358,9 +385,13 @@ function Scene({
   // a floor ring + a still beam of light — shape and light, never
   // colour alone, and never raycast (taps pass through). Capped:
   // a party, not a second seat layer.
-  const heroSeats = flatSeats
-    .filter((fs) => mySeatIds?.has(fs.seat.id) || selectedSeatIds?.has(fs.seat.id))
-    .slice(0, 12);
+  const heroSeats = useMemo(
+    () =>
+      flatSeats
+        .filter((fs) => mySeatIds?.has(fs.seat.id) || selectedSeatIds?.has(fs.seat.id))
+        .slice(0, 12),
+    [flatSeats, mySeatIds, selectedSeatIds],
+  );
   // Sparse dust in the hall light: one static Points draw inside
   // the geometry budget; no loop, so demand rendering still idles.
   const particleGeometry = useMemo(() => {
@@ -456,30 +487,8 @@ function Scene({
         crownRef={crownRef} seatsRef={seatsRef}
         backsRef={backsRef} centrepieceRef={centrepieceRef}
       />
-      {heroSeats.map((fs) => (
-        <group key={fs.seat.id} position={[fs.x, 0, fs.z]}>
-          {/* data-hero-seat: named for the journey test + harness. */}
-          <mesh
-            name="data-hero-seat"
-            position={[0, 0.02, 0]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            raycast={() => null}
-          >
-            <ringGeometry args={[0.3, 0.42, 32]} />
-            <meshBasicMaterial color={theme.gold} transparent opacity={0.9} />
-          </mesh>
-          <mesh position={[0, 1.6, 0]} raycast={() => null}>
-            <coneGeometry args={[0.42, 3.2, 24, 1, true]} />
-            <meshBasicMaterial
-              color={theme.gold}
-              transparent
-              opacity={0.14}
-              depthWrite={false}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        </group>
-      ))}
+      {/* data-hero-seat rings + beams, instanced (SceneBuilders). */}
+      <HeroSeats theme={theme} heroSeats={heroSeats} invalidate={invalidate} />
       <points geometry={particleGeometry} raycast={() => null}>
         <pointsMaterial
           color={theme.gold}

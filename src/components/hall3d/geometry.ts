@@ -111,6 +111,20 @@ export function boxTableInstance(table: TableWithSeats): {
   };
 }
 
+/** One hero seat (own/just-picked) as ring + beam instances:
+ * the exact position/rotation the old per-seat meshes used —
+ * floor ring flat at y 0.02, still light beam centred y 1.6.
+ * Instanced like seats/tables: a party of 12 is 2 draw calls
+ * with one shared geometry + material each, not 24 meshes. */
+export function heroSeatInstance(
+  seat: { x: number; z: number },
+  part: "ring" | "beam",
+): { x: number; y: number; z: number; rotX: number } {
+  return part === "ring"
+    ? { x: seat.x, y: 0.02, z: seat.z, rotX: -Math.PI / 2 }
+    : { x: seat.x, y: 1.6, z: seat.z, rotX: 0 };
+}
+
 /** Floor gap between two neighbouring tables' cloth edges, in
  * world units, given their centre distance along one axis. */
 export function clothGapWorld(centreDistance: number, table: TableWithSeats): number {
