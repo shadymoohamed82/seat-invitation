@@ -518,6 +518,7 @@ export const ar: Dict = {
   accentAppliesNote: "لون التمييز بتاع المنظّم بيحل محل الذهبي في الدعوة دي، عشان كده ألوانها مختلفة عن كروت الشكل. ده لون هويتك، مش قاعة تانية.",
   accentOverriddenByLookNote: "لون التمييز بتاع المنظّم متظبط، بس شكل الدعوة المختار فوق هو اللي بيكسب للفعالية دي، فاللون مش هيغيّر ألوان الدعوة دي.",
   saveSettings: "احفظ الإعدادات",
+  save: "احفظ",
   // Delete event (v2.2): host-only, two-tap confirm, cannot be undone.
   deleteEvent: "احذف الفعالية دي",
   deleteEventWhat:
@@ -1583,15 +1584,11 @@ export const ar: Dict = {
   dashGroupNeedsOne: "واحد محتاجك",
   // Details Wave 2 — host menu (S8): places bar / rail.
   menuLabel: "قائمة المناسبة",
-  menuOverview: "نظرة عامة",
   menuHome: "الرئيسية",
   menuInvitation: "الدعوة",
   menuNight: "الليلة",
   menuPeopleAccess: "الناس والصلاحيات",
   menuGuests: "الضيوف والردود",
-  menuHall: "القاعة",
-  menuShare: "المشاركة",
-  menuDoor: "الباب",
   menuMore: "المزيد",
   menuSettings: "الإعدادات",
   menuDuplicate: "تكرار المناسبة",

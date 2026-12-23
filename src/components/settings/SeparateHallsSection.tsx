@@ -15,6 +15,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
 import { LoadFailedNotice, Skeleton } from "@/components/ui";
 import { defaultHallSections, sectionCounts, type HallSection, type HallSectionId } from "@/lib/shared/hall-sections";
+import { startPoller } from "@/lib/shared/poll-schedule";
 
 /**
  * The hallSections value renders from props — SettingsForm owns
@@ -26,7 +27,12 @@ import { defaultHallSections, sectionCounts, type HallSection, type HallSectionI
  * promise (and a parent reload would clobber unsaved Night
  * edits). Its states stay honest: pending is a skeleton, never
  * zero counts; a failed reload keeps the known list under the
- * notice; editing never refetches — only a completed save does.
+ * notice; editing never refetches — a completed save does, and
+ * so does the freshness pair below (hidden rooms stay mounted,
+ * so without it arrivals/guests changed elsewhere never landed
+ * while Night stayed open). Every landed reload also prunes the
+ * selected set to guests still listed: a deleted guest must not
+ * linger as an invisible selected count or a ghost bulk id.
  */
 export default function SeparateHallsSection({
   eventId,
@@ -71,10 +77,19 @@ export default function SeparateHallsSection({
   const [assignmentsLoaded, setAssignmentsLoaded] = useState(false);
   const [loadBusy, setLoadBusy] = useState(false);
   const loadSeq = useRef(0);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  // Bumped by every successful assign: a reload that started
+  // before the assign may carry the pre-assign list, and landing
+  // it would silently revert the organizer's tap.
+  const mutationSeq = useRef(0);
   // A failed assignment load is not "no guests, zero counts":
   // say so with retry instead of presenting the empty lie.
-  const loadAssignments = useCallback(async () => {
+  // Resolves whether fresh assignments landed (the poller backs
+  // off and retries on false; a superseded load resolves true —
+  // the newer load owns the state).
+  const loadAssignments = useCallback(async (): Promise<boolean> => {
     const seq = ++loadSeq.current;
+    const mutationsAtStart = mutationSeq.current;
     setLoadBusy(true);
     try {
       const res = await hostFetch(`/api/events/${eventId}`, eventId, { cache: "no-store" });
@@ -91,13 +106,29 @@ export default function SeparateHallsSection({
           !(data as { tables: unknown[] }).tables.every((t) => rowOk(t, "label"))) {
         throw new Error("assignments load shape");
       }
-      if (loadSeq.current !== seq) return;
-      setGuests((data as { guests: typeof guests }).guests);
+      if (loadSeq.current !== seq) return true;
+      if (mutationSeq.current !== mutationsAtStart) {
+        // An assign landed while this load was in flight: its
+        // list may predate the assign. Discard and re-read once
+        // so neither the assign nor anything else it carried
+        // (an arrival in the same window) is lost.
+        return loadAssignments();
+      }
+      const nextGuests = (data as { guests: typeof guests }).guests;
+      setGuests(nextGuests);
       setTables((data as { tables: typeof tables }).tables);
+      const listed = new Set(nextGuests.map((g) => g.id));
+      setSelected((prev) =>
+        [...prev].every((id) => listed.has(id))
+          ? prev
+          : new Set([...prev].filter((id) => listed.has(id))),
+      );
       setAssignmentsLoaded(true);
       setLoadFailed(false);
+      return true;
     } catch {
       if (loadSeq.current === seq) setLoadFailed(true);
+      return false;
     } finally {
       if (loadSeq.current === seq) setLoadBusy(false);
     }
@@ -107,7 +138,52 @@ export default function SeparateHallsSection({
     void loadAssignments();
     return () => { loadSeq.current += 1; };
   }, [savedOn, saveCount, loadAssignments]);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  // Freshness while Night stays open — the house pair, no new
+  // layer: the dashboard's version-gated poll (useDashboard:
+  // startPoller 3 s, hidden tabs skip, full payload only when
+  // the fingerprint moves — arrivals, RSVPs, guest add/delete
+  // all move it) plus the door's focus refetch (door-view),
+  // because the fingerprint carries no sectionId/partySize/table
+  // edits: those made elsewhere land when the organizer returns
+  // to this window. Not phase-aware cadence: that exists for
+  // 300 guest invitation tabs, and section reception times are
+  // not the event date — one organizer tab polls like the
+  // dashboard it sits in. A failed tick is honest stale: the
+  // known list stays under the load-failed notice, the baseline
+  // does not advance past a change whose reload failed, and
+  // startPoller backs off. Halls off = no poller, no listener.
+  const versionRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!savedOn) return;
+    const tick = async (): Promise<boolean> => {
+      if (document.hidden) return true;
+      try {
+        const res = await hostFetch(`/api/events/${eventId}/version`, eventId, { cache: "no-store" });
+        if (!res.ok) throw new Error("version load failed");
+        const data: unknown = await res.json();
+        const version = (data as { version?: unknown } | null)?.version;
+        if (typeof version !== "string") throw new Error("version load shape");
+        if (versionRef.current === null) {
+          versionRef.current = version;
+          return true;
+        }
+        if (version === versionRef.current) return true;
+        const loaded = await loadAssignments();
+        if (loaded) versionRef.current = version;
+        return loaded;
+      } catch {
+        setLoadFailed(true);
+        return false;
+      }
+    };
+    const poller = startPoller(tick, { baseMs: 3000 });
+    const onFocus = () => { void loadAssignments(); };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      poller.stop();
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [savedOn, eventId, loadAssignments]);
   const [bulkBusy, setBulkBusy] = useState(false);
   async function assignBulk(sectionId: HallSectionId | null) {
     if (selected.size === 0 || bulkBusy) return;
@@ -118,6 +194,7 @@ export default function SeparateHallsSection({
         body: JSON.stringify({ guestIds: [...selected], sectionId }),
       });
       if (!res.ok) throw new Error(`bulk failed: ${res.status}`);
+      mutationSeq.current += 1;
       setGuests((gs) => gs.map((g) => (selected.has(g.id) ? { ...g, sectionId } : g)));
       setSelected(new Set());
     } catch { setError(true); } finally { setBulkBusy(false); }
@@ -132,6 +209,7 @@ export default function SeparateHallsSection({
       });
     } catch { setError(true); return; }
     if (!res.ok) { setError(true); return; }
+    mutationSeq.current += 1;
     if (kind === "guestId") setGuests((gs) => gs.map((g) => (g.id === id ? { ...g, sectionId } : g)));
     else setTables((ts) => ts.map((tb) => (tb.id === id ? { ...tb, sectionId } : tb)));
   }
@@ -258,7 +336,7 @@ export default function SeparateHallsSection({
       )}
       <button type="button" onClick={save} disabled={!changed || saving} aria-busy={saving}
         className="chrome-accent-solid mt-4 min-h-11 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50">
-        {dict.deadlineDispositionSave}
+        {dict.save}
       </button>
       {saved && <span className="ms-3 text-sm chrome-ink-2">{dict.rushSaved}</span>}
       {error && <span className="ms-3 text-sm">{dict.errorTitle}</span>}

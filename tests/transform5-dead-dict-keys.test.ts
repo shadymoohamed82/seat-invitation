@@ -33,8 +33,12 @@
  *   longer string than the deleted pickEventFirst value).
  *
  * Test-only keys (61 absent from src but read by tests, e.g.
- * settingsGroup*, menuShare, landingDoorTeam, heroDemoWhat) are KEPT:
- * deleting them means rewriting those proofs, outside this slice.
+ * settingsGroup*, landingDoorTeam, heroDemoWhat) were KEPT then:
+ * deleting them meant rewriting those proofs. Lane C (2026-12-23)
+ * did that rewrite for the last four menu words (menuOverview /
+ * menuHall / menuShare / menuDoor — the rooms are Home · Guests ·
+ * Invitation · Night now, closed labelKey unions, no constructed
+ * `menu`+suffix read in src), so they join DEAD below.
  */
 import { describe, expect, it } from "vitest";
 import { dicts } from "@/lib/i18n";
@@ -148,6 +152,11 @@ const DEAD = [
   "automationNextStep",
   "automationWaitingTitle",
   "automationInboxTitle",
+  // Lane C 2026-12-23: test-only menu words, no src reader.
+  "menuOverview",
+  "menuHall",
+  "menuShare",
+  "menuDoor",
 ] as const;
 
 // Constructed at runtime in src/lib/ai-classify.ts — never literal,

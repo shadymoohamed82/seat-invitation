@@ -97,6 +97,9 @@ export async function GET(req: NextRequest) {
     if (lifetimeGate) return lifetimeGate;
     // VIP = booked at a VIP table (the seat-colour language: a gold
     // crown marks VIP reserved). One query for the whole event.
+    // Tenant scope: the table join is bound to the seat's event, so
+    // a corrupt seat pointing at another event's VIP table never
+    // crowns this event's guest.
     const db = await getDb();
     const vipGuestIds = new Set(
       rows<{ guest_id: string }>(
@@ -105,7 +108,7 @@ export async function GET(req: NextRequest) {
             `SELECT DISTINCT b.guest_id AS guest_id
              FROM bookings b
              JOIN seats s ON s.id = b.seat_id
-             JOIN tables t ON t.id = s.table_id
+             JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
              WHERE s.event_id = ? AND t.vip = 1`,
           )
           .all(eventId),

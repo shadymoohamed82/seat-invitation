@@ -279,13 +279,24 @@ export async function listGuests(eventId: string): Promise<GuestView[]> {
     if (ra !== rb) return ra - rb;
     return collator.compare(a.name, b.name);
   });
+  // Tenant-scoped joins (link-resends / seat-pick precedent):
+  // composite FKs (010/011) refuse cross-event rows today, but a
+  // corrupt or pre-composite-FK legacy row must never surface a
+  // foreign guest's booking or a foreign table's label/kind to
+  // this event's host — the guest simply reads as unseated and
+  // can be reassigned. guests/tables/seats event_id all exist
+  // since 000, so this stays valid on pre-010 schemas (unlike
+  // bookings.event_id, which must not be named here). No LIMIT:
+  // this is the host's complete guest list; a silent cap would
+  // drop guests, and the one event bounds the read.
   const bookings = rows<Record<string, unknown>>(
     await db
       .prepare(
         `SELECT b.guest_id, t.label AS table_label, t.kind AS table_kind, s.label AS seat_label
          FROM bookings b
          JOIN seats s ON s.id = b.seat_id
-         JOIN tables t ON t.id = s.table_id
+         JOIN guests g ON g.id = b.guest_id AND g.event_id = s.event_id
+         JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
          WHERE s.event_id = ?`,
       )
       .all(eventId),

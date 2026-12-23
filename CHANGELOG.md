@@ -7,6 +7,25 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Inventory34 (2026-12-23, local package, NOT pushed): CI #495
+  at `9e3cf7d` literal Failure — orphaned remote NightViz.tsx
+  used dict keys deleted in Inventory33 (file deleted locally,
+  deletion never pushed); root fix is deleting that one remote
+  file (zero code importers, GitHub search verified), awaiting
+  Shady present for the one deletion card, no stacking over red.
+  Tenant scope: door still-outside/check-in/sections joins and
+  guests/CSV/host-calm bookings joins bound to the guest's own
+  event — foreign labels/VIP crowns, foreign-booking admission,
+  and replay CONFLICT oracle closed. Agent audit seq allocation
+  serialised under an advisory allocator lock (parent-row lock
+  alone cannot fix a global MAX+1). Dictionary: last 4 test-only
+  menu keys deleted, generic save label added (3,033 -> 3,030
+  per language, parity exact); walk-in/separate-halls save
+  buttons no longer say "Save deadline rule". Separate halls:
+  version-gated poll + focus refetch, selection pruned on
+  reload, honest stale. Door counters Home vs Night judged
+  distinct decisions, both kept. Full suite 4 shards 6,293
+  passed / 0 failed / 5 pending, tsc clean. Gate 10/10 RED.
 - Inventory33 (2026-12-23): CI #494 at `1fdd19b` literal
   Success (Inventory32). VIP-unseated badge moves from Night
   to Home, where VipAssign actually lives — with the door off

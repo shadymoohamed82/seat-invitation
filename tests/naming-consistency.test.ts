@@ -27,8 +27,10 @@ describe("Guests: two destinations, two names", () => {
   it("menu item matches the dashboard place it shows (S8)", () => {
     expect(en.menuGuests).toBe("Guests & replies");
     expect(ar.menuGuests).toBe("الضيوف والردود");
-    expect(en.menuShare).toBe("Share");
-    expect(ar.menuShare).toBe("المشاركة");
+    // No Share destination any more (rooms: Home · Guests ·
+    // Invitation · Night) — its menu word is gone, not renamed.
+    expect("menuShare" in en).toBe(false);
+    expect("menuShare" in ar).toBe(false);
   });
   it("the guests page keeps its own plain name", () => {
     expect(en.guests).toBe("Guests");

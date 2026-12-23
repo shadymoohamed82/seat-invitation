@@ -73,8 +73,8 @@ describe("event workspace frame", () => {
     expect(menu).toContain("visibleDestinations");
   });
   it("labels reused are language-pure EN/AR pairs", () => {
-    for (const k of ["menuMyEvents", "menuOverview", "invitationLinks", "guests",
-      "menuHall", "menuDoor", "menuShare"] as const) {
+    for (const k of ["menuMyEvents", "menuHome", "invitationLinks", "guests",
+      "menuGuests", "menuInvitation", "menuNight"] as const) {
       expect(en[k], k).toMatch(/[A-Za-z]/);
       expect(en[k], k).not.toMatch(/[؀-ۿ]/);
       expect(ar[k], k).toMatch(/[؀-ۿ]/);

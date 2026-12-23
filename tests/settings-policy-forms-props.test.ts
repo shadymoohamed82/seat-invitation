@@ -89,9 +89,13 @@ function render(node: React.ReactNode, lang: "en" | "ar" = "en") {
 }
 const radios = (c: HTMLElement, name: string) =>
   [...c.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
-const saveButton = (c: HTMLElement, lang: "en" | "ar" = "en") =>
+const saveButton = (
+  c: HTMLElement,
+  lang: "en" | "ar" = "en",
+  label: string = getDict(lang).deadlineDispositionSave,
+) =>
   [...c.querySelectorAll("button")].find(
-    (b) => b.textContent?.trim() === getDict(lang).deadlineDispositionSave,
+    (b) => b.textContent?.trim() === label,
   );
 
 beforeEach(() => {
@@ -166,6 +170,13 @@ describe("WalkinPolicyForm renders from props", () => {
     try {
       await flush();
       expect(container.textContent).toContain(getDict("ar").rushPolicy);
+      // Plain generic save — never the deadline rule's label.
+      expect(getDict("ar").save).toBe("احفظ");
+      const btn = saveButton(container, "ar", getDict("ar").save);
+      expect(btn, "save button").toBeTruthy();
+      expect(btn!.textContent?.trim()).not.toBe(
+        getDict("ar").deadlineDispositionSave,
+      );
       const checked = radios(container, "walkin-policy").map((r) => r.checked);
       expect(checked).toEqual([false, true, false]);
       expect(hostFetchMock).not.toHaveBeenCalled();
@@ -189,8 +200,13 @@ describe("WalkinPolicyForm renders from props", () => {
     try {
       await flush();
       await act(async () => radios(container, "walkin-policy")[2].click());
-      const btn = saveButton(container);
+      // Plain generic save — never "Save deadline rule".
+      expect(getDict("en").save).toBe("Save");
+      const btn = saveButton(container, "en", getDict("en").save);
       expect(btn, "save button").toBeTruthy();
+      expect(btn!.textContent?.trim()).not.toBe(
+        getDict("en").deadlineDispositionSave,
+      );
       await act(async () => btn!.click());
       await flush();
       expect(hostFetchMock).toHaveBeenCalledTimes(1);

@@ -105,10 +105,15 @@ describe("settings groups — words", () => {
       expect(en[dead], `en.${dead}`).toBeUndefined();
       expect(ar[dead], `ar.${dead}`).toBeUndefined();
     }
-    // The words themselves live on where they render: the guests
-    // page word and the menu's Door word are untouched.
+    // The guests page word lives on where it renders; the old
+    // menu words (Overview/Hall/Share/Door) render nowhere — the
+    // rooms are Home · Guests · Invitation · Night — so their
+    // keys are gone too, not left dead (Lane C).
     expect(getDict("en").guests).toBe("Guests");
-    expect(getDict("en").menuDoor).toBe("Door");
+    for (const dead of ["menuOverview", "menuHall", "menuShare", "menuDoor"]) {
+      expect(en[dead], `en.${dead}`).toBeUndefined();
+      expect(ar[dead], `ar.${dead}`).toBeUndefined();
+    }
   });
 
   it("the old evening/after-the-night dividers are gone, not left dead", () => {

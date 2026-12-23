@@ -186,15 +186,14 @@ describe("dashboard places — composer shape (structural pin)", () => {
   });
 
   it("place labels exist in both languages, language-pure", () => {
-    expect(en.menuOverview).toBe("Overview");
+    expect(en.menuHome).toBe("Home");
     expect(en.menuGuests).toBe("Guests & replies");
-    expect(en.menuHall).toBe("Hall");
-    expect(en.menuDoor).toBe("Door");
     expect(en.menuInvitation).toBe("Invitation");
+    expect(en.menuNight).toBe("Night");
+    expect(ar.menuHome).toBe("الرئيسية");
     expect(ar.menuGuests).toBe("الضيوف والردود");
-    expect(ar.menuHall).toBe("القاعة");
-    expect(ar.menuDoor).toBe("الباب");
     expect(ar.menuInvitation).toBe("الدعوة");
+    expect(ar.menuNight).toBe("الليلة");
     for (const key of ["dashGroupNeeds", "dashGroupNeedsOne"] as const) {
       expect(en[key]).not.toMatch(/[؀-ۿ]/);
       expect(ar[key].replace("{count}", "")).not.toMatch(/[A-Za-z]/);

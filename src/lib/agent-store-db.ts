@@ -16,7 +16,10 @@
  * AGENT_TOOLS is off — the approval routes 404 before touching it.
  */
 import { randomUUID } from "node:crypto";
-import { getDb, row, rows, type DbAdapter } from "./db";
+import {
+  getDb, hasAmbientTransaction, lockOperationId, row, rows,
+  withTransaction, type DbAdapter,
+} from "./db";
 import type { AgentStore } from "./agent-store";
 import {
   AgentError,
@@ -223,29 +226,89 @@ export class DbAgentStore implements AgentStore {
     return found ? approvalFromRow(found) : undefined;
   }
 
+  /**
+   * Append one audit row with the next GLOBAL seq.
+   *
+   * seq is a single global sequence (readers order a tenant's
+   * trail by it) and migration 044 gives it no UNIQUE index, so
+   * allocating it as MAX(seq)+1 in one unserialised statement
+   * races on Postgres: two concurrent appends — routinely for
+   * different tasks and tenants — read the same MAX under READ
+   * COMMITTED and land duplicate seq, blurring which transition
+   * came first. A parent-task row lock alone cannot fix that
+   * (different tasks take different locks), so allocation is
+   * serialised itself: one transaction locks the parent task
+   * row FOR UPDATE under the tenant predicate (the link-resends
+   * / print-version precedent; this is also the cross-tenant
+   * injection check — no such task, no row), then takes the
+   * constant-key advisory xact lock that serialises every
+   * allocator, then reads MAX and inserts under both locks.
+   * Lock order is parent-then-allocator on purpose: same-task
+   * appends queue on the parent before touching the allocator,
+   * different-task appends queue only on the allocator, and an
+   * ambient caller already holding the parent row re-enters its
+   * own lock — no cycle. SQLite needs no lock clauses: BEGIN
+   * IMMEDIATE serialises writers, and lockOperationId is a
+   * no-op there (and on pg-mem, which has no advisory locks and
+   * no concurrent writers to serialise).
+   *
+   * No UNIQUE(seq) migration: it would fail to build over any
+   * duplicate seq the race already wrote, and renumbering an
+   * audit trail to satisfy it rewrites the proof it exists to
+   * keep. The locks prevent new duplicates, history untouched.
+   *
+   * Transaction ownership: with no explicit adapter this joins
+   * a caller's ambient transaction when one is active (the
+   * allocator lock then holds until the caller commits, and a
+   * caller rollback takes the audit row with it), otherwise it
+   * opens its own. An explicit adapter is caller-owned: pass a
+   * transaction-bound adapter for the Postgres guarantee (no
+   * in-tree caller passes one today).
+   */
   async appendAudit(entry: AgentAuditEntry): Promise<void> {
-    const db = await this.db();
-    // One statement: seq is assigned from the current maximum and
-    // the row lands only if the task exists under this tenant.
-    const { changes } = await db.prepare(
-      `INSERT INTO agent_audit_log (
-         id, tenant_id, task_id, tool_name, action, actor_id,
-         actor_kind, detail, created_at, seq)
-       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?,
-              COALESCE((SELECT MAX(seq) FROM agent_audit_log), 0) + 1
-       WHERE EXISTS (
-         SELECT 1 FROM agent_tasks WHERE id = ? AND tenant_id = ?)`,
-    ).run(
-      entry.id, entry.tenantId, entry.taskId, entry.toolName,
-      entry.action, entry.actorId, entry.actorKind, entry.detail,
-      entry.createdAt, entry.taskId, entry.tenantId,
+    if (this.adapter) return this.appendAuditOn(this.adapter, entry);
+    if (hasAmbientTransaction()) {
+      return this.appendAuditOn(await getDb(), entry);
+    }
+    return withTransaction((tx) => this.appendAuditOn(tx, entry));
+  }
+
+  private async appendAuditOn(
+    tx: DbAdapter,
+    entry: AgentAuditEntry,
+  ): Promise<void> {
+    const lock = tx.kind === "pg" ? " FOR UPDATE" : "";
+    const parent = row<{ id: string }>(
+      await tx.prepare(
+        `SELECT id FROM agent_tasks WHERE id = ? AND tenant_id = ?${lock}`,
+      ).get(entry.taskId, entry.tenantId),
     );
-    if (changes !== 1) {
+    if (!parent) {
       throw new AgentError(
         "TASK_NOT_FOUND",
         "audit entry names no task of this tenant",
       );
     }
+    // Constant key: every allocator queues on the same advisory
+    // lock, so the MAX read below always sees the previous
+    // append committed. A hash collision with a door operation
+    // id only serialises two unrelated transactions briefly.
+    await lockOperationId(tx, "agent-audit-seq");
+    const prev = row<{ seq: number | null }>(
+      await tx.prepare(
+        `SELECT MAX(seq) AS seq FROM agent_audit_log`,
+      ).get(),
+    );
+    await tx.prepare(
+      `INSERT INTO agent_audit_log (
+         id, tenant_id, task_id, tool_name, action, actor_id,
+         actor_kind, detail, created_at, seq)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      entry.id, entry.tenantId, entry.taskId, entry.toolName,
+      entry.action, entry.actorId, entry.actorKind, entry.detail,
+      entry.createdAt, Number(prev?.seq ?? 0) + 1,
+    );
   }
 
   async listAudit(tenantId: string, taskId?: string) {

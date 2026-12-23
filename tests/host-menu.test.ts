@@ -71,7 +71,7 @@ describe("host menu — one nav model from places", () => {
       expect(ar[d.labelKey], d.id).toMatch(/[؀-ۿ]/);
       expect(ar[d.labelKey], d.id).not.toMatch(/[A-Za-z]/);
     }
-    expect(ar.menuOverview).toBe("نظرة عامة");
+    expect(ar.menuHome).toBe("الرئيسية");
     expect(ar.menuInvitation).toBe("الدعوة");
   });
 });

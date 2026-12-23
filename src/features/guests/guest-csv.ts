@@ -95,13 +95,21 @@ export async function buildGuestCsv(eventId: string): Promise<string> {
       .prepare(`SELECT * FROM guests WHERE event_id = ? ORDER BY created_at`)
       .all(eventId),
   );
+  // Tenant-scoped joins, same rule as listGuests: a corrupt or
+  // pre-composite-FK cross-event row never puts a foreign guest
+  // or foreign table label into this host's export (the guest
+  // row stays, its Seats cell reads empty). No LIMIT: an export
+  // that silently truncates is worse than a long one; the one
+  // event bounds the read. bookings.event_id is not named —
+  // it does not exist on pre-010 schemas.
   const seatRows = rows<Record<string, unknown>>(
     await db
       .prepare(
         `SELECT b.guest_id, t.label AS table_label, s.label AS seat_label
          FROM bookings b
          JOIN seats s ON s.id = b.seat_id
-         JOIN tables t ON t.id = s.table_id
+         JOIN guests g ON g.id = b.guest_id AND g.event_id = s.event_id
+         JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
          WHERE s.event_id = ? ORDER BY t.label, CAST(s.label AS INTEGER)`,
       )
       .all(eventId),

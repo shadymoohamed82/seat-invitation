@@ -31,9 +31,19 @@ async function loadCalmGuests(
     `SELECT id, name, status, meal, party_size, note, access_request
      FROM guests WHERE event_id = ?`,
   ).all(eventId));
+  // Tenant-scoped joins, same rule as listGuests: a corrupt or
+  // pre-composite-FK cross-event row never puts a foreign table
+  // label/display name into this event's freeze or print pack
+  // (the guest stays, unseated). Explicit columns already; no
+  // LIMIT — freeze/print are complete-event snapshots, bounded
+  // by the one event. bookings.event_id is not named (pre-010
+  // schemas do not have it).
   const seatRows = rows<SeatRow>(await db.prepare(
     `SELECT b.guest_id, t.label AS table_label, s.label AS seat_label, t.display_name
-     FROM bookings b JOIN seats s ON s.id = b.seat_id JOIN tables t ON t.id = s.table_id
+     FROM bookings b
+     JOIN seats s ON s.id = b.seat_id
+     JOIN guests g ON g.id = b.guest_id AND g.event_id = s.event_id
+     JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
      WHERE s.event_id = ?`,
   ).all(eventId));
   const seatsByGuest = new Map<string, { tableLabel: string; seatLabel: string }[]>();

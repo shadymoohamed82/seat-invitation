@@ -578,6 +578,9 @@ export const en = {
   accentAppliesNote: "Your organizer accent colour replaces the gold on this invitation, so its colours differ from the look cards. That is your brand colour at work, not a different hall.",
   accentOverriddenByLookNote: "Your organizer accent colour is set, but the invitation look chosen above wins for this event, so the accent does not recolour this invitation.",
   saveSettings: "Save settings",
+  // Plain generic save for a section that saves itself (walk-in
+  // rule, separate halls) — never a neighbouring rule's label.
+  save: "Save",
   // Delete event (v2.2): host-only, two-tap confirm, cannot be undone.
   deleteEvent: "Delete this event",
   deleteEventWhat:
@@ -1688,15 +1691,11 @@ export const en = {
   dashGroupNeedsOne: "1 needs you",
   // Details Wave 2 — host menu (S8): places bar / rail.
   menuLabel: "Event menu",
-  menuOverview: "Overview",
   menuHome: "Home",
   menuInvitation: "Invitation",
   menuNight: "Night",
   menuPeopleAccess: "People & access",
   menuGuests: "Guests & replies",
-  menuHall: "Hall",
-  menuShare: "Share",
-  menuDoor: "Door",
   menuMore: "More",
   menuSettings: "Settings",
   menuDuplicate: "Duplicate event",

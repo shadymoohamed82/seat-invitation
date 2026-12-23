@@ -70,7 +70,7 @@ export default function WalkinPolicyForm({
       </div>
       <button type="button" onClick={save} disabled={!changed || saving} aria-busy={saving}
         className="chrome-accent-solid mt-4 min-h-11 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50">
-        {dict.deadlineDispositionSave}
+        {dict.save}
       </button>
       {saved && <span className="ms-3 text-sm chrome-ink-2">{dict.rushSaved}</span>}
       {error && <span className="ms-3 text-sm">{dict.errorTitle}</span>}

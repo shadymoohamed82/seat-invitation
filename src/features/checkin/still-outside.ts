@@ -58,6 +58,11 @@ export async function stillOutside(eventId: string): Promise<{
   // same numbers — the CASEs keep each sum's original filter.
   // VIP = booked at a VIP table — the same definition as the
   // guest lookup (src/app/api/checkin/guests/route.ts).
+  // Tenant scope: the seat/table joins are bound to this event, so
+  // a corrupt/pre-composite-FK booking naming another event's seat
+  // or table reads as no seat/table (null labels, no VIP crown)
+  // instead of leaking that event's labels to this door; the guest
+  // row itself stays visible.
   // C#10: the list is APPROVED guests only. An unapproved
   // general-link guest used to appear here while `expected`
   // excluded them — so `arrived` (expected − outside) understated
@@ -73,13 +78,13 @@ export async function stillOutside(eventId: string): Promise<{
            vip.guest_id AS vip_guest_id
          FROM guests g
          LEFT JOIN bookings b ON b.guest_id = g.id
-         LEFT JOIN seats s ON s.id = b.seat_id
-         LEFT JOIN tables t ON t.id = s.table_id
+         LEFT JOIN seats s ON s.id = b.seat_id AND s.event_id = g.event_id
+         LEFT JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
          LEFT JOIN (
            SELECT DISTINCT vb.guest_id AS guest_id
            FROM bookings vb
            JOIN seats vs ON vs.id = vb.seat_id
-           JOIN tables vt ON vt.id = vs.table_id
+           JOIN tables vt ON vt.id = vs.table_id AND vt.event_id = vs.event_id
            WHERE vs.event_id = ? AND vt.vip = 1
          ) vip ON vip.guest_id = g.id
          WHERE g.event_id = ? AND g.status IN ('INVITED', 'CONFIRMED')

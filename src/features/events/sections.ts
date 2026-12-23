@@ -29,20 +29,24 @@ type Tx = Parameters<Parameters<typeof withTransaction>[0]>[0];
 
 /** Release one guest's holds/bookings outside their new hall. */
 async function releaseStraySeats(tx: Tx, eventId: string, guestId: string, sectionId: HallSectionId | null) {
-  const stray = sectionId === null
-    ? `SELECT s.id FROM seats s JOIN tables t ON t.id = s.table_id
-       WHERE s.event_id = ? AND (s.held_by_guest_id = ? OR s.booked_by_guest_id = ?)`
-    : `SELECT s.id FROM seats s JOIN tables t ON t.id = s.table_id
+  // Tenant scope: the table join is bound to the seat's event and
+  // LEFT, so a corrupt seat pointing at another event's table
+  // reads as an unassigned table (released) — the foreign table's
+  // hall must never decide whether this guest keeps their seat.
+  const hall = sectionId === null ? "" : "AND (t.section_id IS NULL OR t.section_id != ?)";
+  const stray = `SELECT s.id FROM seats s
+       LEFT JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
        WHERE s.event_id = ? AND (s.held_by_guest_id = ? OR s.booked_by_guest_id = ?)
-         AND (t.section_id IS NULL OR t.section_id != ?)`;
+         ${hall}`;
   const params = sectionId === null ? [eventId, guestId, guestId] : [eventId, guestId, guestId, sectionId];
   const seats = (await tx.prepare(stray).all(...params)) as { id: string }[];
   for (const seat of seats) {
     await tx.prepare(`DELETE FROM bookings WHERE seat_id = ? AND guest_id = ?`).run(seat.id, guestId);
     await tx.prepare(
       `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL,
-         hold_expires_at = NULL, booked_by_guest_id = NULL WHERE id = ?`,
-    ).run(seat.id);
+         hold_expires_at = NULL, booked_by_guest_id = NULL
+       WHERE id = ? AND event_id = ?`,
+    ).run(seat.id, eventId);
   }
 }
 
@@ -60,7 +64,7 @@ export async function assignGuestSection(
       await tx.prepare(`SELECT id FROM guests WHERE id = ? AND event_id = ?`).get(guestId, eventId),
     );
     if (!guest) throw new Error("Guest not found");
-    await tx.prepare(`UPDATE guests SET section_id = ? WHERE id = ?`).run(sectionId, guestId);
+    await tx.prepare(`UPDATE guests SET section_id = ? WHERE id = ? AND event_id = ?`).run(sectionId, guestId, eventId);
     await releaseStraySeats(tx, eventId, guestId, sectionId);
   });
   await recordAudit(eventId, "settings_changed", "host", `Guest hall: ${sectionId ?? "unassigned"}`);
@@ -115,17 +119,22 @@ export async function assignTableSection(
       await tx.prepare(`SELECT id FROM tables WHERE id = ? AND event_id = ?`).get(tableId, eventId),
     );
     if (!table) throw new Error("Table not found");
-    await tx.prepare(`UPDATE tables SET section_id = ? WHERE id = ?`).run(sectionId, tableId);
+    await tx.prepare(`UPDATE tables SET section_id = ? WHERE id = ? AND event_id = ?`).run(sectionId, tableId, eventId);
     // Mirror the guest-side move (releaseStraySeats): a guest booked
     // or holding at this table who belongs to the OTHER hall (or no
     // hall) is released in the same transaction — moving the table
     // must never strand them seated in a hall that is not theirs.
     // (Before: the table moved and its booked guests stayed booked
     // in the other hall, invisible to themselves.)
+    // Tenant scope: the guest join is bound to the seat's event,
+    // so a corrupt seat booked to another event's guest reads as
+    // unassigned (released, exactly like a missing guest) — the
+    // foreign guest's hall must never keep them seated here.
     const stray = (await tx.prepare(
       `SELECT s.id, s.held_by_guest_id, s.booked_by_guest_id
        FROM seats s LEFT JOIN guests g
          ON g.id = COALESCE(s.booked_by_guest_id, s.held_by_guest_id)
+         AND g.event_id = s.event_id
        WHERE s.table_id = ? AND s.event_id = ?
          AND (s.booked_by_guest_id IS NOT NULL OR s.held_by_guest_id IS NOT NULL)
          AND (? IS NULL OR g.section_id IS NULL OR g.section_id != ?)`,
@@ -139,8 +148,9 @@ export async function assignTableSection(
       }
       await tx.prepare(
         `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL,
-           hold_expires_at = NULL, booked_by_guest_id = NULL WHERE id = ?`,
-      ).run(seat.id);
+           hold_expires_at = NULL, booked_by_guest_id = NULL
+         WHERE id = ? AND event_id = ?`,
+      ).run(seat.id, eventId);
     }
   });
   await recordAudit(eventId, "settings_changed", "host", `Table hall: ${sectionId ?? "unassigned"}`);
