@@ -9,11 +9,9 @@
  * one focused component per section under ./dashboard/.
  * A section never fetches: it receives data + callbacks as props.
  *
- * PLACES (shape S8, plan §4.2): four rooms —
- * Home · Guests · Invitation · Night (Night data-gated) — one visible at a
- * time, off capabilities absent. Facts in dashboardPlaces.ts
- * (single source; host menu derives from it), rendering in
- * DashboardPlace.tsx. Legacy anchors resolve into their place.
+ * PLACES: four rooms — Home · Guests · Invitation · Night
+ * (Night data-gated), one visible, off capabilities absent.
+ * Facts in dashboardPlaces.ts, rendering in DashboardPlace.tsx.
  */
 import { useMemo } from "react";
 import { getHostSecret } from "@/lib/host-client";
@@ -193,6 +191,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           {caps.hasMeals && (
             <CateringFreeze event={event} guests={guests} theme={theme}
               hasSeating={d.seating} freeze={calm.freeze} busy={calm.busy}
+              calmError={calm.error} onCalmRetry={calm.retry}
               onFreeze={() => void calm.act("freeze", d.seating)}
               onUnfreeze={() => void calm.act("unfreeze")} />
           )}
@@ -259,6 +258,7 @@ function renderPrintSection(
 ) {
   return (
     <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={hasSeating}
-      lastPrint={calm.lastPrint} onPrintPack={() => calm.act("print")} />
+      lastPrint={calm.lastPrint} onPrintPack={() => calm.act("print")}
+      calmError={calm.error} onCalmRetry={calm.retry} />
   );
 }

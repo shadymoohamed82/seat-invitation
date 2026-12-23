@@ -72,6 +72,66 @@ async function writeDeleteTombstones(tx: DbAdapter, id: string): Promise<void> {
 }
 
 /**
+ * Event children the events-row delete does NOT cascade to
+ * (SEC2/SEC7 audit): FK children added after v2.2 without
+ * ON DELETE CASCADE (client label, wedding film, catering
+ * freeze, print runs, activation codes/requests — deleting a
+ * labelled/published event threw an FK violation), plus the
+ * no-FK rows that quote guest data (removed-guest tombstone
+ * snapshot, agent task input/result, automation/webhook
+ * payloads, ai_requests). The account-erasure path
+ * (erasure-execution.ts) already cleans exactly this set per
+ * event; a host deleting their own event must leave no more
+ * guest data behind than erasure does — restore is impossible
+ * once the event is gone, so a surviving snapshot is pure
+ * retained PII. Money/audit trails survive scrubbed/unlinked,
+ * same as erasure; the deliberate 410 tombstones stay.
+ */
+async function deleteEventChildren(tx: DbAdapter, id: string): Promise<void> {
+  await tx.prepare(`DELETE FROM deleted_guests WHERE event_id = ?`).run(id);
+  await tx.prepare(
+    `DELETE FROM agent_approvals WHERE task_id IN
+       (SELECT id FROM agent_tasks WHERE event_id = ?)`,
+  ).run(id);
+  await tx.prepare(`DELETE FROM agent_tasks WHERE event_id = ?`).run(id);
+  for (const table of [
+    "automation_outbox", "automation_runs",
+    "automation_inbox", "webhook_deliveries",
+  ]) {
+    await tx.prepare(`DELETE FROM ${table} WHERE occasion_id = ?`).run(id);
+  }
+  await tx.prepare(
+    `UPDATE support_access_grants
+        SET reason = '[erased]', revoke_reason = NULL,
+            revoked_at = COALESCE(revoked_at, ?)
+      WHERE event_id = ?`,
+  ).run(nowIso(), id);
+  await tx.prepare(
+    `UPDATE access_audit_log
+        SET before_json = NULL, after_json = NULL, reason = NULL
+      WHERE event_id = ?`,
+  ).run(id);
+  for (const table of [
+    "event_identity_overrides", "event_client_labels",
+    "event_wedding_film", "event_design_revisions",
+    "event_catering_freeze", "event_print_runs",
+    "activation_codes", "activation_requests",
+  ]) {
+    await tx.prepare(`DELETE FROM ${table} WHERE event_id = ?`).run(id);
+  }
+  await tx.prepare(`DELETE FROM ai_requests WHERE event_id = ?`).run(id);
+  // Retained pass: unlink from the dying event, keep the money row.
+  await tx.prepare(
+    `UPDATE event_passes SET attached_event_id = NULL
+      WHERE attached_event_id = ?`,
+  ).run(id);
+  // Audit trail survives; detail (may name guests) is scrubbed.
+  await tx.prepare(
+    `UPDATE audit_log SET detail = NULL WHERE event_id = ?`,
+  ).run(id);
+}
+
+/**
  * Delete an event and everything in it (v2.2). Returns false when
  * the event does not exist. One transaction, in the order
  * writeDeleteTombstones documents above. The caller (the DELETE
@@ -81,6 +141,7 @@ export async function deleteEvent(id: string): Promise<boolean> {
   let deleted = false;
   await withTransaction(async (tx) => {
     await writeDeleteTombstones(tx, id);
+    await deleteEventChildren(tx, id);
     await tx.prepare(
       `DELETE FROM checkin_events WHERE guest_id IN (SELECT id FROM guests WHERE event_id = ?)`,
     ).run(id);

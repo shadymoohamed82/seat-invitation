@@ -132,16 +132,31 @@ async function openGuest(guestId: string) {
       cache: "no-store",
       headers: { ...doorCredentialHeaders(eventId), ...doorPinHeaders(pin) },
     });
-    if (!res.ok) return;
+    if (res.status === 403) {
+      // PIN/credential no longer accepted — re-lock like search
+      // does, never a silent dead tap.
+      setUnlocked(false);
+      setPin("");
+      setPinError(dict.doorPinGateWrong);
+      return;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     const g = (data?.guests as DoorGuest[] | undefined)?.[0];
-    if (g) setSelected(g);
+    if (g) { setSelected(g); return; }
+    throw new Error("guest detail shape");
   } catch {
-    // The network failed after the online check (flaky Wi-Fi):
-    // fall back to the local row instead of leaving the detail
-    // closed. Without a local row there is nothing to open.
+    // The refetch failed after the online check (flaky Wi-Fi or
+    // a server error): fall back to the local row instead of
+    // leaving the detail closed. Without a local row, say so —
+    // a tapped guest must never answer with silence.
     const local = findLocalGuest(guestId);
     if (local) setSelected(local);
+    else setNotice({
+      title: dict.offlineTitle,
+      reason: dict.offlineWhy,
+      action: dict.offlineNext,
+    });
   }
 }
 

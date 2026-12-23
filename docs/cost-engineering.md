@@ -8,11 +8,12 @@ every money figure below is quoted from `docs/agent-model-costs.md`,
 and re-verify dates. Where a cost is not measured yet, this doc says
 so instead of estimating it into existence.
 
-Companion slices landing in the same round, referenced by name only:
-**cost-ledger** (per-function spend accounting), **model-routing**
-(cheapest-suitable-model selection), **result-cache** (caching model
-and deterministic results). This doc sets the rules they implement;
-it does not claim their behaviour before they land.
+Update 2026-12-23 (delete-first audit): **model-routing** and
+**result-cache** had zero production callers and were deleted, not
+wired — one model var serves all text stages, deterministic
+proposals are already ~free, and no measured repeat rate justified
+a cache. References below are historical decision record, not live
+slices. **cost-ledger** (per-function spend accounting) remains.
 
 Constants that bound every decision here: no paid service is assumed;
 feature flags stay OFF until their operating requirements are
@@ -159,7 +160,7 @@ construction (ids/counts/redacted rows/own-record fields only).
 | Assistant chat | 1 streamed call per unmatched turn | per-token; recorded in cost-ledger (ai-cost wiring) | organizer-only; deterministic branches first |
 | Guest Q&A | 0 for chips/classified/refusals; 1 for unmatched free text | per-token at the price above | 20/min + 20/day per guest token; shed first at the budget guard; output capped at 512 tokens (prompt asks ≤60 words, answer sliced to 600 chars) |
 | Guest-list tidy-up | 1 per explicit tap, redacted rows only | per-token at the price above | never automatic; deterministic card is the fallback; output cap scales with rows sent (128 + 64/row, ≤3,968 at the 60-row schema max) |
-| Organizer-query phrasing | 1 per phrased answer, deterministic body only | per-token at the price above | cosmetic reword only; output cap scales with body length (384–1,536); truncation/invalid output falls back to the deterministic answer |
+| Organizer-query phrasing | 1 per phrased answer, deterministic body only | per-token at the price above | cosmetic reword only; output cap scales with body length (384–1,536); input ceiling 4,000 chars — a longer body is never sent (it cannot fit the output cap, so the call would be certain waste) and the deterministic answer stands; name/shortfall lists feeding it cap at 20 + and-more with the total stated (2026-12-23) |
 | Any text call (provider bound) | — | output is the expensive side (2.50 vs 0.30 USD per 1M tokens, `docs/agent-model-costs.md`) | `GeminiTextProvider` always sends `maxOutputTokens`: caller-sized, default 1,024, clamped to [64, 4,096] — no unbounded generation (2026-12-23) |
 | Agent proposal (flags OFF) | 0 deterministic; 1 for unmatched text | about $0.001 for a ~2k-in/200-out proposal, $0 on free tier, per `docs/agent-model-costs.md` | daily budget hard ceiling; approval before any write |
 
@@ -200,13 +201,13 @@ the most expensive option on the table.
    photo, paste parser before tidy-up. A model call must name what
    determinism could not do.
 2. **Cheapest suitable model.** One model var for all text stages;
-   routing to a cheaper tier (model-routing slice) only where evals
+   routing to a cheaper tier only where evals
    show quality holds, EN and AR both. A cheaper provider that adds
    billing, data review, and a second failure mode for fractions of
    a cent is not cheaper — see `docs/agent-model-costs.md`.
 3. **Cache before recompute.** Fingerprint-first polling, immutable
-   photo URLs, and the result-cache slice for repeatable model and
-   deterministic results. Cache keys must never mix guests, events,
+   photo URLs, and caching only where a measured repeat rate
+   proves it (the unwired result-cache slice was deleted 2026-12-23). Cache keys must never mix guests, events,
    or accounts; a cached answer is still the organizer's data.
 4. **Background only where safe.** Scheduled/background work is for
    demo reset, pruning, sweeps, and other idempotent housekeeping —
@@ -238,8 +239,7 @@ the most expensive option on the table.
 - **A queue/worker fleet or second backend** (Workers/Pages/D1/KV
   verdicts in `docs/cloudflare-decision.md`): a platform migration
   for zero named problem. Vercel + Neon stay.
-- **Multi-provider model abstraction** beyond the model-routing
-  slice's measured need; each provider is billing, data review,
+- **Multi-provider model abstraction** beyond a measured need; each provider is billing, data review,
   failure modes, and eval surface.
 - **Image-transformation or CDN-proxy services** in front of what
   already works (verdicts and failure modes in

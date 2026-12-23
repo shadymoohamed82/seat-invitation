@@ -7,6 +7,29 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Inventory27 parallel + CI483 root fix (2026-12-23): CI #483 at
+  `990d9ca` literal FAILED (run 51279716561, typecheck/test/build/
+  lighthouse) — root cause: the 24-file Silent26 push omitted
+  `src/components/ui.tsx`, so `LoadFailedNotice` was missing on
+  remote while GuestManager/SettingsForm/TeamPanel imported it;
+  local full suite was green because the file existed locally.
+  Fix ships ui.tsx (single-hunk diff vs remote) merged with
+  Inventory27; full suite re-run on the merged tree before push.
+  Inventory27: silent-load
+  siblings — wedding-film legacy + editor shell failed load no
+  longer strands/overwrites stored film (honest notice + retry,
+  editing held), separate-halls counts held on failure, door
+  openGuest 403 re-locks PIN gate; intentional best-effort paths
+  characterisation-pinned. Cost delete-first: unwired
+  model-routing/result-cache deleted (zero production callers,
+  wiring saving ~0 honestly), AI create prompt template names
+  capped 20x120 chars (normal-call saving ~0, unbounded tail
+  removed). Security: host event delete now removes/scrubs all
+  event children in one transaction (FK children previously made
+  labelled/published events undeletable; guest-data rows no longer
+  survive), pass unlinked, 410 tombstones preserved; IDOR/mass-
+  assignment/guest-token characterisation-proven. Gate 10/10 RED,
+  pricing deferred, lock OFF.
 - CI482 root fix + Silent26+Motion (2026-12-23): CI #482 at
   `cafffec` literal FAILED (test job, run 51222780354) — one
   test, `tests/v251.test.ts` scoped-listing PIN check: raw
@@ -28,7 +51,10 @@ their original labels; no tags or releases are invented for them.
   (success check draw no confetti, error shake origin RTL-aware,
   count badge pop on change only, icon-swap defined unwired),
   reduced-motion final state, first paint visible. Gate 10/10
-  RED, pricing deferred, lock OFF.
+  RED, pricing deferred, lock OFF. Package pushed
+  (24 files, Shady present); CI #483 IN PROGRESS — result
+  not yet read, coordinator monitors the literal alone;
+  live EN/AR mobile + eyes/phone still owed.
 - Inventory25 (2026-12-23): RSVP approval choice removed from
   market-readiness open decisions (settled case-based, F13);
   approval-queue honesty (server failures no longer counted as

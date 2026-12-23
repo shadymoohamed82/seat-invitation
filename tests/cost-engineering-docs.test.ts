@@ -28,9 +28,10 @@ describe("cost-engineering doc: audit pins", () => {
       expect(doc.toLowerCase(), engine).toContain(engine);
     }
     // Every backticked repo path the doc cites must exist — the audit
-    // may not cite evidence that is not in the tree. (Parallel slices
-    // cost-ledger / model-routing / result-cache are named in prose,
-    // never as paths, until they land.)
+    // may not cite evidence that is not in the tree. (cost-ledger is
+    // named in prose, never as a path. model-routing / result-cache
+    // were deleted 2026-12-23 C4: zero production callers; the doc's
+    // prose naming them is stale until the docs lane syncs it.)
     const paths = [...doc.matchAll(/`((?:src|docs|tests|vendor)\/[^`\s]+|vercel\.json|package\.json)`/g)].map(
       (m) => m[1],
     );
@@ -38,7 +39,7 @@ describe("cost-engineering doc: audit pins", () => {
     for (const p of new Set(paths)) {
       expect(existsSync(p), p).toBe(true);
     }
-    for (const slice of ["cost-ledger", "model-routing", "result-cache"]) {
+    for (const slice of ["cost-ledger"]) {
       expect(doc, slice).toContain(slice);
     }
   });

@@ -339,3 +339,23 @@ export function ErrorNotice({
     </div>
   );
 }
+
+/**
+ * The one load-failure shape: a load that failed is not an empty
+ * list/form — loadFailedTitle/Why (EN/AR) + Try again re-running
+ * the same load in place. Every surface whose load can fail
+ * renders this instead of returning silently.
+ */
+export function LoadFailedNotice({
+  onRetry,
+  retryBusy,
+}: {
+  onRetry: () => void;
+  retryBusy?: boolean;
+}) {
+  const { dict } = useLang();
+  return (
+    <ErrorNotice title={dict.loadFailedTitle} reason={dict.loadFailedWhy}
+      onRetry={onRetry} retryBusy={retryBusy} />
+  );
+}

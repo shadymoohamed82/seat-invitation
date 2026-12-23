@@ -1,5 +1,10 @@
 # Well-Architected slice B — background, transfer, isolation, monitoring
 
+Update 2026-12-23: `src/lib/result-cache.ts` was deleted in the
+delete-first cost audit (zero production callers, no measured
+repeat rate); sections below describing it are historical record,
+not live code. Transfer/ops-jobs/metrics parts stand as written.
+
 Scope owned by this slice: `src/lib/metrics.ts`, `src/lib/ops-jobs.ts`,
 `src/lib/result-cache.ts`, new `src/lib/transfer.ts`,
 `tests/wellarch-b-transfer.test.ts`, this doc. No flag flip, no

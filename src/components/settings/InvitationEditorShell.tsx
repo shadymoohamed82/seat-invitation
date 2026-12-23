@@ -12,9 +12,10 @@
  * ceremony is their guest surface. Waheed: emotion first (cover
  * leads), one open section, calm chrome, one gold accent.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
+import { LoadFailedNotice } from "@/components/ui";
 import {
   emptyWeddingFilm,
   resolveWeddingPhase,
@@ -86,6 +87,8 @@ export default function InvitationEditorShell({
     (OCCASION_SETTINGS_KEYS as readonly string[]).includes(eventType);
   const [film, setFilm] = useState<WeddingFilm>(emptyWeddingFilm());
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadBusy, setLoadBusy] = useState(false);
   // Step 4 preview truth: design identity guests open, reported
   // by the directions panel; undefined = panel has not loaded.
   const [guestDesign, setGuestDesign] = useState<GuestDesign | null | undefined>(undefined);
@@ -116,19 +119,36 @@ export default function InvitationEditorShell({
     setHistory(next);
   };
 
-  useEffect(() => {
-    hostFetch(`/api/events/${eventId}/wedding-film`, eventId, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.film) {
-          const merged = { ...emptyWeddingFilm(), ...d.film };
-          latest.current = merged;
-          setFilm(merged);
-        }
-        setLoaded(true);
-      })
-      .catch(() => setLoaded(true));
+  // A failed load must never mark the empty film loaded: the
+  // first autosave would PUT it over the stored invitation.
+  // Editing stays held behind the load-failed retry until the
+  // real film lands (film:null on a 200 is honestly empty).
+  const load = useCallback(async () => {
+    setLoadBusy(true);
+    try {
+      const r = await hostFetch(`/api/events/${eventId}/wedding-film`, eventId, { cache: "no-store" });
+      if (!r.ok) throw new Error("film load failed");
+      const d: unknown = await r.json();
+      if (!d || typeof d !== "object") throw new Error("film load shape");
+      const stored = (d as { film?: unknown }).film;
+      if (stored !== null && stored !== undefined &&
+          (typeof stored !== "object" || Array.isArray(stored))) {
+        throw new Error("film load shape");
+      }
+      if (stored) {
+        const merged = { ...emptyWeddingFilm(), ...(stored as Partial<WeddingFilm>) };
+        latest.current = merged;
+        setFilm(merged);
+      }
+      setLoadFailed(false);
+      setLoaded(true);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoadBusy(false);
+    }
   }, [eventId]);
+  useEffect(() => { void load(); }, [load]);
 
   // Autosave, debounced: the preview is already live from state;
   // the PUT follows once typing settles. Never sends anything to
@@ -164,6 +184,7 @@ export default function InvitationEditorShell({
   };
   const snapshot = (): EditorSnapshot => ({ film: latest.current, name: nameRef.current });
   const update = (next: WeddingFilm) => {
+    if (loadFailed) return; // never edit/autosave over an unloaded film
     if (loaded) {
       applyHistory(recordSnapshotEdit(historyRef.current, snapshot(),
         { film: next, name: nameRef.current }, Date.now()));
@@ -277,6 +298,12 @@ export default function InvitationEditorShell({
     >
       <span className="eyebrow chrome-ink-2">{occasion ? dict.ceremonySettingsTitle : dict.filmSettingsTitle}</span>
       <span className="mt-1 block text-xs chrome-ink-3">{occasion ? dict.ceremonySettingsWhat : dict.filmSettingsWhat}</span>
+      {loadFailed ? (
+        <>
+          <LoadFailedNotice onRetry={() => void load()} retryBusy={loadBusy} />
+          {designExtras}
+        </>
+      ) : (<>
       {!occasion && (
       <label className="mt-4 flex items-center gap-3 text-sm font-semibold">
         <input type="checkbox" checked={film.enabled} className="h-5 w-5"
@@ -425,6 +452,7 @@ export default function InvitationEditorShell({
         />
         </div>
       )}
+      </>)}
     </section>
   );
 }

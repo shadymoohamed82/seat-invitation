@@ -10,9 +10,10 @@
  * privacy note prefilled); guests/tables are then assigned from
  * the dashboard. Nothing is sent to guests automatically.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
+import { LoadFailedNotice } from "@/components/ui";
 import { defaultHallSections, sectionCounts, type HallSection, type HallSectionId } from "@/lib/shared/hall-sections";
 
 /** Self-contained like WalkinPolicyForm: own state + PATCH save. */
@@ -49,19 +50,44 @@ export default function SeparateHallsSection({
   const [guests, setGuests] = useState<{ id: string; name: string; sectionId: HallSectionId | null; status: string; partySize: number }[]>([]);
   const [tables, setTables] = useState<{ id: string; label: string; sectionId: HallSectionId | null }[]>([]);
   const savedOn = savedValue !== "null";
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadBusy, setLoadBusy] = useState(false);
+  const loadSeq = useRef(0);
+  // A failed assignment load is not "no guests, zero counts":
+  // say so with retry instead of presenting the empty lie.
+  const loadAssignments = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    setLoadBusy(true);
+    try {
+      const res = await hostFetch(`/api/events/${eventId}`, eventId, { cache: "no-store" });
+      if (!res.ok) throw new Error("assignments load failed");
+      const data: unknown = await res.json();
+      const rowOk = (r: unknown, nameKey: string) =>
+        !!r && typeof r === "object" &&
+        typeof (r as Record<string, unknown>).id === "string" &&
+        typeof (r as Record<string, unknown>)[nameKey] === "string";
+      if (!data || typeof data !== "object" ||
+          !Array.isArray((data as { guests?: unknown }).guests) ||
+          !Array.isArray((data as { tables?: unknown }).tables) ||
+          !(data as { guests: unknown[] }).guests.every((g) => rowOk(g, "name")) ||
+          !(data as { tables: unknown[] }).tables.every((t) => rowOk(t, "label"))) {
+        throw new Error("assignments load shape");
+      }
+      if (loadSeq.current !== seq) return;
+      setGuests((data as { guests: typeof guests }).guests);
+      setTables((data as { tables: typeof tables }).tables);
+      setLoadFailed(false);
+    } catch {
+      if (loadSeq.current === seq) setLoadFailed(true);
+    } finally {
+      if (loadSeq.current === seq) setLoadBusy(false);
+    }
+  }, [eventId]);
   useEffect(() => {
     if (!savedOn) return;
-    let cancelled = false;
-    hostFetch(`/api/events/${eventId}`, eventId, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data) return;
-        setGuests(Array.isArray(data.guests) ? data.guests : []);
-        setTables(Array.isArray(data.tables) ? data.tables : []);
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [eventId, savedOn, saved]);
+    void loadAssignments();
+    return () => { loadSeq.current += 1; };
+  }, [savedOn, saved, loadAssignments]);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   async function assignBulk(sectionId: HallSectionId | null) {
@@ -78,11 +104,14 @@ export default function SeparateHallsSection({
     } catch { setError(true); } finally { setBulkBusy(false); }
   }
   async function assign(kind: "guestId" | "tableId", id: string, sectionId: HallSectionId | null) {
-    const res = await hostFetch(`/api/events/${eventId}/sections`, eventId, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ [kind]: id, sectionId }),
-    });
+    let res: Response;
+    try {
+      res = await hostFetch(`/api/events/${eventId}/sections`, eventId, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [kind]: id, sectionId }),
+      });
+    } catch { setError(true); return; }
     if (!res.ok) { setError(true); return; }
     if (kind === "guestId") setGuests((gs) => gs.map((g) => (g.id === id ? { ...g, sectionId } : g)));
     else setTables((ts) => ts.map((tb) => (tb.id === id ? { ...tb, sectionId } : tb)));
@@ -157,7 +186,10 @@ export default function SeparateHallsSection({
           {field(section, "note", dict.sepHallsNote)}
         </fieldset>
       ))}
-      {savedOn && value && (
+      {savedOn && value && loadFailed && (
+        <LoadFailedNotice onRetry={() => void loadAssignments()} retryBusy={loadBusy} />
+      )}
+      {savedOn && value && !loadFailed && (
         <div className="mt-4 space-y-3">
           {/* Labelled counts, never a bare 2/10 the host must decode;
               guests with no hall yet are named, not folded away. */}

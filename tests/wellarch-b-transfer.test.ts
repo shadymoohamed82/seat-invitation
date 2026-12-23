@@ -3,7 +3,7 @@
  * monitoring. Pins: bounded pagination + opaque cursors, safe
  * cache headers (private by default), compression only where it
  * wins, heavy work off the request path, per-tenant noisy-neighbor
- * limits (concurrency, cost, cache quota, job fairness), and
+ * limits (concurrency, cost, job fairness), and
  * request/DB metrics that never leak ids or payloads.
  */
 import { beforeEach, describe, expect, it } from "vitest";
@@ -23,7 +23,6 @@ import {
   admitJob, claimBatchSize, effectivePriority, fairDispatchOrder,
   leasePlan, shouldCheckpoint,
 } from "@/lib/ops-jobs";
-import { ResultCache } from "@/lib/result-cache";
 
 describe("pagination: bounded, cursor-opaque", () => {
   it("clamps hostile limit/offset, defaults sanely", () => {
@@ -261,49 +260,6 @@ describe("noisy-neighbor: job admission + fair dispatch", () => {
     const plan = leasePlan(120_000);
     expect(plan.leaseMs).toBe(plan.heartbeatMs * 3);
     expect(plan.attemptBudgetMs).toBeGreaterThanOrEqual(120_000);
-  });
-});
-
-describe("noisy-neighbor: result cache quota + SWR", () => {
-  it("a flooding tenant evicts its own entries, not neighbours'", () => {
-    const c = new ResultCache({ maxEntries: 16, maxEntriesPerTenant: 4 });
-    c.set("neighbour", "ai-proposal", { n: 0 }, { v: "keep" });
-    for (let i = 0; i < 20; i++) {
-      c.set("flood", "ai-proposal", { n: i }, { v: i });
-    }
-    expect(c.get("neighbour", "ai-proposal", { n: 0 }))
-      .toEqual({ v: "keep" });
-    expect(c.stats().size).toBeLessThanOrEqual(5);
-    expect(c.stats().maxEntriesPerTenant).toBe(4);
-  });
-
-  it("byte budget bounds total retained memory", () => {
-    const c = new ResultCache({ maxBytes: 20_000 });
-    for (let i = 0; i < 10; i++) {
-      c.set(`t${i}`, "ai-proposal", { n: i }, { blob: "x".repeat(4_000) });
-    }
-    expect(c.stats().bytes).toBeLessThanOrEqual(20_000);
-    expect(c.stats().evictions).toBeGreaterThan(0);
-  });
-
-  it("stale-while-revalidate serves flagged stale inside grace only", () => {
-    let now = 1_000;
-    const c = new ResultCache({
-      ttlMs: 100, staleGraceMs: 500, now: () => now,
-    });
-    c.set("t", "ai-proposal", { n: 1 }, { v: 1 });
-    expect(c.getStale("t", "ai-proposal", { n: 1 }))
-      .toEqual({ value: { v: 1 }, stale: false });
-    now += 200; // past TTL, inside grace
-    expect(c.get("t", "ai-proposal", { n: 1 })).toBeUndefined();
-    // get() dropped it on expiry; re-set to exercise the stale path.
-    c.set("t", "ai-proposal", { n: 1 }, { v: 1 });
-    now += 200;
-    expect(c.getStale("t", "ai-proposal", { n: 1 }))
-      .toEqual({ value: { v: 1 }, stale: true });
-    now += 1_000; // past grace
-    expect(c.getStale("t", "ai-proposal", { n: 1 })).toBeUndefined();
-    expect(c.stats().staleHits).toBe(1);
   });
 });
 

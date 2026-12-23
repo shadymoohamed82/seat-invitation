@@ -110,7 +110,16 @@ export function buildCreatePrompt(
     if (d) lines.push(`The host's usual hall is ${d.name}.`);
   }
   if (ctx.templateNames.length > 0) {
-    lines.push(`The host's own saved templates: ${ctx.templateNames.join(", ")}.`);
+    // Input cap (C8): the library is unbounded (listTemplates has
+    // no LIMIT) and each name may be 120 chars, so joining all of
+    // them grew every create call without limit. First 20 only —
+    // callers pass newest-first — each re-capped at the 120-char
+    // save rule. Resolution still searches the full library
+    // server-side, so naming an older template still works.
+    const names = ctx.templateNames
+      .slice(0, 20)
+      .map((n) => n.slice(0, 120));
+    lines.push(`The host's own saved templates: ${names.join(", ")}.`);
   }
   if (ctx.organizerName) {
     lines.push(

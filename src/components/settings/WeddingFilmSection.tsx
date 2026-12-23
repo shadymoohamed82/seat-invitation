@@ -8,9 +8,10 @@
  * object storage + rights), "the night" rows, display-only gifts,
  * and the same-link phase. Saves through the host-gated PUT.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
+import { LoadFailedNotice } from "@/components/ui";
 import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import {
   MAX_WEDDING_PHOTOS,
@@ -82,18 +83,36 @@ function HostCeremonySection({
   const [film, setFilm] = useState<WeddingFilm>(emptyWeddingFilm());
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadBusy, setLoadBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    hostFetch(`/api/events/${eventId}/wedding-film`, eventId, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.film) setFilm({ ...emptyWeddingFilm(), ...d.film });
-      })
-      .catch(() => {})
-      .finally(() => setLoaded(true));
+  // A failed load is not "no film": legacy rich content would
+  // vanish into hidden mode. Say so and offer retry in place;
+  // film:null on a 200 is the honest empty state.
+  const load = useCallback(async () => {
+    setLoadBusy(true);
+    try {
+      const r = await hostFetch(`/api/events/${eventId}/wedding-film`, eventId, { cache: "no-store" });
+      if (!r.ok) throw new Error("film load failed");
+      const d: unknown = await r.json();
+      if (!d || typeof d !== "object") throw new Error("film load shape");
+      const stored = (d as { film?: unknown }).film;
+      if (stored !== null && stored !== undefined &&
+          (typeof stored !== "object" || Array.isArray(stored))) {
+        throw new Error("film load shape");
+      }
+      if (stored) setFilm({ ...emptyWeddingFilm(), ...(stored as Partial<WeddingFilm>) });
+      setLoadFailed(false);
+      setLoaded(true);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoadBusy(false);
+    }
   }, [eventId]);
+  useEffect(() => { void load(); }, [load]);
 
   const set = (patch: Partial<WeddingFilm>) => setFilm((f) => ({ ...f, ...patch }));
   const suggestion = occasionDefaults(eventType);
@@ -169,6 +188,14 @@ function HostCeremonySection({
       thankYou: mode === "legacy",
     },
   });
+  if (loadFailed) {
+    return (
+      <>
+        {designExtras}
+        <LoadFailedNotice onRetry={() => void load()} retryBusy={loadBusy} />
+      </>
+    );
+  }
   if (mode === "hidden") {
     return (
       <>
