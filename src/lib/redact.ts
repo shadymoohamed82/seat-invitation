@@ -23,6 +23,8 @@
  *    compounds (`hostSecret`, `guestToken`, `apiKey`,
  *    `x-api-key:`) — the key name survives, the value does not;
  *  - provider key shapes (`sk-…`, `ghp_…`, `AKIA…`);
+ *  - grouped activation/recovery codes (3–4 groups of 4) and
+ *    session/csrf cookie values by key name, any shape;
  *  - emails, entry codes and phone numbers.
  * This is a backstop, not a licence to log secrets: call sites
  * must still never pass one.
@@ -40,7 +42,15 @@ const SENSITIVE_PARAM_RE =
  * required, so prose like "code VALIDATION_FAILED" survives.
  */
 const SENSITIVE_KV_RE =
-  /(["']?(?:[A-Za-z0-9_-]*(?:token|secret|password|passwd|api[_-]?key|authorization|cookie|credential|pin)[A-Za-z0-9_-]*|host|code|email|phone)["']?\s*[:=]\s*)(?!\[REDACTED\])(?:"[^"]*"|'[^']*'|[^\s&"',;}\]]+)/gi;
+  /(["']?(?:[A-Za-z0-9_-]*(?:token|secret|password|passwd|api[_-]?key|authorization|cookie|credential|session|csrf|pin)[A-Za-z0-9_-]*|host|code|email|phone)["']?\s*[:=]\s*)(?!\[REDACTED\])(?:"[^"]*"|'[^']*'|[^\s&"',;}\]]+)/gi;
+/**
+ * Grouped single-use codes: activation (4 groups of 4,
+ * features/access/activation.ts) and host recovery (3 groups of
+ * 4, lib/host-recovery.ts), alphabet without 0/O/1/I/L. The
+ * lookarounds keep a UUID's interior 4-char groups diagnosable.
+ */
+const GROUPED_CODE_RE =
+  /(?<![A-Za-z0-9-])[A-HJ-KM-NP-Z2-9]{4}(?:-[A-HJ-KM-NP-Z2-9]{4}){2,3}(?![A-Za-z0-9-])/g;
 const PROVIDER_KEY_RE =
   /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b/g;
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
@@ -61,6 +71,7 @@ export function redactSecrets(value: string): string {
     .replace(PROVIDER_KEY_RE, "[REDACTED]")
     .replace(EMAIL_RE, "[REDACTED]")
     .replace(ENTRY_CODE_RE, "[REDACTED]")
+    .replace(GROUPED_CODE_RE, "[REDACTED]")
     .replace(PHONE_EG_RE, "[REDACTED]")
     .replace(PHONE_INTL_RE, "[REDACTED]")
     .replace(TOKEN_43_RE, "[REDACTED]");

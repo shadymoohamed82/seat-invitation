@@ -128,7 +128,7 @@ export default async function OrganizerHomePage({
             <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.homeStarterWhat}</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <Link
-                href="/studio"
+                href={localizedHref("/studio", lang)}
                 className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold tracking-wide"
               >
                 {dict.studioGuideEyebrow}

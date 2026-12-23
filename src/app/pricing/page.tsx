@@ -62,7 +62,7 @@ const COPY = {
     freeWhat:
       "اتفرّج وابنِ وشوف الدعوة كاملة مجانًا. الحساب بس لحفظ المناسبة؛ والضيوف عمرهم ما يدفعوا ولا يسجّلوا ولا يشوفوا سعر.",
     entry: "الأساسية",
-    entryWhat: "الدعوة والردود لمناسبة واحدة — رابط واحد للكل، والتأكيد في ثوانٍ.",
+    entryWhat: "الدعوة والردود لمناسبة واحدة — رابط واحد للكل، والتأكيد في ثواني.",
     complete: "الكاملة",
     completeWhat:
       "الليلة كلها في مكان واحد: الضيوف والقاعة والتسكين والوجبات والباب — كل حاجة بس لو اخترتها. مفيش حاجة مفروضة.",
@@ -76,7 +76,7 @@ const COPY = {
       "التصميم والضيوف والقاعة وبروفة الباب، بنجهّزهم معاك بالاتفاق — مبلغ واحد إجمالي.",
     venueTitle: "القاعات والمنظّمين المتكررين",
     venueWhat:
-      "شهريًا بعد تجربة مجانية تثبت نفسها في لياليك الحقيقية بس — مش قبل كده.",
+      "كل شهر بعد تجربة مجانية تثبت نفسها في لياليك الحقيقية بس — مش قبل كده.",
     howTitle: "الدفع هيتم إزاي لما يبدأ",
     howSteps: [
       "ابنِ مجانًا واتفرّج على كل حاجة بأسمائكم.",
@@ -106,7 +106,7 @@ export default async function PricingPage() {
   const coupleCopy = { entry: [copy.entry, copy.entryWhat], complete: [copy.complete, copy.completeWhat] } as const;
   const amountOf = (id: string) => FOUNDING_AMOUNTS.find((a) => a.id === id)?.amountEgp ?? 0;
   const money = (n: number) => n.toLocaleString("en-US");
-  const egp = (n: number) => (lang === "ar" ? `${money(n)} جنيهًا` : `EGP ${money(n)}`);
+  const egp = (n: number) => (lang === "ar" ? `${money(n)} جنيه` : `EGP ${money(n)}`);
   return (
     <main className="rise core-motion mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8">
       <p className="eyebrow">{getDict(lang).brand}</p>
@@ -120,6 +120,14 @@ export default async function PricingPage() {
         <p className="chrome-ink-2 mx-auto mt-2 max-w-xl leading-relaxed">{copy.what}</p>
         <p className="chrome-ink-2 mx-auto mt-2 max-w-xl text-sm leading-relaxed">{copy.freeWhat}</p>
         <p className="chrome-ink-2 mx-auto mt-2 max-w-xl text-xs leading-relaxed">{copy.founding}</p>
+        {/* One honest next action, reachable before the amounts:
+            build free now; no payment is taken here (lock off). */}
+        <Link
+          href={localizedHref("/studio", lang)}
+          className="btn-gold mt-5 inline-flex min-h-[52px] items-center rounded-full px-8 py-3.5 text-base font-bold"
+        >
+          {copy.start}
+        </Link>
       </section>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -154,7 +162,7 @@ export default async function PricingPage() {
         <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-3xl font-bold tabular-nums">
           {egp(amountOf("venue"))}
           <span className="chrome-ink-2 font-sans text-sm font-normal">
-            {lang === "ar" ? "شهريًا، بعد التجربة المجانية" : "a month, after the free pilot"}
+            {lang === "ar" ? "كل شهر، بعد التجربة المجانية" : "a month, after the free pilot"}
           </span>
         </p>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.venueWhat}</p>
@@ -186,7 +194,7 @@ export default async function PricingPage() {
         >
           {copy.start}
         </Link>
-        <Link href="/templates/sample/wedding" className="landing-secondary-cta">
+        <Link href={localizedHref("/templates/sample/wedding", lang)} className="landing-secondary-cta">
           {copy.sample}
         </Link>
       </div>

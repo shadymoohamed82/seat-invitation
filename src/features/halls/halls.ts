@@ -212,42 +212,91 @@ async function ownedHallRow(ownerAccountId: string, hallId: string): Promise<Hal
   ).get(hallId, ownerAccountId)) ?? null;
 }
 
-async function setupSummaries(hallId: string): Promise<HallSetupSummary[]> {
+type NightRow = { id: string; name: string; date: string };
+
+/**
+ * Batched setup summaries for many halls in TWO statements (setups
+ * IN + versions IN), grouped in memory. The per-hall shape cost
+ * 1 + setups statements per hall, sequentially, on every /home load
+ * and GET /api/halls (operating-cost card, measured 11 statements
+ * for 3 halls / 4 setups). Grouping preserves each hall's
+ * is_default/created_at setup order and version_no version order;
+ * a setup with no versions is still skipped, exactly as before.
+ * hallIds are our own rows' ids (owner-scoped by the caller query),
+ * bound as parameters — never interpolated values.
+ */
+async function setupSummariesFor(
+  hallIds: string[],
+): Promise<Map<string, HallSetupSummary[]>> {
+  const byHall = new Map<string, HallSetupSummary[]>();
+  if (hallIds.length === 0) return byHall;
   const db = await getDb();
-  const setups = rows<{ id: string; name: string; is_default: number }>(
-    await db.prepare(
-      `SELECT id, name, is_default FROM hall_setups WHERE hall_id = ?
-       ORDER BY is_default DESC, created_at ASC`,
-    ).all(hallId),
-  );
-  const out: HallSetupSummary[] = [];
+  const marks = hallIds.map(() => "?").join(", ");
+  const setups = rows<{
+    id: string; hall_id: string; name: string; is_default: number;
+  }>(await db.prepare(
+    `SELECT id, hall_id, name, is_default FROM hall_setups
+     WHERE hall_id IN (${marks})
+     ORDER BY is_default DESC, created_at ASC`,
+  ).all(...hallIds));
+  if (setups.length === 0) return byHall;
+  const setupMarks = setups.map(() => "?").join(", ");
+  const versionRows = rows<{
+    id: string; setup_id: string; version_no: number;
+    capacity: number; created_at: string;
+  }>(await db.prepare(
+    `SELECT id, setup_id, version_no, capacity, created_at
+     FROM hall_setup_versions
+     WHERE setup_id IN (${setupMarks}) ORDER BY version_no ASC`,
+  ).all(...setups.map((s) => s.id)));
+  const versionsBySetup = new Map<string, HallSetupSummary["versions"]>();
+  for (const v of versionRows) {
+    const list = versionsBySetup.get(v.setup_id) ?? [];
+    list.push({
+      id: v.id, versionNo: v.version_no, capacity: v.capacity,
+      createdAt: v.created_at,
+    });
+    versionsBySetup.set(v.setup_id, list);
+  }
   for (const s of setups) {
-    const versions = rows<{
-      id: string; version_no: number; capacity: number; created_at: string;
-    }>(await db.prepare(
-      `SELECT id, version_no, capacity, created_at FROM hall_setup_versions
-       WHERE setup_id = ? ORDER BY version_no ASC`,
-    ).all(s.id)).map((v) => ({
-      id: v.id, versionNo: v.version_no, capacity: v.capacity, createdAt: v.created_at,
-    }));
+    const versions = versionsBySetup.get(s.id) ?? [];
     if (versions.length === 0) continue;
-    out.push({
+    const list = byHall.get(s.hall_id) ?? [];
+    list.push({
       id: s.id, name: s.name, isDefault: s.is_default === 1,
       latestVersion: versions[versions.length - 1], versions,
     });
+    byHall.set(s.hall_id, list);
   }
-  return out;
+  return byHall;
 }
 
-async function summarize(ownerAccountId: string, r: HallRow): Promise<HallSummary> {
-  const setups = await setupSummaries(r.id);
+/** Batched pinned nights for many halls: ONE owner-scoped statement. */
+async function nightsFor(
+  ownerAccountId: string, hallIds: string[],
+): Promise<Map<string, NightRow[]>> {
+  const byHall = new Map<string, NightRow[]>();
+  if (hallIds.length === 0) return byHall;
   const db = await getDb();
-  const nights = rows<{ id: string; name: string; date: string }>(
+  const marks = hallIds.map(() => "?").join(", ");
+  const nights = rows<NightRow & { hall_id: string }>(
     await db.prepare(
-      `SELECT id, name, date FROM events
-       WHERE hall_id = ? AND owner_account_id = ? ORDER BY date ASC`,
-    ).all(r.id, ownerAccountId),
+      `SELECT id, hall_id, name, date FROM events
+       WHERE hall_id IN (${marks}) AND owner_account_id = ?
+       ORDER BY date ASC`,
+    ).all(...hallIds, ownerAccountId),
   );
+  for (const n of nights) {
+    const list = byHall.get(n.hall_id) ?? [];
+    list.push({ id: n.id, name: n.name, date: n.date });
+    byHall.set(n.hall_id, list);
+  }
+  return byHall;
+}
+
+function summarize(
+  r: HallRow, setups: HallSetupSummary[], nights: NightRow[],
+): HallSummary {
   const today = hallDayKey(nowIso());
   const past = nights.filter((n) => hallDayKey(n.date) < today);
   const next = nights.find((n) => hallDayKey(n.date) >= today) ?? null;
@@ -265,23 +314,35 @@ async function summarize(ownerAccountId: string, r: HallRow): Promise<HallSummar
   };
 }
 
-/** The account's own halls only — born scoped, never unscoped. */
+/**
+ * The account's own halls only — born scoped, never unscoped.
+ * Four statements total (halls + setups + versions + nights)
+ * however many halls/setups the account has; was 1 + H*(2 + S)
+ * sequential statements (operating-cost card).
+ */
 export async function listHalls(ownerAccountId: string): Promise<HallSummary[]> {
   const db = await getDb();
   const found = rows<HallRow>(await db.prepare(
     `SELECT * FROM halls WHERE owner_account_id = ? AND archived = 0
      ORDER BY updated_at DESC`,
   ).all(ownerAccountId));
-  const out: HallSummary[] = [];
-  for (const r of found) out.push(await summarize(ownerAccountId, r));
-  return out;
+  if (found.length === 0) return [];
+  const hallIds = found.map((r) => r.id);
+  const setupsByHall = await setupSummariesFor(hallIds);
+  const nightsByHall = await nightsFor(ownerAccountId, hallIds);
+  return found.map((r) => summarize(
+    r, setupsByHall.get(r.id) ?? [], nightsByHall.get(r.id) ?? [],
+  ));
 }
 
 export async function getHall(
   ownerAccountId: string, hallId: string,
 ): Promise<HallSummary | null> {
   const r = await ownedHallRow(ownerAccountId, hallId);
-  return r ? summarize(ownerAccountId, r) : null;
+  if (!r) return null;
+  const setupsByHall = await setupSummariesFor([r.id]);
+  const nightsByHall = await nightsFor(ownerAccountId, [r.id]);
+  return summarize(r, setupsByHall.get(r.id) ?? [], nightsByHall.get(r.id) ?? []);
 }
 
 export async function updateHall(

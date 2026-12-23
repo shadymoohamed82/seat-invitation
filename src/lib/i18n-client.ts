@@ -10,8 +10,9 @@
  * chunk the browser keeps across pages, instead of the full dict
  * serialised into every page's RSC payload (measured 210,460 B of
  * the invitation's 236,302 B HTML; ~25 rps vs the preview API's
- * ~225). The other language is preloaded after first paint, so
- * the toggle is a cache hit. Every client component must import
+ * ~225). The other language loads on toggle intent only
+ * (2026-12-23 cost slice), never idle-preloaded for everyone.
+ * Every client component must import
  * from here, never from "@/lib/i18n".
  */
 // S-16 FIX (dicts split-brain - see ./i18n.ts): exactly ONE

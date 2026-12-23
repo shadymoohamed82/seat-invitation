@@ -2858,3 +2858,42 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 .template-live[data-world="numeral"] .world-preview { border-radius: 26px; }
 .template-live[data-world="numeral"] .world-numeral { inset-inline-end: -.2rem; bottom: -1.6rem; font-size: 6.5rem; }
 .template-live[data-world="certificate"] .world-preview { border-radius: 4px; outline: 1px solid var(--w-accent); outline-offset: -9px; }
+
+/* ---- Lane A live-defects (2026-12-23) ---- */
+/* lane-a: hero never blank — settle from visible, not opacity 0
+   (900ms from blank read as a broken/empty hero on slow phones).
+   Later keyframes win over the earlier definition. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes core-hero-settle {
+    from { opacity: 0.35; transform: scale(1.012) translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  .core-hero-in { animation-duration: 520ms; }
+}
+/* lane-a: template shelf alignment — equal hero heights per
+   world (arch 9.5 / frame 8 / others 8.5 drifted), preview
+   fills its row, start actions share one baseline per row. */
+.gallery-shelf .template-live { grid-template-rows: auto 1fr auto; }
+.gallery-shelf .world-preview { display: flex; flex-direction: column; height: 100%; }
+.gallery-shelf .world-preview > span:last-child { margin-top: auto; }
+.gallery-shelf .world-preview .world-hero,
+.gallery-shelf .world-preview .world-hero-arch-top,
+.gallery-shelf .world-preview .world-hero-frame-top { height: 8.5rem; flex: none; }
+/* lane-a: teddy pill safe-area — the "lost? ask me" pill stays
+   fully on-screen beside the disc (390px AR/EN), under the disc
+   in z-order, and clears fixed bottom bars like the disc does.
+   Neither teddy nor pill is removed; both stay usable. */
+.ai-icon-hint {
+  max-width: calc(100vw - var(--ai-icon-size) - 48px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 59;
+}
+@media (max-width: 1023px) {
+  body:has(.host-menu-bar) .ai-icon:not([data-moved="true"]):not([data-bottom-bar="true"]) {
+    bottom: calc(var(--host-bar-h, 56px) + env(safe-area-inset-bottom) + 12px);
+  }
+  body:has(.host-menu-bar) .ai-icon-hint:not([data-side]):not([data-bottom-bar="true"]) {
+    bottom: calc(var(--host-bar-h, 56px) + env(safe-area-inset-bottom) + 26px);
+  }
+}

@@ -119,6 +119,28 @@ describe("S1 secret leakage: log redaction beyond the 43-char shape", () => {
     expect(out).not.toContain("sk-fixtureproviderkey1234567890");
   });
 
+  it("redacts bare activation/recovery codes and session/csrf cookie values", () => {
+    // Activation code: 4 groups of 4 (activation.ts generateCode);
+    // recovery code: 3 groups of 4 (host-recovery.ts) — both are
+    // single-use credentials, neither is 43-char base64url.
+    const activation = "ABCD-EFGH-JKMN-PQRS";
+    const recovery = "ABCD-EFGH-JKMN";
+    expect(redactSecrets(`issued ${activation} for event evt-1`))
+      .not.toContain(activation);
+    expect(redactSecrets(`recovery ${recovery} shown once`))
+      .not.toContain(recovery);
+    // Cookie values redact by key name whatever their shape, the
+    // same rule Bearer already follows.
+    const cookies = redactSecrets(
+      "si_session=fixture-session-value; si_csrf=fixture-csrf-value; lang=ar");
+    expect(cookies).not.toContain("fixture-session-value");
+    expect(cookies).not.toContain("fixture-csrf-value");
+    expect(cookies).toContain("lang=ar");
+    // A UUID stays diagnosable: its 4-char groups are not codes.
+    const uuid = "83581d90-a4b0-488c-aacb-6af1fe345454";
+    expect(redactSecrets(`event ${uuid} failed`)).toContain(uuid);
+  });
+
   it("still leaves ordinary diagnostic text untouched", () => {
     const msg = "publish failed for event evt-1 code VALIDATION_FAILED after 120ms";
     expect(redactSecrets(msg)).toBe(msg);

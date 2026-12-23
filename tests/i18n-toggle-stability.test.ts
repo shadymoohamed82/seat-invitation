@@ -19,7 +19,7 @@ describe("language toggle stability", () => {
     const first = loadDict("ar");
     expect(loadDict("ar")).toBe(first);
     await first;
-    // Cache is warm now (the preload path): still the same promise,
+    // Cache is warm now (the toggle-intent warm path): same promise,
     // never a fresh Promise.resolve per render.
     expect(loadDict("ar")).toBe(first);
     expect(loadDict("ar")).toBe(loadDict("ar"));

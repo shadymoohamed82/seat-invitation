@@ -28,6 +28,11 @@ export default function Reveal({
     ) {
       return; // visible by default; motion never gates reading
     }
+    // Lane A fade-blank root fix: content already in (or near)
+    // the viewport at mount was readable in SSR HTML — arming
+    // it hid it again (visible -> blank -> fade). Only arm
+    // what starts below the fold; in-view content never blanks.
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return;
     el.classList.add("ds-armed");
     const io = new IntersectionObserver(
       (entries) => {

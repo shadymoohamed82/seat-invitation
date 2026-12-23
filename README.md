@@ -28,7 +28,7 @@ organizer's approval, nothing is sent automatically) are the
 activated core, on by default with explicit-off rollback. Pricing
 shape and EGP founding amounts (Entry 699, Complete 1,999,
 done-for-you 4,999 total, organizer 2,999/event, venue
-2,499/month after a free pilot) were approved 2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision; shown on
+2,499/month after a free pilot) were approved 2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, pricing DEFERRED by Shady 2026-12-23 until the platform is finished, then costs recalculated before final amounts (organizer core, invitations niche, unit economics owed); no price/lock change before then; shown on
 /pricing (manual-first payment, lock off, none taken yet); the access lock, Better Auth providers,
 agent model execution and MCP exposure remain off for the named
 external or incomplete prerequisites in the changelog.
@@ -343,7 +343,7 @@ Arch-in-the-Night identity with the Winter Arch edition, and the
 account-based authority, team workspaces and link-lifetime
 **activated on by default**; access lock and Better Auth providers
 remain **OFF** for their named external prerequisites, while
-pricing founding amounts are public on /pricing as live test amounts only (model reopened 2026-12-22, under review; lock off, no payment taken yet, no manual-payment number displayed; no price, lock or
+pricing founding amounts are public on /pricing as live test amounts only (model reopened 2026-12-22, pricing DEFERRED 2026-12-23 until finished; lock off, no payment taken yet, no manual-payment number displayed; no price, lock or
 registration walls for guests or door team). Design verdict
 is honestly FIX-closer, not PASS, until Shady's phone pass.
 
@@ -353,7 +353,7 @@ Market-readiness, not feature sprawl: prove commercial readiness of
 what exists, name only real launch gaps, keep the demo stable and
 clean. In order: (1) Shady's phone/visual verdict on the ceremony
 worlds and core surfaces; (2) the flag-flip chain, each step
-live-verified — corrected business model/final amounts (founding amounts reopened 2026-12-22, live test amounts only) → custom
+live-verified — platform finished → pricing recalculated/final amounts (founding amounts reopened 2026-12-22, pricing DEFERRED 2026-12-23 until finished, live test amounts only, lock OFF) → custom
 domain → provider console setup → operator passkey enrolment → live
 grandfather backfill → staged flips (lock / auth / link-lifetime;
 account authority and team workspaces are already default-ON),

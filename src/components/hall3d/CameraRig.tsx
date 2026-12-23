@@ -121,9 +121,13 @@ export function CameraRig({
     // whole-hall view stays readable, only slightly tighter.
     const portraitScale = size.width < size.height ? 0.72 : 1;
     if (viewMode === "door") {
-      // Closer than whole-hall: entering, not inspecting. The
-      // stage stays the distinct element at the far end.
-      return scaleTo(doorViewPose(entrance, stage), fitDistance * 0.8 * portraitScale);
+      // Authored eye at the threshold — never fit-scaled. The
+      // old fit-derived distance (portrait width-bound, so
+      // inflated) put the eye 5.7 units behind the entrance
+      // wall at y≈4.4: entering read as an overview. Like the
+      // seat pose, the door eye stands where the door is; the
+      // lens crops, the guest orbits or taps Whole hall.
+      return doorViewPose(entrance, stage);
     }
     if (viewMode === "table" && focus) {
       const table = tables.find((t) => t.label === focus);

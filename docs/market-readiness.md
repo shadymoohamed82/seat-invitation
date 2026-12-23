@@ -16,7 +16,7 @@ scarcity, prices or addresses anywhere on the market face.
   independent opt-ins; the one live proof is the labelled sample
   (no account to look, sample guests labelled, resets daily —
   the daily demo reset cron is real).
-- Pricing honesty today: hybrid shape approved by Shady 2026-12-21, founding amounts approved 2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision: Entry EGP 699 / Complete EGP 1,999 once per occasion, done-for-you EGP 4,999 total, organizers EGP 2,999 per event, venues EGP 2,499 a month only after a free pilot; free build/preview, amount confirmed before manual InstaPay/Vodafone Cash payment, gateway later. Founding test amounts are not final-forever prices and no amount gates a feature in code; the access lock stays off and no payment is taken yet. /pricing states it; help
+- Pricing honesty today: hybrid shape approved by Shady 2026-12-21, founding amounts approved 2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, pricing DEFERRED by Shady 2026-12-23 until the platform is finished, then costs recalculated before final amounts (organizer core, invitations niche, unit economics owed); no price/lock change before then: Entry EGP 699 / Complete EGP 1,999 once per occasion, done-for-you EGP 4,999 total, organizers EGP 2,999 per event, venues EGP 2,499 a month only after a free pilot; free build/preview, amount confirmed before manual InstaPay/Vodafone Cash payment, gateway later. Founding test amounts are not final-forever prices and no amount gates a feature in code; the access lock stays off and no payment is taken yet. /pricing states it; help
   answers what starting costs and links there. Refund terms
   approved 2026-12-22 (full before publish; full within 14 days
   of paying while unsent; after sending, free postponement on
@@ -57,10 +57,10 @@ exists), and Shady's real-phone pass. Marketing entry also needs
 a green final-head CI + live health on the same commit; a red CI
 head fails entry however green local runs look.
 
-## Pricing: founding amounts reopened; domain still parked
+## Pricing: founding amounts reopened, pricing DEFERRED 2026-12-23 until finished; domain still parked
 
 Shady approved the hybrid pricing shape 2026-12-21 and the exact
-founding amounts 2026-12-22 (above), then reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision. Domain remains parked until its own decision.
+founding amounts 2026-12-22 (above), then reopened 2026-12-22 19:24 EET — live test amounts only, pricing DEFERRED by Shady 2026-12-23 until the platform is finished, then costs recalculated before final amounts (organizer core, invitations niche, unit economics owed); no price/lock change before then. Domain remains parked until its own decision.
 The plain-Arabic map is `docs/decisions-plain.md`. Until final
 amounts are set from conversion evidence:
 
@@ -99,10 +99,10 @@ amounts are set from conversion evidence:
 
 ## Only Shady (decisions and inputs, nothing engineering)
 
-The corrected business model IS on this list as his one decision:
+The corrected business model is DEFERRED by Shady 2026-12-23 until the platform is finished — NOT an open decision ask now:
 founding amounts were approved 2026-12-22, then reopened 19:24 EET
-(live test amounts only, under review; plain map in
-`docs/decisions-plain.md`); no price/lock change before he decides.
+(live test amounts only, pricing DEFERRED 2026-12-23 until the platform is finished; plain map in
+`docs/decisions-plain.md`); no price/lock change before then.
 The domain name is a separate decision.
 What remains his, each asked plainly,
 one at a time, when its moment comes:

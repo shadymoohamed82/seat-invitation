@@ -191,10 +191,17 @@ export function worldDateLabel(
   world: OccasionWorld, dict: Dict, lang: Lang, now: number = Date.now(),
 ): string {
   if (!world.sampleAt) return dict[world.dateKey];
-  const date = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
+  // Parts, never Intl literals: server Node ICU renders en-GB
+  // "Saturday, 12 June 2027" while browsers render "Saturday 12
+  // June 2027" — that comma alone broke hydration on the sample.
+  // Weekday/day/month/year come from Intl; punctuation is ours,
+  // so server and client render byte-identical text.
+  const parts = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
     timeZone: "Africa/Cairo",
-  }).format(new Date(rollingSampleInstant(world.sampleAt, now)));
+  }).formatToParts(new Date(rollingSampleInstant(world.sampleAt, now)));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  const date = `${part("weekday")}${lang === "ar" ? "،" : ","} ${part("day")} ${part("month")} ${part("year")}`;
   return `${date} · ${dict[world.dateKey]}`;
 }
 

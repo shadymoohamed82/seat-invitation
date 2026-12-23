@@ -100,7 +100,7 @@ const loadDemoCard = unstable_cache(
  */
 const COPY = {
   en: {
-    eyebrow: "Weddings and engagements in Egypt",
+    eyebrow: "Invitations and events in Egypt",
     promise: "A beautiful invitation your guests open from one link.",
     subline:
       "Build it with your names and share the link yourself. And when you need them: the guests, the hall, the seats and the door — only what your night needs.",
@@ -115,7 +115,6 @@ const COPY = {
     ],
     venueLine: "For halls: your space as a stylised twin",
     pricing: "Pricing",
-    pricingTeaser: "Build and look around free",
     artefactLine: "Tap the seal — reply in seconds.",
     howTitle: "How it works",
     howBeats: ["Build it with your names", "Share one link yourself — nothing is ever sent for you", "Watch the replies arrive"],
@@ -132,7 +131,7 @@ const COPY = {
     doorUtility: "Working the door tonight? Open the door link your organizer sent you",
   },
   ar: {
-    eyebrow: "أفراح وخطوبة في مصر",
+    eyebrow: "دعوات ومناسبات في مصر",
     promise: "دعوة جميلة ضيوفك يفتحوها من لينك واحد.",
     subline:
       "ابنِها بأسمائكم وشارك اللينك بنفسك. ولو احتجت: الضيوف والقاعة والمقاعد والباب — اللي ليلتك محتاجاه بس.",
@@ -147,7 +146,6 @@ const COPY = {
     ],
     venueLine: "للقاعات: مكانك كنموذج مصغّر مرسوم",
     pricing: "الأسعار",
-    pricingTeaser: "ابنِ واتفرّج مجانًا",
     artefactLine: "دوس على الختم — ورد في ثوانٍ.",
     howTitle: "ماشية إزاي",
     howBeats: ["ابنِها بأسمائكم", "شارك لينك واحد بنفسك — ومفيش حاجة بتتبعت مكانك أبدًا", "شوف الردود وهي بتوصل"],
@@ -284,7 +282,7 @@ export default async function Home() {
                 </div>
               </Link>
               <p data-sample-caption data-demo-explained className="chrome-ink-2 mx-auto mt-3 max-w-md text-center text-xs leading-relaxed">{copy.sampleCaption}</p>
-                <figure className="pointer-events-none absolute -bottom-7 end-2 z-10 flex items-end gap-2">
+                <figure className="pointer-events-none mt-2 flex items-end justify-end gap-2">
                   <figcaption className="mb-3 hidden max-w-[11rem] rounded-2xl rounded-ee-sm bg-black/55 px-3 py-2 text-xs font-semibold leading-snug text-ivory backdrop-blur-sm sm:block">
                     {dict.mascotWelcome}
                   </figcaption>
@@ -300,16 +298,16 @@ export default async function Home() {
       <section data-entrances aria-label={copy.entrancesTitle} className="shape-doors">
         <h2 className="section-title text-center">{copy.entrancesTitle}</h2>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 sm:gap-5">
-          <Link href={localizedHref("/studio", lang)} data-entrance="invitations" data-palette="wedding" className="chrome-card group block p-6 text-start sm:p-8" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
+          <Link href={localizedHref("/studio", lang)} data-entrance="invitations" data-palette="wedding" className="chrome-card group flex h-full flex-col p-6 text-start sm:p-8" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
             <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" style={{ color: "var(--world-10)" }} />
             <span className="mt-4 block text-xl font-bold leading-snug">{copy.invitations}</span>
             <span className="mt-2 block text-sm leading-relaxed" style={{ color: "var(--world-muted)" }}>{copy.invitationsWhat}</span>
-            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold" style={{ color: "var(--world-10)" }}>
+            <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-bold" style={{ color: "var(--world-10)" }}>
               <span>{copy.invitationsStep}</span>
               <ArrowRight className="door-arrow h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </span>
           </Link>
-          <div data-entrance="organizing" data-palette="organizer" className="chrome-card block p-6 text-start sm:p-8">
+          <div data-entrance="organizing" data-palette="organizer" className="chrome-card flex h-full flex-col p-6 text-start sm:p-8">
             <LayoutDashboard className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" style={{ color: "var(--world-10)" }} />
             <span className="mt-4 block text-xl font-bold leading-snug">{copy.organizing}</span>
             <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingWhat}</span>
@@ -328,7 +326,7 @@ export default async function Home() {
                 );
               })}
             </ol>
-            <span className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-4">
               <Link href={localizedHref("/home", lang)} data-organizing-step className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold">
                 <span>{copy.organizingStep}</span>
                 <ArrowRight className="door-arrow h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -363,11 +361,6 @@ export default async function Home() {
             </li>
           ))}
         </ol>
-        <p className="mt-6 text-sm">
-          <Link href={localizedHref("/pricing", lang)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-            {copy.pricingTeaser}
-          </Link>
-        </p>
       </section>
 
       <footer className="hairline-rule mx-auto mt-12 max-w-3xl pt-8">

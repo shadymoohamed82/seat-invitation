@@ -69,11 +69,17 @@ describe("A1 twin feature truth (2D = 3D)", () => {
 describe("enter-with-eyes + see-from-your-seat poses", () => {
   it("door pose stands at the entrance, eye-level, looking at the stage", () => {
     const p = doorViewPose(entrance, stage);
-    expect(p.position[1]).toBeGreaterThan(4);
-    expect(p.position[1]).toBeLessThan(9);
+    // Eye a step above the lintel (1.375) — the old pin asserted
+    // y>4 under this same "eye-level" name, encoding the
+    // doll's-house overview as the contract (see
+    // tests/hall-door-viewpoint.test.ts).
+    expect(p.position[1]).toBeGreaterThan(2.2);
+    expect(p.position[1]).toBeLessThan(3.0);
     expect(p.position[2]).toBeGreaterThan(5); // near end (entrance)
-    expect(p.target[2]).toBeLessThan(-2); // toward the stage end
-    expect(p.position[0]).toBeGreaterThan(3); // door corner, not centre elevation
+    expect(p.position[2]).toBeLessThan(6.6); // inside the threshold, not behind the doors
+    expect(p.target[2]).toBeLessThan(p.position[2] - 4); // gaze down the hall to the stage end
+    expect(p.position[0]).toBeGreaterThan(1.0); // door corner, not centre elevation
+    expect(p.position[0]).toBeLessThanOrEqual(4.2);
   });
   it("seat pose sits at the guest's seat looking toward the stage", () => {
     const p = seatViewPose({ x: -3, z: 2 }, stage);

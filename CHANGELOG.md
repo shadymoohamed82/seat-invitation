@@ -7,7 +7,16 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Head record (2026-12-22 late): Eleven22 head `d241537`; CI #476
+- Head record (2026-12-23): head `a97d4a5`, CI #478 literal
+  Success (root fix + Delete22, superseding CI #477 FAILED at
+  `d241537`). Pricing DEFERRED by Shady 2026-12-23 until the
+  platform is finished, then operating/scaling costs recalculated
+  before final pricing/margin; founding amounts remain live test
+  amounts only, lock OFF, no payment taken, no payment number
+  invented/displayed, no price/lock change before then. RSVP
+  settled case-based; axe manual-local only (CI wiring held);
+  token HIGH narrowed not closed; email fail-closed.
+- Head record (2026-12-22 late, superseded above): Eleven22 head `d241537`; CI #476
   literal Success at Cards22 `4e08c04`; CI #477 at `d241537`
   literal FAILED (test job) — root cause: Lane C localized the
   help docs exit (`localizedHref("/docs", lang)`) but the

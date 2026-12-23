@@ -4,7 +4,7 @@
  * The client bundle must ship ONE language, not both: the dicts live
  * in src/lib/i18n/en.ts + ar.ts and load on demand (loadDict), the
  * active language arrives as the LanguageProvider's initialDict prop,
- * and the other language is preloaded after first paint. The server
+ * and the other language loads on toggle intent (2026-12-23). The server
  * module (@/lib/i18n) keeps its synchronous getDict + dicts for
  * server pages and tests.
  *

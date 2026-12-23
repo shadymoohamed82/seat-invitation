@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  ARRIVAL_PUSH_FACTOR,
+  ARRIVAL_PULLBACK_MAX,
   HALL_PARTICLE_BUDGET,
   arrivalStartPose,
   hallParticlePositions,
@@ -28,15 +28,17 @@ describe("arrival push math", () => {
     const pose = { position: [0, 1.7, 8] as [number, number, number], target: [0, 0.9, -6] as [number, number, number] };
     const start = arrivalStartPose(pose);
     expect(start.target).toEqual(pose.target);
-    const dPose = Math.hypot(0, 0.8, 14);
-    const dStart = Math.hypot(
-      start.position[0] - pose.target[0],
-      start.position[1] - pose.target[1],
-      start.position[2] - pose.target[2],
+    // Capped pull-back distance behind the pose — never a
+    // multiple of the distance to the target (that flew the
+    // door eye up and out through the entrance wall).
+    const pull = Math.hypot(
+      start.position[0] - pose.position[0],
+      start.position[1] - pose.position[1],
+      start.position[2] - pose.position[2],
     );
-    expect(dStart / dPose).toBeCloseTo(ARRIVAL_PUSH_FACTOR, 5);
-    expect(ARRIVAL_PUSH_FACTOR).toBeGreaterThan(1.15);
-    expect(ARRIVAL_PUSH_FACTOR).toBeLessThan(1.6);
+    expect(pull).toBeGreaterThan(1.2);
+    expect(pull).toBeLessThanOrEqual(ARRIVAL_PULLBACK_MAX + 1e-9);
+    expect(ARRIVAL_PULLBACK_MAX).toBeLessThanOrEqual(2.4);
   });
 
   it("particles are sparse, deterministic and inside the hall", () => {

@@ -120,13 +120,15 @@ export default function StudioWelcome({
             </p>
           </div>
           <div className="mt-4 flex flex-wrap gap-3">
+            {/* One forward action; its label tells the truth —
+                empty names are a skip, typed names continue. */}
             <button type="button" className={forward}
               onClick={() => setQuestion(2)}>
-              {dict.continue}
+              {draft.name.trim() ? dict.continue : dict.studioWelcomeSkip}
             </button>
-            <button type="button" className={quiet}
-              onClick={() => setQuestion(2)}>
-              {dict.studioWelcomeSkip}
+            <button type="button" className={quiet} data-welcome-back
+              onClick={() => setQuestion(0)}>
+              {dict.studioWelcomeBack}
             </button>
           </div>
         </div>
@@ -154,10 +156,11 @@ export default function StudioWelcome({
           />
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" className={forward} onClick={onDone}>
-              {dict.studioWelcomeDone}
+              {draft.date || draft.place.trim() ? dict.studioWelcomeDone : dict.studioWelcomeSkip}
             </button>
-            <button type="button" className={quiet} onClick={onDone}>
-              {dict.studioWelcomeSkip}
+            <button type="button" className={quiet} data-welcome-back
+              onClick={() => setQuestion(1)}>
+              {dict.studioWelcomeBack}
             </button>
           </div>
         </div>

@@ -62,6 +62,21 @@ describe("language-prefixed public routes stay measurable, nothing leaks", () =>
     expect(growthPersonaQuery("/ar/templates", "weddings"))
       .toBe("persona=weddings");
   });
+
+  it("pricing is a measurable discovery entry in both languages", () => {
+    // /pricing is in PUBLIC_PATHS, so real links are /ar/pricing
+    // and /en/pricing; collapsing them to /[other] blinds the
+    // visit -> signup step exactly at price evaluation.
+    expect(redactAnalyticsUrl(`${ORIGIN}/ar/pricing`))
+      .toBe(`${ORIGIN}/ar/pricing`);
+    expect(redactAnalyticsUrl(
+      `${ORIGIN}/en/pricing?utm_source=whatsapp&utm_campaign=wedding-x&email=a@b.c`,
+    )).toBe(`${ORIGIN}/en/pricing?utm_source=whatsapp&utm_medium=other&utm_campaign=weddings`);
+    expect(growthBucketForRoute("/pricing")).toBe("discovery");
+    expect(growthBucketForRoute("/ar/pricing")).toBe("discovery");
+    expect(growthBucketForRoute("/en/pricing")).toBe("discovery");
+    expect(growthAttributionAllowed("/ar/pricing")).toBe(true);
+  });
 });
 
 describe("operator funnel actuals are window-aligned (30d)", () => {

@@ -308,3 +308,32 @@ describe("save from event + home gallery", () => {
     }
   });
 });
+
+describe("listHalls cost (operating-cost card)", () => {
+  it("batches setups/versions/nights: statement count does not grow per hall, output unchanged", async () => {
+    const h = await host();
+    const a = await createHall(h.accountId, { name: "A", layout, theme });
+    await addHallSetup(h.accountId, a.id, { name: "Standing", layout: layout2, theme });
+    await createHall(h.accountId, { name: "B", layout, theme });
+    await createHall(h.accountId, { name: "C", layout, theme });
+    // Characterisation: list output equals per-hall getHall output.
+    const listed = await listHalls(h.accountId);
+    expect(listed).toHaveLength(3);
+    for (const s of listed) {
+      expect(s).toEqual(await getHall(h.accountId, s.id));
+    }
+    // Cost: count prepared statements for one listHalls call.
+    // Before batching this was 1 + H*(2 + setups) = 11 for 3 halls
+    // (4 setups); batched it is 4 regardless of hall/setup count.
+    const db = await getDb();
+    const original = db.prepare.bind(db);
+    let statements = 0;
+    db.prepare = (sql: string) => { statements += 1; return original(sql); };
+    try {
+      expect(await listHalls(h.accountId)).toEqual(listed);
+    } finally {
+      db.prepare = original;
+    }
+    expect(statements).toBeLessThanOrEqual(4);
+  });
+});

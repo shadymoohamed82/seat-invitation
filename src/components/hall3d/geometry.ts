@@ -330,17 +330,29 @@ export function doorViewPose(
   const far = stage
     ? planToWorld((stage.x0 + stage.x1) / 2, (stage.y0 + stage.y1) / 2)
     : { x: 0, z: -WORLD_D / 2 };
-  // Raised a step above eye level: pure eye-level in orthographic
-  // projection compresses the room into a band and the doors block
-  // it (screenshot-proven). Standing at the door, slightly above
-  // the threshold, the guest reads tables, aisle and stage at once.
-  // Three-quarter from the door corner: straight-on orthographic
-  // is a flat elevation (rows hide behind rows, doors block the
-  // centre — screenshot-proven twice). From the door's corner the
-  // guest still enters at the entrance, but depth reads.
+  // An eye at the threshold, a step above standing height: the
+  // lintel top is 1.375 and the table top 0.56, so 2.9 clears
+  // the doors (they frame the bottom of the shot) while the
+  // aisle, tables and stage read in depth. The eye stands
+  // just INSIDE the threshold: screenshot-read, an eye behind
+  // the closed door panels sees their backs as a brown slab
+  // blocking a quarter of the canvas. The arrival pull-back
+  // starts outside, so the push still passes through the
+  // doorway and the doors sweep clear — doors, then hall. The old pose stood
+  // at y=4.2, z=door+5.2 — and CameraRig then re-scaled it to
+  // the whole-hall fit distance, landing the eye at y≈4.4,
+  // 5.7 units behind the entrance wall on a portrait phone: a
+  // doll's-house overview, not entering. This pose is authored
+  // and final (CameraRig must not fit-scale it, exactly like
+  // the seat pose): a real door does not move with canvas size.
+  // Three-quarter from the door corner, offset toward the hall
+  // centre so a side entrance never puts the eye out through
+  // the side wall; straight-on is a flat elevation (rows hide
+  // behind rows — screenshot-proven).
+  const cornerX = Math.max(-4.2, Math.min(4.2, door.x + (door.x > 0.5 ? -2.4 : 2.4)));
   return {
-    position: [door.x + 3.4, 4.2, door.z + 5.2],
-    target: [far.x * 0.3, 0.1, far.z * 0.5],
+    position: [cornerX, 2.9, door.z - 0.6],
+    target: [far.x * 0.3, 0.15, far.z * 0.05],
   };
 }
 
@@ -367,21 +379,30 @@ export function seatViewPose(
  * Arrival push (commercial demo coherence round): entering 3D is a
  * short camera push — the eye starts pulled back along the SAME
  * view direction (doors behind you, hall opening ahead) and eases
- * to the pose. One factor, named, so the motion is a budget not a
- * vibe: 1.35× distance reads as arrival without flying through
- * walls. Reduced-motion and the Skip control jump straight to the
- * pose (CameraRig); the final frame is identical either way.
+ * to the pose. The pull-back is a capped DISTANCE behind the
+ * pose, never a multiple of the distance to the target: the old
+ * 1.35×-of-target rule pulled the door eye 5.33 units up and out
+ * (start y≈5.9, behind the entrance wall), so arrival read as a
+ * fly-in over the roof, not through the doors. 2.4 units is one
+ * threshold step at every viewpoint. Reduced-motion and the Skip
+ * control jump straight to the pose (CameraRig); the final frame
+ * is identical either way.
  */
-export const ARRIVAL_PUSH_FACTOR = 1.35;
+export const ARRIVAL_PULLBACK_MAX = 2.4;
 
 export function arrivalStartPose(pose: CameraPose): CameraPose {
   const [px, py, pz] = pose.position;
   const [tx, ty, tz] = pose.target;
+  const dx = px - tx;
+  const dy = py - ty;
+  const dz = pz - tz;
+  const dist = Math.hypot(dx, dy, dz) || 1;
+  const pull = Math.min(ARRIVAL_PULLBACK_MAX, dist * 0.35);
   return {
     position: [
-      tx + (px - tx) * ARRIVAL_PUSH_FACTOR,
-      ty + (py - ty) * ARRIVAL_PUSH_FACTOR,
-      tz + (pz - tz) * ARRIVAL_PUSH_FACTOR,
+      px + (dx / dist) * pull,
+      py + (dy / dist) * pull,
+      pz + (dz / dist) * pull,
     ],
     target: pose.target,
   };

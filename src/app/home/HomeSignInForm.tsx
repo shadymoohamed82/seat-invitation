@@ -294,7 +294,7 @@ export default function HomeSignInForm({
           <>
             <button
               type="submit"
-              disabled={busy || !email.trim() || (mode === "create" && password.length < 12)}
+              disabled={busy || !email.trim() || !password || (mode === "create" && password.length < 12)}
               className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide disabled:opacity-50"
             >
               {mode === "signin" ? dict.accountSignIn : dict.accountCreate}
@@ -333,6 +333,9 @@ export default function HomeSignInForm({
         (!email.trim() || password.length < 12) && (
           <p className="mt-2 text-xs opacity-70">{dict.trustCreateDisabledWhy}</p>
         )}
+      {mode === "signin" && !busy && (!email.trim() || !password) && (
+        <p className="mt-2 text-xs opacity-70">{dict.enterSignInDetailsFirst}</p>
+      )}
       <p className="mt-4 text-xs leading-relaxed opacity-70">
         {dict.trustSignInNote}{" "}
         <a href={localizedHref("/privacy", lang)} className="font-semibold underline">{dict.trustFooterPrivacy}</a>

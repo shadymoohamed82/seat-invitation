@@ -1,4 +1,4 @@
-# Leftovers audit — whole program vs head c3c0301 (CI #226) — HISTORICAL base, superseded by follow-ups below (latest: 2026-12-22 late, head `4e08c04`)
+# Leftovers audit — whole program vs head c3c0301 (CI #226) — HISTORICAL base, superseded by follow-ups below (latest: 2026-12-23, head `a97d4a5` CI #478 literal Success)
 
 Date: 2026-12-14. Updated in market-readiness round 2, slice D
 (health endpoint + docs sync), on top of the design3-round audit at
@@ -7,7 +7,11 @@ where not superseded here. Classification: **DONE**, **OPEN**,
 **DEFERRED** (parked by a recorded decision, with its trigger),
 **SHADY** (only Shady can do/decide it).
 
-## Follow-up 2026-12-22 late — head `4e08c04` (Cards22; CI #476 literal result pending coordinator — NOT claimed here)
+## Follow-up 2026-12-23 — head `a97d4a5` (CI #478 literal Success; pricing DEFERRED until platform finished, lock OFF)
+
+Supersedes the 2026-12-22-late follow-up heading below (Cards22 `4e08c04` CI #476 literal Success; Eleven22 `d241537` CI #477 literal FAILED; root fix+Delete22 `a97d4a5` CI #478 literal Success). Pricing: reopened 2026-12-22, DEFERRED by Shady 2026-12-23 until the platform is finished, then costs recalculated before final amounts — not an open decision ask; live test amounts only, lock OFF, no payment taken, no payment number invented. RSVP SETTLED case-based; axe manual-local only, CI wiring held, no CI claim; token HIGH narrowed NOT closed; email fail-closed. Verdict FIX-closer until Shady eyes/phone.
+
+## Follow-up 2026-12-22 late — head `4e08c04` (Cards22; CI #476 literal Success — superseded by follow-up above)
 
 Lineage since the follow-up below: CI #471 literal Success at
 `f3380ca`; teddy-cards head `9f341c3` CI #472 literal Success;
@@ -15,13 +19,12 @@ axe head `5484303` CI #473 literal FAILED (test job:
 `test:a11y` classified "ci" while the ci.yml step is held for
 workflow permission — root-cause classification fix, no test
 weakened); union fix pushed at `15ed9b6`; Cards22 head
-`4e08c04` is the verified live head, its CI #476 literal result
-is monitored by the coordinator and is not claimed in this doc.
+`4e08c04` was the head then; CI #476 literal Success, superseded by `a97d4a5`/CI #478 above.
 Current truth, unchanged: access lock OFF, no payment taken yet,
 no manual-payment number given/invented/displayed; founding
 amounts are live test amounts only (business model reopened
 2026-12-22 19:24 EET, organizer core, invitations niche, unit
-economics owed, no price/lock change before Shady's decision);
+economics owed, no price/lock change — pricing DEFERRED by Shady 2026-12-23 until the platform is finished);
 refund policy approved 2026-12-22; email fail-closed, sender/
 domain decision open, no email journey claimed; guest-token
 HIGH narrowed, NOT closed (operator backfill/soak/contract/
@@ -156,7 +159,7 @@ historical sections keep their basis commits.
 without these; everything else waits behind them:
 
 1. Corrected business model + final amounts (shape approved
-   2026-12-21, founding amounts approved then reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision, manual-first).
+   2026-12-21, founding amounts approved then reopened 2026-12-22 19:24 EET — live test amounts only, pricing DEFERRED by Shady 2026-12-23 until the platform is finished, then costs recalculated before final amounts (organizer core, invitations niche, unit economics owed); no price/lock change before then, manual-first).
    Blocks lock flip messaging, not engineering.
 2. Custom domain (SHADY): passkey RP ID, magic link, Resend
    SPF/DKIM, OAuth redirects move in one coordinated step.
@@ -476,15 +479,15 @@ door stays PIN-less/credential-exempt (sample data only;
 `src/lib/door-credential.ts`, `tests/demo-explore.test.ts` pin the
 behaviour). Do not raise until the end. Not a defect.
 
-## 11. Pricing / domain / Shady decisions — SHADY, blocking flips not building
+## 11. Pricing DEFERRED 2026-12-23 until finished / domain — blocking flips not building, pricing not an open ask
 
 - Pricing shape: approved 2026-12-21; founding amounts approved
-  2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision (Entry 699 / Complete 1,999 per occasion,
+  2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, pricing DEFERRED by Shady 2026-12-23 until the platform is finished, then costs recalculated before final amounts (organizer core, invitations niche, unit economics owed); no price/lock change before then (Entry 699 / Complete 1,999 per occasion,
   done-for-you 4,999 total, organizer 2,999/event, venue
   2,499/month after free pilot; manual InstaPay/Vodafone Cash
   first). Internal caps 120/300/600 size passes; no amount
   gates a feature. Refund terms APPROVED 2026-12-22 (see
-  activation runbook); final-forever amounts still open; lock
+  activation runbook); final amounts deferred until platform finished + cost recalculation; lock
   off, no payment taken yet. Blocks: lock flip messaging.
 - Custom domain: SHADY's later decision; blocks passkey enrolment,
   magic link, Resend SPF/DKIM, OAuth redirect move (one coordinated

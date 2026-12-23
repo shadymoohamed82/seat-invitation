@@ -15,7 +15,7 @@ flips no flag, and adds no dependency.
 | Worker | `runAutomationWorkerOnce` — one bounded sweep, explicit-off zero summary, counts only, tenant-scopable. Scheduled since S5: organizer sweep on `/automation` read + run-now (own tenant, bounded 25), daily all-tenant backstop riding the demo-reset cron best-effort. | Done (S5). |
 | Agent tasks | Migration `044`: durable tasks/approvals/audit, idempotency anchor, single-use expiring approvals. Flag OFF. | Sound. |
 | Cron | Exactly one: daily demo reset (`vercel.json`), bearer-checked. Nothing else is scheduled. | By design so far. |
-| Entitlement (publish) | `src/features/access/*`: passes, guest-cap tiers, activation codes, shadow/enforce lock modes, operator overview counts. | Sound; hybrid founding amounts approved 2026-12-22 then reopened same day (live test amounts only, under review), lock enforcement not flipped. |
+| Entitlement (publish) | `src/features/access/*`: passes, guest-cap tiers, activation codes, shadow/enforce lock modes, operator overview counts. | Sound; hybrid founding amounts approved 2026-12-22 then reopened same day (live test amounts only, pricing DEFERRED 2026-12-23 until the platform is finished), lock enforcement not flipped. |
 | Storage quota | `src/lib/storage-quota.ts`: per-event + per-account photo-byte caps, operator alert thresholds, shrink-always-allowed. | Sound. |
 | Import/export | Guest bulk import + undo, guest CSV, event export, account data export + erasure routes. | Present. |
 | Audit | Event audit trail (`src/lib/audit.ts`, secret-scrubbed), agent audit, automation audit, operator audit route. | Sound. |
@@ -60,7 +60,7 @@ covered by `tests/ops-system.test.ts` (23 tests, written first).
 - **Guest/door never see a lock.** Usage checks for guest/door
   audiences always allow and return no numbers.
 - **No invented plans or prices.** The checker takes `limit` from
-  the caller; pricing shape is the hybrid (2026-12-21) with founding amounts approved 2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision; lock off.
+  the caller; pricing shape is the hybrid (2026-12-21) with founding amounts approved 2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, pricing DEFERRED by Shady 2026-12-23 until the platform is finished, then costs recalculated before final amounts (organizer core, invitations niche, unit economics owed); no price/lock change before then; lock off.
   Mode defaults to `off` (never blocks, reports `wouldBlock`),
   `shadow` allows-and-reports, only `enforce` blocks growth.
   Shrinking is always allowed (grandfathering).

@@ -55,6 +55,7 @@ const ROUTE_BUCKETS: Record<string, GrowthBucket> = {
   "/solutions/[slug]": "discovery",
   "/solutions/egypt": "discovery",
   "/solutions/egypt/[occasion]": "discovery",
+  "/pricing": "discovery", // price evaluation before signup
   "/studio": "create",
   "/events/new": "create",
   "/halls/new": "create",
@@ -101,7 +102,7 @@ const ROUTE_BUCKETS: Record<string, GrowthBucket> = {
 const LANG_PREFIXED_PUBLIC = new Set([
   "/", "/templates", "/solutions", "/solutions/[slug]",
   "/solutions/egypt", "/solutions/egypt/[occasion]",
-  "/help", "/privacy", "/docs",
+  "/help", "/privacy", "/docs", "/pricing",
 ]);
 
 export function normalizeGrowthRoute(route: string): string {
@@ -130,6 +131,7 @@ const ATTRIBUTION_ROUTES = new Set([
   "/templates/sample/[key]",
   "/solutions",
   "/solutions/[slug]",
+  "/pricing",
   "/events/new",
   "/halls/new",
   "/studio",

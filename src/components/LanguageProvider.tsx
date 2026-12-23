@@ -14,11 +14,14 @@
  * (no flash, no hydration mismatch), but the dict bytes no longer
  * ride inside every page's dynamic RSC payload (measured: 210,460 B
  * of the invitation HTML's 236,302 B, ~25 rps; the chunk is fetched
- * once and kept across pages/guests). The other language is
- * preloaded after first paint, so the toggle is a cache hit.
- * setLang waits for the chunk when the preload has not finished
- * yet rather than rendering untranslated - a toggle must never
- * flash the wrong language. initialDict remains as an explicit
+ * once and kept across pages/guests). Cost slice 2026-12-23:
+ * the other language is NOT idle-preloaded any more — that cost
+ * every first visit the other dict chunk (65,706 B gzip AR /
+ * 56,478 B gzip EN on the 2026-12-22 build) for a toggle most
+ * guests never tap. The toggle warms it on intent (pointer-enter
+ * / focus); setLang waits for the chunk rather than rendering
+ * untranslated - a toggle must never flash the wrong language.
+ * initialDict remains as an explicit
  * override for tests that render the provider bare.
  */
 import {
@@ -130,10 +133,10 @@ export function LanguageProvider({
         );
         return;
       }
-      // The other dict is preloaded after first paint (effect below),
-      // so this is a cache hit in practice. If the preload has not
-      // finished yet, wait for the chunk — never switch the state to
-      // a language whose strings are not in hand.
+      // The toggle warms the other dict on intent, so this is a
+      // cache hit in practice. If it has not finished yet, wait
+      // for the chunk — never switch the state to a language
+      // whose strings are not in hand.
       void loadDict(next).then((nextDict) => {
         setDict(nextDict);
         setLangState(next);
@@ -145,23 +148,6 @@ export function LanguageProvider({
     },
     [lang, router],
   );
-
-  // Preload the other language after first paint, on idle — the
-  // chunk (~20 kB) must never compete with the first load. The
-  // toggle then switches without a fetch.
-  useEffect(() => {
-    const other: Lang = lang === "en" ? "ar" : "en";
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(() => {
-        void loadDict(other);
-      });
-      return () => window.cancelIdleCallback(id);
-    }
-    const timer = window.setTimeout(() => {
-      void loadDict(other);
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [lang]);
 
   // Keep document attributes in sync if the server-rendered value changes.
   useEffect(() => {
@@ -175,9 +161,17 @@ export function LanguageProvider({
 
 export function LanguageToggle() {
   const { lang, setLang, dict } = useLang();
+  // Cost slice 2026-12-23: warm the other dict on intent only —
+  // a pointer/focus on the toggle is the one honest signal the
+  // chunk will be needed; everyone else never downloads it.
+  const warmOther = () => {
+    void loadDict(lang === "en" ? "ar" : "en");
+  };
   return (
     <button
       type="button"
+      onPointerEnter={warmOther}
+      onFocus={warmOther}
       onClick={() => setLang(lang === "en" ? "ar" : "en")}
       className="shrink-0 whitespace-nowrap rounded-full border border-current min-h-11 px-4 py-2 text-xs font-semibold tracking-widest opacity-80 transition hover:opacity-100"
       // WCAG 2.5.3 Label in Name (axe gate 2026-12-22): the

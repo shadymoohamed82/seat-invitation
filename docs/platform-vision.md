@@ -222,7 +222,7 @@ not our internal tools.
 The platform is pre-market; the current release is recorded in
 `docs/versioning.md`. At the commercial launch decision, in
 order and with no invented numbers: the hybrid pricing shape
-and EGP founding amounts were approved 2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision (Entry 699 /
+and EGP founding amounts were approved 2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, pricing DEFERRED by Shady 2026-12-23 until the platform is finished, then costs recalculated before final amounts (organizer core, invitations niche, unit economics owed); no price/lock change before then (Entry 699 /
 Complete 1,999 per occasion, done-for-you 4,999 total,
 organizer 2,999/event, venue 2,499/month after a free pilot;
 confirmed before manual payment, lock off, final amounts from

@@ -1,6 +1,6 @@
 # Business model — flexible by design, priced by decision
 
-Status: hybrid shape approved by Shady 2026-12-21, exact founding amounts approved 2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision: couples once per occasion (Entry EGP 699, Complete EGP 1,999 headline), done-for-you EGP 4,999 in total, organizers EGP 2,999 per event, venues EGP 2,499 a month only after a free pilot; free build/preview, amount confirmed before manual InstaPay/Vodafone Cash payment, gateway later. Founding test amounts are not final-forever prices and no amount gates a feature in code; the access lock stays off and no payment is taken yet.
+Status: hybrid shape approved by Shady 2026-12-21, exact founding amounts approved 2026-12-22, then reopened 2026-12-22 19:24 EET — live test amounts only, pricing DEFERRED by Shady 2026-12-23 until the platform is finished, then costs recalculated before final amounts (organizer core, invitations niche, unit economics owed); no price/lock change before then: couples once per occasion (Entry EGP 699, Complete EGP 1,999 headline), done-for-you EGP 4,999 in total, organizers EGP 2,999 per event, venues EGP 2,499 a month only after a free pilot; free build/preview, amount confirmed before manual InstaPay/Vodafone Cash payment, gateway later. Founding test amounts are not final-forever prices and no amount gates a feature in code; the access lock stays off and no payment is taken yet.
 No discount or "free forever" promise is stated or implied; customer
 copy reads the amounts from `src/lib/shared/pricing.ts` (/pricing,
 the funnel, llms.txt); the two dictionary copies are pinned to
@@ -108,7 +108,7 @@ producers.
 
 ## Decision criteria (how founding amounts become final prices)
 
-The founding amounts are NOT settled: reopened 2026-12-22 19:24 EET — live test amounts only, under review (organizer core, invitations niche, unit economics owed); no price/lock change before Shady's corrected-model decision. Corrected/final amounts are set from
+The founding amounts are NOT settled: reopened 2026-12-22 19:24 EET — live test amounts only, pricing DEFERRED by Shady 2026-12-23 until the platform is finished, then costs recalculated before final amounts (organizer core, invitations niche, unit economics owed); no price/lock change before then. Corrected/final amounts are set from
 that decision and evidence gathered at the live test amounts. That proposal must answer:
 
 1. **Who actually arrived?** Segment mix from real sign-ups (couples

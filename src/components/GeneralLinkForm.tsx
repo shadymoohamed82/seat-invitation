@@ -35,7 +35,9 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   const [name, setName] = useState("");
   // Wave 4 W4-04 family RSVP + same-link phase.
   const [partySize, setPartySize] = useState(1);
-  const [attending, setAttending] = useState(true);
+  // No preselected answer: attending / not is the guest's own
+  // choice, never a default that biases the reply (Lane B).
+  const [attending, setAttending] = useState<boolean | null>(null);
   // E11: separated halls — the guest's hall, preselected when the
   // host sent this hall's own link (?section=men|women).
   const [sectionId, setSectionId] = useState<"men" | "women" | null>(() => {
@@ -138,6 +140,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   }, [eventId]);
 
   async function register(confirmDistinct = false) {
+    if (attending === null) return;
     if (!name.trim()) {
       setError({
         title: dict.nameRequired,
@@ -436,7 +439,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                 style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}66` }}
               />
             </label>
-            {event.hallSections && attending && (
+            {event.hallSections && attending === true && (
               <fieldset className="mt-4">
                 <legend className="text-sm font-semibold">{dict.sepHallsChoose}</legend>
                 <div className="mt-2 flex gap-2">
@@ -451,20 +454,24 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               </fieldset>
             )}
             <div className="mt-4">
-              <span className="text-sm font-semibold">{dict.filmHowMany}</span>
-              <div className="mt-2 flex items-center gap-3">
-                <button type="button" aria-label={dict.stepperFewer} onClick={() => setPartySize(Math.max(1, partySize - 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>−</button>
-                <span className="min-w-8 text-center text-2xl font-bold">{partySize.toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</span>
-                <button type="button" aria-label={dict.stepperMore} onClick={() => setPartySize(Math.min(20, partySize + 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>+</button>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setAttending(true)} aria-pressed={attending === true} className={attending === true ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"} style={attending === true ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>{dict.filmComing}</button>
+                <button type="button" onClick={() => setAttending(false)} aria-pressed={attending === false} className={attending === false ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"} style={attending === false ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>{dict.filmCantCome}</button>
               </div>
-              {/* Plain-words echo (agentic6 A): the bare number left a
-                  solo guest unsure whether 1 meant just them or them
-                  plus one — say who is counted. */}
-              <p className="mt-1.5 text-sm font-semibold" aria-live="polite">{formatPartyEcho(partySize, lang)}</p>
-              <div className="mt-3 flex gap-2">
-                <button type="button" onClick={() => setAttending(true)} aria-pressed={attending} className={attending ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"} style={attending ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>{dict.filmComing}</button>
-                <button type="button" onClick={() => setAttending(false)} aria-pressed={!attending} className={!attending ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"} style={!attending ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>{dict.filmCantCome}</button>
-              </div>
+              {attending === true && (
+                <div className="mt-4">
+                  <span className="text-sm font-semibold">{dict.filmHowMany}</span>
+                  <div className="mt-2 flex items-center gap-3">
+                  <button type="button" aria-label={dict.stepperFewer} onClick={() => setPartySize(Math.max(1, partySize - 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>−</button>
+                  <span className="min-w-8 text-center text-2xl font-bold">{partySize.toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</span>
+                  <button type="button" aria-label={dict.stepperMore} onClick={() => setPartySize(Math.min(20, partySize + 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>+</button>
+                </div>
+                  {/* Plain-words echo (agentic6 A): the bare number left a
+                    solo guest unsure whether 1 meant just them or them
+                    plus one — say who is counted. */}
+                  <p className="mt-1.5 text-sm font-semibold" aria-live="polite">{formatPartyEcho(partySize, lang)}</p>
+                </div>
+              )}
             </div>
             {alreadyReplied && (
               <div className="mt-4 rounded-2xl border p-4 text-center" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>
@@ -492,15 +499,15 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             <button
               type="button"
               onClick={() => void register()}
-              disabled={busy || !name.trim() || (!!event.hallSections && attending && !sectionId)}
+              disabled={busy || !name.trim() || attending === null || (!!event.hallSections && attending === true && !sectionId)}
               className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
             >
               {busy ? dict.pendingRegistering : filmPhase === "invitation" ? dict.filmReplyButton : dict.registerButton}
             </button>
             {/* A disabled button must say why (v1.2 — P1-4): the button
                 is grey until a name is typed, and the line says so. */}
-            {!name.trim() && !busy && (
-              <p className="mt-2 text-center text-sm opacity-70">{dict.enterNameFirst}</p>
+            {!busy && (!name.trim() || attending === null) && (
+              <p className="mt-2 text-center text-sm opacity-70">{!name.trim() ? dict.enterNameFirst : dict.chooseReplyFirst}</p>
             )}
           </div>
           )}

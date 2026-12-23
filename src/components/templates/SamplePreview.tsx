@@ -149,7 +149,9 @@ export default function SamplePreview({
 }) {
   const { dict, lang } = useLang();
   const [at, setAt] = useState(0);
-  const [attending, setAttending] = useState(true);
+  // No preselected answer — same rule as the real guest RSVP:
+  // the sample must not teach a reply the guest never chose.
+  const [attending, setAttending] = useState<boolean | null>(null);
   const [party, setParty] = useState(2);
   const [seat, setSeat] = useState<string | null>(null);
   const [seatLabel, setSeatLabel] = useState<string | null>(null);
@@ -166,14 +168,15 @@ export default function SamplePreview({
   const step = steps[at];
   const last = at === steps.length - 1;
   const canNext =
-    step === "seat" ? seat !== null
+    step === "rsvp" ? attending !== null
+    : step === "seat" ? seat !== null
     : step === "meal" ? meal !== null
     : step === "invitation" && (def.key === "wedding" || isOccasionCeremony(def.key)) ? ceremonyOpened
     : true;
   const name = dict[def.nameKey];
 
   function restart() {
-    setAt(0); setAttending(true); setParty(2); setSeat(null); setSeatLabel(null); setMeal(null);
+    setAt(0); setAttending(null); setParty(2); setSeat(null); setSeatLabel(null); setMeal(null);
     setCeremonyOpened(false);
   }
 
@@ -316,7 +319,10 @@ export default function SamplePreview({
                   </button>
                 ))}
               </div>
-              {attending && entry.householdParty && (
+              {attending === null && (
+                <p className="chrome-ink-2 mt-3 text-center text-sm">{dict.chooseReplyFirst}</p>
+              )}
+              {attending === true && entry.householdParty && (
                 <div className="mt-6">
                   <p className="chrome-ink-2 text-sm">{dict.samplePreviewParty}</p>
                   <div className="mt-2 flex items-center justify-center gap-4">
@@ -363,16 +369,18 @@ export default function SamplePreview({
               {world && <p className="mt-2 text-sm font-semibold">{worldDateLabel(world, dict, lang)}</p>}
               <p className="eyebrow chrome-accent-strong mt-6">{dict.samplePreviewBadge}</p>
               <p className="mt-3 text-sm leading-relaxed" style={world ? { color: world.palette.muted } : undefined}>
-                {attending ? dict.samplePreviewConfirmationWhat : dict.samplePreviewDeclinedWhat}
+                {attending === false ? dict.samplePreviewDeclinedWhat : dict.samplePreviewConfirmationWhat}
               </p>
-              {attending && entry.householdParty && <p className="mt-3 text-sm font-semibold">{formatPartyEcho(party, lang)}</p>}
+              {attending === true && entry.householdParty && <p className="mt-3 text-sm font-semibold">{formatPartyEcho(party, lang)}</p>}
             </div>
           )}
           {step === "entry-card" && (
             <>
               <p className={`mt-3 break-words ${world ? `world-name-${world.typeVoice}` : "font-script text-4xl leading-tight"}`}>{name}</p>
               <p className="mt-3 font-semibold">{dict[def.guestKey]}</p>
-              {attending ? (
+              {attending === false ? (
+                <p className="chrome-ink-2 mt-6 text-sm leading-relaxed">{dict.samplePreviewDeclinedWhat}</p>
+              ) : (
                 <>
                   <div aria-hidden className="chrome-card mx-auto mt-6 grid h-32 w-32 grid-cols-4 gap-1 p-3">
                     {Array.from({ length: 16 }, (_, i) => (
@@ -388,8 +396,6 @@ export default function SamplePreview({
                     </p>
                   )}
                 </>
-              ) : (
-                <p className="chrome-ink-2 mt-6 text-sm leading-relaxed">{dict.samplePreviewDeclinedWhat}</p>
               )}
             </>
           )}
