@@ -92,8 +92,8 @@ export async function POST(req: NextRequest) {
             `resend:event:${guest.eventId}`,
           );
           if (eventLimited) return eventLimited;
-          // The returned invite path is deliberately discarded:
-          // it must never reach this unauthenticated caller.
+          // recordLinkResend returns null for the phone proof by
+          // construction — the bearer path never exists here.
           await recordLinkResend(guest, "phone");
         }
       }
@@ -117,6 +117,16 @@ export async function POST(req: NextRequest) {
     );
     if (eventLimited) return eventLimited;
     const invitePath = await recordLinkResend(guest, "entry-code");
+    // Null = the link was revoked/rotated (or the guest removed)
+    // between lookup and recording: answer the same neutral
+    // no-match, never a stale or fresh path the caller did not
+    // prove. The request stays recorded for the host.
+    if (!invitePath) {
+      return errorResponse(
+        "No invitation matches those details — check the name and entry code, or ask the host for your link.",
+        404,
+      );
+    }
     return json({ invitePath, guestName: guest.name });
   } catch (err) {
     return handleError(err);

@@ -7,6 +7,15 @@
  * they live in Settings -> Integrations. Nothing in this room
  * sends, publishes or deletes: decisions are the organizer's
  * tap on an exact change, drafts wait to be sent personally.
+ *
+ * Failure honesty (same contract as Settings -> Integrations):
+ * a first automation load that fails is the load-failed notice
+ * with an in-place Try again, never empty zones reading as
+ * "nothing waiting"; a refresh that fails after data is on
+ * screen keeps it visible, names it as possibly behind, and
+ * offers the same in-place retry — stale is never shown as
+ * fresh. dict.automationError ("Reload and try again") never
+ * renders here; action failures use the generic dict.error.
  */
 import { useState } from "react";
 import Link from "next/link";
@@ -19,6 +28,7 @@ import { useAutomationOverview } from
 import {
   AutomationDone, AutomationWaiting, AutomationWatching,
 } from "@/app/automation/AutomationSections";
+import { ErrorNotice } from "@/components/ui";
 import { PREPARED_COPY } from "./prepared-copy";
 
 function ZoneHeading({ id, title, what }: {
@@ -41,7 +51,9 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
   const copy = PREPARED_COPY[lang];
   const [refreshKey, setRefreshKey] = useState(0);
   const automation = useAutomationOverview(automationOn);
-  const { data, busy, act } = automation;
+  const { data, error, stale, notice, busy, loading, act, retry } =
+    automation;
+  const retryBusy = loading || busy !== null;
   const automationWaitingEmpty = automationOn && data !== null &&
     data.counts.waitingApproval === 0 && data.counts.openInbox === 0;
 
@@ -62,17 +74,29 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
         ))}
       </nav>
 
-      {automationOn && automation.error && (
+      {automationOn && data === null && error && !stale && (
+        <ErrorNotice
+          title={dict.loadFailedTitle} reason={dict.loadFailedWhy}
+          onRetry={retry} retryBusy={retryBusy}
+        />
+      )}
+      {automationOn && data !== null && error && !stale && (
         <p className="mt-6 text-sm font-semibold" role="alert">
-          {dict.automationError}
+          {dict.error}
         </p>
       )}
-      {automationOn && automation.notice && (
+      {automationOn && stale && (
+        <ErrorNotice
+          title={dict.error} reason={dict.loadFailedWhy}
+          onRetry={retry} retryBusy={retryBusy}
+        />
+      )}
+      {automationOn && notice && (
         <p className="mt-6 text-sm font-semibold" role="status">
-          {automation.notice}
+          {notice}
         </p>
       )}
-      {automationOn && data === null && !automation.error && (
+      {automationOn && data === null && !error && !stale && (
         <p className="mt-6 text-sm chrome-ink-2" role="status">
           {dict.loading}
         </p>

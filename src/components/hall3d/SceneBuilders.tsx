@@ -267,97 +267,116 @@ export function TablesAndSeats(props: {
   const { theme, geometries, cylinderTables, otherTables, vipTables,
     flatSeats, centrepieces, focusedTableLabel, onFocusTable, tapSeat,
     roundRef, otherRef, crownRef, seatsRef, backsRef, centrepieceRef } = props;
+  // Empty kinds do not mount: a count-0 InstancedMesh still pays
+  // setProgram + uniform upload + attribute setup every rendered
+  // frame in three (only the GL draw early-returns), and compiles
+  // its material program for nothing. Count 0 drew no pixels and
+  // had no instance to tap, so guarding on length > 0 changes
+  // neither. The layout effects depend on these same arrays, so
+  // 0 -> n mounts then writes matrices in the same commit, and
+  // n -> 0 unmounts (R3F removeChild invalidates the demand
+  // loop and disposes the instance buffers + material).
   return (<>
       {/* Round tables — one instanced mesh. Tap a table to zoom to it. */}
-      <instancedMesh
-        castShadow
-        receiveShadow
-        key={`round-${cylinderTables.length}`}
-        ref={roundRef}
-        args={[undefined, undefined, Math.max(1, cylinderTables.length)]}
-        geometry={geometries.table}
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          if (e.instanceId == null) return;
-          const t = cylinderTables[e.instanceId];
-          if (t) onFocusTable(focusedTableLabel === t.label ? null : t.label);
-        }}
-      >
-        <meshStandardMaterial color="#ffffff" roughness={0.95} />
-      </instancedMesh>
+      {cylinderTables.length > 0 && (
+        <instancedMesh
+          castShadow
+          receiveShadow
+          key={`round-${cylinderTables.length}`}
+          ref={roundRef}
+          args={[undefined, undefined, Math.max(1, cylinderTables.length)]}
+          geometry={geometries.table}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            if (e.instanceId == null) return;
+            const t = cylinderTables[e.instanceId];
+            if (t) onFocusTable(focusedTableLabel === t.label ? null : t.label);
+          }}
+        >
+          <meshStandardMaterial color="#ffffff" roughness={0.95} />
+        </instancedMesh>
+      )}
 
       {/* Long/square tables and row bands — one instanced unit
           box, per-instance scale (boxTableInstance). No shadow
           casting, exactly as the old per-table meshes: the baked
           shadow signature never signed them. Tap zooms to it. */}
-      <instancedMesh
-        key={`other-${otherTables.length}`}
-        ref={otherRef}
-        args={[undefined, undefined, Math.max(1, otherTables.length)]}
-        geometry={geometries.box}
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          if (e.instanceId == null) return;
-          const t = otherTables[e.instanceId];
-          if (t) onFocusTable(focusedTableLabel === t.label ? null : t.label);
-        }}
-      >
-        <meshStandardMaterial color={theme.surface} roughness={0.85} />
-      </instancedMesh>
+      {otherTables.length > 0 && (
+        <instancedMesh
+          key={`other-${otherTables.length}`}
+          ref={otherRef}
+          args={[undefined, undefined, Math.max(1, otherTables.length)]}
+          geometry={geometries.box}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            if (e.instanceId == null) return;
+            const t = otherTables[e.instanceId];
+            if (t) onFocusTable(focusedTableLabel === t.label ? null : t.label);
+          }}
+        >
+          <meshStandardMaterial color={theme.surface} roughness={0.85} />
+        </instancedMesh>
+      )}
 
       {/* VIP crowns — one instanced gold cone per VIP table. */}
-      <instancedMesh
-        key={`crowns-${vipTables.length}`}
-        ref={crownRef}
-        args={[undefined, undefined, Math.max(1, vipTables.length)]}
-        geometry={geometries.crown}
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          if (e.instanceId == null) return;
-          const t = vipTables[e.instanceId];
-          if (t) onFocusTable(focusedTableLabel === t.label ? null : t.label);
-        }}
-      >
-        <meshStandardMaterial color={theme.gold} roughness={0.3} metalness={0.9} emissive={theme.gold} emissiveIntensity={0.12} />
-      </instancedMesh>
+      {vipTables.length > 0 && (
+        <instancedMesh
+          key={`crowns-${vipTables.length}`}
+          ref={crownRef}
+          args={[undefined, undefined, Math.max(1, vipTables.length)]}
+          geometry={geometries.crown}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            if (e.instanceId == null) return;
+            const t = vipTables[e.instanceId];
+            if (t) onFocusTable(focusedTableLabel === t.label ? null : t.label);
+          }}
+        >
+          <meshStandardMaterial color={theme.gold} roughness={0.3} metalness={0.9} emissive={theme.gold} emissiveIntensity={0.12} />
+        </instancedMesh>
+      )}
 
-      {/* Seats — one instanced mesh for the whole hall. */}
-      <instancedMesh
-        castShadow
-        key={`seats-${flatSeats.length}`}
-        ref={seatsRef}
-        args={[undefined, undefined, Math.max(1, flatSeats.length)]}
-        geometry={geometries.seat}
-        onPointerDown={tapSeat}
-      >
-        <meshStandardMaterial color="#ffffff" roughness={0.7} />
-      </instancedMesh>
+      {flatSeats.length > 0 && (<>
+          {/* Seats — one instanced mesh for the whole hall. */}
+          <instancedMesh
+            castShadow
+            key={`seats-${flatSeats.length}`}
+            ref={seatsRef}
+            args={[undefined, undefined, Math.max(1, flatSeats.length)]}
+            geometry={geometries.seat}
+            onPointerDown={tapSeat}
+          >
+            <meshStandardMaterial color="#ffffff" roughness={0.7} />
+          </instancedMesh>
 
-      {/* v2.28: chair backs — one thin box per seat, turned to face
-          its table. Decoration only (no raycast): a tap passes
-          through to the seat behind it. */}
-      <instancedMesh
-        castShadow
-        key={`backs-${flatSeats.length}`}
-        ref={backsRef}
-        args={[undefined, undefined, Math.max(1, flatSeats.length)]}
-        geometry={geometries.chairBack}
-        raycast={() => null}
-      >
-        <meshStandardMaterial color={theme.muted} roughness={0.9} />
-      </instancedMesh>
+          {/* v2.28: chair backs — one thin box per seat, turned to face
+              its table. Decoration only (no raycast): a tap passes
+              through to the seat behind it. */}
+          <instancedMesh
+            castShadow
+            key={`backs-${flatSeats.length}`}
+            ref={backsRef}
+            args={[undefined, undefined, Math.max(1, flatSeats.length)]}
+            geometry={geometries.chairBack}
+            raycast={() => null}
+          >
+            <meshStandardMaterial color={theme.muted} roughness={0.9} />
+          </instancedMesh>
+      </>)}
 
       {/* v2.28: centrepieces — a gold cylinder on every dressed
           table. Decoration only (no raycast). */}
-      <instancedMesh
-        key={`centrepieces-${centrepieces.length}`}
-        ref={centrepieceRef}
-        args={[undefined, undefined, Math.max(1, centrepieces.length)]}
-        geometry={geometries.centrepiece}
-        raycast={() => null}
-      >
-        <meshStandardMaterial color={theme.gold} roughness={0.3} metalness={0.9} emissive={theme.gold} emissiveIntensity={0.12} />
-      </instancedMesh>
+      {centrepieces.length > 0 && (
+        <instancedMesh
+          key={`centrepieces-${centrepieces.length}`}
+          ref={centrepieceRef}
+          args={[undefined, undefined, Math.max(1, centrepieces.length)]}
+          geometry={geometries.centrepiece}
+          raycast={() => null}
+        >
+          <meshStandardMaterial color={theme.gold} roughness={0.3} metalness={0.9} emissive={theme.gold} emissiveIntensity={0.12} />
+        </instancedMesh>
+      )}
 
   </>);
 }
@@ -415,31 +434,33 @@ export function HeroSeats(props: {
     invalidate();
   }, [heroSeats, invalidate]);
   return (<>
-    {/* data-hero-seat: named for the journey test + harness. */}
-    <instancedMesh
-      name="data-hero-seat"
-      key={`hero-rings-${heroSeats.length}`}
-      ref={heroRingRef}
-      args={[undefined, undefined, Math.max(1, heroSeats.length)]}
-      geometry={geometries.ring}
-      raycast={() => null}
-    >
-      <meshBasicMaterial color={theme.gold} transparent opacity={0.9} />
-    </instancedMesh>
-    <instancedMesh
-      key={`hero-beams-${heroSeats.length}`}
-      ref={heroBeamRef}
-      args={[undefined, undefined, Math.max(1, heroSeats.length)]}
-      geometry={geometries.beam}
-      raycast={() => null}
-    >
-      <meshBasicMaterial
-        color={theme.gold}
-        transparent
-        opacity={0.14}
-        depthWrite={false}
-        side={THREE.DoubleSide}
-      />
-    </instancedMesh>
+    {heroSeats.length > 0 && (<>
+      {/* data-hero-seat: named for the journey test + harness. */}
+      <instancedMesh
+        name="data-hero-seat"
+        key={`hero-rings-${heroSeats.length}`}
+        ref={heroRingRef}
+        args={[undefined, undefined, Math.max(1, heroSeats.length)]}
+        geometry={geometries.ring}
+        raycast={() => null}
+      >
+        <meshBasicMaterial color={theme.gold} transparent opacity={0.9} />
+      </instancedMesh>
+      <instancedMesh
+        key={`hero-beams-${heroSeats.length}`}
+        ref={heroBeamRef}
+        args={[undefined, undefined, Math.max(1, heroSeats.length)]}
+        geometry={geometries.beam}
+        raycast={() => null}
+      >
+        <meshBasicMaterial
+          color={theme.gold}
+          transparent
+          opacity={0.14}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
+      </instancedMesh>
+    </>)}
   </>);
 }

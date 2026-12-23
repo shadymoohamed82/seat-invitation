@@ -7,6 +7,27 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Inventory30 (2026-12-23): CI #491 at `172e287` literal
+  Success (6m57s; Inventory29 `a174ced` CI490 openapi
+  oasdiff was the documented intentional breaking contract
+  2.0.0). Prepared room: first-load failure and stale
+  refresh now show load-failed/stale honesty with in-place
+  retry instead of empty zones or silent stale lists.
+  Occasion ceremony: countdown wakes only when rendered
+  time changes (minute flip / midnight / event start /
+  replies-close), quiet-days and none modes tick too,
+  hidden-tab refresh, opening timer cleared on unmount.
+  Link resend: phone proof returns no internal invite path
+  by construction, revoked/foreign snapshots yield no path,
+  duplicate asks refresh one host-visible row, resend list
+  tenant-scoped with explicit columns and a bound.
+  Dictionary: dead `mealRequired` pair deleted (3,102 ->
+  3,101 keys/language, parity exact), Arabic repeated
+  placeholder fixed, internal-state/ghost copy removed.
+  Hall 3D: empty instanced meshes no longer mount
+  (typical hall draw submissions 27 -> 23/frame, lab
+  arithmetic, not phone FPS). Gate remains 10/10 RED
+  until humans, real phone, and Shady's eyes pass.
 - Inventory29 (2026-12-23): CI #489 at `212a6a5` literal
   Success (4m46s; Shady reported it first — F11, timed-recheck
   prevention on the board). Security: resend-by-phone no

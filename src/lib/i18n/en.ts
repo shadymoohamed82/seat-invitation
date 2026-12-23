@@ -650,7 +650,6 @@ export const en = {
   noSeated: "No one has a seat yet — seats will appear here as guests choose them.",
   suggestionsWhat: "We fill tables up before opening a new one, and keep groups together.",
   // Meal limits, explained where the button goes quiet (v1.3).
-  mealRequired: "At least one meal is required — the guest picks one when they confirm.",
   mealMax: "Up to 6 meal options.",
   questionMax: "Up to 4 extra questions.",
   // Language purity (v1.3.1): every user-visible string lives here, in
@@ -1755,7 +1754,7 @@ export const en = {
   // v2.6 UI — home hero + links panel + import.
   heroTryDemo: "Try it as a guest",
   heroDemoWhat:
-    "Open the sample dinner, add your name, and pick a seat — the whole guest experience, in under a minute.",
+    "Open the sample invitation, add your name, and reply — the whole guest experience, in under a minute.",
   waitingCount: "{count} waiting",
   resendsTitle: "Guests who lost their link",
   importSummary: "{total} names, {saved} will be saved, {skipped} skipped, {duplicates} duplicates",
@@ -1982,7 +1981,7 @@ export const en = {
     "Guests show the QR code on their entry card. The door scans it — or types the code. Only the guest's own code lets them in.",
   doorModeNameList: "Guests give their name",
   doorModeNameListHelp:
-    "No QR needed. The door team finds each guest by name and checks them in. Simpler for guests — but anyone who knows a name could claim it, so the door team must check who the person is.",
+    "Guests give their name at the door — no scanning. The door team finds each guest on the list and checks them in. Simpler for guests — but anyone who knows a name could claim it, so the door team must check who the person is.",
   doorModeLocked:
     "The door has started — changing the rule mid-night would confuse the door team.",
   doorModeReopenNotice:
@@ -2339,7 +2338,7 @@ export const en = {
     "Download everything your account holds, or ask for it to be erased. Both steps ask for your password again, and nothing is ever sent anywhere automatically.",
   accountDataExportTitle: "Download my data",
   accountDataExportWhat:
-    "One file with your account, your events and guests, halls, templates and history. Passwords, secret links and guest entry codes are never in the file.",
+    "One file with your account, your events and guests, halls, templates and history. Passwords and guest entry codes are never in the file.",
   accountDataPassword: "Your password",
   accountDataExportButton: "Download my data",
   accountDataExportDone: "Your file is downloading. Keep it somewhere private — it carries your guest list.",
@@ -3304,7 +3303,7 @@ export const en = {
   homeRepeatMore: "And {count} more finished — open any event below to repeat it.",
   homeTeamTitle: "Team",
   homeTeamWhat: "Bring your team in with their own accounts — you set each person's permissions, and they see only the events you assign.",
-  homeTeamOff: "Team accounts aren't open for you yet. Your events, halls and clients above are already yours alone.",
+  homeTeamOff: "Your events, halls and clients above are already yours alone.",
   homeTeamOpen: "Open your team",
   homeBusinessNavLabel: "Your business",
   // Slice J — AI in the organizer journey.

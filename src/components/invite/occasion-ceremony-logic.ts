@@ -181,6 +181,53 @@ export function daysUntil(iso: string, now: Date): number | null {
   return days >= 0 ? days : null;
 }
 
+/**
+ * Ms until the next instant something rendered from `now` changes,
+ * or null when nothing will — the ceremony's one wake-up cadence.
+ * Full wakes at the displayed-minute flip (no seconds are shown, so
+ * a fixed interval was half identical renders and up to its period
+ * late); quiet-days at local midnight or the event start, whichever
+ * first (the day count, then the section itself, drops); none at
+ * the event start (the calendar link drops). Every mode then wakes
+ * once a day after the event — when replies close and the lifecycle
+ * notice replaces the reply verb — and never again; an unreadable
+ * date never ticks. Each wake recomputes from the wall clock, so
+ * tab sleep and clock jumps cannot accumulate drift. Far wakes cap
+ * at a day: a raw multi-month setTimeout overflows 2^31-1 ms and
+ * fires immediately, spinning the whole ceremony.
+ */
+export function ceremonyTickDelayMs(
+  countdown: OccasionCeremonyConfig["countdown"],
+  eventDateIso: string,
+  nowMs: number,
+): number | null {
+  const target = new Date(eventDateIso).getTime();
+  if (!Number.isFinite(target) || !Number.isFinite(nowMs)) return null;
+  const DAY_MS = 86_400_000;
+  const diff = target - nowMs;
+  let delay: number;
+  if (diff > 0) {
+    if (countdown === "full") {
+      delay = (diff % 60_000) + 1;
+    } else if (countdown === "quiet-days") {
+      const now = new Date(nowMs);
+      const midnight = new Date(
+        now.getFullYear(), now.getMonth(), now.getDate() + 1,
+      ).getTime();
+      delay = Math.min(midnight - nowMs, diff) + 1;
+    } else {
+      delay = diff + 1;
+    }
+  } else if (nowMs < target + DAY_MS) {
+    // The night itself: one last wake when replies close (the
+    // lifecycle leaf's day-after boundary), then silence.
+    delay = target + DAY_MS - nowMs + 1;
+  } else {
+    return null;
+  }
+  return Math.min(delay, DAY_MS);
+}
+
 /** WCAG contrast ratio between two hex colours — the measured
  *  60-30-10 proof, asserted in tests for every occasion pair. */
 export function contrastRatio(a: string, b: string): number {

@@ -32,6 +32,7 @@ import {
   type CeremonyProgrammeItem,
 } from "./ceremony-logic";
 import {
+  ceremonyTickDelayMs,
   daysUntil,
   occasionCeremonyConfig,
   occasionSections,
@@ -144,6 +145,12 @@ export default function OccasionCeremony({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [instant, setInstant] = useState(false);
   const openedRef = useRef(false);
+  const openingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // No setState after unmount if the guest leaves mid-opening.
+  useEffect(() => () => {
+    if (openingTimer.current) clearTimeout(openingTimer.current);
+  }, []);
 
   const occasion = event.eventType as OccasionCeremonyKey;
   const config = occasionCeremonyConfig(occasion);
@@ -253,17 +260,39 @@ export default function OccasionCeremony({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event.id]);
 
+  // One wake at the next instant `now` changes what is rendered
+  // (ceremonyTickDelayMs) — every countdown mode, not just full:
+  // quiet-days must cross midnight, and every mode must drop its
+  // calendar link / reply verb on time. Ticking on open first
+  // clears the stale mount-time `now` a sealed-card dwell left
+  // behind; hidden tabs pause and refresh on return, so tab sleep
+  // never shows a stale minute or day.
   useEffect(() => {
-    if (state !== "open" || config.countdown !== "full") return;
-    const id = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(id);
-  }, [state, config.countdown]);
+    if (state !== "open") return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const tick = () => {
+      setNow(new Date());
+      const delay = ceremonyTickDelayMs(config.countdown, event.date, Date.now());
+      if (delay !== null && !document.hidden) timer = setTimeout(tick, delay);
+    };
+    const onVisibility = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      if (!document.hidden) tick();
+    };
+    tick();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [state, config.countdown, event.date]);
 
   const open = () => {
     if (state !== "closed") return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setState(reduced ? "open" : "opening");
-    if (!reduced) setTimeout(() => setState("open"), 560);
+    if (!reduced) openingTimer.current = setTimeout(() => setState("open"), 560);
     markOpened();
     if (rich?.musicSrc && !musicHidden && audioRef.current) {
       audioRef.current.volume = 0.55;

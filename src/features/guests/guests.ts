@@ -541,37 +541,4 @@ export async function findGuestForResend(req: ResendRequest): Promise<Guest | un
   return undefined;
 }
 
-/** Record a resend (host-visible) and return the guest's invite path. */
-export async function recordLinkResend(guest: Guest, method: "entry-code" | "phone"): Promise<string> {
-  await (await getDb()).prepare(
-      `INSERT INTO guest_link_resends (id, event_id, guest_id, method, requested_at) VALUES (?, ?, ?, ?, ?)`,
-    )
-    .run(newId(), guest.eventId, guest.id, method, nowIso());
-  return `/invite/${guest.token}`;
-}
-
-export interface LinkResendRecord {
-  guestId: string;
-  guestName: string;
-  method: string;
-  requestedAt: string;
-}
-
-/** Host-visible list of resend requests for an event. */
-export async function listLinkResends(eventId: string): Promise<LinkResendRecord[]> {
-  const db = await getDb();
-  return rows<Record<string, unknown>>(
-    await db
-      .prepare(
-        `SELECT r.*, g.name AS guest_name FROM guest_link_resends r
-         JOIN guests g ON g.id = r.guest_id
-         WHERE r.event_id = ? ORDER BY r.requested_at DESC`,
-      )
-      .all(eventId),
-  ).map((r) => ({
-    guestId: r.guest_id as string,
-    guestName: (r.guest_name as string) ?? "Removed guest",
-    method: r.method as string,
-    requestedAt: r.requested_at as string,
-  }));
-}
+export { recordLinkResend, listLinkResends, type LinkResendRecord } from "./link-resends";
