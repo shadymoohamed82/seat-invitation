@@ -13621,7 +13621,7 @@
     },
     "/api/invite/resend": {
       "post": {
-        "description": "Name + entry code, or name + phone within one event. The link is returned on screen to the guest who proved the code; the request is recorded for the host. Nothing is sent automatically, ever. Public: no credential required.",
+        "description": "Two proofs, two answers — exactly one shape per call. Name + entry code (a secret): 200 { invitePath, guestName }, the link returned on screen to the guest who proved the code; a non-match is the same 404 either way. Name + phone within one event (identifiers, not secrets): always the neutral 200 { requestReceived: true } — match, no-match and cross-event are identical, the link and guest name are never returned, and a match only records the request for the host, who resends the link themselves. Nothing is sent automatically, ever. Public: no credential required.",
         "operationId": "resendInviteLink",
         "requestBody": {
           "content": {
@@ -13666,12 +13666,11 @@
                     },
                     "invitePath": {
                       "type": "string"
+                    },
+                    "requestReceived": {
+                      "type": "boolean"
                     }
                   },
-                  "required": [
-                    "invitePath",
-                    "guestName"
-                  ],
                   "type": "object"
                 }
               }

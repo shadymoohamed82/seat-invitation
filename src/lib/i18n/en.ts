@@ -2040,7 +2040,7 @@ export const en = {
   // the button says why it cannot be tapped yet. (Adopted from the
   // LOAD worker's staged F-3 build, verified against this head.)
   resendNeedNameCode: "Add your name and the code on your invitation first.",
-  resendNeedNamePhone: "Enter your name and your phone number to find your invitation.",
+  resendNeedNamePhone: "Enter your name and your phone number so the host can resend your link.",
   // R2-4: landing quiet links + lost-link recovery (/invite/recover).
   landingLostLink: "Lost your invitation?",
   landingHostSignIn: "Sign in",
@@ -2058,7 +2058,10 @@ export const en = {
   recoverHaveNothingWhy: "No code and no matching phone. The host can resend your link.",
   recoverBackToChoices: "Choose something else",
   recoverCodeWhy: "Enter your name and the code on your invitation — your invitation link appears here. The host can see that you asked.",
-  recoverPhoneWhy: "Enter your name and phone number — your invitation link appears here. The host can see that you asked.",
+  recoverPhoneWhy: "Enter your name and phone number — if they match the host's list, the host will see your request and can resend your link. The link won't appear here, to keep your invitation safe.",
+  recoverPhoneRequestTitle: "Request received",
+  recoverPhoneRequestWhy: "If your name and phone number match the host's list, they'll see your request and can resend your link. Nothing is sent automatically — the host sends it themselves. If nothing arrives, ask the host directly.",
+  recoverPhoneSending: "Sending your request…",
   recoverPhoneNoEventTitle: "We cannot look you up by phone alone",
   recoverPhoneNoEventWhy: "For your privacy there is no public list of events to search. If you came from your event's page, go back and use the phone option there — or ask the host to resend your link.",
   recoverAskHostTitle: "Ask the host to resend it",

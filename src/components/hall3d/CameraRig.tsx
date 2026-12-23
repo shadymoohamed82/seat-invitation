@@ -275,6 +275,21 @@ export function SeatScreenBridge({ seats }: { seats: FlatSeat[] }) {
   const size = useThree((s) => s.size);
   const v = useMemo(() => new THREE.Vector3(), []);
   const out = useRef<SeatScreenPoint[]>([]);
+  // The projection closure is memoised once, not rebuilt inside
+  // useFrame: the old inline `(x, z) => ...` allocated a fresh
+  // closure on every rendered frame (arrival push, orbit) — the
+  // last per-frame allocation in the bridge. The camera is read
+  // through a ref (the rig's existing pattern) so a default-
+  // camera swap cannot strand a stale camera in the closure.
+  const cameraRef = useRef(camera);
+  cameraRef.current = camera;
+  const project = useMemo(
+    () => (x: number, z: number) =>
+      // Chairs stand on the floor; project their tops (SEAT_HEIGHT —
+      // the top is above the table, so it is the tappable point).
+      v.set(x, SEAT_HEIGHT, z).project(cameraRef.current),
+    [v],
+  );
   // FlatSeat nests id/status under .seat; flatten once per seat
   // list (poll identity), never per frame.
   const flat = useMemo(
@@ -289,11 +304,7 @@ export function SeatScreenBridge({ seats }: { seats: FlatSeat[] }) {
   );
   useFrame(() => {
     if (document.hidden) return;
-    updateSeatScreenPoints(out.current, flat, size.width, size.height, (x, z) =>
-      // Chairs stand on the floor; project their tops (SEAT_HEIGHT —
-      // the top is above the table, so it is the tappable point).
-      v.set(x, SEAT_HEIGHT, z).project(camera),
-    );
+    updateSeatScreenPoints(out.current, flat, size.width, size.height, project);
     (window as unknown as { __hall3dSeats?: unknown }).__hall3dSeats =
       out.current;
   });

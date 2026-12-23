@@ -9,7 +9,17 @@
  * All authority is server-side; this renders the owner-scoped
  * overview and posts actions back. The signing secret exists in
  * this component only between the create/rotate response and
- * the organizer copying it — it is never re-fetched.
+ * the organizer copying it — it is never re-fetched. Because it
+ * is shown once, every failure around it says so in place: a
+ * copy that did not happen never reads as "Copied", a create/
+ * rotate whose response carries no secret is an alert (never
+ * silent done, and any older secret on screen is dropped — a
+ * rotate may have just invalidated it), and the error copy is
+ * the generic dict.error, never automationError: its "reload"
+ * advice would lose the secret for good. Load/empty/busy
+ * honesty is the parent's (IntegrationsClient gates on data/
+ * error; the overview hook alerts and finally-clears busy, and
+ * act returning null means it already alerted — no second one).
  */
 import { useState } from "react";
 import type { Dict, Lang } from "@/lib/i18n-core";
@@ -44,10 +54,16 @@ export default function WebhookSection(
   const [url, setUrl] = useState("");
   const [secret, setSecret] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [secretMissing, setSecretMissing] = useState(false);
   const [trigger, setTrigger] = useState<string>(triggers[0]);
   const [endpointId, setEndpointId] = useState("");
   const enabledEndpoints = webhooks.endpoints.filter((e) => e.enabled);
-  const chosenEndpoint = endpointId || enabledEndpoints[0]?.id || "";
+  // A chosen endpoint switched off since (server truth via props)
+  // is no longer chosen — never submit a dead endpoint.
+  const chosenEndpoint =
+    enabledEndpoints.some((e) => e.id === endpointId)
+      ? endpointId : enabledEndpoints[0]?.id || "";
 
   const statusLabel = (s: string): string => ({
     succeeded: dict.automationWebhookStatusDelivered,
@@ -62,9 +78,41 @@ export default function WebhookSection(
   ).format(new Date(iso));
 
   async function withSecret(key: string, body: unknown) {
-    const result = await act(key, body) as { secret?: string } | null;
-    if (result?.secret) { setSecret(result.secret); setCopied(false); }
+    setSecretMissing(false);
+    let result: { secret?: string } | null;
+    try {
+      result = await act(key, body) as { secret?: string } | null;
+    } catch {
+      // The parent hook alerts and returns null itself; this only
+      // guards a rejecting act so it never dies unhandled/silent.
+      setSecretMissing(true);
+      return null;
+    }
+    if (result === null) return null; // parent already alerted
+    if (result.secret) {
+      setSecret(result.secret); setCopied(false); setCopyFailed(false);
+    } else {
+      // Succeeded server-side but no shown-once secret arrived:
+      // say so, and drop any older secret still on screen — a
+      // rotate may have just invalidated it.
+      setSecret(null); setCopied(false); setCopyFailed(false);
+      setSecretMissing(true);
+    }
     return result;
+  }
+
+  async function copySecret() {
+    if (!secret) return;
+    try {
+      // No optional chain: a missing clipboard API must fail
+      // honestly here, not throw past a silent catch.
+      await navigator.clipboard.writeText(secret);
+      setCopied(true); setCopyFailed(false);
+    } catch {
+      // Never claim "Copied"; the secret stays on screen,
+      // selectable, to copy by hand before leaving.
+      setCopied(false); setCopyFailed(true);
+    }
   }
 
   return (
@@ -114,6 +162,12 @@ export default function WebhookSection(
             </button>
           </form>
 
+          {secretMissing && (
+            <p className="mt-5 text-sm font-semibold" role="alert">
+              {dict.error}
+            </p>
+          )}
+
           {secret && (
             <div className="mt-5 space-y-2" role="status">
               <p className="text-sm font-bold">
@@ -123,18 +177,20 @@ export default function WebhookSection(
                 {dict.automationWebhookSecretWhat}
               </p>
               <p dir="ltr" className="break-all text-sm font-semibold">
-                <code>{secret}</code>
+                <code className="select-all">{secret}</code>
               </p>
               <button
                 type="button"
                 className="chrome-btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(secret)
-                    .then(() => setCopied(true)).catch(() => {});
-                }}
+                onClick={() => void copySecret()}
               >
                 {copied ? dict.automationWebhookCopied : dict.automationWebhookCopy}
               </button>
+              {copyFailed && (
+                <p className="text-sm font-semibold" role="alert">
+                  {dict.error}
+                </p>
+              )}
             </div>
           )}
 

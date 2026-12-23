@@ -8,39 +8,55 @@ import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@
 
 /**
  * POST /api/invite/resend — "resend my link", guest-initiated.
- * Name + entry code, or name + phone within one event. The link is
- * returned on screen to the guest who proved the code; the request
- * is recorded so the host can see it. Nothing is sent automatically.
- * A non-match answers the same 404 either way — a wrong name cannot
- * probe whether a code exists.
+ * Two proofs, two outcomes — they are NOT the same trust class:
+ * - Name + entry code: the code is a secret credential, so the
+ *   link is returned on screen to the guest who proved it. A
+ *   non-match answers the same 404 either way — a wrong name
+ *   cannot probe whether a code exists.
+ * - Name + phone within one event: name, phone and event id are
+ *   identifiers, not secrets (the event id rides the general
+ *   link; a guest's number is known to family and colleagues).
+ *   Returning the bearer link here handed any of those people
+ *   the guest's full invitation in one unauthenticated request.
+ *   So the phone path NEVER returns the link (or the guest's
+ *   name): a match only records the request for the host, who
+ *   resends the link themselves, and match / no-match /
+ *   cross-event / ambiguous all answer the identical neutral
+ *   200 — no token disclosure and no membership oracle.
+ * Nothing is sent automatically on either path, ever.
  *
- * Two-tier rate limiting (S-9 / P2-2): the old code had ONE global
- * `authEvent` bucket per IP for every event, so one office NAT (or
- * one bad actor hammering resend) starved every other guest behind
- * that IP. Now:
- * - Tier 1, pre-lookup: the same `authEvent` preset (5/min,
- *   fail-closed) still gates the lookup — but scoped per credential
- *   (SHA-256 of the normalised entry code, or of event + phone on
- *   the phone path), so guessing one code cannot starve another
- *   code or another event. The body is parsed FIRST to get the
- *   scope: bounded (the Next.js default body limit applies and
- *   parseBody rejects bad JSON), and the credential check itself
- *   still runs after the limit — the limit still protects the
- *   lookup. Raw codes/phones never land in a rate-limit key, only
- *   their hashes.
- * - Tier 2, post-lookup: after a successful lookup the per-event
- *   `resendEvent` preset (10/min per event + identity) caps
- *   successful resends, so one event's rush cannot starve
- *   another's. A resend storm against one event stops at that
- *   event's bucket.
+ * Rate limiting, three tiers (all fail-closed presets):
+ * - Tier 0, aggregate per identity: `booking` (20/min) on a
+ *   route-wide scope. Tier 1 alone is scoped per GUESSED
+ *   credential, so trying each entry code once got a fresh
+ *   bucket per guess — unbounded online guessing of a ~29.7-bit
+ *   code against a known name, and unbounded phone-path scans
+ *   (each loads the event's phone-bearing guests). The aggregate
+ *   cap bounds distinct guesses and scan cost per identity
+ *   while staying far above real recovery traffic (the two-
+ *   events-one-NAT case below spends 10/min).
+ * - Tier 1, pre-lookup: `authEvent` (5/min) scoped per credential
+ *   (SHA-256 of the normalised entry code, or of event + phone),
+ *   so hammering one credential cannot starve another. The body
+ *   is parsed FIRST to get the scope: bounded (parseBody caps
+ *   and rejects bad JSON, and a malformed body spends no
+ *   budget), and the credential check still runs after the
+ *   limits — the limits still protect the lookup. Raw
+ *   codes/phones never land in a rate-limit key, only hashes.
+ * - Tier 2, post-lookup: `resendEvent` (10/min per event +
+ *   identity) caps successful resends / recorded phone requests,
+ *   so one event's rush (or record-spam) cannot starve another's.
  */
 export async function POST(req: NextRequest) {
   const body = await parseBody(req, resendSchema);
   if (!body.ok) return body.response;
-  // Tier 1 — abuse backstop, scoped per credential (see above).
-  // The entry code is normalised exactly as the lookup normalises
-  // it (trim + upper-case), so "qw-xr95-pp" and "QW-XR95-PP" share
-  // one bucket — they are the same credential.
+  // Tier 0 — aggregate per-identity cap (see above).
+  const aggregateLimited = await enforceRateLimit(req, "booking", "resend:all");
+  if (aggregateLimited) return aggregateLimited;
+  // Tier 1 — per-credential cap. The entry code is normalised
+  // exactly as the lookup normalises it (trim + upper-case, via
+  // the schema transform), so "qw-xr95-pp" and "QW-XR95-PP"
+  // share one bucket — they are the same credential.
   const scope = body.data.entryCode
     ? `resend:code:${crypto
         .createHash("sha256")
@@ -59,6 +75,30 @@ export async function POST(req: NextRequest) {
       phone: body.data.phone,
       eventId: body.data.eventId,
     });
+    if (!body.data.entryCode) {
+      // Phone path: record-only, neutral answer (see above). A
+      // match on a not-yet-published / cancelled event records
+      // nothing — the draft stays inert — but answers the same
+      // neutral 200, so the gate is not an oracle either. The
+      // one distinguishable answer left is tier-2's 429, which
+      // needs ten recorded matches from this identity + event
+      // inside a minute before it can tell a caller anything.
+      if (guest?.token) {
+        const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
+        if (!accessGate) {
+          const eventLimited = await enforceRateLimit(
+            req,
+            "resendEvent",
+            `resend:event:${guest.eventId}`,
+          );
+          if (eventLimited) return eventLimited;
+          // The returned invite path is deliberately discarded:
+          // it must never reach this unauthenticated caller.
+          await recordLinkResend(guest, "phone");
+        }
+      }
+      return json({ requestReceived: true });
+    }
     if (!guest || !guest.token) {
       return errorResponse(
         "No invitation matches those details — check the name and entry code, or ask the host for your link.",
@@ -76,7 +116,7 @@ export async function POST(req: NextRequest) {
       `resend:event:${guest.eventId}`,
     );
     if (eventLimited) return eventLimited;
-    const invitePath = await recordLinkResend(guest, body.data.entryCode ? "entry-code" : "phone");
+    const invitePath = await recordLinkResend(guest, "entry-code");
     return json({ invitePath, guestName: guest.name });
   } catch (err) {
     return handleError(err);

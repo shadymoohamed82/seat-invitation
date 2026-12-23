@@ -7,6 +7,40 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Inventory29 (2026-12-23): CI #489 at `212a6a5` literal
+  Success (4m46s; Shady reported it first — F11, timed-recheck
+  prevention on the board). Security: resend-by-phone no
+  longer returns the invitation link — name+phone+event are
+  identifiers, not proof; a match only records a host-visible
+  request under one neutral answer (no token disclosure, no
+  membership oracle), guests see a neutral "request received"
+  state EN/AR and the host resends themselves, entry-code
+  recovery unchanged, plus a 20/min per-identity aggregate cap
+  bounding distinct entry-code guesses; OpenAPI resend
+  contract updated. Webhook settings: failed copy of the
+  shown-once signing secret says so in place EN/AR, a
+  create/rotate response with no secret alerts instead of
+  reading as done, a switched-off endpoint is no longer
+  submitted as chosen; integrations overview first-load
+  failure shows load-failed + in-place retry instead of
+  loading forever, a successful action whose refresh fails
+  keeps its result (secret preserved) and marks the list
+  stale — never "reload and try again"; double submits post
+  once. Cost: wedding-film countdown wakes once per minute
+  at the displayed-minute flip (was 1s tick, 59 identical
+  renders/min, running forever past the event), pauses in
+  hidden tabs, refreshes on return, stops at event start;
+  money saving ~0 honestly, guest-phone CPU/battery.
+  3D hall GPU disposal audit: disposal proven complete
+  (10/10 imperative geometries manually disposed, JSX
+  materials + instanced meshes R3F-disposed, no textures)
+  locked by guards; SeatScreenBridge per-frame project
+  closure memoised once. Package completeness checked
+  file-by-file (imports resolve, no file edited this round
+  outside the paths list, test read targets in package or
+  pre-existing on remote — F15 prevention). Full suite on
+  the exact tree: 2 shards 615 files passed/1 skipped, 6,195 tests passed/5 skipped, zero test failures, one named vitest-worker onTaskUpdate timeout unhandled in shard 1 (exit 1 on that alone). Gate 10/10 RED, pricing
+  deferred, lock OFF.
 - Inventory28 (2026-12-23): CI #488 at `386a905` literal
   Success. Silent-load bulk/share honesty, hall3d poll identity,
   AI organizer-query privacy (guest names no longer reach the

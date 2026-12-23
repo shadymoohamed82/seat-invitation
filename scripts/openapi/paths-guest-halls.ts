@@ -150,9 +150,9 @@ export const guestHallPaths: ZodOpenApiPathsObject = {
     post: op("/api/invite/resend", {
       id: "resendInviteLink", tag: "Guest invitation", security: "public", stub405: true,
       summary: "'Resend my link' — guest-initiated link recovery",
-      description: "Name + entry code, or name + phone within one event. The link is returned on screen to the guest who proved the code; the request is recorded for the host. Nothing is sent automatically, ever.",
+      description: "Two proofs, two answers — exactly one shape per call. Name + entry code (a secret): 200 { invitePath, guestName }, the link returned on screen to the guest who proved the code; a non-match is the same 404 either way. Name + phone within one event (identifiers, not secrets): always the neutral 200 { requestReceived: true } — match, no-match and cross-event are identical, the link and guest name are never returned, and a match only records the request for the host, who resends the link themselves. Nothing is sent automatically, ever.",
       body: inviteResendBodySchema,
-      response: payload({ invitePath: str(), guestName: str() }),
+      response: payload({ invitePath: str().optional(), guestName: str().optional(), requestReceived: bool().optional() }),
     }),
   },
   "/api/organizer/profile": {

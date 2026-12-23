@@ -5,10 +5,12 @@
  * still have?" [entry code] [phone] [nothing — ask the host].
  * Most guests lost the link, and the code was inside it, so the
  * old landing form (name + code up front) asked for the one thing
- * they do not have. Nothing is sent automatically, ever: the code
- * and phone paths show the link on screen (existing
- * POST /api/invite/resend, uniform errors, host sees the request),
- * and the nothing path hands the guest a message to send the host
+ * they do not have. Nothing is sent automatically, ever: only the
+ * entry-code path shows the link on screen (the code is a secret);
+ * the phone path never does — name + phone are identifiers, so the
+ * route answers a neutral { requestReceived: true } (match and
+ * no-match identical) and the host resends the link themselves.
+ * The nothing path hands the guest a message to send the host
  * themselves. No public event list: the phone path only works
  * with event context carried in; from the landing it explains
  * that and routes to ask-the-host. Inputs survive path switches
@@ -38,7 +40,8 @@ export default function ResendLink({
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [requestSent, setRequestSent] = useState(false);
+  const [error, setError] = useState<{ title: string; reason: string } | null>(null);
   const lastUsePhoneRef = useRef(false);
   // Guardrails §6: a slow lookup must not overwrite a newer
   // state — switching path invalidates any in-flight response.
@@ -53,6 +56,7 @@ export default function ResendLink({
     setBusy(true);
     setError(null);
     setLink(null);
+    setRequestSent(false);
     try {
       const res = await fetchWithTimeout("/api/invite/resend", {
         method: "POST",
@@ -66,12 +70,40 @@ export default function ResendLink({
       const data = await res.json().catch(() => ({}));
       if (seq !== requestSeqRef.current) return;
       if (!res.ok) {
-        setError(data.error ? translateKnownMessage(String(data.error), dict) : dict.resendNoMatch);
+        // Honest titles: a 429 is not "no match", and the phone
+        // path never answers 404 — only a code mismatch does.
+        if (res.status === 429) {
+          setError({
+            title: dict.rateLimitedTitle,
+            reason: `${dict.rateLimitedWhy} ${dict.rateLimitedNext}`,
+          });
+        } else if (res.status === 404 && !usePhone) {
+          setError({
+            title: dict.resendNoMatch,
+            reason: data.error ? translateKnownMessage(String(data.error), dict) : dict.resendNoMatch,
+          });
+        } else {
+          setError({
+            title: dict.errorTitle,
+            reason: data.error ? translateKnownMessage(String(data.error), dict) : dict.errorWhy,
+          });
+        }
         return;
       }
-      setLink(`${window.location.origin}${data.invitePath}`);
+      if (usePhone || data.requestReceived) {
+        // Neutral phone answer: no link, no name, no match signal.
+        setRequestSent(true);
+        return;
+      }
+      if (typeof data.invitePath === "string" && data.invitePath.startsWith("/")) {
+        setLink(`${window.location.origin}${data.invitePath}`);
+        return;
+      }
+      // A 200 without a usable link is an honest error, never
+      // an "origin+undefined" link.
+      setError({ title: dict.errorTitle, reason: dict.errorWhy });
     } catch {
-      if (seq === requestSeqRef.current) setError(dict.errorWhy);
+      if (seq === requestSeqRef.current) setError({ title: dict.errorTitle, reason: dict.errorWhy });
     } finally {
       if (seq === requestSeqRef.current) setBusy(false);
     }
@@ -83,6 +115,7 @@ export default function ResendLink({
     setPath(next);
     setError(null);
     setLink(null);
+    setRequestSent(false);
   }
 
   return (
@@ -97,8 +130,8 @@ export default function ResendLink({
           {error && (
             <div className="mt-3">
               <ErrorNotice
-                title={dict.resendNoMatch}
-                reason={error}
+                title={error.title}
+                reason={error.reason}
                 onRetry={() => find(lastUsePhoneRef.current)}
                 retryBusy={busy}
                 onDismiss={() => setError(null)}
@@ -115,7 +148,8 @@ export default function ResendLink({
           ))}
           {path === "nothing" && <AskHost name={name} setName={setName} />}
           {link && <FoundLink link={link} />}
-          {path !== "nothing" && !link && (
+          {requestSent && <RequestReceived />}
+          {path !== "nothing" && !link && !requestSent && (
             <p className="mt-4 text-sm opacity-80">{dict.recoverStillStuck}</p>
           )}
         </>
@@ -220,7 +254,7 @@ function PhonePath(props: {
         />
       </label>
       <button type="button" onClick={props.onFind} disabled={props.busy || missing} className="btn-gold mt-4 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50">
-        {props.busy ? dict.pendingFindingLink : dict.resendFindLink}
+        {props.busy ? dict.recoverPhoneSending : dict.recoverAskHostTitle}
       </button>
       {!props.busy && missing && <p className="mt-2 text-sm opacity-80">{dict.resendNeedNamePhone}</p>}
     </>
@@ -260,6 +294,16 @@ function AskHost({ name, setName }: { name: string; setName: (v: string) => void
       </div>
       <p className="mt-4 text-sm leading-relaxed opacity-80">{dict.recoverDoorFallback}</p>
     </>
+  );
+}
+
+function RequestReceived() {
+  const { dict } = useLang();
+  return (
+    <div className="mt-4 rounded-xl border bg-white px-4 py-4" style={inputStyle} role="status">
+      <p className="text-sm font-bold">{dict.recoverPhoneRequestTitle}</p>
+      <p className="mt-1 text-sm leading-relaxed opacity-80">{dict.recoverPhoneRequestWhy}</p>
+    </div>
   );
 }
 

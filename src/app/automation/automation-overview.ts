@@ -7,7 +7,7 @@
  * decision in Waiting is never stale in Done. All authority is
  * server-side; tenant is the session, no account id is sent.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { csrfHeaders } from "@/lib/host-client";
 import type { WebhookOverviewData } from
   "@/app/settings/integrations/WebhookSection";
@@ -55,33 +55,81 @@ async function api(init?: RequestInit): Promise<Response> {
 
 export function useAutomationOverview(enabled = true) {
   const [data, setData] = useState<AutomationOverview | null>(null);
+  // `error`: nothing trustworthy to show for what just failed — the
+  // first load never landed, or an action POST failed (act resolves
+  // null; the surface alerts). `stale`: a refresh failed while known
+  // data is on screen — keep showing it, say it may be behind, and
+  // offer an in-place retry. The two never blur: a refresh failure
+  // after a successful POST (a shown-once webhook secret may be in
+  // the result) must not read as "that did not work, reload".
   const [error, setError] = useState(false);
+  const [stale, setStale] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const dataRef = useRef<AutomationOverview | null>(null);
+  const busyRef = useRef<string | null>(null);
+  // Overlapping loads: only the latest response may write state.
+  const loadSeq = useRef(0);
 
-  const load = useCallback(async () => {
-    const res = await api();
-    if (!res.ok) { setError(true); return; }
-    setData((await res.json()) as AutomationOverview);
+  // Resolves true when fresh data landed. Never rejects: a failed
+  // load is state (error when nothing is known yet, stale when
+  // known data stays on screen), not an unhandled rejection that
+  // leaves the surface on "Loading…" forever.
+  const load = useCallback(async (): Promise<boolean> => {
+    const seq = ++loadSeq.current;
+    setLoading(true);
+    try {
+      const res = await api();
+      if (!res.ok) throw new Error(`overview load ${res.status}`);
+      const fresh = (await res.json()) as AutomationOverview;
+      if (seq !== loadSeq.current) return false;
+      dataRef.current = fresh;
+      setData(fresh);
+      setError(false);
+      setStale(false);
+      return true;
+    } catch {
+      if (seq !== loadSeq.current) return false;
+      if (dataRef.current) setStale(true);
+      else setError(true);
+      return false;
+    } finally {
+      if (seq === loadSeq.current) setLoading(false);
+    }
   }, []);
   useEffect(() => { if (enabled) void load(); }, [load, enabled]);
 
+  const retry = useCallback(() => { void load(); }, [load]);
+
   const act: AutomationAct = useCallback(async (key, body, done) => {
+    // One action at a time: a double submit (or a second action
+    // while one is in flight) posts nothing and resolves null —
+    // the in-flight action owns the alert/result, so no second
+    // secret is issued and no notice races it.
+    if (busyRef.current !== null) return null;
+    busyRef.current = key;
     setBusy(key); setError(false); setNotice(null);
     try {
       const res = await api({ method: "POST", body: JSON.stringify(body) });
       if (!res.ok) { setError(true); return null; }
       const result: unknown = await res.json().catch(() => ({}));
       if (done) setNotice(done);
-      await load();
+      // The POST succeeded — its result (possibly a shown-once
+      // secret) is returned whatever the refresh does. A failed
+      // refresh only marks the list stale; it never turns a done
+      // action into a null the caller reads as "did not happen".
+      const refreshed = await load();
+      if (!refreshed) { setError(false); setStale(true); }
       return result;
     } catch {
       setError(true);
       return null;
     } finally {
+      busyRef.current = null;
       setBusy(null);
     }
   }, [load]);
 
-  return { data, error, notice, busy, act };
+  return { data, error, stale, notice, busy, loading, act, retry };
 }
