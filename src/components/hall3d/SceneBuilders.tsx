@@ -8,6 +8,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
+import { useThree } from "@react-three/fiber";
 import { WORLD_D, WORLD_W, boxTableInstance, heroSeatInstance, planToWorld } from "./geometry";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
 import type { FlatSeat, SceneGeometries } from "./scene-shared";
@@ -68,6 +69,91 @@ export function useTableInstances(
   return { otherRef, crownRef };
 }
 
+/** Room skirting boxes: a low perimeter wall framing the plan
+ * as a room instead of a raft. It claims no venue feature (no
+ * columns, chandeliers or curtains are invented). Positions /
+ * scales are the old per-side meshes' exact values. */
+export const SKIRTING_BOXES = [
+  { p: [0, 0.14, -WORLD_D / 2 - 0.18], s: [WORLD_W + 0.7, 0.28, 0.14] },
+  { p: [0, 0.14, WORLD_D / 2 + 0.18], s: [WORLD_W + 0.7, 0.28, 0.14] },
+  { p: [-WORLD_W / 2 - 0.18, 0.14, 0], s: [0.14, 0.28, WORLD_D + 0.7] },
+  { p: [WORLD_W / 2 + 0.18, 0.14, 0], s: [0.14, 0.28, WORLD_D + 0.7] },
+] as const;
+
+/** Foil trim boxes capping the skirting — same exact values as
+ * the old per-side meshes. */
+export const TRIM_BOXES = [
+  { p: [0, 0.3, -WORLD_D / 2 - 0.18], s: [WORLD_W + 0.74, 0.035, 0.18] },
+  { p: [0, 0.3, WORLD_D / 2 + 0.18], s: [WORLD_W + 0.74, 0.035, 0.18] },
+  { p: [-WORLD_W / 2 - 0.18, 0.3, 0], s: [0.18, 0.035, WORLD_D + 0.74] },
+  { p: [WORLD_W / 2 + 0.18, 0.3, 0], s: [0.18, 0.035, WORLD_D + 0.74] },
+] as const;
+
+/**
+ * Skirting + trim as two instanced draws instead of eight
+ * meshes: same shared box geometry, same two materials, same
+ * transforms, skirting still receiveShadow and trim still not,
+ * raycast still null on both. frustumCulled is off so an
+ * instance is never culled where its old per-side mesh would
+ * have drawn (the perimeter is always partly in frame; culling
+ * it could only ever save clipped vertices). Zero visual
+ * change by construction; the transforms are characterised in
+ * tests/hall3d-perimeter-bridge-perf.test.ts.
+ */
+function PerimeterShell(props: {
+  theme: VenueTheme;
+  geometries: SceneGeometries;
+}) {
+  const { theme, geometries } = props;
+  const invalidate = useThree((s) => s.invalidate);
+  const skirtRef = useRef<THREE.InstancedMesh>(null);
+  const trimRef = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const p = new THREE.Vector3();
+    const s = new THREE.Vector3();
+    const write = (
+      mesh: THREE.InstancedMesh | null,
+      boxes: typeof SKIRTING_BOXES | typeof TRIM_BOXES,
+    ) => {
+      if (!mesh) return;
+      boxes.forEach((b, i) => {
+        p.set(b.p[0], b.p[1], b.p[2]);
+        s.set(b.s[0], b.s[1], b.s[2]);
+        m.compose(p, q, s);
+        mesh.setMatrixAt(i, m);
+      });
+      mesh.count = boxes.length;
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+    write(skirtRef.current, SKIRTING_BOXES);
+    write(trimRef.current, TRIM_BOXES);
+    invalidate();
+  }, [invalidate]);
+  return (<>
+    <instancedMesh
+      ref={skirtRef}
+      args={[undefined, undefined, SKIRTING_BOXES.length]}
+      geometry={geometries.box}
+      raycast={() => null}
+      receiveShadow
+      frustumCulled={false}
+    >
+      <meshStandardMaterial color={theme.surface} roughness={0.8} />
+    </instancedMesh>
+    <instancedMesh
+      ref={trimRef}
+      args={[undefined, undefined, TRIM_BOXES.length]}
+      geometry={geometries.box}
+      raycast={() => null}
+      frustumCulled={false}
+    >
+      <meshStandardMaterial color={theme.gold} roughness={0.35} metalness={0.85} />
+    </instancedMesh>
+  </>);
+}
+
 export function FloorAndStage(props: {
   theme: VenueTheme;
   geometries: SceneGeometries;
@@ -108,30 +194,7 @@ export function FloorAndStage(props: {
         <meshStandardMaterial color={theme.ink} roughness={1} transparent opacity={0.16} />
       </mesh>
 
-      {/* Room skirting: a low perimeter wall with a foil trim —
-          the shell every hall has, framing the plan as a room
-          instead of a raft. It claims no venue feature (no
-          columns, chandeliers or curtains are invented). */}
-      {[
-        { p: [0, 0.14, -WORLD_D / 2 - 0.18] as const, s: [WORLD_W + 0.7, 0.28, 0.14] as const },
-        { p: [0, 0.14, WORLD_D / 2 + 0.18] as const, s: [WORLD_W + 0.7, 0.28, 0.14] as const },
-        { p: [-WORLD_W / 2 - 0.18, 0.14, 0] as const, s: [0.14, 0.28, WORLD_D + 0.7] as const },
-        { p: [WORLD_W / 2 + 0.18, 0.14, 0] as const, s: [0.14, 0.28, WORLD_D + 0.7] as const },
-      ].map((w, i) => (
-        <mesh key={`skirt-${i}`} geometry={geometries.box} position={[w.p[0], w.p[1], w.p[2]]} scale={[w.s[0], w.s[1], w.s[2]]} raycast={() => null} receiveShadow>
-          <meshStandardMaterial color={theme.surface} roughness={0.8} />
-        </mesh>
-      ))}
-      {[
-        { p: [0, 0.3, -WORLD_D / 2 - 0.18] as const, s: [WORLD_W + 0.74, 0.035, 0.18] as const },
-        { p: [0, 0.3, WORLD_D / 2 + 0.18] as const, s: [WORLD_W + 0.74, 0.035, 0.18] as const },
-        { p: [-WORLD_W / 2 - 0.18, 0.3, 0] as const, s: [0.18, 0.035, WORLD_D + 0.74] as const },
-        { p: [WORLD_W / 2 + 0.18, 0.3, 0] as const, s: [0.18, 0.035, WORLD_D + 0.74] as const },
-      ].map((w, i) => (
-        <mesh key={`trim-${i}`} geometry={geometries.box} position={[w.p[0], w.p[1], w.p[2]]} scale={[w.s[0], w.s[1], w.s[2]]} raycast={() => null}>
-          <meshStandardMaterial color={theme.gold} roughness={0.35} metalness={0.85} />
-        </mesh>
-      ))}
+      <PerimeterShell theme={theme} geometries={geometries} />
 
       {/* Stage — far end, with a gold top plate. Only when the
           hall lists one (A1: never invented). */}

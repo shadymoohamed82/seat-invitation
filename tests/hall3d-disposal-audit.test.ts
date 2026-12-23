@@ -83,7 +83,8 @@ describe("hall 3D GPU disposal — completeness guards", () => {
     // and key-count rebuilds free instanceMatrix/instanceColor.
     expect(all).not.toContain("new THREE.InstancedMesh");
     const instanced = all.match(/<instancedMesh/g) ?? [];
-    expect(instanced.length).toBe(8);
+    // 8 count-guarded + lane B's 2 PerimeterShell (skirting/trim).
+    expect(instanced.length).toBe(10);
   });
 });
 

@@ -7,6 +7,24 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Inventory31 (2026-12-23): CI #492 at `c7a3ad0` literal
+  Success (Inventory30). Seat-pick requests: explicit
+  columns, every JOIN tenant-scoped to the request's own
+  event, bounded oldest-first list — a corrupt row naming
+  another event's guest/seat surfaces only fallbacks, never
+  that event's name or labels, and stays visible to deny.
+  Link-resend dedupe is atomic: check-then-insert runs in
+  one transaction under the guest-row lock, so concurrent
+  asks land as one host-visible row (rolling-hour history
+  kept, no UNIQUE constraint destroying it). Hall 3D:
+  seat-screen bridge skips whole-hall projection on frames
+  where camera matrices, seat list and canvas size are
+  unchanged (exact points, never stale); room skirting and
+  foil trim are two instanced draws instead of eight meshes,
+  same transforms/materials (typical hall draw submissions
+  23 -> 19/frame, lab arithmetic, not phone FPS). Gate
+  remains 10/10 RED until humans, real phone, and Shady's
+  eyes pass.
 - Inventory30 (2026-12-23): CI #491 at `172e287` literal
   Success (6m57s; Inventory29 `a174ced` CI490 openapi
   oasdiff was the documented intentional breaking contract

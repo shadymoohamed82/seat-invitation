@@ -120,9 +120,10 @@ export async function flagHoldRequests(
   const nameRows = rows<{ id: string; name: string }>(
     await db
       .prepare(
-        `SELECT id, name FROM guests WHERE id IN (${guestIds.map(() => "?").join(",")})`,
+        `SELECT id, name FROM guests
+         WHERE event_id = ? AND id IN (${guestIds.map(() => "?").join(",")})`,
       )
-      .all(...guestIds),
+      .all(eventId, ...guestIds),
   );
   const guestName = new Map(nameRows.map((r) => [r.id, r.name]));
 
@@ -333,23 +334,41 @@ export async function createHoldRequest(guestId: string, seatId: string): Promis
  * EVERY request the event ever had to filter one guest in code —
  * so every guest invite open paid for the whole approval history.
  * Filtering now happens in SQL; names/labels ride the JOINs with
- * the same fallbacks as before. */
+ * the same fallbacks as before.
+ *
+ * Tenant scoping (link-resends sibling class): explicit columns
+ * only, and every JOIN is scoped to the request's own event — a
+ * corrupt / pre-composite-FK row naming another event's guest or
+ * seat surfaces only the fallbacks ("Removed guest", no labels),
+ * never that event's name or seat/table labels. The JOINs stay
+ * LEFT so the row itself remains visible: the host can still
+ * deny it and the deadline sweep can still settle it. Bounded
+ * oldest-first at HOLD_REQUEST_LIST_LIMIT (the seat-cap maximum;
+ * pending requests cannot exceed the hall's seats, so the queue,
+ * bulk decide and sweep see every live request — only decided
+ * history beyond the bound is cut, and a sweep re-run settles
+ * any remainder). */
+const HOLD_REQUEST_LIST_LIMIT = 1000;
+
 async function queryHoldRequests(
   where: string,
   params: unknown[],
+  limit: number = HOLD_REQUEST_LIST_LIMIT,
 ): Promise<HoldRequest[]> {
   const found = rows<Record<string, unknown>>(
     await (await getDb())
       .prepare(
-        `SELECT r.*, g.name AS guest_name, g.party_size AS guest_party_size,
+        `SELECT r.id, r.event_id, r.guest_id, r.seat_id, r.status,
+                r.created_at, r.decided_at, r.decision_reason,
+                g.name AS guest_name, g.party_size AS guest_party_size,
                 s.label AS seat_label, t.label AS table_label
          FROM seat_hold_requests r
-         LEFT JOIN guests g ON g.id = r.guest_id
-         LEFT JOIN seats s ON s.id = r.seat_id
-         LEFT JOIN tables t ON t.id = s.table_id
-         WHERE ${where} ORDER BY r.created_at`,
+         LEFT JOIN guests g ON g.id = r.guest_id AND g.event_id = r.event_id
+         LEFT JOIN seats s ON s.id = r.seat_id AND s.event_id = r.event_id
+         LEFT JOIN tables t ON t.id = s.table_id AND t.event_id = r.event_id
+         WHERE ${where} ORDER BY r.created_at, r.id LIMIT ?`,
       )
-      .all(...params),
+      .all(...params, limit),
   );
   return found.map((r) => ({
     ...mapRequest(
@@ -369,7 +388,7 @@ export async function listHoldRequests(eventId: string, status?: "pending" | "ap
 }
 
 export async function getHoldRequest(eventId: string, requestId: string): Promise<HoldRequest | undefined> {
-  return (await queryHoldRequests(`r.event_id = ? AND r.id = ?`, [eventId, requestId]))[0];
+  return (await queryHoldRequests(`r.event_id = ? AND r.id = ?`, [eventId, requestId], 1))[0];
 }
 
 /**

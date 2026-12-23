@@ -166,6 +166,50 @@ export function updateSeatScreenPoints(
   return out;
 }
 
+/**
+ * Seat-bridge frame gate: Vector3.project reads exactly two
+ * matrices — camera.matrixWorldInverse and
+ * camera.projectionMatrix — so the published screen points are
+ * a pure function of those 32 numbers, the seat list and the
+ * canvas size. When none of them changed since the last publish
+ * (a poll/selection invalidate on a settled camera), projecting
+ * every seat again would republish identical numbers; the
+ * bridge skips the frame's seat work entirely. Comparing the
+ * matrices themselves, not the camera pose, also covers the
+ * one-frame matrix lag at the end of a flight: the settle frame
+ * publishes through the previous matrix, the next frame's
+ * matrix differs, so it republishes exact — never stale. A NaN
+ * element never compares equal, so a degenerate matrix falls
+ * back to publishing every frame (the old behaviour).
+ * `prev` is a caller-owned Float64Array(32), reused forever:
+ * the gate allocates nothing, and during camera motion it
+ * early-exits on the first differing element instead of paying
+ * a projection per seat.
+ */
+export function seatBridgeMatricesChanged(
+  prev: Float64Array,
+  matrixWorldInverse: ArrayLike<number>,
+  projectionMatrix: ArrayLike<number>,
+): boolean {
+  for (let i = 0; i < 16; i++) {
+    if (prev[i] !== matrixWorldInverse[i]) return true;
+    if (prev[16 + i] !== projectionMatrix[i]) return true;
+  }
+  return false;
+}
+
+/** Record the matrices a publish just used (see gate above). */
+export function seatBridgeSnapshotMatrices(
+  prev: Float64Array,
+  matrixWorldInverse: ArrayLike<number>,
+  projectionMatrix: ArrayLike<number>,
+): void {
+  for (let i = 0; i < 16; i++) {
+    prev[i] = matrixWorldInverse[i];
+    prev[16 + i] = projectionMatrix[i];
+  }
+}
+
 export function hall3dRenderBudget(input: {
   seatCount: number;
   deviceMemory?: number;

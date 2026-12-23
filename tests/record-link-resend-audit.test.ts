@@ -124,3 +124,46 @@ describe("listLinkResends tenant scoping + bound", () => {
     expect(resends[0].guestName).toBe("Bound Guest 54");
   });
 });
+
+describe("recordLinkResend dedupe race", () => {
+  it("concurrent asks by the same guest+method land as ONE audit row", async () => {
+    const event = await makeEvent(`ResendAudit Race ${uniq()}`);
+    const [g] = await saveGuests(event.id, [{ name: "Race Guest", partySize: 1 }]);
+    // Double-tap / retry storm: every ask checks for a recent row
+    // before any of them inserts — check-then-insert must not
+    // duplicate the host-visible ask.
+    const phone = await Promise.all(
+      Array.from({ length: 8 }, () => recordLinkResend(g, "phone")),
+    );
+    expect(phone).toEqual(Array(8).fill(null));
+    const code = await Promise.all(
+      Array.from({ length: 8 }, () => recordLinkResend(g, "entry-code")),
+    );
+    expect(code).toEqual(Array(8).fill(`/invite/${g.token}`));
+    const resends = await listLinkResends(event.id);
+    expect(resends).toHaveLength(2);
+    expect(resends.map((r) => r.method).sort()).toEqual(["entry-code", "phone"]);
+  });
+
+  it("an ask more than an hour after the last one is a new history row", async () => {
+    const event = await makeEvent(`ResendAudit History ${uniq()}`);
+    const [g] = await saveGuests(event.id, [{ name: "History Guest", partySize: 1 }]);
+    const db = await getDb();
+    await db
+      .prepare(
+        `INSERT INTO guest_link_resends (id, event_id, guest_id, method, requested_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(
+        `history-${uniq()}`,
+        event.id,
+        g.id,
+        "phone",
+        new Date(Date.now() - 2 * 60 * 60_000).toISOString(),
+      );
+    expect(await recordLinkResend(g, "phone")).toBeNull();
+    // History is kept: dedupe is a rolling hour, never one row
+    // per guest+method forever (a plain UNIQUE would break this).
+    expect(await listLinkResends(event.id)).toHaveLength(2);
+  });
+});

@@ -13,6 +13,8 @@ import {
 } from "./geometry";
 import type { HallFeature, TableWithSeats } from "@/lib/types";
 import {
+  seatBridgeMatricesChanged,
+  seatBridgeSnapshotMatrices,
   updateSeatScreenPoints,
   type FlatSeat,
   type HallViewMode,
@@ -302,9 +304,43 @@ export function SeatScreenBridge({ seats }: { seats: FlatSeat[] }) {
       })),
     [seats],
   );
+  // Frame gate (scene-shared): the published points are a pure
+  // function of the two camera matrices, the seat list and the
+  // canvas size. A rendered frame where none changed (poll /
+  // selection invalidate on a settled camera) would republish
+  // identical numbers, so it does zero seat work — the harness
+  // reads the same exact points, and the guest's phone never
+  // pays a whole-hall projection for a frame that moved nothing.
+  // flat identity covers seat adds/status flips (the memo above
+  // rebuilds on any seat-list change); size covers resize.
+  const publishedMatrices = useRef(new Float64Array(32));
+  const publishedFlat = useRef<typeof flat | null>(null);
+  const publishedSize = useRef({ width: 0, height: 0 });
   useFrame(() => {
     if (document.hidden) return;
+    const cam = cameraRef.current;
+    const matricesChanged = seatBridgeMatricesChanged(
+      publishedMatrices.current,
+      cam.matrixWorldInverse.elements,
+      cam.projectionMatrix.elements,
+    );
+    if (
+      !matricesChanged &&
+      publishedFlat.current === flat &&
+      publishedSize.current.width === size.width &&
+      publishedSize.current.height === size.height
+    ) {
+      return;
+    }
     updateSeatScreenPoints(out.current, flat, size.width, size.height, project);
+    seatBridgeSnapshotMatrices(
+      publishedMatrices.current,
+      cam.matrixWorldInverse.elements,
+      cam.projectionMatrix.elements,
+    );
+    publishedFlat.current = flat;
+    publishedSize.current.width = size.width;
+    publishedSize.current.height = size.height;
     (window as unknown as { __hall3dSeats?: unknown }).__hall3dSeats =
       out.current;
   });

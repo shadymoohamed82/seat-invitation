@@ -24,6 +24,8 @@
  *     +centrepieces+heroRing(0)+heroBeam(0) = 8 (4 empty)
  *   points 1
  *   total submissions/frame: 18+8+1 = 27 before, 18+4+1 = 23
+ *   (lane B later instanced skirting+trim: fixed 18 -> 12,
+ *   instanced 4 -> 6, total 23 -> 19; see perimeter test)
  *   after — 4/27 = 14.8% of draw submissions removed, instanced
  *   submissions halved 8 -> 4, every removed one drawing nothing.
  * A long-table-only hall additionally empties the castShadow
@@ -67,8 +69,11 @@ describe("hall 3D empty instanced meshes — not mounted, no submission", () => 
     ]) {
       expect(builders).toContain(guard);
     }
-    // No instanced mesh was deleted to achieve this: still 8.
-    expect(builders.match(/<instancedMesh/g) ?? []).toHaveLength(8);
+    // No instanced mesh was deleted to achieve this: the 8
+    // count-guarded ones, plus lane B's 2 PerimeterShell meshes
+    // (skirting/trim instanced from 8 fixed meshes; constant
+    // count 4 each, never empty, so no count guard applies).
+    expect(builders.match(/<instancedMesh/g) ?? []).toHaveLength(10);
   });
 
   it("characterisation: counts, taps, shadows, hero name unchanged", () => {
