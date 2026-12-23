@@ -28,6 +28,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { withHost, hostFetch } from "@/lib/host-client"
 import { formatEventDateTime } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
+import { approveSelectedRequests } from "./approval-queue-outcome";
 
 interface QueueRequest {
   id: string;
@@ -67,19 +68,26 @@ export default function ApprovalQueue({
   const [approveAllArmed, setApproveAllArmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  // Save honesty: a failed decide/bulk/load is shown, never silence
+  // and never dressed up as a decline or an empty queue.
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const res = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
         cache: "no-store",
       });
-      if (!res.ok) return;
+      if (!res.ok) { setLoadFailed(true); return; }
       const data = await res.json();
       const next = (data.holdRequests ?? []) as QueueRequest[];
       setRequests(next);
+      setLoadFailed(false);
       onCountChange?.(next.length);
     } catch {
-      // Offline — keep the last queue, retry on the next refresh.
+      // Offline — keep the last queue, retry on the next refresh;
+      // but never claim an unloaded queue is empty.
+      setLoadFailed(true);
     }
   }, [eventId, onCountChange]);
 
@@ -97,22 +105,28 @@ export default function ApprovalQueue({
   async function decide(requestId: string, approve: boolean, reason?: string | null) {
     setBusy(true);
     setResult(null);
+    setActionError(null);
     try {
       const res = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ requestId, approve, reason: reason ?? null }),
       });
-      if (res.ok) {
-        setSelected((prev) => {
-          const next = new Set(prev);
-          next.delete(requestId);
-          return next;
-        });
-        setDeclineFor(null);
-        setDeclineReason("");
-        await load();
+      if (!res.ok) {
+        // Keep the row (and any typed decline reason) for retry.
+        setActionError(dict.error);
+        return;
       }
+      setSelected((prev) => {
+        const next = new Set(prev);
+        next.delete(requestId);
+        return next;
+      });
+      setDeclineFor(null);
+      setDeclineReason("");
+      await load();
+    } catch {
+      setActionError(dict.error);
     } finally {
       setBusy(false);
     }
@@ -121,6 +135,7 @@ export default function ApprovalQueue({
   async function bulk(bulk: "approve-clean" | "approve-all" | "decline-all", reason?: string | null) {
     setBusy(true);
     setResult(null);
+    setActionError(null);
     setApproveAllArmed(false);
     try {
       const res = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
@@ -137,7 +152,11 @@ export default function ApprovalQueue({
         );
         setSelected(new Set());
         await load();
+      } else {
+        setActionError(dict.error);
       }
+    } catch {
+      setActionError(dict.error);
     } finally {
       setBusy(false);
     }
@@ -146,24 +165,30 @@ export default function ApprovalQueue({
   async function approveSelected() {
     setBusy(true);
     setResult(null);
+    setActionError(null);
     try {
-      let approved = 0;
-      let declined = 0;
-      for (const id of selected) {
+      const ids = [...selected].filter((id) => {
         const row = requests.find((r) => r.id === id);
-        if (!row || row.flags.hard) continue;
+        return row !== undefined && !row.flags.hard;
+      });
+      const outcome = await approveSelectedRequests(ids, async (id) => {
         const res = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ requestId: id, approve: true }),
         });
-        if (res.ok) approved++;
-        else declined++;
+        return res.ok;
+      });
+      if (outcome.approved > 0) {
+        setResult(
+          dict.queueBulkDone
+            .replace("{approved}", String(outcome.approved))
+            .replace("{declined}", "0"),
+        );
       }
-      setResult(
-        dict.queueBulkDone.replace("{approved}", String(approved)).replace("{declined}", String(declined)),
-      );
-      setSelected(new Set());
+      if (outcome.failedIds.length > 0) setActionError(dict.error);
+      // Failed rows stay selected so one tap retries exactly them.
+      setSelected(new Set(outcome.failedIds));
       await load();
     } finally {
       setBusy(false);
@@ -188,8 +213,20 @@ export default function ApprovalQueue({
       className="card-admin mt-6 p-4"
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.queueTitle}</h2>
+      {result && <p className="mt-2 text-sm font-semibold" role="status">{result}</p>}
+      {actionError && (
+        <p className="mt-2 text-sm font-semibold" role="alert" style={{ color: "var(--chrome-danger)" }}>
+          {actionError}
+        </p>
+      )}
       {requests.length === 0 ? (
-        <p className="mt-2 text-sm chrome-ink-2">{dict.queueEmpty}</p>
+        loadFailed && !actionError ? (
+          <p className="mt-2 text-sm font-semibold" role="alert" style={{ color: "var(--chrome-danger)" }}>
+            {dict.error}
+          </p>
+        ) : (
+          <p className="mt-2 text-sm chrome-ink-2">{dict.queueEmpty}</p>
+        )
       ) : (
         <>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -235,7 +272,6 @@ export default function ApprovalQueue({
               </button>
             )}
           </div>
-          {result && <p className="mt-2 text-sm font-semibold">{result}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             {(
               [

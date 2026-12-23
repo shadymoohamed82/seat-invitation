@@ -393,6 +393,14 @@ export async function runCreateProposalStream(
       model,
       schema: createExtractionSchema,
       prompt: input.prompt,
+      // Cost bound (Inventory26): this was the last AI call with
+      // no output cap — chat caps at 800, the text provider
+      // defaults/clamps, vision caps. 1024 covers the extraction
+      // schema's own maxima (1020 string chars + JSON keys/enums,
+      // Arabic included) so a legitimate full extraction is never
+      // truncated, while a runaway call stops far below the
+      // model default instead of billing/quota-burning unbounded.
+      maxOutputTokens: 1024,
       maxRetries: 0,
       abortSignal: controller.signal,
     });

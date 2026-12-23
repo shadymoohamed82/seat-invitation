@@ -7,17 +7,27 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Parallel round (2026-12-23, local provisional, not pushed):
-  Union23 head `9a8e8e5` pushed (46 files), CI #480 queued —
-  result not yet read/claimed; live EN/AR mobile owed. New local
-  fixes awaiting ONE-card batch after CI480 literal result:
+- Inventory25 (2026-12-23): RSVP approval choice removed from
+  market-readiness open decisions (settled case-based, F13);
+  approval-queue honesty (server failures no longer counted as
+  declined or silently cleared, load failure ≠ empty queue);
+  hall3d seat bridge zero per-frame allocation/layout reads;
+  Vision output capped at 8192 tokens (last uncapped AI path).
+  Head record: Union23 `9a8e8e5` CI #480 literal Success;
+  Parallel24 `6b199c0` CI #481 literal Success (run
+  51213038672). Live EN/AR mobile still owed; gate 10/10 RED;
+  pricing deferred until platform finished, lock OFF.
+- Parallel round (2026-12-23, pushed in Parallel24 `6b199c0`,
+  CI #481 literal Success):
+  Union23 head `9a8e8e5` pushed (46 files), CI #480 literal
+  Success; live EN/AR mobile owed. Fixes in that batch:
   organizer stale-error notice cleared on save success (7 sites);
   hall3d antialias off on degraded budget (low-end/>600 seats);
   stranger protocol publish step added (11 steps, lock-OFF
   refusal is not a publish pass); Gemini text output caps
   (default 1024, ceiling 4096, per-caller scaled). Gate 10/10
   RED, verdict FIX-closer, rating zero until eyes/phone PASS.
-- Parallel round 2 (2026-12-23, local provisional, not pushed):
+- Parallel round 2 (2026-12-23, pushed in Parallel24 `6b199c0`):
   DECLINED VIP no longer badges Night / counts vipUnseated;
   `#night-report` anchor opens Night (doorless falls back Home);
   door protocol step 1 corrected to the full door link

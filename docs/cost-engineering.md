@@ -154,7 +154,7 @@ construction (ids/counts/redacted rows/own-record fields only).
 
 | Function | Model calls per use | Quoted unit cost | Bound |
 |---|---|---|---|
-| Hall photo vision | 1 per photo read | well under $0.001 per photo | organizer-triggered; describe-in-words path is free |
+| Hall photo vision | 1 per photo read | well under $0.001 per photo | organizer-triggered; describe-in-words path is free; output capped at 8,192 tokens (sized for ~150 tables, 2026-12-23) |
 | Writing draft | 1 per draft (retries only on rate-limit 429) | per-token at the price above | organizer-triggered; budget guard |
 | Assistant chat | 1 streamed call per unmatched turn | per-token; recorded in cost-ledger (ai-cost wiring) | organizer-only; deterministic branches first |
 | Guest Q&A | 0 for chips/classified/refusals; 1 for unmatched free text | per-token at the price above | 20/min + 20/day per guest token; shed first at the budget guard; output capped at 512 tokens (prompt asks ≤60 words, answer sliced to 600 chars) |

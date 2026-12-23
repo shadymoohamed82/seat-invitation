@@ -94,6 +94,45 @@ export function hall3dShadowCasterSignature(
   return `${seats.map((s) => `${s.id}:${s.x}:${s.z}`).join("|")}#${scaled}#${tables}`;
 }
 
+/** One seat's screen position, as published for the verify harness. */
+export interface SeatScreenPoint {
+  id: string;
+  x: number;
+  y: number;
+  status: string;
+}
+
+/**
+ * Project every seat to CSS pixels INTO a reused output array.
+ * The bridge runs per rendered frame (arrival push, orbit); the
+ * old seats.map(...) allocated a fresh array + one object per
+ * seat every frame — 601 objects/frame on a 600-seat hall, GC
+ * pressure on the low-end phones the render budget protects.
+ * Steady state here allocates nothing: `out` and its points are
+ * updated in place, resizing only when the seat count changes.
+ * Coordinates are the old formula exactly; `project` returns NDC
+ * for a seat's world x/z (the caller owns the camera/vector).
+ */
+export function updateSeatScreenPoints(
+  out: SeatScreenPoint[],
+  seats: ReadonlyArray<{ id: string; x: number; z: number; status: string }>,
+  widthPx: number,
+  heightPx: number,
+  project: (x: number, z: number) => { x: number; y: number },
+): SeatScreenPoint[] {
+  out.length = seats.length;
+  for (let i = 0; i < seats.length; i++) {
+    const s = seats[i];
+    const ndc = project(s.x, s.z);
+    const p = out[i] ?? (out[i] = { id: s.id, x: 0, y: 0, status: s.status });
+    p.id = s.id;
+    p.x = (ndc.x * 0.5 + 0.5) * widthPx;
+    p.y = (-ndc.y * 0.5 + 0.5) * heightPx;
+    p.status = s.status;
+  }
+  return out;
+}
+
 export function hall3dRenderBudget(input: {
   seatCount: number;
   deviceMemory?: number;

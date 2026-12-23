@@ -31,6 +31,18 @@ import { VISION_PROMPT, VISION_TIMEOUT_MS, VisionError, type VisionLayout, type 
 import { recordGeminiUsage } from "../ai-cost";
 
 export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+
+/**
+ * Cost bound (2026-12-23): vision was the last direct Gemini call
+ * with no output cap (text provider capped in the parallel23
+ * slice). Sized from the validated shape: a table row with a
+ * short note is ~154 JSON chars, so 150 tables + features +
+ * couldNotShow estimates ~6,745 tokens; 8,192 covers it with
+ * headroom and bounds one call's output at 8,192 tokens
+ * (~$0.0205 at the $2.50/1M output rate above). A truncated
+ * reply lands in the existing honest fallback below.
+ */
+export const VISION_MAX_OUTPUT_TOKENS = 8192 as const;
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 export function geminiApiKey(): string | null {
@@ -80,6 +92,7 @@ export class GeminiVisionProvider implements VisionProvider {
             // NOTE: temperature/top_p/top_k are deprecated and ignored
             // by Gemini 3.5+ models — responseMimeType is what matters.
             responseMimeType: "application/json",
+            maxOutputTokens: VISION_MAX_OUTPUT_TOKENS,
           },
         }),
       });

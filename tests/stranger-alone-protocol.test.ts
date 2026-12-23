@@ -89,3 +89,28 @@ describe("stranger-alone protocol: door entry matches the shipped credential flo
     expect(doorSection).toMatch(/PIN never in the URL/i);
   });
 });
+
+/**
+ * Settled-decision honesty pin (gate lane, F13 guard).
+ *
+ * RSVP confirmation is SETTLED case-based (2026-12-22): instant
+ * by default, approval queue an organizer opt-in, named guests
+ * always instant. It must never reappear as an open Shady
+ * decision in a launch/gate doc — that exact stale-list defect
+ * re-asked him on 2026-12-22.
+ */
+describe("gate docs: RSVP settled case-based, never an open Shady decision", () => {
+  const market = readFileSync(
+    join(process.cwd(), "docs/market-readiness.md"),
+    "utf8",
+  );
+
+  it("market-readiness does not list RSVP approval as Shady's choice", () => {
+    expect(market).not.toMatch(/RSVP approval choice/i);
+    expect(market).not.toMatch(/approval queue\s+or instant confirmation as the default/i);
+  });
+
+  it("market-readiness records RSVP as settled case-based instead", () => {
+    expect(market).toMatch(/RSVP[^.]*SETTLED case-based/i);
+  });
+});

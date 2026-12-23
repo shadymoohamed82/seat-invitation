@@ -114,7 +114,9 @@ one at a time, when its moment comes:
 3. **Support contact** — the email and/or WhatsApp number to
    publish (set as env); the pages already render it the moment
    it exists, and hide it cleanly until then.
-4. **RSVP approval choice** — wedding replies: approval queue
-   or instant confirmation as the default.
-5. **Eyes / phone** — the final visual pass on his phone is the
+4. **Eyes / phone** — the final visual pass on his phone is the
    design verdict; nothing is called market-ready before it.
+
+RSVP confirmation is SETTLED case-based (2026-12-22) — instant
+by default, approval queue an organizer opt-in, named guests
+always instant — and is not an open decision for Shady.

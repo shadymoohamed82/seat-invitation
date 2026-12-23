@@ -12,8 +12,12 @@ import {
   planToWorld, seatViewPose, wholeHallPose, type CameraPose,
 } from "./geometry";
 import type { HallFeature, TableWithSeats } from "@/lib/types";
-import type { HallViewMode } from "./scene-shared";
-import type { FlatSeat } from "./scene-shared";
+import {
+  updateSeatScreenPoints,
+  type FlatSeat,
+  type HallViewMode,
+  type SeatScreenPoint,
+} from "./scene-shared";
 
 /**
  * Camera rig: fits the whole hall on mount/resize, and animates to a
@@ -261,23 +265,37 @@ export function CameraRig({
  */
 export function SeatScreenBridge({ seats }: { seats: FlatSeat[] }) {
   const camera = useThree((s) => s.camera);
-  const gl = useThree((s) => s.gl);
+  // Canvas CSS size from R3F state — already tracked on resize.
+  // The old bridge read the canvas bounding rect (a layout read)
+  // and allocated a fresh array + object per seat on EVERY
+  // rendered frame; on a 600-seat hall during the arrival push
+  // that is 601 objects/frame of GC pressure on the low-end
+  // phones the render budget exists to protect. Same published
+  // shape and coordinates, zero steady-state allocation.
+  const size = useThree((s) => s.size);
   const v = useMemo(() => new THREE.Vector3(), []);
+  const out = useRef<SeatScreenPoint[]>([]);
+  // FlatSeat nests id/status under .seat; flatten once per seat
+  // list (poll identity), never per frame.
+  const flat = useMemo(
+    () =>
+      seats.map((s) => ({
+        id: s.seat.id,
+        x: s.x,
+        z: s.z,
+        status: s.seat.status,
+      })),
+    [seats],
+  );
   useFrame(() => {
     if (document.hidden) return;
-    const rect = gl.domElement.getBoundingClientRect();
-    const out = seats.map((s) => {
+    updateSeatScreenPoints(out.current, flat, size.width, size.height, (x, z) =>
       // Chairs stand on the floor; project their tops (SEAT_HEIGHT —
       // the top is above the table, so it is the tappable point).
-      v.set(s.x, SEAT_HEIGHT, s.z).project(camera);
-      return {
-        id: s.seat.id,
-        x: (v.x * 0.5 + 0.5) * rect.width,
-        y: (-v.y * 0.5 + 0.5) * rect.height,
-        status: s.seat.status,
-      };
-    });
-    (window as unknown as { __hall3dSeats?: unknown }).__hall3dSeats = out;
+      v.set(x, SEAT_HEIGHT, z).project(camera),
+    );
+    (window as unknown as { __hall3dSeats?: unknown }).__hall3dSeats =
+      out.current;
   });
   return null;
 }
