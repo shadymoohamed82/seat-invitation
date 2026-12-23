@@ -74,7 +74,13 @@ export async function POST(req: NextRequest) {
     ].join("\n");
 
     const provider = defaultTextProvider();
-    const { text } = await provider.generateText(prompt);
+    // Cost bound scaled to the rows actually sent: a suggestion is
+    // ~64 output tokens of JSON, plus 128 headroom. A 5-row tidy
+    // cannot burn a 60-row output; a truncated reply is the
+    // existing honest R-MODEL and the deterministic card stands.
+    const { text } = await provider.generateText(prompt, {
+      maxOutputTokens: 128 + 64 * safeLines.length,
+    });
     await countBudgetCall();
 
     let parsed: unknown;

@@ -207,8 +207,25 @@ export interface WritingFacts {
   doorMode?: "qr" | "name-list" | null;
 }
 
+/**
+ * Output-token bound for every text-model call (cost lane
+ * 2026-12-23). Output tokens are the expensive side ($2.50/1M vs
+ * $0.30 input for the current model, agent-brain MODEL_COSTS) and
+ * burn free-tier quota, so no call may generate without a ceiling
+ * sized to its own validated output shape. A caller that forgets
+ * still gets the default; no caller may exceed the ceiling. The
+ * floor keeps thinking/headroom room so a cap can never strangle
+ * a legitimate short answer into an empty response.
+ */
+export const AI_TEXT_DEFAULT_MAX_OUTPUT_TOKENS = 1024 as const;
+export const AI_TEXT_MAX_OUTPUT_TOKENS_CEILING = 4096 as const;
+export const AI_TEXT_MIN_OUTPUT_TOKENS = 64 as const;
+
 export interface TextProvider {
   name: string;
   model: string;
-  generateText(prompt: string): Promise<{ text: string; latencyMs: number }>;
+  generateText(
+    prompt: string,
+    opts?: { maxOutputTokens?: number },
+  ): Promise<{ text: string; latencyMs: number }>;
 }

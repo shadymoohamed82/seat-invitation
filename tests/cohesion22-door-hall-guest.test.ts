@@ -103,11 +103,13 @@ describe("hall 3D FPS budget", () => {
       seatCount: number;
       deviceMemory?: number;
       hardwareConcurrency?: number;
-    }) => { dpr: [number, number]; shadows: boolean };
+    }) => { dpr: [number, number]; shadows: boolean; antialias: boolean };
     expect(typeof budget).toBe("function");
     expect(budget({ seatCount: 120, deviceMemory: 8, hardwareConcurrency: 8 }))
-      .toEqual({ dpr: [1, 1.5], shadows: true });
+      .toEqual({ dpr: [1, 1.5], shadows: true, antialias: true });
     expect(budget({ seatCount: 120, deviceMemory: 2, hardwareConcurrency: 8 }).shadows)
+      .toBe(false);
+    expect(budget({ seatCount: 120, deviceMemory: 2, hardwareConcurrency: 8 }).antialias)
       .toBe(false);
     expect(budget({ seatCount: 900, deviceMemory: 8, hardwareConcurrency: 8 }).dpr)
       .toEqual([1, 1]);

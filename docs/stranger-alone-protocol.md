@@ -30,19 +30,29 @@ Checklist (pass = unaided, understands each next step):
 4. Registers an account unaided; lands back on their occasion.
 5. Edits names/date/venue with live preview; saves; can tell
    it saved (and what failure would look like — ask).
-6. Adds guests by paste; reviews rows; shares the one link
+6. Publishes / opens it to guests unaided, before sharing:
+   finds the publish step (or its absence) themselves and
+   says what state the occasion is in. Record the exact
+   outcome verbatim. While the access lock is OFF and no
+   payment is taken, a hidden publish funnel or an
+   entitlement refusal is recorded as exactly that — it is
+   not a publish pass, and sharing the guest link in the
+   next step never evidences the gate's publish line. The
+   publish line passes only when a stranger completes a
+   real publish unaided in the shipped configuration.
+7. Adds guests by paste; reviews rows; shares the one link
    manually (WhatsApp) — confirms nothing sent automatically.
-7. Second phone/person opens the link as guest: seal ritual,
+8. Second phone/person opens the link as guest: seal ritual,
    confirms attendance (and a decline on a second guest);
    never sees price, lock, or registration.
-8. Organizer sees replies/counts with units in Guests room;
+9. Organizer sees replies/counts with units in Guests room;
    finds hall/seats + meals only if they turn them on;
    confirmation-only occasion shows no ghost Night/QR step.
-9. Organizer variant (second run): organizing door → guests,
-   hall/seats, meals, door team + PIN in Night only; invites
-   a team member with own account + limited permission;
-   member cannot export/delete beyond their role.
-10. Returns next day (or fresh browser): signs in, finds the
+10. Organizer variant (second run): organizing door → guests,
+    hall/seats, meals, door team + PIN in Night only; invites
+    a team member with own account + limited permission;
+    member cannot export/delete beyond their role.
+11. Returns next day (or fresh browser): signs in, finds the
     occasion, understands what needs them.
 
 Record: device/browser, language, start/end time per step,
@@ -55,11 +65,20 @@ stranger (never the same person for the pass claim).
 
 Device: a mid-range Android + an iPhone if available, on
 mobile data and on venue Wi-Fi. Real printed/screen QR from
-a guest entry card; door credential + PIN from Night room.
+a guest entry card; the full door link + PIN from Night room.
 
 Checklist:
-1. Door team opens `/door?event=<id>` signed in with the
-   door credential; PIN entry works; PIN never in the URL.
+1. Organizer sends the door team the full door link from the
+   Night room; door team opens that exact link,
+   `/door?event=<id>#door=<credential>` — the credential rides
+   the fragment, is captured for the tab and stripped from
+   the address bar; there is no credential sign-in field.
+   Then PIN entry works; PIN never in the URL. Negative
+   check, recorded separately and never the pass path: the
+   bare `/door?event=<id>` link alone (fresh tab, no stored
+   credential) stays locked and offers pasting the full link.
+   Never screenshot, photograph, or record the full door
+   link or its credential in the run record.
 2. Camera permission prompt is understandable in AR and EN;
    denying it offers typed-code fallback without dead end.
 3. Scan a valid QR in bright light, dim light, and at arm's
@@ -74,8 +93,9 @@ Checklist:
    view after sync; battery/heat noted over 30 minutes.
 
 Record: device model/OS/browser, light conditions, scan
-latency feel, failures with photos of the screen. Camera
-proof on an emulator or desktop webcam does NOT count.
+latency feel, failures with photos of the screen (never a
+screenshot showing the door link/credential or the PIN).
+Camera proof on an emulator or desktop webcam does NOT count.
 
 ## NOT done (named, 2026-12-22)
 

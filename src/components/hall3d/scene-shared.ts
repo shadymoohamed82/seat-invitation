@@ -57,22 +57,53 @@ export function seatColor(seat: SeatView, mine: boolean, theme: VenueTheme): str
 /**
  * FPS budget (Cohesion22): the arrival must glide on the cousin's
  * phone, not only on a flagship. A low-memory / few-core device,
- * or a very large hall, drops to dpr 1 and no shadow pass — the
- * scene stays readable (same geometry, same seat colours) and
- * the 2D map remains the static fallback underneath. Unknown
- * device signals (Safari hides deviceMemory) keep full quality:
- * degrade on evidence, never on a guess.
+ * or a very large hall, drops to dpr 1, no shadow pass and no
+ * MSAA — antialias was hard-coded on in the Canvas, so the
+ * multisample framebuffer (the fill-rate cost this budget exists
+ * to cut) survived every degradation. The scene stays readable
+ * (same geometry, same seat colours, same one gold next step)
+ * and the 2D map remains the static fallback underneath.
+ * Unknown device signals (Safari hides deviceMemory) keep full
+ * quality: degrade on evidence, never on a guess.
  */
+/**
+ * Shadow-caster signature: the only castShadow casters are the
+ * instanced seats, chair backs and round tables, and none of
+ * them ever move — only the camera does. So the shadow map is
+ * baked once (Hall3D sets shadowMap.autoUpdate=false) and
+ * re-baked only when this signature changes: a seat moved/added,
+ * or a my/selected seat scaled up 1.35x. Seat status is absent
+ * on purpose — a poll that recolours a seat casts the same
+ * shadow, and rebaking for it would waste the saving. Round
+ * tables are signed separately: an empty table casts a shadow
+ * with no seat to announce it.
+ */
+export function hall3dShadowCasterSignature(
+  seats: ReadonlyArray<{ id: string; x: number; z: number }>,
+  mySeatIds?: Set<string>,
+  selectedSeatIds?: Set<string>,
+  roundTables?: ReadonlyArray<{ id: string; x: number; z: number }>,
+): string {
+  const scaled = seats
+    .filter((s) => mySeatIds?.has(s.id) || selectedSeatIds?.has(s.id))
+    .map((s) => s.id)
+    .join(",");
+  const tables = (roundTables ?? [])
+    .map((t) => `${t.id}:${t.x}:${t.z}`)
+    .join("|");
+  return `${seats.map((s) => `${s.id}:${s.x}:${s.z}`).join("|")}#${scaled}#${tables}`;
+}
+
 export function hall3dRenderBudget(input: {
   seatCount: number;
   deviceMemory?: number;
   hardwareConcurrency?: number;
-}): { dpr: [number, number]; shadows: boolean } {
+}): { dpr: [number, number]; shadows: boolean; antialias: boolean } {
   const lowEnd =
     (input.deviceMemory !== undefined && input.deviceMemory <= 2) ||
     (input.hardwareConcurrency !== undefined &&
       input.hardwareConcurrency <= 2);
   const largeHall = input.seatCount > 600;
-  if (lowEnd || largeHall) return { dpr: [1, 1], shadows: false };
-  return { dpr: [1, 1.5], shadows: true };
+  if (lowEnd || largeHall) return { dpr: [1, 1], shadows: false, antialias: false };
+  return { dpr: [1, 1.5], shadows: true, antialias: true };
 }

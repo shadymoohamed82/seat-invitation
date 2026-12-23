@@ -175,7 +175,15 @@ export async function phraseOrganizerAnswer(
   let candidate: string;
   try {
     const result = await Promise.race([
-      provider.generateText(buildPhrasingPrompt(answer.body, lang)),
+      // Cost bound sized to the body being reworded: 256 tokens of
+      // thinking/headroom + ~1 token per body char (Arabic worst
+      // case), floored so short bodies still phrase, capped so a
+      // long name list cannot burn unbounded output. A truncated
+      // rewrite fails validation below and the deterministic
+      // answer stands — phrasing is cosmetic, never load-bearing.
+      provider.generateText(buildPhrasingPrompt(answer.body, lang), {
+        maxOutputTokens: Math.min(1536, Math.max(384, 256 + answer.body.length)),
+      }),
       new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error("phrasing timeout")), PHRASING_TIMEOUT_MS),
       ),

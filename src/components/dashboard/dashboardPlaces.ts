@@ -105,7 +105,10 @@ const ANCHOR_PLACE: Record<string, DashboardPlaceId> = {
   "dashboard-seating": "home", "dashboard-share": "invitation",
   "dashboard-access": "night", "exception-inbox": "home",
   meals: "guests", "seat-requests": "guests", "non-responders": "guests",
-  "night-report": "guests", "access-requests": "guests",
+  "access-requests": "guests",
+  // Cohesion: NightReport is Night (door on) XOR Home (doorless
+  // invisible-place fallback) — never Guests, where it is absent.
+  "night-report": "night",
   vip: "home", swap: "home", links: "invitation",
   "night-pin": "night", "print-plan": "night", "print-cards": "night", "print-pack": "night",
 };
@@ -137,7 +140,9 @@ export function placeNeedCounts(input: PlaceNeedInput): PlaceNeedCounts {
       (g.source === "general" && !g.approved) || Boolean(g.accessRequest)),
   ).length;
   const vipUnseated = input.hasSeating
-    ? input.guests.filter((g) => !g.isSample && g.mode === "assigned" && g.seats.length === 0).length
+    // DECLINED excluded: unseatedGuests cannot seat them, so
+    // counting them badges an unactionable ghost (F7).
+    ? input.guests.filter((g) => !g.isSample && g.status !== "DECLINED" && g.mode === "assigned" && g.seats.length === 0).length
     : 0;
   return {
     home: 0,

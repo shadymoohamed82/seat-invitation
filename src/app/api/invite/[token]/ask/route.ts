@@ -210,7 +210,12 @@ export async function POST(
     try {
       const provider = guestQaProvider();
       await countBudgetCall();
-      const { text, latencyMs } = await provider.generateText(prompt);
+      // Cost bound: the prompt asks for <=60 words and the answer
+      // is sliced to 600 chars below; 512 output tokens is several
+      // times that shape (Arabic included) with thinking headroom.
+      const { text, latencyMs } = await provider.generateText(prompt, {
+        maxOutputTokens: 512,
+      });
       let answer = text.trim();
       if (answer.startsWith("{")) {
         try {

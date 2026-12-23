@@ -106,6 +106,9 @@ describe("dashboard places — need counts (the badges)", () => {
       guest({ mode: "assigned", seats: [] }),
       guest({ mode: "assigned" }),
       guest({ mode: "choose", seats: [] }),
+      // Cohesion: a DECLINED VIP cannot be seated (unseatedGuests
+      // excludes DECLINED) — badging them is an unactionable ghost.
+      guest({ mode: "assigned", seats: [], status: "DECLINED" }),
     ];
     expect(placeNeedCounts({ guests, seatRequests: 0, hasSeating: true }).night).toBe(2);
     expect(placeNeedCounts({ guests, seatRequests: 0, hasSeating: false }).night).toBe(0);
@@ -129,6 +132,9 @@ describe("dashboard places — hash landing (legacy anchors preserved)", () => {
     expect(placeForHash("#swap")).toBe("home");
     expect(placeForHash("#meals")).toBe("guests");
     expect(placeForHash("#print-plan")).toBe("night");
+    // Cohesion: NightReport renders Night (door on) XOR Home
+    // (doorless, via the invisible-place fallback) — never Guests.
+    expect(placeForHash("#night-report")).toBe("night");
     expect(placeForHash("#dashboard-seating")).toBe("home");
     expect(placeForHash("#dashboard-access")).toBe("night");
     expect(placeForHash("#place-door")).toBe("night");

@@ -96,6 +96,8 @@ describe("dashboardDerived — guest lists (moved out of Dashboard.tsx)", () => 
       makeGuest({ id: "a", mode: "assigned" }),
       makeGuest({ id: "b", mode: "assigned", seats: seated }),
       makeGuest({ id: "c", mode: "choose" }),
+      // Sibling of the place badge: DECLINED VIP is not actionable.
+      makeGuest({ id: "d", mode: "assigned", status: "DECLINED" }),
     ]);
     expect(lists.vipUnseated).toBe(1);
   });

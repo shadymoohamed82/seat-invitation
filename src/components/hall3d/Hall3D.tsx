@@ -59,7 +59,7 @@ import {
 import type { TableWithSeats } from "@/lib/types";
 import { CameraRig, SeatScreenBridge } from "./CameraRig";
 import { FloorAndStage, TablesAndSeats } from "./SceneBuilders";
-import { hall3dRenderBudget, seatColor, type FlatSeat, type Hall3DProps } from "./scene-shared";
+import { hall3dRenderBudget, hall3dShadowCasterSignature, seatColor, type FlatSeat, type Hall3DProps } from "./scene-shared";
 
 // three-mesh-bvh: BVH-accelerated raycasting for the table, floor and
 // stage meshes — a tap resolves against a bounding-volume hierarchy
@@ -141,6 +141,30 @@ function Scene({
   useEffect(() => {
     invalidate();
   }, [seatSignature, invalidate]);
+
+  // Shadow map: baked, not per-frame. The casters (seats, backs,
+  // round tables) never move — only the camera does — so
+  // autoUpdate=false (set on the Canvas below) stops three.js
+  // re-rendering the 1024x1024 depth pass on every arrival-push
+  // and orbit frame. This effect re-bakes only when a caster
+  // really changes; it is a passive effect, so it runs after the
+  // layout effects below have written the instance matrices it
+  // bakes. A status poll recolours seats and does not rebake.
+  const gl = useThree((s) => s.gl);
+  const shadowCasterSignature = useMemo(
+    () =>
+      hall3dShadowCasterSignature(
+        flatSeats.map((fs) => ({ id: fs.seat.id, x: fs.x, z: fs.z })),
+        mySeatIds,
+        selectedSeatIds,
+        cylinderTables.map((t) => ({ id: t.id, ...planToWorld(t.x, t.y) })),
+      ),
+    [flatSeats, mySeatIds, selectedSeatIds, cylinderTables],
+  );
+  useEffect(() => {
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+  }, [gl, shadowCasterSignature, invalidate]);
 
   // Geometries, built once and BVH-accelerated where they are raycast
   // as plain meshes (tables, floor, stage). Seats keep native raycast.
@@ -507,8 +531,13 @@ export default function Hall3D(props: Hall3DProps) {
       frameloop="demand"
       shadows={budget.shadows}
       dpr={budget.dpr}
-      gl={{ antialias: true, alpha: false, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
+      gl={{ antialias: budget.antialias, alpha: false, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
       onCreated={({ gl }) => {
+        // Static casters, moving camera: bake the shadow map
+        // once and re-bake on caster change (Scene effect), never
+        // per frame. Harmless when the budget disabled shadows.
+        gl.shadowMap.autoUpdate = false;
+        gl.shadowMap.needsUpdate = true;
         // A lost WebGL context (GPU reset, too many contexts,
         // backgrounded tab on a low-memory phone) must send the
         // guest back to the 2D map with the reason — never leave

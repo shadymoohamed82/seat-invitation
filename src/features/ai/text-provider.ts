@@ -4,6 +4,9 @@
  * lives in shared `@/lib/ai-test-seam`, not the public index.
  */
 import {
+  AI_TEXT_DEFAULT_MAX_OUTPUT_TOKENS,
+  AI_TEXT_MAX_OUTPUT_TOKENS_CEILING,
+  AI_TEXT_MIN_OUTPUT_TOKENS,
   AI_TEXT_TIMEOUT_MS,
   AiError,
   type TextProvider,
@@ -48,7 +51,25 @@ export class GeminiTextProvider implements TextProvider {
   name = "gemini";
   model = GEMINI_MODEL;
 
-  async generateText(prompt: string): Promise<{ text: string; latencyMs: number }> {
+  async generateText(
+    prompt: string,
+    opts?: { maxOutputTokens?: number },
+  ): Promise<{ text: string; latencyMs: number }> {
+    // Cost bound: every call carries maxOutputTokens, clamped to
+    // [floor, ceiling] whatever the caller asked for. Callers size
+    // it to their validated output shape; the default bounds a
+    // caller that forgets. A truncated reply lands in the callers'
+    // existing honest fallbacks (deterministic answer/card stands).
+    const requested = opts?.maxOutputTokens;
+    const maxOutputTokens = Math.min(
+      AI_TEXT_MAX_OUTPUT_TOKENS_CEILING,
+      Math.max(
+        AI_TEXT_MIN_OUTPUT_TOKENS,
+        Number.isFinite(requested)
+          ? Math.floor(requested as number)
+          : AI_TEXT_DEFAULT_MAX_OUTPUT_TOKENS,
+      ),
+    );
     const key = geminiApiKey();
     if (!key) {
       throw new AiError("NO_KEY", AI_NO_KEY_MESSAGE);
@@ -68,6 +89,7 @@ export class GeminiTextProvider implements TextProvider {
               // temperature/top_p/top_k are deprecated and ignored by
               // Gemini 3.5+ — responseMimeType is what matters.
               responseMimeType: "application/json",
+              maxOutputTokens,
             },
           }),
         });

@@ -47,7 +47,7 @@ import {
   pollInviteVersion,
 } from "./invite-load";
 import { createInviteHoldQueue } from "./invite-hold-queue";
-import { startPoller } from "@/lib/shared/poll-schedule";
+import { phasePollBaseMs, startPoller } from "@/lib/shared/poll-schedule";
 import { createInviteActions } from "./invite-actions";
 
 export type { InviteData, InviteStep, PendingRequest, DeclinedRequest };
@@ -142,14 +142,17 @@ export function useInviteFlow({ token }: { token: string }) {
   // the next 3 s tick must see no change after an action just
   // delivered the fresh hall.
   const versionRef = useRef<string | null>(null);
+  // Cost card 3: event date for phase-aware polling, synced on apply.
+  const eventDateRef = useRef<string | null>(null);
   const statusRef = useRef<string | null>(null);
   const requestsVersionRef = useRef<string | null>(null);
 
   // S-22: applying a payload to state (invite-load.ts) — shared by
   // loadData (the GET) and the hold/confirm actions.
   const applyPayload = useCallback(
-    (next: InviteData): InviteData =>
-      applyInvitePayload(
+    (next: InviteData): InviteData => {
+      eventDateRef.current = next.event.date;
+      return applyInvitePayload(
         {
           setData,
           setError,
@@ -166,7 +169,8 @@ export function useInviteFlow({ token }: { token: string }) {
           requestsVersionRef,
         },
         next,
-      ),
+      );
+    },
     [],
   );
 
@@ -212,7 +216,20 @@ export function useInviteFlow({ token }: { token: string }) {
     // Slice A: no overlapping ticks, jitter, failure backoff —
     // 300 open invitations must not arrive as one 100 req/s wave
     // against a struggling backend. Healthy cadence stays 3 s.
-    const poller = startPoller(tick, { baseMs: 3000 });
+    // Cost card 3: phase-aware cadence — 30 s when the event is
+    // >24 h away (300 open tabs: 100 -> 10 req/s), 3 s day-of/live
+    // and while waiting on approval or picking seats, stopped 12 h
+    // after start. Unknown date (before first load) stays 3 s.
+    const poller = startPoller(tick, {
+      baseMs: () =>
+        phasePollBaseMs(
+          eventDateRef.current,
+          Date.now(),
+          pendingRequestRef.current !== null ||
+            stepRef.current === "map" ||
+            stepRef.current === "confirm",
+        ),
+    });
     return () => poller.stop();
   }, [load, token]);
 

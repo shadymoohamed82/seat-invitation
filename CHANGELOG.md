@@ -7,6 +7,26 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Parallel round (2026-12-23, local provisional, not pushed):
+  Union23 head `9a8e8e5` pushed (46 files), CI #480 queued —
+  result not yet read/claimed; live EN/AR mobile owed. New local
+  fixes awaiting ONE-card batch after CI480 literal result:
+  organizer stale-error notice cleared on save success (7 sites);
+  hall3d antialias off on degraded budget (low-end/>600 seats);
+  stranger protocol publish step added (11 steps, lock-OFF
+  refusal is not a publish pass); Gemini text output caps
+  (default 1024, ceiling 4096, per-caller scaled). Gate 10/10
+  RED, verdict FIX-closer, rating zero until eyes/phone PASS.
+- Parallel round 2 (2026-12-23, local provisional, not pushed):
+  DECLINED VIP no longer badges Night / counts vipUnseated;
+  `#night-report` anchor opens Night (doorless falls back Home);
+  door protocol step 1 corrected to the full door link
+  (fragment credential, bare link is a negative check, never
+  photograph link/PIN); hall3d shadow map baked once, re-baked
+  only on caster-signature change (no per-frame depth pass);
+  invite polling phase-aware (30s far phase, 3s inside 24h/
+  live/urgent, stopped >12h after start; far-phase requests
+  -90% per open tab-hour, day-of saving 0 by design).
 - Head record (2026-12-23): head `a97d4a5`, CI #478 literal
   Success (root fix + Delete22, superseding CI #477 FAILED at
   `d241537`). Pricing DEFERRED by Shady 2026-12-23 until the

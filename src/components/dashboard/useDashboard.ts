@@ -278,6 +278,7 @@ export function useDashboard(eventId: string): DashboardState {
         setSavedAt(null);
         setNotice(noticeForCode(dict, d.code, res.status));
       } else {
+        setNotice(null);
         setSavedAt(Date.now());
       }
       await load();
@@ -309,6 +310,7 @@ export function useDashboard(eventId: string): DashboardState {
         setNotice(noticeForCode(dict, d.code, res.status));
         return;
       }
+      setNotice(null);
       if (action === "remind") {
         setReminded((prev) => new Set(prev).add(guestId));
       }
@@ -332,6 +334,7 @@ export function useDashboard(eventId: string): DashboardState {
         setNotice(noticeForCode(dict, d.code, res.status));
         return;
       }
+      setNotice(null);
       await load();
     } catch {
       setNotice(noticeForCode(dict, undefined, 0));
@@ -358,6 +361,7 @@ export function useDashboard(eventId: string): DashboardState {
         const d = await res.json().catch(() => ({}));
         setNotice(noticeForCode(dict, d.code, res.status));
       } else {
+        setNotice(null);
         setAssignGuestId("");
         setSelectedSeatId(null);
         await load();
@@ -387,6 +391,7 @@ export function useDashboard(eventId: string): DashboardState {
         setNotice(noticeForCode(dict, d.code, res.status));
         return false;
       }
+      setNotice(null);
       await load();
       return true;
     } catch {
@@ -461,7 +466,7 @@ export function useDashboard(eventId: string): DashboardState {
       }
     }
     const notice = applySuggestionNotice(dict, attempts);
-    if (notice) setNotice(notice);
+    setNotice(notice);
     await load();
     await refreshSuggestions();
   }
@@ -479,6 +484,7 @@ export function useDashboard(eventId: string): DashboardState {
         const d = await res.json().catch(() => ({}));
         setNotice(noticeForCode(dict, d.code, res.status));
       } else {
+        setNotice(null);
         await load();
       }
     } catch {

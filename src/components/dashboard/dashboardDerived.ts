@@ -36,7 +36,8 @@ export function deriveGuestLists(guests: GuestView[]): DashboardGuestLists {
     ),
     seatedGuests: guests.filter((g) => g.seats.length > 0),
     vipUnseated: guests.filter(
-      (g) => g.mode === "assigned" && g.seats.length === 0,
+      // Sibling of placeNeedCounts: DECLINED VIP is unactionable.
+      (g) => g.status !== "DECLINED" && g.mode === "assigned" && g.seats.length === 0,
     ).length,
     accessRequestCount: guests.filter((g) => g.accessRequest).length,
     // S-3 (NIT-5): no code path ever writes status PENDING_APPROVAL —

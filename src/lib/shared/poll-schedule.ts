@@ -30,8 +30,12 @@ export interface PollerHandle {
 }
 
 export interface PollerOptions {
-  /** Healthy cadence in ms (the product's 3 s poll). */
-  baseMs: number;
+  /**
+   * Healthy cadence in ms (the product's 3 s poll), or a resolver
+   * re-read before every cycle (phase-aware polling). A resolver
+   * returning null stops scheduling — no further ticks.
+   */
+  baseMs: number | (() => number | null);
   /** Backoff ceiling in ms. Default 30_000. */
   maxMs?: number;
   /** Jitter source in [0, 1). Injectable for tests. */
@@ -76,9 +80,17 @@ export function startPoller(
 
   const schedule = () => {
     if (stopped) return;
-    timer = setTimeout(run, nextPollDelayMs(opts.baseMs, failures, maxMs, random));
+    const baseMs = typeof opts.baseMs === "function" ? opts.baseMs() : opts.baseMs;
+    if (baseMs === null) return; // phase over: stop, do not tick again
+    // Backoff ceiling follows a slow phase base (30 s far-phase must
+    // still back off to 60 s on failure, not cap back to itself).
+    const capMs = Math.max(maxMs, baseMs * 2);
+    timer = setTimeout(run, nextPollDelayMs(baseMs, failures, capMs, random));
   };
   const run = async () => {
+    // Phase may have ended while this tick was waiting: do not
+    // spend one last request on a finished event.
+    if (typeof opts.baseMs === "function" && opts.baseMs() === null) return;
     let ok = false;
     try {
       ok = await tick();
@@ -96,4 +108,29 @@ export function startPoller(
       timer = null;
     },
   };
+}
+
+/**
+ * Phase-aware invite cadence (cost card 3). The version poll is the
+ * sustained cost driver (open invitations x minutes open), but a
+ * guest glancing at an invitation days ahead does not need 3 s
+ * freshness: >24 h before start polls at 30 s (300 open tabs:
+ * 100 -> 10 req/s; per tab-hour 1200 -> 120 requests). Inside
+ * 24 h and through the event it stays 3 s, and 12 h after start
+ * it stops (null) — the initial load still renders the page.
+ * `urgent` (waiting on host approval, or actively picking seats)
+ * keeps 3 s in the far phase; it never resurrects a finished
+ * event. Unknown/unparseable date fails fast at 3 s: a data
+ * problem must never silently slow live updates.
+ */
+export function phasePollBaseMs(
+  eventDateIso: string | null | undefined,
+  nowMs: number,
+  urgent = false,
+): number | null {
+  const startMs = eventDateIso ? Date.parse(eventDateIso) : NaN;
+  if (!Number.isFinite(startMs)) return 3_000;
+  if (nowMs > startMs + 12 * 3_600_000) return null;
+  if (urgent) return 3_000;
+  return startMs - nowMs > 24 * 3_600_000 ? 30_000 : 3_000;
 }

@@ -98,6 +98,19 @@ three 3 s pollers, pausing while the tab is hidden, fingerprint-first
   guests glance and close costs a fraction of one where 300 tabs sit
   open all evening; hidden tabs pause, which is the single biggest
   saving already shipped.
+- Phase-aware invite cadence (cost card 3, `phasePollBaseMs` in
+  `src/lib/shared/poll-schedule.ts`, wired in `useInviteFlow`):
+  >24 h before start the guest version poll runs at 30 s instead
+  of 3 s; inside 24 h, during the event, while waiting on host
+  approval, and while picking seats it stays 3 s; 12 h after
+  start it stops (initial load still renders). Unknown date fails
+  fast at 3 s. Dashboard and door pollers are unchanged at 3 s
+  (live/approval surfaces, sibling-pinned in tests). Recomputed
+  saving, far phase only: 300 open invitations 100 -> 10
+  requests/s; per open tab-hour 1200 -> 120 version requests
+  (-90%). Day-of/live saving is 0 by design, and no money figure
+  is claimed: invocation pricing is not measured here, pricing
+  stays deferred until the platform is finished.
 - Before any access/lifetime flag flips ON, that doc requires
   re-budgeting the poll rows with the gates' queries included
   (+2–3 statements/tick). Cost review is part of flag-on, not after.
@@ -144,8 +157,10 @@ construction (ids/counts/redacted rows/own-record fields only).
 | Hall photo vision | 1 per photo read | well under $0.001 per photo | organizer-triggered; describe-in-words path is free |
 | Writing draft | 1 per draft (retries only on rate-limit 429) | per-token at the price above | organizer-triggered; budget guard |
 | Assistant chat | 1 streamed call per unmatched turn | per-token; recorded in cost-ledger (ai-cost wiring) | organizer-only; deterministic branches first |
-| Guest Q&A | 0 for chips/classified/refusals; 1 for unmatched free text | per-token at the price above | 20/min + 20/day per guest token; shed first at the budget guard |
-| Guest-list tidy-up | 1 per explicit tap, redacted rows only | per-token at the price above | never automatic; deterministic card is the fallback |
+| Guest Q&A | 0 for chips/classified/refusals; 1 for unmatched free text | per-token at the price above | 20/min + 20/day per guest token; shed first at the budget guard; output capped at 512 tokens (prompt asks ≤60 words, answer sliced to 600 chars) |
+| Guest-list tidy-up | 1 per explicit tap, redacted rows only | per-token at the price above | never automatic; deterministic card is the fallback; output cap scales with rows sent (128 + 64/row, ≤3,968 at the 60-row schema max) |
+| Organizer-query phrasing | 1 per phrased answer, deterministic body only | per-token at the price above | cosmetic reword only; output cap scales with body length (384–1,536); truncation/invalid output falls back to the deterministic answer |
+| Any text call (provider bound) | — | output is the expensive side (2.50 vs 0.30 USD per 1M tokens, `docs/agent-model-costs.md`) | `GeminiTextProvider` always sends `maxOutputTokens`: caller-sized, default 1,024, clamped to [64, 4,096] — no unbounded generation (2026-12-23) |
 | Agent proposal (flags OFF) | 0 deterministic; 1 for unmatched text | about $0.001 for a ~2k-in/200-out proposal, $0 on free tier, per `docs/agent-model-costs.md` | daily budget hard ceiling; approval before any write |
 
 Per event, AI cost is therefore *organizer actions + unmatched guest

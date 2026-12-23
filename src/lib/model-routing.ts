@@ -6,9 +6,11 @@
  * provider/model is a table change here, never a hunt through
  * routes. This module only RESOLVES a route; it calls nothing,
  * sends nothing and flips no flag (AGENT_TOOLS / AGENT_MODEL stay
- * governed by agentActivation in agent-registry). Wiring callers
- * (vision-gemini, ai text/chat routes) to consume routes is the
- * sequential next step — deliberately not done in this slice.
+ * governed by agentActivation in agent-registry). Output-token
+ * caps are wired into the Gemini text provider (2026-12-23 cost
+ * lane: per-caller maxOutputTokens, default 1024, ceiling 4096);
+ * wiring callers to consume route MODEL selection (vision-gemini,
+ * ai text/chat routes) is still the sequential next step.
  *
  * Prices are copied ONLY from the verified table in agent-brain
  * MODEL_COSTS / docs/agent-model-costs.md (checked 2026-12-17,
