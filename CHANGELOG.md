@@ -17,7 +17,10 @@ their original labels; no tags or releases are invented for them.
   state EN/AR and the host resends themselves, entry-code
   recovery unchanged, plus a 20/min per-identity aggregate cap
   bounding distinct entry-code guesses; OpenAPI resend
-  contract updated. Webhook settings: failed copy of the
+  contract updated; intentional breaking change (phone
+  response no longer carries invitePath/guestName), contract
+  version 1.5.0 -> 2.0.0 per docs/versioning.md — oasdiff
+  ERR on CI490 is that documented break, gate not weakened. Webhook settings: failed copy of the
   shown-once signing secret says so in place EN/AR, a
   create/rotate response with no secret alerts instead of
   reading as done, a switched-off endpoint is no longer

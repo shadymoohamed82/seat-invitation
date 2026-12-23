@@ -9,7 +9,7 @@
 | Thing | Current | Where it lives |
 | --- | --- | --- |
 | Product release | `3.0.0-beta.1` | `src/lib/version.ts`, `package.json`, `package-lock.json`, top of `CHANGELOG.md`, operator metrics (`appVersion`) |
-| OpenAPI contract | `1.5.0` | `scripts/openapi/document.ts` (`info.version`), generated `docs/openapi.json` |
+| OpenAPI contract | `2.0.0` | `scripts/openapi/document.ts` (`info.version`), generated `docs/openapi.json` |
 | MCP preparation | `0.1.0-prep` | `src/lib/mcp/manifest.ts` — preparation only, not exposed |
 | Database migrations | `000`–`052` (next free `053`) | `migrations/` — sequential, never reused |
 
@@ -80,7 +80,7 @@ on drift, so the `1.0.1` situation cannot silently return.
 
 - **OpenAPI `info.version`** follows its own SemVer for the HTTP
   contract: patch = docs only, minor = additive, major = breaking.
-  It is currently `1.5.0` and says nothing about the product
+  It is currently `2.0.0` and says nothing about the product
   release.
 - **MCP preparation version** stays `0.1.0-prep` until MCP is
   actually exposed; exposure gets its own versioning decision then.
