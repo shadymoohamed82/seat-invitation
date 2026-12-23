@@ -24,7 +24,10 @@
  * AGENT_AUTOMATION is off — the emit helper and worker return
  * before touching it (agent-events-emit / -worker).
  */
-import { getDb, row, rows, type DbAdapter } from "../db";
+import {
+  getDb, hasAmbientTransaction, lockOperationId, row, rows,
+  withTransaction, type DbAdapter,
+} from "../db";
 import type { AutomationStore } from "./agent-events-store";
 import {
   AutomationError, type AutomationAuditEntry, type AutomationRule,
@@ -406,37 +409,96 @@ export class DbAutomationStore implements AutomationStore {
     return { outbox, runs };
   }
 
+  /**
+   * Append one audit row with the next GLOBAL seq.
+   *
+   * seq is a single global sequence (readers order a tenant's
+   * trail by it) and migration 045 gives it no UNIQUE index, so
+   * allocating it as MAX(seq)+1 in one unserialised statement
+   * races on Postgres: two concurrent appends — routinely for
+   * different subjects and tenants — read the same MAX under READ
+   * COMMITTED and land duplicate seq, blurring which transition
+   * came first. A subject row lock alone cannot fix that
+   * (different subjects take different locks), so allocation is
+   * serialised itself, the agent-audit precedent: one transaction
+   * locks the subject row FOR UPDATE under the tenant predicate
+   * (also the cross-tenant injection check — no such subject, no
+   * row), then takes the constant-key advisory xact lock that
+   * serialises every allocator, then reads MAX and inserts under
+   * both locks. Lock order is subject-then-allocator on purpose:
+   * same-subject appends queue on the subject before touching
+   * the allocator, different-subject appends queue only on the
+   * allocator, and an ambient caller already holding the subject
+   * row re-enters its own lock — no cycle. SQLite needs no lock
+   * clauses: BEGIN IMMEDIATE serialises writers, and
+   * lockOperationId is a no-op there (and on pg-mem, which has no
+   * advisory locks and no concurrent writers to serialise).
+   *
+   * No UNIQUE(seq) migration: it would fail to build over any
+   * duplicate seq the race already wrote, and renumbering an
+   * audit trail to satisfy it rewrites the proof it exists to
+   * keep. The locks prevent new duplicates, history untouched.
+   *
+   * Transaction ownership: with no explicit adapter this joins
+   * a caller's ambient transaction when one is active (the
+   * allocator lock then holds until the caller commits, and a
+   * caller rollback takes the audit row with it), otherwise it
+   * opens its own. An explicit adapter is caller-owned: pass a
+   * transaction-bound adapter for the Postgres guarantee (no
+   * in-tree caller passes one today).
+   */
   async appendAudit(entry: AutomationAuditEntry): Promise<void> {
-    const db = await this.db();
-    // One statement: seq is assigned from the current maximum and
-    // the row lands only if the subject exists under this tenant.
-    const { changes } = await db.prepare(
-      `INSERT INTO automation_audit_log (
-         id, tenant_id, subject_kind, subject_id, action, actor_id,
-         actor_kind, detail, created_at, seq)
-       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?,
-              COALESCE((SELECT MAX(seq) FROM automation_audit_log), 0) + 1
-       WHERE (? = 'rule' AND EXISTS (
-                SELECT 1 FROM automation_rules
-                WHERE tenant_id = ? AND id = ?))
-          OR (? = 'outbox' AND EXISTS (
-                SELECT 1 FROM automation_outbox
-                WHERE tenant_id = ? AND id = ?))
-          OR (? = 'run' AND EXISTS (
-                SELECT 1 FROM automation_runs
-                WHERE tenant_id = ? AND id = ?))`,
-    ).run(
-      entry.id, entry.tenantId, entry.subjectKind, entry.subjectId,
-      entry.action, entry.actorId, entry.actorKind, entry.detail,
-      entry.createdAt,
-      entry.subjectKind, entry.tenantId, entry.subjectId,
-      entry.subjectKind, entry.tenantId, entry.subjectId,
-      entry.subjectKind, entry.tenantId, entry.subjectId,
-    );
-    if (changes !== 1) {
+    if (this.adapter) return this.appendAuditOn(this.adapter, entry);
+    if (hasAmbientTransaction()) {
+      return this.appendAuditOn(await getDb(), entry);
+    }
+    return withTransaction((tx) => this.appendAuditOn(tx, entry));
+  }
+
+  private async appendAuditOn(
+    tx: DbAdapter,
+    entry: AutomationAuditEntry,
+  ): Promise<void> {
+    // Whitelist, never interpolation of caller input: an unknown
+    // subject kind names no subject of this tenant, as before.
+    const subjectTable = {
+      rule: "automation_rules",
+      outbox: "automation_outbox",
+      run: "automation_runs",
+    }[entry.subjectKind] as string | undefined;
+    const lock = tx.kind === "pg" ? " FOR UPDATE" : "";
+    const subject = subjectTable
+      ? row<{ id: string }>(
+          await tx.prepare(
+            `SELECT id FROM ${subjectTable}
+             WHERE tenant_id = ? AND id = ?${lock}`,
+          ).get(entry.tenantId, entry.subjectId),
+        )
+      : undefined;
+    if (!subject) {
       throw new AutomationError(
         "TENANT_MISMATCH", "audit entry names no subject of this tenant");
     }
+    // Constant key: every allocator queues on the same advisory
+    // lock, so the MAX read below always sees the previous
+    // append committed. A hash collision with a door operation
+    // id only serialises two unrelated transactions briefly.
+    await lockOperationId(tx, "automation-audit-seq");
+    const prev = row<{ seq: number | null }>(
+      await tx.prepare(
+        `SELECT MAX(seq) AS seq FROM automation_audit_log`,
+      ).get(),
+    );
+    await tx.prepare(
+      `INSERT INTO automation_audit_log (
+         id, tenant_id, subject_kind, subject_id, action, actor_id,
+         actor_kind, detail, created_at, seq)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      entry.id, entry.tenantId, entry.subjectKind, entry.subjectId,
+      entry.action, entry.actorId, entry.actorKind, entry.detail,
+      entry.createdAt, Number(prev?.seq ?? 0) + 1,
+    );
   }
   async listAudit(tenantId: string, subjectId?: string) {
     const db = await this.db();

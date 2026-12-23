@@ -7,12 +7,28 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Inventory34 (2026-12-23, local package, NOT pushed): CI #495
+- Inventory35 (2026-12-23, local package, NOT pushed): CI #496
+  at `7bd43b6` literal Success (NightViz deletion, 4m52s) and
+  CI #497 at `77afcf2` literal Success (Inventory34, 4m43s),
+  both read by timed recheck. Automation and webhook audit
+  seq allocation serialised like the agent-audit precedent:
+  one transaction locks the subject row under the tenant
+  predicate, then the constant-key advisory allocator lock,
+  then MAX+insert under both — concurrent appends for
+  different subjects/tenants can no longer land duplicate
+  global seq. Webhook audit append also gains the tenant
+  check it lacked: an entry naming another tenant's
+  endpoint/delivery (or a ghost) is refused TENANT_MISMATCH;
+  every caller appends only after the subject exists under
+  its own tenant. No UNIQUE(seq) migration (would fail over
+  duplicates the race already wrote). Gate 10/10 RED.
+- Inventory34 (2026-12-23): CI #495
   at `9e3cf7d` literal Failure — orphaned remote NightViz.tsx
   used dict keys deleted in Inventory33 (file deleted locally,
-  deletion never pushed); root fix is deleting that one remote
-  file (zero code importers, GitHub search verified), awaiting
-  Shady present for the one deletion card, no stacking over red.
+  deletion never pushed); root fix deleting that one remote
+  file (zero code importers, GitHub search verified) landed
+  `7bd43b6`, CI #496 literal Success; Inventory34 pushed
+  `77afcf2`, CI #497 literal Success.
   Tenant scope: door still-outside/check-in/sections joins and
   guests/CSV/host-calm bookings joins bound to the guest's own
   event — foreign labels/VIP crowns, foreign-booking admission,

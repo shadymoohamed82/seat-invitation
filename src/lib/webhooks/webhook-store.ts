@@ -9,7 +9,11 @@
  * Server-only: imports the database.
  */
 import { randomUUID } from "node:crypto";
-import { getDb, row, rows } from "../db";
+import {
+  getDb, hasAmbientTransaction, lockOperationId, row, rows,
+  withTransaction, type DbAdapter,
+} from "../db";
+import { AutomationError } from "../automation/agent-events-types";
 
 export interface WebhookEndpoint {
   id: string;
@@ -221,8 +225,7 @@ export type WebhookAuditAction =
   | "endpoint_rotated" | "delivery_succeeded" | "delivery_failed"
   | "delivery_dead_letter" | "delivery_refused";
 
-/** Append-only audit; detail is status/version/hash-prefix only. */
-export async function appendWebhookAudit(input: {
+type WebhookAuditInput = {
   tenantId: string;
   subjectKind: "endpoint" | "delivery";
   subjectId: string;
@@ -230,13 +233,89 @@ export async function appendWebhookAudit(input: {
   actorId: string;
   detail: string;
   at: string;
-}): Promise<void> {
-  await (await getDb()).prepare(
+};
+
+/**
+ * Append-only audit; detail is status/version/hash-prefix only.
+ *
+ * seq is a single GLOBAL sequence and migration 050 gives it no
+ * UNIQUE index, so allocating it as MAX(seq)+1 in one
+ * unserialised statement races on Postgres: two concurrent
+ * appends — routinely for different endpoints/deliveries and
+ * tenants — read the same MAX under READ COMMITTED and land
+ * duplicate seq. Allocation is serialised itself, the
+ * agent-audit precedent: one transaction locks the subject row
+ * FOR UPDATE under the tenant predicate, then takes the
+ * constant-key advisory xact lock that serialises every
+ * allocator, then reads MAX and inserts under both locks. Lock
+ * order is subject-then-allocator: same-subject appends queue
+ * on the subject first, different-subject appends only on the
+ * allocator, and an ambient caller already holding the subject
+ * row re-enters its own lock — no cycle. SQLite needs no lock
+ * clauses: BEGIN IMMEDIATE serialises writers, and
+ * lockOperationId is a no-op there (and on pg-mem).
+ *
+ * The subject lock is also the tenant check this append used to
+ * lack: an entry naming another tenant's endpoint/delivery (or
+ * a ghost) is refused with TENANT_MISMATCH, the automation
+ * precedent. Every caller appends only after the subject row
+ * exists under its own tenant (insertEndpoint, mustEndpoint,
+ * ensureDelivery), so no honest path changes. No UNIQUE(seq)
+ * migration: it would fail to build over any duplicate seq the
+ * race already wrote; the locks prevent new duplicates.
+ *
+ * Joins a caller's ambient transaction when one is active (the
+ * allocator lock then holds until the caller commits),
+ * otherwise opens its own.
+ */
+export async function appendWebhookAudit(
+  input: WebhookAuditInput,
+): Promise<void> {
+  if (hasAmbientTransaction()) {
+    return appendWebhookAuditOn(await getDb(), input);
+  }
+  return withTransaction((tx) => appendWebhookAuditOn(tx, input));
+}
+
+async function appendWebhookAuditOn(
+  tx: DbAdapter,
+  input: WebhookAuditInput,
+): Promise<void> {
+  // Whitelist, never interpolation of caller input: an unknown
+  // subject kind names no subject of this tenant.
+  const subjectTable = {
+    endpoint: "webhook_endpoints",
+    delivery: "webhook_deliveries",
+  }[input.subjectKind] as string | undefined;
+  const lock = tx.kind === "pg" ? " FOR UPDATE" : "";
+  const subject = subjectTable
+    ? row<{ id: string }>(
+        await tx.prepare(
+          `SELECT id FROM ${subjectTable}
+           WHERE tenant_id = ? AND id = ?${lock}`,
+        ).get(input.tenantId, input.subjectId),
+      )
+    : undefined;
+  if (!subject) {
+    throw new AutomationError(
+      "TENANT_MISMATCH", "audit entry names no subject of this tenant");
+  }
+  // Constant key: every allocator queues on the same advisory
+  // lock, so the MAX read below always sees the previous append
+  // committed. A hash collision with a door operation id only
+  // serialises two unrelated transactions briefly.
+  await lockOperationId(tx, "webhook-audit-seq");
+  const prev = row<{ seq: number | null }>(
+    await tx.prepare(
+      `SELECT MAX(seq) AS seq FROM webhook_audit_log`,
+    ).get(),
+  );
+  await tx.prepare(
     `INSERT INTO webhook_audit_log
        (id, tenant_id, subject_kind, subject_id, action, actor_id,
         detail, created_at, seq)
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?,
-            COALESCE((SELECT MAX(seq) FROM webhook_audit_log), 0) + 1`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(randomUUID(), input.tenantId, input.subjectKind, input.subjectId,
-    input.action, input.actorId, input.detail, input.at);
+    input.action, input.actorId, input.detail, input.at,
+    Number(prev?.seq ?? 0) + 1);
 }
