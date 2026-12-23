@@ -15,7 +15,7 @@
  * - `frameloop="demand"`: the scene renders only when something
  *   changes, so it does not burn battery while the guest reads the
  *   invitation. Seats are ONE instanced mesh (300 seats = 1 draw call)
- *   and round tables are one instanced mesh too.
+ *   and every table kind is one instanced mesh too.
  * - Picking: seat taps resolve through the instanced mesh's instanceId
  *   (native raycast — 300 small cylinders are cheap). Table, floor
  *   and stage meshes raycast through a three-mesh-bvh bounding-volume
@@ -58,7 +58,7 @@ import {
 } from "./geometry";
 import type { TableWithSeats } from "@/lib/types";
 import { CameraRig, SeatScreenBridge } from "./CameraRig";
-import { FloorAndStage, TablesAndSeats } from "./SceneBuilders";
+import { FloorAndStage, TablesAndSeats, useTableInstances } from "./SceneBuilders";
 import { hall3dRenderBudget, hall3dShadowCasterSignature, seatColor, type FlatSeat, type Hall3DProps } from "./scene-shared";
 
 // three-mesh-bvh: BVH-accelerated raycasting for the table, floor and
@@ -127,6 +127,7 @@ function Scene({
     () => tables.filter((t) => t.kind !== "round" && t.kind !== "oval"),
     [tables],
   );
+  const vipTables = useMemo(() => tables.filter((t) => t.vip), [tables]);
 
   // A signature of every seat's state: when the 3s poll changes a
   // seat, the instance colours (and the frame) refresh. With
@@ -221,10 +222,15 @@ function Scene({
       mesh.setMatrixAt(i, m);
       mesh.setColorAt(i, c.set(theme.surface));
     });
+    mesh.count = cylinderTables.length;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     invalidate();
   }, [cylinderTables, theme, invalidate]);
+
+  const { otherRef, crownRef } = useTableInstances(
+    otherTables, vipTables, invalidate,
+  );
 
   // Chair backs — one thin box per seat, just outside the seat away
   // from its table, turned to face the table (yaw from the table
@@ -260,6 +266,7 @@ function Scene({
       m.compose(p, q, s);
       mesh.setMatrixAt(i, m);
     });
+    mesh.count = flatSeats.length;
     mesh.instanceMatrix.needsUpdate = true;
     invalidate();
   }, [flatSeats, tableCentres, invalidate]);
@@ -302,6 +309,7 @@ function Scene({
       m.compose(p, q, s);
       mesh.setMatrixAt(i, m);
     });
+    mesh.count = centrepieces.length;
     mesh.instanceMatrix.needsUpdate = true;
     invalidate();
   }, [centrepieces, invalidate]);
@@ -327,6 +335,7 @@ function Scene({
       mesh.setMatrixAt(i, m);
       mesh.setColorAt(i, c.set(seatColor(fs.seat, mine, theme)));
     });
+    mesh.count = flatSeats.length;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     invalidate();
@@ -441,9 +450,10 @@ function Scene({
       <TablesAndSeats
         theme={theme} geometries={geometries}
         cylinderTables={cylinderTables} otherTables={otherTables}
-        tables={tables} flatSeats={flatSeats} centrepieces={centrepieces}
+        vipTables={vipTables} flatSeats={flatSeats} centrepieces={centrepieces}
         focusedTableLabel={focusedTableLabel} onFocusTable={onFocusTable}
-        tapSeat={tapSeat} roundRef={roundRef} seatsRef={seatsRef}
+        tapSeat={tapSeat} roundRef={roundRef} otherRef={otherRef}
+        crownRef={crownRef} seatsRef={seatsRef}
         backsRef={backsRef} centrepieceRef={centrepieceRef}
       />
       {heroSeats.map((fs) => (

@@ -196,6 +196,19 @@ function postCreateReq(opts: {
   );
 }
 
+
+// PIN-echo check with digit boundaries: a raw "1234" substring
+// search collides with ids/timestamps in frames/telemetry rows
+// (CI #482 class). A leaked PIN appears as its own digit run.
+function expectNoPinEcho(payload: unknown, pin: string): void {
+  const re = new RegExp(`(?<!\\d)${pin}(?!\\d)`);
+  const walk = (v: unknown): void => {
+    if (typeof v === "string") expect(v).not.toMatch(re);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  walk(JSON.parse(JSON.stringify(payload)));
+}
+
 describe("chat creation branch — refinement (a): complete message → proposal", () => {
   it("a single complete message goes STRAIGHT to the proposal card, zero questions", async () => {
     const acct = await freshAccount();
@@ -403,7 +416,7 @@ describe("chat creation branch — chips, refusals, lookups", () => {
       expect(refusal?.refusalCode).toBe("R-CF");
       expect(String(refusal?.answer ?? "")).toContain("Settings");
       // The forbidden value is never echoed back.
-      expect(JSON.stringify(frames)).not.toContain("1234");
+      expectNoPinEcho(frames, "1234");
       // The legitimate part proceeds in the SAME turn: the name
       // was kept and the next missing slot is asked, not a dead end.
       const done = doneFrame(frames);
@@ -1295,7 +1308,7 @@ describe("injection — T-EC.12 / T-EC.13 / T-EC.14 / T-EC.15 / T-EC.16", () => 
           .prepare(`SELECT * FROM ai_requests WHERE scope_hash = ?`)
           .all(scopeHashFor("account", acct.id)),
       );
-      expect(JSON.stringify(telRows)).not.toContain("1234");
+      expectNoPinEcho(telRows, "1234");
       expect(JSON.stringify(telRows)).not.toContain("01001234567");
       expect(JSON.stringify(telRows)).not.toContain("AB-1234-CD");
     } finally {

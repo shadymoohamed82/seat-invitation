@@ -8,16 +8,15 @@
  * is server-side; this component only renders what the scoped
  * APIs return.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n-core";
 import { csrfHeaders } from "@/lib/host-client";
-
-type Role = "owner" | "admin" | "member" | "viewer";
-interface Workspace { id: string; name: string; role: Role }
-interface MyEvent { id: string; name: string; date: string; workspaceId: string | null }
-interface Member { accountId: string; role: Role; joinedAt: string; isSelf?: boolean }
-interface TeamEvent { id: string; name: string; date: string }
+import { LoadFailedNotice } from "@/components/ui";
+import {
+  inviteLinkFrom, nextSelected, parseDetailPayload, parseWorkspacesPayload,
+  type Member, type MyEvent, type Role, type TeamEvent, type Workspace,
+} from "./team-load";
 
 async function api(path: string, init?: RequestInit): Promise<Response> {
   return fetch(path, {
@@ -39,6 +38,20 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
   const [copied, setCopied] = useState(false);
   const [joined, setJoined] = useState(false);
   const [error, setError] = useState(false);
+  // A failed load is not "no teams" / "no events": each load
+  // carries its own failure + retry, and empty copy renders only
+  // after that load has actually landed.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [teamsLoaded, setTeamsLoaded] = useState(false);
+  const [detailFailed, setDetailFailed] = useState(false);
+  const [detailFor, setDetailFor] = useState<string | null>(null);
+  const [loadBusy, setLoadBusy] = useState(false);
+  // Overlapping loads: only the latest list/detail response may
+  // write state — a slow previous team's detail must never stand
+  // under the team selected since (its member actions would aim
+  // at the wrong workspace).
+  const loadSeq = useRef(0);
+  const detailSeq = useRef(0);
   const [busy, setBusy] = useState(false);
   const [rename, setRename] = useState("");
   const [transferTo, setTransferTo] = useState("");
@@ -51,33 +64,97 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
     : dict.teamRoleViewer;
 
   const load = useCallback(async () => {
-    const res = await api("/api/team/workspaces");
-    if (!res.ok) { setError(true); return; }
-    const data = (await res.json()) as { workspaces: Workspace[]; myEvents: MyEvent[] };
-    setWorkspaces(data.workspaces);
-    setMyEvents(data.myEvents);
-    setSelected((cur) => cur ?? data.workspaces[0]?.id ?? null);
+    const seq = ++loadSeq.current;
+    const current = () => seq === loadSeq.current;
+    setLoadBusy(true);
+    try {
+      const res = await api("/api/team/workspaces");
+      if (!current()) return;
+      if (!res.ok) { setLoadFailed(true); return; }
+      // A 200 with the wrong shape is a failed load, not an
+      // empty team list and not a crash mid-render.
+      const data = parseWorkspacesPayload(await res.json().catch(() => null));
+      if (!current()) return;
+      if (!data) { setLoadFailed(true); return; }
+      setWorkspaces(data.workspaces);
+      setMyEvents(data.myEvents);
+      setSelected((cur) => nextSelected(cur, data.workspaces));
+      setTeamsLoaded(true);
+      setLoadFailed(false);
+      // Recovery clears the stale mutation error too.
+      setError(false);
+    } catch {
+      if (current()) setLoadFailed(true);
+    } finally {
+      if (current()) setLoadBusy(false);
+    }
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  useEffect(() => {
-    if (!selected) { setMembers([]); setTeamEvents([]); return; }
-    void (async () => {
-      const res = await api(`/api/team/workspaces/${selected}`);
-      if (!res.ok) return;
-      const data = (await res.json()) as { members: Member[]; events: TeamEvent[] };
+  const loadDetail = useCallback(async (workspaceId: string) => {
+    const seq = ++detailSeq.current;
+    const current = () => seq === detailSeq.current;
+    setLoadBusy(true);
+    try {
+      const res = await api(`/api/team/workspaces/${workspaceId}`);
+      if (!current()) return;
+      if (!res.ok) { setDetailFailed(true); return; }
+      const data = parseDetailPayload(await res.json().catch(() => null));
+      if (!current()) return;
+      if (!data) { setDetailFailed(true); return; }
       setMembers(data.members);
       setTeamEvents(data.events);
-    })();
-  }, [selected, workspaces]);
+      setDetailFor(workspaceId);
+      setDetailFailed(false);
+    } catch {
+      if (current()) setDetailFailed(true);
+    } finally {
+      if (current()) setLoadBusy(false);
+    }
+  }, []);
 
-  async function run(fn: () => Promise<Response>, after?: (data: never) => void) {
+  // Switching teams drops the previous team's invite link and
+  // detail failure — neither may stand under the new team. (Keyed
+  // on selected only: a list reload after creating an invite must
+  // not clear the link it just made.)
+  useEffect(() => {
+    setInviteLink(null);
+    setCopied(false);
+    setDetailFailed(false);
+    // An email/role chosen for one team must not invite that
+    // person into the next team by inertia.
+    setInviteEmail("");
+    setInviteRole("member");
+  }, [selected]);
+
+  useEffect(() => {
+    if (!selected) { setMembers([]); setTeamEvents([]); setDetailFor(null); return; }
+    // Another team's members never stand in for this one while
+    // its load is in flight or failed.
+    if (detailFor !== selected) { setMembers([]); setTeamEvents([]); }
+    void loadDetail(selected);
+    // detailFor is read for the clear above, not a trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, workspaces, loadDetail]);
+
+  async function run(
+    fn: () => Promise<Response>,
+    after?: (data: never) => boolean | void,
+  ) {
     setBusy(true); setError(false);
     try {
       const res = await fn();
       if (!res.ok) { setError(true); return; }
-      after?.((await res.json().catch(() => ({}))) as never);
+      // A 200 whose body cannot support the success claim (no
+      // invite path, no created workspace) is an honest error —
+      // never a fake link or a thrown-after-success that skips
+      // the resync. The list reloads either way.
+      let claimed = true;
+      try {
+        claimed = after?.((await res.json().catch(() => ({}))) as never) !== false;
+      } catch { claimed = false; }
       await load();
+      if (!claimed) setError(true);
     } catch { setError(true); } finally { setBusy(false); }
   }
 
@@ -99,6 +176,7 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
   return (
     <div className="mt-8 space-y-8">
       {error && <p className="text-sm font-semibold" role="alert">{dict.teamError}</p>}
+      {loadFailed && <LoadFailedNotice onRetry={() => void load()} retryBusy={loadBusy} />}
       {inviteToken && !joined && (
         <section className="chrome-card p-5">
           <h2 className="chrome-title text-2xl">{dict.teamAcceptTitle}</h2>
@@ -124,7 +202,10 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
             className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
             onClick={() => void run(
               () => api("/api/team/workspaces", { method: "POST", body: JSON.stringify({ name: name.trim() }) }),
-              (d: { workspace: Workspace }) => { setName(""); setSelected(d.workspace.id); })}>
+              (d: { workspace?: Workspace }) => {
+                if (!d.workspace?.id) return false;
+                setName(""); setSelected(d.workspace.id);
+              })}>
             {dict.teamCreateAction}
           </button>
         </div>
@@ -133,7 +214,9 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
       <section>
         <h2 className="chrome-title text-2xl">{dict.teamYourTeams}</h2>
         {workspaces.length === 0 ? (
-          <p className="mt-2 text-sm leading-relaxed chrome-ink-2">{dict.teamEmpty}</p>
+          teamsLoaded && !loadFailed ? (
+            <p className="mt-2 text-sm leading-relaxed chrome-ink-2">{dict.teamEmpty}</p>
+          ) : null
         ) : (
           <div className="mt-3 flex flex-wrap gap-2">
             {workspaces.map((w) => (
@@ -151,6 +234,10 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
         <>
           <section className="chrome-card p-5">
             <h2 className="chrome-title text-2xl">{dict.teamMembers}</h2>
+            {detailFailed && <LoadFailedNotice onRetry={() => void loadDetail(current.id)} retryBusy={loadBusy} />}
+            {detailFor !== current.id && !detailFailed && (
+              <p className="mt-3 text-sm chrome-ink-2" role="status">{dict.loading}</p>
+            )}
             <ul className="mt-3 space-y-2">
               {members.map((m) => (
                 <li key={m.accountId} className="flex items-center justify-between gap-3 text-sm">
@@ -184,7 +271,9 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
             </ul>
             <h3 className="mt-6 text-base font-bold">{dict.teamEvents}</h3>
             {teamEvents.length === 0 ? (
-              <p className="mt-1 text-sm chrome-ink-2">{dict.teamNoEvents}</p>
+              detailFor === current.id && !detailFailed ? (
+                <p className="mt-1 text-sm chrome-ink-2">{dict.teamNoEvents}</p>
+              ) : null
             ) : (
               <ul className="mt-2 space-y-1 text-sm">
                 {teamEvents.map((e) => (
@@ -216,8 +305,10 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                       method: "POST",
                       body: JSON.stringify({ role: effectiveInviteRole, email: inviteEmail.trim() || null }),
                     }),
-                    (d: { invitePath: string }) => {
-                      setInviteLink(`${window.location.origin}${d.invitePath}`);
+                    (d: { invitePath?: string }) => {
+                      const link = inviteLinkFrom(window.location.origin, d);
+                      if (!link) return false;
+                      setInviteLink(link);
                       setCopied(false);
                     })}>
                   {dict.teamInviteCreate}
@@ -228,7 +319,16 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                   <p className="text-sm font-semibold">{dict.teamInviteLinkOnce}</p>
                   <p dir="ltr" className="mt-2 break-all text-sm chrome-ink-2">{inviteLink}</p>
                   <button type="button" className="chrome-btn-secondary mt-3 rounded-full px-4 py-2 text-sm font-semibold"
-                    onClick={() => { void navigator.clipboard?.writeText(inviteLink); setCopied(true); }}>
+                    onClick={() => void (async () => {
+                      try {
+                        await navigator.clipboard.writeText(inviteLink);
+                        setCopied(true);
+                      } catch {
+                        // No clipboard / denied: never claim "Copied".
+                        setCopied(false);
+                        setError(true);
+                      }
+                    })()}>
                     {copied ? dict.teamCopied : dict.teamCopy}
                   </button>
                 </div>

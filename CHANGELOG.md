@@ -7,6 +7,28 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- CI482 root fix + Silent26+Motion (2026-12-23): CI #482 at
+  `cafffec` literal FAILED (test job, run 51222780354) — one
+  test, `tests/v251.test.ts` scoped-listing PIN check: raw
+  substring search for "1357" collided with digits in the
+  Date.now() event name/timestamp; no PIN leaked. Root fix,
+  no test weakened: structured value check (no doorPin key,
+  no field equals the PIN) in both v251 PIN tests, sibling
+  digit-substring checks hardened the same way
+  (access-activation full reference, event-create PIN echo
+  with digit boundaries). Motion patterns moved from globals'
+  shape-system section (pinned logical-only) to identity.css
+  last layer; shake is a physical, RTL-origin-aware nudge.
+  Silent26+Motion: GuestManager bulk-history silent load honest +
+  extraction 614->538; SettingsForm/TeamPanel malformed/race/
+  false-success siblings fixed; AI chat output cap per draft
+  kind (worst-case bound only); hall3d non-round tables/VIP
+  crowns instanced (draw calls 80->2 simulation, not phone FPS)
+  + phantom-instance count fix; own motion tokens/patterns
+  (success check draw no confetti, error shake origin RTL-aware,
+  count badge pop on change only, icon-swap defined unwired),
+  reduced-motion final state, first paint visible. Gate 10/10
+  RED, pricing deferred, lock OFF.
 - Inventory25 (2026-12-23): RSVP approval choice removed from
   market-readiness open decisions (settled case-based, F13);
   approval-queue honesty (server failures no longer counted as

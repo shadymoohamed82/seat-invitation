@@ -422,7 +422,7 @@ describe("manual payment proof: reference reuse, correction, exact amount", () =
       `SELECT * FROM access_audit_log WHERE action = 'activation_request_updated'`,
     ).all() as Record<string, unknown>[];
     expect(audit).toHaveLength(1);
-    expect(JSON.stringify(audit)).not.toContain("9999");
+    expect(JSON.stringify(audit)).not.toContain("VF-9999-8888-7777"); // full reference, not a digit substring (ids/timestamps collide)
     // The operator verifies against the corrected channel/reference:
     // issuing against the stale channel is a mismatch, refused.
     expect(await issue(operator, host, event.id, { channel: "instapay" }))

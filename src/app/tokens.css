@@ -661,6 +661,20 @@ html.dark {
   --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-exit: cubic-bezier(0.5, 0, 0.75, 0);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Usage scale (own tokens; pattern research studied, never
+     copied): quick = hover/press/badge feedback, base = state
+     change the eye must follow (shake, swap, flash), slow =
+     one calm confirmation draw. Aliases, not second values, so
+     the reduced-motion collapse below flows through. Distance
+     and scale are tokens too — patterns carry no magic numbers. */
+  --motion-quick: var(--motion-micro);
+  --motion-base: var(--motion-standard);
+  --motion-slow: 420ms;
+  --ease-decelerate: var(--ease-enter);
+  --motion-shift-sm: 4px;
+  --motion-shift: 8px;
+  --motion-scale-pop: 1.12;
+  --motion-scale-in: 0.92;
 
   /* Radius / elevation / touch (spec §5): one knob per family.
      Product controls 8, guest controls 12, surfaces 12,
@@ -749,6 +763,7 @@ html.dark {
     --motion-enter: 120ms;
     --motion-exit: 120ms;
     --motion-staged: 120ms;
+    --motion-slow: 120ms;
     --motion-stagger: 0ms;
   }
 }

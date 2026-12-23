@@ -34,6 +34,7 @@ import { authorizeEvent, requireAccount } from "@/lib/auth-middleware";
 import { getDb } from "@/lib/db";
 import { GEMINI_MODEL, geminiApiKey } from "@/lib/shared/vision-gemini";
 import { recordModelUsage } from "@/lib/ai-cost";
+import { DRAFT_WORD_CAPS } from "@/lib/ai-types";
 import type {
   AiKind,
   AiLanguage,
@@ -313,7 +314,19 @@ export async function runChatStream(
     model,
     prompt: input.prompt,
     stopWhen: isStepCount(1),
-    maxOutputTokens: 800,
+    // Cost bound sized to the kind's validated word cap, not a
+    // flat 800: 320 fixed (256 thinking/headroom, the
+    // query-phrasing precedent, + 64 JSON/placeholder overhead)
+    // + 4 tokens per allowed word, ceilinged at the old 800 so
+    // the largest kind (note, 120 words) is unchanged.
+    // Invitation is also char-capped at 200 (INVITATION_MAX_CHARS),
+    // so 256 + 200 worst-case tokens + JSON headroom = 512.
+    // thank-you 480 / reminder 520 / programme 560 / story 680 /
+    // invitation 512 / note 800. Bounds worst-case output only.
+    maxOutputTokens:
+      input.kind === "invitation"
+        ? 512
+        : Math.min(800, 320 + 4 * DRAFT_WORD_CAPS[input.kind]),
     maxRetries: 0,
     timeout: { firstChunkMs: 15_000, chunkMs: 15_000, totalMs: 30_000 },
     abortSignal: controller.signal,

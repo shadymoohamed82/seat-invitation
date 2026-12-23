@@ -137,7 +137,16 @@ export function SavedFeedback({ savedAt, lang }: { savedAt: number | null; lang:
   if (!shown) return null;
   return (
     <p role="status" data-saved-feedback className="chrome-ink-2 mt-3 text-sm font-semibold">
-      {lang === "ar" ? "اتحفظ ✓" : "Saved ✓"}
+      {/* Calm drawn check (motion patterns); words unchanged,
+          the glyph became a stroke that settles, no fanfare. */}
+      <span aria-hidden className="motion-success-check">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path className="motion-success-check-path" pathLength={1}
+            d="M2.5 7.5 5.5 10.5 11.5 3.5" stroke="currentColor"
+            strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      {lang === "ar" ? "اتحفظ" : "Saved"}
     </p>
   );
 }

@@ -19,7 +19,7 @@
  */
 import { whatsappDigits } from "@/lib/shared/input-normalize";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import ShareLinkSheet from "./ShareLinkSheet";
 import { buildShareLink } from "@/lib/shared/share-link";
@@ -56,6 +56,18 @@ export default function LinksPanel({
   hasSeating?: boolean;
 }) {
   const { dict, lang } = useLang();
+  // Badge pop is change-only: first paint (and any re-render
+  // with the same count) stays still; a new waiting guest pops.
+  const prevWaiting = useRef(waitingCount);
+  const [badgeChanged, setBadgeChanged] = useState(false);
+  useEffect(() => {
+    if (prevWaiting.current !== waitingCount) {
+      prevWaiting.current = waitingCount;
+      setBadgeChanged(true);
+      const t = setTimeout(() => setBadgeChanged(false), 400);
+      return () => clearTimeout(t);
+    }
+  }, [waitingCount]);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const generalLink = buildShareLink("general", origin, { eventId: event.id, eventName: event.name });
   const shown = guests.slice(0, 8);
@@ -127,7 +139,8 @@ export default function LinksPanel({
             queue is visible here before it becomes a problem. */}
         {waitingCount > 0 && (
           <span
-            className="ms-2 rounded-full px-2.5 py-0.5 font-sans text-[11px] font-bold"
+            data-changed={badgeChanged || undefined}
+            className="motion-count-badge ms-2 rounded-full px-2.5 py-0.5 font-sans text-[11px] font-bold"
             style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
           >
             {dict.waitingCount.replace("{count}", String(waitingCount))}

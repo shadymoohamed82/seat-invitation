@@ -480,7 +480,7 @@ html.dark .card-hover:hover {
  * same way when the language switches — the content is never
  * delayed, only the chrome softens. */
 .theme-icon {
-  transition: opacity 200ms cubic-bezier(0.17, 0.55, 0.55, 1);
+  transition: opacity var(--motion-base) cubic-bezier(0.17, 0.55, 0.55, 1);
 }
 @keyframes lang-fade-in {
   from {
@@ -491,7 +491,7 @@ html.dark .card-hover:hover {
   }
 }
 .lang-fade {
-  animation: lang-fade-in 200ms cubic-bezier(0.17, 0.55, 0.55, 1) both;
+  animation: lang-fade-in var(--motion-base) cubic-bezier(0.17, 0.55, 0.55, 1) both;
 }
 
 /* L-04: the hold countdown's gold underline drains with the same
@@ -637,7 +637,7 @@ button:active .seat-dot-available {
  * transform-only) when the hold fails because another guest took
  * it, and the notice names the next step. */
 .seat-dot-shake {
-  animation: seat-shake 200ms ease-in-out;
+  animation: seat-shake var(--motion-base) ease-in-out;
 }
 @keyframes seat-shake {
   0%,
@@ -645,16 +645,16 @@ button:active .seat-dot-available {
     transform: translateX(0);
   }
   25% {
-    transform: translateX(-4px);
+    transform: translateX(calc(-1 * var(--motion-shift-sm)));
   }
   75% {
-    transform: translateX(4px);
+    transform: translateX(var(--motion-shift-sm));
   }
 }
 /* L-03: a poll-changed numeral flashes gold once (200 ms, colour
  * only) so the host sees the hall filling without any spinner. */
 .stat-flash {
-  animation: stat-flash 200ms ease-in-out;
+  animation: stat-flash var(--motion-base) ease-in-out;
 }
 @keyframes stat-flash {
   0% {
@@ -1161,7 +1161,7 @@ html[dir="rtl"] .persona-door .door-name { font-family: "Amiri", serif; line-hei
 .persona-door .door-what { margin-top: 0.5rem; font-size: 0.9375rem; line-height: 1.65; color: var(--chrome-ink-2); max-width: 26rem; }
 .persona-door .door-open { margin-top: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--chrome-accent-strong); }
 .persona-door .door-arrow { transition: transform var(--motion-standard) var(--ease-standard); }
-.persona-door:hover .door-arrow { transform: translateX(4px); }
+.persona-door:hover .door-arrow { transform: translateX(var(--motion-shift-sm)); }
 html[dir="rtl"] .persona-door .door-arrow { transform: scaleX(-1); }
 html[dir="rtl"] .persona-door:hover .door-arrow { transform: scaleX(-1) translateX(4px); }
 @media (prefers-reduced-motion: reduce) { .persona-door .door-arrow { transition: none; } }
@@ -2141,7 +2141,7 @@ html[dir="rtl"] .ds-door .door-num { letter-spacing: 0; }
   outline-offset: 2px;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .landing-secondary-cta { transition: background 180ms ease, border-color 180ms ease, transform 180ms var(--ds-ease, ease); }
+  .landing-secondary-cta { transition: background var(--motion-quick) ease, border-color var(--motion-quick) ease, transform var(--motion-quick) var(--ds-ease, ease); }
   .landing-secondary-cta:hover { transform: translateY(-1px); }
   .landing-secondary-cta:active { transform: translateY(0) scale(0.985); }
 }
@@ -2320,7 +2320,7 @@ html[dir="rtl"] .night-curtain .font-script { line-height: 1.5; }
 }
 .night-cta-gold:disabled { box-shadow: none; cursor: default; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .night-cta-gold { transition: transform 160ms ease, box-shadow 160ms ease; }
+  .night-cta-gold { transition: transform var(--motion-quick) ease, box-shadow var(--motion-quick) ease; }
   .night-cta-gold:hover:not(:disabled) { transform: translateY(-1px); }
   .night-cta-gold:active:not(:disabled) { transform: translateY(0) scale(0.99); }
 }
@@ -2384,7 +2384,7 @@ html[dir="rtl"] .door-screen h1 { line-height: 1.35; }
   outline-offset: 2px;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .door-screen li > button { transition: border-color 160ms ease, transform 160ms ease; }
+  .door-screen li > button { transition: border-color var(--motion-quick) ease, transform var(--motion-quick) ease; }
   .door-screen li > button:active { transform: scale(0.995); }
 }
 
@@ -2411,7 +2411,7 @@ html[dir="rtl"] .door-screen h1 { line-height: 1.35; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .host-interior .card-admin,
   .host-interior .chrome-card {
-    transition: border-color 180ms ease, box-shadow 180ms ease;
+    transition: border-color var(--motion-quick) ease, box-shadow var(--motion-quick) ease;
   }
 }
 
@@ -2475,7 +2475,7 @@ html[dir="rtl"] .solution-world-card h2 { line-height: 1.4; }
   text-decoration-color: var(--foil-hairline);
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .solution-world-card { transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+  .solution-world-card { transition: border-color var(--motion-quick) ease, box-shadow var(--motion-quick) ease, transform var(--motion-quick) ease; }
   .solution-world-card:hover { border-color: var(--foil-hairline); box-shadow: var(--screen-lift); transform: translateY(-2px); }
   .solution-world-card:active { transform: translateY(0) scale(0.997); }
 }
@@ -2567,7 +2567,7 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 }
 .trust-screen .chrome-btn-secondary { display: inline-flex; align-items: center; min-height: var(--screen-touch); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .trust-section { transition: border-color 180ms ease, box-shadow 180ms ease; }
+  .trust-section { transition: border-color var(--motion-quick) ease, box-shadow var(--motion-quick) ease; }
 }
 
 /* ---- Stillness, forced colours, print ---------------------- */
@@ -2823,9 +2823,9 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
   .shape-shell [data-landing-primary],
   .shape-home .shape-home-start .btn-gold {
     transition:
-      transform 180ms ease,
-      box-shadow 180ms ease,
-      background-color 180ms ease;
+      transform var(--motion-quick) ease,
+      box-shadow var(--motion-quick) ease,
+      background-color var(--motion-quick) ease;
   }
   .shape-shell [data-landing-primary]:hover,
   .shape-home .shape-home-start .btn-gold:hover {
@@ -2897,3 +2897,4 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
     bottom: calc(var(--host-bar-h, 56px) + env(safe-area-inset-bottom) + 26px);
   }
 }
+

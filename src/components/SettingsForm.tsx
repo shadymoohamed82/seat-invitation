@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
-import { PendingSpinner, Skeleton } from "@/components/ui";
+import { LoadFailedNotice, PendingSpinner, Skeleton } from "@/components/ui";
 import IdentityOverridesSection from "@/components/settings/IdentityOverridesSection";
 import SettingsHeaderSection from "@/components/settings/SettingsHeaderSection";
 import { SettingsNameDateSection, SettingsInvitationLookSection, SettingsInviteTextSection, SettingsMealsSection, SettingsQuestionsSection } from "@/components/settings/SettingsDetailsSection";
@@ -32,6 +32,7 @@ import WeddingFilmSettingsSection from "@/components/settings/WeddingFilmSection
 import SettingsGuestsSection from "@/components/settings/SettingsGuestsSection";
 import SettingsDoorSection from "@/components/settings/SettingsDoorSection";
 import { createSettingsActions } from "@/components/settings/settings-actions";
+import { optionalArrayOk, pendingRequestCount, settingsEventShapeOk } from "@/components/settings/settings-load";
 import DeadlineDispositionForm from "@/components/DeadlineDispositionForm";
 import WalkinPolicyForm from "@/components/settings/WalkinPolicyForm";
 import SeparateHallsSection from "@/components/settings/SeparateHallsSection";
@@ -211,75 +212,112 @@ export default function SettingsForm({
   // one value. False while the event is still loading (the form
   // shows its skeleton then, so nothing reads it).
   const seatingNow = event !== null && hasSeating(event, tables);
+  // A failed load is not an endless skeleton and not an empty
+  // form: before the first load lands it replaces the skeleton
+  // with the load-failed notice + retry; after one lands, a
+  // failed reload keeps the known values and says so above them.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadBusy, setLoadBusy] = useState(false);
+  // Approvals sub-load failed: the pending count is unknown, so
+  // the pick-mode dial (which acts on that count) is not offered
+  // until a retry actually lands it — never a false zero.
+  const [approvalsFailed, setApprovalsFailed] = useState(false);
+  // Overlapping loads (retry vs a save's reload): only the latest
+  // may write state or clear the busy flag; a stale response must
+  // not overwrite newer values or clear a newer failure.
+  const loadSeq = useRef(0);
 
   const load = useCallback(async () => {
-    const res = await hostFetch(
-      `/api/events/${eventId}${room === "night" ? "?picker=1" : ""}`,
-      eventId,
-      { cache: "no-store" },
-    );
-    if (!res.ok) return;
-    const data = await res.json();
-    const ev = data.event as Event;
-    setEvent(ev);
-    setHost(data.host === true);
-    setTables((data.tables as TableWithSeats[]) ?? null);
-    setLayoutLocked(data.layoutLocked === true);
-    setOwnVenue((data.venue as Venue | null) ?? null);
-    setPickerVenues((data.pickerVenues as VenuePickerOption[] | undefined) ?? []);
-    setPhoto((data.venue?.photo as string | null) ?? null);
-    setName(ev.name);
-    setDate(toLocalInput(ev.date));
-    setOriginalDate(toLocalInput(ev.date));
-    setDeadline(ev.numbersDeadline ? toLocalInput(ev.numbersDeadline) : "");
-    setOriginalDeadline(ev.numbersDeadline ? toLocalInput(ev.numbersDeadline) : "");
-    setDeadlineAffected([]);
-    setPickMode(ev.pickMode ?? "instant");
-    setOriginalPickMode(ev.pickMode ?? "instant");
-    setDoorMode(ev.doorMode ?? "qr");
-    setOriginalDoorMode(ev.doorMode ?? "qr");
-    // The mid-night lock (design §7): the GET reports it directly;
-    // a response without the field falls back to the arrived count
-    // (a guest is ARRIVED only after a check-in row exists).
-    setDoorStarted(
-      (data as { doorStarted?: boolean }).doorStarted === true ||
-        ((data.stats as { arrived?: number } | null)?.arrived ?? 0) > 0,
-    );
-    setDoorModeChanged(null);
-    setApprovalExpectation(ev.approvalExpectation ?? "");
-    setOriginalExpectation(ev.approvalExpectation ?? "");
-    setAutoApproveClean(ev.autoApproveClean ?? false);
-    setOriginalAutoClean(ev.autoApproveClean ?? false);
-    setDisposition(null);
-    setDispositionMessage("");
-    // v2.8 Wave 2: the counts the mode-switch screen names — how
-    // many guests have confirmed seats, how many requests are
-    // waiting, how many guests the workload line counts.
-    const guests = (data as { guests?: Array<{ status: string; seats?: unknown[] }> }).guests ?? [];
-    setGuestCount(guests.length);
-    setConfirmedCount(
-      guests.filter((g) => g.status === "CONFIRMED" || g.status === "ARRIVED").length,
-    );
-    // Phase 3 (M5): seats currently booked — the toggle-off refusal
-    // names this count (sum of booked seats, not guests: one guest
-    // can hold several).
-    setBookedSeatCount(
-      guests.reduce((n, g) => n + (g.seats?.length ?? 0), 0),
-    );
-    setSeatingArmedFor(null);
-    // Pending-request count is a Guests-room field: no approvals
-    // fetch from Home/Invitation/Night instances.
-    if (room === "guests") try {
-      const q = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
-        cache: "no-store",
-      });
-      if (q.ok) {
-        const qd = await q.json();
-        setPendingRequests(Array.isArray(qd.holdRequests) ? qd.holdRequests.length : 0);
+    const seq = ++loadSeq.current;
+    const current = () => seq === loadSeq.current;
+    setLoadBusy(true);
+    try {
+      const res = await hostFetch(
+        `/api/events/${eventId}${room === "night" ? "?picker=1" : ""}`,
+        eventId,
+        { cache: "no-store" },
+      );
+      if (!current()) return;
+      if (!res.ok) { setLoadFailed(true); return; }
+      const data = await res.json().catch(() => null);
+      if (!current()) return;
+      // A 200 with the wrong shape is a failed load, not a crash
+      // mid-load (busy stuck, partial form) or an empty picker.
+      if (!data?.event || !settingsEventShapeOk(data.event) ||
+          !optionalArrayOk(data.guests) || !optionalArrayOk(data.pickerVenues) ||
+          !optionalArrayOk(data.tables)) {
+        setLoadFailed(true);
+        return;
       }
+      setLoadFailed(false);
+      const ev = data.event as Event;
+      setEvent(ev);
+      setHost(data.host === true);
+      setTables((data.tables as TableWithSeats[]) ?? null);
+      setLayoutLocked(data.layoutLocked === true);
+      setOwnVenue((data.venue as Venue | null) ?? null);
+      setPickerVenues((data.pickerVenues as VenuePickerOption[] | undefined) ?? []);
+      setPhoto((data.venue?.photo as string | null) ?? null);
+      setName(ev.name);
+      setDate(toLocalInput(ev.date));
+      setOriginalDate(toLocalInput(ev.date));
+      setDeadline(ev.numbersDeadline ? toLocalInput(ev.numbersDeadline) : "");
+      setOriginalDeadline(ev.numbersDeadline ? toLocalInput(ev.numbersDeadline) : "");
+      setDeadlineAffected([]);
+      setPickMode(ev.pickMode ?? "instant");
+      setOriginalPickMode(ev.pickMode ?? "instant");
+      setDoorMode(ev.doorMode ?? "qr");
+      setOriginalDoorMode(ev.doorMode ?? "qr");
+      // The mid-night lock (design §7): the GET reports it directly;
+      // a response without the field falls back to the arrived count
+      // (a guest is ARRIVED only after a check-in row exists).
+      setDoorStarted(
+        (data as { doorStarted?: boolean }).doorStarted === true ||
+          ((data.stats as { arrived?: number } | null)?.arrived ?? 0) > 0,
+      );
+      setDoorModeChanged(null);
+      setApprovalExpectation(ev.approvalExpectation ?? "");
+      setOriginalExpectation(ev.approvalExpectation ?? "");
+      setAutoApproveClean(ev.autoApproveClean ?? false);
+      setOriginalAutoClean(ev.autoApproveClean ?? false);
+      setDisposition(null);
+      setDispositionMessage("");
+      // v2.8 Wave 2: the counts the mode-switch screen names — how
+      // many guests have confirmed seats, how many requests are
+      // waiting, how many guests the workload line counts.
+      const guests = (data as { guests?: Array<{ status: string; seats?: unknown[] }> }).guests ?? [];
+      setGuestCount(guests.length);
+      setConfirmedCount(
+        guests.filter((g) => g.status === "CONFIRMED" || g.status === "ARRIVED").length,
+      );
+      // Phase 3 (M5): seats currently booked — the toggle-off refusal
+      // names this count (sum of booked seats, not guests: one guest
+      // can hold several).
+      setBookedSeatCount(
+        guests.reduce((n, g) => n + (g.seats?.length ?? 0), 0),
+      );
+      setSeatingArmedFor(null);
+      // Pending-request count is a Guests-room field: no approvals
+      // fetch from Home/Invitation/Night instances.
+      if (room === "guests") try {
+        const q = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
+          cache: "no-store",
+        });
+        if (!current()) return;
+        const count = q.ok ? pendingRequestCount(await q.json().catch(() => null)) : null;
+        if (!current()) return;
+        if (count === null) {
+          // The pending count would read as zero — a lie the mode
+          // switch acts on. Say the load failed, hide the dial;
+          // retry reloads all and restores both.
+          setApprovalsFailed(true);
+          setLoadFailed(true);
+        } else {
+          setPendingRequests(count);
+          setApprovalsFailed(false);
+        }
     } catch {
-      // Approvals unreadable (offline) — the switch screen just
-      // shows no pending count; saving still works.
+      if (current()) { setApprovalsFailed(true); setLoadFailed(true); }
     }
     setMealCounts((data.stats?.meals as Record<string, number>) ?? {});
     // Phase 3 (M1): venueId is nullable — a no-hall event has no
@@ -306,6 +344,11 @@ export default function SettingsForm({
       ev.pickMode ?? "instant", ev.approvalExpectation ?? "",
       String(ev.autoApproveClean ?? false), ev.doorMode ?? "qr",
     ]);
+    } catch {
+      if (current()) setLoadFailed(true);
+    } finally {
+      if (current()) setLoadBusy(false);
+    }
   }, [eventId, room]);
 
   useEffect(() => {
@@ -348,6 +391,9 @@ export default function SettingsForm({
   // The dashboard room owns the host gate — one home. A form
   // instance that cannot read as host renders nothing.
   if (host === false) return null;
+  if (!event && loadFailed) {
+    return <LoadFailedNotice onRetry={() => void load()} retryBusy={loadBusy} />;
+  }
   if (!event) {
     // Skeleton, shaped like the settings form — no blank page.
     return (
@@ -396,9 +442,12 @@ export default function SettingsForm({
       save={save} canSave={room !== "home" || Boolean(name.trim() && date)} />
   );
   const notices = (
+    <>
+    {loadFailed && <LoadFailedNotice onRetry={() => void load()} retryBusy={loadBusy} />}
     <SettingsHeaderSection notice={notice}
       onDismissNotice={() => setNotice(null)} saved={saved}
       dateChangedNote={dateChangedNote} movedGuests={movedGuests} />
+    </>
   );
 
   // Transform4: one instance per room, only its own fields.
@@ -472,7 +521,7 @@ export default function SettingsForm({
             )}
           </section>
         )}
-        <SettingsGuestsSection seatingNow={seatingNow} pickMode={pickMode}
+        {!approvalsFailed && <SettingsGuestsSection seatingNow={seatingNow} pickMode={pickMode}
           setPickMode={setPickMode} originalPickMode={originalPickMode}
           pendingRequests={pendingRequests} disposition={disposition}
           setDisposition={setDisposition} dispositionMessage={dispositionMessage}
@@ -480,7 +529,7 @@ export default function SettingsForm({
           approvalExpectation={approvalExpectation}
           setApprovalExpectation={setApprovalExpectation}
           autoApproveClean={autoApproveClean} setAutoApproveClean={setAutoApproveClean}
-          guestCount={guestCount} confirmedCount={confirmedCount} />
+          guestCount={guestCount} confirmedCount={confirmedCount} />}
         <div id="settings-disposition" className="scroll-mt-24">
           <DeadlineDispositionForm eventId={eventId}
             initialValue={event.deadlineDisposition ?? "decline"} baseTheme={baseTheme} />

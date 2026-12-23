@@ -10,6 +10,7 @@ import { useLang } from "@/components/LanguageProvider";
 import HostHeader from "@/components/HostHeader";
 import DemoBanner from "@/components/DemoBanner";
 import HostGate from "@/components/dashboard/HostGate";
+import { ErrorNotice, LoadFailedNotice, Skeleton } from "@/components/ui";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import { formatPartyPeople, translateKnownMessage } from "@/lib/i18n-client";
 import GuestImportSection, { type GuestImportNotice } from "@/components/guests/GuestImportSection";
@@ -17,7 +18,7 @@ import GuestReviewSection from "@/components/guests/GuestReviewSection";
 import GuestListSection from "@/components/guests/GuestListSection";
 import GuestsSummary from "@/components/guests/GuestsSummary";
 import { runGuestAction } from "@/components/guests/guest-action";
-import { parseBulkHistory } from "@/components/guests/guest-bulk-history";
+import { useGuestBulk } from "@/components/guests/use-guest-bulk";
 import { parseGuestListExcel } from "@/lib/shared/parse-guest-list";
 import {
   buildModelPayload,
@@ -41,9 +42,6 @@ import {
   toggleSelected,
 } from "@/lib/shared/guest-selection";
 import { mealDisplayName } from "@/lib/i18n-client";
-import type { BulkChange } from "@/components/guests/GuestBulkBar";
-import type { BulkHistoryEntry } from "@/components/guests/GuestBulkPreview";
-import { BULK_UNDO_WINDOW_SECONDS } from "@/lib/shared/guest-bulk-preview";
 import type { Event, GuestView } from "@/lib/types";
 export default function GuestManager({ eventId, isDemo = false, embedded = false }: { eventId: string; isDemo?: boolean; embedded?: boolean }) {
   const { dict, lang } = useLang();
@@ -66,19 +64,27 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
   // silently dropped.
   const [skipped, setSkipped] = useState<{ name: string; reason: string }[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
+  // Failed load ≠ empty list: notice + retry before first load
+  // lands; after, known list stays with the notice above it.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadBusy, setLoadBusy] = useState(false);
   const load = useCallback(async () => {
-    const res = await hostFetch(`/api/events/${eventId}`, eventId, {
-      cache: "no-store",
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    setEvent(data.event);
-    setGuests(data.guests);
-    setSelected((prev) =>
-      pruneSelection(prev, (data.guests as GuestView[]).map((g) => g.id)),
-    );
-    setHost(data.host === true);
-    setHasHostSecret(data.hasHostSecret === true);
+    setLoadBusy(true);
+    try {
+      const res = await hostFetch(`/api/events/${eventId}`, eventId, {
+        cache: "no-store",
+      });
+      if (!res.ok) { setLoadFailed(true); return; }
+      const data = await res.json();
+      setEvent(data.event);
+      setGuests(data.guests);
+      setSelected((prev) =>
+        pruneSelection(prev, (data.guests as GuestView[]).map((g) => g.id)),
+      );
+      setHost(data.host === true);
+      setHasHostSecret(data.hasHostSecret === true);
+      setLoadFailed(false);
+    } catch { setLoadFailed(true); } finally { setLoadBusy(false); }
   }, [eventId]);
   useEffect(() => {
     load();
@@ -239,10 +245,16 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
   // v2.5 (A13): CSV export of the guest list / attendance, host-gated
   // (the page itself is host-only, and the route checks the secret).
   async function downloadCsv() {
-    const res = await hostFetch(`/api/events/${eventId}/export`, eventId, {
-      cache: "no-store",
-    });
-    if (!res.ok) return;
+    let res: Response;
+    try {
+      res = await hostFetch(`/api/events/${eventId}/export`, eventId, {
+        cache: "no-store",
+      });
+    } catch { res = null as unknown as Response; }
+    if (!res?.ok) {
+      setNotice({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
+      return;
+    }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -314,31 +326,6 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
   // it lives in the URL only, never in logs or analytics.
   const [filter, setFilter] = useState<GuestFilter>(DEFAULT_GUEST_FILTER);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [bulkWorking, setBulkWorking] = useState(false);
-  const [bulkNotice, setBulkNotice] = useState<string | null>(null);
-  // W2-06: undo handle + countdown + host-visible bulk history.
-  const [bulkUndo, setBulkUndo] = useState<{ auditId: string; secondsLeft: number } | null>(null);
-  const [bulkHistory, setBulkHistory] = useState<BulkHistoryEntry[]>([]);
-
-  useEffect(() => {
-    if (!bulkUndo || bulkUndo.secondsLeft <= 0) return;
-    const t = setTimeout(
-      () => setBulkUndo((u) => (u ? { ...u, secondsLeft: u.secondsLeft - 1 } : u)),
-      1000,
-    );
-    return () => clearTimeout(t);
-  }, [bulkUndo]);
-
-  const loadBulkHistory = useCallback(async () => {
-    try {
-      const res = await hostFetch(`/api/events/${eventId}/audit`, eventId, { cache: "no-store" });
-      if (!res.ok) return; // deputy: audit is host-only; history stays hidden, undo window still works
-      const data = await res.json();
-      setBulkHistory(parseBulkHistory(data.audit ?? [], guests));
-    } catch { /* history is a record view; failing to load never blocks bulk */ }
-  }, [eventId, guests]);
-
-  useEffect(() => { void loadBulkHistory(); }, [loadBulkHistory]);
 
   useEffect(() => {
     const fromUrl = () =>
@@ -373,66 +360,14 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
   // view is never bulk-edited sight-unseen.
   const bulkIds = bulkSelectedIds(selected, filteredGuests.map((g) => g.id));
 
-  async function runBulk(change: BulkChange) {
-    if (bulkIds.length === 0 || bulkWorking) return;
-    setBulkWorking(true);
-    setBulkNotice(null);
-    setBulkUndo(null);
-    try {
-      const res = await hostFetch(`/api/events/${eventId}/guests/bulk`, eventId, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ guestIds: bulkIds, ...change }),
-      });
-      if (!res.ok) throw new Error("bulk failed");
-      const data = await res.json();
-      const n = typeof data.updated === "number" ? data.updated : bulkIds.length;
-      const names = ((data.affected ?? []) as { name: string }[]).map((g) => g.name);
-      setBulkNotice(
-        (n === 1
-          ? dict.guestBulkDoneOne
-          : dict.guestBulkDone.replace("{n}", n.toLocaleString(lang === "ar" ? "ar-EG" : "en-US"))) +
-          (names.length ? ` ${names.slice(0, 6).join(lang === "ar" ? "، " : ", ")}${names.length > 6 ? "…" : ""}` : ""),
-      );
-      if (data.auditId) {
-        setBulkUndo({ auditId: data.auditId, secondsLeft: BULK_UNDO_WINDOW_SECONDS });
-      }
-      setSelected(new Set());
-      await load();
-      await loadBulkHistory();
-    } catch {
-      setBulkNotice(dict.guestBulkFailed);
-    } finally {
-      setBulkWorking(false);
-    }
-  }
-
-  async function undoBulk(auditId: string) {
-    if (bulkWorking) return;
-    setBulkWorking(true);
-    try {
-      const res = await hostFetch(`/api/events/${eventId}/guests/bulk/undo`, eventId, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ auditId }),
-      });
-      if (!res.ok) throw new Error("undo failed");
-      const data = await res.json();
-      const n = typeof data.updated === "number" ? data.updated : 0;
-      setBulkNotice(
-        n === 1
-          ? dict.guestBulkUndoneOne
-          : dict.guestBulkUndone.replace("{n}", n.toLocaleString(lang === "ar" ? "ar-EG" : "en-US")),
-      );
-      setBulkUndo(null);
-      await load();
-      await loadBulkHistory();
-    } catch {
-      setBulkNotice(dict.guestBulkUndoFailed);
-    } finally {
-      setBulkWorking(false);
-    }
-  }
+  const {
+    bulkWorking, bulkNotice, bulkUndoAuditId, bulkUndoSecondsLeft,
+    bulkHistory, historyFailed, historyBusy, retryHistory,
+    runBulk, undoBulk,
+  } = useGuestBulk({
+    eventId, guests, bulkIds, reload: load,
+    clearSelection: () => setSelected(new Set()),
+  });
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
 
@@ -452,6 +387,19 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
         invalidLink={getHostSecret(eventId) !== null}
       />
     );
+  }
+
+  const loadFailedNotice = loadFailed
+    ? <LoadFailedNotice onRetry={() => void load()} retryBusy={loadBusy} /> : null;
+  if (host === null) {
+    // Nothing landed yet: skeleton, or failure + retry — never empty.
+    const pending = loadFailedNotice ?? (
+      <div className="mt-4" aria-busy="true" data-guest-manager-loading>
+        <Skeleton className="h-40 rounded-2xl" /><Skeleton className="mt-4 h-14 w-full rounded-full" />
+      </div>
+    );
+    if (embedded) return <div data-guest-manager-embedded>{pending}</div>;
+    return <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">{pending}</main>;
   }
 
   const importSection = (
@@ -509,8 +457,8 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
         ).length}
         bulkWorking={bulkWorking}
         bulkNotice={bulkNotice}
-        bulkUndoAuditId={bulkUndo?.auditId ?? null}
-        bulkUndoSecondsLeft={bulkUndo?.secondsLeft ?? 0}
+        bulkUndoAuditId={bulkUndoAuditId}
+        bulkUndoSecondsLeft={bulkUndoSecondsLeft}
         bulkHistory={bulkHistory}
         onToggleSelected={(id) => setSelected((prev) => toggleSelected(prev, id))}
         onSelectShown={() =>
@@ -548,6 +496,11 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
         <HostHeader slim eyebrow={event?.name ?? dict.nightBeingSet} title={dict.guests} parent={event ? { href: `/events/${eventId}`, label: event.name } : undefined} />
       )}
       {!embedded && isDemo && <DemoBanner eventId={eventId} />}
+      {loadFailedNotice}
+      {historyFailed && (
+        <ErrorNotice title={dict.guestBulkHistory} reason={dict.loadFailedWhy}
+          onRetry={() => void retryHistory()} retryBusy={historyBusy} />
+      )}
 
       {savedNotice && (
         <p data-guests-saved role="status" className="mt-4 text-sm font-semibold leading-relaxed">

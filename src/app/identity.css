@@ -1054,3 +1054,84 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
   );
   background-size: 14px 14px;
 }
+
+
+/* Motion patterns live in the identity (last) layer, not in
+   globals' shape-system section: that adaptive layer is pinned
+   logical-properties-only, while an error shake is a physical
+   nudge (symmetric, RTL origin-aware below). Cascade for these
+   new classes is unchanged in effect — identity loads last. */
+/* ---- Motion patterns (own tokens) ----
+   Calm confirmation, never celebration noise: a check that
+   draws once beside "Saved", an error notice that nudges from
+   its reading origin and settles (message stays), a count
+   badge that pops only when its number changes, stacked icons
+   that crossfade. Transform/opacity/stroke only; every value
+   is a token. Final states are the DEFAULT styles below, so
+   reduced motion (and no animation at all) shows the finished
+   state instantly — motion only decorates the arrival. */
+.motion-success-check {
+  display: inline-flex;
+  vertical-align: -0.125em;
+  margin-inline-end: var(--space-1);
+}
+.motion-success-check-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.motion-count-badge { display: inline-block; }
+.motion-icon-swap { display: inline-grid; }
+.motion-icon-swap > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--motion-quick) var(--ease-standard),
+    transform var(--motion-quick) var(--ease-decelerate);
+}
+.motion-icon-swap > [data-active="false"] {
+  opacity: 0;
+  transform: scale(var(--motion-scale-in));
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motion-success-check-path {
+    animation: motion-check-draw var(--motion-slow) var(--ease-decelerate) backwards;
+  }
+  @keyframes motion-check-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  /* Error notice: origin at the reading-start top corner, so
+     the nudge reads as "from here" in both directions; ends
+     exactly where it started, text never fades or leaves. */
+  .chrome-danger[role="alert"] {
+    transform-origin: top left;
+    animation: motion-error-shake var(--motion-base) var(--ease-standard);
+  }
+  [dir="rtl"] .chrome-danger[role="alert"] { transform-origin: top right; }
+  @keyframes motion-error-shake {
+    0% { transform: none; }
+    25% { transform: translateX(calc(-1 * var(--motion-shift-sm))); }
+    55% { transform: translateX(var(--motion-shift-sm)); }
+    80% { transform: translateX(calc(-0.5 * var(--motion-shift-sm))); }
+    100% { transform: none; }
+  }
+  /* Pop is change-only: the component sets data-changed after
+     comparing with the previous count, so first paint is still. */
+  .motion-count-badge[data-changed="true"] {
+    animation: motion-badge-pop var(--motion-quick) var(--ease-decelerate);
+  }
+  @keyframes motion-badge-pop {
+    0% { transform: scale(1); }
+    45% { transform: scale(var(--motion-scale-pop)); }
+    100% { transform: scale(1); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-success-check-path,
+  .chrome-danger[role="alert"],
+  .motion-count-badge[data-changed="true"] {
+    animation: none;
+  }
+  .motion-success-check-path { stroke-dashoffset: 0; }
+  .motion-icon-swap > * { transition: none; }
+}

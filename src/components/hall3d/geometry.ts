@@ -93,6 +93,24 @@ export function tableRenderSize(table: TableWithSeats): { w: number; d: number }
   return { w: size.w * TABLE_CLOTH_INSET, d: size.d * TABLE_CLOTH_INSET };
 }
 
+/** One non-round table as an instance of the unit box: centre +
+ * scale, the exact position/scale its old per-table mesh used
+ * (row bands are low slabs, dressed tables stand 0.46 tall).
+ * Long/square/row tables instance like round ones — a conference
+ * hall of long tables is one draw call, not one mesh + material
+ * per table. Same geometric model, no second layout. */
+export function boxTableInstance(table: TableWithSeats): {
+  x: number; y: number; z: number; w: number; h: number; d: number;
+} {
+  const size = tableRenderSize(table);
+  const w = planToWorld(table.x, table.y);
+  const isRow = table.kind === "row";
+  return {
+    x: w.x, y: isRow ? 0.09 : 0.23, z: w.z,
+    w: size.w, h: isRow ? 0.18 : 0.46, d: size.d,
+  };
+}
+
 /** Floor gap between two neighbouring tables' cloth edges, in
  * world units, given their centre distance along one axis. */
 export function clothGapWorld(centreDistance: number, table: TableWithSeats): number {

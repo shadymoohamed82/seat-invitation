@@ -3,18 +3,70 @@
 /**
  * Hall3D scene builders — floor/stage/entrance and tables/seats
  * (row 3 (i); JSX moved verbatim from Hall3D's Scene). Scene stays
- * the orchestrator (state, instancing effects, tap handling);
- * these builders only draw what Scene hands them.
+ * the orchestrator (state, tap handling); these builders draw
+ * what Scene hands them and own the non-round/crown instancing.
  */
-import type { RefObject } from "react";
-import type * as THREE from "three";
-import { WORLD_D, WORLD_W, planToWorld, tableRenderSize } from "./geometry";
+import { useLayoutEffect, useRef, type RefObject } from "react";
+import * as THREE from "three";
+import { WORLD_D, WORLD_W, boxTableInstance, planToWorld } from "./geometry";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
 import type { FlatSeat, SceneGeometries } from "./scene-shared";
 
 type Box = { x: number; z: number };
 
 export interface FeatureBox { box: Box; w: number; d: number; label: string }
+
+/** Instance matrices for non-round tables + VIP crowns (the old
+ * per-table meshes, now one draw call each; neither casts shadow,
+ * exactly as before, so the baked shadow signature is untouched).
+ * count=n: args allocate Math.max(1,n), and an empty kind must
+ * not draw a phantom identity instance at the origin. */
+export function useTableInstances(
+  otherTables: TableWithSeats[],
+  vipTables: TableWithSeats[],
+  invalidate: () => void,
+) {
+  const otherRef = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = otherRef.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const s = new THREE.Vector3();
+    const p = new THREE.Vector3();
+    otherTables.forEach((t, i) => {
+      const b = boxTableInstance(t);
+      p.set(b.x, b.y, b.z);
+      s.set(b.w, b.h, b.d);
+      m.compose(p, q, s);
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.count = otherTables.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    invalidate();
+  }, [otherTables, invalidate]);
+  const crownRef = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = crownRef.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(0, Math.PI / 4, 0),
+    );
+    const s = new THREE.Vector3(1, 1, 1);
+    const p = new THREE.Vector3();
+    vipTables.forEach((t, i) => {
+      const w = planToWorld(t.x, t.y);
+      p.set(w.x, 0.76, w.z);
+      m.compose(p, q, s);
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.count = vipTables.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    invalidate();
+  }, [vipTables, invalidate]);
+  return { otherRef, crownRef };
+}
 
 export function FloorAndStage(props: {
   theme: VenueTheme;
@@ -199,20 +251,22 @@ export function TablesAndSeats(props: {
   geometries: SceneGeometries;
   cylinderTables: TableWithSeats[];
   otherTables: TableWithSeats[];
-  tables: TableWithSeats[];
+  vipTables: TableWithSeats[];
   flatSeats: FlatSeat[];
   centrepieces: Array<{ x: number; y: number; z: number }>;
   focusedTableLabel: string | null;
   onFocusTable: (label: string | null) => void;
   tapSeat: (e: { instanceId?: number; stopPropagation: () => void }) => void;
   roundRef: RefObject<THREE.InstancedMesh | null>;
+  otherRef: RefObject<THREE.InstancedMesh | null>;
+  crownRef: RefObject<THREE.InstancedMesh | null>;
   seatsRef: RefObject<THREE.InstancedMesh | null>;
   backsRef: RefObject<THREE.InstancedMesh | null>;
   centrepieceRef: RefObject<THREE.InstancedMesh | null>;
 }) {
-  const { theme, geometries, cylinderTables, otherTables, tables,
+  const { theme, geometries, cylinderTables, otherTables, vipTables,
     flatSeats, centrepieces, focusedTableLabel, onFocusTable, tapSeat,
-    roundRef, seatsRef, backsRef, centrepieceRef } = props;
+    roundRef, otherRef, crownRef, seatsRef, backsRef, centrepieceRef } = props;
   return (<>
       {/* Round tables — one instanced mesh. Tap a table to zoom to it. */}
       <instancedMesh
@@ -232,50 +286,40 @@ export function TablesAndSeats(props: {
         <meshStandardMaterial color="#ffffff" roughness={0.95} />
       </instancedMesh>
 
-      {/* Long tables and row bands — few enough for plain meshes. */}
-      {otherTables.map((t) => {
-        const size = tableRenderSize(t);
-        const w = planToWorld(t.x, t.y);
-        const isRow = t.kind === "row";
-        return (
-          <mesh
-            key={t.id}
-            geometry={geometries.box}
-            position={[w.x, isRow ? 0.09 : 0.23, w.z]}
-            scale={[size.w, isRow ? 0.18 : 0.46, size.d]}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              onFocusTable(focusedTableLabel === t.label ? null : t.label);
-            }}
-          >
-            <meshStandardMaterial
-              color={theme.surface}
-              roughness={0.85}
-            />
-          </mesh>
-        );
-      })}
+      {/* Long/square tables and row bands — one instanced unit
+          box, per-instance scale (boxTableInstance). No shadow
+          casting, exactly as the old per-table meshes: the baked
+          shadow signature never signed them. Tap zooms to it. */}
+      <instancedMesh
+        key={`other-${otherTables.length}`}
+        ref={otherRef}
+        args={[undefined, undefined, Math.max(1, otherTables.length)]}
+        geometry={geometries.box}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          if (e.instanceId == null) return;
+          const t = otherTables[e.instanceId];
+          if (t) onFocusTable(focusedTableLabel === t.label ? null : t.label);
+        }}
+      >
+        <meshStandardMaterial color={theme.surface} roughness={0.85} />
+      </instancedMesh>
 
-      {/* VIP crowns — a small gold cone above each VIP table. */}
-      {tables
-        .filter((t) => t.vip)
-        .map((t) => {
-          const w = planToWorld(t.x, t.y);
-          return (
-            <mesh
-              key={`crown-${t.id}`}
-              geometry={geometries.crown}
-              position={[w.x, 0.76, w.z]}
-              rotation={[0, Math.PI / 4, 0]}
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                onFocusTable(focusedTableLabel === t.label ? null : t.label);
-              }}
-            >
-              <meshStandardMaterial color={theme.gold} roughness={0.3} metalness={0.9} emissive={theme.gold} emissiveIntensity={0.12} />
-            </mesh>
-          );
-        })}
+      {/* VIP crowns — one instanced gold cone per VIP table. */}
+      <instancedMesh
+        key={`crowns-${vipTables.length}`}
+        ref={crownRef}
+        args={[undefined, undefined, Math.max(1, vipTables.length)]}
+        geometry={geometries.crown}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          if (e.instanceId == null) return;
+          const t = vipTables[e.instanceId];
+          if (t) onFocusTable(focusedTableLabel === t.label ? null : t.label);
+        }}
+      >
+        <meshStandardMaterial color={theme.gold} roughness={0.3} metalness={0.9} emissive={theme.gold} emissiveIntensity={0.12} />
+      </instancedMesh>
 
       {/* Seats — one instanced mesh for the whole hall. */}
       <instancedMesh

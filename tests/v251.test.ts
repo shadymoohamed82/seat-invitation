@@ -39,6 +39,26 @@ import { parseVenueDescription } from "@/features/seating";
 import { generateLayout } from "@/features/seating";
 import { ensureVenues } from "@/features/seating";
 
+// Structured PIN-leak check: no field carries the PIN as a value and
+// no doorPin key survives serialisation. A raw substring search over
+// JSON is the wrong tool — the 4-digit PIN collides with digits in
+// timestamps/ids (CI #482: "1357" inside a Date.now() event name),
+// failing on a payload that never carried the PIN.
+function expectNoPinValue(payload: unknown, pin: string): void {
+  const values: unknown[] = [];
+  const walk = (v: unknown): void => {
+    if (v && typeof v === "object") {
+      for (const [key, value] of Object.entries(v)) {
+        expect(key).not.toBe("doorPin");
+        walk(value);
+      }
+    } else values.push(v);
+  };
+  walk(JSON.parse(JSON.stringify(payload)));
+  expect(values).not.toContain(pin);
+  expect(values).not.toContain(Number(pin));
+}
+
 await useTempDb();
 
 describe("door PIN: never serialised, hashed at rest (P0)", () => {
@@ -52,7 +72,7 @@ describe("door PIN: never serialised, hashed at rest (P0)", () => {
     const pub = publicEvent(stored);
     expect("doorPin" in pub).toBe(false);
     expect(pub.doorPinSet).toBe(true);
-    expect(JSON.stringify(pub)).not.toContain("2468");
+    expectNoPinValue(pub, "2468");
     // Clearing the PIN flips the flag, still with no value anywhere.
     await updateEventSettings(event.id, { doorPin: null });
     const cleared = publicEvent((await getEvent(event.id))!);
@@ -71,7 +91,7 @@ describe("door PIN: never serialised, hashed at rest (P0)", () => {
     const listed = (await listVisibleEvents(account.id)).find((e) => e.id === event.id)!;
     expect("doorPin" in listed).toBe(false);
     expect(listed.doorPinSet).toBe(true);
-    expect(JSON.stringify(listed)).not.toContain("1357");
+    expectNoPinValue(listed, "1357");
   });
 
   it("doorPinMatches accepts the right PIN, rejects the wrong one, and still accepts a legacy plaintext row", async () => {
