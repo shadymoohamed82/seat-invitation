@@ -1,14 +1,13 @@
 /**
  * Details Wave 2 slice 6 — settings headings/division.
  *
- * The settings page groups under three headings in host-journey
- * order — Event المناسبة · Guests الضيوف · Door الباب —
- * with delete alone (burgundy) at the bottom. Transform3 killed
- * Access: door PIN + credential live in the Night room.
- * Headings/division ONLY: every field keeps its anchor id exactly
- * once, every save path is the one it was before (the form's one
- * save, the disposition form's own save, the two-tap delete), and
- * the Guests/Door words are the host menu's words.
+ * Transform4 dissolved the settings page into rooms
+ * (Home/Guests/Invitation/Night); Inventory33 deleted the old
+ * group-heading keys (settingsGroupEvent/Guests/Door) that no
+ * surface rendered any more. Delete sits alone in Home.
+ * Division ONLY: every field keeps its anchor id exactly once,
+ * and every save path is the one it was before (the form's one
+ * save, the disposition form's own save, the two-tap delete).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -97,22 +96,19 @@ describe("settings rooms — the division (Transform4)", () => {
 });
 
 describe("settings groups — words", () => {
-  it("EN and AR headings are exact, and Guests/Door match the host menu", () => {
-    const en = getDict("en");
-    const ar = getDict("ar");
-    expect(en.settingsGroupEvent).toBe("Event");
-    expect(en.settingsGroupGuests).toBe("Guests");
-    expect(en.settingsGroupDoor).toBe("Door");
-    expect(ar.settingsGroupEvent).toBe("المناسبة");
-    expect(ar.settingsGroupGuests).toBe("الضيوف");
-    expect(ar.settingsGroupDoor).toBe("الباب");
-    // One vocabulary everywhere: the settings Guests topic uses the
-    // guests-page word; the menu item is "Guests & replies" because
-    // it jumps to that dashboard group (naming slice C). Door matches.
-    expect(en.settingsGroupGuests).toBe(en.guests);
-    expect(en.settingsGroupDoor).toBe(en.menuDoor);
-    expect(ar.settingsGroupGuests).toBe(ar.guests);
-    expect(ar.settingsGroupDoor).toBe(ar.menuDoor);
+  it("the group-heading keys are gone, not left dead (Inventory33)", () => {
+    const en = getDict("en") as Record<string, unknown>;
+    const ar = getDict("ar") as Record<string, unknown>;
+    for (const dead of [
+      "settingsGroupEvent", "settingsGroupGuests", "settingsGroupDoor",
+    ]) {
+      expect(en[dead], `en.${dead}`).toBeUndefined();
+      expect(ar[dead], `ar.${dead}`).toBeUndefined();
+    }
+    // The words themselves live on where they render: the guests
+    // page word and the menu's Door word are untouched.
+    expect(getDict("en").guests).toBe("Guests");
+    expect(getDict("en").menuDoor).toBe("Door");
   });
 
   it("the old evening/after-the-night dividers are gone, not left dead", () => {

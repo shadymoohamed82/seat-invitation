@@ -33,9 +33,8 @@ describe("dashboard density shell", () => {
 
 
 describe("i18n purity for new density copy", () => {
-  it("share label exists in both dicts, scripts pure", () => {
-    expect(en.statShareOfInvited).toMatch(/^[A-Za-z %{}·.,:;!?()'/-]+$/);
-    expect(ar.statShareOfInvited).toMatch(/[\u0600-\u06FF]/);
-    expect(ar.statShareOfInvited).not.toMatch(/[A-Za-z]/);
+  it("the unrendered share label is gone from both dicts (Inventory33)", () => {
+    expect("statShareOfInvited" in en).toBe(false);
+    expect("statShareOfInvited" in ar).toBe(false);
   });
 });

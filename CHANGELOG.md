@@ -7,6 +7,21 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Inventory33 (2026-12-23): CI #494 at `1fdd19b` literal
+  Success (Inventory32). VIP-unseated badge moves from Night
+  to Home, where VipAssign actually lives — with the door off
+  the Night room does not exist, so the badge vanished; Home's
+  next step now points at #vip seating when guests need nobody
+  but VIPs are unseated. Seat hold/assign reads are scoped to
+  the guest's own event (cross-event seat oracle closed, same
+  tenant-scope pattern as seat-pick/booking-change). Separate
+  halls: assignment list load is honest — skeleton while
+  pending, never zero counts, failed reload keeps the known
+  list under the notice, refetch only after a completed save.
+  Dictionary: 34 more proven test-only keys deleted en+ar
+  (3,067 -> 3,033 per language, parity exact) plus dead
+  agentCopy.loadError. Gate remains 10/10 RED until humans,
+  real phone, and Shady's eyes pass.
 - Inventory32 (2026-12-23): CI #493 at `a29d3be` literal
   Success (Inventory31). Seating rules: add/remove and
   must-apart enforcement are one transaction under the

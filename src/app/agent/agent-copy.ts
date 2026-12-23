@@ -32,7 +32,6 @@ export interface AgentCopy {
   requestWhat: string;
   eventLabel: string;
   noEvents: string;
-  loadError: string;
   kindDesign: string;
   kindVenue: string;
   kindSeating: string;
@@ -142,7 +141,6 @@ const en: AgentCopy = {
   noEvents:
     "You have no events yet, so there is nothing to prepare " +
     "a proposal for.",
-  loadError: "Your events could not be loaded. Reload and try again.",
   kindDesign: "Invitation designs",
   kindVenue: "Hall layout",
   kindSeating: "Seating plan",
@@ -297,7 +295,6 @@ const ar: AgentCopy = {
     "بيستنى قرارك تحت — الطلب لوحده مش بيغير حاجة.",
   eventLabel: "مناسبتك",
   noEvents: "لسه معندكش مناسبات، فمفيش حاجة يتجهز لها اقتراح.",
-  loadError: "مناسباتك مقدرتش تتحمل. حدث الصفحة وحاول تاني.",
   kindDesign: "تصميمات الدعوة",
   kindVenue: "تخطيط القاعة",
   kindSeating: "خطة المقاعد",

@@ -11,9 +11,6 @@ export const ar: Dict = {
   // مختلفة حسب العدد: واحد، اثنان، ٣–١٠، ١١ فأكثر.
   guestCountZero: "0 ضيوف", guestCountOne: "ضيف واحد", guestCountTwo: "ضيفان", guestCountFew: "{count} ضيوف",
   guestCountMany: "{count} ضيفاً", events: "الفعاليات", newEvent: "فعالية جديدة",
-  // Step 7 (integration round, F P1): the guest journey as 4
-  // frames — invitation → hall → confirm → entry card.
-  homeJourneyInvite: "الدعوة",
   exploreDemo: "شوف نموذج لليلة حقيقية", createEvent: "اعمل الفعالية", eventName: "اسم الفعالية", eventDate: "التاريخ والوقت",
   continue: "كمّل", venueNote: "الدعوة وخريطة المقاعد هياخدوا شكل المكان ده.",
   venuePhotoHint: "اختياري — صورة واحدة لمكانك، عشان الضيوف يعرفوا المكان قبل ما يوصلوا. بتظهر في دعوتهم.",
@@ -25,7 +22,7 @@ export const ar: Dict = {
   nightHeadlineEveryone: "الكل جوه", nightHeadlineArriving: "الضيوف بيوصلوا",
   nightBeginsIn: "الليلة بتبدأ بعد {days} يوم", nightBeginsTomorrow: "الليلة بتبدأ بكرة", nightBeginsTonight: "الليلة بتبدأ النهاردة",
   live: "مباشر", invited: "مدعو", confirmed: "مؤكّد",
-  declined: "معتذر", pending: "بانتظار الرد", attendance: "نسبة الحضور", statShareOfInvited: "من المدعوين",
+  declined: "معتذر", pending: "بانتظار الرد", attendance: "نسبة الحضور",
   hallMap: "خريطة القاعة", free: "متاح", booked: "محجوز",
   vipReserved: "محجوز لكبار الضيوف",
   // Living Demo (D-LD2): the sample label + the two alive touches.
@@ -38,7 +35,7 @@ export const ar: Dict = {
   showingOf: "عرض {shown} من {total}", showAll: "عرض الكل",
   showLess: "عرض أقل", remind: "ذكّر",
   reminded: "اتسجّل التذكير", guests: "الضيوف",
-  importGuests: "استيراد الضيوف", pasteList: "الصقوا القائمة — من واتساب أو الملاحظات أو أي مكان",
+  pasteList: "الصقوا القائمة — من واتساب أو الملاحظات أو أي مكان",
   pasteHint: "ضيف في كل سطر، زي ما القائمة وصلتكم بالظبط — من واتساب أو الملاحظات أو أي مكان. عنوان زي «أهل العريس:» بيعلّم كل اللي تحته، و«أهل العروسة» كذلك. عدد الأشخاص والمجموعة اختياري: سارة — 2 | العائلة. ولو المقاعد شغالة، مقاعد كبار الضيوف بتتحجز بعدين من «الرئيسية». ومش بيتبعت حاجة لحد؛ بتراجعوا كل سطر الأول.",
   uploadExcel: "ارفع ملف جدول بيانات", parse: "مراجعة القائمة",
   reviewTitle: "راجع قبل الحفظ", saveGuests: "حفظ الضيوف",
@@ -71,17 +68,7 @@ export const ar: Dict = {
   // M7-FIX (D2): نسخة قائمة الأسماء — مفيش بطاقة رمز في الوضع ده،
   // فالمقدمة لازم تقول إن الضيف بيقول اسمه والباب بيلاقيه في القائمة.
   doorCheckInWhatNameList: "يوم الفعالية، الضيوف بيقولوا اسمهم عند الباب — وانت بتلاقيهم في القائمة عشان تدخّلهم.",
-  checkInStep1: "الضيف بيورّي بطاقة الرمز عند الباب",
-  checkInStep2: "امسحها هنا، أو اكتب كود الدخول",
-  checkInStep3: "هتشوف اسمه وطاولته — الأخضر يعني إنه دخل",
-  // M7-FIX (D2): خطوات قائمة الأسماء — الخطوتان ١ و٢ حسب وضع الباب،
-  // والخطوة ٣ حسب وجود مقاعد (فعالية من غير قاعة ملهاش طاولة).
-  checkInStep1NameList: "الضيف بيقول اسمه عند الباب",
-  checkInStep2NameList: "دوّر على اسمه في القائمة — أو اكتب كود الدخول",
-  checkInStep3NoTable: "هتشوف اسمه — الأخضر يعني إنه دخل",
-  // الخطوة ٨ (F P11): قائمة الخطوات ١-٢-٣ بقت سطر واحد تحت الكاميرا.
-  checkInHowTo: "وجّه الكاميرا على رمز الـQR، أو اكتب الكود تحت.",
-  checkInHowToNameList: "وجّه الكاميرا على رمز الـQR، أو اكتب الكود تحت — أو دوّر على الضيف باسمه عند الباب.",
+  // Inventory33: check-in step/how-to keys deleted — see en.ts.
   scanCamera: "امسح بالكاميرا",
   entryCode: "رمزك",
   checkInButton: "تسجيل الحضور",
@@ -133,7 +120,6 @@ export const ar: Dict = {
   registerHint: "اسمك هيظهر لصاحب المناسبة لما ترد.",
   registerButton: "افتح دعوتي",
   eventFull: "اكتمل العدد.",
-  backToDashboard: "ارجع للوحة",
   settings: "الإعدادات",
   mealOptions: "خيارات الوجبات",
   mealNumber: "الوجبة {n}",
@@ -203,19 +189,14 @@ export const ar: Dict = {
   // للباب، أكواد غير صحيحة، أخطاء الكاميرا، CSV، تغيير القاعة، تأكيد الحفظ.
   // v2.8 Wave 2 — door tool.
   doorTitle: "الباب",
-  // R13c (Step 9 polish): doorProgress is GONE — see en.ts. The
-  // percentage is its own headline unit (doorProgressPct) with the
-  // counts as the caption (doorProgressCount).
+  // Door counts live once, as this caption line — see en.ts.
   doorProgressCount: "وصل {arrived} من {expected} من الضيوف",
-  doorProgressPct: "{pct}٪",
-  doorStillOutsideCount: "لسه برّه: {count}",
   doorTypeCode: "اكتب كود الدخول",
   doorGo: "تم",
   doorPinGateTitle: "اكتب الرقم السري للباب",
   doorPinGateWhy: "الباب ده محمي برقم سري حدده المضيف.",
   doorPinGateWrong:
     "الرقم غلط — الرقم السري ده حدده المضيف. اطلب الرقم السري من المضيف.",
-  doorPinSetMark: "الرقم متعيّن",
   doorLinkGateTitle: "الباب ده محتاج رابط الباب",
   doorLinkGateWhy:
     "افتح الصفحة دي من رابط الباب اللي المضيف اداه لفريق الباب. رابط الفعالية لوحده ميفتحش الباب.",
@@ -504,8 +485,6 @@ export const ar: Dict = {
   // يقول ليه، جنب الزر نفسه.
   swapPickFirst: "اختار ضيفين ليهم مقاعد الأول.",
   enterDeputyNameFirst: "اكتب اسم المساعد عشان تكمّل.",
-  enterAccountDetailsFirst:
-    "اكتب بريدك الإلكتروني وكلمة مرور ١٢ حرفاً على الأقل عشان تكمّل.",
   enterResetDetailsFirst:
     "اكتب بريدك الإلكتروني وكود الاستعادة وكلمة مرور جديدة ١٢ حرفاً على الأقل عشان تكمّل.",
   // لنموذج الإعدادات (المهندس ١ يوصّله): زر تغيير القاعة معطّل
@@ -518,10 +497,8 @@ export const ar: Dict = {
   lineSkippedOne: "سطر هيتخطى",
   rowNoName: "السطر ده من غير اسم — اكتبوا الاسم هنا أو شيلوا السطر. مش هيتحفظ زي ما هو.",
   eventSettings: "إعدادات الفعالية",
-  // تفاصيل الموجة ٢ — الشريحة ٦: عناوين مجموعات الإعدادات الأربعة.
-  settingsGroupEvent: "المناسبة",
-  settingsGroupGuests: "الضيوف",
-  settingsGroupDoor: "الباب",
+  // Inventory33: Settings group headings deleted — rooms are the
+  // wayfinding (see en.ts).
   settingsSaved: "الإعدادات اتحفظت",
   inviteText: "نص الدعوة",
   inviteTextHint: "بيظهر في دعوة الضيف، تحت اسمه.",
@@ -893,8 +870,6 @@ export const ar: Dict = {
   accessEntrance: "قريب من المدخل",
   accessStepFree: "وصول بدون درجات",
   accessRequestLabel: "احتياجات الوصول",
-  resendTitle: "ضيّعت الرابط؟",
-  resendWhy: "اكتب اسمك والكود اللي في دعوتك — رابط دعوتك هيظهر هنا. المضيف هيشوف إنك طلبت.",
   resendNoMatch: "مفيش دعوة مطابقة للبيانات دي — راجع الاسم والكود اللي في دعوتك، أو اسأل المضيف عن الرابط بتاعك.",
   // v2.6 frontend (final review round) — 3D hall view, 2D zoom,
   // and the bare-/checkin event picker.
@@ -1626,12 +1601,8 @@ export const ar: Dict = {
   newEventDraftRestored: "أهلًا بيك تاني — اختياراتك المحفوظة موجودة هنا زي ما سيبتها بالظبط.",
   newEventDraftDiscard: "ابدأ من الأول",
   newEventDraftRestoredPhotoOmitted: "أهلًا بيك تاني — اختياراتك المحفوظة موجودة هنا. صورة القاعة كانت كبيرة على الحفظ على الجهاز ده، فمن فضلك ضيفها تاني.",
-  nightVizTitle: "الليلة بالأرقام",
-  nightVizMeals: "الوجبات المختارة",
   // v2.6 UI — home hero + links panel + import.
   heroTryDemo: "جرّبها كأنك ضيف",
-  heroDemoWhat:
-    "افتح نموذج الدعوة، وضيف اسمك، وردّ — تجربة الضيف كاملة في أقل من دقيقة.",
   waitingCount: "{count} مستني الموافقة",
   resendsTitle: "ضيوف ضيّعوا رابطهم",
   importSummary: "{total} أسماء، {saved} هيتحفظوا، {skipped} هيتخطوا، {duplicates} مكررين",
@@ -2074,8 +2045,6 @@ export const ar: Dict = {
   addHallConfirm: "ضيف القاعة دي",
   // Phase 4, O2 — Organizer Home (/home).
   homeTitle: "فعالياتي",
-  homeIntro:
-    "مناسباتك، الأقرب الأول — افتح واحدة، أو انسخ مناسبة فاتت وابدأ اللي بعدها.",
   homeUpcoming: "القادمة",
   // Details Wave 2, Slice 4 — تقسيم صفحة المضيف: القادمة | المنتهية،
   // بحث فوق الكروت، وقسم قاعاتي.
@@ -3014,7 +2983,7 @@ export const ar: Dict = {
   teamAssignWhat: "مناسباتك انت بس هي اللي تقدر تنضم لفريق انت مالكه. المناسبات المخصصة بتفتح للفريق حسب دور كل عضو.",
   teamAssignNone: "مش في فريق",
   teamSave: "احفظ",
-  teamError: "محصلش. راجع البيانات وحاول تاني.", agentApprovalsTitle: "طلبات مستنية قرارك", agentApprovalsEmpty: "مفيش حاجة مستنية قرارك.", agentApprovalsApprove: "وافق", agentApprovalsReject: "ارفض", agentApprovalsRename: "تغيير اسم {event} إلى {name}", agentApprovalsRenamePlain: "تغيير اسم مناسبة إلى {name}", agentApprovalsUnknown: "تغيير مينفعش توافق عليه من هنا. تقدر ترفضه.", agentApprovalsExpired: "الطلب ده انتهى.", agentApprovalsExpires: "مستني لحد {time}", agentApprovalsError: "محصلش. حدث الصفحة وراجع الطلب تاني.", agentApprovalsDone: "تم. التغيير اتعمل.", agentApprovalsRejected: "اترفض. مفيش حاجة اتغيرت.", agentProposeTitle: "اطلب من المساعد يجهز تغيير", agentProposeWhat: "اختار مناسبة من مناسباتك والاسم الجديد. المساعد هيجهز التغيير ويستنى — مفيش حاجة هتتغير غير لما توافق.", agentProposeEvent: "المناسبة بتاعتك", agentProposeNewName: "الاسم الجديد", agentProposeNewNameHint: "لحد ١٢٠ حرف، بالظبط زي ما الضيوف هيقروه.", agentProposeButton: "جهز التغيير ده", agentProposePreparing: "بيتجهز…", agentProposePrepared: "اتجهز ومستني قرارك في مستني قرارك. لسه مفيش حاجة اتغيرت.", agentProposeNoEvents: "لسه معندكش مناسبات، فمفيش حاجة يتجهز لها تغيير.", agentProposeLoadError: "مناسباتك ماتحملتش. حدث الصفحة وحاول تاني.", agentProposeError: "محصلش. مفيش حاجة اتجهزت — راجع الاسم وحاول تاني.", agentProposeNameError: "اكتب اسم جديد لحد ١٢٠ حرف.", agentProposeSameError: "ده أصلًا اسم المناسبة دي.", agentProposeEventError: "اختار مناسبة من مناسباتك الأول.", agentAnalyticsTitle: "المناسبة دي ماشية إزاي", agentAnalyticsWhat: "أرقام بس، من مناسبتك انت. قراءة الكلام ده مش بتغير حاجة ولا بتبعت حاجة.", agentAnalyticsHumanNote: "كل خطوة جاية بتاعتك انت، في وقتك. مفيش حاجة هنا بتتنفذ أو بتتبعت بدالك.", agentAnalyticsInvited: "الناس المدعوة", agentAnalyticsResponded: "ردوا", agentAnalyticsConfirmed: "أكدوا الحضور", agentAnalyticsArrived: "وصلوا", agentAnalyticsResponseRate: "{pct} من الناس المدعوة ردوا.", agentAnalyticsCapacity: "{confirmedPeople} شخص أكدوا الحضور على {effectiveCapacity} مكان. لو كل اللي لسه مستنيين أكدوا، هيبقى اللي جايين {projectedPeople} شخص.", agentAnalyticsMeals: "{chosenPeople} شخص من اللي أكدوا اختاروا وجبة؛ و{missingPeople} لسه مختاروش.", agentAnalyticsMealOption: "وجبة {number}: {people} شخص", agentAnalyticsMealOther: "وجبة تانية: {people} شخص", agentAnalyticsSeating: "{bookedSeats} من {seats} كرسي محجوزين، و{freeSeats} فاضيين و{heldSeats} محجوزين مؤقتًا.", agentAnalyticsSectionMen: "الرجال: {confirmedPeople} أكدوا من {invitedPeople} مدعوين", agentAnalyticsSectionWomen: "النساء: {confirmedPeople} أكدوا من {invitedPeople} مدعوات", agentAnalyticsSectionUnassigned: "لسه من غير قسم: {confirmedPeople} أكدوا من {invitedPeople} مدعوين", agentAnalyticsAttention: "يستاهل انتباهك", agentAnalyticsNoRisks: "مفيش حاجة محتاجة انتباهك دلوقتي.", agentSeverityHard: "محتاج انتباه دلوقتي", agentSeveritySoft: "يستاهل تبص عليه", agentSeverityInfo: "كويس تعرفه", agentRiskNoGuests: "لسه مفيش ضيوف معتمدين، فمفيش صورة ردود تتقرأ.", agentRiskNoResponses: "{invitedPeople} شخص مدعوين ولسه مفيش ردود.", agentRiskLowResponse: "{responseRatePct} بس من {invitedPeople} شخص مدعوين ردوا؛ و{pendingPeople} لسه مستنيين.", agentRiskHighDecline: "{declineRatePct} من اللي ردوا اعتذروا ({declinedPeople} شخص).", agentRiskPendingApprovals: "{pendingApprovalPeople} شخص في {pendingApprovalParties} مجموعة مستنيين الموافقة، ولسه مش محسوبين في المدعوين.", agentRiskInviteNotRecorded: "{parties} مجموعة مستنية مفيش عندها تسجيل إن الدعوة اتبعتت هنا؛ ممكن يكونوا اتوصلوا بطريقة تانية.", agentRiskOpenedNotResponded: "{parties} مجموعة مستنية فتحوا الدعوة ولسه ماردوش.", agentRiskGeneralOpens: "الرابط العام اتفتح من {generalLinkOpens} متصفح، ولسه مفيش ضيوف دخلوا منه.", agentRiskOverCapacity: "{confirmedPeople} شخص أكدوا الحضور، وده أكتر من {effectiveCapacity} مكان ب{overCapacityBy}.", agentRiskProjectedOver: "لو كل {pendingPeople} شخص مستنيين أكدوا، هيبقى اللي جايين {projectedPeople} شخص، أكتر من {effectiveCapacity} مكان ب{projectedOverBy}.", agentRiskNearFull: "اللي أكدوا الحضور واخدين أصلًا {utilizationPct} من {effectiveCapacity} مكان.", agentRiskMealMissing: "{missingPeople} شخص من اللي أكدوا، في {missingParties} مجموعة، لسه مختاروش وجبة.", agentRiskSeatingShortfall: "الضيوف اللي أكدوا لسه محتاجين {missingSeats} كرسي، والفاضي {freeSeats} بس — ناقص {shortfallSeats}.", agentRiskUnassigned: "{unassignedConfirmedParties} مجموعة أكدت الحضور ولسه من غير كرسي، وفي {freeSeats} كرسي فاضي.", agentRiskHeldBlocking: "{heldSeats} كرسي محجوزين مؤقتًا هيغطوا {missingSeats} كرسي اللي أكدوا لسه محتاجينهم لو الحجز المؤقت خلص أو اتأكد.", agentRiskArrivalGap: "{arrivedPeople} من {confirmedPeople} شخص أكدوا الحضور وصلوا؛ و{confirmedNotArrivedPeople} لسه ماتسجلش وصولهم.", agentActionAddGuests: "ضيف ضيوف، أو شارك الرابط بنفسك لما تبقى جاهز.", agentActionRemindPending: "فكر الضيوف المستنيين بنفسك، بالطريقة اللي بتكلمهم بيها عادة.", agentActionReviewList: "راجع قائمة الضيوف والأماكن اللي عندك، وبعدين قرر اللي يناسبك.", agentActionDecideApprovals: "قرر في الموافقات المستنية لما تبقى جاهز.", agentActionCheckInvites: "اتأكد إن الدعوات اتبعتت، بره الصفحة دي كمان.", agentActionFollowUpOpened: "تابع بنفسك مع اللي فتحوا الدعوة.", agentActionReviewSharing: "راجع الرابط العام بيتمشارك إزاي.", agentActionRaiseOrTrim: "زود عدد الأماكن أو قلل القائمة — قرارك انت.", agentActionPlanPending: "خطط للتأكيدات المستنية قبل ما الأرقام تبقى نهائية.", agentActionWatchCapacity: "خلي عينك على الأماكن اللي فاضلة وانت بتستقبل الردود.", agentActionCollectMeals: "اجمع اختيارات الوجبات الناقصة من ضيوفك بنفسك.", agentActionAddSeatsOrTrim: "زود كراسي أو قلل القائمة — قرارك انت.", agentActionAssignGuests: "ادي المجموعات اللي أكدت ولسه من غير كرسي مكان، لما تبقى جاهز.", agentActionReviewHeld: "راجع الكراسي المحجوزة مؤقتًا وقرر لسه محتاجة تفضل محجوزة ولا لا.", agentActionReviewArrival: "راجع قائمة الوصول عند الباب مع فريقك.",
+  teamError: "محصلش. راجع البيانات وحاول تاني.", agentApprovalsTitle: "طلبات مستنية قرارك", agentApprovalsEmpty: "مفيش حاجة مستنية قرارك.", agentApprovalsApprove: "وافق", agentApprovalsReject: "ارفض", agentApprovalsRename: "تغيير اسم {event} إلى {name}", agentApprovalsRenamePlain: "تغيير اسم مناسبة إلى {name}", agentApprovalsUnknown: "تغيير مينفعش توافق عليه من هنا. تقدر ترفضه.", agentApprovalsExpired: "الطلب ده انتهى.", agentApprovalsExpires: "مستني لحد {time}", agentApprovalsError: "محصلش. حدث الصفحة وراجع الطلب تاني.", agentApprovalsDone: "تم. التغيير اتعمل.", agentApprovalsRejected: "اترفض. مفيش حاجة اتغيرت.", agentProposeTitle: "اطلب من المساعد يجهز تغيير", agentProposeWhat: "اختار مناسبة من مناسباتك والاسم الجديد. المساعد هيجهز التغيير ويستنى — مفيش حاجة هتتغير غير لما توافق.", agentProposeEvent: "المناسبة بتاعتك", agentProposeNewName: "الاسم الجديد", agentProposeNewNameHint: "لحد ١٢٠ حرف، بالظبط زي ما الضيوف هيقروه.", agentProposeButton: "جهز التغيير ده", agentProposePreparing: "بيتجهز…", agentProposePrepared: "اتجهز ومستني قرارك في مستني قرارك. لسه مفيش حاجة اتغيرت.", agentProposeNoEvents: "لسه معندكش مناسبات، فمفيش حاجة يتجهز لها تغيير.", agentProposeError: "محصلش. مفيش حاجة اتجهزت — راجع الاسم وحاول تاني.", agentProposeNameError: "اكتب اسم جديد لحد ١٢٠ حرف.", agentProposeSameError: "ده أصلًا اسم المناسبة دي.", agentProposeEventError: "اختار مناسبة من مناسباتك الأول.", agentAnalyticsTitle: "المناسبة دي ماشية إزاي", agentAnalyticsWhat: "أرقام بس، من مناسبتك انت. قراءة الكلام ده مش بتغير حاجة ولا بتبعت حاجة.", agentAnalyticsHumanNote: "كل خطوة جاية بتاعتك انت، في وقتك. مفيش حاجة هنا بتتنفذ أو بتتبعت بدالك.", agentAnalyticsInvited: "الناس المدعوة", agentAnalyticsResponded: "ردوا", agentAnalyticsConfirmed: "أكدوا الحضور", agentAnalyticsArrived: "وصلوا", agentAnalyticsResponseRate: "{pct} من الناس المدعوة ردوا.", agentAnalyticsCapacity: "{confirmedPeople} شخص أكدوا الحضور على {effectiveCapacity} مكان. لو كل اللي لسه مستنيين أكدوا، هيبقى اللي جايين {projectedPeople} شخص.", agentAnalyticsMeals: "{chosenPeople} شخص من اللي أكدوا اختاروا وجبة؛ و{missingPeople} لسه مختاروش.", agentAnalyticsMealOption: "وجبة {number}: {people} شخص", agentAnalyticsMealOther: "وجبة تانية: {people} شخص", agentAnalyticsSeating: "{bookedSeats} من {seats} كرسي محجوزين، و{freeSeats} فاضيين و{heldSeats} محجوزين مؤقتًا.", agentAnalyticsSectionMen: "الرجال: {confirmedPeople} أكدوا من {invitedPeople} مدعوين", agentAnalyticsSectionWomen: "النساء: {confirmedPeople} أكدوا من {invitedPeople} مدعوات", agentAnalyticsSectionUnassigned: "لسه من غير قسم: {confirmedPeople} أكدوا من {invitedPeople} مدعوين", agentAnalyticsAttention: "يستاهل انتباهك", agentAnalyticsNoRisks: "مفيش حاجة محتاجة انتباهك دلوقتي.", agentSeverityHard: "محتاج انتباه دلوقتي", agentSeveritySoft: "يستاهل تبص عليه", agentSeverityInfo: "كويس تعرفه", agentRiskNoGuests: "لسه مفيش ضيوف معتمدين، فمفيش صورة ردود تتقرأ.", agentRiskNoResponses: "{invitedPeople} شخص مدعوين ولسه مفيش ردود.", agentRiskLowResponse: "{responseRatePct} بس من {invitedPeople} شخص مدعوين ردوا؛ و{pendingPeople} لسه مستنيين.", agentRiskHighDecline: "{declineRatePct} من اللي ردوا اعتذروا ({declinedPeople} شخص).", agentRiskPendingApprovals: "{pendingApprovalPeople} شخص في {pendingApprovalParties} مجموعة مستنيين الموافقة، ولسه مش محسوبين في المدعوين.", agentRiskInviteNotRecorded: "{parties} مجموعة مستنية مفيش عندها تسجيل إن الدعوة اتبعتت هنا؛ ممكن يكونوا اتوصلوا بطريقة تانية.", agentRiskOpenedNotResponded: "{parties} مجموعة مستنية فتحوا الدعوة ولسه ماردوش.", agentRiskGeneralOpens: "الرابط العام اتفتح من {generalLinkOpens} متصفح، ولسه مفيش ضيوف دخلوا منه.", agentRiskOverCapacity: "{confirmedPeople} شخص أكدوا الحضور، وده أكتر من {effectiveCapacity} مكان ب{overCapacityBy}.", agentRiskProjectedOver: "لو كل {pendingPeople} شخص مستنيين أكدوا، هيبقى اللي جايين {projectedPeople} شخص، أكتر من {effectiveCapacity} مكان ب{projectedOverBy}.", agentRiskNearFull: "اللي أكدوا الحضور واخدين أصلًا {utilizationPct} من {effectiveCapacity} مكان.", agentRiskMealMissing: "{missingPeople} شخص من اللي أكدوا، في {missingParties} مجموعة، لسه مختاروش وجبة.", agentRiskSeatingShortfall: "الضيوف اللي أكدوا لسه محتاجين {missingSeats} كرسي، والفاضي {freeSeats} بس — ناقص {shortfallSeats}.", agentRiskUnassigned: "{unassignedConfirmedParties} مجموعة أكدت الحضور ولسه من غير كرسي، وفي {freeSeats} كرسي فاضي.", agentRiskHeldBlocking: "{heldSeats} كرسي محجوزين مؤقتًا هيغطوا {missingSeats} كرسي اللي أكدوا لسه محتاجينهم لو الحجز المؤقت خلص أو اتأكد.", agentRiskArrivalGap: "{arrivedPeople} من {confirmedPeople} شخص أكدوا الحضور وصلوا؛ و{confirmedNotArrivedPeople} لسه ماتسجلش وصولهم.", agentActionAddGuests: "ضيف ضيوف، أو شارك الرابط بنفسك لما تبقى جاهز.", agentActionRemindPending: "فكر الضيوف المستنيين بنفسك، بالطريقة اللي بتكلمهم بيها عادة.", agentActionReviewList: "راجع قائمة الضيوف والأماكن اللي عندك، وبعدين قرر اللي يناسبك.", agentActionDecideApprovals: "قرر في الموافقات المستنية لما تبقى جاهز.", agentActionCheckInvites: "اتأكد إن الدعوات اتبعتت، بره الصفحة دي كمان.", agentActionFollowUpOpened: "تابع بنفسك مع اللي فتحوا الدعوة.", agentActionReviewSharing: "راجع الرابط العام بيتمشارك إزاي.", agentActionRaiseOrTrim: "زود عدد الأماكن أو قلل القائمة — قرارك انت.", agentActionPlanPending: "خطط للتأكيدات المستنية قبل ما الأرقام تبقى نهائية.", agentActionWatchCapacity: "خلي عينك على الأماكن اللي فاضلة وانت بتستقبل الردود.", agentActionCollectMeals: "اجمع اختيارات الوجبات الناقصة من ضيوفك بنفسك.", agentActionAddSeatsOrTrim: "زود كراسي أو قلل القائمة — قرارك انت.", agentActionAssignGuests: "ادي المجموعات اللي أكدت ولسه من غير كرسي مكان، لما تبقى جاهز.", agentActionReviewHeld: "راجع الكراسي المحجوزة مؤقتًا وقرر لسه محتاجة تفضل محجوزة ولا لا.", agentActionReviewArrival: "راجع قائمة الوصول عند الباب مع فريقك.",
   teamManageTitle: "إدارة الفريق ده",
   teamRenameWhat: "غيّر اسم الفريق. الأعضاء والمناسبات يفضلوا زي ما هما.",
   teamTransferWhat: "سلّم الملكية لعضو. هتفضل مدير، وهو اللي يقرر من بعدها.",
@@ -3088,16 +3057,10 @@ export const ar: Dict = {
   organizerTileClientsWhat: "كل عميل ولياليه، متجمعين قدامك في نظرة واحدة.",
   organizerTileCalendar: "التقويم",
   organizerTileCalendarWhat: "الليالي الجاية، الأقرب الأول، شهر بشهر.",
-  organizerTileHalls: "قاعاتي",
-  organizerTileHallsWhat: "قاعاتك وإعداداتها، محفوظة للعميل الجاي.",
   organizerTileTeam: "الفريق",
   organizerTileTeamWhat: "ناسك، كل واحد بحسابه وصلاحياته.",
   organizerTileRepeat: "كرّر مناسبة",
   organizerTileRepeatWhat: "ابدأ من مناسبة فاتت وغيّر بس اللي اتجدد.",
-  galleryCoreTitle: "الأفراح والشركات والمؤتمرات والقاعات",
-  galleryQuietTitle: "مناسبات تانية",
-  galleryQuietWhat: "المناسبات الأهدى، لسه موجودة بنماذجها — افتحها لما واحدة فيهم تبقى ليلتك.",
-  organizerHomeTitle: "فعالياتي",
   organizerHomeWhat: "العملاء والتقويم والقاعات والفريق ومناسبات فاتت تقدر تكررها — شغلك كله في مكان واحد، والأقرب الأول.",
   homeClientsTitle: "العملاء",
   homeClientsWhat: "العملاء اللي بتنظّم لهم مناسبات، وكل عميل مكتوب جنبه مناسبتك الجاية معاه. الأسماء دي ليك انت بس — الضيوف عمرهم ما بيشوفوها.",
@@ -3141,8 +3104,6 @@ export const ar: Dict = {
   trustRefundPlatformFailure: "ولو المنصة نفسها قصّرت معاك تقصيرًا جوهريًا: استرداد كامل.",
   trustHelpTitle: "مساعدة، من غير لفّ ودوران",
   trustHelpWhat: "أقصر إجابات صادقة عن الأشياء التي يتعطّل عندها الناس فعلاً.",
-  trustHelpStartTitle: "بدء أول مناسبة",
-  trustHelpGuestTitle: "ضيف فقد دعوته",
   trustHelpPasswordTitle: "نسيت كلمة السر",
   trustHelpPasswordWhat: "عند إنشاء حسابك ظهر لك رمز استعادة مرة واحدة — بهذا الرمز وبريدك تضع كلمة سر جديدة في صفحة تسجيل الدخول. احفظه في مكان آمن؛ فهو طريق العودة.",
   trustHelpPasswordAction: "إلى تسجيل الدخول",

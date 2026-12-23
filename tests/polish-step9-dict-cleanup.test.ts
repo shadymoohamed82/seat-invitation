@@ -13,11 +13,11 @@
  * - viewPhoto / hidePhoto — the photo thumbnail toggle copy; the
  *   Step 8 photo-parity change (P9) renders the banner without them.
  *
- * KEPT (evidence: still referenced, so the task's own rule keeps
- * them): checkInStep1/2/3 — tests/m7-fix-seatless-copy.test.ts
- * reads them (value pin at :225, absence assertions at :508-523) to
- * prove the old numbered how-to never renders. Deleting them would
- * mean rewriting that proof; the keys are harmless in the dict.
+ * KEPT then, DELETED in Inventory33: checkInStep1/2/3 (and the
+ * name-list/no-table variants + checkInHowTo lines) — the m7
+ * render proof now pins the literal step strings' absence from
+ * the door, so the dead keys no longer need to stay for the test
+ * to read. They are in DEAD below.
  *
  * The Dict type is `{ [K in keyof typeof en]: string }`, so deleting
  * from en.ts removes the keys from the type and ar.ts must drop the
@@ -36,19 +36,22 @@ const DEAD = [
   "exploreDemoWhat",
   "viewPhoto",
   "hidePhoto",
+  // Inventory33: check-in steps/how-to (see header).
+  "checkInStep1",
+  "checkInStep2",
+  "checkInStep3",
+  "checkInStep1NameList",
+  "checkInStep2NameList",
+  "checkInStep3NoTable",
+  "checkInHowTo",
+  "checkInHowToNameList",
 ] as const;
 
-const KEPT = ["checkInStep1", "checkInStep2", "checkInStep3"] as const;
 
 describe("Step 9 item 3 — dead Step 7–8 dict keys are gone", () => {
   it.each(DEAD)("'%s' is absent from both dictionaries", (key) => {
     expect(key in dicts.en).toBe(false);
     expect(key in dicts.ar).toBe(false);
-  });
-
-  it.each(KEPT)("'%s' stays — tests/m7 still reads it", (key) => {
-    expect(key in dicts.en).toBe(true);
-    expect(key in dicts.ar).toBe(true);
   });
 
   it("every English key still has an Arabic twin (no half-deletion)", () => {

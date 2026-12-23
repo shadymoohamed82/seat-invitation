@@ -109,7 +109,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   });
   const phase = eventPhase(event.date, new Date());
   const nextSteps = placeNextSteps({
-    guestsNeed: needs.guests, hasDoor: caps.hasDoor, eventId, labels: dict,
+    guestsNeed: needs.guests, vipNeed: needs.home, hasDoor: caps.hasDoor, eventId, labels: dict,
   });
   const printSection = renderPrintSection(event, guests, tables, theme, d.seating, calm);
   // Cohesion22: one report element, Home XOR Night (doorless has

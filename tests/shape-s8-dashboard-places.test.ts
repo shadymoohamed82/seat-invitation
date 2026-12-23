@@ -170,8 +170,9 @@ describe("S8 counts honest + untouched proofs", () => {
       hasSeating: true,
     });
     expect(counts.guests).toBe(2 + 2);
-    expect(counts.night).toBe(1);
-    expect(counts.home).toBe(0);
+    // Inventory33: VIP-unseated badges Home (VipAssign there), not Night.
+    expect(counts.night).toBe(0);
+    expect(counts.home).toBe(1);
     expect(counts.invitation).toBe(0);
     expect(counts.invitation).toBe(0);
   });

@@ -71,9 +71,9 @@ describe("envelope physics + motion", () => {
     expect(css).toContain("rotateX");
     expect(css).toContain("prefers-reduced-motion");
   });
-  it("new keys exist in both languages (purity by construction)", () => {
+  it("night-viz keys are gone with NightViz (Inventory33)", () => {
     for (const f of ["src/lib/i18n/en.ts", "src/lib/i18n/ar.ts"])
-      for (const k of ["nightVizTitle", "nightVizMeals"]) // simplify1: palette keys deleted
-        expect(read(f)).toContain(k);
+      for (const k of ["nightVizTitle", "nightVizMeals"])
+        expect(read(f)).not.toContain(k);
   });
 });

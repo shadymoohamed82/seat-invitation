@@ -59,11 +59,13 @@ describe("/home: one name", () => {
   it("My events in EN, فعالياتي in AR, everywhere it is named", () => {
     expect(en.homeTitle).toBe("My events");
     expect(en.navOrganizerHome).toBe(en.homeTitle);
-    expect(en.organizerHomeTitle).toBe(en.homeTitle);
     expect(en.menuMyEvents).toBe(en.homeTitle);
     expect(ar.navOrganizerHome).toBe(ar.homeTitle);
-    expect(ar.organizerHomeTitle).toBe(ar.homeTitle);
     expect(ar.menuMyEvents).toBe(ar.homeTitle);
+    // Inventory33: organizerHomeTitle was a third copy of homeTitle
+    // that nothing rendered — deleted, not kept in sync by hand.
+    expect("organizerHomeTitle" in en).toBe(false);
+    expect("organizerHomeTitle" in ar).toBe(false);
   });
   it("no organizer-page naming survives in either language", () => {
     for (const v of Object.values(en)) {
@@ -97,7 +99,7 @@ describe("insider words never reach a person", () => {
       "menuGuests", "templatesTitle",
       "templatesStartersTitle",
       "templatesYourTitle", "navOrganizerHome",
-      "organizerHomeTitle", "shareHostLabel", "shareDeputyLabel",
+      "shareHostLabel", "shareDeputyLabel",
     ] as const;
     for (const k of keys) {
       expect(en[k], `en.${k}`).not.toMatch(/[\u0600-\u06FF]/);

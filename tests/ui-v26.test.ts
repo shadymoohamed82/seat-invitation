@@ -117,13 +117,12 @@ describe("v2.6 UI — demo Arabic name + dead string", () => {
     expect("duplicateNameWarning" in dicts.ar).toBe(false);
   });
 
-  it("the new handover / change / resend keys exist in both dicts", async () => {
+  it("the new handover / change keys exist in both dicts", async () => {
     for (const key of [
       "handoverTitle",
       "recoveryCodeLabel",
       "deputyTitle",
       "changeMySeat",
-      "resendTitle",
       "accessChoiceTitle",
       "pickYourHall",
       "visionTitle",

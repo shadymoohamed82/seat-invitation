@@ -106,15 +106,14 @@ describe("HomeEvent.venueId (F P3 — mini twin map lookup)", () => {
 });
 
 describe("Step 7 dictionary keys", () => {
-  it("the journey frame + the ceremony line exist in both languages", () => {
+  it("the ceremony line exists in both languages", () => {
     for (const lang of ["en", "ar"] as const) {
       const dict = getDict(lang);
-      expect(dict.homeJourneyInvite.length).toBeGreaterThan(0);
       expect(dict.homeSignedOutCeremony.length).toBeGreaterThan(0);
     }
-    // The frame is a label, not a sentence — it names the
-    // guest journey the demo hero shows.
-    expect(getDict("en").homeJourneyInvite).toBe("Invitation");
-    expect(getDict("ar").homeJourneyInvite).toBe("الدعوة");
+    // Inventory33: homeJourneyInvite deleted with the old 4-beat
+    // landing strip (recover-flow pins its absence from the page).
+    expect("homeJourneyInvite" in getDict("en")).toBe(false);
+    expect("homeJourneyInvite" in getDict("ar")).toBe(false);
   });
 });

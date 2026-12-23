@@ -167,27 +167,15 @@ describe("M7-FIX — new dictionary keys (D1 + D2)", () => {
     expect(dicts.en.doorCheckInWhatNameList).toBe(
       "On the day, guests give their name at the door — you find them on the list to let them in.",
     );
-    expect(dicts.en.checkInStep1NameList).toBe(
-      "The guest tells you their name at the door",
-    );
-    expect(dicts.en.checkInStep2NameList).toBe(
-      "You find them on the list — or type their entry code",
-    );
-    expect(dicts.en.checkInStep3NoTable).toBe(
-      "You see their name — green means they're in",
-    );
+    // Inventory33: the check-in step keys (checkInStep*) and the
+    // how-to lines are deleted — Slice B removed the numbered list
+    // from the door, and the render proof below pins the literal
+    // step strings' absence instead of reading dead dict keys.
     expect(dicts.ar.ticketTellNameSeatless).toBe(
       "اذكر اسمك عند الباب — اسمك موجود في القائمة",
     );
     expect(dicts.ar.doorCheckInWhatNameList).toBe(
       "يوم الفعالية، الضيوف بيقولوا اسمهم عند الباب — وانت بتلاقيهم في القائمة عشان تدخّلهم.",
-    );
-    expect(dicts.ar.checkInStep1NameList).toBe("الضيف بيقول اسمه عند الباب");
-    expect(dicts.ar.checkInStep2NameList).toBe(
-      "دوّر على اسمه في القائمة — أو اكتب كود الدخول",
-    );
-    expect(dicts.ar.checkInStep3NoTable).toBe(
-      "هتشوف اسمه — الأخضر يعني إنه دخل",
     );
     // Language purity (Shady's rule): EN shows English only, AR
     // Arabic only — the new keys must not mix, and the AR keys must
@@ -195,9 +183,6 @@ describe("M7-FIX — new dictionary keys (D1 + D2)", () => {
     for (const key of [
       "ticketTellNameSeatless",
       "doorCheckInWhatNameList",
-      "checkInStep1NameList",
-      "checkInStep2NameList",
-      "checkInStep3NoTable",
     ] as const) {
       expect(
         ARABIC.test(dicts.en[key]),
@@ -212,8 +197,6 @@ describe("M7-FIX — new dictionary keys (D1 + D2)", () => {
     // whole point of D1/D2.
     expect(dicts.en.ticketTellNameSeatless).not.toMatch(/table|seat|QR/i);
     expect(dicts.en.doorCheckInWhatNameList).not.toMatch(/QR card/);
-    expect(dicts.en.checkInStep1NameList).not.toMatch(/QR/);
-    expect(dicts.en.checkInStep3NoTable).not.toMatch(/table/i);
   });
 
   it("the seated strings are untouched (no silent rewording)", () => {
@@ -222,9 +205,6 @@ describe("M7-FIX — new dictionary keys (D1 + D2)", () => {
     );
     expect(dicts.en.doorCheckInWhat).toBe(
       "On the day, guests show the QR card from their invitation at the door — you scan it with your phone to let them in.",
-    );
-    expect(dicts.en.checkInStep3).toBe(
-      "You see their name and table — green means they're in",
     );
   });
 });
@@ -489,15 +469,17 @@ describe.skipIf(!HAS_JSDOM)("M7-FIX D2 — door intro + steps (W3-01: DoorView i
     const text = el.textContent ?? "";
     expect(text).toContain(dicts.en.doorCheckInWhatNameList);
     // Slice B: the how-to line is deleted — search is the instruction.
-    expect(text).not.toContain(dicts.en.checkInHowToNameList);
-    expect(text).not.toContain(dicts.en.checkInHowTo);
+    // Inventory33: literals, not dict reads — the keys are gone, the
+    // absence proof stays at full strength.
+    expect(text).not.toContain("Point the camera at a QR code, or type the code below — or find the guest by name at the door.");
+    expect(text).not.toContain("Point the camera at a QR code, or type the code below.");
     expect(el.querySelector("ol")).toBeNull();
-    expect(text).not.toContain(dicts.en.checkInStep1NameList);
-    expect(text).not.toContain(dicts.en.checkInStep2NameList);
-    expect(text).not.toContain(dicts.en.checkInStep3NoTable);
+    expect(text).not.toContain("The guest tells you their name at the door");
+    expect(text).not.toContain("You find them on the list — or type their entry code");
+    expect(text).not.toContain("You see their name — green means they're in");
     expect(text).not.toContain(dicts.en.doorCheckInWhat);
-    expect(text).not.toContain(dicts.en.checkInStep1);
-    expect(text).not.toContain(dicts.en.checkInStep3);
+    expect(text).not.toContain("The guest shows their QR card at the door");
+    expect(text).not.toContain("You see their name and table — green means they're in");
   });
 
   it("seated QR: QR intro only, no name-list copy", async () => {
@@ -506,14 +488,14 @@ describe.skipIf(!HAS_JSDOM)("M7-FIX D2 — door intro + steps (W3-01: DoorView i
     const text = el.textContent ?? "";
     expect(text).toContain(dicts.en.doorCheckInWhat);
     // Slice B: the how-to line is deleted — the scanner is the instruction.
-    expect(text).not.toContain(dicts.en.checkInHowTo);
-    expect(text).not.toContain(dicts.en.checkInHowToNameList);
+    expect(text).not.toContain("Point the camera at a QR code, or type the code below.");
+    expect(text).not.toContain("Point the camera at a QR code, or type the code below — or find the guest by name at the door.");
     expect(el.querySelector("ol")).toBeNull();
-    expect(text).not.toContain(dicts.en.checkInStep1);
-    expect(text).not.toContain(dicts.en.checkInStep2);
-    expect(text).not.toContain(dicts.en.checkInStep3);
+    expect(text).not.toContain("The guest shows their QR card at the door");
+    expect(text).not.toContain("You scan it here, or type the entry code");
+    expect(text).not.toContain("You see their name and table — green means they're in");
     expect(text).not.toContain(dicts.en.doorCheckInWhatNameList);
-    expect(text).not.toContain(dicts.en.checkInStep1NameList);
-    expect(text).not.toContain(dicts.en.checkInStep3NoTable);
+    expect(text).not.toContain("The guest tells you their name at the door");
+    expect(text).not.toContain("You see their name — green means they're in");
   });
 });

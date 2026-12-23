@@ -38,8 +38,17 @@ export async function holdSeat(
   // keep-apart and the accessible hold-back — the same rule set
   // host assign, host swap and guest seat-change now enforce.
   // The accessible hold-back lifts after the numbers deadline.
+  // Tenant scope (Inventory33): the seat read is scoped to the
+  // guest's own event — the seat-pick/booking-change precedent.
+  // Unscoped, probing another event's seat id answered from that
+  // event's table (WRONG_HALL / ACCESSIBLE_HELD) and, below, its
+  // held state (SEAT_HELD), while a nonexistent id answered
+  // SEAT_UNAVAILABLE: a cross-tenant oracle. A foreign seat now
+  // takes exactly the nonexistent-seat path.
   const seatRow = row<{ table_id: string }>(
-    await (await getDb()).prepare(`SELECT table_id FROM seats WHERE id = ?`).get(seatId),
+    await (await getDb())
+      .prepare(`SELECT table_id FROM seats WHERE id = ? AND event_id = ?`)
+      .get(seatId, guest.eventId),
   );
   if (seatRow) {
     await assertSeatEligible(await getDb(), {
@@ -73,8 +82,8 @@ export async function holdSeat(
     // the party-limit count (which would count this very seat).
     const own = row<{ status: string; held_by_guest_id: string | null; hold_expires_at: string | null }>(
       await tx
-        .prepare(`SELECT status, held_by_guest_id, hold_expires_at FROM seats WHERE id = ?`)
-        .get(seatId),
+        .prepare(`SELECT status, held_by_guest_id, hold_expires_at FROM seats WHERE id = ? AND event_id = ?`)
+        .get(seatId, locked.eventId),
     );
     if (
       own?.status === "HELD" &&
@@ -118,10 +127,13 @@ export async function holdSeat(
       // Held vs confirmed matters to the guest: "another guest
       // confirmed it" when the seat was only HELD is the v2.5 B
       // complaint — say which it is.
+      // Scoped like the reads above: SEAT_HELD describes a seat of
+      // THIS event only — a foreign seat must not confirm it exists
+      // or that someone holds it (Inventory33 oracle).
       const current = row<{ status: string; held_by_guest_id: string | null }>(
         await tx
-          .prepare(`SELECT status, held_by_guest_id FROM seats WHERE id = ?`)
-          .get(seatId),
+          .prepare(`SELECT status, held_by_guest_id FROM seats WHERE id = ? AND event_id = ?`)
+          .get(seatId, locked.eventId),
       );
       if (current?.status === "HELD") {
         throw new BookingError(

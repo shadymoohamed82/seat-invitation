@@ -133,7 +133,11 @@ export interface PlaceNeedInput {
 
 export type PlaceNeedCounts = Record<DashboardPlaceId, number>;
 
-/** Badges: guests waiting on the host + VIP unseated (Night). */
+/** Badges: guests waiting on the host + VIP unseated (Home,
+ * where SeatingSections/VipAssign lives — Night is door + team
+ * only and absent when the door is off, so a Night badge would
+ * lure the organizer to a room with no seating action, or vanish
+ * with the ghost room on a hall-without-door occasion). */
 export function placeNeedCounts(input: PlaceNeedInput): PlaceNeedCounts {
   const guestsNeedingHost = input.guests.filter(
     (g) => !g.isSample && (g.status === "INVITED" ||
@@ -145,10 +149,10 @@ export function placeNeedCounts(input: PlaceNeedInput): PlaceNeedCounts {
     ? input.guests.filter((g) => !g.isSample && g.status !== "DECLINED" && g.mode === "assigned" && g.seats.length === 0).length
     : 0;
   return {
-    home: 0,
+    home: vipUnseated,
     guests: guestsNeedingHost + (input.hasSeating ? input.seatRequests : 0),
     invitation: 0,
-    night: vipUnseated,
+    night: 0,
   };
 }
 
@@ -157,16 +161,19 @@ export interface PlaceNextStepLabels {
   menuInvitation: string;
   invitationLinks: string;
   doorCheckIn: string;
+  seatingTitle: string;
 }
 
 /**
  * Each room's one quiet next step, in journey order: Home points
- * at whoever needs the host (guests first, else the invitation),
+ * at whoever needs the host (guests first, then unseated VIPs at
+ * #vip in Home itself, else the invitation),
  * Guests hands over to the invitation, the invitation to its
  * links, Night to the door — only when the door exists.
  */
 export function placeNextSteps(input: {
   guestsNeed: number;
+  vipNeed: number;
   hasDoor: boolean;
   eventId: string;
   labels: PlaceNextStepLabels;
@@ -175,7 +182,9 @@ export function placeNextSteps(input: {
   return {
     home: input.guestsNeed > 0
       ? { href: "#place-guests", label: labels.menuGuests }
-      : { href: "#place-invitation", label: labels.menuInvitation },
+      : input.vipNeed > 0
+        ? { href: "#vip", label: labels.seatingTitle }
+        : { href: "#place-invitation", label: labels.menuInvitation },
     guests: { href: "#place-invitation", label: labels.menuInvitation },
     invitation: { href: "#links", label: labels.invitationLinks },
     night: input.hasDoor

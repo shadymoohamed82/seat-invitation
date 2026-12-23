@@ -76,7 +76,6 @@ describe("copy rewrite v2.23", () => {
       "loadFailedNext",
       "swapPickFirst",
       "enterDeputyNameFirst",
-      "enterAccountDetailsFirst",
       "enterResetDetailsFirst",
       "venueChangePickFirst",
       "dialWorkloadZero",
@@ -198,8 +197,6 @@ describe("copy rewrite v2.23", () => {
       "recoveryCodeWhy",
       "recoveryCodeWrong",
       "deputySecretWhy",
-      "resendTitle",
-      "resendWhy",
       "resendNoMatch",
     ] as const) {
       expect(ar[key]).toContain("رابط");
@@ -213,9 +210,7 @@ describe("copy rewrite v2.23", () => {
     // password enabled the button and then failed on the server.
     expect(en.accountPasswordPlaceholder).toBe("At least 12 characters");
     expect(ar.accountPasswordPlaceholder).toBe("١٢ حرفاً على الأقل");
-    expect(en.enterAccountDetailsFirst).toContain("12 characters");
     expect(en.enterResetDetailsFirst).toContain("12 characters");
-    expect(ar.enterAccountDetailsFirst).toContain("١٢");
     expect(ar.enterResetDetailsFirst).toContain("١٢");
   });
 

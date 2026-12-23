@@ -29,8 +29,14 @@ export async function assignSeatToGuest(
   // her own tap on that seat was refused.)
   const event = await getEvent(eventId);
   const sectionsOn = !!event?.hallSections;
+  // Tenant scope (Inventory33): scoped to this event like the
+  // conditional seat UPDATE below — unscoped, assigning another
+  // event's seat id answered WRONG_HALL from that event's table
+  // instead of the SEAT_UNAVAILABLE a nonexistent seat gets.
   const seatRow = row<{ table_id: string }>(
-    await (await getDb()).prepare(`SELECT table_id FROM seats WHERE id = ?`).get(seatId),
+    await (await getDb())
+      .prepare(`SELECT table_id FROM seats WHERE id = ? AND event_id = ?`)
+      .get(seatId, eventId),
   );
   if (seatRow) {
     await assertSeatEligible(await getDb(), {

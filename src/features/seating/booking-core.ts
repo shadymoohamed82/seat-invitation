@@ -228,14 +228,22 @@ export async function assertSeatEligible(
   db: DbAdapter,
   input: SeatEligibility,
 ): Promise<void> {
+  // Tenant scope (Inventory33): the table read is scoped to THIS
+  // event, like every other query in this guard. Unscoped, a guest
+  // of event A probing a seat id from event B got WRONG_HALL /
+  // ACCESSIBLE_HELD answers describing B's table, while a
+  // nonexistent id answered SEAT_UNAVAILABLE — an existence/state
+  // oracle across tenants. A foreign table now reads as no table,
+  // and the caller's own event-scoped seat write refuses with the
+  // same SEAT_UNAVAILABLE a missing seat gets.
   const table = row<{ section_id?: string | null; accessible?: number }>(
     await db
       .prepare(
         input.sectionsOn
-          ? `SELECT section_id, accessible FROM tables WHERE id = ?`
-          : `SELECT accessible FROM tables WHERE id = ?`,
+          ? `SELECT section_id, accessible FROM tables WHERE id = ? AND event_id = ?`
+          : `SELECT accessible FROM tables WHERE id = ? AND event_id = ?`,
       )
-      .get(input.tableId),
+      .get(input.tableId, input.eventId),
   );
   if (!table) return; // seat existence is the caller's own check
   if (input.sectionsOn && (!input.guestSectionId || table.section_id !== input.guestSectionId)) {
@@ -284,9 +292,10 @@ export async function assertSeatEligible(
         .prepare(
           `SELECT COUNT(*) AS n FROM guests
            WHERE event_id = ? AND access_request IS NOT NULL AND status = 'INVITED'
-             AND id NOT IN (SELECT DISTINCT booked_by_guest_id FROM seats WHERE booked_by_guest_id IS NOT NULL)`,
+             AND id NOT IN (SELECT DISTINCT booked_by_guest_id FROM seats
+                            WHERE event_id = ? AND booked_by_guest_id IS NOT NULL)`,
         )
-        .get(input.eventId),
+        .get(input.eventId, input.eventId),
     );
     if ((waiting?.n ?? 0) > 0) {
       throw new BookingError(

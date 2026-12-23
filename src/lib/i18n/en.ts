@@ -8,12 +8,6 @@ export const en = {
   // Guest counts on the home cards (v1.5 P1-7) — English has one plural.
   guestCountZero: "0 guests", guestCountOne: "1 guest", guestCountTwo: "2 guests", guestCountFew: "{count} guests",
   guestCountMany: "{count} guests", events: "Events", newEvent: "New event",
-  // Step 7 (integration round, F P1): the guest journey as 4
-  // frames — invitation → hall → confirm → entry card — reusing
-  // the night-progress 4-segment motif. The old host steps
-  // (homeGuideStep1..5) were deleted in the Step 9 polish: the
-  // journey frames replaced the list, and nothing read them.
-  homeJourneyInvite: "Invitation",
   exploreDemo: "See a sample evening", createEvent: "Create event", eventName: "Event name", eventDate: "Date & time",
   continue: "Continue", venueNote: "The invitation and seat map will take this venue's look.",
   // Details Wave 1 (audit H12): benefit copy — what the guest
@@ -39,7 +33,7 @@ export const en = {
   // 135px) fits one line. The AR label was already the short
   // "بانتظار الرد" — it stays. Regression: the 390px dashboard
   // screenshots (browser pass) + the pin below.
-  pending: "Awaiting reply", attendance: "Attendance", statShareOfInvited: "of invited", hallMap: "Hall map",
+  pending: "Awaiting reply", attendance: "Attendance", hallMap: "Hall map",
   free: "Available", booked: "Booked", vipReserved: "VIP reserved",
   // Living Demo (D-LD2): the sample label + the two alive touches.
   // The badge rides on every sample guest row; the counts note sits
@@ -54,7 +48,7 @@ export const en = {
   showingOf: "Showing {shown} of {total}", showAll: "Show all",
   showLess: "Show less", remind: "Remind",
   reminded: "Reminder noted", guests: "Guests",
-  importGuests: "Import guests", pasteList: "Paste your list — from WhatsApp, Notes, anywhere",
+  pasteList: "Paste your list — from WhatsApp, Notes, anywhere",
   pasteHint: "One guest per line, exactly as the list reached you — from WhatsApp, Notes, anywhere. A heading like \"Groom's family:\" labels everyone under it. People and group are optional: Sara — 2 | Family. With seating on, VIP seats are reserved later in the Home room. Nothing is sent to anyone; you review every row first.",
   uploadExcel: "Upload a spreadsheet or list file", parse: "Review list",
   reviewTitle: "Review before saving", saveGuests: "Save guests",
@@ -103,18 +97,9 @@ export const en = {
   // door finds them on the list. Gated on doorMode, not seating:
   // a seated name-list event says the same thing.
   doorCheckInWhatNameList: "On the day, guests give their name at the door — you find them on the list to let them in.",
-  checkInStep1: "The guest shows their QR card at the door", checkInStep2: "You scan it here, or type the entry code",
-  checkInStep3: "You see their name and table — green means they're in",
-  // M7-FIX (D2): name-list steps — step 1/2 follow doorMode, step 3
-  // follows seating (a seatless event has no table to promise, in
-  // either door mode).
-  checkInStep1NameList: "The guest tells you their name at the door", checkInStep2NameList: "You find them on the list — or type their entry code",
-  checkInStep3NoTable: "You see their name — green means they're in",
-  // Step 8 (F P11): the 1-2-3 how-to list collapses to one line
-  // under the camera. (The old step keys stay — unused — so a
-  // later reader can see what the list said.)
-  checkInHowTo: "Point the camera at a QR code, or type the code below.",
-  checkInHowToNameList: "Point the camera at a QR code, or type the code below — or find the guest by name at the door.",
+  // Inventory33: the 1-2-3 check-in step keys and the how-to lines
+  // are deleted — the scanner/search is the instruction (Slice B),
+  // and tests/m7 pins their absence from the rendered door.
   scanCamera: "Scan with camera",
   entryCode: "Your code",
   checkInButton: "Check in",
@@ -166,7 +151,6 @@ export const en = {
   registerHint: "The host will see your name when you reply.",
   registerButton: "Open my invitation",
   eventFull: "All places are taken.",
-  backToDashboard: "Back to dashboard",
   settings: "Settings",
   mealOptions: "Meal options",
   // Details Wave 1 (audit H10): each meal pair is labelled, so the
@@ -241,21 +225,16 @@ export const en = {
   // invalid codes, camera errors, CSV, venue change, saved feedback.
   // v2.8 Wave 2 — door tool.
   doorTitle: "Door",
-  // R13c (Step 9 polish): doorProgress is GONE — one text-3xl
-  // paragraph ("Arrived 1 / Expected 9 — 11%") stranded "11%"
-  // alone on its own line at 390px. The percentage is now its
-  // own headline unit (doorProgressPct) with the counts as the
-  // caption line (doorProgressCount) — the % can never dangle.
+  // Door counts live once, as this caption line — no percent
+  // headline, no still-outside repeat (Inventory33 deleted the
+  // unused doorProgressPct/doorStillOutsideCount/doorPinSetMark).
   doorProgressCount: "Arrived {arrived} of {expected} people",
-  doorProgressPct: "{pct}%",
-  doorStillOutsideCount: "Still outside: {count}",
   doorTypeCode: "Type the entry code",
   doorGo: "Go",
   doorPinGateTitle: "Enter the door PIN",
   doorPinGateWhy: "This door is protected by a PIN the host set.",
   doorPinGateWrong:
     "Wrong PIN — this door PIN was set by the host. Ask the host for the door PIN.",
-  doorPinSetMark: "PIN set",
   doorLinkGateTitle: "This door needs its door link",
   doorLinkGateWhy:
     "Open this page from the door link the host gave the door team. The event link alone cannot open the door.",
@@ -561,8 +540,6 @@ export const en = {
   // be used must say why, next to the button.
   swapPickFirst: "Pick two guests with seats first.",
   enterDeputyNameFirst: "Enter the helper's name to continue.",
-  enterAccountDetailsFirst:
-    "Enter your email and a password of at least 12 characters to continue.",
   enterResetDetailsFirst:
     "Enter your email, reset code, and a new password of at least 12 characters to continue.",
   // For SettingsForm (Engineer 1 wires it in): the Change venue
@@ -579,11 +556,8 @@ export const en = {
   rowNoName: "No name on this line — write the name here, or remove the row. It will not be saved as it is.",
   // Settings (v1.2 — P0-4).
   eventSettings: "Event settings",
-  // Details Wave 2 slice 6: the four Settings group headings —
-  // Guests/Door are the host menu's words (menuGuests/menuDoor).
-  settingsGroupEvent: "Event",
-  settingsGroupGuests: "Guests",
-  settingsGroupDoor: "Door",
+  // Inventory33: the Settings group headings are deleted — the
+  // rooms (Home/Guests/Invitation/Night) are the wayfinding.
   settingsSaved: "Settings saved",
   inviteText: "Invitation text",
   inviteTextHint: "Shown on the guest's invitation, under their name.",
@@ -996,8 +970,6 @@ export const en = {
   accessEntrance: "Near the entrance",
   accessStepFree: "Step-free access",
   accessRequestLabel: "Access needs",
-  resendTitle: "Lost your link?",
-  resendWhy: "Enter your name and the code on your invitation — your invitation link appears here. The host can see that you asked.",
   resendNoMatch: "No invitation matches those details — check the name and the code on your invitation, or ask the host for your link.",
   // v2.6 frontend (final review round) — 3D hall view, 2D zoom,
   // and the bare-/checkin event picker. Arabic strings carry no
@@ -1734,12 +1706,8 @@ export const en = {
   newEventDraftRestored: "Welcome back — your saved choices are here, exactly as you left them.",
   newEventDraftDiscard: "Start over",
   newEventDraftRestoredPhotoOmitted: "Welcome back — your saved choices are here. Your hall photo was too large to keep on this device, so please add it again.",
-  nightVizTitle: "The night in numbers",
-  nightVizMeals: "Meals chosen",
   // v2.6 UI — home hero + links panel + import.
   heroTryDemo: "Try it as a guest",
-  heroDemoWhat:
-    "Open the sample invitation, add your name, and reply — the whole guest experience, in under a minute.",
   waitingCount: "{count} waiting",
   resendsTitle: "Guests who lost their link",
   importSummary: "{total} names, {saved} will be saved, {skipped} skipped, {duplicates} duplicates",
@@ -2211,8 +2179,6 @@ export const en = {
   // Phase 4, O2 — Organizer Home (/home). Direction B event cards:
   // name, date, venue, status chip, honest counts, Open + Duplicate.
   homeTitle: "My events",
-  homeIntro:
-    "Your events, soonest first — open one, or copy a past event to start the next.",
   homeUpcoming: "Upcoming",
   // Details Wave 2, Slice 4 — /home division: Upcoming | Finished
   // segmented, search above the cards, My halls shell.
@@ -3173,7 +3139,7 @@ export const en = {
   teamAssignWhat: "Only your own events can join a team you own. Assigned events open for the team with each member's role.",
   teamAssignNone: "Not in a team",
   teamSave: "Save",
-  teamError: "That did not work. Check the details and try again.", agentApprovalsTitle: "Requests waiting for you", agentApprovalsEmpty: "Nothing is waiting for your decision.", agentApprovalsApprove: "Approve", agentApprovalsReject: "Reject", agentApprovalsRename: "Rename {event} to {name}", agentApprovalsRenamePlain: "Rename an event to {name}", agentApprovalsUnknown: "A change that cannot be approved here. You can reject it.", agentApprovalsExpired: "This request has expired.", agentApprovalsExpires: "Waiting until {time}", agentApprovalsError: "That did not work. Reload and review the request again.", agentApprovalsDone: "Done. The change was made.", agentApprovalsRejected: "Rejected. Nothing was changed.", agentProposeTitle: "Ask your assistant to prepare a change", agentProposeWhat: "Choose one of your events and the new name. Your assistant prepares the change and waits — nothing changes until you approve it.", agentProposeEvent: "Your event", agentProposeNewName: "New name", agentProposeNewNameHint: "Up to 120 characters, exactly as guests will read it.", agentProposeButton: "Prepare this change", agentProposePreparing: "Preparing…", agentProposePrepared: "Prepared and waiting for your decision in Waiting for you. Nothing has changed yet.", agentProposeNoEvents: "You have no events yet, so there is nothing to prepare a change for.", agentProposeLoadError: "Your events could not be loaded. Reload and try again.", agentProposeError: "That did not work. Nothing was prepared — check the name and try again.", agentProposeNameError: "Write a new name of up to 120 characters.", agentProposeSameError: "That is already the name of this event.", agentProposeEventError: "Choose one of your events first.", agentAnalyticsTitle: "How this event is doing", agentAnalyticsWhat: "Counts only, from your own event. Reading this changes nothing and sends nothing.", agentAnalyticsHumanNote: "Every next step is yours to take, in your own time. Nothing here is applied or sent for you.", agentAnalyticsInvited: "Invited people", agentAnalyticsResponded: "Responded", agentAnalyticsConfirmed: "Confirmed", agentAnalyticsArrived: "Arrived", agentAnalyticsResponseRate: "{pct} of invited people have responded.", agentAnalyticsCapacity: "{confirmedPeople} confirmed people for {effectiveCapacity} places. If everyone still pending confirms, {projectedPeople} people would come.", agentAnalyticsMeals: "{chosenPeople} confirmed people chose a meal; {missingPeople} still have no choice.", agentAnalyticsMealOption: "Meal {number}: {people} people", agentAnalyticsMealOther: "Another meal: {people} people", agentAnalyticsSeating: "{bookedSeats} of {seats} seats are booked, {freeSeats} are free and {heldSeats} are held.", agentAnalyticsSectionMen: "Men: {confirmedPeople} confirmed of {invitedPeople} invited", agentAnalyticsSectionWomen: "Women: {confirmedPeople} confirmed of {invitedPeople} invited", agentAnalyticsSectionUnassigned: "No section yet: {confirmedPeople} confirmed of {invitedPeople} invited", agentAnalyticsAttention: "Worth your attention", agentAnalyticsNoRisks: "Nothing needs your attention right now.", agentSeverityHard: "Needs attention now", agentSeveritySoft: "Worth a look", agentSeverityInfo: "Good to know", agentRiskNoGuests: "No approved guests yet, so there is no response picture to read.", agentRiskNoResponses: "{invitedPeople} invited people and no responses yet.", agentRiskLowResponse: "Only {responseRatePct} of {invitedPeople} invited people have responded; {pendingPeople} are still pending.", agentRiskHighDecline: "{declineRatePct} of the people who responded declined ({declinedPeople} people).", agentRiskPendingApprovals: "{pendingApprovalPeople} people in {pendingApprovalParties} parties are waiting for approval and are not in the invited count yet.", agentRiskInviteNotRecorded: "{parties} pending parties have no recorded invite send here; they may have been reached another way.", agentRiskOpenedNotResponded: "{parties} pending parties opened their invitation but have not responded yet.", agentRiskGeneralOpens: "The general link was opened from {generalLinkOpens} browsers, but no general-link guests have joined yet.", agentRiskOverCapacity: "{confirmedPeople} confirmed people exceed the {effectiveCapacity} places by {overCapacityBy}.", agentRiskProjectedOver: "If all {pendingPeople} pending people confirm, {projectedPeople} people would exceed the {effectiveCapacity} places by {projectedOverBy}.", agentRiskNearFull: "Confirmed people already use {utilizationPct} of the {effectiveCapacity} places.", agentRiskMealMissing: "{missingPeople} confirmed people in {missingParties} parties have no meal choice yet.", agentRiskSeatingShortfall: "Confirmed guests still need {missingSeats} seats, but only {freeSeats} are free — short by {shortfallSeats}.", agentRiskUnassigned: "{unassignedConfirmedParties} confirmed parties have no seat yet, and {freeSeats} seats are free.", agentRiskHeldBlocking: "{heldSeats} held seats would cover the {missingSeats} seats confirmed guests still need if the holds lapse or are confirmed.", agentRiskArrivalGap: "{arrivedPeople} of {confirmedPeople} confirmed people have arrived; {confirmedNotArrivedPeople} have not been checked in.", agentActionAddGuests: "Add guests, or share your link yourself when you are ready.", agentActionRemindPending: "Remind the pending guests yourself, in the way you usually reach them.", agentActionReviewList: "Review the guest list and the places you have, then decide what fits.", agentActionDecideApprovals: "Decide the waiting approvals when you are ready.", agentActionCheckInvites: "Check the invitations were sent, outside this page as well.", agentActionFollowUpOpened: "Follow up with the people who opened their invitation, yourself.", agentActionReviewSharing: "Review how the general link is being shared.", agentActionRaiseOrTrim: "Raise the number of places or trim the list — your decision.", agentActionPlanPending: "Plan for the pending confirmations before the numbers are final.", agentActionWatchCapacity: "Keep an eye on the remaining places as replies arrive.", agentActionCollectMeals: "Collect the missing meal choices from your guests yourself.", agentActionAddSeatsOrTrim: "Add seats or trim the list — your decision.", agentActionAssignGuests: "Give the confirmed parties without a seat a place, when you are ready.", agentActionReviewHeld: "Review the held seats and decide whether they still need holding.", agentActionReviewArrival: "Review the arrival list at the door with your team.",
+  teamError: "That did not work. Check the details and try again.", agentApprovalsTitle: "Requests waiting for you", agentApprovalsEmpty: "Nothing is waiting for your decision.", agentApprovalsApprove: "Approve", agentApprovalsReject: "Reject", agentApprovalsRename: "Rename {event} to {name}", agentApprovalsRenamePlain: "Rename an event to {name}", agentApprovalsUnknown: "A change that cannot be approved here. You can reject it.", agentApprovalsExpired: "This request has expired.", agentApprovalsExpires: "Waiting until {time}", agentApprovalsError: "That did not work. Reload and review the request again.", agentApprovalsDone: "Done. The change was made.", agentApprovalsRejected: "Rejected. Nothing was changed.", agentProposeTitle: "Ask your assistant to prepare a change", agentProposeWhat: "Choose one of your events and the new name. Your assistant prepares the change and waits — nothing changes until you approve it.", agentProposeEvent: "Your event", agentProposeNewName: "New name", agentProposeNewNameHint: "Up to 120 characters, exactly as guests will read it.", agentProposeButton: "Prepare this change", agentProposePreparing: "Preparing…", agentProposePrepared: "Prepared and waiting for your decision in Waiting for you. Nothing has changed yet.", agentProposeNoEvents: "You have no events yet, so there is nothing to prepare a change for.", agentProposeError: "That did not work. Nothing was prepared — check the name and try again.", agentProposeNameError: "Write a new name of up to 120 characters.", agentProposeSameError: "That is already the name of this event.", agentProposeEventError: "Choose one of your events first.", agentAnalyticsTitle: "How this event is doing", agentAnalyticsWhat: "Counts only, from your own event. Reading this changes nothing and sends nothing.", agentAnalyticsHumanNote: "Every next step is yours to take, in your own time. Nothing here is applied or sent for you.", agentAnalyticsInvited: "Invited people", agentAnalyticsResponded: "Responded", agentAnalyticsConfirmed: "Confirmed", agentAnalyticsArrived: "Arrived", agentAnalyticsResponseRate: "{pct} of invited people have responded.", agentAnalyticsCapacity: "{confirmedPeople} confirmed people for {effectiveCapacity} places. If everyone still pending confirms, {projectedPeople} people would come.", agentAnalyticsMeals: "{chosenPeople} confirmed people chose a meal; {missingPeople} still have no choice.", agentAnalyticsMealOption: "Meal {number}: {people} people", agentAnalyticsMealOther: "Another meal: {people} people", agentAnalyticsSeating: "{bookedSeats} of {seats} seats are booked, {freeSeats} are free and {heldSeats} are held.", agentAnalyticsSectionMen: "Men: {confirmedPeople} confirmed of {invitedPeople} invited", agentAnalyticsSectionWomen: "Women: {confirmedPeople} confirmed of {invitedPeople} invited", agentAnalyticsSectionUnassigned: "No section yet: {confirmedPeople} confirmed of {invitedPeople} invited", agentAnalyticsAttention: "Worth your attention", agentAnalyticsNoRisks: "Nothing needs your attention right now.", agentSeverityHard: "Needs attention now", agentSeveritySoft: "Worth a look", agentSeverityInfo: "Good to know", agentRiskNoGuests: "No approved guests yet, so there is no response picture to read.", agentRiskNoResponses: "{invitedPeople} invited people and no responses yet.", agentRiskLowResponse: "Only {responseRatePct} of {invitedPeople} invited people have responded; {pendingPeople} are still pending.", agentRiskHighDecline: "{declineRatePct} of the people who responded declined ({declinedPeople} people).", agentRiskPendingApprovals: "{pendingApprovalPeople} people in {pendingApprovalParties} parties are waiting for approval and are not in the invited count yet.", agentRiskInviteNotRecorded: "{parties} pending parties have no recorded invite send here; they may have been reached another way.", agentRiskOpenedNotResponded: "{parties} pending parties opened their invitation but have not responded yet.", agentRiskGeneralOpens: "The general link was opened from {generalLinkOpens} browsers, but no general-link guests have joined yet.", agentRiskOverCapacity: "{confirmedPeople} confirmed people exceed the {effectiveCapacity} places by {overCapacityBy}.", agentRiskProjectedOver: "If all {pendingPeople} pending people confirm, {projectedPeople} people would exceed the {effectiveCapacity} places by {projectedOverBy}.", agentRiskNearFull: "Confirmed people already use {utilizationPct} of the {effectiveCapacity} places.", agentRiskMealMissing: "{missingPeople} confirmed people in {missingParties} parties have no meal choice yet.", agentRiskSeatingShortfall: "Confirmed guests still need {missingSeats} seats, but only {freeSeats} are free — short by {shortfallSeats}.", agentRiskUnassigned: "{unassignedConfirmedParties} confirmed parties have no seat yet, and {freeSeats} seats are free.", agentRiskHeldBlocking: "{heldSeats} held seats would cover the {missingSeats} seats confirmed guests still need if the holds lapse or are confirmed.", agentRiskArrivalGap: "{arrivedPeople} of {confirmedPeople} confirmed people have arrived; {confirmedNotArrivedPeople} have not been checked in.", agentActionAddGuests: "Add guests, or share your link yourself when you are ready.", agentActionRemindPending: "Remind the pending guests yourself, in the way you usually reach them.", agentActionReviewList: "Review the guest list and the places you have, then decide what fits.", agentActionDecideApprovals: "Decide the waiting approvals when you are ready.", agentActionCheckInvites: "Check the invitations were sent, outside this page as well.", agentActionFollowUpOpened: "Follow up with the people who opened their invitation, yourself.", agentActionReviewSharing: "Review how the general link is being shared.", agentActionRaiseOrTrim: "Raise the number of places or trim the list — your decision.", agentActionPlanPending: "Plan for the pending confirmations before the numbers are final.", agentActionWatchCapacity: "Keep an eye on the remaining places as replies arrive.", agentActionCollectMeals: "Collect the missing meal choices from your guests yourself.", agentActionAddSeatsOrTrim: "Add seats or trim the list — your decision.", agentActionAssignGuests: "Give the confirmed parties without a seat a place, when you are ready.", agentActionReviewHeld: "Review the held seats and decide whether they still need holding.", agentActionReviewArrival: "Review the arrival list at the door with your team.",
   teamManageTitle: "Manage this team",
   teamRenameWhat: "Rename the team. Members and events stay as they are.",
   teamTransferWhat: "Hand ownership to a member. You stay on as an admin, and they decide from then on.",
@@ -3253,16 +3219,10 @@ export const en = {
   organizerTileClientsWhat: "Every client and their nights, together at a glance.",
   organizerTileCalendar: "Calendar",
   organizerTileCalendarWhat: "The nights ahead, soonest first, month by month.",
-  organizerTileHalls: "My halls",
-  organizerTileHallsWhat: "Your halls and setups, remembered for the next client.",
   organizerTileTeam: "Team",
   organizerTileTeamWhat: "Your people, each with their own account and permissions.",
   organizerTileRepeat: "Repeat an event",
   organizerTileRepeatWhat: "Start from a past event and change only what's new.",
-  galleryCoreTitle: "Weddings, companies, conferences and halls",
-  galleryQuietTitle: "More occasions",
-  galleryQuietWhat: "The quieter occasions, still here with their samples — open when one of them is your night.",
-  organizerHomeTitle: "My events",
   organizerHomeWhat: "Clients, calendar, halls, team and past events to repeat — your whole business in one place, soonest first.",
   homeClientsTitle: "Clients",
   homeClientsWhat: "The clients you run events for, with each one's next event named. These names are yours alone — guests never see them.",
@@ -3308,8 +3268,6 @@ export const en = {
   trustRefundPlatformFailure: "If the platform itself materially fails you: a full refund.",
   trustHelpTitle: "Help, without the runaround",
   trustHelpWhat: "The shortest honest answers to the things people actually get stuck on.",
-  trustHelpStartTitle: "Starting your first event",
-  trustHelpGuestTitle: "A guest lost their invitation",
   trustHelpPasswordTitle: "Forgot your password",
   trustHelpPasswordWhat: "When you created your account you were shown a reset code once — that code, with your email, sets a new password on the sign-in page. Keep it somewhere safe; it is the way back in.",
   trustHelpPasswordAction: "Go to sign-in",

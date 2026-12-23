@@ -155,7 +155,7 @@ describe("division leaves: plain labels, no competing gold", () => {
 
   it("reused division copy exists in EN and AR (no new dict keys needed)", () => {
     for (const dict of [en, ar])
-      for (const key of ["homeBusinessNavLabel", "homeIntro", "homeSignedOutCeremony",
+      for (const key of ["homeBusinessNavLabel", "homeSignedOutCeremony",
         "homeStarterWhat", "templatesTitle", "needsYouTitle"] as const)
         expect(dict[key].length, key).toBeGreaterThan(0);
   });

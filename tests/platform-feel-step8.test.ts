@@ -171,7 +171,7 @@ describe("newlyBookedSeatIds (F P2 — live map pulse)", () => {
 });
 
 describe("Step 8 dictionary keys", () => {
-  it("the headline set, the settings groups, the door welcome and the check-in line exist in both languages", () => {
+  it("the headline set and the door welcome exist in both languages", () => {
     for (const lang of ["en", "ar"] as const) {
       const dict = getDict(lang);
       expect(dict.nightHeadlineEveryone.length).toBeGreaterThan(0);
@@ -179,14 +179,13 @@ describe("Step 8 dictionary keys", () => {
       expect(dict.nightBeginsIn.length).toBeGreaterThan(0);
       expect(dict.nightBeginsTomorrow.length).toBeGreaterThan(0);
       expect(dict.nightBeginsTonight.length).toBeGreaterThan(0);
-      // Transform3: three group headings (Event/Guests/Door);
-      // Access dissolved into the Night room.
-      expect(dict.settingsGroupEvent.length).toBeGreaterThan(0);
-      expect(dict.settingsGroupGuests.length).toBeGreaterThan(0);
-      expect(dict.settingsGroupDoor.length).toBeGreaterThan(0);
       expect(dict.doorWelcome.length).toBeGreaterThan(0);
-      expect(dict.checkInHowTo.length).toBeGreaterThan(0);
-      expect(dict.checkInHowToNameList.length).toBeGreaterThan(0);
+      // Inventory33: settings group headings + check-in how-to
+      // lines deleted — rooms are the wayfinding, the scanner is
+      // the instruction; neither renders any more.
+      for (const dead of ["settingsGroupEvent", "settingsGroupGuests",
+        "settingsGroupDoor", "checkInHowTo", "checkInHowToNameList"])
+        expect(dead in dict, dead).toBe(false);
     }
     // D7 (decided: option 1, the state-aware set) — the exact
     // wording, recorded here so a later edit cannot drift it.
@@ -195,18 +194,12 @@ describe("Step 8 dictionary keys", () => {
     expect(getDict("en").nightBeginsIn).toBe("The night begins in {days} days");
     expect(getDict("en").nightBeginsTomorrow).toBe("The night begins tomorrow");
     expect(getDict("en").nightBeginsTonight).toBe("The night begins tonight");
-    expect(getDict("en").settingsGroupEvent).toBe("Event");
-    expect(getDict("en").settingsGroupGuests).toBe("Guests");
-    expect(getDict("en").settingsGroupDoor).toBe("Door");
     expect(getDict("en").doorWelcome).toBe("Welcome, {name}");
     expect(getDict("ar").nightHeadlineEveryone).toBe("الكل جوه");
     expect(getDict("ar").nightHeadlineArriving).toBe("الضيوف بيوصلوا");
     expect(getDict("ar").nightBeginsIn).toBe("الليلة بتبدأ بعد {days} يوم");
     expect(getDict("ar").nightBeginsTomorrow).toBe("الليلة بتبدأ بكرة");
     expect(getDict("ar").nightBeginsTonight).toBe("الليلة بتبدأ النهاردة");
-    expect(getDict("ar").settingsGroupEvent).toBe("المناسبة");
-    expect(getDict("ar").settingsGroupGuests).toBe("الضيوف");
-    expect(getDict("ar").settingsGroupDoor).toBe("الباب");
     expect(getDict("ar").doorWelcome).toBe("أهلاً، {name}");
   });
 });

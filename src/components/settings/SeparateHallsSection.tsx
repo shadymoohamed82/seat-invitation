@@ -13,10 +13,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
-import { LoadFailedNotice } from "@/components/ui";
+import { LoadFailedNotice, Skeleton } from "@/components/ui";
 import { defaultHallSections, sectionCounts, type HallSection, type HallSectionId } from "@/lib/shared/hall-sections";
 
-/** Self-contained like WalkinPolicyForm: own state + PATCH save. */
+/**
+ * The hallSections value renders from props — SettingsForm owns
+ * that load and its failure notice, so this section can never
+ * silently disappear (Inventory32 pattern). Only the assignment
+ * list (guests/tables) self-fetches: it must be fresh after a
+ * save turns halls on, including guests added since the Night
+ * room mounted, which the parent's mount-time snapshot cannot
+ * promise (and a parent reload would clobber unsaved Night
+ * edits). Its states stay honest: pending is a skeleton, never
+ * zero counts; a failed reload keeps the known list under the
+ * notice; editing never refetches — only a completed save does.
+ */
 export default function SeparateHallsSection({
   eventId,
   initialValue,
@@ -30,6 +41,9 @@ export default function SeparateHallsSection({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(false);
+  // Reload trigger: a completed save, not the `saved` boolean —
+  // keying on that refetched on the first keystroke after saving.
+  const [saveCount, setSaveCount] = useState(0);
   const onChange = (next: HallSection[] | null) => { setValue(next); setSaved(false); setError(false); };
   const changed = JSON.stringify(value) !== savedValue;
   async function save() {
@@ -43,6 +57,7 @@ export default function SeparateHallsSection({
       });
       if (!res.ok) throw new Error(`save failed: ${res.status}`);
       setSavedValue(JSON.stringify(value)); setSaved(true);
+      setSaveCount((c) => c + 1);
     } catch { setError(true); } finally { setSaving(false); }
   }
   const ar = lang === "ar";
@@ -51,6 +66,9 @@ export default function SeparateHallsSection({
   const [tables, setTables] = useState<{ id: string; label: string; sectionId: HallSectionId | null }[]>([]);
   const savedOn = savedValue !== "null";
   const [loadFailed, setLoadFailed] = useState(false);
+  // Has an assignment load ever landed? Until one does, the empty
+  // initial list must not render as zero counts / no guests.
+  const [assignmentsLoaded, setAssignmentsLoaded] = useState(false);
   const [loadBusy, setLoadBusy] = useState(false);
   const loadSeq = useRef(0);
   // A failed assignment load is not "no guests, zero counts":
@@ -76,6 +94,7 @@ export default function SeparateHallsSection({
       if (loadSeq.current !== seq) return;
       setGuests((data as { guests: typeof guests }).guests);
       setTables((data as { tables: typeof tables }).tables);
+      setAssignmentsLoaded(true);
       setLoadFailed(false);
     } catch {
       if (loadSeq.current === seq) setLoadFailed(true);
@@ -87,7 +106,7 @@ export default function SeparateHallsSection({
     if (!savedOn) return;
     void loadAssignments();
     return () => { loadSeq.current += 1; };
-  }, [savedOn, saved, loadAssignments]);
+  }, [savedOn, saveCount, loadAssignments]);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   async function assignBulk(sectionId: HallSectionId | null) {
@@ -189,8 +208,13 @@ export default function SeparateHallsSection({
       {savedOn && value && loadFailed && (
         <LoadFailedNotice onRetry={() => void loadAssignments()} retryBusy={loadBusy} />
       )}
-      {savedOn && value && !loadFailed && (
-        <div className="mt-4 space-y-3">
+      {savedOn && value && !assignmentsLoaded && !loadFailed && (
+        <div className="mt-4" aria-busy="true">
+          <Skeleton className="h-14 w-full rounded-2xl" />
+        </div>
+      )}
+      {savedOn && value && assignmentsLoaded && (
+        <div className="mt-4 space-y-3" aria-busy={loadBusy}>
           {/* Labelled counts, never a bare 2/10 the host must decode;
               guests with no hall yet are named, not folded away. */}
           <p className="text-sm chrome-ink-2">

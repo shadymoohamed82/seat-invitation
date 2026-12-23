@@ -100,7 +100,7 @@ describe("dashboard places — need counts (the badges)", () => {
     expect(counts.invitation).toBe(0);
   });
 
-  it("hall badge counts VIP guests without a seat, only with seating", () => {
+  it("home badge counts VIP guests without a seat, only with seating (VipAssign lives Home, not Night)", () => {
     const guests = [
       guest({ mode: "assigned", seats: [] }),
       guest({ mode: "assigned", seats: [] }),
@@ -110,8 +110,9 @@ describe("dashboard places — need counts (the badges)", () => {
       // excludes DECLINED) — badging them is an unactionable ghost.
       guest({ mode: "assigned", seats: [], status: "DECLINED" }),
     ];
-    expect(placeNeedCounts({ guests, seatRequests: 0, hasSeating: true }).night).toBe(2);
-    expect(placeNeedCounts({ guests, seatRequests: 0, hasSeating: false }).night).toBe(0);
+    expect(placeNeedCounts({ guests, seatRequests: 0, hasSeating: true }).home).toBe(2);
+    expect(placeNeedCounts({ guests, seatRequests: 0, hasSeating: true }).night).toBe(0);
+    expect(placeNeedCounts({ guests, seatRequests: 0, hasSeating: false }).home).toBe(0);
     expect(placeNeedCounts({ guests: [], seatRequests: 3, hasSeating: false }).guests).toBe(0);
   });
 
