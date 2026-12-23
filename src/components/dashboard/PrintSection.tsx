@@ -31,7 +31,8 @@ import { buildPlaceCards, type PlaceCard } from "@/lib/shared/place-cards";
 import {
   buildCateringSheet, printPackDiff, printPackSnapshot,
 } from "@/lib/shared/host-calm";
-import type { HostCalmClientState } from "./useHostCalm";
+import { ErrorNotice, LoadFailedNotice } from "@/components/ui";
+import type { HostCalmClientState, HostCalmError } from "./useHostCalm";
 import type { Event, GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
 
 /**
@@ -136,15 +137,21 @@ export default function PrintSection({
   hasSeating = true,
   lastPrint = null,
   onPrintPack,
+  calmError = null,
+  onCalmRetry,
 }: {
   event: Event;
   guests: GuestView[];
   tables: TableWithSeats[];
   theme: VenueTheme;
   hasSeating?: boolean;
-  /** Wave 4 Slice 3: last recorded pack run + recorder (host tap). */
+  /** Wave 4 Slice 3: last recorded pack run + recorder (host tap).
+      Resolves false when the run was not recorded — then the pack
+      does not print a version nobody recorded. */
   lastPrint?: HostCalmClientState["lastPrint"];
-  onPrintPack?: () => Promise<void>;
+  onPrintPack?: () => Promise<boolean | void>;
+  calmError?: HostCalmError;
+  onCalmRetry?: () => void;
 }) {
   const { dict, lang } = useLang();
   // Phase 3 (M5): covers and meal counts count SEATS on a seated
@@ -213,8 +220,16 @@ export default function PrintSection({
   const cateringSheet = buildCateringSheet(guests);
   const nextVersion = (lastPrint?.version ?? 0) + 1;
 
+  const [printFailed, setPrintFailed] = useState(false);
   async function printPack() {
-    if (onPrintPack) await onPrintPack();
+    // Record first: an unrecorded pack would claim this version
+    // again next visit. Failure says so and prints nothing; the
+    // unversioned plan/cards above still print.
+    if (onPrintPack && (await onPrintPack()) === false) {
+      setPrintFailed(true);
+      return;
+    }
+    setPrintFailed(false);
     flushSync(() => setPrintTarget("pack"));
     window.print();
   }
@@ -328,11 +343,19 @@ export default function PrintSection({
         <>
           <h3 className="font-serif mt-6 text-xl font-semibold">{dict.calmPrintPack}</h3>
           <p className="mt-1 text-sm chrome-ink-2">{dict.calmPrintPackWhat}</p>
+          {calmError === "load" && onCalmRetry && (
+            <LoadFailedNotice onRetry={onCalmRetry} />
+          )}
+          {(calmError === "act" || printFailed) && (
+            <ErrorNotice title={dict.errorTitle} reason={dict.errorWhy} action={dict.errorNext} />
+          )}
+          {calmError !== "load" && (
           <p className="mt-2 text-sm">
             {lastPrint
               ? <>{dict.calmPrintVersion} <bdi dir="ltr">{lastPrint.version}</bdi> · <bdi dir="ltr">{lastPrint.snapshot.hash}</bdi></>
               : dict.calmPrintNever}
           </p>
+          )}
           {lastPrint && (packChanged === 0
             ? <p className="mt-1 text-sm chrome-ink-2">{dict.calmReprintNone}</p>
             : <ul className="mt-1 text-sm">
@@ -341,7 +364,8 @@ export default function PrintSection({
                 {packDiff.changed.length > 0 && <li>{dict.calmReprintChanged}: {packDiff.changed.join(", ")}</li>}
               </ul>)}
           <button type="button" onClick={() => void printPack()}
-            className="mt-3 rounded-full px-4 py-2.5 text-sm font-bold"
+            disabled={calmError === "load"}
+            className="mt-3 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
             style={{ background: theme.gold, color: "var(--ink-on-gold)" }}>
             {dict.calmPrintPackButton} · {dict.calmPrintVersion} <span dir="ltr">{nextVersion}</span>
           </button>

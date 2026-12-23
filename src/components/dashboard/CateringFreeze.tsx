@@ -11,11 +11,13 @@ import { mealDisplayName } from "@/lib/i18n-client";
 import {
   cateringDiff, cateringDraft, cateringSnapshot,
 } from "@/lib/shared/host-calm";
+import { ErrorNotice, LoadFailedNotice } from "@/components/ui";
 import type { Event, GuestView, VenueTheme } from "@/lib/types";
-import type { HostCalmClientState } from "./useHostCalm";
+import type { HostCalmClientState, HostCalmError } from "./useHostCalm";
 
 export default function CateringFreeze({
   event, guests, theme, hasSeating, freeze, busy, onFreeze, onUnfreeze,
+  calmError = null, onCalmRetry,
 }: {
   event: Event;
   guests: GuestView[];
@@ -25,6 +27,10 @@ export default function CateringFreeze({
   busy: boolean;
   onFreeze: () => void;
   onUnfreeze: () => void;
+  /** Load failure holds freeze/unfreeze (state unknown); act
+      failure leaves the same button as the retry. */
+  calmError?: HostCalmError;
+  onCalmRetry?: () => void;
 }) {
   const { dict, lang } = useLang();
   const [copied, setCopied] = useState(false);
@@ -47,8 +53,14 @@ export default function CateringFreeze({
           <span key={m}> · {mealName(m)} <bdi dir="ltr">{now.meals[m] ?? 0}</bdi></span>
         ))}
       </p>
+      {calmError === "load" && onCalmRetry && (
+        <LoadFailedNotice onRetry={onCalmRetry} />
+      )}
+      {calmError === "act" && (
+        <ErrorNotice title={dict.errorTitle} reason={dict.errorWhy} action={dict.errorNext} />
+      )}
       {!freeze ? (
-        <button type="button" disabled={busy} onClick={onFreeze}
+        <button type="button" disabled={busy || calmError === "load"} onClick={onFreeze}
           className="pill-action mt-3 min-h-11 rounded-full border px-4 py-2 text-sm font-semibold">
           {dict.calmFreezeNow}
         </button>
@@ -73,16 +85,16 @@ export default function CateringFreeze({
               <p className="mt-3 chrome-ink-2">{dict.calmDraft}</p>
               <pre className="mt-1 whitespace-pre-wrap rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3" dir="auto">{draft}</pre>
               <button type="button" className="pill-action mt-2 rounded-full border px-4 py-2 font-semibold"
-                onClick={() => { void navigator.clipboard?.writeText(draft); setCopied(true); }}>
+                onClick={() => { void navigator.clipboard?.writeText(draft).then(() => setCopied(true), () => setCopied(false)); }}>
                 {copied ? dict.calmCopied : dict.calmCopyDraft}
               </button>
             </>
           )}
-          <button type="button" disabled={busy} onClick={onUnfreeze}
+          <button type="button" disabled={busy || calmError === "load"} onClick={onUnfreeze}
             className="pill-action ms-2 mt-2 rounded-full border px-4 py-2 font-semibold">
             {dict.calmUnfreeze}
           </button>
-          <button type="button" disabled={busy} onClick={onFreeze}
+          <button type="button" disabled={busy || calmError === "load"} onClick={onFreeze}
             className="pill-action ms-2 mt-2 rounded-full border px-4 py-2 font-semibold">
             {dict.calmFreezeNow}
           </button>

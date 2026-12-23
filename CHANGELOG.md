@@ -7,6 +7,18 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- CI487 root fix (2026-12-23): CI #487 at final head `c2b5f77`
+  literal FAILED (run 51317126357) — `silent-load-siblings`
+  structural pin expected `LoadFailedNotice`/`onCalmRetry` in
+  `CateringFreeze.tsx`/`PrintSection.tsx`, but those files (and
+  `useHostCalm.ts`, whose `error`/`retry` the already-pushed
+  Dashboard consumes) were never in the push list; they sat in
+  the next local package while the test shipped. Same F15
+  file-list class as CI483, and Shady reported the failure
+  first (F11). Fix ships exactly the three omitted files;
+  pre-push completeness rule: every pushed test's read targets
+  and every pushed file's imports must be in the paths list or
+  verified identical on remote head before pushing.
 - Inventory27 parallel + CI483 root fix (2026-12-23): CI #483 at
   `990d9ca` literal FAILED (run 51279716561, typecheck/test/build/
   lighthouse) — root cause: the 24-file Silent26 push omitted
