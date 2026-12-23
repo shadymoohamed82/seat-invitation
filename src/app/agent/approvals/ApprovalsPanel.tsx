@@ -7,10 +7,20 @@
  * can prove the decision fits that input and nothing else. All
  * authority is server-side; this component only renders what the
  * owner-scoped API returns. Nothing is sent anywhere from here.
+ *
+ * Failure honesty (the room's contract): a first load that
+ * fails is the load-failed notice with an in-place Try again,
+ * never "nothing waiting"; a refresh that fails after requests
+ * are on screen keeps them visible, names the failure, and
+ * offers the same retry — known requests are never cleared
+ * into an empty claim, and stale is never shown as fresh. A
+ * refused/failed decision is its own line (agentApprovalsError)
+ * beside the refreshed list, distinct from a load failure.
  */
 import { useCallback, useEffect, useState } from "react";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { csrfHeaders } from "@/lib/host-client";
+import { ErrorNotice } from "@/components/ui";
 import {
   approvalDecisionOutcome, approvalIsExpired, venueCountsLine,
 } from "./agent-panel-view";
@@ -51,20 +61,27 @@ export default function ApprovalsPanel(
 ) {
   const [approvals, setApprovals] = useState<PendingApproval[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Decision refused/failed (list itself may be fresh) vs the
+  // list load failing (known list retained, labelled stale).
   const [error, setError] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await api("/api/agent/approvals");
-      if (!res.ok) { setError(true); setApprovals([]); return; }
+      if (!res.ok) { setLoadError(true); return; }
       const data = (await res.json()) as { approvals: PendingApproval[] };
-      setError(false);
+      setLoadError(false);
       setApprovals(data.approvals);
     } catch {
-      // Network failure reads as an error, never stuck loading.
-      setError(true);
-      setApprovals([]);
+      // Network failure reads as a load failure with the known
+      // list kept — never cleared, never stuck loading.
+      setLoadError(true);
+    } finally {
+      setLoading(false);
     }
   }, []);
   // Reloads when a proposal was just prepared above, so the new
@@ -81,8 +98,10 @@ export default function ApprovalsPanel(
         body: JSON.stringify({ decision, bindingHash: item.bindingHash }),
       });
       // Refused (expired, already decided, changed): refresh so
-      // the stale card clears instead of erroring forever, then
-      // re-raise the error load() cleared on success.
+      // the stale card clears instead of erroring forever; the
+      // decision error stays its own line beside the list (and
+      // if that refresh also fails, the retained list is
+      // labelled stale with its own retry).
       if (!res.ok) { await load(); setError(true); return; }
       const data = (await res.json().catch(() => null)) as
         { task?: { status?: string } } | null;
@@ -139,15 +158,24 @@ export default function ApprovalsPanel(
           {dict.agentApprovalsError}
         </p>
       )}
+      {loadError && (
+        <ErrorNotice
+          title={approvals === null
+            ? dict.loadFailedTitle : dict.error}
+          reason={dict.loadFailedWhy}
+          onRetry={() => void load()} retryBusy={loading}
+        />
+      )}
       {notice && (
         <p className="text-sm font-semibold" role="status">{notice}</p>
       )}
-      {approvals === null && !error && (
+      {approvals === null && !loadError && (
         <p className="text-sm chrome-ink-2" role="status">
           {dict.loading}
         </p>
       )}
-      {approvals !== null && approvals.length === 0 && !error && (
+      {approvals !== null && approvals.length === 0
+        && !error && !loadError && (
         <p className="text-sm leading-relaxed chrome-ink-2">
           {dict.agentApprovalsEmpty}
         </p>

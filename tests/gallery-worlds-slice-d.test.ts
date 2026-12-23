@@ -110,9 +110,6 @@ describe("gallery choice diet (slice D)", () => {
       expect(lib, key).toContain(`"${key}"`);
     }
     expect(lib).not.toContain('"baby-shower"');
-    expect(en.galleryWorkTitle).toBeTruthy();
-    expect(ar.galleryWorkTitle).toBeTruthy();
-    expect(en.galleryWorkTitle).not.toBe(ar.galleryWorkTitle);
   });
 
   it("card miniature reads as the invitation: date + venue, no dress-code note", () => {

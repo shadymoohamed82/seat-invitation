@@ -222,7 +222,12 @@ describe("panel wiring guards (existing APIs only, human decides)", () => {
   it("propose posts only events.rename to the existing propose API", () => {
     expect(propose).toContain('fetch("/api/agent/propose"');
     expect(propose).toContain('toolName: "events.rename"');
-    expect(propose).toContain('fetch("/api/auth/me"');
+    // Lane C: the room owns the one /api/auth/me load + occasion
+    // selection and passes it down; the panel never re-fetches it
+    // (behavioural proof: prepared-room-children-siblings).
+    expect(propose).not.toContain('fetch("/api/auth/me"');
+    expect(propose).toContain("selection: OwnedEventSelection");
+    expect(wrapper).toContain('fetch("/api/auth/me"');
     expect(propose).toContain("csrfHeaders()");
     // No execution, sending or approval from the propose panel.
     expect(propose).not.toContain("/api/agent/approvals/");

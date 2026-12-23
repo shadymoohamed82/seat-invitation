@@ -8,7 +8,7 @@
  * host's explicit tap); print runs are append-only versions.
  */
 import { randomUUID } from "node:crypto";
-import { getDb, nowIso, row, rows } from "@/lib/db";
+import { getDb, nowIso, row, rows, withTransaction, type DbAdapter } from "@/lib/db";
 import {
   cateringSnapshot, printPackSnapshot,
   type CalmGuest, type CateringSnapshot, type PrintPackSnapshot,
@@ -22,8 +22,11 @@ interface GuestRow {
 }
 interface SeatRow { guest_id: string; table_label: string; seat_label: string; display_name: string | null }
 
-async function loadCalmGuests(eventId: string): Promise<{ guests: CalmGuest[]; displayNames: Map<string, string> }> {
-  const db = await getDb();
+async function loadCalmGuests(
+  eventId: string,
+  tx?: DbAdapter,
+): Promise<{ guests: CalmGuest[]; displayNames: Map<string, string> }> {
+  const db = tx ?? (await getDb());
   const guestRows = rows<GuestRow>(await db.prepare(
     `SELECT id, name, status, meal, party_size, note, access_request
      FROM guests WHERE event_id = ?`,
@@ -90,18 +93,48 @@ export async function unfreezeCatering(eventId: string): Promise<void> {
   await db.prepare(`DELETE FROM event_catering_freeze WHERE event_id = ?`).run(eventId);
 }
 
+/**
+ * Record one print-pack run with the next version for THIS event.
+ *
+ * Version allocation is MAX(version)+1 and idx_print_runs_event
+ * (migration 031) is non-unique, so the read-then-insert must be
+ * serialised or two managers printing at once both read the same
+ * MAX and record duplicate versions (proven RED: 8 parallel runs
+ * all landed version 1). The event row is the lock: one
+ * transaction locks `events WHERE id = ? FOR UPDATE` on Postgres
+ * (SQLite serialises writers with BEGIN IMMEDIATE, so it needs no
+ * lock clause — the link-resends precedent), then reads the
+ * snapshot, the MAX and inserts, all under that lock. A concurrent
+ * print for the same event waits and then sees the committed MAX;
+ * a foreign event locks a different row, so its numbering is
+ * neither blocked nor moved. Reading the snapshot after the lock
+ * also keeps version order equal to snapshot order.
+ *
+ * No UNIQUE(event_id, version) migration: it would fail to build
+ * over any duplicate versions the race already wrote in
+ * production, and renumbering printed history to satisfy it would
+ * rewrite what the door team was handed. The lock prevents new
+ * duplicates without touching history. Callers must not already
+ * hold a transaction (the host-calm route does not).
+ */
 export async function recordPrintRun(eventId: string): Promise<NonNullable<HostCalmState["lastPrint"]>> {
-  const { guests, displayNames } = await loadCalmGuests(eventId);
-  const snapshot = printPackSnapshot(guests, displayNames);
-  const db = await getDb();
-  const prev = row<{ v: number | null }>(await db.prepare(
-    `SELECT MAX(version) AS v FROM event_print_runs WHERE event_id = ?`,
-  ).get(eventId));
-  const version = (prev?.v ?? 0) + 1;
-  const createdAt = nowIso();
-  await db.prepare(
-    `INSERT INTO event_print_runs (id, event_id, version, hash, snapshot_json, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(randomUUID(), eventId, version, snapshot.hash, JSON.stringify(snapshot), createdAt);
-  return { version, createdAt, snapshot };
+  return withTransaction(async (tx) => {
+    const lock = tx.kind === "pg" ? " FOR UPDATE" : "";
+    const event = row<{ id: string }>(
+      await tx.prepare(`SELECT id FROM events WHERE id = ?${lock}`).get(eventId),
+    );
+    if (!event) throw new Error("Event not found");
+    const { guests, displayNames } = await loadCalmGuests(eventId, tx);
+    const snapshot = printPackSnapshot(guests, displayNames);
+    const prev = row<{ v: number | null }>(await tx.prepare(
+      `SELECT MAX(version) AS v FROM event_print_runs WHERE event_id = ?`,
+    ).get(eventId));
+    const version = (prev?.v ?? 0) + 1;
+    const createdAt = nowIso();
+    await tx.prepare(
+      `INSERT INTO event_print_runs (id, event_id, version, hash, snapshot_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    ).run(randomUUID(), eventId, version, snapshot.hash, JSON.stringify(snapshot), createdAt);
+    return { version, createdAt, snapshot };
+  });
 }

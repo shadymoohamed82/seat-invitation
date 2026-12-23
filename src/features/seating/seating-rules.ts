@@ -40,10 +40,9 @@
 // Hall reads are a sibling module (hall-reads.ts, row 5 5D): R2
 // forbids the sibling import, so listTablesWithSeats routes
 // through the venues shim re-export (D-5-8).
-import { getDb, row, rows, withTransaction, nowIso } from "@/lib/db";
+import { getDb, row, rows, withTransaction, nowIso, type DbAdapter } from "@/lib/db";
 import { newId } from "@/lib/tokens";
 import { BookingError } from "@/lib/error-codes";
-import { getGuestById } from "@/lib/guests";
 import { listTablesWithSeats } from "./hall-reads";
 // Check7 slice B: rule types live in shared (seating-rule-types.ts);
 // re-exported so the seating public surface is unchanged.
@@ -84,46 +83,104 @@ export interface KeepApartRule {
   guestBName: string;
 }
 
+/**
+ * Atomicity (Lane A): every rule write is check-then-write, so it
+ * runs in ONE transaction under the event-row lock — the
+ * link-resends dedupe precedent. On Postgres the lock serialises
+ * concurrent writers for the event (the second waits, then sees
+ * the committed row and gets the duplicate/conflict answer);
+ * SQLite serialises writers with BEGIN IMMEDIATE, so it needs no
+ * lock clause. Without this, two concurrent adds could both pass
+ * the check and insert duplicates — or a must_together +
+ * must_apart contradiction — and a must_apart rule could land
+ * while its keep_apart enforcement silently failed. Callers must
+ * not already hold a transaction (the seating-rules / keep-apart
+ * routes do not).
+ */
+async function lockEventRow(tx: DbAdapter, eventId: string): Promise<void> {
+  if (tx.kind === "pg") {
+    await tx.prepare(`SELECT id FROM events WHERE id = ? FOR UPDATE`).get(eventId);
+  }
+}
+
+/** Tenant-scoped guest lookup: name only, only inside this event. */
+async function guestNameInEvent(
+  tx: DbAdapter,
+  eventId: string,
+  guestId: string,
+): Promise<string | undefined> {
+  const found = row<{ name: string }>(
+    await tx
+      .prepare(`SELECT name FROM guests WHERE id = ? AND event_id = ?`)
+      .get(guestId, eventId),
+  );
+  return found?.name;
+}
+
+const PAIR_WHERE = `((guest_a_id = ? AND guest_b_id = ?) OR (guest_a_id = ? AND guest_b_id = ?))`;
+
+async function keepApartPairExists(
+  tx: DbAdapter,
+  eventId: string,
+  guestAId: string,
+  guestBId: string,
+): Promise<boolean> {
+  const existing = row<{ id: string }>(
+    await tx
+      .prepare(`SELECT id FROM keep_apart WHERE event_id = ? AND ${PAIR_WHERE}`)
+      .get(eventId, guestAId, guestBId, guestBId, guestAId),
+  );
+  return existing !== undefined;
+}
+
+async function insertKeepApartRow(
+  tx: DbAdapter,
+  eventId: string,
+  guestAId: string,
+  guestBId: string,
+): Promise<string> {
+  const id = newId();
+  await tx
+    .prepare(`INSERT INTO keep_apart (id, event_id, guest_a_id, guest_b_id) VALUES (?, ?, ?, ?)`)
+    .run(id, eventId, guestAId, guestBId);
+  return id;
+}
+
 export async function addKeepApart(eventId: string, guestAId: string, guestBId: string): Promise<KeepApartRule> {
   if (guestAId === guestBId) {
     throw new Error("A guest cannot be kept apart from themselves.");
   }
-  const a = await getGuestById(guestAId);
-  const b = await getGuestById(guestBId);
-  if (!a || a.eventId !== eventId || !b || b.eventId !== eventId) {
-    throw new Error("Both guests must belong to this event.");
-  }
-  const db = await getDb();
-  const existing = row<{ id: string }>(
-    await db
-      .prepare(
-        `SELECT id FROM keep_apart WHERE event_id = ?
-         AND ((guest_a_id = ? AND guest_b_id = ?) OR (guest_a_id = ? AND guest_b_id = ?))`,
-      )
-      .get(eventId, guestAId, guestBId, guestBId, guestAId),
-  );
-  if (existing) {
-    throw new Error("Those two guests are already kept apart.");
-  }
-  const id = newId();
-  await db.prepare(
-    `INSERT INTO keep_apart (id, event_id, guest_a_id, guest_b_id) VALUES (?, ?, ?, ?)`,
-  ).run(id, eventId, guestAId, guestBId);
-  return { id, eventId, guestAId, guestAName: a.name, guestBId, guestBName: b.name };
+  return withTransaction(async (tx) => {
+    await lockEventRow(tx, eventId);
+    const aName = await guestNameInEvent(tx, eventId, guestAId);
+    const bName = await guestNameInEvent(tx, eventId, guestBId);
+    if (aName === undefined || bName === undefined) {
+      throw new Error("Both guests must belong to this event.");
+    }
+    if (await keepApartPairExists(tx, eventId, guestAId, guestBId)) {
+      throw new Error("Those two guests are already kept apart.");
+    }
+    const id = await insertKeepApartRow(tx, eventId, guestAId, guestBId);
+    return { id, eventId, guestAId, guestAName: aName, guestBId, guestBName: bName };
+  });
 }
 
 export async function removeKeepApart(eventId: string, ruleId: string): Promise<boolean> {
-  const db = await getDb();
-  return (
-    (await db
-      .prepare(`DELETE FROM keep_apart WHERE id = ? AND event_id = ?`)
-      .run(ruleId, eventId)).changes > 0
-  );
+  return withTransaction(async (tx) => {
+    await lockEventRow(tx, eventId);
+    return (
+      (await tx
+        .prepare(`DELETE FROM keep_apart WHERE id = ? AND event_id = ?`)
+        .run(ruleId, eventId)).changes > 0
+    );
+  });
 }
 
 export async function listKeepApart(eventId: string): Promise<KeepApartRule[]> {
   // Slice H: one JOIN, not 1 + 2N guest lookups fanned out with
   // Promise.all against the pg pool (max 2) on every dashboard load.
+  // Joins are tenant-scoped: a corrupt cross-event row reads as
+  // "Removed guest", never another event's guest name.
   const db = await getDb();
   const found = rows<Record<string, unknown>>(
     await db
@@ -131,8 +188,8 @@ export async function listKeepApart(eventId: string): Promise<KeepApartRule[]> {
         `SELECT k.id, k.event_id, k.guest_a_id, k.guest_b_id,
                 ga.name AS guest_a_name, gb.name AS guest_b_name
          FROM keep_apart k
-         LEFT JOIN guests ga ON ga.id = k.guest_a_id
-         LEFT JOIN guests gb ON gb.id = k.guest_b_id
+         LEFT JOIN guests ga ON ga.id = k.guest_a_id AND ga.event_id = k.event_id
+         LEFT JOIN guests gb ON gb.id = k.guest_b_id AND gb.event_id = k.event_id
          WHERE k.event_id = ? ORDER BY k.id`,
       )
       .all(eventId),
@@ -200,119 +257,129 @@ export async function addSeatingRule(
   note?: string,
 ): Promise<SeatingRule> {
   if (!KINDS.includes(kind)) throw new Error("Unknown seating rule kind.");
-  const a = await getGuestById(guestAId);
-  if (!a || a.eventId !== eventId) throw new Error("The first guest must belong to this event.");
-  let b = null;
-  if (kind === "vip_near_stage") {
-    if (guestBId) throw new Error("A VIP-near-stage rule names one guest only.");
-  } else {
-    if (!guestBId) throw new Error("This rule needs two guests.");
-    if (guestBId === guestAId) throw new Error("A guest cannot have a seating rule with themselves.");
-    b = await getGuestById(guestBId);
-    if (!b || b.eventId !== eventId) throw new Error("Both guests must belong to this event.");
-  }
-  const db = await getDb();
-  // NOTE: `= ?` (not `IS ?`) — a bound parameter after IS is a syntax
-  // error on Postgres. guestBId is non-null for every kind checked
-  // here; vip_near_stage duplicates are checked by guest alone below.
-  const pairWhere = `((guest_a_id = ? AND guest_b_id = ?) OR (guest_a_id = ? AND guest_b_id = ?))`;
-  const existing = row<{ id: string }>(
-    await db
-      .prepare(
-        `SELECT id FROM seating_rules WHERE event_id = ? AND kind = ? AND ${pairWhere}`,
-      )
-      .get(eventId, kind, guestAId, guestBId, guestBId, guestAId),
-  );
-  if (existing) throw new Error("That seating rule already exists.");
-  if (kind === "vip_near_stage") {
-    const dup = row<{ id: string }>(
-      await db
+  // One transaction under the event-row lock (see lockEventRow):
+  // guest validation, duplicate/opposite checks, the rule insert
+  // and the must_apart keep_apart enforcement land together or
+  // not at all — a displayed rule is always an enforced rule.
+  return withTransaction(async (tx) => {
+    await lockEventRow(tx, eventId);
+    const aName = await guestNameInEvent(tx, eventId, guestAId);
+    if (aName === undefined) throw new Error("The first guest must belong to this event.");
+    let bName: string | null = null;
+    if (kind === "vip_near_stage") {
+      if (guestBId) throw new Error("A VIP-near-stage rule names one guest only.");
+    } else {
+      if (!guestBId) throw new Error("This rule needs two guests.");
+      if (guestBId === guestAId) throw new Error("A guest cannot have a seating rule with themselves.");
+      const foundB = await guestNameInEvent(tx, eventId, guestBId);
+      if (foundB === undefined) throw new Error("Both guests must belong to this event.");
+      bName = foundB;
+    }
+    // NOTE: `= ?` (not `IS ?`) — a bound parameter after IS is a syntax
+    // error on Postgres. guestBId is non-null for every kind checked
+    // here; vip_near_stage duplicates are checked by guest alone below.
+    const existing = row<{ id: string }>(
+      await tx
         .prepare(
-          `SELECT id FROM seating_rules WHERE event_id = ? AND kind = 'vip_near_stage' AND guest_a_id = ?`,
+          `SELECT id FROM seating_rules WHERE event_id = ? AND kind = ? AND ${PAIR_WHERE}`,
         )
-        .get(eventId, guestAId),
+        .get(eventId, kind, guestAId, guestBId, guestBId, guestAId),
     );
-    if (dup) throw new Error("That guest already has a VIP-near-stage rule.");
-  }
-  // must_together and must_apart are mutually exclusive for a pair.
-  if (kind === "must_together" || kind === "must_apart") {
-    const opposite = kind === "must_together" ? "must_apart" : "must_together";
-    const clash = row<{ id: string }>(
-      await db
-        .prepare(
-          `SELECT id FROM seating_rules WHERE event_id = ? AND kind = ? AND ${pairWhere}`,
-        )
-        .get(eventId, opposite, guestAId, guestBId, guestBId, guestAId),
-    );
-    if (clash) {
-      // A typed BookingError, not a plain Error: handleError maps it
-      // to the registry's RULE_CONFLICT 409 (a plain Error would land
-      // as 400 VALIDATION_FAILED). The reason is preserved in the
-      // message, and the UI already handles RULE_CONFLICT.
-      throw new BookingError(
-        "RULE_CONFLICT",
-        `Those two guests already have a ${opposite.replace("_", " ")} rule — remove it first.`,
+    if (existing) throw new Error("That seating rule already exists.");
+    if (kind === "vip_near_stage") {
+      const dup = row<{ id: string }>(
+        await tx
+          .prepare(
+            `SELECT id FROM seating_rules WHERE event_id = ? AND kind = 'vip_near_stage' AND guest_a_id = ?`,
+          )
+          .get(eventId, guestAId),
       );
+      if (dup) throw new Error("That guest already has a VIP-near-stage rule.");
     }
-  }
-  const id = newId();
-  await db.prepare(
-    `INSERT INTO seating_rules (id, event_id, kind, guest_a_id, guest_b_id, note, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  ).run(id, eventId, kind, guestAId, guestBId, note?.trim() ? note.trim() : null, nowIso());
-  // must_apart is enforced by keep_apart on every seating path — keep
-  // the two tables in sync at write time so they can never drift.
-  if (kind === "must_apart" && guestBId) {
-    try {
-      await addKeepApart(eventId, guestAId, guestBId);
-    } catch {
-      // A keep-apart row may already exist (added before this rule
-      // table existed) — the rule is still valid; enforcement reads
-      // keep_apart, so nothing is lost.
+    // must_together and must_apart are mutually exclusive for a pair.
+    if ((kind === "must_together" || kind === "must_apart") && guestBId) {
+      const opposite = kind === "must_together" ? "must_apart" : "must_together";
+      const clash = row<{ id: string }>(
+        await tx
+          .prepare(
+            `SELECT id FROM seating_rules WHERE event_id = ? AND kind = ? AND ${PAIR_WHERE}`,
+          )
+          .get(eventId, opposite, guestAId, guestBId, guestBId, guestAId),
+      );
+      if (clash) {
+        // A typed BookingError, not a plain Error: handleError maps it
+        // to the registry's RULE_CONFLICT 409 (a plain Error would land
+        // as 400 VALIDATION_FAILED). The reason is preserved in the
+        // message, and the UI already handles RULE_CONFLICT.
+        throw new BookingError(
+          "RULE_CONFLICT",
+          `Those two guests already have a ${opposite.replace("_", " ")} rule — remove it first.`,
+        );
+      }
     }
-  }
-  return {
-    id,
-    eventId,
-    kind,
-    guestAId,
-    guestAName: a.name,
-    guestBId,
-    guestBName: b?.name ?? null,
-    note: note?.trim() ? note.trim() : null,
-  };
+    const id = newId();
+    const cleanNote = note?.trim() ? note.trim() : null;
+    await tx.prepare(
+      `INSERT INTO seating_rules (id, event_id, kind, guest_a_id, guest_b_id, note, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).run(id, eventId, kind, guestAId, guestBId, cleanNote, nowIso());
+    // must_apart is enforced by keep_apart on every seating path —
+    // write the enforcement row in this same transaction. A
+    // pre-existing keep_apart row (added before this rule) already
+    // enforces it, so it is kept as the one enforcement row; any
+    // other failure propagates and rolls the rule back with it.
+    if (kind === "must_apart" && guestBId) {
+      if (!(await keepApartPairExists(tx, eventId, guestAId, guestBId))) {
+        await insertKeepApartRow(tx, eventId, guestAId, guestBId);
+      }
+    }
+    return {
+      id,
+      eventId,
+      kind,
+      guestAId,
+      guestAName: aName,
+      guestBId,
+      guestBName: bName,
+      note: cleanNote,
+    };
+  });
 }
 
 export async function removeSeatingRule(eventId: string, ruleId: string): Promise<boolean> {
-  const db = await getDb();
-  const found = row<{ kind: string; guest_a_id: string; guest_b_id: string | null }>(
-    await db.prepare(`SELECT kind, guest_a_id, guest_b_id FROM seating_rules WHERE id = ? AND event_id = ?`).get(ruleId, eventId),
-  );
-  if (!found) return false;
-  await db.prepare(`DELETE FROM seating_rules WHERE id = ? AND event_id = ?`).run(ruleId, eventId);
-  if (found.kind === "must_apart" && found.guest_b_id) {
-    // Remove the paired keep-apart row (if one exists for this pair).
-    for (const r of await listKeepApart(eventId)) {
-      if (
-        (r.guestAId === found.guest_a_id && r.guestBId === found.guest_b_id) ||
-        (r.guestAId === found.guest_b_id && r.guestBId === found.guest_a_id)
-      ) {
-        await removeKeepApart(eventId, r.id);
-      }
+  // Rule + paired keep_apart enforcement delete in one transaction
+  // under the event-row lock: the two tables can never drift, and
+  // a concurrent add cannot interleave between the deletes.
+  return withTransaction(async (tx) => {
+    await lockEventRow(tx, eventId);
+    const found = row<{ kind: string; guest_a_id: string; guest_b_id: string | null }>(
+      await tx.prepare(`SELECT kind, guest_a_id, guest_b_id FROM seating_rules WHERE id = ? AND event_id = ?`).get(ruleId, eventId),
+    );
+    if (!found) return false;
+    if (found.kind === "must_apart" && found.guest_b_id) {
+      await tx
+        .prepare(`DELETE FROM keep_apart WHERE event_id = ? AND ${PAIR_WHERE}`)
+        .run(eventId, found.guest_a_id, found.guest_b_id, found.guest_b_id, found.guest_a_id);
     }
-  }
-  return true;
+    const deleted = await tx
+      .prepare(`DELETE FROM seating_rules WHERE id = ? AND event_id = ?`)
+      .run(ruleId, eventId);
+    return deleted.changes > 0;
+  });
 }
 
 export async function listSeatingRules(eventId: string): Promise<SeatingRule[]> {
   // Slice H: one JOIN, not 1 + 2N guest lookups (see listKeepApart).
+  // Explicit columns and tenant-scoped joins: a corrupt cross-event
+  // row reads as "Removed guest", never another event's guest name.
   const found = rows<Record<string, unknown>>(
     await (await getDb())
       .prepare(
-        `SELECT sr.*, ga.name AS guest_a_name, gb.name AS guest_b_name
+        `SELECT sr.id, sr.event_id, sr.kind, sr.guest_a_id, sr.guest_b_id, sr.note,
+                ga.name AS guest_a_name, gb.name AS guest_b_name
          FROM seating_rules sr
-         LEFT JOIN guests ga ON ga.id = sr.guest_a_id
-         LEFT JOIN guests gb ON gb.id = sr.guest_b_id
+         LEFT JOIN guests ga ON ga.id = sr.guest_a_id AND ga.event_id = sr.event_id
+         LEFT JOIN guests gb ON gb.id = sr.guest_b_id AND gb.event_id = sr.event_id
          WHERE sr.event_id = ? ORDER BY sr.created_at`,
       )
       .all(eventId),
@@ -324,7 +391,9 @@ export async function listSeatingRules(eventId: string): Promise<SeatingRule[]> 
     guestAId: r.guest_a_id as string,
     guestAName: (r.guest_a_name as string | null) ?? "Removed guest",
     guestBId: (r.guest_b_id as string | null) ?? null,
-    guestBName: (r.guest_b_name as string | null) ?? null,
+    guestBName: r.guest_b_id
+      ? ((r.guest_b_name as string | null) ?? "Removed guest")
+      : null,
     note: (r.note as string | null) ?? null,
   }));
 }

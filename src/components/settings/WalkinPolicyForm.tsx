@@ -8,9 +8,12 @@
  * - "door-admits": wedding rush — door admits + counts at once; a
  *   full seated hall still waits for the host.
  * - "closed": strict night — polite refusal, nothing recorded.
- * Self-contained like DeadlineDispositionForm: own read + PATCH.
+ * Rendered by SettingsForm in the Night room, from the value
+ * SettingsForm already loaded — no self-fetch (SettingsForm is
+ * the host gate and owns load-failure + retry, so this section
+ * can never silently disappear); PATCH on save only.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
 import type { WalkinPolicy } from "@/lib/shared/door-rush";
@@ -27,24 +30,6 @@ export default function WalkinPolicyForm({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(false);
-  const [isHost, setIsHost] = useState<boolean | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    hostFetch(`/api/events/${eventId}`, eventId, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data) return;
-        setIsHost(data.host === true);
-        const server = data.event?.walkinPolicy;
-        if (server === "host-decides" || server === "door-admits" || server === "closed") {
-          setValue(server);
-          setSavedValue(server);
-        }
-      })
-      .catch(() => { if (!cancelled) setIsHost(false); });
-    return () => { cancelled = true; };
-  }, [eventId]);
-  if (isHost !== true) return null;
   const changed = value !== savedValue;
 
   async function save() {

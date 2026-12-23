@@ -48,9 +48,7 @@ describe("CI242 copy values survive i18n overwrites", () => {
     expect(getDict("ar").nightBeginsTonight).toBe("الليلة بتبدأ النهاردة");
   });
 
-  it("pins arrival / deleted / reserved copy in both languages", () => {
-    expect(getDict("en").noCheckInsYet).toBe("No one has arrived yet");
-    expect(getDict("ar").noCheckInsYet).toBe("لم يصل أحد بعد");
+  it("pins deleted / reserved copy in both languages", () => {
     expect(getDict("en").eventDeletedTitle).toBe("This event no longer exists");
     expect(getDict("ar").eventDeletedTitle).toBe("هذه المناسبة لم تعد موجودة");
     expect(getDict("en").heldForYou).toBe("Reserved for you");

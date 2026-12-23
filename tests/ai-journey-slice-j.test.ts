@@ -40,7 +40,7 @@ describe("slice J AI journey entries", () => {
     expect(ar.aiJourneyQueryChip).toMatch(pending);
   });
   it("copy is language-pure and never promises sending", () => {
-    for (const k of ["aiJourneyTitle", "aiJourneyProducer", "aiJourneyQueryChip", "aiJourneyWritingHome", "aiJourneyWritingEvent", "aiJourneyNote"] as const) {
+    for (const k of ["aiJourneyTitle", "aiJourneyProducer", "aiJourneyQueryChip", "aiJourneyNote"] as const) {
       expect(en[k], k).toBeTruthy();
       expect(ar[k], k).toBeTruthy();
       expect(en[k]).not.toMatch(/[؀-ۿ]/);

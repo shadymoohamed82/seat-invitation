@@ -46,7 +46,6 @@ describe("mascot character system", () => {
     for (const key of [
       "mascotWelcome",
       "mascotEmpty",
-      "mascotSuccess",
       "mascotLabel",
     ] as const) {
       expect(en[key].length).toBeGreaterThan(0);
@@ -57,7 +56,7 @@ describe("mascot character system", () => {
     // The bear has no name: no name key, and no proposed name in copy.
     expect(en).not.toHaveProperty("mascotName");
     expect(ar).not.toHaveProperty("mascotName");
-    for (const v of [en.mascotWelcome, en.mascotEmpty, en.mascotSuccess, en.mascotLabel]) {
+    for (const v of [en.mascotWelcome, en.mascotEmpty, en.mascotLabel]) {
       expect(v).not.toContain("Qaws");
     }
   });

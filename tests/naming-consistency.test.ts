@@ -32,8 +32,6 @@ describe("Guests: two destinations, two names", () => {
   });
   it("the guests page keeps its own plain name", () => {
     expect(en.guests).toBe("Guests");
-    expect(en.viewGuests).toBe(en.guests);
-    expect(ar.viewGuests).toBe(ar.guests);
     expect(en.menuGuests).not.toBe(en.guests);
   });
 });
@@ -47,9 +45,7 @@ describe("Templates: section / ready-made / mine", () => {
   });
   it("ready-made is the only name for ours", () => {
     expect(en.galleryTitle).toBe("Ready-made templates");
-    expect(en.homeReadyTemplatesTitle).toBe(en.galleryTitle);
     expect(en.templatesStartersTitle).toBe(en.galleryTitle);
-    expect(ar.homeReadyTemplatesTitle).toBe(ar.galleryTitle);
     expect(ar.templatesStartersTitle).toBe(ar.galleryTitle);
   });
   it("mine is the only name for the account's own", () => {
@@ -93,14 +89,13 @@ describe("insider words never reach a person", () => {
   it("the plain names are the ones in use", () => {
     expect(en.shareHostLabel).toContain("management link");
     expect(en.shareDeputyLabel).toContain("Helper link");
-    expect(en.accountClaim).toContain("account");
     expect(ar.shareHostLabel).toContain("رابط الإدارة");
     expect(ar.shareDeputyLabel).toContain("رابط المساعد");
   });
   it("language purity on the renamed keys", () => {
     const keys = [
-      "menuGuests", "viewGuests", "templatesTitle",
-      "homeReadyTemplatesTitle", "templatesStartersTitle",
+      "menuGuests", "templatesTitle",
+      "templatesStartersTitle",
       "templatesYourTitle", "navOrganizerHome",
       "organizerHomeTitle", "shareHostLabel", "shareDeputyLabel",
     ] as const;

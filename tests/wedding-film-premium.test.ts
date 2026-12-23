@@ -84,7 +84,7 @@ describe("envelope ceremony (source pins)", () => {
   it("countdown unit words exist in both languages, pure", () => {
     const en = getDict("en");
     const ar = getDict("ar");
-    for (const k of ["filmCountdownDays", "filmCountdownHours", "filmCountdownMinutes", "filmCountdownSeconds"] as const) {
+    for (const k of ["filmCountdownDays", "filmCountdownHours", "filmCountdownMinutes"] as const) {
       expect(en[k]).toMatch(/^[A-Za-z ]+$/);
       expect(ar[k]).toMatch(/^[\u0600-\u06FF ]+$/);
     }

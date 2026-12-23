@@ -5,8 +5,10 @@
  * what the numbers deadline does to seat requests still waiting
  * when it passes.
  *
- * A separate component from SettingsForm (which another worker
- * owns): the settings page renders it directly under the dial.
+ * Rendered by SettingsForm in the Guests room, from the value
+ * SettingsForm already loaded — no self-fetch: SettingsForm is
+ * the host gate and owns the load-failure notice + retry, so a
+ * failed load can never make this section silently disappear.
  * One choice, two options, each naming its consequence in plain
  * words before the host picks it:
  * - "decline" (default): every waiting request is declined, its
@@ -30,7 +32,7 @@
  * knowingly, and the audit trail records the change like any other
  * settings change.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { hostFetch } from "@/lib/host-client";
@@ -54,34 +56,6 @@ export default function DeadlineDispositionForm({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(false);
-  // Host-only, like SettingsForm itself: a visitor who opens the
-  // settings URL without a host secret sees the HostGate, never
-  // this control. The check is the same GET SettingsForm runs
-  // (data.host) — and it re-reads the server value, so a change
-  // made in another tab is what this form shows, not a stale prop.
-  const [isHost, setIsHost] = useState<boolean | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    hostFetch(`/api/events/${eventId}`, eventId, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data) return;
-        setIsHost(data.host === true);
-        const server = data.event?.deadlineDisposition;
-        if (server === "decline" || server === "approve-clean") {
-          setValue(server);
-          setSavedValue(server);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setIsHost(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [eventId]);
-  if (isHost !== true) return null;
-
   const changed = value !== savedValue;
 
   async function save() {

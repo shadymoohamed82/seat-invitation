@@ -61,7 +61,7 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
     const ar = read("src/lib/i18n/ar.ts");
     for (const key of [
       "navOrganizerHome", "heroTryDemo", "landingLostLink",
-      "landingHostSignIn", "landingDoorTeam", "trustFooterHelp",
+      "landingHostSignIn", "trustFooterHelp",
       "trustFooterPrivacy",
     ]) {
       expect(en).toContain(`${key}:`);

@@ -28,8 +28,9 @@ import {
   parseEventChecks, proposalRequestKey,
   type ChecksView, type ProposalKind,
 } from "./agent-surface-view";
-import { ownedEvents, type OwnedEventOption } from
-  "./approvals/agent-panel-view";
+import {
+  ownedEvents, type OwnedEventOption, type OwnedEventSelection,
+} from "./approvals/agent-panel-view";
 import AnalyticsLoader from "./approvals/AnalyticsLoader";
 import ApprovalsPanel from "./approvals/ApprovalsPanel";
 import ProposePanel from "./approvals/ProposePanel";
@@ -50,7 +51,9 @@ const MOODS: readonly PaletteMood[] = [
 
 export type AgentSurfacePart = "all" | "watching" | "done";
 
-export default function AgentSurface({ dict, lang, part = "all", onProposed }: {
+export default function AgentSurface({
+  dict, lang, part = "all", onProposed, selection,
+}: {
   dict: Dict;
   lang: Lang;
   /** Room zones (S6): watching = ask, done = checks/analytics.
@@ -58,12 +61,26 @@ export default function AgentSurface({ dict, lang, part = "all", onProposed }: {
    *  the room's Waiting zone, never duplicated here in part mode. */
   part?: AgentSurfacePart;
   onProposed?: () => void;
+  /** The room's one own-events load + occasion selection, passed
+   *  down so every region reads the same occasion. Absent only
+   *  standalone ("all"), where this surface owns the one load
+   *  itself and still passes it to its panels — no child ever
+   *  re-fetches /api/auth/me. */
+  selection?: OwnedEventSelection;
 }) {
   const copy = agentCopy[lang];
   const [refreshKey, setRefreshKey] = useState(0);
-  const [events, setEvents] = useState<OwnedEventOption[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [eventId, setEventId] = useState("");
+  const [ownEvents, setOwnEvents] =
+    useState<OwnedEventOption[] | null>(null);
+  const [ownLoadError, setOwnLoadError] = useState(false);
+  const [ownEventId, setOwnEventId] = useState("");
+  const events = selection ? selection.events : ownEvents;
+  const loadError = selection ? selection.loadError : ownLoadError;
+  const eventId = selection ? selection.eventId : ownEventId;
+  const setEventId = selection ? selection.onEventChange : setOwnEventId;
+  const childSelection: OwnedEventSelection = selection ?? {
+    events, loadError, eventId, onEventChange: setOwnEventId,
+  };
   const [kind, setKind] = useState<ProposalKind>("design");
   const [mood, setMood] = useState<"" | PaletteMood>("");
   const [description, setDescription] = useState("");
@@ -73,28 +90,38 @@ export default function AgentSurface({ dict, lang, part = "all", onProposed }: {
   const [checks, setChecks] = useState<ChecksView | null>(null);
   const [checksError, setChecksError] = useState(false);
   // One key per prepare intent: a retry replays the original
-  // pending proposal instead of preparing a second one.
+  // pending proposal instead of preparing a second one. The key
+  // is bound to kind+occasion: the shared selection can move
+  // from another region (analytics/rename) without this form's
+  // changed() running, and a replay must never prepare the old
+  // occasion's proposal under the new one's name.
   const intentKey = useRef<string | null>(null);
+  const intentFor = useRef("");
 
-  useEffect(() => {
-    let live = true;
-    void (async () => {
-      try {
-        const res = await fetch("/api/auth/me", { cache: "no-store" });
-        if (!res.ok) throw new Error("load failed");
-        const mine = ownedEvents(await res.json());
-        if (!live) return;
-        setEvents(mine);
-        if (mine.length > 0) setEventId(mine[0].id);
-      } catch {
-        if (live) { setLoadError(true); setEvents([]); }
-      }
-    })();
-    return () => { live = false; };
+  const loadOwn = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      if (!res.ok) throw new Error("load failed");
+      const mine = ownedEvents(await res.json());
+      setOwnEvents(mine);
+      setOwnLoadError(false);
+      setOwnEventId((prev) =>
+        mine.some((event) => event.id === prev)
+          ? prev : mine[0]?.id ?? "");
+    } catch {
+      setOwnLoadError(true);
+      setOwnEvents((prev) => prev ?? []);
+    }
   }, []);
+  useEffect(() => {
+    // In the room the parent owns this load; standalone only.
+    if (!selection) void loadOwn();
+  }, [selection, loadOwn]);
 
   useEffect(() => {
-    if (!eventId) { setChecks(null); return; }
+    // Watching renders no checks; never fetch what is not shown
+    // (Done reads the same shared occasion once).
+    if (part === "watching" || !eventId) { setChecks(null); return; }
     let live = true;
     setChecks(null);
     setChecksError(false);
@@ -114,7 +141,7 @@ export default function AgentSurface({ dict, lang, part = "all", onProposed }: {
       }
     })();
     return () => { live = false; };
-  }, [eventId, lang]);
+  }, [eventId, lang, part]);
 
   const changed = useCallback((next: () => void) => {
     intentKey.current = null;
@@ -137,6 +164,11 @@ export default function AgentSurface({ dict, lang, part = "all", onProposed }: {
         : built.reason === "mood" ? copy.errorMood
           : copy.errorDescription);
       return;
+    }
+    const intentScope = `${kind}:${eventId}`;
+    if (intentFor.current !== intentScope) {
+      intentFor.current = intentScope;
+      intentKey.current = null;
     }
     intentKey.current ??= proposalRequestKey(
       kind, globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`);
@@ -220,10 +252,22 @@ export default function AgentSurface({ dict, lang, part = "all", onProposed }: {
         <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
           {copy.requestWhat}
         </p>
-        {loadError && (
-          <p className="mt-4 text-sm font-semibold" role="alert">
-            {copy.loadError}
-          </p>
+        {/* In the room the parent owns the one load-failed
+            notice + retry; standalone this surface says it here,
+            with the same in-place retry — never reload advice. */}
+        {loadError && !selection && (
+          <div className="mt-4">
+            <p className="text-sm font-semibold" role="alert">
+              {dict.loadFailedTitle}. {dict.loadFailedWhy}
+            </p>
+            <button
+              type="button"
+              className="chrome-btn-secondary mt-3 min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+              onClick={() => void loadOwn()}
+            >
+              {dict.tryAgain}
+            </button>
+          </div>
         )}
         {events !== null && events.length === 0 && !loadError && (
           <p className="mt-4 text-sm leading-relaxed chrome-ink-2">
@@ -396,7 +440,7 @@ export default function AgentSurface({ dict, lang, part = "all", onProposed }: {
       </section>
 
       <div id="agent-analytics" className="scroll-mt-24">
-        <AnalyticsLoader dict={dict} lang={lang} />
+        <AnalyticsLoader dict={dict} lang={lang} selection={childSelection} />
       </div>
       </>
       )}
@@ -405,6 +449,7 @@ export default function AgentSurface({ dict, lang, part = "all", onProposed }: {
       <div id="agent-rename" className="scroll-mt-24">
         <ProposePanel
           dict={dict}
+          selection={childSelection}
           onProposed={() => {
             setRefreshKey((key) => key + 1);
             onProposed?.();

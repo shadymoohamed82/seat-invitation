@@ -158,8 +158,6 @@ describe("door surfaces stay decluttered (structural)", () => {
     const en = getDict("en");
     const ar = getDict("ar");
     for (const key of [
-      "doorSwitchTitle",
-      "doorSeeAllTemplates",
       "doorOtherSetups",
       "doorChangeKind",
       "doorOtherHalls",

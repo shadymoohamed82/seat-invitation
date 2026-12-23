@@ -5,18 +5,15 @@ export const en = {
   // Invitation first: seating is one optional module, never the
   // headline a confirmation-only wedding meets.
   tagline: "A beautiful invitation from one link.",
-  taglineSub: "A beautiful invitation for every guest. They reply in seconds — and choose their seat, if you offer one — while you watch it all come together.",
   // Guest counts on the home cards (v1.5 P1-7) — English has one plural.
   guestCountZero: "0 guests", guestCountOne: "1 guest", guestCountTwo: "2 guests", guestCountFew: "{count} guests",
   guestCountMany: "{count} guests", events: "Events", newEvent: "New event",
-  // Home guidance (v2.2): a first-time host must see what to do first.
-  homeGuideTitle: "How it works",
   // Step 7 (integration round, F P1): the guest journey as 4
   // frames — invitation → hall → confirm → entry card — reusing
   // the night-progress 4-segment motif. The old host steps
   // (homeGuideStep1..5) were deleted in the Step 9 polish: the
   // journey frames replaced the list, and nothing read them.
-  homeJourneyInvite: "Invitation", homeJourneyHall: "The hall", homeJourneyConfirm: "Confirm", homeJourneyCard: "Your card",
+  homeJourneyInvite: "Invitation",
   exploreDemo: "See a sample evening", createEvent: "Create event", eventName: "Event name", eventDate: "Date & time",
   continue: "Continue", venueNote: "The invitation and seat map will take this venue's look.",
   // Details Wave 1 (audit H12): benefit copy — what the guest
@@ -34,9 +31,7 @@ export const en = {
   nightHeadlineEveryone: "Everyone is inside", nightHeadlineArriving: "Guests are arriving",
   nightBeginsIn: "The night begins in {days} days", nightBeginsTomorrow: "The night begins tomorrow",
   nightBeginsTonight: "The night begins tonight",
-  // v2.4 (item 2): at zero check-ins "The hall is filling up" is a
-  // lie — the dashboard says so plainly instead.
-  noCheckInsYet: "No one has arrived yet", live: "Live", invited: "Invited", confirmed: "Confirmed",
+  live: "Live", invited: "Invited", confirmed: "Confirmed",
   declined: "Declined",
   // R13b (Step 9 polish): "Waiting for a reply" (20 letterspaced
   // caps ≈ 194px) broke mid-phrase in the 2-column stat grid
@@ -172,7 +167,6 @@ export const en = {
   registerButton: "Open my invitation",
   eventFull: "All places are taken.",
   backToDashboard: "Back to dashboard",
-  viewGuests: "Guests",
   settings: "Settings",
   mealOptions: "Meal options",
   // Details Wave 1 (audit H10): each meal pair is labelled, so the
@@ -267,7 +261,6 @@ export const en = {
     "Open this page from the door link the host gave the door team. The event link alone cannot open the door.",
   doorIn: "In — {time}",
   doorAlreadyIn: "Already in — entered {time}",
-  doorPartyWith: "Party of {n} — {name} + {rest}",
   doorMeal: "Meal: {meal}",
   // Step 8 (F P8): the door success moment — big serif welcome.
   doorWelcome: "Welcome, {name}",
@@ -522,11 +515,9 @@ export const en = {
   accountForgot: "Forgot your password?",
   accountReset: "Reset password",
   accountResetDone: "Password changed — sign in with your new password.",
-  accountClaim: "Save this event to my account",
   accountClaimedByOther: "This event already belongs to another account.",
   accountClaimedByOtherNext:
     "If this is your event, sign in with the account it is saved to — or use your management link.",
-  accountLastSeen: "Last seen",
   accountSaveToAccount: "Save this event to my account",
   accountSaveToAccountWhat:
     "The account is only for saving your occasion — everything before this needed no account.",
@@ -1008,13 +999,12 @@ export const en = {
   resendTitle: "Lost your link?",
   resendWhy: "Enter your name and the code on your invitation — your invitation link appears here. The host can see that you asked.",
   resendNoMatch: "No invitation matches those details — check the name and the code on your invitation, or ask the host for your link.",
-  stillOutsideTitle: "Still outside",
   // v2.6 frontend (final review round) — 3D hall view, 2D zoom,
   // and the bare-/checkin event picker. Arabic strings carry no
   // Latin letters (the purity test enforces it) — "3D" is spelled
   // out as "ثلاثية الأبعاد" in Arabic.
   // v2.8 Wave 2 — ticket + error UI.
-  ticketPlusOthers: "{name} + {n}", partyEchoNone: "None of you", partyEchoOne: "Just you", partyEchoTwo: "You and 1 more person", partyEchoMany: "You and {n} more people", partyPeopleOne: "1 person", partyPeopleTwo: "2 people", partyPeopleFew: "{n} people", partyPeopleMany: "{n} people", mealCountsUnit: "People who chose each meal",
+  partyEchoNone: "None of you", partyEchoOne: "Just you", partyEchoTwo: "You and 1 more person", partyEchoMany: "You and {n} more people", partyPeopleOne: "1 person", partyPeopleTwo: "2 people", partyPeopleFew: "{n} people", partyPeopleMany: "{n} people", mealCountsUnit: "People who chose each meal",
   ticketAccessEntrance: "Seat near the entrance",
   ticketAccessStepFree: "Step-free — seat near the entrance",
   errKeepApartTitle: "That seat isn't available for you",
@@ -1366,7 +1356,6 @@ export const en = {
   filmCountdownDays: "Days",
   filmCountdownHours: "Hours",
   filmCountdownMinutes: "Minutes",
-  filmCountdownSeconds: "Seconds",
   filmHowMany: "How many of you will join us?",
   filmComing: "We'll be there",
   filmCantCome: "We can't make it",
@@ -1494,11 +1483,8 @@ export const en = {
   filmSaveFailed: "The film could not be saved. Check the photos and links, then try again.",
   ceremonySettingsTitle: "Your invitation ceremony",
   ceremonySettingsWhat: "Photos, the programme and music for the invitation your guests open. Everything is optional — add only what you love, and what you add is what guests see.",
-  ceremonyPhotos: "Your photos",
   ceremonyShowInCeremony: "Show our photos, programme and music in the invitation",
   ceremonyShowInCeremonyWhat: "What you add below appears in the invitation your guests open. Turn it off to keep a private draft — guests then see the simple invitation alone.",
-  ceremonySave: "Save the ceremony",
-  ceremonySaved: "Ceremony saved — guests see it on the same link.",
   filmProgramme: "Programme",
   filmProgrammeWhat: "Up to 6 moments, in order. Guests see the time and the words in their language.",
   filmProgrammeTime: "Time",
@@ -1538,7 +1524,6 @@ export const en = {
   hallArrivalSkip: "Skip the entrance",
   hallYourSeat: "Your seat is at table {table}",
   checkinPickEvent: "Which event is this door for?",
-  checkinNoEvents: "No upcoming events — ask the host to create one.",
   doorBareWhy: "Open the door link your host sent you, or paste it here. Signed in as the host? Your own events are listed below.",
   doorBareLinkLabel: "Door link or event code",
   doorBareOpen: "Open this door",
@@ -1760,7 +1745,6 @@ export const en = {
   importSummary: "{total} names, {saved} will be saved, {skipped} skipped, {duplicates} duplicates",
   importSummaryAnchor: "Review the skipped rows below before saving.",
   deadlineAffected: "This freezes changes for {names}.",
-  stillOutsideCount: "{arrived} of {expected} inside — {outside} still outside",
   stillOutsideEmpty: "Everyone is inside.",
   stillOutsideShow: "Show who is still outside",
   stillOutsideHide: "Hide the list",
@@ -2043,9 +2027,7 @@ export const en = {
   // R2-4: landing quiet links + lost-link recovery (/invite/recover).
   landingLostLink: "Lost your invitation?",
   landingHostSignIn: "Sign in",
-  landingDoorTeam: "Door team",
   landingLiveDemo: "Live sample",
-  landingLiveDemoWhat: "Take a look — a sample invitation, exactly as your guests would see it.",
   recoverTitle: "Find your invitation",
   recoverWhatHave: "What do you still have?",
   recoverWhatHaveWhy: "Pick what you have — we will take it from there. Nothing is sent automatically.",
@@ -2244,7 +2226,6 @@ export const en = {
   homeHallsEmpty:
     "Save your hall once — photo, tables and door arrangements remembered. Every event after that starts in one tap.",
   homeHallsAction: "Add my hall",
-  homeReadyTemplatesTitle: "Ready-made templates",
   homeHallNewEvent: "New event in this hall",
   homeHallSeats: "{count} seats",
   homeHallSetups: "{count} setups",
@@ -2291,7 +2272,6 @@ export const en = {
   homeChipTonight: "Tonight",
   homeChipFinished: "Finished",
   homeOpen: "Open",
-  homeNoEventsWhat: "Create your first event — it takes a few minutes.",
   homeNoUpcoming: "Nothing coming up yet.",
   homeSignedOutTitle: "All your events in one place",
   homeSignedOutWhat:
@@ -2802,7 +2782,6 @@ export const en = {
   galleryTitle: "Ready-made templates",
   galleryWhat: "Look around before any account. Open one as a guest, or start with the world you love.",
   galleryStartWith: "Start with this template",
-  galleryWorkTitle: "For work and venues",
   galleryHallsWhat: "Your halls are waiting in your account — their photos and past nights, ready for the next client. Sign in to open them.",
   galleryHallsAction: "Open my halls",
   hallWorldRow1Title: "Your halls, remembered",
@@ -2855,7 +2834,6 @@ export const en = {
   sampleNameHalls: "Your Hall, Their Night",
   worldProgrammeTitle: "How the day unfolds",
   worldLocationTitle: "Where to come",
-  worldMapAction: "Open in Maps",
   worldCountdownTitle: "Counting the days",
   worldRsvpLine: "Please let us know if you can come — your reply reaches us right away.",
   worldWeddingEyebrow: "Together with their families",
@@ -3122,9 +3100,6 @@ export const en = {
   doorChangeKind: "Change the kind of night",
   doorOtherHalls: "See other halls",
   doorOtherSetups: "See other setups",
-  doorSeeAllTemplates: "See all ready-made templates",
-  doorSwitchTitle: "Not your kind of night?",
-  filmPlayInvitation: "Play your invitation",
   homeHallsSignedOut: "Your halls are saved in your account — sign in and they'll be here, with their setups and past events. Nobody else sees them.",
   homeReadyNoGuests: "Next step: add your guests, then send their invitations.",
   homeReadySet: "Guests are confirming — it's coming together.",
@@ -3313,14 +3288,11 @@ export const en = {
   aiJourneyProducer: "Needs you tonight · {count}",
   aiJourneyQueryLabel: "Ask who has not replied",
   aiJourneyQueryChip: "Who hasn't replied yet?",
-  aiJourneyWritingHome: "Write an invitation",
-  aiJourneyWritingEvent: "Write a reminder draft",
   aiJourneyNote: "Drafts wait for your tap — nothing is sent on its own.",
   aiEditorStripWhat: "Drafts from your event's names and date — tap one, approve it in the panel, and it lands in its field.",
   skipToContent: "Skip to content",
   mascotWelcome: "Your seat is being kept warm.",
   mascotEmpty: "A blank invitation is waiting to be written.",
-  mascotSuccess: "Your seat is saved.",
   mascotLabel: "The little teddy",
 
   // Slice B (check2) — trust surfaces: privacy / help / refund terms (approved 2026-12-22).
@@ -3355,7 +3327,6 @@ export const en = {
   // home — occasions, replies and what needs you, never Clients /
   // Team / Repeat. The organizer tools stay one deliberate tap
   // away, and the business home can step back to the calm view.
-  homePersonalTitle: "Your occasions",
   homePersonalWhat:
     "Your celebration and the people coming to it — replies, what needs you, and your events in one calm place.",
   homeStarterWhat:
@@ -3371,9 +3342,8 @@ export const en = {
 
 
   // Newcomer guided first steps in the Studio (2026-12-17).
-  studioGuideEyebrow: "Make your invitation", studioGuideTitle: "Five calm steps", studioGuideWhat: "Start with your names. Everything else can wait, and nothing here is fixed — change any of it before your guests see it.", studioGuideStepOccasion: "Occasion", studioGuideStepNames: "Names", studioGuideStepDesign: "Design",
-  studioGuideStepShare: "Share", studioGuideExample: "Start from an example", studioGuideExampleWhat: "One tap fills a finished example. Make every word yours — it is only a starting point.",
-  studioGuideTeddy: "Stuck on a word or a look? Tap the little bear — he is right here with you.", studioGuideStepDetails: "Details", studioWelcomeOccasion: "What are we celebrating?", studioWelcomeNames: "Whose names go on the invitation?", studioWelcomeWhen: "When and where? You can skip this for now.", studioWelcomeSkip: "Skip for now", studioWelcomeBack: "Back", studioWelcomeDone: "See my invitation", studioWelcomeExplore: "Let me explore on my own", studioWelcomeTeddy: "Three little questions, then your invitation is already taking shape.", studioSeeGuestView: "See it as guests see it", studioMoreLooks: "More looks", studioFewerLooks: "Fewer looks", studioChipReplyInstant: "Replies: confirmed straight away", studioChipReplyApproval: "Replies: you confirm each one", studioChipsNote: "That is exactly how it will be. A hall, meals or a door check can be added later in Settings — nothing is forced.", studioExamplePlaceWedding: "The Palm Court, Cairo", studioExamplePlaceEngagement: "The Garden Terrace, Alexandria", studioExamplePlaceBirthday: "The Rooftop, Zamalek", studioExamplePlaceGraduation: "The University Hall, Giza",
+  studioGuideEyebrow: "Make your invitation", studioGuideWhat: "Start with your names. Everything else can wait, and nothing here is fixed — change any of it before your guests see it.", studioGuideStepOccasion: "Occasion", studioGuideStepNames: "Names", studioGuideStepDesign: "Design",
+  studioGuideStepShare: "Share", studioGuideExample: "Start from an example", studioGuideStepDetails: "Details", studioWelcomeOccasion: "What are we celebrating?", studioWelcomeNames: "Whose names go on the invitation?", studioWelcomeWhen: "When and where? You can skip this for now.", studioWelcomeSkip: "Skip for now", studioWelcomeBack: "Back", studioWelcomeDone: "See my invitation", studioWelcomeExplore: "Let me explore on my own", studioWelcomeTeddy: "Three little questions, then your invitation is already taking shape.", studioSeeGuestView: "See it as guests see it", studioMoreLooks: "More looks", studioFewerLooks: "Fewer looks", studioChipReplyInstant: "Replies: confirmed straight away", studioChipReplyApproval: "Replies: you confirm each one", studioChipsNote: "That is exactly how it will be. A hall, meals or a door check can be added later in Settings — nothing is forced.", studioExamplePlaceWedding: "The Palm Court, Cairo", studioExamplePlaceEngagement: "The Garden Terrace, Alexandria", studioExamplePlaceBirthday: "The Rooftop, Zamalek", studioExamplePlaceGraduation: "The University Hall, Giza",
   studioExampleTextWedding: "Together with our families, we invite you to celebrate our wedding.", studioExampleTextEngagement: "We are engaged — come and celebrate the beginning with us.", studioExampleTextBirthday: "Thirty looks good. Come and celebrate with me.", studioExampleTextGraduation: "The degree is done. Come and celebrate what comes next.", studioExampleWelcome: "Welcome", studioExampleCelebration: "The celebration begins", designDirectionsTitle: "Three other directions", designDirectionsWhat: "Tell the little bear the feeling of your night, and he brings three genuinely different looks — with your names on them. Nothing changes until you confirm one, and nothing is ever sent for you.", designTasteLabel: "The feeling you want", designTastePlaceholder: "Luxury white and gold, formal…", designDirectionsAsk: "Show me three directions", designSaveVersion: "Save this design as a version", designSaveFirstVersion: "Save my invitation as the first version", designVersionLine: "Design version {version}", designVersionByYou: "saved by you", designVersionFromDirection: "from a direction you confirmed", designDirectionApply: "Use this direction", designConfirmTitle: "Use {name}?", designConfirmWhat: "Your names, words, photo and programme stay exactly as they are — only the look changes, as a new design version you can keep editing above. Nothing is sent to your guests.", designApplied: "Saved as your new design version — your guests now open the invitation in this look. Keep editing it above whenever you like.", designSaveFailed: "That design version could not be saved. Your invitation above is unchanged — try again.", designSignInNeeded: "Design versions belong to your account. Sign in with the account that owns this occasion to save versions and see other directions.", designDirectionsEmpty: "No different direction fits that feeling yet. Try other words — a garden, a night, something quiet.", errNoDesignHeadTitle: "Save the first design version first", errNoDesignHeadWhy: "Other directions are new versions of a saved design, and this invitation has no saved version yet.", errNoDesignHeadNext: "Save your invitation as the first version, then ask for three directions.", aiPanelChipDesignLook: "Design the look with me", aiDesignTastePrompt: "Tell me the feeling of your night in your own words, and I will bring three genuinely different looks — with your names on them. Nothing changes until you confirm one.", aiDesignStudioConfirmWhat: "Your names, words, photo and programme stay exactly as they are — only the look changes in your draft, and it becomes your first design version when you save. Nothing is sent to anyone.", aiDesignNoHead: "Save your invitation as the first design version first — then I can bring you other directions as new versions of it.", aiDesignApplied: "Done — saved as your new design version. Your guests now open the invitation in this look, and you can keep editing it in the editor.", aiDesignStudioApplied: "Done — your draft now wears this look. Keep editing it here; it becomes your first design version when you save.",
 
   // Automation reminders (S5): plain words, no internal vocabulary.

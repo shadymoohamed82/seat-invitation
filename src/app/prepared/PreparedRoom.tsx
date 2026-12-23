@@ -16,13 +16,24 @@
  * offers the same in-place retry — stale is never shown as
  * fresh. dict.automationError ("Reload and try again") never
  * renders here; action failures use the generic dict.error.
+ *
+ * One own-events load, one occasion selection: this room is
+ * the single owner and passes both down, so Watching's
+ * suggestion, the rename panel, Done's checks and analytics
+ * always read the same occasion (children used to fetch
+ * /api/auth/me four times and select independently). A failed
+ * load is the same load-failed notice + in-place retry, once,
+ * never four "reload" lines or a silent empty Done zone.
  */
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { agentCopy } from "@/app/agent/agent-copy";
 import AgentSurface from "@/app/agent/AgentSurface";
 import ApprovalsPanel from "@/app/agent/approvals/ApprovalsPanel";
+import {
+  ownedEvents, type OwnedEventOption, type OwnedEventSelection,
+} from "@/app/agent/approvals/agent-panel-view";
 import { useAutomationOverview } from
   "@/app/automation/automation-overview";
 import {
@@ -50,6 +61,39 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
 }) {
   const copy = PREPARED_COPY[lang];
   const [refreshKey, setRefreshKey] = useState(0);
+  const [owned, setOwned] = useState<OwnedEventOption[] | null>(null);
+  const [ownedError, setOwnedError] = useState(false);
+  const [ownedBusy, setOwnedBusy] = useState(false);
+  const [eventId, setEventId] = useState("");
+  const loadOwned = useCallback(async () => {
+    setOwnedBusy(true);
+    try {
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      if (!res.ok) throw new Error("load failed");
+      const mine = ownedEvents(await res.json());
+      setOwned(mine);
+      setOwnedError(false);
+      // Keep the organizer's occasion across a retry; default to
+      // the most recent (the /api/auth/me order) only when the
+      // current choice is not among their events.
+      setEventId((prev) =>
+        mine.some((event) => event.id === prev)
+          ? prev : mine[0]?.id ?? "");
+    } catch {
+      // Known events stay; failure never reads as "no events".
+      setOwnedError(true);
+      setOwned((prev) => prev ?? []);
+    } finally {
+      setOwnedBusy(false);
+    }
+  }, []);
+  useEffect(() => {
+    if (agentOn) void loadOwned();
+  }, [agentOn, loadOwned]);
+  const selection: OwnedEventSelection = {
+    events: owned, loadError: ownedError, eventId,
+    onEventChange: setEventId,
+  };
   const automation = useAutomationOverview(automationOn);
   const { data, error, stale, notice, busy, loading, act, retry } =
     automation;
@@ -74,6 +118,14 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
         ))}
       </nav>
 
+      {agentOn && ownedError && (
+        <ErrorNotice
+          title={owned && owned.length > 0
+            ? dict.error : dict.loadFailedTitle}
+          reason={dict.loadFailedWhy}
+          onRetry={() => void loadOwned()} retryBusy={ownedBusy}
+        />
+      )}
       {automationOn && data === null && error && !stale && (
         <ErrorNotice
           title={dict.loadFailedTitle} reason={dict.loadFailedWhy}
@@ -149,6 +201,7 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
             </ul>
             <AgentSurface
               dict={dict} lang={lang} part="watching"
+              selection={selection}
               onProposed={() => setRefreshKey((key) => key + 1)}
             />
           </>
@@ -168,7 +221,11 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
         <ZoneHeading
           id="prepared-done-title" title={copy.done} what={copy.doneWhat}
         />
-        {agentOn && <AgentSurface dict={dict} lang={lang} part="done" />}
+        {agentOn && (
+          <AgentSurface
+            dict={dict} lang={lang} part="done" selection={selection}
+          />
+        )}
         {automationOn && data && (
           <AutomationDone
             dict={dict} lang={lang} data={data} busy={busy} act={act}

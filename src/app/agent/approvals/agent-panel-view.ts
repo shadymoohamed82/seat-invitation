@@ -28,6 +28,20 @@ export interface OwnedEventOption {
   date?: string;
 }
 
+/**
+ * The one own-events load + occasion selection for a surface,
+ * owned by its parent (the Prepared room) and passed down:
+ * every region reads and moves the same occasion, and no child
+ * re-fetches /api/auth/me for itself. `events: null` = still
+ * loading; `loadError` = the load failed (never "no events").
+ */
+export interface OwnedEventSelection {
+  events: OwnedEventOption[] | null;
+  loadError: boolean;
+  eventId: string;
+  onEventChange: (eventId: string) => void;
+}
+
 export type RenameProposalCheck =
   | { ok: true; eventId: string; name: string }
   | { ok: false; reason: "event" | "name" | "same" };

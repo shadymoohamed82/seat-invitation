@@ -12,8 +12,10 @@
  *   meal labels, entry codes, tokens — and no English
  *   agent-facing risk/suggestion messages either.
  * - Reading creates no agent task and changes nothing.
- * - Panel wiring: the loader reads /api/auth/me + the analytics
- *   route, the panel stays presentational, the page stays
+ * - Panel wiring: the loader reads the analytics route for the
+ *   parent's shared occasion selection (Lane C: the room owns
+ *   the one /api/auth/me load), the panel stays presentational,
+ *   the page stays
  *   flag-gated (no ghost section while off), and only existing
  *   i18n keys are used.
  */
@@ -170,8 +172,13 @@ describe("panel wiring (existing keys only, no ghost while off)", () => {
   const page = read("src/app/prepared/page.tsx"); // S6 room
   const route = read("src/app/api/agent/analytics/[eventId]/route.ts");
 
-  it("loader reads own events then the analytics route, sends no account id", () => {
-    expect(loader).toContain('fetch("/api/auth/me"');
+  it("loader reads the shared occasion's analytics route, sends no account id", () => {
+    // Lane C: no per-region /api/auth/me re-fetch; the room's
+    // one load + selection arrive as props (behavioural proof:
+    // prepared-room-children-siblings).
+    expect(loader).not.toContain('fetch("/api/auth/me"');
+    expect(loader).toContain("selection: OwnedEventSelection");
+    expect(wrapper).toContain('fetch("/api/auth/me"');
     expect(loader).toContain("/api/agent/analytics/");
     expect(loader).toContain("csrfHeaders()");
     expect(loader).not.toContain("accountId");

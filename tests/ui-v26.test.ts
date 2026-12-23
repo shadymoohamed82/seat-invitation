@@ -132,7 +132,6 @@ describe("v2.6 UI — demo Arabic name + dead string", () => {
       "needsYouTitle",
       "heroTryDemo",
       "importSummary",
-      "stillOutsideTitle",
     ] as const) {
       expect(dicts.en[key], `en.${key}`).toBeTruthy();
       expect(dicts.ar[key], `ar.${key}`).toBeTruthy();

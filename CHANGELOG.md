@@ -7,6 +7,25 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Inventory32 (2026-12-23): CI #493 at `a29d3be` literal
+  Success (Inventory31). Seating rules: add/remove and
+  must-apart enforcement are one transaction under the
+  event-row lock, list joins tenant-scoped with explicit
+  columns — concurrent duplicate/opposing rules cannot both
+  land, a failed enforcement rolls the rule back instead of
+  showing an unenforced rule, and a corrupt cross-event row
+  reads "Removed guest", never the foreign name. Settings:
+  deadline-disposition and walk-in policy forms render from
+  SettingsForm props (delete-first) instead of self-fetching
+  and silently disappearing on any load failure. Prepared
+  room: one auth load and one occasion selection owned by
+  the room (was four fetches and four divergent selections),
+  approvals refresh failure keeps the known list with
+  in-place retry. Print runs: version allocation under the
+  event-row lock, concurrent managers get distinct versions.
+  Dictionary: 34 proven test-only keys deleted en+ar
+  (3,101 -> 3,067 per language, parity exact). Gate remains
+  10/10 RED until humans, real phone, and Shady's eyes pass.
 - Inventory31 (2026-12-23): CI #492 at `c7a3ad0` literal
   Success (Inventory30). Seat-pick requests: explicit
   columns, every JOIN tenant-scoped to the request's own

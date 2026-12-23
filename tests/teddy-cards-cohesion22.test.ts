@@ -43,7 +43,11 @@ describe("venue card shows exact counts", () => {
 describe("approvals load failure is honest, recovery clears it", () => {
   it("load is guarded and success clears the error", () => {
     expect(panel).toMatch(/try \{[\s\S]*?\/api\/agent\/approvals/);
-    expect(panel).toContain("setError(false);\n      setApprovals(data.approvals);");
+    // Inventory32 split load failure from decision failure:
+    // success clears the load error, then replaces the list;
+    // a failed load never clears the known list.
+    expect(panel).toContain("setLoadError(false);\n      setApprovals(data.approvals);");
+    expect(panel).not.toContain("setApprovals([])");
   });
 });
 

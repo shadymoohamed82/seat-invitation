@@ -233,7 +233,6 @@ describe("presentation follows the variant", () => {
 describe("EN/AR purity for persona-home copy", () => {
   it("new keys exist in both dicts, one language each, no price/lock", () => {
     const keys = [
-      "homePersonalTitle",
       "homePersonalWhat",
       "homeStarterWhat",
       "homePersonalNav",

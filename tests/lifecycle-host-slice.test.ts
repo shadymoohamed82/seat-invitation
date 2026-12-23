@@ -204,8 +204,8 @@ describe("L4/D1 wiring + copy purity", () => {
   });
   it("new keys exist EN+AR, language-pure", () => {
     const keys = [
-      "ceremonySettingsTitle", "ceremonySettingsWhat", "ceremonyPhotos",
-      "ceremonyShowInCeremony", "ceremonySave", "ceremonySaved",
+      "ceremonySettingsTitle", "ceremonySettingsWhat",
+      "ceremonyShowInCeremony",
       "filmProgramme", "filmProgrammeWhat", "filmProgrammeAdd",
       "duplicateCeremony", "duplicateCeremonyWhat",
     ] as const;

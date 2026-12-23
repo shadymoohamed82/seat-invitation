@@ -2,54 +2,48 @@
 
 /**
  * Ask-the-assistant panel (flag on only — the page 404s while
- * off). The organizer picks one of their own events and a new
- * name; tapping prepare asks the assistant to *prepare* that
- * rename through the existing propose API. Nothing is renamed,
- * sent or executed here: the prepared change waits in the
- * approvals list below for the organizer's own decision.
+ * off). The organizer sees the room's chosen occasion (the
+ * shared selection, visible in the select below and movable
+ * here) and a new name; tapping prepare asks the assistant to
+ * *prepare* that rename through the existing propose API.
+ * Nothing is renamed, sent or executed here: the prepared
+ * change waits in the approvals list for the organizer's own
+ * decision on the exact change.
  *
- * Tenant isolation is the server's: the event list comes from the
- * signed-in account's own events, and the propose route re-checks
+ * The own-events list and selection are the parent's one load,
+ * passed down — this panel fetches no event list of its own.
+ * Tenant isolation is the server's: the propose route re-checks
  * ownership before creating anything. This component sends no
  * account id and shows no server error detail.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Dict } from "@/lib/i18n-core";
 import { csrfHeaders } from "@/lib/host-client";
 import {
-  checkRenameProposal, ownedEvents, proposalIdempotencyKey,
-  type OwnedEventOption,
+  checkRenameProposal, proposalIdempotencyKey,
+  type OwnedEventSelection,
 } from "./agent-panel-view";
 
 export default function ProposePanel(
-  { dict, onProposed }: { dict: Dict; onProposed?: () => void },
+  { dict, selection, onProposed }: {
+    dict: Dict;
+    selection: OwnedEventSelection;
+    onProposed?: () => void;
+  },
 ) {
-  const [events, setEvents] = useState<OwnedEventOption[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [eventId, setEventId] = useState("");
+  const { events, loadError, eventId } = selection;
+  const setEventId = selection.onEventChange;
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // One key per prepare intent: a retry of the same intent replays
   // the original pending proposal instead of preparing a second.
+  // Bound to the occasion: the shared selection can move from
+  // another region without this panel's changed() running, and a
+  // replay must never rename the old occasion under the new one.
   const intentKey = useRef<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch("/api/auth/me", { cache: "no-store" });
-      if (!res.ok) throw new Error("load failed");
-      const mine = ownedEvents(await res.json());
-      setEvents(mine);
-      // A single event needs no choosing; with several, the
-      // organizer chooses — never a silent pick among many.
-      if (mine.length === 1) setEventId(mine[0].id);
-    } catch {
-      setLoadError(true);
-      setEvents([]);
-    }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
+  const intentFor = useRef("");
 
   function changed(next: () => void) {
     intentKey.current = null;
@@ -71,6 +65,10 @@ export default function ProposePanel(
           ? dict.agentProposeSameError
           : dict.agentProposeNameError);
       return;
+    }
+    if (intentFor.current !== check.eventId) {
+      intentFor.current = check.eventId;
+      intentKey.current = null;
     }
     intentKey.current ??= proposalIdempotencyKey(
       globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`);
@@ -110,11 +108,9 @@ export default function ProposePanel(
       <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
         {dict.agentProposeWhat}
       </p>
-      {loadError && (
-        <p className="mt-4 text-sm font-semibold" role="alert">
-          {dict.agentProposeLoadError}
-        </p>
-      )}
+      {/* A failed own-events load is named once by the parent
+          (notice + in-place retry); here it only suppresses the
+          "no events" claim — failure never reads as empty. */}
       {events !== null && events.length === 0 && !loadError && (
         <p className="mt-4 text-sm leading-relaxed chrome-ink-2">
           {dict.agentProposeNoEvents}
@@ -140,7 +136,6 @@ export default function ProposePanel(
               onChange={(event) =>
                 changed(() => setEventId(event.target.value))}
             >
-              <option value="">{dict.agentProposeEvent}</option>
               {events.map((event) => (
                 <option key={event.id} value={event.id}>
                   {event.name}

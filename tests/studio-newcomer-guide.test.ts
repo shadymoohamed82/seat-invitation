@@ -143,17 +143,9 @@ describe("teddy in context", () => {
   it("the guide speaks gently, names no mascot, exposes no internals", () => {
     for (const lang of ["en", "ar"] as const) {
       const dict = getDict(lang);
-      const copy = [
-        dict.studioGuideTitle,
-        dict.studioGuideWhat,
-        dict.studioGuideTeddy,
-        dict.studioGuideExample,
-        dict.studioGuideExampleWhat,
-      ].join(" ");
+      const copy = [dict.studioGuideWhat, dict.studioGuideExample].join(" ");
       expect(copy).not.toMatch(/qr|price|lock|register|سعر|قفل/i);
     }
-    expect(getDict("en").studioGuideTitle).not.toMatch(/[؀-ۿ]/);
-    expect(getDict("ar").studioGuideTitle).toMatch(/[؀-ۿ]/);
     expect(getDict("ar").studioGuideWhat).not.toMatch(/[A-Za-z]/);
   });
 });

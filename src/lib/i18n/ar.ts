@@ -7,16 +7,13 @@ export const ar: Dict = {
   // الدعوة أولاً: المقاعد وحدة اختيارية، مش العنوان اللي يقابل
   // فرح التأكيد بس.
   tagline: "دعوة جميلة من لينك واحد.",
-  taglineSub: "دعوة جميلة لكل ضيف. بيردّ في ثواني — وبيختار مقعده لو حابب تقدّم له الاختيار — وانت شايف كل حاجة بتكتمل قدامك.",
   // عدد الضيوف على بطاقات الرئيسية (v1.5 P1-7) — العربية لها صيغ جمع
   // مختلفة حسب العدد: واحد، اثنان، ٣–١٠، ١١ فأكثر.
   guestCountZero: "0 ضيوف", guestCountOne: "ضيف واحد", guestCountTwo: "ضيفان", guestCountFew: "{count} ضيوف",
   guestCountMany: "{count} ضيفاً", events: "الفعاليات", newEvent: "فعالية جديدة",
-  // Home guidance (v2.2): a first-time host must see what to do first.
-  homeGuideTitle: "بيشتغل إزاي؟",
   // Step 7 (integration round, F P1): the guest journey as 4
   // frames — invitation → hall → confirm → entry card.
-  homeJourneyInvite: "الدعوة", homeJourneyHall: "القاعة", homeJourneyConfirm: "التأكيد", homeJourneyCard: "بطاقتك",
+  homeJourneyInvite: "الدعوة",
   exploreDemo: "شوف نموذج لليلة حقيقية", createEvent: "اعمل الفعالية", eventName: "اسم الفعالية", eventDate: "التاريخ والوقت",
   continue: "كمّل", venueNote: "الدعوة وخريطة المقاعد هياخدوا شكل المكان ده.",
   venuePhotoHint: "اختياري — صورة واحدة لمكانك، عشان الضيوف يعرفوا المكان قبل ما يوصلوا. بتظهر في دعوتهم.",
@@ -27,9 +24,7 @@ export const ar: Dict = {
   // الخطوة ٨ (F P2، D7 — الخيار ١، العناوين حسب الحالة).
   nightHeadlineEveryone: "الكل جوه", nightHeadlineArriving: "الضيوف بيوصلوا",
   nightBeginsIn: "الليلة بتبدأ بعد {days} يوم", nightBeginsTomorrow: "الليلة بتبدأ بكرة", nightBeginsTonight: "الليلة بتبدأ النهاردة",
-  // v2.4 (item 2): عند عدم تسجيل دخول أحد، جملة "القاعة تمتلئ" كذب —
-  // اللوحة تقول ذلك بوضوح بدلاً منها.
-  noCheckInsYet: "لم يصل أحد بعد", live: "مباشر", invited: "مدعو", confirmed: "مؤكّد",
+  live: "مباشر", invited: "مدعو", confirmed: "مؤكّد",
   declined: "معتذر", pending: "بانتظار الرد", attendance: "نسبة الحضور", statShareOfInvited: "من المدعوين",
   hallMap: "خريطة القاعة", free: "متاح", booked: "محجوز",
   vipReserved: "محجوز لكبار الضيوف",
@@ -139,7 +134,6 @@ export const ar: Dict = {
   registerButton: "افتح دعوتي",
   eventFull: "اكتمل العدد.",
   backToDashboard: "ارجع للوحة",
-  viewGuests: "الضيوف",
   settings: "الإعدادات",
   mealOptions: "خيارات الوجبات",
   mealNumber: "الوجبة {n}",
@@ -227,7 +221,6 @@ export const ar: Dict = {
     "افتح الصفحة دي من رابط الباب اللي المضيف اداه لفريق الباب. رابط الفعالية لوحده ميفتحش الباب.",
   doorIn: "دخل — {time}",
   doorAlreadyIn: "دخل قبل كده — دخل الساعة {time}",
-  doorPartyWith: "المجموعة {n} — {name} + {rest}",
   doorMeal: "الوجبة: {meal}",
   // الخطوة ٨ (F P8): لحظة النجاح عند الباب — ترحيب كبير بخط السيريف.
   doorWelcome: "أهلاً، {name}",
@@ -471,11 +464,9 @@ export const ar: Dict = {
   accountForgot: "نسيت كلمة المرور؟",
   accountReset: "إعادة تعيين كلمة المرور",
   accountResetDone: "كلمة المرور اتغيّرت — سجّل دخولك بكلمة المرور الجديدة.",
-  accountClaim: "احفظ المناسبة دي في حسابي",
   accountClaimedByOther: "المناسبة دي بتاعة حساب تاني.",
   accountClaimedByOtherNext:
     "لو دي فعاليتك، سجّل دخولك بالحساب اللي هي محفوظة عليه — أو استخدم رابط الإدارة.",
-  accountLastSeen: "آخر استخدام",
   accountSaveToAccount: "احفظ المناسبة دي في حسابي",
   accountSaveToAccountWhat:
     "الحساب لحفظ مناسبتك بس — كل اللي فات ماحتاجش حساب.",
@@ -905,11 +896,10 @@ export const ar: Dict = {
   resendTitle: "ضيّعت الرابط؟",
   resendWhy: "اكتب اسمك والكود اللي في دعوتك — رابط دعوتك هيظهر هنا. المضيف هيشوف إنك طلبت.",
   resendNoMatch: "مفيش دعوة مطابقة للبيانات دي — راجع الاسم والكود اللي في دعوتك، أو اسأل المضيف عن الرابط بتاعك.",
-  stillOutsideTitle: "لسه برّه",
   // v2.6 frontend (final review round) — 3D hall view, 2D zoom,
   // and the bare-/checkin event picker.
   // v2.8 Wave 2 — ticket + error UI.
-  ticketPlusOthers: "{name} + {n}", partyEchoNone: "محدش منكم", partyEchoOne: "انت بس", partyEchoTwo: "انت وواحد كمان", partyEchoMany: "انت و{n} كمان", partyPeopleOne: "شخص واحد", partyPeopleTwo: "شخصان", partyPeopleFew: "{n} أشخاص", partyPeopleMany: "{n} شخصاً", mealCountsUnit: "عدد اللي اختاروا كل وجبة",
+  partyEchoNone: "محدش منكم", partyEchoOne: "انت بس", partyEchoTwo: "انت وواحد كمان", partyEchoMany: "انت و{n} كمان", partyPeopleOne: "شخص واحد", partyPeopleTwo: "شخصان", partyPeopleFew: "{n} أشخاص", partyPeopleMany: "{n} شخصاً", mealCountsUnit: "عدد اللي اختاروا كل وجبة",
   ticketAccessEntrance: "مقعد قريب من المدخل",
   ticketAccessStepFree: "بدون درجات — مقعد قريب من المدخل",
   errKeepApartTitle: "المقعد ده مش متاح ليك",
@@ -1258,7 +1248,6 @@ export const ar: Dict = {
   filmCountdownDays: "أيام",
   filmCountdownHours: "ساعات",
   filmCountdownMinutes: "دقائق",
-  filmCountdownSeconds: "ثوانٍ",
   filmHowMany: "هتيجوا كام واحد؟",
   filmComing: "هنكون موجودين",
   filmCantCome: "مش هنقدر نيجي",
@@ -1386,11 +1375,8 @@ export const ar: Dict = {
   filmSaveFailed: "الفيلم ما اتحفظش. راجعوا الصور والروابط وحاولوا تاني.",
   ceremonySettingsTitle: "دعوتكم",
   ceremonySettingsWhat: "الصور والبرنامج والموسيقى للدعوة اللي ضيوفكم هيفتحوها. كل حاجة اختيارية — ضيفوا بس اللي تحبوه، واللي بتضيفوه هو اللي الضيوف هيشوفوه.",
-  ceremonyPhotos: "صوركم",
   ceremonyShowInCeremony: "اعرض صورنا والبرنامج والموسيقى في الدعوة",
   ceremonyShowInCeremonyWhat: "اللي بتضيفه تحت بيظهر في الدعوة اللي ضيوفك بيفتحوها. اقفله عشان يفضل مسودة خاصة — الضيوف هيشوفوا الدعوة البسيطة بس.",
-  ceremonySave: "احفظ الدعوة",
-  ceremonySaved: "اتحفظت الدعوة — الضيوف هيشوفوها على نفس الرابط.",
   filmProgramme: "البرنامج",
   filmProgrammeWhat: "حتى ٦ لحظات، بالترتيب. الضيوف بيشوفوا الوقت والكلام بلغتهم.",
   filmProgrammeTime: "الوقت",
@@ -1430,7 +1416,6 @@ export const ar: Dict = {
   hallArrivalSkip: "تخطي الدخول",
   hallYourSeat: "كرسيك عند طاولة {table}",
   checkinPickEvent: "الباب ده لأي فعالية؟",
-  checkinNoEvents: "مفيش فعاليات جاية — اطلب من المنظم يعمل واحدة.",
   doorBareWhy: "افتح رابط الباب اللي المنظم بعتهولك، أو الصقه هنا. داخل بحسابك كمنظم؟ فعالياتك هتلاقيها تحت.",
   doorBareLinkLabel: "رابط الباب أو كود الفعالية",
   doorBareOpen: "افتح الباب ده",
@@ -1652,7 +1637,6 @@ export const ar: Dict = {
   importSummary: "{total} أسماء، {saved} هيتحفظوا، {skipped} هيتخطوا، {duplicates} مكررين",
   importSummaryAnchor: "راجع الصفوف اللي اتخطت تحت قبل الحفظ.",
   deadlineAffected: "ده بيجمّد التغييرات لـ {names}.",
-  stillOutsideCount: "{arrived} من {expected} دخلوا — {outside} لسه برّه",
   stillOutsideEmpty: "الكل دخل.",
   stillOutsideShow: "اعرض مين لسه برّه",
   stillOutsideHide: "اخفي القائمة",
@@ -1916,9 +1900,7 @@ export const ar: Dict = {
   // R2-4: روابط هادية في الرئيسية + استرجاع الرابط الضايع.
   landingLostLink: "مش لاقي دعوتك؟",
   landingHostSignIn: "تسجيل الدخول",
-  landingDoorTeam: "فريق الباب",
   landingLiveDemo: "نموذج حي",
-  landingLiveDemoWhat: "اتفرّج براحتك — دعوة نموذجية، زي ما ضيوفك هيشوفوها بالظبط.",
   recoverTitle: "لاقي دعوتك",
   recoverWhatHave: "إيه اللي لسه معاك؟",
   recoverWhatHaveWhy: "اختار اللي معاك — وإحنا نكمّل من هناك. مفيش حاجة بتتبعت تلقائياً.",
@@ -2107,7 +2089,6 @@ export const ar: Dict = {
   homeHallsEmpty:
     "احفظ قاعتك مرة واحدة — الصورة والطاولات وترتيبات الباب محفوظة. وكل مناسبة بعد كده تبدأ بضغطة واحدة.",
   homeHallsAction: "ضيف قاعتي",
-  homeReadyTemplatesTitle: "قوالب جاهزة",
   homeHallNewEvent: "مناسبة جديدة في القاعة دي",
   homeHallSeats: "{count} مقعد",
   homeHallSetups: "{count} إعدادات جاهزة",
@@ -2154,7 +2135,6 @@ export const ar: Dict = {
   homeChipTonight: "الليلة",
   homeChipFinished: "انتهت",
   homeOpen: "افتح",
-  homeNoEventsWhat: "اعمل أول مناسبة — الموضوع بياخد دقايق.",
   homeNoUpcoming: "لسه مفيش حاجة جاية.",
   homeSignedOutTitle: "كل فعالياتك في مكان واحد",
   homeSignedOutWhat:
@@ -2651,7 +2631,6 @@ export const ar: Dict = {
   galleryTitle: "قوالب جاهزة",
   galleryWhat: "اتفرّج قبل أي حساب. افتح واحد كضيف، أو ابدأ بالعالم اللي يعجبك.",
   galleryStartWith: "ابدأ بالقالب ده",
-  galleryWorkTitle: "للشغل والقاعات",
   galleryHallsWhat: "قاعاتك مستنياك في حسابك — صورها ولياليها اللي فاتت، جاهزة للعميل الجاي. سجّل دخولك عشان تفتحها.",
   galleryHallsAction: "افتح قاعاتي",
   hallWorldRow1Title: "قاعاتك محفوظة",
@@ -2702,7 +2681,6 @@ export const ar: Dict = {
   sampleNameHalls: "قاعتك، ليلتهم",
   worldProgrammeTitle: "اليوم هيمشي إزاي",
   worldLocationTitle: "هتيجوا فين",
-  worldMapAction: "افتح الخريطة",
   worldCountdownTitle: "بنعدّ الأيام",
   worldRsvpLine: "يسعدنا أن نعرف إن كنتم ستشاركوننا — ردّكم يصلنا فورًا.",
   worldWeddingEyebrow: "مع عائلتيهما",
@@ -2968,9 +2946,6 @@ export const ar: Dict = {
   doorChangeKind: "غيّر نوع الليلة",
   doorOtherHalls: "شوف قاعات تانية",
   doorOtherSetups: "شوف إعدادات تانية",
-  doorSeeAllTemplates: "شوف كل القوالب الجاهزة",
-  doorSwitchTitle: "مش دي ليلتك؟",
-  filmPlayInvitation: "شغّل دعوتك",
   homeHallsSignedOut: "قاعاتك محفوظة في حسابك — سجّل دخول وهتلاقيها هنا بتجهيزاتها ومناسباتها اللي فاتت. محدش تاني بيشوفها.",
   homeReadyNoGuests: "الخطوة الجاية: ضيف ضيوفك وبعدين ابعت دعواتهم.",
   homeReadySet: "الضيوف بيأكدوا — الصورة بتكتمل.",
@@ -3148,14 +3123,11 @@ export const ar: Dict = {
   aiJourneyProducer: "محتاجاك الليلة · {count}",
   aiJourneyQueryLabel: "اسأل مين لسه مرد",
   aiJourneyQueryChip: "مين لسه مرد؟",
-  aiJourneyWritingHome: "اكتب دعوة",
-  aiJourneyWritingEvent: "اكتب مسودة تذكير",
   aiJourneyNote: "المسودات تستنى ضغطتك — مفيش حاجة بتتبعت لوحدها.",
   aiEditorStripWhat: "مسودات من أسماء فعاليتك وتاريخها — دوس على واحدة ووافق عليها، وهتنزل في مكانها.",
   skipToContent: "تخطَّ إلى المحتوى",
   mascotWelcome: "مكانك مستنيك ودافي.",
   mascotEmpty: "دعوة فاضية مستنية تتكتب.",
-  mascotSuccess: "مكانك اتحجز.",
   mascotLabel: "الدبدوب الصغير",
 
   // Slice B (check2) — أسطح الثقة: الخصوصية / المساعدة / مبدأ الاسترداد.
@@ -3188,7 +3160,6 @@ export const ar: Dict = {
   // الجديد) — مناسبات وردود واللي محتاجك، من غير عملاء وفريق
   // وتكرار. أدوات المنظّم على بعد ضغطة مقصودة، وصفحة الشغل تقدر
   // ترجع للمنظر الهادي.
-  homePersonalTitle: "مناسباتك",
   homePersonalWhat:
     "احتفالك والناس اللي جاية — الردود واللي محتاجك ومناسباتك في مكان واحد هادي.",
   homeStarterWhat:
@@ -3203,9 +3174,8 @@ export const ar: Dict = {
   homePersonalDoorAction: "ارجع لمناسباتك",
 
 
-  studioGuideEyebrow: "اعمل دعوتك", studioGuideTitle: "خمس خطوات هادية", studioGuideWhat: "ابدأ بالأسامي. كل حاجة تانية ممكن تستنى، ومفيش حاجة هنا ثابتة — غيّر أي حاجة قبل ما ضيوفك يشوفوها.", studioGuideStepOccasion: "المناسبة", studioGuideStepNames: "الأسماء", studioGuideStepDesign: "التصميم",
-  studioGuideStepShare: "المشاركة", studioGuideExample: "ابدأ من مثال جاهز", studioGuideExampleWhat: "ضغطة واحدة تملأ مثال كامل. خلّي كل كلمة بتاعتك — ده مجرد بداية.",
-  studioGuideTeddy: "واقف عند كلمة أو شكل؟ دوس على الدبدوب الصغير — هو هنا معاك.", studioGuideStepDetails: "التفاصيل", studioWelcomeOccasion: "بنحتفل بإيه؟", studioWelcomeNames: "أسامي مين اللي هتكون على الدعوة؟", studioWelcomeWhen: "إمتى وفين؟ ممكن تعدي دي دلوقتي.", studioWelcomeSkip: "عديها دلوقتي", studioWelcomeBack: "ارجع", studioWelcomeDone: "شوف دعوتي", studioWelcomeExplore: "سيبني أستكشف لوحدي", studioWelcomeTeddy: "تلات أسئلة صغيرة، وبعدها دعوتك هتبدأ تاخد شكلها.", studioSeeGuestView: "شوفها زي الضيوف", studioMoreLooks: "أشكال أكتر", studioFewerLooks: "أشكال أقل", studioChipReplyInstant: "الردود: بتتأكد على طول", studioChipReplyApproval: "الردود: انت بتأكد كل واحد", studioChipsNote: "هي كده بالظبط. القاعة أو الوجبات أو التأكد عند الباب ممكن يتضافوا بعدين من الإعدادات — مفيش حاجة مفروضة.", studioExamplePlaceWedding: "قاعة النخيل، القاهرة", studioExamplePlaceEngagement: "تراس الحديقة، الإسكندرية", studioExamplePlaceBirthday: "السطح، الزمالك", studioExamplePlaceGraduation: "قاعة الجامعة، الجيزة",
+  studioGuideEyebrow: "اعمل دعوتك", studioGuideWhat: "ابدأ بالأسامي. كل حاجة تانية ممكن تستنى، ومفيش حاجة هنا ثابتة — غيّر أي حاجة قبل ما ضيوفك يشوفوها.", studioGuideStepOccasion: "المناسبة", studioGuideStepNames: "الأسماء", studioGuideStepDesign: "التصميم",
+  studioGuideStepShare: "المشاركة", studioGuideExample: "ابدأ من مثال جاهز", studioGuideStepDetails: "التفاصيل", studioWelcomeOccasion: "بنحتفل بإيه؟", studioWelcomeNames: "أسامي مين اللي هتكون على الدعوة؟", studioWelcomeWhen: "إمتى وفين؟ ممكن تعدي دي دلوقتي.", studioWelcomeSkip: "عديها دلوقتي", studioWelcomeBack: "ارجع", studioWelcomeDone: "شوف دعوتي", studioWelcomeExplore: "سيبني أستكشف لوحدي", studioWelcomeTeddy: "تلات أسئلة صغيرة، وبعدها دعوتك هتبدأ تاخد شكلها.", studioSeeGuestView: "شوفها زي الضيوف", studioMoreLooks: "أشكال أكتر", studioFewerLooks: "أشكال أقل", studioChipReplyInstant: "الردود: بتتأكد على طول", studioChipReplyApproval: "الردود: انت بتأكد كل واحد", studioChipsNote: "هي كده بالظبط. القاعة أو الوجبات أو التأكد عند الباب ممكن يتضافوا بعدين من الإعدادات — مفيش حاجة مفروضة.", studioExamplePlaceWedding: "قاعة النخيل، القاهرة", studioExamplePlaceEngagement: "تراس الحديقة، الإسكندرية", studioExamplePlaceBirthday: "السطح، الزمالك", studioExamplePlaceGraduation: "قاعة الجامعة، الجيزة",
   studioExampleTextWedding: "مع عائلاتنا، ندعوكم للاحتفال بفرحنا.", studioExampleTextEngagement: "اتخطبنا — تعالوا احتفلوا معانا بالبداية.", studioExampleTextBirthday: "الثلاثين شكلها حلو. تعالوا احتفلوا معايا.", studioExampleTextGraduation: "الشهادة خلصت. تعالوا احتفلوا باللي جاي.", studioExampleWelcome: "استقبال الضيوف", studioExampleCelebration: "بداية الاحتفال", designDirectionsTitle: "ثلاثة اتجاهات أخرى", designDirectionsWhat: "قول للدبدوب الصغير إحساس ليلتكم، وهو يجيب ثلاثة أشكال مختلفة بجد — وعليها أساميكم. مفيش حاجة تتغير غير لما تأكد واحد بنفسك، ومفيش حاجة تتبعت بدالك أبدا.", designTasteLabel: "الإحساس اللي عايزه", designTastePlaceholder: "فخم أبيض وذهبي ورسمي…", designDirectionsAsk: "وريني ثلاثة اتجاهات", designSaveVersion: "احفظ التصميم ده كنسخة", designSaveFirstVersion: "احفظ دعوتي كأول نسخة", designVersionLine: "نسخة التصميم {version}", designVersionByYou: "حفظتها بنفسك", designVersionFromDirection: "من اتجاه أكدته بنفسك", designDirectionApply: "استخدم الاتجاه ده", designConfirmTitle: "تستخدم {name}؟", designConfirmWhat: "أساميكم وكلامكم وصورتكم وبرنامجكم يفضلوا زي ما هما بالظبط — الشكل بس هو اللي يتغير، كنسخة تصميم جديدة تقدر تكمل تعديلها فوق. ومفيش حاجة تتبعت لضيوفكم.", designApplied: "اتحفظت كنسخة التصميم الجديدة — وضيوفكم هيفتحوا الدعوة بالشكل ده. كمل تعديلها فوق وقت ما تحب.", designSaveFailed: "نسخة التصميم دي ما اتحفظتش. دعوتك فوق زي ما هي — حاول تاني.", designSignInNeeded: "نسخ التصميم بتاعة حسابك. سجل دخول بالحساب صاحب المناسبة دي عشان تحفظ نسخ وتشوف اتجاهات تانية.", designDirectionsEmpty: "مفيش اتجاه مختلف يناسب الإحساس ده لسه. جرب كلمات تانية — حديقة، ليل، حاجة هادية.", errNoDesignHeadTitle: "احفظ أول نسخة تصميم الأول", errNoDesignHeadWhy: "الاتجاهات التانية نسخ جديدة من تصميم محفوظ، والدعوة دي لسه مالهاش نسخة محفوظة.", errNoDesignHeadNext: "احفظ دعوتك كأول نسخة، وبعدين اطلب ثلاثة اتجاهات.", aiPanelChipDesignLook: "صمم الشكل معايا", aiDesignTastePrompt: "قولي إحساس ليلتكم بكلامكم، وأنا أجيب ثلاثة أشكال مختلفة بجد — وعليها أساميكم. مفيش حاجة تتغير غير لما تأكد واحد بنفسك.", aiDesignStudioConfirmWhat: "أساميكم وكلامكم وصورتكم وبرنامجكم يفضلوا زي ما هما بالظبط — الشكل بس هو اللي يتغير في مسودتكم، ويبقى أول نسخة تصميم لما تحفظوا. ومفيش حاجة تتبعت لحد.", aiDesignNoHead: "احفظ دعوتك كأول نسخة تصميم الأول — وبعدها أقدر أجيب لك اتجاهات تانية كنسخ جديدة منها.", aiDesignApplied: "خلاص — اتحفظت كنسخة التصميم الجديدة. وضيوفكم هيفتحوا الدعوة بالشكل ده، وتقدر تكمل تعديلها في المحرر.", aiDesignStudioApplied: "خلاص — مسودتكم لابسة الشكل ده دلوقتي. كمل تعديلها هنا، وهتبقى أول نسخة تصميم لما تحفظ.",
 
   // Automation reminders (S5): plain words, no internal vocabulary.

@@ -244,17 +244,6 @@ describe("C#10-O3 — check-in counts read in people-units", () => {
     expect(after.expected).toBe(7);
     expect(outsidePeople).toBe(5);
     expect(after.arrived + outsidePeople).toBe(after.expected);
-    // The sentence the check-in page renders from these numbers.
-    const en = getDict("en").stillOutsideCount
-      .replace("{arrived}", String(after.arrived))
-      .replace("{expected}", String(after.expected))
-      .replace("{outside}", String(outsidePeople));
-    expect(en).toBe("2 of 7 inside — 5 still outside");
-    const ar = getDict("ar").stillOutsideCount
-      .replace("{arrived}", String(after.arrived))
-      .replace("{expected}", String(after.expected))
-      .replace("{outside}", String(outsidePeople));
-    expect(ar).toBe("2 من 7 دخلوا — 5 لسه برّه");
   });
 
   it("an unapproved guest the seatless door refuses cannot break the sum (C#10)", async () => {
