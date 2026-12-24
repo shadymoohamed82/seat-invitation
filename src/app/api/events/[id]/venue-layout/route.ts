@@ -7,6 +7,7 @@ import {
 } from "@/features/events";
 import {
   changeEventVenue,
+  getVenue,
   isVenueLayoutLocked,
   previewVenueLayout,
   restoreVenueLayout,
@@ -96,7 +97,8 @@ export async function POST(
   const { id } = await params;
   const limited = await enforceRateLimit(req, "import", `venue:${id}`);
   if (limited) return limited;
-  if (!await getEvent(id)) return errorResponse("Event not found", 404);
+  const event = await getEvent(id);
+  if (!event) return errorResponse("Event not found", 404);
   const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "This change needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   const body = await parseBody(req, venueSchema);
@@ -112,6 +114,21 @@ export async function POST(
       400,
       "VALIDATION_FAILED",
     );
+  }
+  // Tenant isolation: the picker offers built-ins plus THIS
+  // event's own current venue — never another event's hall. A
+  // crafted change onto a custom venue id would attach another
+  // organizer's hall (name/layout/photo) to this event's guest
+  // payload, and venues carry no owner to prove it "mine".
+  // Re-selecting the event's own current venue stays the no-op
+  // it is in changeEventVenue; any other custom target is
+  // refused with the same 404 as an unknown id (no existence
+  // oracle), before the locked check like the retired pick.
+  // Route layer only — the service keeps accepting custom
+  // venues for Duplicate and the customVenue creation path.
+  if (body.data.venueId !== event.venueId) {
+    const venue = await getVenue(body.data.venueId);
+    if (venue?.isCustom) return errorResponse("Venue not found", 404);
   }
   if (await isVenueLayoutLocked(id) && !body.data.confirmLocked) {
     return errorResponse(

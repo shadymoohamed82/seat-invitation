@@ -9,6 +9,7 @@ import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@
 // confirm route calls the same functions; no second create path.
 import { AccountRequiredForCreationError, executeEventCreation } from "@/features/events";
 import { createSchema, isRetiredVenueId } from "@/lib/shared/event-create-schema";
+import { getVenue } from "@/features/seating";
 // Access-control slice 2 (account-to-create) + slice 5 staged
 // flip: behind ACCESS_LOCK_MODE — off = env check only, zero
 // change; shadow AND enforce-publish = log would-blocks, create
@@ -64,6 +65,22 @@ export async function POST(req: NextRequest) {
       400,
       "VALIDATION_FAILED",
     );
+  }
+  // Tenant isolation: a raw venueId is a BUILT-IN hall only — the
+  // same rule the pickers (listBuiltInVenues) and the AI create
+  // gate (isBuiltInVenueId) already state. getVenue returns any
+  // row, including another organizer's custom hall, whose
+  // name/layout/photo would then ride this event's guest payload;
+  // venues carry no owner, so a custom id can never be proved
+  // "mine" here. An organizer's own custom hall enters as a
+  // customVenue snapshot, via the owner-scoped saved-halls route,
+  // or carried by Duplicate — never as a raw id. Refused with the
+  // same 404 as an unknown id: no existence oracle. Route layer
+  // only, like the retired guard above — the service layer keeps
+  // building on custom venues for Duplicate/customVenue.
+  if (body.data.venueId) {
+    const venue = await getVenue(body.data.venueId);
+    if (venue?.isCustom) return errorResponse("Venue not found", 404);
   }
   // Saving to an account needs the account first (and the CSRF
   // token, since it is a cookie-auth mutation) — checked BEFORE

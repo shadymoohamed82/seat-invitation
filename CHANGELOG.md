@@ -7,7 +7,37 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Inventory35 (2026-12-23, local package, NOT pushed): CI #496
+- Inventory36 (2026-12-24, local package, NOT pushed):
+  concurrency/tenant-scope round, five lanes fail-first.
+  Webhook secret rotation and enable/disable are atomic
+  single-column updates returning the landed row — whole-row
+  write-back deleted, so concurrent rotations each land their
+  own version, rotation cannot resurrect a disabled endpoint,
+  and disable cannot un-rotate. Raw venueId is built-in only
+  at create, change-venue, and profile-default: another
+  organizer's custom venue id answers the same 404 as an
+  unknown id and creates nothing. Guest-link revoke claims
+  the next credential versions by atomic increment RETURNING
+  (concurrent revokes mint different tokens/codes), and
+  credential apply gained a version guard plus savepoint
+  collision bump+retry, so an allocation clash no longer
+  fails the caller's whole transaction. Activation issuance
+  serialises on the event row lock — parallel issues leave
+  exactly one live code, superseded codes dead — and the
+  funnel-state/operator-queue reads extracted to
+  activation-state.ts (activation.ts 649 -> 561 lines,
+  ratchet root-fixed, no cap raised). Five one-sided booking
+  joins bound on both sides (layout-edit, seating-engine
+  snapshot, booking-suggest, hall-reads listSeats, stats
+  countMeals): a corrupt/foreign booking row yields no
+  foreign label, lock, or count. Proof: tsc clean, targeted
+  6 files 31/31, full suite 4 shards 639 files 6,330 passed
+  / 0 failed / 5 pending (first pass 6,329/1 named ratchet
+  failure, extraction + shard2 rerun 1,697/0; shard1 exit 1
+  is the named bundle-budget unhandled class, JSON success).
+  Gate 10/10 RED.
+- Inventory35 (2026-12-23): pushed `f2d44e3`, CI #498
+  literal Success 6m17s read by timed recheck. CI #496
   at `7bd43b6` literal Success (NightViz deletion, 4m52s) and
   CI #497 at `77afcf2` literal Success (Inventory34, 4m43s),
   both read by timed recheck. Automation and webhook audit

@@ -101,14 +101,48 @@ export async function listEndpoints(
   ).all(tenantId)).map(endpointFromRow);
 }
 
-export async function updateEndpoint(e: WebhookEndpoint): Promise<boolean> {
-  const { changes } = await (await getDb()).prepare(
+/**
+ * Atomic secret rotation: the version increments in the row
+ * itself and RETURNING hands back the version THIS rotation
+ * landed. A read-modify-write of the whole row let concurrent
+ * rotations both write version N+1 (same derived secret, the
+ * previous secret never pushed out of the candidate window)
+ * and let a rotation racing a disable write its stale
+ * enabled=1 back over the kill switch. This statement touches
+ * no column but the version, so it can neither collide with a
+ * sibling rotation nor resurrect a disabled endpoint; the
+ * tenant predicate keeps a foreign id reading as not found
+ * (null), exactly like getEndpoint.
+ */
+export async function rotateEndpointSecret(
+  tenantId: string, endpointId: string, at: string,
+): Promise<WebhookEndpoint | null> {
+  const found = row<Row>(await (await getDb()).prepare(
     `UPDATE webhook_endpoints
-     SET enabled = ?, secret_version = ?, updated_at = ?, disabled_at = ?
-     WHERE id = ? AND tenant_id = ?`,
-  ).run(e.enabled ? 1 : 0, e.secretVersion, e.updatedAt, e.disabledAt,
-    e.id, e.tenantId);
-  return changes === 1;
+     SET secret_version = secret_version + 1, updated_at = ?
+     WHERE id = ? AND tenant_id = ?
+     RETURNING *`,
+  ).get(at, endpointId, tenantId));
+  return found ? endpointFromRow(found) : null;
+}
+
+/**
+ * Atomic enable/disable, the kill switch: writes only the
+ * enabled columns, so a disable racing a rotation cannot
+ * write back a stale secret_version and un-rotate the secret
+ * (and an enable cannot either). Null = no such endpoint for
+ * this tenant.
+ */
+export async function setEndpointEnabled(
+  tenantId: string, endpointId: string, enabled: boolean, at: string,
+): Promise<WebhookEndpoint | null> {
+  const found = row<Row>(await (await getDb()).prepare(
+    `UPDATE webhook_endpoints
+     SET enabled = ?, disabled_at = ?, updated_at = ?
+     WHERE id = ? AND tenant_id = ?
+     RETURNING *`,
+  ).get(enabled ? 1 : 0, enabled ? null : at, at, endpointId, tenantId));
+  return found ? endpointFromRow(found) : null;
 }
 
 /** Insert the delivery anchor, or return the existing row (dedupe). */
@@ -259,8 +293,9 @@ type WebhookAuditInput = {
  * lack: an entry naming another tenant's endpoint/delivery (or
  * a ghost) is refused with TENANT_MISMATCH, the automation
  * precedent. Every caller appends only after the subject row
- * exists under its own tenant (insertEndpoint, mustEndpoint,
- * ensureDelivery), so no honest path changes. No UNIQUE(seq)
+ * exists under its own tenant (insertEndpoint, the atomic
+ * rotate/enable updates, ensureDelivery), so no honest path
+ * changes. No UNIQUE(seq)
  * migration: it would fail to build over any duplicate seq the
  * race already wrote; the locks prevent new duplicates.
  *

@@ -61,12 +61,22 @@ export async function listTablesWithSeats(eventId: string): Promise<TableWithSea
 
 export async function listSeats(eventId: string): Promise<SeatView[]> {
   const db = await getDb();
+  // Tenant-scoped join, explicit columns: bound on BOTH sides, so
+  // a corrupt or pre-composite-FK seat naming a foreign table
+  // never surfaces that table's label/kind/position here. LEFT
+  // JOIN, like the guests precedent (row stays, foreign data
+  // blanked): the seat itself is this event's row and stays
+  // visible/countable with empty table fields, so capacity and
+  // release checks still see it — only the foreign table is gone.
   return rows<Record<string, unknown>>(
     await db
       .prepare(
-        `SELECT s.*, t.label AS table_label, t.kind AS table_kind,
+        `SELECT s.id, s.table_id, s.event_id, s.label, s.status,
+                s.held_by_guest_id, s.hold_expires_at, s.booked_by_guest_id,
+                t.label AS table_label, t.kind AS table_kind,
                 t.vip AS table_vip, t.x AS table_x, t.y AS table_y
-         FROM seats s JOIN tables t ON t.id = s.table_id
+         FROM seats s
+         LEFT JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
          WHERE s.event_id = ? ORDER BY t.label, CAST(s.label AS INTEGER)`,
       )
       .all(eventId),
@@ -83,10 +93,13 @@ export function mapSeatView(r: Record<string, unknown>): SeatView {
     heldByGuestId: (r.held_by_guest_id as string | null) ?? null,
     holdExpiresAt: (r.hold_expires_at as string | null) ?? null,
     bookedByGuestId: (r.booked_by_guest_id as string | null) ?? null,
-    tableLabel: r.table_label as string,
-    tableKind: r.table_kind as "round" | "long" | "row" | "square" | "oval",
-    tableVip: (r.table_vip as number) === 1,
-    tableX: r.table_x as number,
-    tableY: r.table_y as number,
+    // Null only for a corrupt seat naming a foreign/missing table
+    // (listSeats LEFT JOIN): blank label, neutral geometry — never
+    // the foreign table's own values.
+    tableLabel: (r.table_label as string | null) ?? "",
+    tableKind: (r.table_kind as "round" | "long" | "row" | "square" | "oval" | null) ?? "round",
+    tableVip: (r.table_vip as number | null) === 1,
+    tableX: (r.table_x as number | null) ?? 0,
+    tableY: (r.table_y as number | null) ?? 0,
   };
 }

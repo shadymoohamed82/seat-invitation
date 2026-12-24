@@ -110,6 +110,7 @@ import { recordAudit } from "@/lib/audit";
 import { getEventOwnerAccountId } from "@/lib/host-accounts";
 import { isDemoEvent } from "@/lib/host-auth";
 import { getVenue } from "@/lib/venues";
+import { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
 import { ORGANIZER_LOGO_MAX_CHARS } from "@/lib/shared/organizer-logo";
 import {
   LOGO_SERVER_MESSAGES,
@@ -331,13 +332,30 @@ function validateLogoForWrite(logo: string | null): void {
  * profile was saved) is NOT refused here — the reader treats an
  * unknown default as "no default" instead (the creation flow's
  * wiring resolves the id the same way getVenue does).
+ *
+ * Tenant isolation: the default must also be a BUILT-IN hall —
+ * the picker offers listBuiltInVenues() only ("a custom hall is
+ * reachable only via Duplicate, and a default the creation flow
+ * cannot render would be a lie"), and getVenue alone returns any
+ * row, including another organizer's custom hall; venues carry
+ * no owner to prove a custom id "mine". A custom or retired id
+ * is refused with the same message as an unknown id, so the
+ * response is no existence oracle. The gate is on choosing a
+ * NEW default: re-saving the account's already-stored default
+ * unchanged (a hall retired after it was saved, or a pre-gate
+ * custom id) still passes, so an unrelated profile edit is
+ * never bricked by a legacy value — the reader already treats
+ * an unrenderable default as "no default".
  */
 async function validateDefaultVenue(
+  accountId: string,
   defaultVenueId: string | null,
 ): Promise<void> {
   if (!defaultVenueId) return;
   const venue = await getVenue(defaultVenueId);
-  if (!venue) {
+  if (!venue || venue.isCustom || RETIRED_VENUE_IDS.includes(defaultVenueId)) {
+    const stored = await getOrganizerProfile(accountId);
+    if (stored?.defaultVenueId === defaultVenueId) return;
     throw new Error("That default hall could not be found — pick it from the list.");
   }
 }
@@ -432,7 +450,7 @@ export async function upsertOrganizerProfile(
   // Validation order is observable: a bad logo is refused before
   // the venue is even looked up (the split preserves it).
   validateLogoForWrite(fields.logo);
-  await validateDefaultVenue(fields.defaultVenueId);
+  await validateDefaultVenue(accountId, fields.defaultVenueId);
 
   if ((await updateProfileRow(db, accountId, fields, now)) > 0) {
     await recordAudit(null, "organizer_profile_changed", "host", "Organizer profile updated");

@@ -151,9 +151,7 @@ export {
 export {
   ACTIVATION_CHANNELS,
   ACTIVATION_CODE_TTL_MS,
-  getActivationState,
   issueActivationCode,
-  listOperatorActivationRequests,
   normaliseActivationCode,
   redeemActivationCode,
   requestActivation,
@@ -161,11 +159,15 @@ export {
   type ActivationChannel,
   type ActivationErrorCode,
   type ActivationResult,
+  type IssueActivationCodeInput,
+} from "./activation";
+export {
+  getActivationState,
+  listOperatorActivationRequests,
   type ActivationState,
   type ActivationStateKind,
-  type IssueActivationCodeInput,
   type OperatorActivationRequest,
-} from "./activation";
+} from "./activation-state";
 export {
   recoverLockedLegacyEvent,
   type OperatorRecoveryErrorCode,

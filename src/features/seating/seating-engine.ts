@@ -128,10 +128,16 @@ export async function insertLayoutTables(
  */
 export async function isVenueLayoutLocked(eventId: string): Promise<boolean> {
   const db = await getDb();
+  // Tenant-scoped join: bound on BOTH sides, so a corrupt or
+  // pre-composite-FK booking on a foreign seat never locks this
+  // hall. bookings.event_id is not named (absent pre-010).
   const bookings = row<{ n: number }>(
     await db
       .prepare(
-        `SELECT COUNT(*) AS n FROM bookings b JOIN guests g ON g.id = b.guest_id WHERE g.event_id = ?`,
+        `SELECT COUNT(*) AS n FROM bookings b
+         JOIN guests g ON g.id = b.guest_id
+         JOIN seats s ON s.id = b.seat_id AND s.event_id = g.event_id
+         WHERE g.event_id = ?`,
       )
       .get(eventId),
   );
@@ -160,14 +166,19 @@ interface BookedSeat {
  * first, then seats, then tables: the v2.2.1 delete order).
  */
 export async function snapshotBookings(tx: DbAdapter, eventId: string): Promise<BookedSeat[]> {
+  // Tenant-scoped joins (seatLabels / guests precedent): bound on
+  // BOTH sides, so a corrupt or pre-composite-FK booking naming a
+  // foreign guest — or a seat naming a foreign table — is never
+  // snapshotted, re-pointed or named as released in this event.
+  // bookings.event_id is not named (absent on pre-010 schemas).
   return rows<Record<string, unknown>>(
     await tx
       .prepare(
         `SELECT b.guest_id, b.meal, t.label AS table_label, s.label AS seat_label, g.name AS guest_name
          FROM bookings b
          JOIN seats s ON s.id = b.seat_id
-         JOIN tables t ON t.id = s.table_id
-         JOIN guests g ON g.id = b.guest_id
+         JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
+         JOIN guests g ON g.id = b.guest_id AND g.event_id = s.event_id
          WHERE s.event_id = ?`,
       )
       .all(eventId),
@@ -480,10 +491,15 @@ async function turnSeatingOff(
   changed: boolean;
   unseated: { guestId: string; guestName: string }[];
 }> {
+  // Tenant-scoped join, same rule as isVenueLayoutLocked: a
+  // corrupt booking on a foreign seat never blocks seating off.
   const booked = row<{ n: number }>(
     await (await getDb())
       .prepare(
-        `SELECT COUNT(*) AS n FROM bookings b JOIN guests g ON g.id = b.guest_id WHERE g.event_id = ?`,
+        `SELECT COUNT(*) AS n FROM bookings b
+         JOIN guests g ON g.id = b.guest_id
+         JOIN seats s ON s.id = b.seat_id AND s.event_id = g.event_id
+         WHERE g.event_id = ?`,
       )
       .get(eventId),
   );
@@ -520,12 +536,17 @@ async function turnSeatingOn(
     const confirmed = rows<{ id: string; name: string }>(
       await tx
         .prepare(
+          // Tenant-scoped: only a booking on THIS event's seat
+          // counts as seated — a corrupt foreign-seat booking
+          // sends the guest back to picking like any unseated
+          // confirmed guest. bookings.event_id not named (pre-010).
           `SELECT g.id, g.name FROM guests g
            LEFT JOIN bookings b ON b.guest_id = g.id
+             AND b.seat_id IN (SELECT id FROM seats WHERE event_id = ?)
            WHERE g.event_id = ? AND g.status = 'CONFIRMED' AND b.id IS NULL
            GROUP BY g.id, g.name`,
         )
-        .all(eventId),
+        .all(eventId, eventId),
     );
     for (const g of confirmed) {
       await tx

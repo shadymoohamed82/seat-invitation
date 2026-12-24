@@ -42,14 +42,19 @@ async function currentLayout(eventId: string): Promise<TableSpec[]> {
 
 async function bookedFacts(eventId: string): Promise<BookedSeatFact[]> {
   const db = await getDb();
+  // Tenant-scoped joins (seatLabels / guests precedent): bound on
+  // BOTH sides, so a corrupt or pre-composite-FK booking naming a
+  // foreign guest or a seat naming a foreign table never puts that
+  // guest's name/meal or that table's label in this host's preview.
+  // bookings.event_id is not named (absent on pre-010 schemas).
   const found = rows<Record<string, unknown>>(
     await db.prepare(
       `SELECT b.guest_id, b.meal, t.label AS table_label,
               s.label AS seat_label, g.name AS guest_name
        FROM bookings b
        JOIN seats s ON s.id = b.seat_id
-       JOIN tables t ON t.id = s.table_id
-       JOIN guests g ON g.id = b.guest_id
+       JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
+       JOIN guests g ON g.id = b.guest_id AND g.event_id = s.event_id
        WHERE s.event_id = ? ORDER BY g.name`,
     ).all(eventId),
   );

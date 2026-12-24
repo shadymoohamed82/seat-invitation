@@ -99,10 +99,14 @@ async function loadSuggestInputs(
   const seatedGroups = rows<{ group_name: string | null; label: string }>(
     await db
       .prepare(
+        // Tenant-scoped joins: bound on BOTH sides, so a corrupt
+        // or pre-composite-FK booking on a foreign seat/table
+        // never steers this event's group suggestion by a foreign
+        // table label. bookings.event_id is not named (pre-010).
         `SELECT g.group_name, t.label FROM bookings b
          JOIN guests g ON g.id = b.guest_id
-         JOIN seats s ON s.id = b.seat_id
-         JOIN tables t ON t.id = s.table_id
+         JOIN seats s ON s.id = b.seat_id AND s.event_id = g.event_id
+         JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
          WHERE g.event_id = ? AND g.group_name IS NOT NULL AND g.group_name != ''
          ORDER BY b.created_at`,
       )

@@ -28,7 +28,11 @@
  * - Issue re-checks is_operator inside its transaction (slice 4
  *   rule: a route bug cannot mint money), needs a typed reason,
  *   and revokes any previous live code for the event — one live
- *   code per night, so a leaked old code dies on re-issue.
+ *   code per night, so a leaked old code dies on re-issue. That
+ *   invariant is serialised on the event row lock (see
+ *   eventRowLocked): without it, two concurrent issues on
+ *   Postgres could both revoke the same prior state and both
+ *   insert, leaving two live codes.
  * - Redeem is rate-limited at the route (auth bucket); the code
  *   itself carries ~80 bits from an unambiguous alphabet.
  *
@@ -39,7 +43,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { getDb, nowIso, row, rows, withTransaction, type DbAdapter } from "@/lib/db";
 import { DEMO_EVENT_ID } from "@/lib/host-auth";
 import { countBillableGuests } from "@/lib/shared/billable-guests";
-import { priceWithinBand, tierForCap, fittingTier } from "@/lib/shared/pricing";
+import { priceWithinBand, tierForCap } from "@/lib/shared/pricing";
 
 export const ACTIVATION_CHANNELS = ["instapay", "vodafone-cash", "bank", "fiverr", "paypal"] as const;
 export type ActivationChannel = (typeof ACTIVATION_CHANNELS)[number];
@@ -120,16 +124,57 @@ async function referenceClaimedForOtherEvent(
   return claimed.some((r) => paymentReferenceKey(r.note) === key);
 }
 
-interface EventRow {
+export interface EventRow {
   owner_account_id: string | null;
   published_at: string | null;
   cancelled_at: string | null;
 }
 
-async function eventRow(db: DbAdapter, eventId: string): Promise<EventRow | undefined> {
+export async function eventRow(db: DbAdapter, eventId: string): Promise<EventRow | undefined> {
   return row<EventRow>(
     await db
       .prepare(`SELECT owner_account_id, published_at, cancelled_at FROM events WHERE id = ?`)
+      .get(eventId),
+  );
+}
+
+/**
+ * The event row, locked for the rest of the caller's transaction
+ * (Postgres `FOR UPDATE`; SQLite serialises writers with BEGIN
+ * IMMEDIATE, so it needs no lock clause — the link-resends /
+ * seating-rules / print-version precedent).
+ *
+ * This lock is what makes "one live code per event" true under
+ * concurrency: issue reads the event state, revokes superseded
+ * codes and inserts the new code all under it, so a concurrent
+ * issuer waits, then re-reads the committed state and revokes
+ * the winner's code instead of inserting beside it. A partial
+ * unique index on (event_id) WHERE status = 'issued' would be
+ * the other guard, but it would fail to build over any duplicate
+ * issued rows the unlocked race already wrote, and picking which
+ * live code dies is an operator decision — the lock prevents new
+ * duplicates without touching history.
+ *
+ * Lock order is event row → activation_codes in BOTH issue and
+ * redeem: redeem takes this lock before reading/claiming its
+ * code, so issue-vs-redeem cannot AB-BA deadlock (redeem's
+ * published_at stamp writes the event row last) and a redeem
+ * that wins publishes before a racing re-issue can mint a live
+ * code for an already-open event — the re-issue then re-reads
+ * published_at under the lock and refuses. Callers must already
+ * hold a transaction (issue/redeem do) and must not hold code-row
+ * locks before calling this.
+ */
+async function eventRowLocked(
+  db: DbAdapter,
+  eventId: string,
+): Promise<EventRow | undefined> {
+  const lock = db.kind === "pg" ? " FOR UPDATE" : "";
+  return row<EventRow>(
+    await db
+      .prepare(
+        `SELECT owner_account_id, published_at, cancelled_at FROM events WHERE id = ?${lock}`,
+      )
       .get(eventId),
   );
 }
@@ -218,7 +263,11 @@ export async function issueActivationCode(
       await db.prepare(`SELECT id FROM host_accounts WHERE id = ?`).get(input.accountId),
     );
     if (!account) return { ok: false, code: "ACCOUNT_NOT_FOUND" } as const;
-    const event = await eventRow(db, input.eventId);
+    // Locked read: owner/cancelled/published checks, the revoke
+    // of superseded codes and the insert below are one serialised
+    // unit per event (eventRowLocked) — a concurrent issue or
+    // redeem for this event waits, then sees committed state.
+    const event = await eventRowLocked(db, input.eventId);
     if (!event) return { ok: false, code: "EVENT_NOT_FOUND" } as const;
     if (event.owner_account_id !== input.accountId) {
       return { ok: false, code: "OWNER_ACCOUNT_REQUIRED" } as const;
@@ -247,7 +296,9 @@ export async function issueActivationCode(
       }
     }
     const now = nowIso();
-    // One live code per event: re-issuing kills the previous one.
+    // One live code per event: re-issuing kills the previous
+    // one. Atomic with the insert under the event row lock, so
+    // no concurrent issuer's code can survive beside this one.
     await db.prepare(
       `UPDATE activation_codes SET status = 'revoked'
        WHERE event_id = ? AND status = 'issued'`,
@@ -309,6 +360,12 @@ export async function redeemActivationCode(input: {
   const normalised = normaliseActivationCode(input.code ?? "");
   if (normalised.length !== 16) return { ok: false, code: "ACTIVATION_CODE_INVALID" };
   return withTransaction(async (db) => {
+    // Event row lock FIRST, before the code is read or claimed:
+    // the same event → codes order issue takes (eventRowLocked),
+    // so the two cannot deadlock and neither can act on state
+    // the other is mid-way through changing. A missing event
+    // takes no lock and still answers the generic refusal below.
+    const event = await eventRowLocked(db, input.eventId);
     const found = row<CodeRow>(
       await db.prepare(`SELECT * FROM activation_codes WHERE code_hash = ?`)
         .get(hashCode(normalised)),
@@ -320,7 +377,6 @@ export async function redeemActivationCode(input: {
     }
     // Ownership re-checked at spend time: if the event changed
     // hands, the old owner's code must not publish it.
-    const event = await eventRow(db, input.eventId);
     if (!event || event.owner_account_id !== input.accountId) {
       return { ok: false, code: "ACTIVATION_CODE_INVALID" } as const;
     }
@@ -502,92 +558,4 @@ export async function requestActivation(input: {
     });
     return { ok: true, requestId, status: "awaiting" } as const;
   });
-}
-
-export type ActivationStateKind = "draft" | "awaiting" | "code_issued" | "open" | "cancelled";
-
-export interface ActivationState {
-  eventId: string;
-  state: ActivationStateKind;
-  billableGuests: number;
-  /** Smallest tier cap covering the list, null when it outgrows
-   *  every tier — the price preview's fitting line. */
-  fittingCap: number | null;
-  channel: string | null;
-  requestedAt: string | null;
-}
-
-/** Host-only funnel state. Null for a non-owner: the funnel
- *  page renders the register wall / not-yours state from that,
- *  never another host's billing state. */
-export async function getActivationState(input: {
-  accountId: string;
-  eventId: string;
-}): Promise<ActivationState | null> {
-  const db = await getDb();
-  const event = await eventRow(db, input.eventId);
-  if (!event || event.owner_account_id !== input.accountId) return null;
-  const billable = await countBillableGuests(db, input.eventId);
-  const base = {
-    eventId: input.eventId,
-    billableGuests: billable,
-    fittingCap: fittingTier(billable)?.guestCap ?? null,
-    channel: null as string | null,
-    requestedAt: null as string | null,
-  };
-  if (event.cancelled_at) return { ...base, state: "cancelled" };
-  if (event.published_at) return { ...base, state: "open" };
-  const request = row<{ status: string; channel: string; created_at: string }>(
-    await db.prepare(
-      `SELECT status, channel, created_at FROM activation_requests
-       WHERE event_id = ? AND account_id = ? AND status IN ('awaiting', 'code_issued')
-       ORDER BY created_at DESC LIMIT 1`,
-    ).get(input.eventId, input.accountId),
-  );
-  if (!request) return { ...base, state: "draft" };
-  return {
-    ...base,
-    state: request.status === "code_issued" ? "code_issued" : "awaiting",
-    channel: request.channel,
-    requestedAt: request.created_at,
-  };
-}
-
-export interface OperatorActivationRequest {
-  requestId: string;
-  accountId: string;
-  accountEmail: string | null;
-  eventId: string;
-  eventName: string | null;
-  channel: string;
-  note: string | null;
-  status: string;
-  createdAt: string;
-}
-
-/** The operator's confirmation queue: who says they paid, for
- *  which night, by which channel. Counts/identity only — no
- *  guest data is selected, by construction. */
-export async function listOperatorActivationRequests(): Promise<OperatorActivationRequest[]> {
-  const db = await getDb();
-  const found = rows<{
-    id: string; account_id: string; account_email: string | null;
-    event_id: string; event_name: string | null; channel: string;
-    note: string | null; status: string; created_at: string;
-  }>(
-    await db.prepare(
-      `SELECT r.id, r.account_id, a.email AS account_email, r.event_id,
-              e.name AS event_name, r.channel, r.note, r.status, r.created_at
-       FROM activation_requests r
-       LEFT JOIN host_accounts a ON a.id = r.account_id
-       LEFT JOIN events e ON e.id = r.event_id
-       WHERE r.status IN ('awaiting', 'code_issued')
-       ORDER BY r.created_at ASC`,
-    ).all(),
-  );
-  return found.map((r) => ({
-    requestId: r.id, accountId: r.account_id, accountEmail: r.account_email,
-    eventId: r.event_id, eventName: r.event_name, channel: r.channel,
-    note: r.note, status: r.status, createdAt: r.created_at,
-  }));
 }

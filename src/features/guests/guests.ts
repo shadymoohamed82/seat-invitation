@@ -10,6 +10,7 @@ import { newId } from "@/lib/tokens";
 import {
   allocateGuestCredentials,
   applyGuestCredentials,
+  claimNextGuestCredentialVersions,
   entryCodeLookupCandidates,
   lazyBackfillGuestHashes,
   tokenLookupHash,
@@ -449,12 +450,21 @@ export async function revokeGuestLink(
     );
     // Rotate by version bump under the current pepper; plaintext
     // columns are cleared so a rotated legacy guest leaves the
-    // transition set immediately.
+    // transition set immediately. The bump is claimed atomically
+    // in the row (increment + RETURNING), never read-then-+1 in
+    // JS: two concurrent revokes must mint two different
+    // credentials, each killing the previous — read-modify-write
+    // minted the same token twice and the second revoke
+    // invalidated nothing.
+    const next = await claimNextGuestCredentialVersions(tx, guestId, {
+      tokenVersion: Number(guestRow.token_version ?? 0),
+      codeVersion: Number(guestRow.code_version ?? 0),
+    });
     const cred = await allocateGuestCredentials(tx, {
       guestId,
       eventName: eventRow?.name ?? "",
-      tokenVersion: Number(guestRow.token_version ?? 0) + 1,
-      codeVersion: Number(guestRow.code_version ?? 0) + 1,
+      tokenVersion: next.tokenVersion,
+      codeVersion: next.codeVersion,
       excludeGuestId: guestId,
     });
     await applyGuestCredentials(tx, guestId, cred);

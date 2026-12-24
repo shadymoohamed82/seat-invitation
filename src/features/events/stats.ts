@@ -10,8 +10,9 @@
  * eventStats and mealBookingCounts. The hasSeats branch is
  * preserved EXACTLY (risk R-8): seated events count meals per
  * SEAT from bookings; seatless events count per GUEST by status,
- * times party size. The two SQL strings are the verbatim pair the
- * two callers each carried — pins event-stats-seated-pinned +
+ * times party size. The two SQL strings are the pair the two
+ * callers each carried (seated branch since tenant-bound on both
+ * join sides, lane E) — pins event-stats-seated-pinned +
  * event-stats-seatless + event-stats + door-approval-gate-c10.
  *
  * Server-only: imports the database — client components must
@@ -173,8 +174,13 @@ async function countSeatsByStatus(eventId: string): Promise<Map<string, number>>
   const confirmedSeats = rows<{ status: string; seats: number }>(
     await db
       .prepare(
+        // Tenant-scoped join: bound on BOTH sides, so a corrupt
+        // or pre-composite-FK booking on a foreign seat never
+        // counts as a confirmed/arrived seat in this event.
+        // bookings.event_id is not named (absent pre-010).
         `SELECT g.status, COUNT(*) AS seats FROM bookings b
          JOIN guests g ON g.id = b.guest_id
+         JOIN seats s ON s.id = b.seat_id AND s.event_id = g.event_id
          WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.approved = 1
          GROUP BY g.status`,
       )
@@ -230,8 +236,13 @@ async function countMeals(
     await db
       .prepare(
         hasSeats
-          ? `SELECT b.meal, COUNT(*) AS n FROM bookings b
+          ? // Tenant-scoped join: bound on BOTH sides, so a
+            // corrupt or pre-composite-FK booking on a foreign
+            // seat never counts its meal in this event's catering
+            // numbers. bookings.event_id is not named (pre-010).
+            `SELECT b.meal, COUNT(*) AS n FROM bookings b
              JOIN guests g ON g.id = b.guest_id
+             JOIN seats s ON s.id = b.seat_id AND s.event_id = g.event_id
              WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.approved = 1 AND b.meal IS NOT NULL
              GROUP BY b.meal`
           : `SELECT g.meal, SUM(g.party_size) AS n FROM guests g
@@ -269,13 +280,18 @@ async function findShortfalls(
       }>(
         await db
           .prepare(
+            // Tenant-scoped: only bookings on THIS event's seats
+            // count as booked — a corrupt foreign-seat booking
+            // leaves the guest a visible shortfall, not silently
+            // seated. bookings.event_id is not named (pre-010).
             `SELECT g.id, g.name, g.party_size, COUNT(b.id) AS booked
              FROM guests g
              LEFT JOIN bookings b ON b.guest_id = g.id
+               AND b.seat_id IN (SELECT id FROM seats WHERE event_id = ?)
              WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.approved = 1
              GROUP BY g.id, g.name, g.party_size`,
           )
-          .all(eventId),
+          .all(eventId, eventId),
       )
     : [];
   // Phase 3 (M5): shortfalls are a seating concept — with no seats

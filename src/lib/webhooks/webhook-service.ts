@@ -33,7 +33,7 @@ import {
   appendWebhookAudit, claimDelivery, countDeadLetters, ensureDelivery,
   finishDelivery,
   getDeliveryByRun, getEndpoint, insertEndpoint, listDeliveries,
-  listEndpoints, refuseDelivery, updateEndpoint,
+  listEndpoints, refuseDelivery, rotateEndpointSecret, setEndpointEnabled,
   type WebhookDelivery, type WebhookEndpoint,
 } from "./webhook-store";
 
@@ -88,29 +88,22 @@ export async function createWebhookEndpoint(
   return { endpoint, secret: deriveWebhookSecret(master, endpoint.id, 1) };
 }
 
-async function mustEndpoint(
-  accountId: string, endpointId: string,
-): Promise<WebhookEndpoint> {
-  const endpoint = await getEndpoint(accountId, endpointId);
-  if (!endpoint) {
-    throw new AutomationError("RUN_NOT_FOUND", "endpoint not found");
-  }
-  return endpoint;
-}
-
 export async function setWebhookEndpointEnabled(
   accountId: string, endpointId: string, enabled: boolean,
   deps: WebhookDeps = {},
 ): Promise<WebhookEndpoint> {
-  const endpoint = await mustEndpoint(accountId, endpointId);
-  // Disabling is the kill switch: always allowed. Enabling
-  // fails closed while the server has no master key.
+  // Disabling is the kill switch: always allowed, even with no
+  // master key configured. Enabling fails closed without one.
+  // The write itself is one atomic column update (store): no
+  // snapshot is read first, so it cannot un-rotate a secret a
+  // concurrent rotation just landed, and a foreign id updates
+  // no row and reads as not found.
   if (enabled) requireMaster(deps);
   const at = nowOf(deps).toISOString();
-  endpoint.enabled = enabled;
-  endpoint.disabledAt = enabled ? null : at;
-  endpoint.updatedAt = at;
-  await updateEndpoint(endpoint);
+  const endpoint = await setEndpointEnabled(accountId, endpointId, enabled, at);
+  if (!endpoint) {
+    throw new AutomationError("RUN_NOT_FOUND", "endpoint not found");
+  }
   await appendWebhookAudit({
     tenantId: accountId, subjectKind: "endpoint", subjectId: endpoint.id,
     action: enabled ? "endpoint_enabled" : "endpoint_disabled",
@@ -123,11 +116,16 @@ export async function rotateWebhookEndpoint(
   accountId: string, endpointId: string, deps: WebhookDeps = {},
 ): Promise<{ endpoint: WebhookEndpoint; secret: string }> {
   const master = requireMaster(deps);
-  const endpoint = await mustEndpoint(accountId, endpointId);
   const at = nowOf(deps).toISOString();
-  endpoint.secretVersion += 1;
-  endpoint.updatedAt = at;
-  await updateEndpoint(endpoint);
+  // Atomic increment in the store: the returned row carries the
+  // version THIS rotation landed, so concurrent rotations each
+  // hand back a distinct secret and the oldest is pushed out of
+  // the candidate window; enabled/disabled_at are never touched,
+  // so a rotation cannot resurrect a disabled endpoint.
+  const endpoint = await rotateEndpointSecret(accountId, endpointId, at);
+  if (!endpoint) {
+    throw new AutomationError("RUN_NOT_FOUND", "endpoint not found");
+  }
   await appendWebhookAudit({
     tenantId: accountId, subjectKind: "endpoint", subjectId: endpoint.id,
     action: "endpoint_rotated", actorId: accountId,

@@ -35,7 +35,7 @@
  * demo never need env. Server-only: imports node:crypto + the DB.
  */
 import { createHash, createHmac } from "node:crypto";
-import { getDb, rows, type DbAdapter } from "@/lib/db";
+import { getDb, hasAmbientTransaction, row, rows, type DbAdapter } from "@/lib/db";
 import { CODE_ALPHABET, entryCodePrefix } from "@/lib/tokens";
 
 export const GUEST_TOKEN_PEPPER_ENV = "GUEST_TOKEN_PEPPER";
@@ -198,32 +198,169 @@ export async function hasCredentialColumns(tx: DbAdapter): Promise<boolean> {
 }
 
 /**
- * Write minted credentials onto an inserted guest row. Normal path:
- * hashes + counters, plaintext columns cleared. Pre-052 schema
- * (migration tests only): plaintext columns, and only outside
- * production.
+ * Claim the NEXT credential versions for an existing guest
+ * (revoke/rotate): the counters increment in the row itself and
+ * RETURNING hands back the versions THIS rotation landed — the
+ * webhook secret-rotation precedent. Reading the versions and
+ * adding 1 in JS let two concurrent revokes on Postgres both mint
+ * version N+1: identical token + entry code, so the second revoke
+ * never invalidated the credential the first handed out. The
+ * single UPDATE takes the row lock, so a racing revoke waits,
+ * then increments the committed value and mints a different
+ * credential. Pre-052 schema (migration tests only, SQLite
+ * serialises writers with BEGIN IMMEDIATE) has no counters to
+ * increment, so the caller's read versions + 1 stand.
+ */
+export async function claimNextGuestCredentialVersions(
+  tx: DbAdapter,
+  guestId: string,
+  current: { tokenVersion: number; codeVersion: number },
+): Promise<{ tokenVersion: number; codeVersion: number }> {
+  if (!(await hasCredentialColumns(tx))) {
+    return {
+      tokenVersion: current.tokenVersion + 1,
+      codeVersion: current.codeVersion + 1,
+    };
+  }
+  const bumped = row<{ token_version: number; code_version: number }>(
+    await tx.prepare(
+      `UPDATE guests
+       SET token_version = token_version + 1,
+           code_version = code_version + 1
+       WHERE id = ?
+       RETURNING token_version, code_version`,
+    ).get(guestId),
+  );
+  if (!bumped) throw new Error("Guest not found");
+  return {
+    tokenVersion: Number(bumped.token_version),
+    codeVersion: Number(bumped.code_version),
+  };
+}
+
+/** Which credential a unique-violation names, from the structured
+ * part of the driver message (pg `Key (entry_code_hash)=…` /
+ * constraint name, SQLite `UNIQUE constraint failed:
+ * guests.entry_code_hash`). The free-text tail can quote the whole
+ * statement, so substring search over the full message would match
+ * both columns; unrecognised shapes bump both — always safe, one
+ * extra version. Null when the error is not a unique violation. */
+function collidedCredential(err: unknown): "token" | "code" | "both" | null {
+  const e = err as { code?: unknown; message?: unknown };
+  const message = typeof e?.message === "string" ? e.message : "";
+  if (e?.code !== "23505" && !/duplicate key|UNIQUE constraint/i.test(message)) {
+    return null;
+  }
+  const named =
+    /Key \((entry_code_hash|token_hash|entry_code|token)\)/.exec(message)?.[1]
+    ?? /UNIQUE constraint failed: guests\.(\w+)/.exec(message)?.[1]
+    ?? /unique constraint "?(uq_guests_\w+|guests_\w+_key)"?/.exec(message)?.[1]
+    ?? "";
+  if (named.includes("entry_code")) return "code";
+  if (named.includes("token")) return "token";
+  return "both";
+}
+
+/**
+ * Write minted credentials onto a guest row. Normal path: hashes +
+ * counters, plaintext columns cleared. Pre-052 schema (migration
+ * tests only): plaintext columns, and only outside production.
+ *
+ * Two race guards, both single-statement:
+ * - Version guard (`token_version <= ? AND code_version <= ?`): a
+ *   stale apply can never resurrect a credential a newer rotation
+ *   already replaced — the write simply lands on no row. New
+ *   guests sit at version 0 and every mint is >= 1, so creation
+ *   paths are unaffected.
+ * - Collision bump+retry: allocation clash-checks with a SELECT,
+ *   so a credential minted by a racing transaction (invisible to
+ *   that SELECT) collides on the unique hash index here. That
+ *   used to fail the caller's whole transaction — a guest import
+ *   or registration dying because two entry codes derived alike.
+ *   Now the write runs under a savepoint (a failed statement
+ *   poisons a Postgres transaction; ROLLBACK TO SAVEPOINT is what
+ *   makes retry inside the same transaction possible), the
+ *   collided version bumps, the credential re-derives, and the
+ *   write retries — bounded like allocation. `cred` is updated in
+ *   place and returned, so the caller always holds the credential
+ *   that actually landed.
  */
 export async function applyGuestCredentials(
   tx: DbAdapter, guestId: string, cred: GuestCredentialColumns,
-): Promise<void> {
-  if (await hasCredentialColumns(tx)) {
-    await tx.prepare(
-      `UPDATE guests SET token = NULL, entry_code = NULL, token_hash = ?,
-         entry_code_hash = ?, token_version = ?, code_version = ?,
-         pepper_id = ?, entry_code_prefix = ? WHERE id = ?`,
-    ).run(cred.tokenHash, cred.entryCodeHash, cred.tokenVersion,
-      cred.codeVersion, cred.pepperId, cred.entryCodePrefix, guestId);
-    return;
-  }
-  if (process.env.NODE_ENV === "production") {
+): Promise<GuestCredentialColumns> {
+  const derived = await hasCredentialColumns(tx);
+  if (!derived && process.env.NODE_ENV === "production") {
     throw new Error(
       "guests credential columns missing (migration 052 not applied): " +
         "refusing to store a usable guest credential",
     );
   }
-  await tx.prepare(
-    `UPDATE guests SET token = ?, entry_code = ? WHERE id = ?`,
-  ).run(cred.token, cred.entryCode, guestId);
+  const write = async (): Promise<void> => {
+    if (derived) {
+      await tx.prepare(
+        `UPDATE guests SET token = NULL, entry_code = NULL, token_hash = ?,
+           entry_code_hash = ?, token_version = ?, code_version = ?,
+           pepper_id = ?, entry_code_prefix = ?
+         WHERE id = ? AND token_version <= ? AND code_version <= ?`,
+      ).run(cred.tokenHash, cred.entryCodeHash, cred.tokenVersion,
+        cred.codeVersion, cred.pepperId, cred.entryCodePrefix, guestId,
+        cred.tokenVersion, cred.codeVersion);
+      return;
+    }
+    await tx.prepare(
+      `UPDATE guests SET token = ?, entry_code = ? WHERE id = ?`,
+    ).run(cred.token, cred.entryCode, guestId);
+  };
+  // Outside a transaction a failed statement poisons nothing and
+  // the retry needs no savepoint (and Postgres refuses SAVEPOINT
+  // there); every production caller applies inside withTransaction.
+  let savepoint = hasAmbientTransaction();
+  for (let tries = 0; ; tries++) {
+    if (savepoint) {
+      try {
+        await tx.exec(`SAVEPOINT guest_credential_apply`);
+      } catch (err) {
+        // pg-mem (tests) cannot parse SAVEPOINT and also never
+        // poisons a transaction, so the retry is equivalent there
+        // without one — the lockOperationId missing-function
+        // precedent. Real Postgres and SQLite both support
+        // SAVEPOINT inside a transaction, so this branch is
+        // unreachable in production; any other failure throws.
+        const message = err instanceof Error ? err.message : "";
+        if (!/failed to parse/i.test(message)
+          || !message.includes("SAVEPOINT guest_credential_apply")) {
+          throw err;
+        }
+        savepoint = false;
+      }
+    }
+    try {
+      await write();
+      if (savepoint) await tx.exec(`RELEASE SAVEPOINT guest_credential_apply`);
+      return cred;
+    } catch (err) {
+      const collided = collidedCredential(err);
+      if (!collided || tries >= MAX_VERSION_TRIES) throw err;
+      if (savepoint) {
+        await tx.exec(`ROLLBACK TO SAVEPOINT guest_credential_apply`);
+        await tx.exec(`RELEASE SAVEPOINT guest_credential_apply`);
+      }
+      const pepper = pepperById(cred.pepperId);
+      if (!pepper) throw err;
+      if (collided === "token" || collided === "both") {
+        cred.tokenVersion++;
+        cred.token = deriveGuestToken(pepper.value, guestId, cred.tokenVersion);
+        cred.tokenHash = tokenLookupHash(cred.token);
+      }
+      if (collided === "code" || collided === "both") {
+        cred.codeVersion++;
+        cred.entryCode = deriveEntryCode(
+          pepper.value, guestId, cred.codeVersion, cred.entryCodePrefix,
+        );
+        cred.entryCodeHash = entryCodeLookupHash(pepper.value, cred.entryCode);
+      }
+    }
+  }
 }
 
 /**
