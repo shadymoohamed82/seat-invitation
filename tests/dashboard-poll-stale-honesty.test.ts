@@ -290,7 +290,7 @@ describe("StaleDataLine — every room names stale data, not only Home", () => {
     } finally { cleanup(); }
   });
 
-  it("composer places the stale line in Guests and Night, and on Home when stats is null", () => {
+  it("composer places the stale line in Guests, Invitation and Night, and on Home when stats is null", () => {
     const dash = fs.readFileSync(
       path.resolve("src/components/Dashboard.tsx"), "utf8",
     );
@@ -304,6 +304,9 @@ describe("StaleDataLine — every room names stale data, not only Home", () => {
     expect(dash).toContain("pollStale={d.pollStale}");
     expect(dash).toContain("staleOnly");
     expect(room("guests", "invitation")).toContain("{staleLine}");
+    // Invitation shows guest counts/links from the same poll —
+    // stale there is named too, silent while fresh (staleOnly).
+    expect(room("invitation", "night")).toContain("{staleLine}");
     expect(room("night")).toContain("{staleLine}");
     // Home's line lives in StatsSection, which needs stats; without
     // stats the same stale line stands in — stale is never unnamed.

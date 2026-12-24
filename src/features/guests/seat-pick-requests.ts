@@ -281,7 +281,10 @@ export async function createHoldRequest(guestId: string, seatId: string): Promis
     audience: "guest",
     checkAccessible: !isNumbersFrozen(event),
   });
-  const table = row<{ label: string }>(await db.prepare(`SELECT label FROM tables WHERE id = ?`).get(seat.table_id));
+  // Tenant scope: the seat is event-bound above, but its table
+  // pointer could name another event's table (corrupt/pre-composite
+  // row) — that label must never reach this guest; blank instead.
+  const table = row<{ label: string }>(await db.prepare(`SELECT label FROM tables WHERE id = ? AND event_id = ?`).get(seat.table_id, guest.eventId));
   const existing = row<{ id: string }>(
     await db.prepare(`SELECT id FROM seat_hold_requests WHERE event_id = ? AND guest_id = ? AND seat_id = ? AND status = 'pending'`).get(guest.eventId, guestId, seatId),
   );

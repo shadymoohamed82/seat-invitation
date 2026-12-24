@@ -137,7 +137,7 @@ export async function seedDemoSamples(
     const seat = row<{ id: string }>(
       await tx
         .prepare(
-          `SELECT s.id FROM seats s JOIN tables t ON t.id = s.table_id
+          `SELECT s.id FROM seats s JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
            WHERE s.event_id = ? AND t.label = ? AND s.label = ?`,
         )
         .get(eventId, def.table, def.seat),

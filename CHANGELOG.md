@@ -7,8 +7,44 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Inventory38 (2026-12-24, local package, NOT pushed):
-  accumulated batch, six lanes fail-first. Webhook delivery
+- Inventory39 (2026-12-24, local package, NOT pushed):
+  silent-failure honesty + tenant/cost siblings, four lanes.
+  The Invitation room now carries the dashboard stale line
+  like Guests/Night, and a failed client-label save/clear is
+  named in place (EN/AR) with draft and known label retained
+  — a refresh throw after a confirmed save never un-saves
+  it. Home templates: a failed or malformed reload keeps the
+  known list and says so with retry instead of reading fresh
+  or empty, and a preview failure is the load-failed notice,
+  never the raw internal string. Design directions: only
+  401/403 reads as sign-in; other load failures, malformed
+  head/directions, and malformed save/apply answers are
+  named failures (idempotency key kept for the replaying
+  retry), a refresh failure keeps the known version and
+  controls, and an ask failure no longer claims a save
+  failed. Account data: preview load failure is a notice
+  with retry (malformed preview rejected, known counts
+  kept), and export/erasure/cancel network throws claim no
+  download, recording, or cancellation. Locked hall map: a
+  failed consequence preview never falls through to the
+  direct confirmLocked save, a failed apply keeps the
+  reviewed plan, and a failed undo is named with the offer
+  kept. Tenant/cost siblings: door-rush free-seat, demo
+  seat lookup, seat-pick table label and panel-context
+  seat_count are bound to the event on both sides; the AI
+  create prompt caps the venue list at 20 x 120 like
+  templates; the door still-outside poll is phase-aware
+  urgent (3 s live, stops 12 h after start). Proof: tsc
+  clean, full suite 4 shards 651 files 6,432 passed /
+  0 failed / 5 pending (first pass 6,431/1 — a stale
+  silent-load-siblings fixture answered the design load
+  with a malformed {}, now a well-formed head, assertions
+  unchanged; shard2 rerun clean; shard1 exit 1 is the
+  named bundle-budget unhandled class, JSON success).
+  Gate 10/10 RED.
+- Inventory38 (2026-12-24): pushed `f64ec93`, CI #501
+  literal Success (6m43s). Accumulated batch, six lanes
+  fail-first. Webhook delivery
   outcomes (finish/refuse) and their audit append now land
   in one transaction through the endpoint-mutation helper —
   the send never holds a transaction, and an audit failure

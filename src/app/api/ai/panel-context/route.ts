@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
       await db.prepare(
         `SELECT g.status, g.approved, g.is_vip, g.is_walkin, g.waitlist_at,
                 g.checked_in_at, g.party_size, g.meal,
-                (SELECT COUNT(*) FROM seats s WHERE s.booked_by_guest_id = g.id) AS seat_count
+                (SELECT COUNT(*) FROM seats s WHERE s.booked_by_guest_id = g.id AND s.event_id = g.event_id) AS seat_count
          FROM guests g WHERE g.event_id = ?`,
       ).all(eventId),
     );

@@ -187,6 +187,11 @@ describe("settings film load failure — wedding editor shell", () => {
           ? Promise.reject(new Error("Failed to fetch"))
           : ok({ film: { ...emptyWeddingFilm(), enabled: true, storyEn: "Stored story" } });
       }
+      // The shell also mounts DesignDirectionsPanel, whose /design
+      // load must answer a well-formed head — since Inventory39 a
+      // malformed {} is (correctly) its own load-failed notice,
+      // which would outlive the film retry this test judges.
+      if (path.includes("/design")) return ok({ head: null });
       return ok({});
     });
     const { container, cleanup } = render(

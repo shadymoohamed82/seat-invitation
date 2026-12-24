@@ -11,7 +11,7 @@
  */
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { ErrorNotice } from "@/components/ui";
+import { ErrorNotice, LoadFailedNotice } from "@/components/ui";
 import { noticeForCode } from "@/lib/error-ui";
 import { csrfHeaders } from "@/lib/host-client";
 
@@ -29,16 +29,33 @@ export default function AccountDataPanel() {
   const [erasurePassword, setErasurePassword] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
+  // A failed preview load is not an unopened panel: it says so in
+  // place with a retry, and the last known preview (if any) stays
+  // under the notice instead of blanking or reading as zero data.
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const [previewBusy, setPreviewBusy] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
   async function loadPreview() {
+    setPreviewBusy(true);
     try {
       const res = await fetch("/api/account/erasure");
-      if (res.ok) setPreview((await res.json()) as Preview);
+      if (!res.ok) throw new Error(`preview failed: ${res.status}`);
+      const data = (await res.json()) as Preview;
+      // A malformed 200 cannot support the counts/blockers shown
+      // under an erasure decision — treat it as the failed load it
+      // is, keeping whatever was known before.
+      if (!data?.counts || !Array.isArray(data.blockers)) {
+        throw new Error("preview malformed");
+      }
+      setPreview(data);
+      setPreviewFailed(false);
     } catch {
-      /* the preview button retries; a silent panel is honest here */
+      setPreviewFailed(true);
+    } finally {
+      setPreviewBusy(false);
     }
   }
 
@@ -71,6 +88,11 @@ export default function AccountDataPanel() {
       URL.revokeObjectURL(url);
       setExportPassword("");
       setDone(dict.accountDataExportDone);
+    } catch {
+      // Network down / file never arrived: say so where the
+      // organizer is looking, claim no download, keep the password
+      // typed so the retry is one tap.
+      setNotice(noticeForCode(dict, undefined, 0));
     } finally {
       setBusy(null);
     }
@@ -91,6 +113,10 @@ export default function AccountDataPanel() {
       setConfirmed(false);
       setDone(dict.accountDataRequested);
       await loadPreview();
+    } catch {
+      // The request may never have reached us — never claim it was
+      // recorded; password + confirmation stay for the retry.
+      setNotice(noticeForCode(dict, undefined, 0));
     } finally {
       setBusy(null);
     }
@@ -108,6 +134,10 @@ export default function AccountDataPanel() {
       if (!res.ok) return await fail(res);
       setDone(dict.accountDataCancelled);
       await loadPreview();
+    } catch {
+      // Not cancelled until the server says so: the pending
+      // request stays on screen with the failure beside it.
+      setNotice(noticeForCode(dict, undefined, 0));
     } finally {
       setBusy(null);
     }
@@ -163,6 +193,12 @@ export default function AccountDataPanel() {
       <div className="mt-10">
         <h3 className="font-semibold">{dict.accountDataErasureTitle}</h3>
         <p className="mt-1 text-sm opacity-80">{dict.accountDataErasureWhat}</p>
+        {previewFailed && (
+          <LoadFailedNotice
+            onRetry={() => void loadPreview()}
+            retryBusy={previewBusy}
+          />
+        )}
         {preview?.pendingRequest ? (
           <>
             <p className="mt-3 text-sm font-semibold">{dict.accountDataPending}</p>
@@ -228,9 +264,10 @@ export default function AccountDataPanel() {
               {dict.accountDataRequestButton}
             </button>
           </>
-        ) : (
+        ) : previewFailed ? null : (
           <button
             type="button"
+            disabled={previewBusy}
             onClick={() => void loadPreview()}
             className={buttonClass}
             style={{ borderColor: "var(--gold-hairline-solid)" }}

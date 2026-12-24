@@ -4,7 +4,9 @@
  * day-of/live, approval-waiting and seat-selecting keep 3 s;
  * long after the event the poll stops. Unknown date fails fast
  * (3 s) so a parse problem never silently slows live updates.
- * Sibling pin: dashboard + door pollers stay at literal 3000.
+ * Sibling pin: dashboard stays at literal 3000; the door poller
+ * is phase-aware urgent (3 s live, stops 12 h after start —
+ * Inventory39), never slowed in the far phase.
  */
 import fs from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -93,11 +95,18 @@ describe("startPoller dynamic base", () => {
 });
 
 describe("sibling pins + wiring", () => {
-  it("dashboard and door pollers stay at literal 3000 (live surfaces)", () => {
+  it("dashboard stays literal 3000; door is urgent phase-aware (3s live, stops +12h)", () => {
     expect(fs.readFileSync("src/components/dashboard/useDashboard.ts", "utf8"))
       .toContain("startPoller(tick, { baseMs: 3000 })");
-    expect(fs.readFileSync("src/features/door/door-view.tsx", "utf8"))
-      .toContain("{ baseMs: 3000 }");
+    const door = fs.readFileSync("src/features/door/door-view.tsx", "utf8");
+    expect(door).toContain(
+      "phasePollBaseMs(eventDateRef.current, Date.now(), true)",
+    );
+    // Urgent keeps 3 s in the far phase and through the night;
+    // only the +12 h stop is new (phasePollBaseMs pins above).
+    expect(phasePollBaseMs(iso, start - 72 * H, true)).toBe(3_000);
+    expect(phasePollBaseMs(iso, start + 2 * H, true)).toBe(3_000);
+    expect(phasePollBaseMs(iso, start + 12 * H + 1, true)).toBeNull();
   });
   it("invite poller is phase-aware with urgent override", () => {
     const hook = fs.readFileSync("src/components/invite/useInviteFlow.ts", "utf8");

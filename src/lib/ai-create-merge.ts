@@ -102,12 +102,20 @@ export function buildCreatePrompt(
       templateName: prior.templateName ?? null,
     }),
     "Halls the host can pick (name — capacity; nothing else exists):",
-    ctx.venues.map((v) => `${v.name} — ${v.capacity ?? "?"}`).join("; ") ||
-      "No halls.",
+    // Input cap (template-cap sibling below): the venue list was
+    // joined unbounded while template names were capped at
+    // 20 x 120. Built-ins are 6 today, so first-20 x 120 chars
+    // changes nothing legitimate; resolution (matchVenueByName)
+    // still searches the full list server-side, so naming a hall
+    // beyond the cap still resolves from the host's own words.
+    ctx.venues
+      .slice(0, 20)
+      .map((v) => `${v.name.slice(0, 120)} — ${v.capacity ?? "?"}`)
+      .join("; ") || "No halls.",
   ];
   if (ctx.defaultVenueId) {
     const d = ctx.venues.find((v) => v.id === ctx.defaultVenueId);
-    if (d) lines.push(`The host's usual hall is ${d.name}.`);
+    if (d) lines.push(`The host's usual hall is ${d.name.slice(0, 120)}.`);
   }
   if (ctx.templateNames.length > 0) {
     // Input cap (C8): the library is unbounded (listTemplates has

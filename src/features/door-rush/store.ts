@@ -123,9 +123,13 @@ export async function recordWalkIn(
         : `SELECT COUNT(*) AS n FROM tables WHERE event_id = ?`,
       ).get(...(sectionId ? [eventId, sectionId] : [eventId])),
     )?.n ?? 0;
+    // Tenant scope: the table join binds both sides, so a corrupt
+    // seat in this event pointing at another event's table never
+    // counts as free capacity in that table's hall — door-admits
+    // must not admit past a full hall on a foreign section label.
     const free = row<{ n: number }>(
       await tx.prepare(sectionId
-        ? `SELECT COUNT(*) AS n FROM seats s JOIN tables t ON t.id = s.table_id
+        ? `SELECT COUNT(*) AS n FROM seats s JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
            WHERE s.event_id = ? AND s.status = 'FREE' AND t.section_id = ?`
         : `SELECT COUNT(*) AS n FROM seats WHERE event_id = ? AND status = 'FREE'`,
       ).get(...(sectionId ? [eventId, sectionId] : [eventId])),

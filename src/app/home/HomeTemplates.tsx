@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { homeTemplateUseHref } from "@/lib/shared/template-display";
-import { translateKnownMessage } from "@/lib/i18n-client";
 import { csrfHeaders } from "@/lib/host-client";
-import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
+import {
+  startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS, LoadFailedNotice,
+} from "@/components/ui";
 import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
 import { filterTemplateSummaries, isDuplicateTemplateName } from "@/lib/shared/template-display";
 import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow";
@@ -62,7 +63,13 @@ export default function HomeTemplates({
   const [templates, setTemplates] = useState<TemplateSummary[]>(initialTemplates);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
-  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewErrorId, setPreviewErrorId] = useState<string | null>(null);
+  // A reload that fails keeps the known list on screen AND says so
+  // (LoadFailedNotice + Try again below) — the stale list never
+  // presents as fresh, and a malformed answer never wipes it into
+  // "no templates".
+  const [reloadFailed, setReloadFailed] = useState(false);
+  const [reloadBusy, setReloadBusy] = useState(false);
   const [filterQuery, setFilterQuery] = useState("");
   const previewCacheRef = useRef(new Map<string, TemplateSnapshot>());
 
@@ -87,6 +94,7 @@ export default function HomeTemplates({
   // list is re-fetched after a change so the row shows the new
   // name (and the source names stay attached).
   async function reload() {
+    setReloadBusy(true);
     const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
     try {
       const res = await fetch(`/api/templates`, {
@@ -95,14 +103,21 @@ export default function HomeTemplates({
       });
       if (!res.ok) throw new Error("templates load failed");
       const data = (await res.json()) as { templates?: TemplateSummary[] };
-      setTemplates(data.templates ?? []);
-    } catch (err) {
-      // A failed reload leaves the stale list on screen rather
-      // than wiping it — the rename/delete itself already reported
-      // through the manage controls when it failed.
-      void err;
+      // A 200 without the list is a failed load, not an empty
+      // library — never wipe known rows into "no templates".
+      if (!Array.isArray(data.templates)) {
+        throw new Error("templates load failed");
+      }
+      setTemplates(data.templates);
+      setReloadFailed(false);
+    } catch {
+      // Keep the known list (the rename/delete itself already
+      // reported through the manage controls when IT failed), but
+      // name the stale state and offer the same reload in place.
+      setReloadFailed(true);
     } finally {
       wait.done();
+      setReloadBusy(false);
     }
   }
 
@@ -139,7 +154,7 @@ export default function HomeTemplates({
     async (id: string) => {
       if (previewCacheRef.current.get(id)) return;
       setPreviewLoadingId(id);
-      setPreviewError(null);
+      setPreviewErrorId(null);
       const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
       try {
         const res = await fetch(`/api/templates/${encodeURIComponent(id)}`, {
@@ -152,20 +167,20 @@ export default function HomeTemplates({
         };
         if (!data.template?.snapshot) throw new Error("template load failed");
         previewCacheRef.current.set(id, data.template.snapshot);
-      } catch (err) {
-        setPreviewError(
-          err instanceof Error ? translateKnownMessage(err.message, dict) : dict.error,
-        );
+      } catch {
+        // The one load-failure shape (EN/AR) + Try again re-running
+        // this preview — never the raw internal error string.
+        setPreviewErrorId(id);
       } finally {
         wait.done();
         setPreviewLoadingId(null);
       }
     },
-    [dict],
+    [],
   );
 
   function togglePreview(id: string) {
-    setPreviewError(null);
+    setPreviewErrorId(null);
     if (expandedId === id) {
       setExpandedId(null);
       return;
@@ -174,7 +189,9 @@ export default function HomeTemplates({
     void loadPreview(id);
   }
 
-  if (templates.length === 0) return null;
+  // Empty hides the section (the picker teaches templates) — but a
+  // failed reload is not empty, so its notice stays reachable.
+  if (templates.length === 0 && !reloadFailed) return null;
   const visibleTemplates = filterTemplateSummaries(templates, filterQuery);
   return (
     <section className="mt-10" aria-label={dict.homeTemplatesTitle}>
@@ -184,6 +201,12 @@ export default function HomeTemplates({
       <p className="mt-1 text-sm leading-relaxed opacity-70">
         {dict.homeTemplatesWhat}
       </p>
+      {reloadFailed && (
+        <LoadFailedNotice
+          onRetry={() => void reload()}
+          retryBusy={reloadBusy}
+        />
+      )}
       {templates.length > 5 && (
         <TemplateListFilter
           query={filterQuery}
@@ -191,7 +214,7 @@ export default function HomeTemplates({
           dict={dict}
         />
       )}
-      {visibleTemplates.length === 0 && (
+      {templates.length > 0 && visibleTemplates.length === 0 && (
         <p className="mt-4 text-sm opacity-70">{dict.doorSearchNoResults}</p>
       )}
       <ul className="mt-4 space-y-3">
@@ -248,10 +271,11 @@ export default function HomeTemplates({
                   />
                 ) : previewLoadingId === t.id ? (
                   <DelayedLoading><SkeletonRows rows={1} label={dict.nightBeingSet} className="mt-2" /></DelayedLoading>
-                ) : previewError ? (
-                  <p role="alert" className="mt-2 text-sm font-semibold">
-                    {previewError}
-                  </p>
+                ) : previewErrorId === t.id ? (
+                  <LoadFailedNotice
+                    onRetry={() => void loadPreview(t.id)}
+                    retryBusy={previewLoadingId === t.id}
+                  />
                 ) : null)}
               <TemplateManageActions
                 t={t}

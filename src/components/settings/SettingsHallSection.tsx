@@ -10,7 +10,7 @@
 import { useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
-import { PendingSpinner, Skeleton } from "@/components/ui";
+import { ErrorNotice, PendingSpinner, Skeleton } from "@/components/ui";
 import dynamic from "next/dynamic";
 // S-20: the venue editor is only needed when the host taps "adjust
 // map", so it loads on demand instead of riding the settings first
@@ -121,6 +121,12 @@ export default function SettingsHallSection({
     layout: TableSpec[]; released: BookedSeatFact[];
   } | null>(null);
   const [undone, setUndone] = useState(false);
+  // A failed consequence preview or undo says so in place, with a
+  // retry of that same step — never a silent fall-through to a
+  // save the organizer did not review, never a silent undo.
+  const [mapError, setMapError] = useState<
+    { kind: "preview"; layout: TableSpec[] } | { kind: "undo" } | null
+  >(null);
   async function onEditorDone(layout: TableSpec[]) {
     if (!layoutLocked) { void saveMap(layout); return; }
     try {
@@ -130,35 +136,55 @@ export default function SettingsHallSection({
         body: JSON.stringify({ layout, preview: true }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data.consequences) {
-        setPendingLayout(layout);
-        setPlan(data.consequences as LayoutConsequences);
-        setEditingMap(false);
-        return;
+      if (!res.ok || !data.consequences) {
+        throw new Error(`preview failed: ${res.status}`);
       }
-    } catch { /* fall through to the direct save below */ }
-    void saveMap(layout);
+      setMapError(null);
+      setPendingLayout(layout);
+      setPlan(data.consequences as LayoutConsequences);
+      setEditingMap(false);
+    } catch {
+      // The lock exists so the organizer sees who loses their seat
+      // BEFORE applying. A preview that could not load must never
+      // become the direct save (saveMap sends confirmLocked): the
+      // editor stays open with the edit intact, the failure is
+      // named, and Try again re-runs only the preview.
+      setMapError({ kind: "preview", layout });
+    }
   }
   async function applyPending() {
     if (!pendingLayout) return;
     const result = await saveMap(pendingLayout);
+    // A failed apply (saveMap already named it) keeps the reviewed
+    // plan on screen so Apply can be retried — discarding it would
+    // make the organizer redo the edit to learn the same facts.
+    if (!result) return;
     setPendingLayout(null);
     setPlan(null);
-    if (result?.previousLayout) {
+    if (result.previousLayout) {
       setUndoFacts({ layout: result.previousLayout, released: result.released });
       setUndone(false);
     }
   }
   async function undoEdit() {
     if (!undoFacts) return;
-    const res = await hostFetch(`/api/events/${event.id}/venue-layout`, event.id, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        layout: undoFacts.layout, undoReleased: undoFacts.released,
-      }),
-    });
-    if (res.ok) { setUndoFacts(null); setUndone(true); }
+    try {
+      const res = await hostFetch(`/api/events/${event.id}/venue-layout`, event.id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          layout: undoFacts.layout, undoReleased: undoFacts.released,
+        }),
+      });
+      if (!res.ok) throw new Error(`undo failed: ${res.status}`);
+      setUndoFacts(null);
+      setUndone(true);
+      setMapError(null);
+    } catch {
+      // Not undone until the server says so: the undo offer stays,
+      // with the failure named beside it.
+      setMapError({ kind: "undo" });
+    }
   }
   return (
     <>
@@ -387,6 +413,18 @@ export default function SettingsHallSection({
             {layoutLocked && !editingMap && (
               <p className="mt-2 text-sm chrome-ink-2">{dict.mapLockedEdit}</p>
             )}
+            {mapError && (
+              <ErrorNotice
+                title={dict.errorTitle}
+                reason={dict.errorWhy}
+                onRetry={() =>
+                  void (mapError.kind === "preview"
+                    ? onEditorDone(mapError.layout)
+                    : undoEdit())
+                }
+                onDismiss={() => setMapError(null)}
+              />
+            )}
             {editingMap ? (
               <CustomVenueEditor
                 initialTables={tables.map((t) => ({
@@ -423,7 +461,7 @@ export default function SettingsHallSection({
                 )}
                 theme={theme}
                 onDone={(layout) => void onEditorDone(layout)}
-                onCancel={() => setEditingMap(false)}
+                onCancel={() => { setMapError(null); setEditingMap(false); }}
               />
             ) : (
               <button

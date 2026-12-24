@@ -5,7 +5,10 @@
  * chip + inline edit. The label is the organizer's own tag —
  * the copy says plainly that only they see it. Saving goes
  * through PUT /api/events/[id]/client-label (account session +
- * CSRF via host-client); nothing is sent anywhere else.
+ * CSRF via host-client); nothing is sent anywhere else. No
+ * client load (initialLabel is a server prop); a failed save
+ * is named in place, draft + known label retained, Save/Clear
+ * stay live as the retry — never silent.
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -26,22 +29,32 @@ export default function ClientLabelEditor({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(initialLabel ?? "");
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   async function save(next: string | null) {
     setBusy(true);
+    setFailed(false);
     try {
       const res = await fetch(`/api/events/${eventId}/client-label`, {
         method: "PUT",
         headers: { "content-type": "application/json", ...csrfHeaders() },
         body: JSON.stringify({ label: next }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as { label: string | null };
-        setLabel(data.label);
-        setDraft(data.label ?? "");
-        setEditing(false);
-        router.refresh();
+      if (!res.ok) {
+        setFailed(true);
+        return;
       }
+      const data = (await res.json()) as { label: string | null };
+      setLabel(data.label);
+      setDraft(data.label ?? "");
+      setEditing(false);
+      // The server confirmed the label and it is already shown;
+      // a refresh failure must not un-save or misreport it.
+      try { router.refresh(); } catch { /* known label retained */ }
+    } catch {
+      // Offline / thrown fetch or body: named below, draft and
+      // known label untouched, Save/Clear remain the retry.
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -60,7 +73,7 @@ export default function ClientLabelEditor({
         )}
         <button
           type="button"
-          onClick={() => setEditing(true)}
+          onClick={() => { setFailed(false); setEditing(true); }}
           className="text-xs font-bold underline underline-offset-4 opacity-75"
         >
           {label ? dict.homeClientLabelEdit : dict.homeClientLabel}
@@ -80,6 +93,8 @@ export default function ClientLabelEditor({
       <div className="mt-2 flex flex-wrap gap-2">
         <input
           id={`client-label-${eventId}`}
+          aria-invalid={failed || undefined}
+          aria-describedby={failed ? `client-label-error-${eventId}` : undefined}
           value={draft}
           maxLength={60}
           onChange={(e) => setDraft(e.target.value)}
@@ -107,6 +122,12 @@ export default function ClientLabelEditor({
           </button>
         )}
       </div>
+      {failed && (
+        <p id={`client-label-error-${eventId}`} role="alert"
+          className="chrome-danger-text mt-2 text-sm font-semibold">
+          {dict.errorTitle}. {dict.errorNext}
+        </p>
+      )}
     </div>
   );
 }

@@ -207,6 +207,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
 
         {/* Invitation: real guest preview, data-true share, edit. */}
         <DashboardPlace {...placeProps("invitation")}>
+          {staleLine}
           <InvitationRoom eventId={eventId} />
           <RoomSettings room="invitation" active={place.active === "invitation"} eventId={eventId} isDemo={isDemo} />
           <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount} onInviteSent={(id) => d.guestAction(id, "invite-sent")}

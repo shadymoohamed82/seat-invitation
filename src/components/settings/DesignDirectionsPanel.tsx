@@ -38,6 +38,8 @@ import type { StudioOccasion } from "@/lib/shared/studio-draft";
 import type { WeddingDesignId } from "@/lib/shared/wedding-design";
 import type { WeddingFilm } from "@/lib/shared/wedding-film";
 import { DesignDirectionCard as DirectionCard } from "@/lib/design-direction-card";
+import { ErrorNotice, LoadFailedNotice } from "@/components/ui";
+import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
 
 interface Head {
   revision: number;
@@ -50,7 +52,16 @@ interface Direction {
   confirmHash: string;
 }
 
-type LoadState = "loading" | "ready" | "signin";
+// "signin" is only an auth refusal (401/403 — versions belong to
+// the owning account). Every other load failure (store down,
+// rate limit, network, malformed answer) is "failed": the
+// load-failed notice + Try again, never a sign-in claim and
+// never "no saved version yet".
+type LoadState = "loading" | "ready" | "signin" | "failed";
+type RefreshFailure = "signin" | "load";
+/** Which action failed, so the copy names that action honestly:
+ *  asking for directions is not a save. */
+type FailedAction = "save" | "ask";
 
 export default function DesignDirectionsPanel({
   eventId,
@@ -80,7 +91,13 @@ export default function DesignDirectionsPanel({
   const [selected, setSelected] = useState<Direction | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<FailedAction | null>(null);
+  // A refresh that fails after a known head keeps the known
+  // version + controls on screen and names the failure above
+  // them, instead of hiding everything behind sign-in.
+  const [refreshFailed, setRefreshFailed] = useState<RefreshFailure | null>(null);
+  const [refreshBusy, setRefreshBusy] = useState(false);
+  const loadedRef = useRef(false);
   // One idempotency key per intent: a retry of the same save or
   // apply replays server-side instead of double-writing.
   const intentKey = useRef<string | null>(null);
@@ -90,19 +107,47 @@ export default function DesignDirectionsPanel({
   };
 
   const refresh = useCallback(async () => {
+    setRefreshBusy(true);
+    const fail = (kind: RefreshFailure) => {
+      if (loadedRef.current) {
+        // Known data stays; an unconfirmed success claim does not.
+        setNotice(null);
+        setRefreshFailed(kind);
+      } else {
+        setLoad(kind === "signin" ? "signin" : "failed");
+      }
+    };
     try {
       const res = await hostFetch(`/api/events/${eventId}/design`, eventId, {
         cache: "no-store",
       });
       if (!res.ok) {
-        setLoad("signin");
+        fail(res.status === 401 || res.status === 403 ? "signin" : "load");
         return;
       }
       const data = await res.json();
-      setHead(data.head ?? null);
+      // A 200 without a head field (or a head that is neither null
+      // nor a revision) is a failed load — never "no version yet",
+      // which would invite saving over an unseen head.
+      const head = (data as { head?: unknown } | null)?.head;
+      if (
+        head === undefined
+        || (head !== null
+          && (typeof head !== "object"
+            || typeof (head as Head).revision !== "number"
+            || !(head as Head).doc))
+      ) {
+        fail("load");
+        return;
+      }
+      setHead(head as Head | null);
+      loadedRef.current = true;
+      setRefreshFailed(null);
       setLoad("ready");
     } catch {
-      setLoad("signin");
+      fail("load");
+    } finally {
+      setRefreshBusy(false);
     }
   }, [eventId]);
 
@@ -136,7 +181,7 @@ export default function DesignDirectionsPanel({
 
   async function saveVersion() {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     setNotice(null);
     try {
       const res = await hostFetch(`/api/events/${eventId}/design`, eventId, {
@@ -150,6 +195,12 @@ export default function DesignDirectionsPanel({
       });
       if (!res.ok) throw new Error("save-refused");
       const data = await res.json();
+      // Validate before claiming the save or dropping the
+      // idempotency key: a malformed answer keeps the same key,
+      // so the retry replays instead of double-writing.
+      if (!data.revision?.doc || typeof data.revision.revision !== "number") {
+        throw new Error("save-refused");
+      }
       intentKey.current = null;
       setHead({
         revision: data.revision.revision,
@@ -159,7 +210,7 @@ export default function DesignDirectionsPanel({
       setDirections(null);
       setSelected(null);
     } catch {
-      setFailed(true);
+      setFailed("save");
     } finally {
       setBusy(false);
     }
@@ -167,7 +218,7 @@ export default function DesignDirectionsPanel({
 
   async function ask() {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     setNotice(null);
     setSelected(null);
     try {
@@ -180,9 +231,15 @@ export default function DesignDirectionsPanel({
       );
       if (!res.ok) throw new Error("directions-refused");
       const data = await res.json();
-      setDirections(data.directions ?? []);
+      // No directions list in the answer is a failure, not "no
+      // direction fits that feeling" — only a real empty list
+      // may say that. Known directions stay on screen either way.
+      if (!Array.isArray(data.directions)) {
+        throw new Error("directions-refused");
+      }
+      setDirections(data.directions);
     } catch {
-      setFailed(true);
+      setFailed("ask");
     } finally {
       setBusy(false);
     }
@@ -191,7 +248,8 @@ export default function DesignDirectionsPanel({
   async function applySelected() {
     if (!selected) return;
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
+    setNotice(null);
     try {
       const res = await hostFetch(`/api/events/${eventId}/design`, eventId, {
         method: "POST",
@@ -205,6 +263,9 @@ export default function DesignDirectionsPanel({
       });
       if (!res.ok) throw new Error("apply-refused");
       const data = await res.json();
+      if (!data.revision?.doc || typeof data.revision.revision !== "number") {
+        throw new Error("apply-refused");
+      }
       intentKey.current = null;
       setHead({
         revision: data.revision.revision,
@@ -220,7 +281,9 @@ export default function DesignDirectionsPanel({
       setSelected(null);
       setNotice(dict.designApplied);
     } catch {
-      setFailed(true);
+      // Applying is a save of a new version — designSaveFailed
+      // names it honestly; the confirm stays open for the retry.
+      setFailed("save");
     } finally {
       setBusy(false);
     }
@@ -252,14 +315,40 @@ export default function DesignDirectionsPanel({
         </div>
       </div>
 
+      {load === "loading" && (
+        <DelayedLoading>
+          <SkeletonRows rows={1} label={dict.loading} className="mt-4" />
+        </DelayedLoading>
+      )}
+
       {load === "signin" && (
         <p className="mt-4 text-sm font-semibold" role="status">
           {dict.designSignInNeeded}
         </p>
       )}
 
+      {load === "failed" && (
+        <LoadFailedNotice
+          onRetry={() => void refresh()}
+          retryBusy={refreshBusy}
+        />
+      )}
+
       {load === "ready" && (
         <>
+          {refreshFailed === "load" && (
+            <LoadFailedNotice
+              onRetry={() => void refresh()}
+              retryBusy={refreshBusy}
+            />
+          )}
+          {refreshFailed === "signin" && (
+            <ErrorNotice
+              title={dict.designSignInNeeded}
+              onRetry={() => void refresh()}
+              retryBusy={refreshBusy}
+            />
+          )}
           {head && (
             <p className="mt-4 text-sm font-semibold" role="status">
               {dict.designVersionLine.replace(
@@ -338,7 +427,7 @@ export default function DesignDirectionsPanel({
                   onPick={() => {
                     intentKey.current = null;
                     setSelected(direction);
-                    setFailed(false);
+                    setFailed(null);
                   }}
                 />
               ))}
@@ -388,10 +477,15 @@ export default function DesignDirectionsPanel({
               {notice}
             </p>
           )}
-          {failed && (
-            <p className="mt-4 text-sm font-bold" role="alert">
-              {dict.designSaveFailed}
-            </p>
+          {failed === "save" && (
+            <ErrorNotice title={dict.designSaveFailed} />
+          )}
+          {failed === "ask" && (
+            <ErrorNotice
+              title={dict.errorTitle}
+              reason={dict.errorWhy}
+              action={dict.errorNext}
+            />
           )}
         </>
       )}

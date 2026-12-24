@@ -42,7 +42,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { formatPartyPeople } from "@/lib/i18n-client";
 import type { OutboxState } from "@/lib/checkin-queue";
 import type { WalkinPolicy } from "@/lib/shared/door-rush";
-import { startPoller } from "@/lib/shared/poll-schedule";
+import { phasePollBaseMs, startPoller } from "@/lib/shared/poll-schedule";
 import { eventState } from "@/lib/types";
 import {
   doorCredentialHeaders,
@@ -64,6 +64,10 @@ const { dict, lang } = useLang();
 // Event meta (public payload — doorPinSet only, never the PIN value).
 const [eventName, setEventName] = useState<string | null>(null);
 const [eventDate, setEventDate] = useState<string | null>(null);
+// The still-outside poller reads the date through a ref (its
+// effect must not restart on meta load): phase-aware stop below.
+const eventDateRef = useRef<string | null>(null);
+eventDateRef.current = eventDate;
 // Step 9 (item 4 + D-C3): the event's hall, or null for a
 // no-hall event (Phase 3: NULL *is* the no-hall flag). A seatless
 // event has no seat BY DESIGN, so "No seat yet" must not render
@@ -251,9 +255,15 @@ useEffect(() => {
   // already do — a door tablet left on another tab must not keep
   // paying the still-outside query every 3 s.
   // Slice A: poller = no overlapping ticks + jitter + backoff.
+  // Phase-aware stop (Inventory39): urgent=true keeps the live
+  // door at 3 s before and through the night, but 12 h after
+  // start the poll stops — a forgotten unlocked tablet no longer
+  // pays the guest-list query 1200x/hour forever. The refresh
+  // above on unlock still loads finished-event history once;
+  // unknown date (meta not loaded) fails fast at 3 s.
   const poller = startPoller(
     async () => (document.hidden ? true : refreshStillOutside()),
-    { baseMs: 3000 },
+    { baseMs: () => phasePollBaseMs(eventDateRef.current, Date.now(), true) },
   );
   return () => poller.stop();
 }, [unlocked, refreshStillOutside]);
