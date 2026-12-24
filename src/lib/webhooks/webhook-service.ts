@@ -18,7 +18,10 @@
  * Server-only: imports the database through the store.
  */
 import { createHash, randomUUID } from "node:crypto";
-import { getDb, row } from "../db";
+import {
+  getDb, hasAmbientTransaction, lockOperationId, row, withTransaction,
+  type DbAdapter,
+} from "../db";
 import {
   buildWebhookBody, validateWebhookEndpoint, webhookBindingHash,
   webhookDeliveryDecision,
@@ -30,8 +33,8 @@ import {
   sendWebhookOnce, type WebhookFetcher, type WebhookResolver,
 } from "./webhook-sender";
 import {
-  appendWebhookAudit, claimDelivery, countDeadLetters, ensureDelivery,
-  finishDelivery,
+  appendWebhookAudit, claimDelivery, countDeadLetters, countEndpoints,
+  ensureDelivery, finishDelivery,
   getDeliveryByRun, getEndpoint, insertEndpoint, listDeliveries,
   listEndpoints, refuseDelivery, rotateEndpointSecret, setEndpointEnabled,
   type WebhookDelivery, type WebhookEndpoint,
@@ -58,6 +61,41 @@ function requireMaster(deps: WebhookDeps): string {
   return master;
 }
 
+/**
+ * One transaction for an endpoint mutation AND its audit append.
+ * Split across two transactions, an append failure after the
+ * write committed left the mutation landed but unaudited — a
+ * rotation burned a version whose secret was never handed back —
+ * and concurrent rotations could append out of version order.
+ * Inside one transaction they land together, in order, or not
+ * at all. Joins a caller's ambient transaction like
+ * appendWebhookAudit does, otherwise opens its own; every store
+ * call inside reads the tx adapter through getDb().
+ *
+ * Lock order, every endpoint path, no exceptions:
+ *   1. tenant create advisory lock (create only, taken first)
+ *   2. endpoint row lock (the atomic UPDATE, or the audit
+ *      append's subject SELECT ... FOR UPDATE — same row,
+ *      re-entrant for the holder)
+ *   3. webhook-audit-seq allocator advisory lock (inside the
+ *      append, always last)
+ * No cycle: the allocator's holder only inserts the audit row
+ * and commits, never reaching back for 1 or 2, so a create
+ * holding 1 while waiting on 3 blocks only same-tenant creates
+ * (the serialisation the cap needs), and a rotate/enable
+ * holding 2 while waiting on 3 blocks only same-endpoint
+ * mutations. Delivery audit appends take delivery-row then 3,
+ * the same shape. SQLite needs no advisory locks: BEGIN
+ * IMMEDIATE serialises the whole transaction, and
+ * lockOperationId is a no-op there (and on pg-mem).
+ */
+async function withEndpointMutation<T>(
+  fn: (tx: DbAdapter) => Promise<T>,
+): Promise<T> {
+  if (hasAmbientTransaction()) return fn(await getDb());
+  return withTransaction(fn);
+}
+
 export async function createWebhookEndpoint(
   accountId: string, url: string, deps: WebhookDeps = {},
 ): Promise<{ endpoint: WebhookEndpoint; secret: string }> {
@@ -67,10 +105,6 @@ export async function createWebhookEndpoint(
       "RULE_INVALID", `endpoint refused: ${verdict.reason}`);
   }
   const master = requireMaster(deps);
-  if ((await listEndpoints(accountId)).length >= MAX_ENDPOINTS) {
-    throw new AutomationError(
-      "RULE_INVALID", `at most ${MAX_ENDPOINTS} endpoints per account`);
-  }
   const at = nowOf(deps).toISOString();
   const endpoint: WebhookEndpoint = {
     id: `whe_${randomUUID().replace(/-/g, "").slice(0, 24)}`,
@@ -78,11 +112,29 @@ export async function createWebhookEndpoint(
     secretVersion: 1, createdBy: accountId,
     createdAt: at, updatedAt: at, disabledAt: null,
   };
-  await insertEndpoint(endpoint);
-  await appendWebhookAudit({
-    tenantId: accountId, subjectKind: "endpoint", subjectId: endpoint.id,
-    action: "endpoint_created", actorId: accountId,
-    detail: "version=1", at,
+  await withEndpointMutation(async (tx) => {
+    // The cap is count-then-insert: only atomic serialised per
+    // tenant. List-then-insert let concurrent creates all read
+    // under the cap and all insert past it. The advisory xact
+    // lock queues same-tenant creates (a hash collision with
+    // another tenant or a door operation id only serialises
+    // briefly; colliding with the audit allocator key is
+    // re-entrant in the same transaction). The count runs after
+    // the lock, so on Postgres it sees every create that
+    // committed before releasing it. No UNIQUE can express a
+    // cap, and locking existing endpoint rows cannot serialise
+    // the zero-row case — hence the tenant lock, no migration.
+    await lockOperationId(tx, `webhook-endpoint-create:${accountId}`);
+    if ((await countEndpoints(accountId)) >= MAX_ENDPOINTS) {
+      throw new AutomationError(
+        "RULE_INVALID", `at most ${MAX_ENDPOINTS} endpoints per account`);
+    }
+    await insertEndpoint(endpoint);
+    await appendWebhookAudit({
+      tenantId: accountId, subjectKind: "endpoint", subjectId: endpoint.id,
+      action: "endpoint_created", actorId: accountId,
+      detail: "version=1", at,
+    });
   });
   // Shown once: derived, never stored, never listed again.
   return { endpoint, secret: deriveWebhookSecret(master, endpoint.id, 1) };
@@ -97,19 +149,24 @@ export async function setWebhookEndpointEnabled(
   // The write itself is one atomic column update (store): no
   // snapshot is read first, so it cannot un-rotate a secret a
   // concurrent rotation just landed, and a foreign id updates
-  // no row and reads as not found.
+  // no row and reads as not found. Update + audit share one
+  // transaction (withEndpointMutation): the kill switch never
+  // lands unaudited, and audit order matches landing order.
   if (enabled) requireMaster(deps);
   const at = nowOf(deps).toISOString();
-  const endpoint = await setEndpointEnabled(accountId, endpointId, enabled, at);
-  if (!endpoint) {
-    throw new AutomationError("RUN_NOT_FOUND", "endpoint not found");
-  }
-  await appendWebhookAudit({
-    tenantId: accountId, subjectKind: "endpoint", subjectId: endpoint.id,
-    action: enabled ? "endpoint_enabled" : "endpoint_disabled",
-    actorId: accountId, detail: `enabled=${enabled}`, at,
+  return withEndpointMutation(async () => {
+    const endpoint = await setEndpointEnabled(
+      accountId, endpointId, enabled, at);
+    if (!endpoint) {
+      throw new AutomationError("RUN_NOT_FOUND", "endpoint not found");
+    }
+    await appendWebhookAudit({
+      tenantId: accountId, subjectKind: "endpoint", subjectId: endpoint.id,
+      action: enabled ? "endpoint_enabled" : "endpoint_disabled",
+      actorId: accountId, detail: `enabled=${enabled}`, at,
+    });
+    return endpoint;
   });
-  return endpoint;
 }
 
 export async function rotateWebhookEndpoint(
@@ -121,15 +178,22 @@ export async function rotateWebhookEndpoint(
   // version THIS rotation landed, so concurrent rotations each
   // hand back a distinct secret and the oldest is pushed out of
   // the candidate window; enabled/disabled_at are never touched,
-  // so a rotation cannot resurrect a disabled endpoint.
-  const endpoint = await rotateEndpointSecret(accountId, endpointId, at);
-  if (!endpoint) {
-    throw new AutomationError("RUN_NOT_FOUND", "endpoint not found");
-  }
-  await appendWebhookAudit({
-    tenantId: accountId, subjectKind: "endpoint", subjectId: endpoint.id,
-    action: "endpoint_rotated", actorId: accountId,
-    detail: `version=${endpoint.secretVersion}`, at,
+  // so a rotation cannot resurrect a disabled endpoint. Update +
+  // audit share one transaction (withEndpointMutation): an
+  // append failure rolls the version back instead of burning a
+  // secret nobody was handed, and because the row lock is held
+  // until commit, audit seq order is version order.
+  const endpoint = await withEndpointMutation(async () => {
+    const rotated = await rotateEndpointSecret(accountId, endpointId, at);
+    if (!rotated) {
+      throw new AutomationError("RUN_NOT_FOUND", "endpoint not found");
+    }
+    await appendWebhookAudit({
+      tenantId: accountId, subjectKind: "endpoint", subjectId: rotated.id,
+      action: "endpoint_rotated", actorId: accountId,
+      detail: `version=${rotated.secretVersion}`, at,
+    });
+    return rotated;
   });
   return {
     endpoint,

@@ -76,10 +76,15 @@ async function loadSuggestInputs(
   const unseated = rows<Record<string, unknown>>(
     await db
       .prepare(
+        // Tenant-scoped: only a seat in THIS event booked by the
+        // guest excludes them — a corrupt foreign seat naming
+        // them must not silently drop them from suggestions.
         `SELECT * FROM guests
          WHERE event_id = ? AND status = 'INVITED' AND mode = 'choose'
            AND (source != 'general' OR approved = 1)
-           AND id NOT IN (SELECT DISTINCT booked_by_guest_id FROM seats WHERE booked_by_guest_id IS NOT NULL)
+           AND NOT EXISTS (SELECT 1 FROM seats
+                           WHERE seats.event_id = guests.event_id
+                             AND seats.booked_by_guest_id = guests.id)
          ORDER BY created_at`,
       )
       .all(eventId),
@@ -87,9 +92,14 @@ async function loadSuggestInputs(
   const tables = rows<Record<string, unknown>>(
     await db
       .prepare(
+        // Seat side bound to the table's event: corrupt foreign
+        // seats pointing at this table inflate neither total nor
+        // free, so best-fit never promises seats that are not
+        // this event's. (Inner join as before: a table with no
+        // own-event seats is simply not a candidate.)
         `SELECT t.*, t.accessible AS accessible, COUNT(s.id) AS total,
                 SUM(CASE WHEN s.status = 'FREE' THEN 1 ELSE 0 END) AS free
-         FROM tables t JOIN seats s ON s.table_id = t.id
+         FROM tables t JOIN seats s ON s.table_id = t.id AND s.event_id = t.event_id
          WHERE t.event_id = ? AND t.vip = 0
          GROUP BY t.id ORDER BY t.label`,
       )
@@ -122,13 +132,21 @@ async function loadSuggestInputs(
 
 // Free seat labels on a table, skipping the ones already suggested
 // on it this run (suggestions consume the lowest labels first).
-async function takeFreeSeats(db: DbAdapter, tableId: string, offset: number, n: number): Promise<string[]> {
+async function takeFreeSeats(
+  db: DbAdapter,
+  eventId: string,
+  tableId: string,
+  offset: number,
+  n: number,
+): Promise<string[]> {
   const labels = rows<{ label: string }>(
     await db
       .prepare(
-        `SELECT label FROM seats WHERE table_id = ? AND status = 'FREE' ORDER BY CAST(label AS INTEGER)`,
+        // Event-bound: a corrupt foreign seat pointing at this
+        // table contributes no label to the suggestion.
+        `SELECT label FROM seats WHERE table_id = ? AND event_id = ? AND status = 'FREE' ORDER BY CAST(label AS INTEGER)`,
       )
-      .all(tableId),
+      .all(tableId, eventId),
   ).map((s) => s.label);
   return labels.slice(offset, offset + n);
 }
@@ -238,7 +256,7 @@ async function placeGuest(ctx: SuggestContext, guest: Record<string, unknown>): 
   );
   if (!table) return;
   const offset = ctx.usedFree.get(table.id as string) ?? 0;
-  const freeSeats = await takeFreeSeats(ctx.db, table.id as string, offset, partySize);
+  const freeSeats = await takeFreeSeats(ctx.db, ctx.eventId, table.id as string, offset, partySize);
   if (freeSeats.length < partySize) return;
   ctx.usedFree.set(table.id as string, offset + partySize);
   if (group) ctx.groupTable.set(group, table.label as string);
@@ -359,7 +377,7 @@ async function placeUnit(ctx: SuggestContext, unit: SuggestUnit): Promise<void> 
     return;
   }
   const offset = ctx.usedFree.get(table.id as string) ?? 0;
-  const labels = await takeFreeSeats(ctx.db, table.id as string, offset, unit.total);
+  const labels = await takeFreeSeats(ctx.db, ctx.eventId, table.id as string, offset, unit.total);
   if (labels.length < unit.total) {
     for (const guest of unit.guests) await placeGuest(ctx, guest);
     return;

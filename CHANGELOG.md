@@ -7,8 +7,41 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Inventory36 (2026-12-24, local package, NOT pushed):
-  concurrency/tenant-scope round, five lanes fail-first.
+- Inventory37 (2026-12-24, local package, NOT pushed):
+  residual concurrency/tenant-scope round, four lanes
+  fail-first. Webhook endpoint creation serialises on a
+  tenant-scoped advisory lock inside its transaction, so
+  concurrent creates cannot exceed the max-5 cap, and
+  create/enable/rotate mutation plus audit append now land
+  in one transaction through a single helper — no landed
+  update without its audit row, no audit order inversion.
+  Booking-change current-booking reads and booking-suggest
+  seat joins (tables aggregate, takeFreeSeats, unseated
+  NOT IN) are bound to the event on both sides: corrupt
+  foreign rows inflate no free count and leak no label.
+  Reminder unseated count requires the booking's seat to
+  belong to the guest's event (legacy NULL-stamp same-event
+  bookings still read seated), so a corrupt NULL-stamp
+  booking into a foreign seat no longer silences the
+  unseated reminder. Activation requests serialise on the
+  event lock (parallel requests land one awaiting row) and
+  payment-reference claims serialise on a reference-keyed
+  advisory lock taken after the event lock, so one
+  reference cannot be claimed for two events concurrently;
+  stranger refusals stay generic. Proof: tsc clean,
+  targeted new/changed tests 4 files 31/31, full suite
+  4 shards 642 files 6,351 passed / 0 failed / 5 pending
+  (shard1 exit 1 is the named bundle-budget unhandled
+  class, JSON success). Gate 10/10 RED.
+- Inventory36 (2026-12-24): pushed `af31c51`, CI #499
+  literal Failure — only the pg-race job, at its
+  "Start scratch Postgres 16 with verified TLS" step
+  (exit 125, docker start; test/build/typecheck/lighthouse/
+  openapi/backup/concurrency all Success, CodeQL Success).
+  No Inventory36 file touches that step; rerun of the
+  failed job or the next push's CI is the proof either way,
+  not claimed green here. The round itself:
+  concurrency/tenant-scope, five lanes fail-first.
   Webhook secret rotation and enable/disable are atomic
   single-column updates returning the landed row — whole-row
   write-back deleted, so concurrent rotations each land their

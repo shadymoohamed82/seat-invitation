@@ -40,7 +40,7 @@
  * code id, so the ledger traces money → code → pass → night.
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { getDb, nowIso, row, rows, withTransaction, type DbAdapter } from "@/lib/db";
+import { getDb, lockOperationId, nowIso, row, rows, withTransaction, type DbAdapter } from "@/lib/db";
 import { DEMO_EVENT_ID } from "@/lib/host-auth";
 import { countBillableGuests } from "@/lib/shared/billable-guests";
 import { priceWithinBand, tierForCap } from "@/lib/shared/pricing";
@@ -99,9 +99,10 @@ function cleanReason(reason: unknown): string | null {
  * Only reference-shaped notes key: mostly digits, ≥6 of them,
  * separators/case ignored — "IPN-2026-8841" = "ipn 2026 8841",
  * prose never collides. A reference claimed for a DIFFERENT
- * event cannot pay for a second night/account. Long-term shape
- * is a structured column + unique index (migration); this scan
- * is sized for the manual queue, human verify stays last word.
+ * event cannot pay for a second night/account. The scan below
+ * is serialised by lockPaymentReference; long-term shape is a
+ * structured column + unique index (migration) — this scan is
+ * sized for the manual queue, human verify stays last word.
  */
 function paymentReferenceKey(note: string | null | undefined): string | null {
   if (!note) return null;
@@ -109,6 +110,31 @@ function paymentReferenceKey(note: string | null | undefined): string | null {
   const digits = alnum.replace(/[^0-9]/g, "").length;
   if (alnum.length < 8 || digits < 6 || digits * 2 < alnum.length) return null;
   return alnum;
+}
+
+/**
+ * Serialise one payment-reference claim across events: claims
+ * for two events hold two different event rows, so both could
+ * pass the scan below and both write — one transfer paying for
+ * two nights. This transaction-scoped advisory lock, keyed by
+ * the normalised reference (lockOperationId pattern; no-op on
+ * SQLite, whose BEGIN IMMEDIATE serialises writers), makes the
+ * second claim wait, then scan committed state and refuse. One
+ * helper owns the key so request/issue cannot drift apart.
+ *
+ * Global order: event row → this advisory → requests/codes, in
+ * BOTH claim paths. Advisory-first (check-in precedent) cannot
+ * work for issue — its reference is known only from the request
+ * row, stable only under the event lock — and a mixed order
+ * would AB-BA deadlock on one event. Event-first cannot cycle:
+ * the holder's remaining writes touch only its own already-
+ * event-locked event's rows and its scan is a plain SELECT, so
+ * it never waits on a waiter's event. Callers authorise first
+ * (no probing a claimed reference); redeem takes none, as
+ * code_issued → redeemed stays inside every claim set.
+ */
+async function lockPaymentReference(db: DbAdapter, key: string): Promise<void> {
+  await lockOperationId(db, `activation-payment-reference:${key}`);
 }
 
 async function referenceClaimedForOtherEvent(
@@ -155,15 +181,17 @@ export async function eventRow(db: DbAdapter, eventId: string): Promise<EventRow
  * live code dies is an operator decision — the lock prevents new
  * duplicates without touching history.
  *
- * Lock order is event row → activation_codes in BOTH issue and
- * redeem: redeem takes this lock before reading/claiming its
- * code, so issue-vs-redeem cannot AB-BA deadlock (redeem's
- * published_at stamp writes the event row last) and a redeem
- * that wins publishes before a racing re-issue can mint a live
- * code for an already-open event — the re-issue then re-reads
- * published_at under the lock and refuses. Callers must already
- * hold a transaction (issue/redeem do) and must not hold code-row
- * locks before calling this.
+ * Lock order is event row → reference advisory (claim paths
+ * only, lockPaymentReference) → activation_requests/codes:
+ * issue, redeem and request all take this lock first, so none
+ * can AB-BA deadlock another (redeem's published_at stamp
+ * writes the event row last) and each re-reads committed state
+ * — a redeem that wins publishes before a racing re-issue can
+ * mint a live code for an open event or a racing request can
+ * insert awaiting beside it, and concurrent requests for one
+ * event land one open row instead of duplicates. Callers must
+ * already hold a transaction and hold no code/request-row or
+ * advisory locks before calling this.
  */
 async function eventRowLocked(
   db: DbAdapter,
@@ -289,8 +317,11 @@ export async function issueActivationCode(
         return { ok: false, code: "VALIDATION_FAILED" } as const;
       }
       // One transfer, one night: a reference already verified
-      // for another event can never verify here.
+      // for another event can never verify here. Advisory lock
+      // (event already locked above) before the scan, so a
+      // concurrent claim for another event serialises here.
       const key = paymentReferenceKey(request.note);
+      if (key) await lockPaymentReference(db, key);
       if (key && await referenceClaimedForOtherEvent(db, key, input.eventId, ["code_issued", "redeemed"])) {
         return { ok: false, code: "VALIDATION_FAILED" } as const;
       }
@@ -506,7 +537,10 @@ export async function requestActivation(input: {
     return { ok: false, code: "VALIDATION_FAILED" };
   }
   return withTransaction(async (db) => {
-    const event = await eventRow(db, input.eventId);
+    // Event lock first (issue/redeem order): open-request check
+    // + insert/correction serialise per event — no duplicate
+    // awaiting rows, no writing beside a racing issue/redeem.
+    const event = await eventRowLocked(db, input.eventId);
     if (!event) return { ok: false, code: "EVENT_NOT_FOUND" } as const;
     if (event.owner_account_id !== input.accountId) {
       return { ok: false, code: "OWNER_ACCOUNT_REQUIRED" } as const;
@@ -515,6 +549,9 @@ export async function requestActivation(input: {
     if (event.published_at) return { ok: false, code: "PASS_STATE_CONFLICT" } as const;
     const note = input.note?.trim().slice(0, 500) || null;
     const referenceKey = paymentReferenceKey(note);
+    // Advisory after authorisation (no reference oracle for a
+    // stranger), before the scan: cross-event claims serialise.
+    if (referenceKey) await lockPaymentReference(db, referenceKey);
     if (referenceKey && await referenceClaimedForOtherEvent(db, referenceKey, input.eventId, ["awaiting", "code_issued", "redeemed"])) {
       return { ok: false, code: "VALIDATION_FAILED" } as const;
     }

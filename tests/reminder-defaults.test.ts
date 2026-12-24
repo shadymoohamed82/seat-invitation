@@ -249,3 +249,67 @@ describe("proactive sweep — state in, approval-gated draft out, no send", () =
     expect(overview.counts.enabledRules).toBe(5);
   });
 });
+
+describe("unseated count — booking must belong to the guest's event", () => {
+  async function seat(eventId: string): Promise<string> {
+    const db = await getDb();
+    const tableId = `t-${seq++}`;
+    const seatId = `s-${seq++}`;
+    await db.prepare(
+      `INSERT INTO tables (id, event_id, label, kind, x, y)
+       VALUES (?, ?, 'T', 'round', 0, 0)`,
+    ).run(tableId, eventId);
+    await db.prepare(
+      `INSERT INTO seats (id, table_id, event_id, label, status)
+       VALUES (?, ?, ?, '1', 'FREE')`,
+    ).run(seatId, tableId, eventId);
+    return seatId;
+  }
+
+  async function booking(
+    guestId: string, seatId: string, eventId: string | null,
+  ): Promise<void> {
+    await (await getDb()).prepare(
+      `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at, event_id)
+       VALUES (?, ?, ?, NULL, ?, ?)`,
+    ).run(`b-${seq++}`, guestId, seatId, NOW.toISOString(), eventId);
+  }
+
+  /** Near event (inside the 72h unseated window), seating present,
+   *  one confirmed guest; returns the emitted reminder types. */
+  async function sweepTypes(
+    label: string,
+    arrange: (eventId: string, guestId: string) => Promise<void>,
+  ): Promise<string[]> {
+    const account = await tenant(label);
+    const eventId = await ownedEvent(account, { date: at(24) });
+    await seat(eventId); // hasSeating, so the unseated branch is live
+    const guestId = await guest(eventId, "CONFIRMED");
+    await arrange(eventId, guestId);
+    await sweepProactiveReminders({ tenantId: account, now: () => NOW });
+    const outbox = await new DbAutomationStore().listOutbox(account);
+    return outbox.map((r) => r.type);
+  }
+
+  it("corrupt NULL-event booking into a foreign seat still reads unseated", async () => {
+    // bookings.event_id is nullable (010): with NULL, both composite
+    // FKs are unchecked, so this row is storable today. It must not
+    // silence the unseated reminder for the guest's own event.
+    const types = await sweepTypes("unseated-corrupt", async (_e, guestId) => {
+      const foreign = await makeEvent("Foreign Dinner");
+      await booking(guestId, await seat(foreign.id), null);
+    });
+    expect(types).toEqual(["reminder.unseated_confirmed"]);
+  });
+
+  it("same-event booking (stamped or legacy NULL) reads seated", async () => {
+    for (const [label, stamp] of [
+      ["unseated-stamped", true], ["unseated-legacy-null", false],
+    ] as const) {
+      const types = await sweepTypes(label, async (eventId, guestId) => {
+        await booking(guestId, await seat(eventId), stamp ? eventId : null);
+      });
+      expect(types).toEqual([]);
+    }
+  });
+});

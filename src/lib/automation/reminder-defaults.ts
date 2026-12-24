@@ -237,6 +237,13 @@ interface CandidateRow {
 }
 
 async function factsFor(candidate: CandidateRow): Promise<ReminderEventFacts> {
+  // Unseated binds the booking on both sides to the guest's event:
+  // bookings.event_id is nullable (010), and a NULL stamp leaves the
+  // composite FKs unchecked, so a corrupt booking into a foreign
+  // seat is storable — guest_id alone would read that guest seated
+  // and silence the reminder. The seat must belong to this event
+  // and the stamp must not contradict it; a legacy NULL stamp on a
+  // same-event seat still counts as seated (no false nag).
   const counts = row<Record<string, number | null>>(
     await (await getDb()).prepare(
       `SELECT
@@ -248,7 +255,10 @@ async function factsFor(candidate: CandidateRow): Promise<ReminderEventFacts> {
            THEN 1 ELSE 0 END), 0) AS confirmed,
          COALESCE(SUM(CASE WHEN status = 'CONFIRMED' AND approved = 1
            AND NOT EXISTS (SELECT 1 FROM bookings b
-             WHERE b.guest_id = guests.id)
+             JOIN seats bs ON bs.id = b.seat_id
+             WHERE b.guest_id = guests.id
+               AND bs.event_id = guests.event_id
+               AND (b.event_id IS NULL OR b.event_id = guests.event_id))
            THEN 1 ELSE 0 END), 0) AS unseated,
          (SELECT COUNT(*) FROM seats s
            WHERE s.event_id = guests.event_id) AS seat_rows

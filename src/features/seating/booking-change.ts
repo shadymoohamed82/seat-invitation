@@ -46,14 +46,21 @@ export async function changeSeatAndMeal(
   // Deduplicated up front: the zero-booking guard below needs the
   // new-seat count (a meal-only change sends none).
   const seatIds = [...new Set(newSeatIds)];
+  // Tenant-scoped joins: bound on BOTH sides, so a corrupt or
+  // pre-composite-FK booking on a foreign seat/table neither leaks
+  // its labels nor inflates this guest's party count.
+  // bookings.event_id is not named (pre-010); seats/tables
+  // event_id exist since 000.
   const current = rows<{ seat_id: string; table_id: string; table_label: string; seat_label: string }>(
     await db
       .prepare(
         `SELECT b.seat_id, s.table_id, t.label AS table_label, s.label AS seat_label
-         FROM bookings b JOIN seats s ON s.id = b.seat_id JOIN tables t ON t.id = s.table_id
+         FROM bookings b
+         JOIN seats s ON s.id = b.seat_id AND s.event_id = ?
+         JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
          WHERE b.guest_id = ?`,
       )
-      .all(guestId),
+      .all(guest.eventId, guestId),
   );
   if (current.length === 0) {
     // Phase 3 (M3): a meal-only change (no new seats) on a seatless
@@ -78,7 +85,10 @@ export async function changeSeatAndMeal(
     const seat = row<Record<string, unknown>>(
       await db
         .prepare(
-          `SELECT s.*, t.label AS table_label FROM seats s JOIN tables t ON t.id = s.table_id WHERE s.id = ? AND s.event_id = ?`,
+          // Table side bound too: an own-event seat naming a
+          // foreign table is corrupt — refuse it as nonexistent
+          // rather than return the foreign table's label.
+          `SELECT s.*, t.label AS table_label FROM seats s JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id WHERE s.id = ? AND s.event_id = ?`,
         )
         .get(seatId, guest.eventId),
     );
@@ -137,10 +147,12 @@ export async function changeSeatAndMeal(
       await tx
         .prepare(
           `SELECT b.seat_id, s.table_id, t.label AS table_label, s.label AS seat_label
-           FROM bookings b JOIN seats s ON s.id = b.seat_id JOIN tables t ON t.id = s.table_id
+           FROM bookings b
+           JOIN seats s ON s.id = b.seat_id AND s.event_id = ?
+           JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
            WHERE b.guest_id = ?`,
         )
-        .all(guestId),
+        .all(guest.eventId, guestId),
     );
     if (currentInTx.length === 0) {
       // Phase 3 (M3): same meal-only seatless allowance as the
@@ -176,11 +188,18 @@ export async function changeSeatAndMeal(
     // the new ones with the same conditional UPDATE holdSeat uses —
     // a seat taken between the check and the write fails the whole
     // change, and the guest keeps their old seats.
-    await tx.prepare(`DELETE FROM bookings WHERE guest_id = ?`).run(guestId);
+    // Writes scoped to this event too: a corrupt booking/seat row
+    // in another event is that event's row to repair, never mutated
+    // by this guest's change. bookings.event_id is not named
+    // (pre-010) — the seat subquery carries the scope.
+    await tx.prepare(
+      `DELETE FROM bookings WHERE guest_id = ?
+       AND seat_id IN (SELECT id FROM seats WHERE event_id = ?)`,
+    ).run(guestId, guest.eventId);
     await tx.prepare(
       `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL
-       WHERE booked_by_guest_id = ?`,
-    ).run(guestId);
+       WHERE booked_by_guest_id = ? AND event_id = ?`,
+    ).run(guestId, guest.eventId);
     // S-10: the booking carries its event_id (see confirmBooking).
     // Same 000-only tolerance: the column may not exist yet.
     const hasEventId = await bookingsHasEventId(tx);
@@ -208,8 +227,8 @@ export async function changeSeatAndMeal(
       // Meal-only change: re-insert the same seats with the new meal.
       for (const c of currentInTx) {
         await tx.prepare(
-          `UPDATE seats SET status = 'BOOKED', booked_by_guest_id = ? WHERE id = ?`,
-        ).run(guestId, c.seat_id);
+          `UPDATE seats SET status = 'BOOKED', booked_by_guest_id = ? WHERE id = ? AND event_id = ?`,
+        ).run(guestId, c.seat_id, guest.eventId);
         await insertBooking.run(newId(), guestId, c.seat_id, meal, now, ...(hasEventId ? [guest.eventId] : []));
         seats.push({ tableLabel: c.table_label, seatLabel: c.seat_label });
       }

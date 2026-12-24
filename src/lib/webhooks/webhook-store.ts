@@ -101,6 +101,15 @@ export async function listEndpoints(
   ).all(tenantId)).map(endpointFromRow);
 }
 
+/** Exact endpoint count for the tenant (the create cap reads this
+ * inside its tenant lock; the bounded list above must not decide it). */
+export async function countEndpoints(tenantId: string): Promise<number> {
+  const found = row<{ n: number }>(await (await getDb()).prepare(
+    `SELECT COUNT(*) AS n FROM webhook_endpoints WHERE tenant_id = ?`,
+  ).get(tenantId));
+  return Number(found?.n ?? 0);
+}
+
 /**
  * Atomic secret rotation: the version increments in the row
  * itself and RETURNING hands back the version THIS rotation
@@ -294,8 +303,9 @@ type WebhookAuditInput = {
  * a ghost) is refused with TENANT_MISMATCH, the automation
  * precedent. Every caller appends only after the subject row
  * exists under its own tenant (insertEndpoint, the atomic
- * rotate/enable updates, ensureDelivery), so no honest path
- * changes. No UNIQUE(seq)
+ * rotate/enable updates — those three in the same transaction
+ * as the append, service-side — ensureDelivery), so no honest
+ * path changes. No UNIQUE(seq)
  * migration: it would fail to build over any duplicate seq the
  * race already wrote; the locks prevent new duplicates.
  *
