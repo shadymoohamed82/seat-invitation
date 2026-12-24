@@ -397,11 +397,8 @@ export default function SeatingRulesPanel({
   const softWarnings = warnings.filter((w) => w.severity === "soft");
 
   return (
-    <section
-      className="card-admin mt-6 p-4"
-    >
-      <h2 className="font-serif text-2xl font-semibold">{dict.rulesTitle}</h2>
-      <p className="mt-1 text-sm chrome-ink-2">{dict.rulesWhat}</p>
+    <section aria-label={dict.rulesTitle}>
+      <p className="text-sm chrome-ink-2">{dict.rulesWhat}</p>
       <p className="mt-2 text-sm font-semibold">
         {formatRulesCount(rules.length, hardCount, softCount, lang)}
       </p>

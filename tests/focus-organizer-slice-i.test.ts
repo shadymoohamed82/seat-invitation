@@ -156,9 +156,15 @@ describe("account home is the business home", () => {
     for (const id of ['id="clients"', 'id="calendar"', 'id="team"', 'id="repeat"']) {
       expect(src, id).toContain(id);
     }
-    for (const href of ["#events", "#clients", "#calendar", "#my-halls", "#team", "#repeat"]) {
-      expect(src, href).toContain(`"${href}"`);
+    // Design42 S5: nav chips deleted — the asset rows themselves
+    // carry the anchors; #events links stay, #my-halls is the
+    // halls row in HomeHalls.
+    for (const asset of ["calendar", "clients", "team", "repeat"]) {
+      expect(src, asset).toContain(`asset="${asset}"`);
     }
+    expect(src).toContain('"#events"');
+    expect(src).not.toContain("<HomeBusinessNav");
+    expect(read("src/app/home/HomeHalls.tsx")).toContain('id="my-halls"');
     expect(src).toContain("/duplicate");
     expect(src).toContain("teamEnabled");
   });

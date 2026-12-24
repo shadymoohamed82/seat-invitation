@@ -18,6 +18,7 @@ import {
 import type { ProducerCardKind } from "@/lib/shared/night-producer";
 import type { GuestView } from "@/lib/types";
 import { ProducerRow, useProducerCard } from "./ProducerCards";
+import { openHall } from "./hall-surface";
 
 /** Row labels carry their count and unit — never a bare number. */
 const LABEL: Record<Exclude<ExceptionKind, "non-responder">, string> = {
@@ -186,7 +187,11 @@ export default function ExceptionInbox({
     if (!expandable) {
       return (
         <li key={row.key} data-needs-row={row.key}>
-          <a href={row.href} className="flex min-h-11 items-center gap-2 py-1 text-sm font-semibold">
+          {/* #vip: hash alone won't reopen a manually closed hall
+              surface (no hashchange) — open it explicitly too. */}
+          <a href={row.href}
+            onClick={row.key === "vip" ? () => openHall(eventId, "vip") : undefined}
+            className="flex min-h-11 items-center gap-2 py-1 text-sm font-semibold">
             <span className="min-w-0 flex-1">{row.label}</span>
             <span aria-hidden className="chrome-ink-2 rtl:-scale-x-100">›</span>
           </a>

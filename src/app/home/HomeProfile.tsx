@@ -55,11 +55,11 @@ export default function HomeProfile({
   const what = personal ? dict.homePersonalProfileWhat : dict.profileWhat;
 
   return (
-    <section className="mt-10" aria-label={title}>
-      <h2 className="font-serif text-2xl font-semibold">{title}</h2>
+    <section aria-label={title}>
+      <h2 className="text-base font-bold">{title}</h2>
       <p className="mt-1 text-sm leading-relaxed opacity-70">{what}</p>
       <div
-        className="mt-4 rounded-2xl border p-4"
+        className="mt-3 border-t pt-4"
         style={{ borderColor: "var(--gold-hairline)" }}
       >
         {!profile ? (
@@ -71,7 +71,7 @@ export default function HomeProfile({
             <div className="mt-3">
               <Link
                 href="/home/profile"
-                className="inline-block rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-solid)" }}
+                className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-solid)" }}
               >
                 {dict.profileSetUp}
               </Link>
@@ -92,7 +92,7 @@ export default function HomeProfile({
             ) : (
               <span
                 aria-hidden="true"
-                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border font-serif text-2xl font-semibold"
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border text-xl font-bold"
                 style={{ borderColor: "var(--gold-hairline-solid)", color: "var(--chrome-accent-strong)" }}
               >
                 {monogram ?? "·"}
@@ -125,7 +125,7 @@ export default function HomeProfile({
               <div className="mt-3">
                 <Link
                   href="/home/profile"
-                  className="inline-block rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-solid)" }}
+                  className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-solid)" }}
                 >
                   {dict.profileEdit}
                 </Link>

@@ -4,15 +4,15 @@ import type { HallSummary } from "@/lib/shared/hall-asset";
 import { hallIdentity } from "@/lib/shared/hall-identity";
 import HallIdentityCard from "@/components/HallIdentityCard";
 import HallOneTap from "./HallOneTap";
+import HomeAssetRow from "./HomeAssetRow";
 
 /**
- * "My halls" home (Wave 3 Slice 3; audit T3 + Screen S3 division:
- * Ready templates / My templates / My halls). The Wave 2 shell is
- * replaced in its same division slot by the real gallery: each
+ * "My halls" on the account home (Design42 S5): one asset row
+ * (first hall named on the row) opening the real gallery — each
  * hall card shows photo, capacity, setups and past nights, with
- * the one gold verb — New event in this hall. Empty state teaches
- * and links the standalone builder; never fake cards, never a
- * dead button, never price/lock copy.
+ * its one-tap verb inside the opened row, never gold on the
+ * closed home. Empty state teaches and links the standalone
+ * builder; never fake cards, never price/lock copy.
  */
 export default function HomeHalls({
   dict, lang = "en", halls = [],
@@ -21,28 +21,24 @@ export default function HomeHalls({
   lang?: "en" | "ar";
   halls?: HallSummary[];
 }) {
+  const first = halls[0];
   return (
-    <section
+    <HomeAssetRow
       id="my-halls"
-      className="mt-10 scroll-mt-8 rounded-2xl border p-5"
-      style={{ borderColor: "var(--gold-hairline)" }}
-      aria-label={dict.homeHallsTitle}
+      asset="halls"
+      title={dict.homeHallsTitle}
+      fact={first ? <bdi>{hallIdentity(first, lang).name}</bdi> : dict.homeHallsEmpty}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-2xl font-semibold">{dict.homeHallsTitle}</h2>
+      <p>
         <Link
           href="/halls/new"
-          className="rounded-full border px-4 py-2 text-sm font-bold"
+          className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
           style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {dict.homeHallsAction}
         </Link>
-      </div>
-      {halls.length === 0 ? (
-        <p className="mt-2 text-sm leading-relaxed opacity-70">
-          {dict.homeHallsEmpty}
-        </p>
-      ) : (
+      </p>
+      {halls.length === 0 ? null : (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {halls.map((hall) => (
             // R2-2: my-halls cards are the same identity card as
@@ -89,6 +85,6 @@ export default function HomeHalls({
           ))}
         </div>
       )}
-    </section>
+    </HomeAssetRow>
   );
 }

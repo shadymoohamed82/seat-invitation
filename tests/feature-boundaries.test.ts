@@ -395,7 +395,6 @@ describe("step 2 (2f): src/features/templates — full API", () => {
       "src/components/TemplateRow.tsx",
       "src/components/TemplateManageActions.tsx",
       "src/components/TemplatePickerRow.tsx",
-      "src/components/dashboard/TemplatesSection.tsx",
       "src/lib/shared/new-event-derived.ts",
       "src/components/new-event/new-event-template-actions.ts",
       "src/lib/shared/template-display.ts",

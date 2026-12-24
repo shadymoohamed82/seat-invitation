@@ -35,11 +35,19 @@ export default function StudioPreview({
   draft,
   sampleName,
   onPreviewTap,
+  guestTest = false,
 }: {
   draft: StudioDraft;
   sampleName: string;
   /** Tap a part of the opened invitation → edit that part. */
   onPreviewTap: (part: PreviewPart) => void;
+  /** Reply-as-guest test (Design42): the same guest renderer,
+   *  sealed-first, with the real reply verb landing on the
+   *  labelled test reply below — and part tap-to-edit OFF, so
+   *  the organizer walks it exactly as a guest. Edit mode keeps
+   *  no reply verb at all (no fake reply competes with editing).
+   *  Nothing is saved or sent in either mode. */
+  guestTest?: boolean;
 }) {
   const { dict, lang } = useLang();
   const event = studioPreviewEvent(draft, sampleName);
@@ -57,12 +65,18 @@ export default function StudioPreview({
       <figcaption className="flex flex-col px-5 py-2 text-center">
         <span className="eyebrow chrome-ink-2">{dict.editorPreview}</span>
         <span className="mt-1 text-xs leading-relaxed opacity-70">
-          {draft.occasion === "wedding" ? dict.studioPreviewOpenHint : dict.studioPreviewTapHint}
+          {guestTest
+            ? dict.studioGuestTestWhat
+            : draft.occasion === "wedding"
+              ? dict.studioPreviewOpenHint
+              : dict.studioPreviewTapHint}
         </span>
       </figcaption>
       {/* Touchable: the real guest page — tap the seal/object
-          open as a guest, tap a part to edit it. No reply link passed,
-          so no fake reply competes with the one open step. */}
+          open as a guest, tap a part to edit it. The reply verb
+          exists only in guest-test mode, landing on the labelled
+          test reply; edit mode passes none, so no fake reply
+          competes with the one open step. */}
       {/* No arch well around the arch card: one keyline. */}
       <div>
         {draft.occasion === "wedding" ? (
@@ -81,6 +95,7 @@ export default function StudioPreview({
               return feed ? localizeCeremonyFeed(feed, lang) : undefined;
             })()}
             alwaysSealed
+            replyHref={guestTest ? "#studio-guest-test-reply" : undefined}
           />
         ) : (
           <OccasionCeremony
@@ -97,7 +112,8 @@ export default function StudioPreview({
                 : undefined;
             })()}
             alwaysSealed
-            onPreviewTap={onPreviewTap}
+            replyHref={guestTest ? "#studio-guest-test-reply" : undefined}
+            onPreviewTap={guestTest ? undefined : onPreviewTap}
           />
         )}
       </div>

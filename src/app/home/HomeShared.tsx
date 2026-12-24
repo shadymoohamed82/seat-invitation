@@ -24,18 +24,18 @@ export default function HomeShared({
     : role === "member" ? dict.teamRoleMember
     : dict.teamRoleViewer;
   return (
-    <section className="chrome-card mt-8 p-5" aria-label={dict.homeSharedTitle}>
-      <h2 className="chrome-title text-2xl">{dict.homeSharedTitle}</h2>
+    <section className="mt-8 border-t pt-4" style={{ borderColor: "var(--gold-hairline)" }} aria-label={dict.homeSharedTitle}>
+      <h2 className="text-base font-bold">{dict.homeSharedTitle}</h2>
       <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">
         {dict.homeSharedWhat}
       </p>
-      <ul className="mt-4 space-y-2">
+      <ul className="mt-2 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
         {shared.map((e) => (
           <li
             key={e.id}
-            className="flex flex-wrap items-center justify-between gap-3 text-sm"
+            className="flex flex-wrap items-center justify-between gap-x-3 text-sm"
           >
-            <Link href={`/events/${e.id}`} className="font-semibold underline">
+            <Link href={`/events/${e.id}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
               <bdi>{e.name}</bdi>
             </Link>
             <span className="chrome-ink-2">

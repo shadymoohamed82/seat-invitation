@@ -20,6 +20,7 @@ import HomeSignInForm from "./HomeSignInForm";
 import HomeTemplates from "./HomeTemplates";
 import HomeDivision from "./HomeDivision";
 import HomeHalls from "./HomeHalls";
+import HomeAssetRow from "./HomeAssetRow";
 import { listHalls } from "@/features/halls";
 import { homeEventSearchText } from "./home-division";
 import { teamWorkspacesEnabled } from "@/lib/shared/team-mode";
@@ -375,31 +376,15 @@ async function SignedInHome({
           date: e.date,
         }))}
       />
-      {/* Shape S5 Today: hero (tonight/next + one gold step +
-          prepared-waiting) first, needs under it, occasions
-          next, rooms (business/halls/templates) below occasions.
-          Persona-true: a couple gets hero + needs + occasions,
-          no business/hall ghosts. */}
+      {/* Design42 S5 account home, one template: Today verdict +
+          one gold step → Needs-you (max 3) → occasions → asset
+          rows → one More. Persona-true: a couple gets Today +
+          needs + occasions (+ saved templates row when they
+          exist), never business/hall/team ghosts; an organizer
+          or venue gets the operations rows below occasions.
+          The standalone team button that duplicated the team
+          asset row is deleted. */}
       <TodayHero today={today} lang={lang} newOccasionLabel={dict.newEvent} />
-      {/* Shape S10: one contextual hint at a time, dismissible,
-          never repeats; organizer room only, and only once an
-          occasion exists (Today + empty state teach the first). */}
-      {home.upcoming.length + home.past.length > 0 && (
-        <ContextualHint surface="home" />
-      )}
-      {/* Simplify1: no command palette — occasions and places are
-          listed on this page itself; one way per job. */}
-      {business && teamWorkspacesEnabled() && (
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Link
-            href="/team"
-            className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
-          >
-            {dict.teamHomeEntry}
-          </Link>
-      </div>
-      )}
-
 
       <Reveal><HomeNeedsYou items={needItems} dict={dict} /></Reveal>
 
@@ -457,10 +442,16 @@ async function SignedInHome({
       )}
       </div>
 
+      {/* Shape S10 hint, below the occasions it teaches about —
+          never between Today and what needs the organizer. One
+          at a time, dismissible, never repeats. */}
+      {home.upcoming.length + home.past.length > 0 && (
+        <ContextualHint surface="home" />
+      )}
+
       {business && (
-        <section aria-label={dict.homeBusinessNavLabel} className="mt-10">
-          <h2 className="chrome-title text-2xl">{dict.homeBusinessNavLabel}</h2>
-          <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.organizerBandWhat}</p>
+        <section aria-label={dict.homeBusinessNavLabel} className="mt-8">
+          <h2 className="chrome-title text-xl">{dict.homeBusinessNavLabel}</h2>
           <Reveal><HomeBusiness
             dict={dict}
             lang={lang}
@@ -470,43 +461,41 @@ async function SignedInHome({
         </section>
       )}
 
-      {/* Rooms below occasions (Places & people anchors):
-          saved templates + halls, business only for halls. */}
+      {/* Asset rows below occasions: saved templates for every
+          persona who has them, halls business-only. */}
       <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} personal={!business} />
       {business && <HomeHalls dict={dict} lang={lang} halls={halls} />}
 
-      {/* Below the events: profile, ribbon, operator. The assistant
-          no longer sits here as two generic cards — "Needs you" above is the one surface that asks for him. */}
-      <Reveal><HomeProfile profile={profile} dict={dict} lang={lang} personal={!business} /></Reveal>
-      {isOperator && (
-        <p className="mt-4 text-sm">
-          <Link href="/operator" className="quiet-link inline-flex min-h-11 items-center font-semibold">Operator</Link>
-        </p>
-      )}
-
-      {/* Everything available, nothing forced: one quiet door to
-          the other variant. A planner with no client label yet
-          opens the organizer tools here (and labelling an event
-          there makes the derivation itself read business); a
-          business account can step back to the calm view. */}
-      <p className="mt-10 text-sm leading-relaxed chrome-ink-2">
-        {business ? dict.homePersonalDoorWhat : dict.homeOrganizerDoorWhat}{" "}
-        <Link
-          href={business ? "/home?view=personal" : "/home?view=business"}
-          className="font-semibold underline underline-offset-4"
-        >
-          {business ? dict.homePersonalDoorAction : dict.homeOrganizerDoorAction}
-        </Link>
-      </p>
-
-      {/* Slice 6: legacy host-link migration into the account.
-          Declutter r3: rare recovery is summary-then-detail. */}
-      <details data-home-claim-details className="mt-8">
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
-          {dict.homeClaimTitle}
-        </summary>
-        <ClaimLegacyEvent dict={dict} />
-      </details>
+      {/* ONE More disclosure (template law): profile, operator,
+          the other-view door and legacy claim live here — the
+          old stack of profile card + variant paragraph + claim
+          disclosure merged into a single quiet row. Everything
+          available, nothing forced: a planner with no client
+          label yet opens the organizer tools here (labelling an
+          event there makes the derivation itself read
+          business); a business account steps back to calm. */}
+      <div data-home-more className="mt-2">
+        <HomeAssetRow asset="more" title={dict.menuMore}>
+          <HomeProfile profile={profile} dict={dict} lang={lang} personal={!business} />
+          {isOperator && (
+            <p className="mt-4 text-sm">
+              <Link href="/operator" className="quiet-link inline-flex min-h-11 items-center font-semibold">Operator</Link>
+            </p>
+          )}
+          <p className="mt-6 text-sm leading-relaxed chrome-ink-2">
+            {business ? dict.homePersonalDoorWhat : dict.homeOrganizerDoorWhat}{" "}
+            <Link
+              href={business ? "/home?view=personal" : "/home?view=business"}
+              className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+            >
+              {business ? dict.homePersonalDoorAction : dict.homeOrganizerDoorAction}
+            </Link>
+          </p>
+          {/* Slice 6: legacy host-link migration into the account. */}
+          <h3 className="mt-6 text-base font-bold">{dict.homeClaimTitle}</h3>
+          <ClaimLegacyEvent dict={dict} />
+        </HomeAssetRow>
+      </div>
     </>
   );
 }
@@ -550,11 +539,12 @@ function HomeLoadFailed({
 }
 
 /**
- * My templates room (Shape S5): the account's saved templates
- * below occasions — the ready-made catalogue left home for
- * Create (starting designs). Saved templates show for every
- * persona; with none saved a couple sees no ghost shell, while
- * the business room keeps its honest teaching empty state.
+ * My templates asset row (Design42 S5): the account's saved
+ * templates below occasions — the ready-made catalogue left
+ * home for Create (starting designs). Saved templates show
+ * for every persona as one disclosure row naming the first;
+ * with none saved a couple sees no ghost shell, while the
+ * business home keeps its honest teaching empty state.
  */
 function HomeTemplatesSlot({
   templates,
@@ -571,22 +561,27 @@ function HomeTemplatesSlot({
 }) {
   if (templates.length > 0) {
     return (
-      <div id="home-templates" className="home-anchor scroll-mt-8">
+      <HomeAssetRow
+        id="home-templates"
+        asset="templates"
+        title={dict.homeTemplatesTitle}
+        fact={<bdi>{templates[0].name}</bdi>}
+      >
         <HomeTemplates templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
-      </div>
+      </HomeAssetRow>
     );
   }
   if (personal) return null;
   return (
-    <section
+    <HomeAssetRow
       id="home-templates"
-      className="chrome-card home-anchor mt-10 scroll-mt-8 p-5"
-      aria-label={dict.homeTemplatesTitle}
+      asset="templates"
+      title={dict.homeTemplatesTitle}
+      fact={dict.homeTemplatesEmpty}
     >
-      <h2 className="chrome-title text-2xl">{dict.homeTemplatesTitle}</h2>
-      <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
+      <p className="text-sm leading-relaxed chrome-ink-2">
         {dict.homeTemplatesEmpty}
       </p>
-    </section>
+    </HomeAssetRow>
   );
 }

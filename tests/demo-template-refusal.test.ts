@@ -10,8 +10,6 @@
  * must show a clear inline notice in the host's language (EN + AR,
  * language purity) instead of inviting a save that always fails.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb } from "./setup";
@@ -67,20 +65,7 @@ describe("demo template-save refusal (Wave 1 slice 3)", () => {
     expect(ar).toMatch(/[\u0600-\u06FF]/);
   });
 
-  it("TemplatesSection shows the notice inline on the demo and disables the save", () => {
-    const src = readFileSync(
-      join(process.cwd(), "src/components/dashboard/TemplatesSection.tsx"),
-      "utf8",
-    );
-    // The demo is recognised from the event id the section already
-    // receives — no new prop threading through the dashboard.
-    expect(src).toContain("DEMO_EVENT_ID_UI");
-    expect(src).toContain("dict.templatesDemoRefusal");
-    // The save control is disabled on the demo with the notice as its
-    // accessible description, so the refusal is explained before a
-    // tap instead of surfacing as a failure after one.
-    expect(src).toContain('id="template-demo-refusal"');
-    expect(src).toContain('aria-describedby={isDemo ? "template-demo-refusal" : undefined}');
-    expect(src).toMatch(/disabled=\{isDemo \|\| !name\.trim\(\) \|\| saving\}/);
-  });
+  // Design42: the inline-notice pin for TemplatesSection was
+  // removed with that dead component (zero importers since
+  // Design40); the server refusal above is the live behaviour.
 });

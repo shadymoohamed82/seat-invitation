@@ -136,7 +136,11 @@ export function SavedFeedback({ savedAt, lang }: { savedAt: number | null; lang:
   }, [savedAt]);
   if (!shown) return null;
   return (
-    <p role="status" data-saved-feedback className="chrome-ink-2 mt-3 text-sm font-semibold">
+    /* S6 feedback at point of action: a fixed pill above the room
+       bar, visible wherever the organizer is scrolled in the room —
+       page-top text read as no feedback at all on a phone. */
+    <p role="status" data-saved-feedback
+      className="chrome-card pointer-events-none fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold shadow-xl lg:bottom-8">
       {/* Calm drawn check (motion patterns); words unchanged,
           the glyph became a stroke that settles, no fanfare. */}
       <span aria-hidden className="motion-success-check">

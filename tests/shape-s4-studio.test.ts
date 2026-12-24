@@ -49,9 +49,13 @@ describe("step rhythm occasion→names→look→details→share", () => {
 
   it("preview is one tap away on a phone and sticky on desktop", () => {
     expect(client).toContain("data-studio-preview-tap");
-    expect(client).toContain('id="studio-preview"');
-    expect(client).toContain("lg:sticky");
-    expect(client).toContain("order-first");
+    // Design42: the column lives in StudioPreviewColumn, which
+    // the client renders in the same grid cell.
+    expect(client).toContain("<StudioPreviewColumn");
+    const column = read("src/components/studio/StudioPreviewColumn.tsx");
+    expect(column).toContain('id="studio-preview"');
+    expect(column).toContain("lg:sticky");
+    expect(column).toContain("order-first");
   });
 });
 

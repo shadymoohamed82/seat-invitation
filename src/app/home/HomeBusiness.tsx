@@ -6,23 +6,17 @@ import {
   repeatCandidates,
   type BusinessEvent,
 } from "@/lib/shared/focus-order";
-import HomeBusinessNav from "./HomeBusinessNav";
+import HomeAssetRow from "./HomeAssetRow";
 
 /**
- * Slice I — the account home as the organizer's business home
- * (Shady 2026-12-15: "account home, clients, halls, calendar,
- * team, repeat nights — visible journey not buried").
- *
- * Before: "My events" — a list, with clients only as filter
- * chips inside it, halls below templates inside the division,
- * team a flag-gated button, repeat only on each card, and no
- * calendar at all. Now the business stands first, in the
- * order an organizer thinks: the calendar of coming nights,
- * the clients those nights belong to, the halls (anchor to
- * the existing My halls section), the team, and repeat
- * nights ready to duplicate. A business nav row jumps to
- * each section; the event division below keeps its contract
- * (search, Upcoming | Finished, templates, halls, finished).
+ * Design42 S5 — the organizer's business assets as disclosure
+ * rows under the occasions: calendar, clients, team, repeat.
+ * Each row carries its next true thing by name (next night,
+ * first client, last finished event); the full lists open only
+ * when wanted. The scroll-spy nav chips that duplicated these
+ * rows are deleted (HomeBusinessNav orphaned — coordinator
+ * delete sequence). Anchors #calendar #clients #team #repeat
+ * keep landing on their rows.
  *
  * Honest by construction: every number is a rollup of the
  * account's own freshly loaded events and private client
@@ -58,33 +52,25 @@ export default function HomeBusiness({
     });
   const dayNumeral = (date: string) =>
     new Date(date).toLocaleDateString(locale, { day: "numeric" });
-
-  const nav: { href: string; label: string }[] = [
-    { href: "#calendar", label: dict.homeCalendarTitle },
-    { href: "#clients", label: dict.homeClientsTitle },
-    { href: "#events", label: dict.homeTitle },
-    { href: "#my-halls", label: dict.homeHallsTitle },
-    { href: "#team", label: dict.homeTeamTitle },
-    { href: "#repeat", label: dict.homeRepeatTitle },
-  ];
+  const nextNight = calendar[0]?.items[0];
 
   return (
     <div data-home-business>
-      <HomeBusinessNav label={dict.homeBusinessNavLabel} items={nav} />
-
-      <section id="calendar" className="chrome-card mt-8 scroll-mt-8 p-5" aria-label={dict.homeCalendarTitle}>
-        <h2 className="chrome-title text-2xl">{dict.homeCalendarTitle}</h2>
-        <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.homeCalendarWhat}</p>
+      <HomeAssetRow id="calendar" asset="calendar" title={dict.homeCalendarTitle}
+        fact={nextNight
+          ? <><bdi>{nextNight.name}</bdi>{" · "}<bdi>{formatEventDate(new Date(nextNight.date), lang)}</bdi></>
+          : dict.homeCalendarEmpty}>
+        <p className="chrome-ink-2 text-sm leading-relaxed">{dict.homeCalendarWhat}</p>
         {calendar.length === 0 ? (
           <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.homeCalendarEmpty}</p>
         ) : (
           calendar.map((month) => (
             <div key={month.monthKey} className="mt-4">
               <h3 className="eyebrow eyebrow-gold"><bdi>{monthName(month.monthKey)}</bdi></h3>
-              <ul className="mt-2 divide-y" style={{ borderColor: "var(--chrome-line)" }}>
+              <ul className="mt-1 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
                 {month.items.map((event) => (
                   <li key={event.id}>
-                    <Link href={`/events/${event.id}`} className="flex items-center gap-4 py-3">
+                    <Link href={`/events/${event.id}`} className="flex min-h-11 items-center gap-4 py-2">
                       <span
                         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-base font-bold"
                         style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-accent-strong)" }}
@@ -108,22 +94,22 @@ export default function HomeBusiness({
         )}
         {calendarMore > 0 && (
           <p className="chrome-ink-2 mt-3 text-sm">
-            <a href="#events" className="font-semibold underline underline-offset-4">
+            <a href="#events" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
               {dict.homeCalendarMore.replace("{count}", String(calendarMore))}
             </a>
           </p>
         )}
-      </section>
+      </HomeAssetRow>
 
-      <section id="clients" className="chrome-card mt-6 scroll-mt-8 p-5" aria-label={dict.homeClientsTitle}>
-        <h2 className="chrome-title text-2xl">{dict.homeClientsTitle}</h2>
-        <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.homeClientsWhat}</p>
+      <HomeAssetRow id="clients" asset="clients" title={dict.homeClientsTitle}
+        fact={clients[0] ? <bdi>{clients[0].label}</bdi> : dict.homeClientsEmpty}>
+        <p className="chrome-ink-2 text-sm leading-relaxed">{dict.homeClientsWhat}</p>
         {clients.length === 0 ? (
           <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.homeClientsEmpty}</p>
         ) : (
-          <ul className="mt-3 divide-y" style={{ borderColor: "var(--chrome-line)" }}>
+          <ul className="mt-1 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
             {clients.map((client) => (
-              <li key={client.label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+              <li key={client.label} className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
                 <span className="text-sm font-bold"><bdi>{client.label}</bdi></span>
                 <span className="chrome-ink-2 text-sm">
                   {dict.homeClientNights
@@ -142,59 +128,56 @@ export default function HomeBusiness({
             ))}
           </ul>
         )}
-      </section>
+      </HomeAssetRow>
 
-      <div className="mt-6 grid gap-6 sm:grid-cols-2">
-        <section id="team" className="chrome-card scroll-mt-8 p-5" aria-label={dict.homeTeamTitle}>
-          <h2 className="chrome-title text-2xl">{dict.homeTeamTitle}</h2>
-          <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.homeTeamWhat}</p>
-          {teamEnabled ? (
-            <Link
-              href="/team"
-              className="btn-gold mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-bold tracking-wide"
-            >
-              {dict.homeTeamOpen}
-            </Link>
-          ) : (
-            <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.homeTeamOff}</p>
-          )}
-        </section>
+      <HomeAssetRow id="team" asset="team" title={dict.homeTeamTitle}>
+        <p className="chrome-ink-2 text-sm leading-relaxed">{dict.homeTeamWhat}</p>
+        {teamEnabled ? (
+          <Link
+            href="/team"
+            className="chrome-btn-secondary mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold"
+          >
+            {dict.homeTeamOpen}
+          </Link>
+        ) : (
+          <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.homeTeamOff}</p>
+        )}
+      </HomeAssetRow>
 
-        <section id="repeat" className="chrome-card scroll-mt-8 p-5" aria-label={dict.homeRepeatTitle}>
-          <h2 className="chrome-title text-2xl">{dict.homeRepeatTitle}</h2>
-          <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.homeRepeatWhat}</p>
-          {repeat.length === 0 ? (
-            <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.homeRepeatEmpty}</p>
-          ) : (
-            <ul className="mt-3 space-y-2">
-              {repeat.map((event) => (
-                <li key={event.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <span className="min-w-0 text-sm">
-                    <span className="block truncate font-bold"><bdi>{event.name}</bdi></span>
-                    <span className="chrome-ink-2 block">
-                      <bdi>{formatEventDate(new Date(event.date), lang)}</bdi>
-                      {event.clientLabel ? <> · <bdi>{event.clientLabel}</bdi></> : null}
-                    </span>
+      <HomeAssetRow id="repeat" asset="repeat" title={dict.homeRepeatTitle}
+        fact={repeat[0] ? <bdi>{repeat[0].name}</bdi> : dict.homeRepeatEmpty}>
+        <p className="chrome-ink-2 text-sm leading-relaxed">{dict.homeRepeatWhat}</p>
+        {repeat.length === 0 ? (
+          <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.homeRepeatEmpty}</p>
+        ) : (
+          <ul className="mt-1 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
+            {repeat.map((event) => (
+              <li key={event.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1">
+                <span className="min-w-0 text-sm">
+                  <span className="block truncate font-bold"><bdi>{event.name}</bdi></span>
+                  <span className="chrome-ink-2 block">
+                    <bdi>{formatEventDate(new Date(event.date), lang)}</bdi>
+                    {event.clientLabel ? <> · <bdi>{event.clientLabel}</bdi></> : null}
                   </span>
-                  <Link
-                    href={`/events/${event.id}/duplicate`}
-                    className="text-sm font-bold underline underline-offset-4"
-                  >
-                    {dict.duplicateEvent}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {repeatMore > 0 && (
-            <p className="chrome-ink-2 mt-3 text-sm">
-              <a href="#events" className="font-semibold underline underline-offset-4">
-                {dict.homeRepeatMore.replace("{count}", String(repeatMore))}
-              </a>
-            </p>
-          )}
-        </section>
-      </div>
+                </span>
+                <Link
+                  href={`/events/${event.id}/duplicate`}
+                  className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
+                >
+                  {dict.duplicateEvent}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {repeatMore > 0 && (
+          <p className="chrome-ink-2 mt-3 text-sm">
+            <a href="#events" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+              {dict.homeRepeatMore.replace("{count}", String(repeatMore))}
+            </a>
+          </p>
+        )}
+      </HomeAssetRow>
     </div>
   );
 }

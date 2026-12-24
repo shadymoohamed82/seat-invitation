@@ -69,8 +69,11 @@ describe("declutter round 3", () => {
   it("signed-in home: no search over nothing, claim disclosed", () => {
     const home = read("src/app/home/page.tsx");
     const signedIn = home.slice(home.indexOf("SignedInHome"));
-    expect(signedIn).toContain("data-home-claim-details");
-    expect(signedIn.indexOf("data-home-claim-details")).toBeLessThan(
+    // Design42 S5: claim merged into the ONE More disclosure —
+    // still disclosed, never a standalone section again.
+    expect(signedIn).not.toContain("data-home-claim-details");
+    expect(signedIn.indexOf("data-home-more")).toBeGreaterThan(-1);
+    expect(signedIn.indexOf("data-home-more")).toBeLessThan(
       signedIn.indexOf("<ClaimLegacyEvent"),
     );
     // Simplify1: palette deleted; no search over anything.

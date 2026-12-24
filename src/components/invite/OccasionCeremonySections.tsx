@@ -1,7 +1,12 @@
 /**
  * Occasion ceremony sections below the hero card — programme,
- * place and gallery, each in the occasion's own shape and each
- * present only when the host added its data. Split from
+ * place and gallery as scroll CHAPTERS in the occasion's own
+ * world (Slice C): engagement chapters hang on the ribbon thread,
+ * birthday chapters stack as poster tiers, graduation chapters
+ * are certificate sections with a numbered order. Frame, marker
+ * and photo shape come from world-composition data — one renderer,
+ * never four forks. Each chapter exists only when its data does;
+ * facts render immediately, no motion gates them. Split from
  * OccasionCeremony so both files stay small and single-purpose.
  */
 import Image from "next/image";
@@ -9,6 +14,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
 import { venueCity, venueName } from "@/lib/i18n-client";
 import { OCCASION_WORLDS } from "@/lib/shared/occasion-worlds";
+import { worldComposition } from "@/lib/shared/world-composition";
 import type { Event, Venue } from "@/lib/types";
 import type { CeremonyPhoto, CeremonyProgrammeItem } from "./ceremony-logic";
 import {
@@ -66,11 +72,32 @@ export default function OccasionCeremonySections({
   const palette = design ? occasionPaletteForDesign(design) : null;
   const composition = guestCompositionFor(design);
   const accentText = palette?.accentText ?? config.accentText;
+  // Slice C chapter furniture from composition data; non-launch
+  // occasions keep their plain sections until they inherit it.
+  const comp = worldComposition(occasion);
+  const frameClass = comp
+    ? { "arch-paper": "", "ribbon-thread": styles.chapterRibbon,
+        "poster-tier": styles.chapterTier, "folio-section": styles.chapterFolio }[comp.chapterFrame]
+    : "";
+  const markerClass = comp
+    ? { diamond: styles.markerDiamond, knot: styles.markerKnot,
+        candle: styles.markerCandle, rosette: styles.markerRosette }[comp.chapterMarker]
+    : "";
+  const photoClass = comp
+    ? { arch: styles.photoArch, "soft-arch": styles.photoArch,
+        "tilted-print": styles.photoTilt, framed: styles.photoFramed }[comp.photoShape]
+    : "";
+  const chapterHead = (title: string) => (
+    <h2 className="eyebrow" style={{ color: accentText }}>
+      {comp && <span aria-hidden className={`${styles.chapterMarker} ${markerClass}`} />}
+      {title}
+    </h2>
+  );
   const muted = palette?.muted ?? config.mutedText ?? world.palette.muted;
   const blocks: Partial<Record<OccasionSection, React.ReactNode>> = {
     programme: sections.includes("programme") ? (
-  <section data-reveal data-part="section" className="mt-12" aria-label={onPreviewTap ? dict.designEditProgramme : dict.worldProgrammeTitle} {...tap("programme")}>
-    <h2 className="eyebrow" style={{ color: accentText }}>{dict.worldProgrammeTitle}</h2>
+  <section data-reveal data-part="section" data-chapter="programme" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass}`} aria-label={onPreviewTap ? dict.designEditProgramme : dict.worldProgrammeTitle} {...tap("programme")}>
+    {chapterHead(dict.worldProgrammeTitle)}
     <ol
       className={`mx-auto mt-6 max-w-xs text-start ${
         config.programmeStyle === "ribbon-timeline"
@@ -91,17 +118,21 @@ export default function OccasionCeremonySections({
                 : ""
           }`}
         >
-          {(config.programmeStyle === "ribbon-timeline" ||
+          {comp?.chapterFrame === "folio-section" ? (
+            <span aria-hidden className={styles.progNumeral} style={{ color: accentText }}>
+              <span dir="ltr">{i + 1}</span>
+            </span>
+          ) : (config.programmeStyle === "ribbon-timeline" ||
             config.programmeStyle === "henna-trail" ||
             config.programmeStyle === "party" ||
             config.programmeStyle === "gentle") && (
-            <span
-              aria-hidden
-              className="absolute start-0 top-4 text-[9px]"
-              style={{ color: accentText }}
-            >
-              ◆
-            </span>
+            comp ? (
+              <span aria-hidden className={`${styles.chapterMarker} ${markerClass} absolute start-0 top-4`} />
+            ) : (
+              <span aria-hidden className="absolute start-0 top-4 text-[9px]" style={{ color: accentText }}>
+                ◆
+              </span>
+            )
           )}
           <span className="block text-xs font-bold tracking-wide" style={{ color: accentText }}>
             <SansDigits text={item.time} />
@@ -124,8 +155,8 @@ export default function OccasionCeremonySections({
   </section>
     ) : null,
     location: sections.includes("location") && (venue || placeLabel || locationNote || directions) ? (
-  <section data-reveal data-part="section" className="mt-12" aria-label={onPreviewTap ? dict.designEditPlace : dict.worldLocationTitle} {...tap("location")}>
-    <h2 className="eyebrow" style={{ color: accentText }}>{dict.worldLocationTitle}</h2>
+  <section data-reveal data-part="section" data-chapter="location" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass}`} aria-label={onPreviewTap ? dict.designEditPlace : dict.worldLocationTitle} {...tap("location")}>
+    {chapterHead(dict.worldLocationTitle)}
     {(venue || placeLabel) && (
       <p className="mt-4 font-serif text-2xl font-semibold">
         <bdi>{venue ? venueName(venue, lang) : placeLabel}</bdi>
@@ -142,7 +173,7 @@ export default function OccasionCeremonySections({
       </p>
     )}
     {venue?.photo && (
-      <figure className="relative mx-auto mt-6 aspect-[16/10] overflow-hidden rounded-xl">
+      <figure className={`relative mx-auto mt-6 aspect-[16/10] overflow-hidden ${photoClass || "rounded-xl"}`}>
         <Image
           src={venue.photo}
           alt={venueName(venue, lang)}
@@ -174,8 +205,8 @@ export default function OccasionCeremonySections({
   </section>
     ) : null,
     gallery: sections.includes("gallery") ? (
-  <section data-reveal data-part="section" className="mt-12" aria-label={onPreviewTap ? dict.designEditPhoto : dict.ceremonyMoments} {...tap("photo")}>
-    <h2 className="eyebrow" style={{ color: accentText }}>{dict.ceremonyMoments}</h2>
+  <section data-reveal data-part="section" data-chapter="gallery" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass}`} aria-label={onPreviewTap ? dict.designEditPhoto : dict.ceremonyMoments} {...tap("photo")}>
+    {chapterHead(dict.ceremonyMoments)}
     <div className="mt-6 flex snap-x gap-4 overflow-x-auto pb-2">
       {photos.slice(1).map((photo, i) => (
         <figure key={i} className={`${motion.lift} w-52 shrink-0 snap-center`}>
@@ -186,7 +217,7 @@ export default function OccasionCeremonySections({
             height={560}
             loading="lazy"
             unoptimized={photo.src.startsWith("data:")}
-            data-part="gallery-photo" className="aspect-[4/5] w-full rounded-md object-cover"
+            data-part="gallery-photo" className={`aspect-[4/5] w-full object-cover ${photoClass || "rounded-md"}`}
             style={{ objectPosition: focalObjectPosition(photo) }}
           />
           {photo.caption && (
@@ -205,6 +236,16 @@ export default function OccasionCeremonySections({
   return (
     <div className={pattern.root} data-layout={composition?.layout ?? undefined}>
       {sections.map((id) => <div key={id}>{blocks[id] ?? null}</div>)}
+      {/* Slice C close: the world's marker, small, and the name —
+          the invitation ends in its own world, not mid-scroll. */}
+      {comp && (
+        <p data-chapter="close" className="mt-14 text-center">
+          <span aria-hidden className={`${styles.chapterMarker} ${markerClass}`} />
+          <span dir="auto" className="block break-words font-serif text-lg font-semibold">
+            <SansDigits text={event.name} />
+          </span>
+        </p>
+      )}
     </div>
   );
 }

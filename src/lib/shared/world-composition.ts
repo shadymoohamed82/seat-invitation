@@ -85,6 +85,22 @@ export interface WorldComposition {
     | "hero" | "countdown" | "programme" | "location" | "gallery" | "reply"
   )[];
   /**
+   * Slice C chapter furniture — how a scroll chapter is framed in
+   * this world's material, the small marker that heads it, and the
+   * shape photos take inside it. Data, not four forked components:
+   * one sections renderer reads these; wedding arch chapters,
+   * engagement ribbon thread, birthday poster tiers, graduation
+   * certificate sections. Essential facts render immediately —
+   * the frame never gates content behind motion.
+   */
+  chapterFrame:
+    | "arch-paper"     // wedding: arch-crowned paper chapter
+    | "ribbon-thread"  // engagement: ribbon becomes the thread spine
+    | "poster-tier"    // birthday: stacked cake-tier block
+    | "folio-section"; // graduation: double-rule certificate section
+  chapterMarker: "diamond" | "knot" | "candle" | "rosette";
+  photoShape: "arch" | "soft-arch" | "tilted-print" | "framed";
+  /**
    * Reply shape as persona data (Slice C renders it in-world;
    * confirm logic is untouched). Maybe exists only where the
    * persona really says maybe — engagement. Meal/party questions
@@ -92,6 +108,11 @@ export interface WorldComposition {
    */
   reply: {
     verbKey: keyof Dict;
+    /** The world's own accept/decline words (Slice C). Presentation
+     *  only — attending stays a boolean; an engagement "maybe"
+     *  would be RSVP logic and is deliberately not invented here. */
+    acceptKey: keyof Dict;
+    declineKey: keyof Dict;
     maybe: boolean;
     partySize: boolean;
   };
@@ -127,7 +148,8 @@ export const WORLD_COMPOSITIONS: Record<LaunchWorldKey, WorldComposition> = {
     nameVoice: { en: "script", ar: "amiri-ceremonial" },
     dateTreatment: "foil-numeral-cells",
     chapters: ["hero", "countdown", "programme", "location", "gallery", "reply"],
-    reply: { verbKey: "invitationReplyVerb", maybe: false, partySize: true },
+    chapterFrame: "arch-paper", chapterMarker: "diamond", photoShape: "arch",
+    reply: { verbKey: "invitationReplyVerb", acceptKey: "replyAcceptWedding", declineKey: "replyDeclineWedding", maybe: false, partySize: true },
     tapVerbKey: "filmTapToOpen",
     accentOn: ["distinct-element", "hairline", "date", "reply-verb"],
   }),
@@ -143,7 +165,8 @@ export const WORLD_COMPOSITIONS: Record<LaunchWorldKey, WorldComposition> = {
     nameVoice: { en: "serif-italic", ar: "amiri-light" },
     dateTreatment: "ribbon-line",
     chapters: ["hero", "countdown", "programme", "location", "gallery", "reply"],
-    reply: { verbKey: "invitationReplyVerb", maybe: true, partySize: true },
+    chapterFrame: "ribbon-thread", chapterMarker: "knot", photoShape: "soft-arch",
+    reply: { verbKey: "invitationReplyVerb", acceptKey: "replyAcceptEngagement", declineKey: "filmCantCome", maybe: true, partySize: true },
     tapVerbKey: "ceremonyTapUntie",
     accentOn: ["distinct-element", "hairline", "reply-verb"],
   }),
@@ -159,7 +182,8 @@ export const WORLD_COMPOSITIONS: Record<LaunchWorldKey, WorldComposition> = {
     nameVoice: { en: "modern-poster", ar: "cairo-bold" },
     dateTreatment: "tier-block",
     chapters: ["hero", "countdown", "programme", "location", "gallery", "reply"],
-    reply: { verbKey: "invitationReplyVerb", maybe: false, partySize: true },
+    chapterFrame: "poster-tier", chapterMarker: "candle", photoShape: "tilted-print",
+    reply: { verbKey: "invitationReplyVerb", acceptKey: "replyAcceptBirthday", declineKey: "filmCantCome", maybe: false, partySize: true },
     tapVerbKey: "ceremonyTapLightCandles",
     accentOn: ["distinct-element", "date", "reply-verb"],
   }),
@@ -175,7 +199,8 @@ export const WORLD_COMPOSITIONS: Record<LaunchWorldKey, WorldComposition> = {
     nameVoice: { en: "engraved-caps", ar: "amiri-bold" },
     dateTreatment: "date-stamp",
     chapters: ["hero", "countdown", "programme", "location", "gallery", "reply"],
-    reply: { verbKey: "invitationReplyVerb", maybe: false, partySize: true },
+    chapterFrame: "folio-section", chapterMarker: "rosette", photoShape: "framed",
+    reply: { verbKey: "invitationReplyVerb", acceptKey: "filmComing", declineKey: "filmCantCome", maybe: false, partySize: true },
     tapVerbKey: "filmTapToOpen",
     accentOn: ["distinct-element", "hairline", "reply-verb"],
   }),

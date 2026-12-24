@@ -194,11 +194,8 @@ export default function HomeTemplates({
   if (templates.length === 0 && !reloadFailed) return null;
   const visibleTemplates = filterTemplateSummaries(templates, filterQuery);
   return (
-    <section className="mt-10" aria-label={dict.homeTemplatesTitle}>
-      <h2 className="font-serif text-2xl font-semibold">
-        {dict.homeTemplatesTitle}
-      </h2>
-      <p className="mt-1 text-sm leading-relaxed opacity-70">
+    <section aria-label={dict.homeTemplatesTitle}>
+      <p className="text-sm leading-relaxed opacity-70">
         {dict.homeTemplatesWhat}
       </p>
       {reloadFailed && (
@@ -246,7 +243,8 @@ export default function HomeTemplates({
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link
                   href={useHref}
-                  className="btn-gold inline-block rounded-full px-4 py-2 text-sm font-bold tracking-wide"
+                  className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
+                  style={{ borderColor: "var(--gold-hairline-solid)" }}
                 >
                   {dict.templatesUse}
                 </Link>

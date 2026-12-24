@@ -7,8 +7,52 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Design41 transformation batch (2026-12-24, local package,
-  NOT pushed): organizer Guests room one verdict + facts once
+- Design42 transformation batch (2026-12-24, local package,
+  NOT pushed; push card then TemplatesSection + HomeBusinessNav
+  delete cards in one sequence, intermediate CI red expected
+  from the TemplatesSection absence pin, final head is the
+  verdict): S5 hall surface — one status row with facts+units,
+  tap opens map-first surface, five seating tools as one-open
+  hairline rows (serif cards and repeated gold Applies
+  deleted), seating ops ≤2 taps from Home, #vip/#swap/
+  #place-hall deep links land open, confirmation-only no hall
+  ghost; account /home one template — Today verdict + one gold
+  → Needs-you max 3 + overflow → occasions → asset rows
+  (calendar/clients/team/repeat/templates/halls, business-only
+  where true, legacy anchors kept) → one More; team button,
+  business nav chips and organizer-band paragraph deleted,
+  HomeBusinessNav orphaned and deleted in sequence. Studio
+  Slice D remainder: one world picker of distinct closed
+  objects (arch+initials seal / ribbon knot / candles on tier
+  / folio rosette) serving welcome + occasion step, names/
+  date/place survive switching; reply-as-guest test on the
+  real guest renderer, sealed-first, records nothing;
+  WhatsApp share-card preview built by the same sharePreview
+  builder as the real OG metadata, date-only description
+  because studio publish creates no venue, no send button,
+  nothing sent for you; duplicated occasion grids merged.
+  Invitation Slice C: scroll chapters + reply in-world from
+  world-composition data (wedding arch-paper gold reply,
+  engagement ribbon-thread rose, birthday poster-tier teal,
+  graduation folio-section navy numbered programme), reply
+  verbs per world, selected/submit filled with the world
+  accent (gold wedding only), 44px+, declined success drawn
+  check in world accent, no confetti, no preselected answer,
+  RSVP logic untouched. TemplatesSection (zero production
+  importers since Design40) deleted with honest test surgery —
+  save-this-event-as-template, already unreachable, is absent
+  unless a future card remounts it; library rename/delete/
+  preview live on in HomeTemplates. Dead hall dict pair
+  hallMomentStepInside/hallMomentFromSeatSub deleted EN/AR.
+  S6 feedback at point of action: Saved is a fixed pill above
+  the room bar, failure notice sticky in-room; Needs-you
+  #vip row reopens a manually closed hall surface. Pricing
+  amounts/lock untouched; no automatic sending.
+- Design41 transformation batch (2026-12-24, pushed `c7d22c9`,
+  AccessRequests remote deletion final head `e04ecd0`,
+  CI #507 literal Success 7m35s + CodeQL #302 Success;
+  intermediate head red expected and named, not the verdict):
+  organizer Guests room one verdict + facts once
   with units, queue chips only for non-empty buckets plus the
   access-requests chip (the AccessRequests card merged into
   chip + in-row badge and deleted locally — remote deletion

@@ -61,6 +61,10 @@ export interface OccasionCeremonyConfig {
    * orange/gold impostors that made three worlds read wedding).
    */
   accentText: string;
+  /** Text on the filled accent (the one reply action). White on
+   *  rose/teal/navy; dark ink on henna's light gold — AA either
+   *  way, pinned in design42 tests. */
+  onAccentText: string;
   /** Muted darkened where the world muted misses AA by a hair. */
   mutedText?: string;
 }
@@ -71,42 +75,42 @@ const CONFIGS: Record<OccasionCeremonyKey, OccasionCeremonyConfig> = {
     motif: "rings", programmeStyle: "ribbon-timeline",
     countdown: "full", nameVoice: "serif", align: "start",
     eyebrowKey: "worldEngagementEyebrow",
-    sealedKey: "ceremonySealedEngagement", accentText: "#8E3B5C",
+    sealedKey: "ceremonySealedEngagement", accentText: "#8E3B5C", onAccentText: "#FFFFFF",
   },
   "katb-kitab": {
     key: "katb-kitab", opening: "curtain", layout: "curtain-column",
     motif: "arch-diamond", programmeStyle: "council",
     countdown: "quiet-days", nameVoice: "serif", align: "center",
     eyebrowKey: "worldKatbKitabEyebrow",
-    sealedKey: "ceremonySealedKatbKitab", accentText: "#7C6A3A",
+    sealedKey: "ceremonySealedKatbKitab", accentText: "#7C6A3A", onAccentText: "#FFFFFF",
   },
   henna: {
     key: "henna", opening: "pattern", layout: "pattern-band",
     motif: "paisley", programmeStyle: "henna-trail",
     countdown: "full", nameVoice: "display", align: "center",
     eyebrowKey: "worldHennaEyebrow",
-    sealedKey: "ceremonySealedHenna", accentText: "#D9A441",
+    sealedKey: "ceremonySealedHenna", accentText: "#D9A441", onAccentText: "#2A1D13",
   },
   birthday: {
     key: "birthday", opening: "candles", layout: "cake-tiers",
     motif: "candles", programmeStyle: "party",
     countdown: "full", nameVoice: "modern", align: "center",
     eyebrowKey: "ceremonyBirthdayEyebrow",
-    sealedKey: "ceremonySealedBirthday", accentText: "#0F6B5C",
+    sealedKey: "ceremonySealedBirthday", accentText: "#0F6B5C", onAccentText: "#FFFFFF",
   },
   graduation: {
     key: "graduation", opening: "certificate", layout: "certificate-frame",
     motif: "cap", programmeStyle: "agenda",
     countdown: "full", nameVoice: "serif", align: "center",
     eyebrowKey: "worldGraduationEyebrow",
-    sealedKey: "ceremonySealedGraduation", accentText: "#274B73",
+    sealedKey: "ceremonySealedGraduation", accentText: "#274B73", onAccentText: "#FFFFFF",
   },
   "baby-shower": {
     key: "baby-shower", opening: "cloud", layout: "cloud-scallop",
     motif: "moon", programmeStyle: "gentle",
     countdown: "none", nameVoice: "serif", align: "center",
     eyebrowKey: "worldBabyShowerEyebrow",
-    sealedKey: "ceremonySealedBabyShower", accentText: "#4F7261", mutedText: "#54685F",
+    sealedKey: "ceremonySealedBabyShower", accentText: "#4F7261", onAccentText: "#FFFFFF", mutedText: "#54685F",
   },
 };
 

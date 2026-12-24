@@ -44,14 +44,8 @@ export default function VipAssign({
   // v1.5 (P0-2): the card below uses the venue's surface, not fixed
   // white — ivory text on white was unreadable on Summit Hall.
   return (
-    <section
-      id="vip"
-      className="card-admin mt-6 p-4"
-    >
-      <h2 className="font-serif text-2xl font-semibold">
-        {dict.vip} — {dict.assignSeat}
-      </h2>
-      <p className="mt-1 text-sm chrome-ink-2">{dict.vipWhat}</p>
+    <section id="vip" aria-label={`${dict.vip} — ${dict.assignSeat}`}>
+      <p className="text-sm chrome-ink-2">{dict.vipWhat}</p>
       {unseatedGuests.length === 0 ? (
         <p className="mt-3 text-sm chrome-ink-2">
           {guestCount === 0 ? dict.noGuestsSeats : dict.noUnseated}

@@ -1580,6 +1580,13 @@ export const ar: Dict = {
   needsAccess: "{count} طلبات وصول",
   needsAccessOne: "طلب وصول واحد",
   needsNone: "مفيش حاجة محتاجاك دلوقتي.",
+  // Design42 S5 — hall surface row + account-home needs cap.
+  hallRowFact: "{tables} ترابيزة · {taken} من {total} مقعد اتحجزوا",
+  hallToolVipFact: "{count} شخص لسه من غير مقعد",
+  hallToolSeatedFact: "{count} شخص قاعدين في أماكنهم",
+  homeNeedsMore: "وكمان {count} — افتح المناسبة عشان تتصرف فيهم",
+  hallToolSuggestionsFact: "{count} اقتراح جاهز",
+  hallToolRulesFact: "مع بعض أو بعيد عن بعض — بتتحترم في كل توزيع مقاعد",
   // Details Wave 2 — dashboard place badges (S8 places).
   dashGroupNeeds: "{count} محتاجك",
   dashGroupNeedsOne: "واحد محتاجك",
@@ -1853,11 +1860,9 @@ export const ar: Dict = {
   // نفسه بيعيد استخدام view3D؛ وإعادة المحاولة بتعيد استخدام tryAgain.
   view3DHeroSub: "اتفرّج على القاعة قبل ما تختار مكانك",
   hallMomentEyebrow: "القاعة",
-  hallMomentStepInside: "ادخل القاعة بثلاثة أبعاد",
   hallMomentViewSub: "اتفرّج حواليك — هنا هتحتفل",
   hallMomentPreviewSub: "شوف القاعة قبل ما تختار مكانك",
   hallMomentFromSeat: "شوفها من مكانك",
-  hallMomentFromSeatSub: "المنظر من طاولتك",
   view3DHeroSubView: "اتفرّج على القاعة من جوّه",
   seeHallAgain: "شوف القاعة تاني",
   backToYourCard: "ارجع لبطاقتك",
@@ -2962,7 +2967,6 @@ export const ar: Dict = {
 
   teamTitle: "فريقك",
   teamWhat: "اشتغلوا على نفس الليالي مع بعض. كل شخص يشوف بس المناسبات اللي تخصصها للفريق، بالدور اللي تديهوله.",
-  teamHomeEntry: "فريقك",
   teamSignIn: "سجل دخولك عشان تشوف فريقك.",
   teamCreateTitle: "اعمل فريق",
   teamNamePlaceholder: "اسم الفريق",
@@ -3041,6 +3045,10 @@ export const ar: Dict = {
   journeyOrganizerTeam: "هات فريقك بحساباتهم الخاصة — انت بتحدد صلاحيات كل واحد، وهم بيشوفوا بس الفعاليات اللي بتخصصها لهم.",
   journeySeeAllOccasions: "شوف كل المناسبات",
   invitationReplyVerb: "ردّوا على الدعوة",
+  replyAcceptWedding: "يسعدنا الحضور",
+  replyDeclineWedding: "نعتذر عن الحضور",
+  replyAcceptEngagement: "جايين نحتفل معاكم",
+  replyAcceptBirthday: "جايين!",
   ceremonyForGuest: "إلى {name}",
   ceremonySealedLine: "دعوة مختومة، أُعدّت خصيصًا لكم.",
   ceremonyClosingWarmth: "حضوركم يُكمل فرحتنا.",
@@ -3146,7 +3154,7 @@ export const ar: Dict = {
 
 
   studioGuideEyebrow: "اعمل دعوتك", studioGuideWhat: "ابدأ بالأسامي. كل حاجة تانية ممكن تستنى، ومفيش حاجة هنا ثابتة — غيّر أي حاجة قبل ما ضيوفك يشوفوها.", studioGuideStepOccasion: "المناسبة", studioGuideStepNames: "الأسماء", studioGuideStepDesign: "التصميم",
-  studioGuideStepShare: "المشاركة", studioGuideExample: "ابدأ من مثال جاهز", studioGuideStepDetails: "التفاصيل", studioWelcomeOccasion: "بنحتفل بإيه؟", studioWelcomeNames: "أسامي مين اللي هتكون على الدعوة؟", studioWelcomeWhen: "إمتى وفين؟ ممكن تعدي دي دلوقتي.", studioWelcomeSkip: "عديها دلوقتي", studioWelcomeBack: "ارجع", studioWelcomeDone: "شوف دعوتي", studioWelcomeExplore: "سيبني أستكشف لوحدي", studioWelcomeTeddy: "تلات أسئلة صغيرة، وبعدها دعوتك هتبدأ تاخد شكلها.", studioSeeGuestView: "شوفها زي الضيوف", studioPreviewTapHint: "دوس عليها عشان تفتح زي ما الضيوف هيشوفوها، وبعدين دوس على أي جزء عشان تعدّله.", studioPreviewOpenHint: "دوس على الختم عشان تفتحها زي ما الضيوف هيشوفوها بالظبط.", studioPublish: "انشرها وخد الرابط بتاعك", studioMoreLooks: "أشكال أكتر", studioFewerLooks: "أشكال أقل", studioChipReplyInstant: "الردود: بتتأكد على طول", studioChipReplyApproval: "الردود: انت بتأكد كل واحد", studioChipsNote: "هي كده بالظبط. القاعة أو الوجبات أو التأكد عند الباب ممكن يتضافوا بعدين من الإعدادات — مفيش حاجة مفروضة.", studioExamplePlaceWedding: "قاعة النخيل، القاهرة", studioExamplePlaceEngagement: "تراس الحديقة، الإسكندرية", studioExamplePlaceBirthday: "السطح، الزمالك", studioExamplePlaceGraduation: "قاعة الجامعة، الجيزة",
+  studioGuideStepShare: "المشاركة", studioGuideExample: "ابدأ من مثال جاهز", studioGuideStepDetails: "التفاصيل", studioWelcomeOccasion: "بنحتفل بإيه؟", studioWelcomeNames: "أسامي مين اللي هتكون على الدعوة؟", studioWelcomeWhen: "إمتى وفين؟ ممكن تعدي دي دلوقتي.", studioWelcomeSkip: "عديها دلوقتي", studioWelcomeBack: "ارجع", studioWelcomeDone: "شوف دعوتي", studioWelcomeExplore: "سيبني أستكشف لوحدي", studioWelcomeTeddy: "تلات أسئلة صغيرة، وبعدها دعوتك هتبدأ تاخد شكلها.", studioSeeGuestView: "شوفها زي الضيوف", studioPreviewTapHint: "دوس عليها عشان تفتح زي ما الضيوف هيشوفوها، وبعدين دوس على أي جزء عشان تعدّله.", studioPreviewOpenHint: "دوس على الختم عشان تفتحها زي ما الضيوف هيشوفوها بالظبط.", studioPublish: "انشرها وخد الرابط بتاعك", studioMoreLooks: "أشكال أكتر", studioFewerLooks: "أشكال أقل", studioChipReplyInstant: "الردود: بتتأكد على طول", studioChipReplyApproval: "الردود: انت بتأكد كل واحد", studioChipsNote: "هي كده بالظبط. القاعة أو الوجبات أو التأكد عند الباب ممكن يتضافوا بعدين من الإعدادات — مفيش حاجة مفروضة.", studioExamplePlaceWedding: "قاعة النخيل، القاهرة", studioExamplePlaceEngagement: "تراس الحديقة، الإسكندرية", studioExamplePlaceBirthday: "السطح، الزمالك", studioExamplePlaceGraduation: "قاعة الجامعة، الجيزة", studioWorldKeeps: "أساميك والتاريخ والمكان يفضلوا زي ما هما بالظبط — العالم بس هو اللي بيتغير.", studioGuestTest: "جرّبها كضيف", studioGuestTestWhat: "افتحها ورد عليها زي ضيوفك بالظبط. دي تجربة — مفيش حاجة بتتسجل ولا بتتبعت.", studioGuestTestBack: "ارجع للتعديل", studioGuestTestName: "اسمك كضيف", studioGuestTestAccept: "هكون موجود", studioGuestTestDecline: "مش هقدر آجي", studioGuestTestAccepted: "هو ده اللي ضيفك هيشوفه — اتأكد حضوره. مفيش حاجة اتسجلت، دي كانت تجربة بس.", studioGuestTestDeclined: "هو ده اللي ضيفك هيشوفه لما يعتذر. مفيش حاجة اتسجلت، دي كانت تجربة بس.", studioShareCardTitle: "اللي ضيوفك هيشوفوه في واتساب", studioShareCardWhat: "الكارت ده بيظهر لما تبعت الرابط بنفسك. مفيش حاجة بتتبعت مكانك أبداً.", studioShareCardDateHint: "حط التاريخ وهيظهر هنا زي ما ضيوفك هيشوفوه بالظبط.",
   studioExampleTextWedding: "مع عائلاتنا، ندعوكم للاحتفال بفرحنا.", studioExampleTextEngagement: "اتخطبنا — تعالوا احتفلوا معانا بالبداية.", studioExampleTextBirthday: "الثلاثين شكلها حلو. تعالوا احتفلوا معايا.", studioExampleTextGraduation: "الشهادة خلصت. تعالوا احتفلوا باللي جاي.", studioExampleWelcome: "استقبال الضيوف", studioExampleCelebration: "بداية الاحتفال", designDirectionsTitle: "ثلاثة اتجاهات أخرى", designDirectionsWhat: "قول للدبدوب الصغير إحساس ليلتكم، وهو يجيب ثلاثة أشكال مختلفة بجد — وعليها أساميكم. مفيش حاجة تتغير غير لما تأكد واحد بنفسك، ومفيش حاجة تتبعت بدالك أبدا.", designTasteLabel: "الإحساس اللي عايزه", designTastePlaceholder: "فخم أبيض وذهبي ورسمي…", designDirectionsAsk: "وريني ثلاثة اتجاهات", designSaveVersion: "احفظ التصميم ده كنسخة", designSaveFirstVersion: "احفظ دعوتي كأول نسخة", designVersionLine: "نسخة التصميم {version}", designVersionByYou: "حفظتها بنفسك", designVersionFromDirection: "من اتجاه أكدته بنفسك", designDirectionApply: "استخدم الاتجاه ده", designConfirmTitle: "تستخدم {name}؟", designConfirmWhat: "أساميكم وكلامكم وصورتكم وبرنامجكم يفضلوا زي ما هما بالظبط — الشكل بس هو اللي يتغير، كنسخة تصميم جديدة تقدر تكمل تعديلها فوق. ومفيش حاجة تتبعت لضيوفكم.", designApplied: "اتحفظت كنسخة التصميم الجديدة — وضيوفكم هيفتحوا الدعوة بالشكل ده. كمل تعديلها فوق وقت ما تحب.", designSaveFailed: "نسخة التصميم دي ما اتحفظتش. دعوتك فوق زي ما هي — حاول تاني.", designSignInNeeded: "نسخ التصميم بتاعة حسابك. سجل دخول بالحساب صاحب المناسبة دي عشان تحفظ نسخ وتشوف اتجاهات تانية.", designDirectionsEmpty: "مفيش اتجاه مختلف يناسب الإحساس ده لسه. جرب كلمات تانية — حديقة، ليل، حاجة هادية.", errNoDesignHeadTitle: "احفظ أول نسخة تصميم الأول", errNoDesignHeadWhy: "الاتجاهات التانية نسخ جديدة من تصميم محفوظ، والدعوة دي لسه مالهاش نسخة محفوظة.", errNoDesignHeadNext: "احفظ دعوتك كأول نسخة، وبعدين اطلب ثلاثة اتجاهات.", aiPanelChipDesignLook: "صمم الشكل معايا", aiDesignTastePrompt: "قولي إحساس ليلتكم بكلامكم، وأنا أجيب ثلاثة أشكال مختلفة بجد — وعليها أساميكم. مفيش حاجة تتغير غير لما تأكد واحد بنفسك.", aiDesignStudioConfirmWhat: "أساميكم وكلامكم وصورتكم وبرنامجكم يفضلوا زي ما هما بالظبط — الشكل بس هو اللي يتغير في مسودتكم، ويبقى أول نسخة تصميم لما تحفظوا. ومفيش حاجة تتبعت لحد.", aiDesignNoHead: "احفظ دعوتك كأول نسخة تصميم الأول — وبعدها أقدر أجيب لك اتجاهات تانية كنسخ جديدة منها.", aiDesignApplied: "خلاص — اتحفظت كنسخة التصميم الجديدة. وضيوفكم هيفتحوا الدعوة بالشكل ده، وتقدر تكمل تعديلها في المحرر.", aiDesignStudioApplied: "خلاص — مسودتكم لابسة الشكل ده دلوقتي. كمل تعديلها هنا، وهتبقى أول نسخة تصميم لما تحفظ.",
 
   // Automation reminders (S5): plain words, no internal vocabulary.

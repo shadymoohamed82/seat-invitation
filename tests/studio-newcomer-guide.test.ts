@@ -113,8 +113,11 @@ describe("named Studio defects", () => {
   });
 
   it("preview leads on a phone and stays beside the editor on desktop", () => {
-    expect(client).toContain("order-first");
-    expect(client).toContain("lg:order-none");
+    // Design42: order classes live in StudioPreviewColumn.
+    const column = read("src/components/studio/StudioPreviewColumn.tsx");
+    expect(client).toContain("<StudioPreviewColumn");
+    expect(column).toContain("order-first");
+    expect(column).toContain("lg:order-none");
     // Occasion choice lives inside the editor column, so on a
     // phone the guest preview is the first thing under the guide.
     const gridAt = client.indexOf("lg:grid-cols-[1fr_380px]");

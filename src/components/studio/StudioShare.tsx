@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton } from "@/components/ui";
 import { sharePlan, type StudioDraft } from "@/lib/shared/studio-draft";
+import StudioShareCard from "./StudioShareCard";
 
 export default function StudioShare({
   linkMode,
@@ -85,6 +86,11 @@ export default function StudioShare({
       <h1 className="font-serif text-3xl font-semibold">{dict.shareGeneralLabel}</h1>
       <p className="mt-2 opacity-80">{dict.shareGeneralOpens}</p>
       {alert}
+      {/* Design42: the exact WhatsApp card guests see when the
+          host sends this link themselves — no auto-send. */}
+      <div className="mt-6">
+        <StudioShareCard name={name} sampleName={name} date={date} />
+      </div>
       <div className="mt-6 flex items-center gap-2 rounded-xl border px-3 py-2">
         <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
           {share.guestLink}

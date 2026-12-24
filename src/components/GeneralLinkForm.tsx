@@ -17,7 +17,9 @@ import WeddingFilmSection, { EnvelopeSkeleton } from "@/components/wedding-film/
 import InvitationMasthead from "@/components/invite/InvitationMasthead";
 import WeddingCeremony from "@/components/invite/WeddingCeremony";
 import OccasionCeremony from "@/components/invite/OccasionCeremony";
-import { isOccasionCeremony } from "@/components/invite/occasion-ceremony-logic";
+import { isOccasionCeremony, occasionCeremonyConfig } from "@/components/invite/occasion-ceremony-logic";
+import { worldComposition } from "@/lib/shared/world-composition";
+import ceremonyStyles from "@/components/invite/occasion-ceremony.module.css";
 import HallInviteMoment from "@/components/invite/HallInviteMoment";
 import type { WeddingPhase } from "@/lib/shared/wedding-film";
 import { localizeCeremonyFeed, occasionRichFromFeed, type CeremonyFeed } from "@/lib/shared/ceremony-feed";
@@ -298,6 +300,23 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     exempt: eventId === DEMO_EVENT_ID_UI,
   });
   const repliesOpen = lifecycle.repliesOpen && !serverRepliesClosed;
+  // Slice C reply in-world (presentation only — attending stays a
+  // boolean, no preselected answer, approval logic untouched):
+  // launch worlds ask in their own register and fill the one
+  // action with their own accent; gold is the wedding's alone.
+  // Non-launch occasions keep today's words and gold exactly.
+  const replyComp = worldComposition(event.eventType);
+  const replyCfg = isOccasionCeremony(event.eventType)
+    ? occasionCeremonyConfig(event.eventType)
+    : null;
+  const replyAccent = replyComp && replyCfg ? replyCfg.accentText : null;
+  const replyOnAccent = replyCfg?.onAccentText ?? "#FFFFFF";
+  const acceptLabel = replyComp ? dict[replyComp.reply.acceptKey] : dict.filmComing;
+  const declineLabel = replyComp ? dict[replyComp.reply.declineKey] : dict.filmCantCome;
+  const replyMarker = replyComp
+    ? { diamond: ceremonyStyles.markerDiamond, knot: ceremonyStyles.markerKnot,
+        candle: ceremonyStyles.markerCandle, rosette: ceremonyStyles.markerRosette }[replyComp.chapterMarker]
+    : "";
   const lifecycleNotice =
     !repliesOpen && filmPhase !== "thank-you" && !isOccasionCeremony(event.eventType)
       ? (lifecycle.notice ?? "look-back")
@@ -411,7 +430,12 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             />
           )}
           {openingClosed ? null : declinedDone ? (
-            <div className="mx-auto mt-8 max-w-sm">
+            <div className="mx-auto mt-8 max-w-sm" data-reply-success>
+              <svg aria-hidden viewBox="0 0 52 52" className={`${ceremonyStyles.checkDraw} mx-auto mb-4 h-14 w-14`}
+                fill="none" stroke={replyAccent ?? theme?.gold ?? "#8A651F"} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="26" cy="26" r="24" />
+                <path d="M15 27l7.5 7.5L37 19" />
+              </svg>
               {name.trim() && (
                 <p data-addressee dir="auto" className="break-words font-serif text-xl font-semibold [overflow-wrap:anywhere]">
                   {dict.ceremonyForGuest.replace("{name}", name.trim())}
@@ -424,7 +448,13 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               <LifecycleNotice notice={lifecycleNotice} accent={theme?.gold} surface={theme?.surface} />
             ) : null
           ) : (
-          <div id="rsvp" className="mx-auto mt-10 max-w-sm scroll-mt-6 rounded-2xl border p-5 text-start shadow-sm" style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
+          <div id="rsvp" data-chapter="reply" data-chapter-frame={replyComp?.chapterFrame ?? "plain"} className="mx-auto mt-10 max-w-sm scroll-mt-6 rounded-2xl border p-5 text-start shadow-sm" style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: replyAccent ? `${replyAccent}55` : `${theme?.gold ?? "#C9A227"}44`, ...(replyComp ? { "--occ-accent": replyAccent ?? theme?.gold ?? "#8A651F" } as React.CSSProperties : {}) }}>
+            {replyComp && (
+              <h2 className="eyebrow mb-4" style={{ color: !dark && replyAccent ? replyAccent : undefined }}>
+                <span aria-hidden className={`${ceremonyStyles.chapterMarker} ${replyMarker}`} />
+                {dict.invitationReplyVerb}
+              </h2>
+            )}
             <label className="block">
               <span className="font-serif text-xl font-semibold">{dict.registerName}</span>
               <span className="mt-1 block text-xs opacity-70">{dict.registerHint}</span>
@@ -455,8 +485,8 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             )}
             <div className="mt-4">
               <div className="flex gap-2">
-                <button type="button" onClick={() => setAttending(true)} aria-pressed={attending === true} className={attending === true ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"} style={attending === true ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>{dict.filmComing}</button>
-                <button type="button" onClick={() => setAttending(false)} aria-pressed={attending === false} className={attending === false ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"} style={attending === false ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>{dict.filmCantCome}</button>
+                <button type="button" onClick={() => setAttending(true)} aria-pressed={attending === true} className={attending === true && !replyAccent ? "btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"} style={attending === true && replyAccent ? { background: replyAccent, borderColor: replyAccent, color: replyOnAccent } : attending === true ? undefined : { borderColor: replyAccent ? `${replyAccent}66` : `${theme?.gold ?? "#C9A227"}66` }}>{acceptLabel}</button>
+                <button type="button" onClick={() => setAttending(false)} aria-pressed={attending === false} className={attending === false && !replyAccent ? "btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"} style={attending === false && replyAccent ? { background: replyAccent, borderColor: replyAccent, color: replyOnAccent } : attending === false ? undefined : { borderColor: replyAccent ? `${replyAccent}66` : `${theme?.gold ?? "#C9A227"}66` }}>{declineLabel}</button>
               </div>
               {attending === true && (
                 <div className="mt-4">
@@ -500,7 +530,8 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               type="button"
               onClick={() => void register()}
               disabled={busy || !name.trim() || attending === null || (!!event.hallSections && attending === true && !sectionId)}
-              className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+              className={replyAccent ? "mt-4 min-h-12 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50" : "btn-gold mt-4 min-h-12 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"}
+              style={replyAccent ? { background: replyAccent, color: replyOnAccent } : undefined}
             >
               {busy ? dict.pendingRegistering : filmPhase === "invitation" ? dict.filmReplyButton : dict.registerButton}
             </button>

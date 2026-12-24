@@ -544,10 +544,12 @@ export default function OccasionCeremony({
             />
           )}
           {replyHref && lifecycle.repliesOpen && (
-            <a
-              href={replyHref}
-              className={`${motion.pressable} pill-action mt-8 rounded-full border px-6 py-3 text-sm font-bold`}
-              style={{ borderColor: `${palette?.accent ?? world.palette.accent}99`, color: accentText }}
+            // Slice C: one filled accent action (AA ink); host
+            // design palette keeps outline — fill unproven.
+            <a href={replyHref} data-reply-verb
+              className={`${motion.pressable} pill-action mt-8 inline-flex min-h-11 items-center rounded-full border px-6 py-3 text-sm font-bold`}
+              style={palette ? { borderColor: `${palette.accent}99`, color: accentText }
+                : { background: config.accentText, borderColor: config.accentText, color: config.onAccentText }}
             >
               {dict.invitationReplyVerb}
             </a>
@@ -569,6 +571,7 @@ export default function OccasionCeremony({
         locationNote={rich?.locationNote}
         onPreviewTap={onPreviewTap}
       />
+
 
       {rich?.musicSrc && !musicHidden && (
         <button

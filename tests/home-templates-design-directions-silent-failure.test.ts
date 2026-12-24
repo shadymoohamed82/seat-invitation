@@ -217,7 +217,11 @@ describe("HomeTemplates reload failure never reads as fresh or empty", () => {
       const ar = getDict("ar");
       await renameTo(container, "ar", "قاعة الحديقة");
       expect(container.textContent).toContain("Garden hall");
-      expect(container.textContent).toContain(ar.homeTemplatesTitle);
+      // Design42 S5: the visible «قوالبي» title lives on the
+      // account-home asset row (page.tsx); the section keeps it as
+      // its accessible name — identity not wiped, not duplicated.
+      expect(container.querySelector("section")?.getAttribute("aria-label"))
+        .toBe(ar.homeTemplatesTitle);
       expect(container.textContent).toContain(ar.loadFailedTitle);
       expect(buttonByText(container, ar.tryAgain)).toBeTruthy();
     } finally { cleanup(); }

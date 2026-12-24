@@ -46,12 +46,8 @@ export default function SwapSection({
   // Summit Hall.
   // v2.8 Wave 2: the rules panel's "Move" action scrolls here.
   return (
-    <section
-      id="swap"
-      className="card-admin mt-6 p-4"
-    >
-      <h2 className="font-serif text-2xl font-semibold">{dict.swapSeats}</h2>
-      <p className="mt-1 text-sm chrome-ink-2">{dict.swapSeatsHint}</p>
+    <section id="swap" aria-label={dict.swapSeats}>
+      <p className="text-sm chrome-ink-2">{dict.swapSeatsHint}</p>
       {/* v2.5 (B): min-w-0 on the selects — a flex item will not shrink
           below its longest <option> otherwise, and the row overflowed,
           pushing the Swap button 77px off the left edge in RTL

@@ -19,6 +19,7 @@ import {
   type StudioDraft,
   type StudioOccasion,
 } from "@/lib/shared/studio-draft";
+import StudioWorldPicker from "./StudioWorldPicker";
 
 export default function StudioWelcome({
   draft,
@@ -68,25 +69,17 @@ export default function StudioWelcome({
           <h2 className="font-serif text-2xl font-semibold">
             {dict.studioWelcomeOccasion}
           </h2>
-          <div className="mt-4 grid grid-cols-2 gap-3" role="radiogroup"
-            aria-label={dict.studioWelcomeOccasion}>
-            {STUDIO_OCCASIONS.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                role="radio"
-                aria-checked={draft.occasion === o.id}
-                data-welcome-occasion={o.id}
-                onClick={() => { onOccasion(o.id); setQuestion(1); }}
-                className={`min-h-11 rounded-2xl border p-4 text-start font-serif text-lg font-semibold ${
-                  draft.occasion === o.id
-                    ? "border-[var(--gold,#C9A227)] ring-2 ring-[var(--gold,#C9A227)]"
-                    : ""
-                }`}
-              >
-                {dict[o.nameKey]}
-              </button>
-            ))}
+          {/* Design42: the one world picker — four closed
+              objects, same as the occasion step. Picking a
+              world answers Q0 and moves to the names. */}
+          <div className="mt-4">
+            <StudioWorldPicker
+              value={draft.occasion}
+              hostName={draft.name}
+              date={draft.date}
+              label={dict.studioWelcomeOccasion}
+              onPick={(id) => { onOccasion(id); setQuestion(1); }}
+            />
           </div>
         </div>
       )}

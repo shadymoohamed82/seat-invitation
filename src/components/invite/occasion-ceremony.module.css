@@ -238,8 +238,97 @@ html[dir="rtl"] .nameScript {
 .eqPlaying span:nth-child(3) { animation-delay: 360ms; }
 @keyframes occ-eq { from { height: 4px; } to { height: 12px; } }
 
+
+/* — Slice C scroll chapters: each chapter framed in its world's
+     material (composition data chapterFrame), never generic stacked
+     cards. Facts render immediately; frames are still furniture,
+     no motion gates content. Accent stays the ~10: hairline,
+     marker, programme numerals — the filled accent is the reply
+     action alone. */
+.chapterRibbon {
+  position: relative; padding-inline-start: 1.6rem; text-align: start;
+}
+/* The programme hangs ON the thread, start-aligned — not centred
+   under it (the generic ol is mx-auto for centred worlds). */
+.chapterRibbon ol { margin-inline: 0; }
+.chapterRibbon::before {
+  content: ""; position: absolute; inset-inline-start: 0.4rem;
+  inset-block: 0.2rem; width: 2px; border-radius: 2px;
+  background: linear-gradient(180deg, transparent, var(--occ-accent) 18%, var(--occ-accent) 82%, transparent);
+  opacity: 0.55;
+}
+.chapterTier {
+  padding: 1.9rem 1.25rem 1.6rem;
+  border-top: 2px solid color-mix(in srgb, var(--occ-accent) 55%, transparent);
+  border-radius: 24px 24px 16px 16px;
+  background: linear-gradient(180deg, var(--occ-soft), transparent 145%);
+}
+.chapterFolio {
+  padding: 2.1rem 1.25rem 1.8rem;
+  border: 1.5px solid var(--occ-accent); border-radius: 6px;
+  outline: 1px solid color-mix(in srgb, var(--occ-accent) 50%, transparent);
+  outline-offset: -9px;
+  background: var(--occ-ground);
+}
+/* Chapter markers — the distinct element, small, heading the
+   chapter: knot (engagement), candle flame (birthday), rosette
+   ring (graduation), diamond (wedding, in its own stylesheet). */
+.chapterMarker {
+  display: inline-block; width: 0.62rem; height: 0.62rem;
+  margin-inline-end: 0.55rem; vertical-align: baseline;
+}
+.markerKnot {
+  border: 1.5px solid var(--occ-accent); border-radius: 0.18rem;
+  transform: rotate(45deg);
+}
+.markerCandle {
+  background: var(--occ-accent);
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  transform: scaleY(1.25);
+}
+.markerRosette {
+  border: 1.5px solid var(--occ-accent); border-radius: 999px;
+  background: radial-gradient(circle, var(--occ-accent) 0 26%, transparent 30%);
+}
+.markerDiamond { background: var(--occ-accent); transform: rotate(45deg) scale(0.72); }
+/* Photo shape inside chapters follows the world. */
+.photoArch { border-radius: 999px 999px 16px 16px; }
+.photoTilt {
+  border: 6px solid #fff; border-radius: 4px;
+  transform: rotate(-1.5deg);
+  box-shadow: 0 14px 30px -16px rgba(38, 51, 46, 0.45);
+}
+[dir="rtl"] .photoTilt { transform: rotate(1.5deg); }
+.photoFramed {
+  border: 1.5px solid var(--occ-accent); border-radius: 4px;
+  outline: 1px solid color-mix(in srgb, var(--occ-accent) 50%, transparent);
+  outline-offset: 4px;
+}
+/* Graduation programme: a numbered order of the evening. */
+.progNumeral {
+  position: absolute; inset-inline-start: 0; top: 0.85rem;
+  min-width: 1.4rem; text-align: center;
+  font-family: var(--font-serif); font-size: 1.05rem; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* Reply success: one drawn check in the world accent, then still.
+   No confetti on any world; reduced-motion shows the final check
+   immediately (dashoffset 0, no animation). */
+.checkDraw circle {
+  stroke-dasharray: 151; stroke-dashoffset: 151;
+  animation: occ-check-ring 520ms ease-out forwards;
+}
+.checkDraw path {
+  stroke-dasharray: 36; stroke-dashoffset: 36;
+  animation: occ-check-tick 340ms ease-out 300ms forwards;
+}
+@keyframes occ-check-ring { to { stroke-dashoffset: 0; } }
+@keyframes occ-check-tick { to { stroke-dashoffset: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   .reveal, .flame, .eqPlaying span { animation: none; }
+  .checkDraw circle, .checkDraw path { animation: none; stroke-dashoffset: 0; }
+  .photoTilt, [dir="rtl"] .photoTilt { transform: none; }
   .closedVeil, .ribbonCross { transition: none; }
   .opening .ribbonCross { transform: none; opacity: 0; }
 }

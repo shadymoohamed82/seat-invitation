@@ -18,31 +18,23 @@ import { MAX_WEDDING_PHOTO_BYTES, type EditorSectionId } from "@/lib/shared/wedd
 import { occasionEditorSections, type PreviewPart } from "@/lib/shared/invitation-editor";
 import { validateInputs } from "@/lib/shared/new-event-derived";
 import {
-  STUDIO_DRAFT_KEY,
-  STUDIO_OCCASIONS,
-  claimPlan,
-  defaultStudioDraft,
-  repickStudioOccasion,
-  studioDirectionIds,
-  isMeaningfulStudioDraft,
-  parseStudioDraft,
-  serializeStudioDraft,
-  studioCreateBody,
-  type StudioDraft,
-  type StudioOccasion,
+  STUDIO_DRAFT_KEY, STUDIO_OCCASIONS, claimPlan, defaultStudioDraft,
+  repickStudioOccasion, studioDirectionIds, isMeaningfulStudioDraft,
+  parseStudioDraft, serializeStudioDraft, studioCreateBody,
+  type StudioDraft, type StudioOccasion,
 } from "@/lib/shared/studio-draft";
 import StudioStep from "./StudioStep";
-import StudioPreview from "./StudioPreview";
+import StudioPreviewColumn from "./StudioPreviewColumn";
 import { studioStepForPreviewPart } from "./preview-tap";
 import StudioShare from "./StudioShare";
 import { saveStudioFilmAndDesign } from "./studio-publish-save";
 import StudioWelcome from "./StudioWelcome";
 import StudioChips from "./StudioChips";
+import StudioWorldPicker from "./StudioWorldPicker";
+import StudioShareCard from "./StudioShareCard";
 import { CreateDesignsLink, CreateProfessional } from "./StudioCurtain";
 import {
-  exampleStudioDraft,
-  studioGuideState,
-  type StudioGuideStepId,
+  exampleStudioDraft, studioGuideState, type StudioGuideStepId,
 } from "@/lib/shared/studio-guide";
 
 const WELCOME_DONE_KEY = "seat:studio-welcome-done:v1";
@@ -79,6 +71,9 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     initialOccasion ? "names" : "occasion",
   );
   const [welcomeOpen, setWelcomeOpen] = useState(false);
+  // Reply-as-guest test (Design42); testRun re-seals on retry.
+  const [guestTest, setGuestTest] = useState(false);
+  const [testRun, setTestRun] = useState(0);
   const [showAllLooks, setShowAllLooks] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -152,7 +147,19 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   function finishWelcome() {
     window.localStorage.setItem(WELCOME_DONE_KEY, "1");
     setWelcomeOpen(false);
-    setOpenStep("names");
+    // Design42: welcome already asked occasion/names/date —
+    // land on the look, never re-ask; summaries keep answers.
+    setOpenStep("look");
+  }
+
+  function toggleGuestTest() {
+    setGuestTest((on) => !on);
+    setTestRun((r) => r + 1);
+    requestAnimationFrame(() => {
+      document
+        .getElementById("studio-preview")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   // S4 teddy taste in the Studio: publish the draft facts the
@@ -314,28 +321,14 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
           <StudioStep id="occasion" anchor="studio-occasion" number={1}
             title={dict.studioGuideStepOccasion} summary={dict[occasionDef.nameKey]}
             open={openStep === "occasion"} onOpen={() => setOpenStep("occasion")}>
-            <div className="grid grid-cols-2 gap-3" role="radiogroup">
-              {STUDIO_OCCASIONS.map((o) => {
-                const active = draft.occasion === o.id;
-                return (
-                  <button
-                    key={o.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    data-studio-occasion={o.id}
-                    onClick={() => pickOccasion(o.id)}
-                    className={`rounded-2xl border p-4 text-start shadow-sm transition-transform hover:-translate-y-0.5 ${
-                      active ? "border-[var(--gold,#C9A227)] ring-2 ring-[var(--gold,#C9A227)]" : ""
-                    }`}
-                  >
-                    <span className="font-serif text-xl font-semibold">{dict[o.nameKey]}</span>
-                    <span className="mt-1 block text-sm leading-relaxed opacity-75">
-                      {dict[o.descKey]}
-                    </span>
-                  </button>
-                );
-              })}
+            {/* Design42: worlds as their closed objects — the
+                host's name/date inside each; switching keeps
+                their data, only the world changes. */}
+            <div data-studio-occasion={draft.occasion}>
+              <StudioWorldPicker value={draft.occasion} hostName={draft.name}
+                date={draft.date} label={dict.studioGuideStepOccasion}
+                onPick={pickOccasion} />
+              <p className="mt-3 text-sm leading-relaxed opacity-75">{dict.studioWorldKeeps}</p>
             </div>
           </StudioStep>
 
@@ -541,6 +534,13 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                 radio groups — and the ghost "how guests pick
                 their seats" title in a seatless Studio — die. */}
             <StudioChips draft={draft} onPatch={set} />
+            {/* Design42: exactly the WhatsApp card guests will
+                see, from the draft's real publish data — the
+                host sends it themselves, nothing auto-sends. */}
+            <div className="mt-6">
+              <StudioShareCard name={draft.name} date={draft.date}
+                sampleName={dict[occasionDef.sampleNameKey]} />
+            </div>
           </StudioStep>
 
           <CreateProfessional lang={lang} />
@@ -572,9 +572,12 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
           )}</>)}
         </div>
 
-        <div id="studio-preview" className="order-first scroll-mt-6 lg:order-none"><div className="lg:sticky lg:top-6">
-          <StudioPreview draft={draft} sampleName={dict[occasionDef.sampleNameKey]} onPreviewTap={handlePreviewTap} />
-        </div></div>
+        <StudioPreviewColumn draft={draft} welcomeOpen={welcomeOpen}
+          sampleName={dict[occasionDef.sampleNameKey]}
+          guestTest={guestTest} testRun={testRun}
+          onToggleGuestTest={toggleGuestTest}
+          onRestartTest={() => setTestRun((r) => r + 1)}
+          onPreviewTap={handlePreviewTap} />
       </div>
       {/* Preview always one tap away on a phone (Shape S4). */}
       {!welcomeOpen && (<a

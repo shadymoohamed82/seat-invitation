@@ -28,11 +28,9 @@ export default function SuggestionsSection({
   // v1.5 (P0-2): the card below uses the venue's surface, not fixed
   // white — ivory text on white was unreadable on Summit Hall.
   return (
-    <section
-      className="card-admin mt-6 p-4"
-    >
+    <section aria-label={dict.suggestions}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-serif text-2xl font-semibold">{dict.suggestions}</h2>
+        <p className="text-sm chrome-ink-2">{dict.suggestionsWhat}</p>
         <button
           type="button"
           onClick={onRefresh}
@@ -42,9 +40,6 @@ export default function SuggestionsSection({
           {dict.getSuggestions}
         </button>
       </div>
-      {/* One line saying what a suggestion does — "Get suggestions"
-          on its own doesn't tell a first-time host what will happen. */}
-      <p className="mt-1 text-sm chrome-ink-2">{dict.suggestionsWhat}</p>
       {suggestions.length === 0 ? (
         <p className="mt-2 text-sm chrome-ink-2">{dict.noSuggestions}</p>
       ) : (
@@ -63,8 +58,8 @@ export default function SuggestionsSection({
               <button
                 type="button"
                 onClick={() => onApply(s)}
-                className="rounded-full px-3 py-1.5 text-xs font-bold"
-                style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
+                className="min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-bold"
+                style={{ borderColor: `${theme.gold}88` }}
               >
                 {dict.apply}
               </button>

@@ -1,10 +1,17 @@
 "use client";
 
 /**
- * Live hall map section (Wave 3 split of Dashboard.tsx) — the venue
- * photo, the SeatMap twin, the step-free tables line, and the two
- * VIP tap hints ("tap a gold seat" / "selected seat: …"). Moved
- * verbatim; no copy, class, or behaviour change.
+ * Design42 S5 — the hall row + focused hall surface. Occasion
+ * Home carries one status row (tables · seats taken, units
+ * named); tap 1 opens the surface and the live map leads it —
+ * the SeatMap twin, step-free tables line, and the two VIP tap
+ * hints. The five seating tools (SeatingSections) render under
+ * the map only while this surface is open: seating ops are two
+ * taps from Home, never five cards in its scroll. Deep links
+ * (#vip/#swap/#place-hall) and the VIP pick-a-guest flow open
+ * the surface themselves — an anchor never lands collapsed.
+ * Hall-view occasions (venue, no seating) get the same row and
+ * map with no tool ghost beneath.
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +20,9 @@ import { SeatMap } from "@/components/SeatMap";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import { tablesForHallView, type HallSection, type HallView } from "@/lib/shared/hall-sections";
 import { selectedSeatLabel } from "./dashboardDerived";
+import {
+  hallSurfaceForHash, openHall, toggleHall, useHallSurface,
+} from "./hall-surface";
 
 /**
  * Step 8 (F P2), pure so the test can prove it without a DOM: which
@@ -65,6 +75,24 @@ export default function HallMapSection({
   showSampleLegend?: boolean;
 }) {
   const { dict, lang } = useLang();
+  const surface = useHallSurface(eventId);
+  // Deep link into the surface (#vip from Needs-you, #swap,
+  // #place-hall): open at the right tool, on mount and on
+  // in-page hash taps alike.
+  useEffect(() => {
+    const applyHash = () => {
+      const target = hallSurfaceForHash(window.location.hash, eventId);
+      if (target) openHall(eventId, target.tool);
+    };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, [eventId]);
+  // Picking a VIP guest means tapping their seat on this map —
+  // the surface opens itself so the tap target is never hidden.
+  useEffect(() => {
+    if (assignGuestId) openHall(eventId, "vip");
+  }, [assignGuestId, eventId]);
   const [hallView, setHallView] = useState<HallView>("men");
   const viewTables = tablesForHallView(tables, hallSections, hallView);
   const hasUnassigned = tables.some((t) => t.sectionId !== "men" && t.sectionId !== "women");
@@ -84,21 +112,34 @@ export default function HallMapSection({
     }
     prevSeatsRef.current = seats;
   }, [seats]);
+  const taken = seats.filter((x) => x.status === "BOOKED").length;
   return (
-    <section className="card-live mt-6 p-4" data-hall-room>
-      <h2 className="text-base font-bold">{dict.hallMap}</h2>
+    <>
+      <button type="button" data-hall-row aria-expanded={surface.open}
+        aria-controls="hall-surface" onClick={() => toggleHall(eventId)}
+        className="flex min-h-14 w-full items-center gap-3 border-t py-3 text-start focus-visible:outline focus-visible:outline-2"
+        style={{ borderColor: "var(--gold-hairline)" }}>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-bold">{dict.hallMap}</span>
+          <span className="chrome-ink-2 block truncate text-sm">
+            {seats.length > 0
+              ? dict.hallRowFact
+                  .replace("{tables}", String(tables.length))
+                  .replace("{taken}", String(taken))
+                  .replace("{total}", String(seats.length))
+              : <bdi>{venue.name}</bdi>}
+          </span>
+        </span>
+        <span aria-hidden className={`chrome-ink-2 motion-safe:transition-transform ${surface.open ? "rotate-180" : ""}`}>⌄</span>
+      </button>
+      {surface.open && (
+    <section id="hall-surface" className="card-live mt-2 p-4" data-hall-surface data-hall-room>
       {/* Custom hall (v2.3, §3.3): the map is editable from
           Settings. v2.5 (A12): a booked map is no longer frozen —
           the host may still edit it WITH a warning (booked guests
           keep their seats when the new map has them), so the entry
           point stays and the screen says what editing does. */}
-      {seats.length > 0 && (
-        <p data-hall-seated className="chrome-ink-2 mt-1 text-sm">
-          {lang === "ar"
-            ? `${seats.filter((x) => x.status === "BOOKED").length} من ${seats.length} مقعد محجوز · ${seats.filter((x) => x.status !== "BOOKED").length} مقعد متاح`
-            : `${seats.filter((x) => x.status === "BOOKED").length} of ${seats.length} seats taken · ${seats.filter((x) => x.status !== "BOOKED").length} seats free`}
-        </p>
-      )}
+      {/* Seats-taken fact lives once, on the hall row above. */}
       {venue.isCustom && (
         <p className="mt-1">
           <Link
@@ -187,5 +228,7 @@ export default function HallMapSection({
         </p>
       )}
     </section>
+      )}
+    </>
   );
 }

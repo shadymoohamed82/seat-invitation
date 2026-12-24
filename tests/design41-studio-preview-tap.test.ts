@@ -3,8 +3,8 @@
  * is the guest page you can touch (hall doc §3.5 S1, deletions
  * §3.7 item 5). Characterisation pinned before code:
  *  - preview renders the REAL guest renderer, sealed-first,
- *    nothing remembered (alwaysSealed), no replyHref (no fake
- *    reply inside the preview), no mascot, no auto-send;
+ *    nothing remembered (alwaysSealed), no reply verb in edit
+ *    mode (Design42: guest-test mode only), no mascot, no auto-send;
  *  - what changes: the inert/aria-hidden wrapper dies, so the
  *    host taps the seal/object open exactly as a guest, and on
  *    the non-wedding worlds tapping a part (existing
@@ -53,12 +53,21 @@ describe("preview = published, now touchable", () => {
     expect(preview).not.toContain('aria-hidden="true"');
   });
   it("non-wedding parts tap-to-edit via the existing ceremony prop", () => {
-    expect(preview).toContain("onPreviewTap={onPreviewTap}");
+    expect(preview).toContain("onPreviewTap={guestTest ? undefined : onPreviewTap}");
     expect(client).toContain("onPreviewTap={handlePreviewTap}");
     expect(client).toContain("studioStepForPreviewPart");
   });
   it("no fake reply and no auto-send inside the preview", () => {
-    expect(preview).not.toContain("replyHref");
+    // Design42: the reply verb exists ONLY in the labelled
+    // reply-as-guest test mode, landing on the test reply that
+    // records nothing; edit mode still passes no reply at all.
+    const replyHrefs = preview.match(/replyHref=\{[^}]+\}/g) ?? [];
+    expect(replyHrefs).toHaveLength(2);
+    for (const href of replyHrefs) {
+      expect(href).toBe(
+        'replyHref={guestTest ? "#studio-guest-test-reply" : undefined}',
+      );
+    }
     expect(preview + client).not.toMatch(/sendMessage|autoSend/);
   });
   it("programme tap also opens its disclosure inside details", () => {
@@ -88,8 +97,11 @@ describe("plain words, EN/AR parity and purity", () => {
     }
   });
   it("wedding hint promises opening only; others promise part editing", () => {
+    // Design42: guest-test mode shows the test label instead;
+    // edit mode keeps wedding=open-only, others=part-editing.
+    expect(preview).toMatch(/guestTest\s*\? dict\.studioGuestTestWhat/);
     expect(preview).toMatch(
-      /occasion === "wedding" \? dict\.studioPreviewOpenHint : dict\.studioPreviewTapHint/,
+      /occasion === "wedding"\s*\? dict\.studioPreviewOpenHint\s*: dict\.studioPreviewTapHint/,
     );
   });
   it("publish button names the outcome, not the journey", () => {

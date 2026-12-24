@@ -54,8 +54,9 @@ describe("declutter4 seeded home: quiet clear state, gold diet", () => {
   it("nothing-needs-you is a quiet line, not a card", () => {
     const needs = read("src/app/home/HomeNeedsYou.tsx");
     expect(needs).toContain('data-home-needs={items.length > 0 ? "open" : "clear"}');
-    // Card chrome only when items actually need the host.
-    expect(needs).toContain('items.length > 0 ? "chrome-card');
+    // Design42 S5: never a card — hairline rows, max 3 shown.
+    expect(needs).not.toContain("chrome-card");
+    expect(needs).toContain("items.slice(0, 3)");
   });
   it("profile setup/edit is bordered, hero keeps the gold next step", () => {
     const profile = read("src/app/home/HomeProfile.tsx");

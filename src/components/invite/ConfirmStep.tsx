@@ -161,7 +161,7 @@ export default function ConfirmStep({
         ];
 
   return (
-    <section className="rise mt-4">
+    <section className="rise mt-4" data-chapter="reply">
       <p className="eyebrow text-center" style={{ color: eyebrowGold(theme) }}>
         {dict.almostThere}
       </p>

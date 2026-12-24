@@ -377,7 +377,8 @@ export default function WeddingCeremony({
         {replyHref && (
           <a
             href={replyHref}
-            className={`${motion.pressable} ${styles.tapPill} mt-9 inline-block rounded-full px-7 py-3 text-sm font-bold tracking-wide`}
+            data-reply-verb
+            className={`${motion.pressable} btn-gold mt-9 inline-flex min-h-12 items-center rounded-full px-7 py-3 text-sm font-bold tracking-wide`}
           >
             {dict.invitationReplyVerb}
           </a>
@@ -388,7 +389,7 @@ export default function WeddingCeremony({
       </div>
 
       {sections.includes("programme") && (
-        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("programme"), backgroundColor: theme.surface }} aria-label={dict.choiceProgram}>
+        <section data-reveal data-part="section" data-chapter="programme" data-chapter-frame="arch-paper" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("programme"), backgroundColor: theme.surface }} aria-label={dict.choiceProgram}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.choiceProgram}</h2>
           <ol className="relative mx-auto mt-8 max-w-xs">
             <span
@@ -423,7 +424,7 @@ export default function WeddingCeremony({
       )}
 
       {sections.includes("location") && venue && (
-        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("location"), backgroundColor: theme.surface }} aria-label={dict.filmWhere}>
+        <section data-reveal data-part="section" data-chapter="location" data-chapter-frame="arch-paper" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("location"), backgroundColor: theme.surface }} aria-label={dict.filmWhere}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.filmWhere}</h2>
           <p className="mt-4 font-serif text-2xl font-semibold">
             <bdi>{venueName(venue, lang)}</bdi>
@@ -508,7 +509,7 @@ export default function WeddingCeremony({
       )}
 
       {sections.includes("gallery") && (
-        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("gallery"), backgroundColor: theme.surface }} aria-label={dict.ceremonyMoments}>
+        <section data-reveal data-part="section" data-chapter="gallery" data-chapter-frame="arch-paper" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("gallery"), backgroundColor: theme.surface }} aria-label={dict.ceremonyMoments}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.ceremonyMoments}</h2>
           <div className="mt-7 flex snap-x gap-4 overflow-x-auto pb-2">
             {photos.slice(1).map((photo, i) => (

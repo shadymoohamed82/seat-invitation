@@ -1,7 +1,15 @@
 /**
- * TemplatePicker + TemplatesSection load-failure honesty
- * (Inventory40 lane A — named residuals from Inventory39, whose
- * HomeTemplates fix left these two siblings behind).
+ * TemplatePicker load-failure honesty (Inventory40 lane A).
+ * Design42: the TemplatesSection half of this file was removed
+ * with the component — zero production importers since Design40
+ * unmounted it ("no template storefront inside a live occasion");
+ * library rename/delete/preview live on in HomeTemplates +
+ * TemplateManageActions (their load-failure pins:
+ * home-templates-design-directions-silent-failure.test.ts), and
+ * templatesSaveName below still pins the live rename verb. The
+ * save-this-event-as-template form existed only in the dead
+ * section; deleting it makes that absence permanent unless a
+ * future card remounts it elsewhere — named, not hidden.
  *
  * Audit findings pinned here:
  * - Both components threw the raw internal string
@@ -34,7 +42,6 @@ import type { Root } from "react-dom/client";
 
 import { getDict } from "@/lib/i18n";
 import type { TemplateSummary } from "@/lib/shared/template-types";
-import type { VenueTheme } from "@/lib/types";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {}, refresh: () => {} }),
@@ -66,9 +73,6 @@ for (const key of Object.getOwnPropertyNames(dom.window)) {
 }
 const { createRoot } = await import("react-dom/client");
 const TemplatePicker = (await import("@/components/TemplatePicker")).default;
-const TemplatesSection = (
-  await import("@/components/dashboard/TemplatesSection")
-).default;
 const { LanguageProvider } = await import("@/components/LanguageProvider");
 
 type Resp = { ok: boolean; status: number; json: () => Promise<unknown> };
@@ -138,15 +142,6 @@ async function click(el: HTMLElement | undefined) {
   await act(async () => el!.click());
   await flush();
 }
-function setInputValue(input: HTMLInputElement, value: string) {
-  const setter = Object.getOwnPropertyDescriptor(
-    dom.window.HTMLInputElement.prototype, "value",
-  )?.set;
-  act(() => {
-    setter?.call(input, value);
-    input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
-  });
-}
 
 const summary = (name: string): TemplateSummary => ({
   id: "tpl-1",
@@ -198,15 +193,6 @@ function pickerNode(onSelect = vi.fn(), signedIn = true) {
       signedIn,
     }),
   };
-}
-
-const theme = { gold: "#C9A227", burgundy: "#6D1A2D" } as unknown as VenueTheme;
-function sectionNode() {
-  return React.createElement(TemplatesSection, {
-    eventId: "evt-1",
-    eventName: "Annual dinner",
-    theme,
-  });
 }
 
 /* ---------------------------------------------------------------- */
@@ -353,91 +339,6 @@ describe("TemplatePicker single-template load failure is never the raw string", 
       expect(container.textContent).toContain(en.templatesNeedsSignIn);
       expect(container.textContent).not.toContain(en.loadFailedTitle);
       expect(onSelect).not.toHaveBeenCalled();
-    } finally { cleanup(); }
-  });
-});
-
-/* ---------------------------------------------------------------- */
-/* TemplatesSection                                                  */
-/* ---------------------------------------------------------------- */
-
-describe("TemplatesSection list load failure is named, retryable, never empty", () => {
-  it("EN: first load 500 — load-failed + Try again, no empty-library claim; retry lands the list", async () => {
-    stubFetch([
-      async () => failStatus(500),
-      async () => okJson({ templates: [summary("Garden hall")] }),
-    ]);
-    const { container, cleanup } = render(sectionNode(), "en");
-    try {
-      await flush();
-      const en = getDict("en");
-      expect(container.textContent).toContain(en.loadFailedTitle);
-      expect(container.textContent).not.toContain(en.templatesEmpty);
-      await click(buttonByText(container, en.tryAgain));
-      expect(container.textContent).toContain("Garden hall");
-      expect(container.textContent).not.toContain(en.loadFailedTitle);
-    } finally { cleanup(); }
-  });
-
-  it("AR: malformed first load 200 ({}) is a load failure, never the empty library", async () => {
-    stubFetch([async () => okJson({})]);
-    const { container, cleanup } = render(sectionNode(), "ar");
-    try {
-      await flush();
-      const ar = getDict("ar");
-      expect(container.textContent).toContain(ar.loadFailedTitle);
-      expect(container.textContent).not.toContain(ar.templatesEmpty);
-      expect(buttonByText(container, ar.tryAgain)).toBeTruthy();
-    } finally { cleanup(); }
-  });
-
-  it("EN: rename saved, refresh 500 — known list retained with the failure named; retry lands the new name", async () => {
-    const { calls } = stubFetch([
-      async () => okJson({ templates: [summary("Garden hall")] }),
-      async () => okJson({}),                 // PATCH rename
-      async () => failStatus(500),            // refresh
-      async () => okJson({ templates: [summary("Garden hall 2027")] }),
-    ]);
-    const { container, cleanup } = render(sectionNode(), "en");
-    try {
-      await flush();
-      const en = getDict("en");
-      await click(buttonByText(container, en.templatesRename));
-      const input = [...container.querySelectorAll("input")].find(
-        (i) => i.value === "Garden hall",
-      );
-      expect(input).toBeTruthy();
-      setInputValue(input as HTMLInputElement, "Garden hall 2027");
-      await click(buttonByText(container, en.templatesSaveName));
-      expect(calls.map((c) => c.split(" ")[0])).toEqual([
-        "GET", "PATCH", "GET",
-      ]);
-      // The row we know stays, but the list no longer pretends fresh.
-      expect(container.textContent).toContain("Garden hall");
-      expect(container.textContent).toContain(en.loadFailedTitle);
-      expect(container.textContent).not.toContain(en.templatesEmpty);
-      await click(buttonByText(container, en.tryAgain));
-      expect(container.textContent).toContain("Garden hall 2027");
-      expect(container.textContent).not.toContain(en.loadFailedTitle);
-    } finally { cleanup(); }
-  });
-
-  it("EN: preview 500 — load-failed + Try again in place, never the raw string, row retained; retry opens the preview", async () => {
-    stubFetch([
-      async () => okJson({ templates: [summary("Garden hall")] }),
-      async () => failStatus(500),            // preview GET
-      async () => okJson({ template: { snapshot } }),
-    ]);
-    const { container, cleanup } = render(sectionNode(), "en");
-    try {
-      await flush();
-      const en = getDict("en");
-      await click(buttonByText(container, en.templatesPreviewTitle));
-      expect(container.textContent).toContain(en.loadFailedTitle);
-      expect(container.textContent).not.toContain("template load failed");
-      expect(container.textContent).toContain("Garden hall");
-      await click(buttonByText(container, en.tryAgain));
-      expect(container.textContent).not.toContain(en.loadFailedTitle);
     } finally { cleanup(); }
   });
 });

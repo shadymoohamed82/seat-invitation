@@ -70,13 +70,15 @@ describe("clarity3 slice C — active-state organization", () => {
     expect(src).toContain("disconnect");
   });
 
-  it("home business nav lights the current section, one scrollable row", () => {
-    const nav = read("src/app/home/HomeBusinessNav.tsx");
-    expect(nav).toContain("useScrollSpy");
-    expect(nav).toContain('aria-current={active ? "true" : undefined}');
-    expect(nav).toContain("is-active");
-    expect(nav).toContain("overflow-x-auto");
-    expect(read("src/app/home/HomeBusiness.tsx")).toContain("HomeBusinessNav");
+  it("home business assets are rows, nav chips deleted (Design42 S5)", () => {
+    // The scroll-spy chip row duplicated the sections it jumped
+    // to; asset disclosure rows carry the anchors themselves.
+    const biz = read("src/app/home/HomeBusiness.tsx");
+    expect(biz).not.toContain("<HomeBusinessNav");
+    expect(biz).not.toContain('from "./HomeBusinessNav"');
+    for (const id of ['id="calendar"', 'id="clients"', 'id="team"', 'id="repeat"']) {
+      expect(biz, id).toContain(id);
+    }
   });
 
   it("no settings group nav — rooms light the current place (Transform4)", () => {

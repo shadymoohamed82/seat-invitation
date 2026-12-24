@@ -380,10 +380,7 @@ export default function BulkSeating({
   if (guests.length === 0) return null;
 
   return (
-    <section
-      className="card-admin mt-6 p-4"
-    >
-      <h2 className="text-base font-bold">{dict.bulkTitle}</h2>
+    <section aria-label={dict.bulkTitle}>
       {unplaced.length > 0 && (
         <p data-seat-remaining className="mt-1 text-[20px] font-semibold leading-snug">
           {lang === "ar"

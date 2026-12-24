@@ -1687,6 +1687,13 @@ export const en = {
   needsAccess: "{count} access requests",
   needsAccessOne: "1 access request",
   needsNone: "Nothing needs you right now.",
+  // Design42 S5 — hall surface row + account-home needs cap.
+  hallRowFact: "{tables} tables · {taken} of {total} seats taken",
+  hallToolVipFact: "{count} people without a seat yet",
+  hallToolSeatedFact: "{count} people seated",
+  homeNeedsMore: "And {count} more — open the occasion to act on them",
+  hallToolSuggestionsFact: "{count} suggestions ready",
+  hallToolRulesFact: "Together or apart — respected on every seating",
   // Details Wave 2 — dashboard place badges (S8 places).
   dashGroupNeeds: "{count} need you",
   dashGroupNeedsOne: "1 needs you",
@@ -1977,11 +1984,9 @@ export const en = {
   // Slice E: the invitation hall moment + hall-view hero. Guest words
   // only — no twin/map/QR jargon, nothing about price or locks.
   hallMomentEyebrow: "The hall",
-  hallMomentStepInside: "Step inside in 3D",
   hallMomentViewSub: "Take a look around — this is where you will celebrate",
   hallMomentPreviewSub: "See the room before you choose your seat",
   hallMomentFromSeat: "See it from your seat",
-  hallMomentFromSeatSub: "The view from your table",
   view3DHeroSubView: "Take a look around the room",
   seeHallAgain: "See the hall again",
   backToYourCard: "Back to your card",
@@ -3121,7 +3126,6 @@ export const en = {
   // team screens; guests/door never see team, price or lock copy.
   teamTitle: "Your team",
   teamWhat: "Work on the same nights together. Each person sees only the events you assign to the team, with the role you give them.",
-  teamHomeEntry: "Your team",
   teamSignIn: "Sign in to see your team.",
   teamCreateTitle: "Create a team",
   teamNamePlaceholder: "Team name",
@@ -3206,6 +3210,13 @@ export const en = {
   journeyOrganizerTeam: "Bring your team in with their own accounts — you set each person's permissions, and they see only the events you assign.",
   journeySeeAllOccasions: "See every occasion",
   invitationReplyVerb: "Reply to the invitation",
+  // Slice C reply verbs: each world asks in its own register —
+  // wedding formal, engagement/birthday joyful; graduation and
+  // every decline but the wedding's reuse filmComing/filmCantCome.
+  replyAcceptWedding: "Joyfully accept",
+  replyDeclineWedding: "Regretfully decline",
+  replyAcceptEngagement: "Coming to celebrate",
+  replyAcceptBirthday: "Coming!",
   ceremonyForGuest: "For {name}",
   ceremonySealedLine: "A sealed invitation, made for you.",
   ceremonyClosingWarmth: "Your presence completes our joy.",
@@ -3314,7 +3325,7 @@ export const en = {
 
   // Newcomer guided first steps in the Studio (2026-12-17).
   studioGuideEyebrow: "Make your invitation", studioGuideWhat: "Start with your names. Everything else can wait, and nothing here is fixed — change any of it before your guests see it.", studioGuideStepOccasion: "Occasion", studioGuideStepNames: "Names", studioGuideStepDesign: "Design",
-  studioGuideStepShare: "Share", studioGuideExample: "Start from an example", studioGuideStepDetails: "Details", studioWelcomeOccasion: "What are we celebrating?", studioWelcomeNames: "Whose names go on the invitation?", studioWelcomeWhen: "When and where? You can skip this for now.", studioWelcomeSkip: "Skip for now", studioWelcomeBack: "Back", studioWelcomeDone: "See my invitation", studioWelcomeExplore: "Let me explore on my own", studioWelcomeTeddy: "Three little questions, then your invitation is already taking shape.", studioSeeGuestView: "See it as guests see it", studioPreviewTapHint: "Tap to open it as your guests will — then tap any part to edit it.", studioPreviewOpenHint: "Tap the seal to open it exactly as your guests will.", studioPublish: "Publish & get my link", studioMoreLooks: "More looks", studioFewerLooks: "Fewer looks", studioChipReplyInstant: "Replies: confirmed straight away", studioChipReplyApproval: "Replies: you confirm each one", studioChipsNote: "That is exactly how it will be. A hall, meals or a door check can be added later in Settings — nothing is forced.", studioExamplePlaceWedding: "The Palm Court, Cairo", studioExamplePlaceEngagement: "The Garden Terrace, Alexandria", studioExamplePlaceBirthday: "The Rooftop, Zamalek", studioExamplePlaceGraduation: "The University Hall, Giza",
+  studioGuideStepShare: "Share", studioGuideExample: "Start from an example", studioGuideStepDetails: "Details", studioWelcomeOccasion: "What are we celebrating?", studioWelcomeNames: "Whose names go on the invitation?", studioWelcomeWhen: "When and where? You can skip this for now.", studioWelcomeSkip: "Skip for now", studioWelcomeBack: "Back", studioWelcomeDone: "See my invitation", studioWelcomeExplore: "Let me explore on my own", studioWelcomeTeddy: "Three little questions, then your invitation is already taking shape.", studioSeeGuestView: "See it as guests see it", studioPreviewTapHint: "Tap to open it as your guests will — then tap any part to edit it.", studioPreviewOpenHint: "Tap the seal to open it exactly as your guests will.", studioPublish: "Publish & get my link", studioMoreLooks: "More looks", studioFewerLooks: "Fewer looks", studioChipReplyInstant: "Replies: confirmed straight away", studioChipReplyApproval: "Replies: you confirm each one", studioChipsNote: "That is exactly how it will be. A hall, meals or a door check can be added later in Settings — nothing is forced.", studioExamplePlaceWedding: "The Palm Court, Cairo", studioExamplePlaceEngagement: "The Garden Terrace, Alexandria", studioExamplePlaceBirthday: "The Rooftop, Zamalek", studioExamplePlaceGraduation: "The University Hall, Giza", studioWorldKeeps: "Your names, date and place stay exactly as they are — only the world changes.", studioGuestTest: "Try it as a guest", studioGuestTestWhat: "Open it and reply exactly as your guests will. This is a test — nothing is saved or sent.", studioGuestTestBack: "Back to editing", studioGuestTestName: "Your name as a guest", studioGuestTestAccept: "I'll be there", studioGuestTestDecline: "I can't make it", studioGuestTestAccepted: "That is what your guest sees — confirmed. Nothing was saved; this was only a test.", studioGuestTestDeclined: "That is what your guest sees when they decline. Nothing was saved; this was only a test.", studioShareCardTitle: "What your guests see in WhatsApp", studioShareCardWhat: "This card appears when you send the link yourself. Nothing is ever sent for you.", studioShareCardDateHint: "Add the date and it appears here, exactly as your guests will see it.",
   studioExampleTextWedding: "Together with our families, we invite you to celebrate our wedding.", studioExampleTextEngagement: "We are engaged — come and celebrate the beginning with us.", studioExampleTextBirthday: "Thirty looks good. Come and celebrate with me.", studioExampleTextGraduation: "The degree is done. Come and celebrate what comes next.", studioExampleWelcome: "Welcome", studioExampleCelebration: "The celebration begins", designDirectionsTitle: "Three other directions", designDirectionsWhat: "Tell the little bear the feeling of your night, and he brings three genuinely different looks — with your names on them. Nothing changes until you confirm one, and nothing is ever sent for you.", designTasteLabel: "The feeling you want", designTastePlaceholder: "Luxury white and gold, formal…", designDirectionsAsk: "Show me three directions", designSaveVersion: "Save this design as a version", designSaveFirstVersion: "Save my invitation as the first version", designVersionLine: "Design version {version}", designVersionByYou: "saved by you", designVersionFromDirection: "from a direction you confirmed", designDirectionApply: "Use this direction", designConfirmTitle: "Use {name}?", designConfirmWhat: "Your names, words, photo and programme stay exactly as they are — only the look changes, as a new design version you can keep editing above. Nothing is sent to your guests.", designApplied: "Saved as your new design version — your guests now open the invitation in this look. Keep editing it above whenever you like.", designSaveFailed: "That design version could not be saved. Your invitation above is unchanged — try again.", designSignInNeeded: "Design versions belong to your account. Sign in with the account that owns this occasion to save versions and see other directions.", designDirectionsEmpty: "No different direction fits that feeling yet. Try other words — a garden, a night, something quiet.", errNoDesignHeadTitle: "Save the first design version first", errNoDesignHeadWhy: "Other directions are new versions of a saved design, and this invitation has no saved version yet.", errNoDesignHeadNext: "Save your invitation as the first version, then ask for three directions.", aiPanelChipDesignLook: "Design the look with me", aiDesignTastePrompt: "Tell me the feeling of your night in your own words, and I will bring three genuinely different looks — with your names on them. Nothing changes until you confirm one.", aiDesignStudioConfirmWhat: "Your names, words, photo and programme stay exactly as they are — only the look changes in your draft, and it becomes your first design version when you save. Nothing is sent to anyone.", aiDesignNoHead: "Save your invitation as the first design version first — then I can bring you other directions as new versions of it.", aiDesignApplied: "Done — saved as your new design version. Your guests now open the invitation in this look, and you can keep editing it in the editor.", aiDesignStudioApplied: "Done — your draft now wears this look. Keep editing it here; it becomes your first design version when you save.",
 
   // Automation reminders (S5): plain words, no internal vocabulary.

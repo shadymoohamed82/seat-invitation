@@ -243,11 +243,16 @@ describe("Dashboard composer — seating gates (structural pin)", () => {
     expect(src).toMatch(/\{caps\.hasHall && venue && \(/);
     expect(src).toContain("<HallMapSection");
     expect(composer).toMatch(/\{d\.seating && \(\s*<SeatingSections/);
-    expect(src).toMatch(/\{d\.seating && \(?\s*<SuggestionsSection/);
-    expect(src).toMatch(/\{d\.seating && <SeatingRulesPanel/);
+    // Design42 S5: the five tools live behind ONE seating gate
+    // (early reason-line return) + the closed hall surface —
+    // stronger than per-tool gates: seatless renders no tool.
+    expect(seating).toContain("if (!d.seating)");
+    expect(seating).toContain("if (!surface.open) return null");
+    for (const tool of ["SuggestionsSection", "SeatingRulesPanel", "BulkSeating", "SwapSection"]) {
+      expect(seating.indexOf("if (!d.seating)"), tool)
+        .toBeLessThan(seating.indexOf(`<${tool}`));
+    }
     expect(src).toMatch(/\{d\.seating && <ApprovalQueue/);
-    expect(src).toMatch(/\{d\.seating && \(?\s*<BulkSeating/);
-    expect(src).toMatch(/\{d\.seating && \(?\s*<SwapSection/);
     // VIP: hidden with a reason line (R9), never silently absent.
     expect(src).toContain("vipNeedsSeating");
     // The attendance card, meal counts and print section all receive

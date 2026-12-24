@@ -37,7 +37,8 @@ describe("studio: one step open, rest summary", () => {
     const preview = read("src/components/studio/StudioPreview.tsx");
     expect(preview).toContain("alwaysSealed");
     expect(preview).not.toMatch(/\binert\b/);
-    expect(preview).toContain("onPreviewTap={onPreviewTap}");
+    // Design42: tap-to-edit is edit-mode only; guest-test walks as guest.
+    expect(preview).toContain("onPreviewTap={guestTest ? undefined : onPreviewTap}");
   });
 });
 

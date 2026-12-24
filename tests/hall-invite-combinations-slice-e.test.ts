@@ -179,8 +179,10 @@ describe("hall moment wiring — twin preview, tap-only lazy 3D", () => {
 
 describe("guest copy — no jargon, price or lock; EN/AR pure", () => {
   const keys = [
-    "hallMomentEyebrow", "hallMomentStepInside", "hallMomentViewSub",
-    "hallMomentPreviewSub", "hallMomentFromSeat", "hallMomentFromSeatSub",
+    // Design42: hallMomentStepInside + hallMomentFromSeatSub had
+    // zero consumers and were deleted EN+AR; live keys stay pinned.
+    "hallMomentEyebrow", "hallMomentViewSub",
+    "hallMomentPreviewSub", "hallMomentFromSeat",
     "view3DHeroSubView", "seeHallAgain", "backToYourCard",
   ] as const;
   it("every new key exists in both languages, script-pure", () => {

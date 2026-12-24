@@ -127,8 +127,12 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         {isDemo && <DemoBanner eventId={eventId} />}
         <AccessRoleBanner callerRole={d.data.callerRole} isDemo={isDemo} />
         {d.notice && (
-          <ErrorNotice title={d.notice.title} reason={d.notice.reason}
-            action={d.notice.action} onDismiss={d.dismissNotice} />
+          /* S6: failure named where the organizer is, not only at
+             page top — sticky under the header while in a room. */
+          <div className="sticky top-2 z-40">
+            <ErrorNotice title={d.notice.title} reason={d.notice.reason}
+              action={d.notice.action} onDismiss={d.dismissNotice} />
+          </div>
         )}
         {publishHref && <PublishDraftBanner href={publishHref} />}
         {!d.notice && <SavedFeedback savedAt={d.savedAt} lang={lang} />}

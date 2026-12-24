@@ -339,7 +339,6 @@ describe("templateHallLine + picker rows", () => {
     // are erased at compile time and are fine.
     for (const file of [
       "src/components/TemplatePicker.tsx",
-      "src/components/dashboard/TemplatesSection.tsx",
     ]) {
       const src = fs.readFileSync(path.join(process.cwd(), file), "utf-8");
       expect(src).not.toMatch(/^import \{[^}]*\} from "@\/lib\/templates";/m);
