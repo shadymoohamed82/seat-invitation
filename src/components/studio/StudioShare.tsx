@@ -19,12 +19,17 @@ export default function StudioShare({
   filmSaved,
   name,
   date,
+  onRetrySave,
+  retryBusy,
 }: {
   linkMode: StudioDraft["linkMode"];
   eventId: string;
   filmSaved: boolean;
   name: string;
   date: string;
+  /** Re-save the failed film/design half to this same event. */
+  onRetrySave: () => void;
+  retryBusy: boolean;
 }) {
   const { dict, lang } = useLang();
   const when = new Date(date);
@@ -38,9 +43,17 @@ export default function StudioShare({
     );
   const share = sharePlan(linkMode, eventId, window.location.origin, message);
   const alert = !filmSaved && (
-    <p role="alert" className="mt-4 rounded-xl border p-3 text-sm font-bold">
-      {dict.errorTitle} {dict.errorNext}
-    </p>
+    <div role="alert" className="mt-4 rounded-xl border p-3 text-sm font-bold">
+      <p>{dict.errorTitle} {dict.errorNext}</p>
+      <button
+        type="button"
+        disabled={retryBusy}
+        onClick={onRetrySave}
+        className="btn-gold mt-3 min-h-11 rounded-full px-5 py-2.5 font-semibold disabled:opacity-60"
+      >
+        {retryBusy ? dict.createEventSaving : dict.tryAgain}
+      </button>
+    </div>
   );
   if (!share) {
     return (

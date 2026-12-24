@@ -192,11 +192,28 @@ export function createNewEventPhotoActions(deps: NewEventPhotoActionsDeps) {
 
   async function removePhoto() {
     if (!selected) return;
-    await fetch(`/api/venues/${selected.id}/photo`, {
-      method: "DELETE",
-      headers: { ...csrfHeaders() },
-    });
-    setPhoto(null);
+    setError(null);
+    try {
+      const res = await fetch(`/api/venues/${selected.id}/photo`, {
+        method: "DELETE",
+        headers: { ...csrfHeaders() },
+      });
+      const data = await res.json().catch(() => ({}));
+      // A refused removal is not a removal: guests keep seeing the
+      // photo until the server confirms, so the screen must too.
+      if (!res.ok) {
+        if (data.code === "VENUE_PHOTO_SHARED") throw new Error(dict.errVenuePhotoSharedNext);
+        if (data.code === "VENUE_PHOTO_HOST_REQUIRED") throw new Error(dict.errVenuePhotoHostNext);
+        throw new Error(typeof data.error === "string" ? data.error : dict.error);
+      }
+      setPhoto(null);
+    } catch (err) {
+      setError({
+        title: dict.errorTitle,
+        reason: err instanceof Error ? translateKnownMessage(err.message, dict) : dict.errorWhy,
+        action: dict.errorNext,
+      });
+    }
   }
 
   return { onReadPhoto, onCustomPhoto, onPhoto, removePhoto };

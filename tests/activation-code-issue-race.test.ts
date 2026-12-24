@@ -201,9 +201,17 @@ describe("activation code issuance invariant", () => {
       path.join(process.cwd(), "src/features/access/activation.ts"),
       "utf8",
     );
+    // The locked event read lives in activation-claims.ts since
+    // the 598/600 extraction; the call-order pins below still
+    // read activation.ts, where issue/redeem take the lock.
+    const claims = fs.readFileSync(
+      path.join(process.cwd(), "src/features/access/activation-claims.ts"),
+      "utf8",
+    );
+    expect(src).toContain('from "./activation-claims"');
     // The locked event read exists and is Postgres-only (SQLite
     // serialises writers with BEGIN IMMEDIATE — house precedent).
-    const helper = src.slice(src.indexOf("async function eventRowLocked"));
+    const helper = claims.slice(claims.indexOf("async function eventRowLocked"));
     expect(helper).toContain('kind === "pg"');
     expect(helper).toContain("FOR UPDATE");
     expect(helper).toContain("FROM events WHERE id = ?");

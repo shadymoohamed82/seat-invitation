@@ -33,11 +33,23 @@ export async function assignSeatToGuest(
   // conditional seat UPDATE below — unscoped, assigning another
   // event's seat id answered WRONG_HALL from that event's table
   // instead of the SEAT_UNAVAILABLE a nonexistent seat gets.
-  const seatRow = row<{ table_id: string }>(
+  // The table side is bound too: an own-event seat naming a
+  // foreign table is corrupt, and the eligibility guard would
+  // read that table as absent and wave the assign through
+  // unchecked (keep-apart / separated hall bypassed). Refuse it
+  // with the same SEAT_UNAVAILABLE a missing seat gets.
+  const seatRow = row<{ table_id: string; valid_table_id: string | null }>(
     await (await getDb())
-      .prepare(`SELECT table_id FROM seats WHERE id = ? AND event_id = ?`)
+      .prepare(
+        `SELECT s.table_id, t.id AS valid_table_id
+         FROM seats s LEFT JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
+         WHERE s.id = ? AND s.event_id = ?`,
+      )
       .get(seatId, eventId),
   );
+  if (seatRow && !seatRow.valid_table_id) {
+    throw new BookingError("SEAT_UNAVAILABLE", "That seat is not free");
+  }
   if (seatRow) {
     await assertSeatEligible(await getDb(), {
       eventId, guestId, guestSectionId: guest.sectionId,
@@ -185,13 +197,19 @@ export async function unassignSeat(eventId: string, seatId: string): Promise<voi
     // INVITED instead of silently staying CONFIRMED with no seats
     // (an ARRIVED guest keeps ARRIVED — they are already in the
     // building, and un-seating them must not un-arrive them).
-    if (lockedOwner.status === "CONFIRMED") {
+    // Tenant scope: only THIS event's guest is ever status-flipped
+    // — a seat corruptly booked by a foreign guest is freed above
+    // (it is this hall's seat), but that guest's status is their
+    // own event's state. The remaining count is event-scoped too:
+    // a corrupt foreign seat booked by this guest must not keep
+    // them CONFIRMED with no seat in this event.
+    if (lockedOwner.eventId === eventId && lockedOwner.status === "CONFIRMED") {
       const remaining = row<{ n: number }>(
         await tx
           .prepare(
-            `SELECT COUNT(*) AS n FROM seats WHERE booked_by_guest_id = ? AND status = 'BOOKED'`,
+            `SELECT COUNT(*) AS n FROM seats WHERE event_id = ? AND booked_by_guest_id = ? AND status = 'BOOKED'`,
           )
-          .get(ownerId),
+          .get(eventId, ownerId),
       );
       if ((remaining?.n ?? 0) === 0) {
         await tx.prepare(
@@ -234,18 +252,26 @@ export async function swapGuestSeats(
     }
     // Re-read both guests' seats AFTER locking both rows — the
     // pre-transaction state is stale the moment a concurrent change
-    // or decline commits.
+    // or decline commits. The table side is bound too: an own seat
+    // naming a foreign table is corrupt — the eligibility guard
+    // would read that table as absent and wave the swap through
+    // unchecked — so it does not count as a swappable seat and the
+    // count check below refuses, moving nothing.
     const seatsA = rows<{ id: string; table_id: string }>(
       await tx
         .prepare(
-          `SELECT id, table_id FROM seats WHERE event_id = ? AND booked_by_guest_id = ? AND status = 'BOOKED'`,
+          `SELECT s.id, s.table_id FROM seats s
+           JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
+           WHERE s.event_id = ? AND s.booked_by_guest_id = ? AND s.status = 'BOOKED'`,
         )
         .all(eventId, guestAId),
     );
     const seatsB = rows<{ id: string; table_id: string }>(
       await tx
         .prepare(
-          `SELECT id, table_id FROM seats WHERE event_id = ? AND booked_by_guest_id = ? AND status = 'BOOKED'`,
+          `SELECT s.id, s.table_id FROM seats s
+           JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
+           WHERE s.event_id = ? AND s.booked_by_guest_id = ? AND s.status = 'BOOKED'`,
         )
         .all(eventId, guestBId),
     );

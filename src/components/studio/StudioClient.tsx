@@ -11,7 +11,6 @@ import { useLang } from "@/components/LanguageProvider";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { csrfHeaders } from "@/lib/host-client";
 import { publishAiPanelPreviewFacts, registerAiDesignHandler } from "@/lib/ai-panel-bridge";
-import { studioGenesisDoc } from "@/lib/shared/design-studio";
 import { WEDDING_DESIGNS, isWeddingDesignId } from "@/lib/shared/wedding-design";
 import { noticeForCode } from "@/lib/error-ui";
 import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
@@ -29,13 +28,13 @@ import {
   parseStudioDraft,
   serializeStudioDraft,
   studioCreateBody,
-  studioFilm,
   type StudioDraft,
   type StudioOccasion,
 } from "@/lib/shared/studio-draft";
 import StudioStep from "./StudioStep";
 import StudioPreview from "./StudioPreview";
 import StudioShare from "./StudioShare";
+import { saveStudioFilmAndDesign } from "./studio-publish-save";
 import StudioWelcome from "./StudioWelcome";
 import StudioChips from "./StudioChips";
 import { CreateDesignsLink, CreateProfessional } from "./StudioCurtain";
@@ -215,34 +214,37 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
         return;
       }
       const eventId = data.event.id as string;
-      const filmRes = await fetch(`/api/events/${eventId}/wedding-film`, {
-        method: "PUT",
-        headers: { ...csrfHeaders(), "Content-Type": "application/json" },
-        body: JSON.stringify(studioFilm(draft)),
-      }).catch(() => null);
-      // S3 step 3: the Studio draft becomes design version 1 on
-      // the new event, so the editor's directions panel starts
-      // from a real head. Deterministic key: a retry replays.
-      const designRes = await fetch(`/api/events/${eventId}/design`, {
-        method: "POST",
-        headers: { ...csrfHeaders(), "Content-Type": "application/json" },
-        body: JSON.stringify({
-          kind: "human",
-          idempotencyKey: `studio-genesis-${eventId}`,
-          // S4: a teddy direction confirmed into the draft becomes
-          // version 1's pattern identity; otherwise honest nulls.
-          doc: studioGenesisDoc(draft),
-        }),
-      }).catch(() => null);
-      window.localStorage.removeItem(STUDIO_DRAFT_KEY);
-      setCreated({
-        eventId,
-        filmSaved: Boolean(filmRes?.ok),
-        designSaved: Boolean(designRes?.ok),
-      });
+      const saved = await saveStudioFilmAndDesign(eventId, draft, csrfHeaders());
+      // The draft is the only copy of the film/design choices until
+      // both halves are confirmed on the event — delete it only
+      // then. On a partial save the share screen offers Try again,
+      // which re-saves the failed half to this same event.
+      if (saved.filmSaved && saved.designSaved) {
+        window.localStorage.removeItem(STUDIO_DRAFT_KEY);
+      }
+      setCreated({ eventId, ...saved });
       window.scrollTo(0, 0);
     } catch {
       setError(`${dict.errorTitle} ${dict.errorNext}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Partial-save retry from the share screen: re-save only the
+  // failed half to the already-created event (never a duplicate),
+  // and clear the local draft once both halves are confirmed.
+  async function retrySave() {
+    if (!created || busy) return;
+    setBusy(true);
+    try {
+      const saved = await saveStudioFilmAndDesign(
+        created.eventId, draft, csrfHeaders(), created,
+      );
+      if (saved.filmSaved && saved.designSaved) {
+        window.localStorage.removeItem(STUDIO_DRAFT_KEY);
+      }
+      setCreated({ eventId: created.eventId, ...saved });
     } finally {
       setBusy(false);
     }
@@ -256,6 +258,8 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
         filmSaved={created.filmSaved && created.designSaved}
         name={draft.name}
         date={draft.date}
+        onRetrySave={() => void retrySave()}
+        retryBusy={busy}
       />
     );
   }

@@ -289,12 +289,20 @@ describe("activation request + reference claim serialisation", () => {
       path.join(process.cwd(), "src/features/access/activation.ts"),
       "utf8",
     );
+    // The claim helpers live in activation-claims.ts since the
+    // 598/600 extraction; the call-order pins below still read
+    // activation.ts, where request/issue/redeem call them.
+    const claims = fs.readFileSync(
+      path.join(process.cwd(), "src/features/access/activation-claims.ts"),
+      "utf8",
+    );
+    expect(src).toContain('from "./activation-claims"');
 
     // One helper owns the advisory key, so request and issue can
     // never drift onto different locks for the same reference.
-    const helper = src.slice(
-      src.indexOf("async function lockPaymentReference"),
-      src.indexOf("async function referenceClaimedForOtherEvent"),
+    const helper = claims.slice(
+      claims.indexOf("async function lockPaymentReference"),
+      claims.indexOf("async function referenceClaimedForOtherEvent"),
     );
     expect(helper).toContain("lockOperationId");
     expect(helper).toContain("activation-payment-reference:${key}");

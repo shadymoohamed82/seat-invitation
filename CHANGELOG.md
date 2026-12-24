@@ -7,7 +7,36 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Inventory37 (2026-12-24, local package, NOT pushed):
+- Inventory38 (2026-12-24, local package, NOT pushed):
+  accumulated batch, six lanes fail-first. Webhook delivery
+  outcomes (finish/refuse) and their audit append now land
+  in one transaction through the endpoint-mutation helper —
+  the send never holds a transaction, and an audit failure
+  rolls the finish back to the claimed sending row instead
+  of a succeeded/dead-lettered delivery with no audit row.
+  Booking confirm/assign/decline/unassign/swap reads and
+  writes are bound to the event on both sides, so corrupt
+  foreign rows leak no hall label, free no foreign seat and
+  flip no foreign guest. Activation claim serialisation
+  extracted verbatim to activation-claims.ts (activation.ts
+  598→491, zero behaviour change, characterisation first).
+  Organizer dashboard poll staleness is named honestly in
+  every room with retry (a failed poll no longer reads
+  "updated now" forever). Hall-photo delete (new-event and
+  settings) checks the response — settings now sends event
+  context + CSRF — so a refused delete no longer looks
+  deleted; studio publish keeps the local draft until both
+  film and design saves confirm, with a retry that re-saves
+  only the failed half to the same event. Proof: tsc
+  clean, full suite 4 shards 647 files 6,395 passed /
+  0 failed / 5 pending (one stale source pin updated to
+  the helper's new home, shard4 rerun clean; shard1 exit 1
+  is the named bundle-budget unhandled class, JSON
+  success). Gate 10/10 RED.
+- Inventory37 (2026-12-24): pushed `62074b0`, CI #500
+  literal Success (4m59s; pg-race passed, proving the
+  CI #499 failure was a test-infrastructure step, not a
+  code break).
   residual concurrency/tenant-scope round, four lanes
   fail-first. Webhook endpoint creation serialises on a
   tenant-scoped advisory lock inside its transaction, so

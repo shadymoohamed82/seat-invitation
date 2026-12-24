@@ -84,9 +84,17 @@ function requireMaster(deps: WebhookDeps): string {
  * holding 1 while waiting on 3 blocks only same-tenant creates
  * (the serialisation the cap needs), and a rotate/enable
  * holding 2 while waiting on 3 blocks only same-endpoint
- * mutations. Delivery audit appends take delivery-row then 3,
- * the same shape. SQLite needs no advisory locks: BEGIN
- * IMMEDIATE serialises the whole transaction, and
+ * mutations. Delivery outcomes (finish/refuse) ride the same
+ * helper: outcome write + audit append in one transaction,
+ * delivery-row lock (the conditional UPDATE, or the append's
+ * subject SELECT ... FOR UPDATE — same row, re-entrant) then
+ * 3, the same shape. The send itself never holds a
+ * transaction: claim commits, the fetcher runs outside, and
+ * only the outcome lands through here — an audit failure rolls
+ * the finish back to the claimed `sending` row (reclaimable
+ * after its lease) instead of a succeeded/dead-lettered
+ * delivery with no audit row. SQLite needs no advisory locks:
+ * BEGIN IMMEDIATE serialises the whole transaction, and
  * lockOperationId is a no-op there (and on pg-mem).
  */
 async function withEndpointMutation<T>(
@@ -340,11 +348,13 @@ async function refuse(
   tenantId: string, delivery: WebhookDelivery,
   errorCode: string, at: string,
 ): Promise<never> {
-  await refuseDelivery(tenantId, delivery.id, errorCode, at);
-  await appendWebhookAudit({
-    tenantId, subjectKind: "delivery", subjectId: delivery.id,
-    action: "delivery_refused", actorId: "automation-engine",
-    detail: `code=${errorCode} hash=${delivery.bodyHash.slice(0, 12)}`, at,
+  await withEndpointMutation(async () => {
+    await refuseDelivery(tenantId, delivery.id, errorCode, at);
+    await appendWebhookAudit({
+      tenantId, subjectKind: "delivery", subjectId: delivery.id,
+      action: "delivery_refused", actorId: "automation-engine",
+      detail: `code=${errorCode} hash=${delivery.bodyHash.slice(0, 12)}`, at,
+    });
   });
   throw new AutomationError(
     "ACTION_PERMANENT", `delivery refused: ${errorCode}`, false);
@@ -433,35 +443,39 @@ export async function executeWebhookDelivery(
   const doneAt = nowOf(deps).toISOString();
   const maxAttempts = Number(runCtx.run.max_attempts ?? 3);
   if (outcome.outcome === "succeeded") {
-    await finishDelivery(ctx.tenantId, delivery.id, {
-      status: "succeeded", nextAttemptAt: null,
-      lastStatus: outcome.status, lastErrorCode: null, at: doneAt,
-    });
-    await appendWebhookAudit({
-      tenantId: ctx.tenantId, subjectKind: "delivery",
-      subjectId: delivery.id, action: "delivery_succeeded",
-      actorId: "automation-engine",
-      detail: `attempt=${attempts} status=${outcome.status}`, at: doneAt,
+    await withEndpointMutation(async () => {
+      await finishDelivery(ctx.tenantId, delivery.id, {
+        status: "succeeded", nextAttemptAt: null,
+        lastStatus: outcome.status, lastErrorCode: null, at: doneAt,
+      });
+      await appendWebhookAudit({
+        tenantId: ctx.tenantId, subjectKind: "delivery",
+        subjectId: delivery.id, action: "delivery_succeeded",
+        actorId: "automation-engine",
+        detail: `attempt=${attempts} status=${outcome.status}`, at: doneAt,
+      });
     });
     return { ref: `webhook:${delivery.id}` };
   }
   const exhausted = outcome.outcome === "permanent" || attempts >= maxAttempts;
-  await finishDelivery(ctx.tenantId, delivery.id, {
-    status: exhausted ? "dead_letter" : "failed_retry",
-    nextAttemptAt: exhausted ? null : new Date(
-      nowOf(deps).getTime()
-        + backoffMs(Number(runCtx.run.backoff_base_ms ?? 60_000), attempts),
-    ).toISOString(),
-    lastStatus: outcome.status, lastErrorCode: outcome.errorCode, at: doneAt,
-  });
-  await appendWebhookAudit({
-    tenantId: ctx.tenantId, subjectKind: "delivery",
-    subjectId: delivery.id,
-    action: exhausted ? "delivery_dead_letter" : "delivery_failed",
-    actorId: "automation-engine",
-    detail: `attempt=${attempts} status=${outcome.status ?? "none"}`
-      + ` code=${outcome.errorCode}`,
-    at: doneAt,
+  await withEndpointMutation(async () => {
+    await finishDelivery(ctx.tenantId, delivery.id, {
+      status: exhausted ? "dead_letter" : "failed_retry",
+      nextAttemptAt: exhausted ? null : new Date(
+        nowOf(deps).getTime()
+          + backoffMs(Number(runCtx.run.backoff_base_ms ?? 60_000), attempts),
+      ).toISOString(),
+      lastStatus: outcome.status, lastErrorCode: outcome.errorCode, at: doneAt,
+    });
+    await appendWebhookAudit({
+      tenantId: ctx.tenantId, subjectKind: "delivery",
+      subjectId: delivery.id,
+      action: exhausted ? "delivery_dead_letter" : "delivery_failed",
+      actorId: "automation-engine",
+      detail: `attempt=${attempts} status=${outcome.status ?? "none"}`
+        + ` code=${outcome.errorCode}`,
+      at: doneAt,
+    });
   });
   throw new AutomationError(
     outcome.outcome === "permanent" ? "ACTION_PERMANENT" : "ACTION_FAILED",

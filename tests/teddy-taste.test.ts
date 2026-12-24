@@ -307,7 +307,12 @@ describe("consumption pins (teddy does it, not a chat facade)", () => {
       .toContain("subscribeAiDesignApplied");
     expect(read("src/app/studio/page.tsx")).toContain('pageKind="studio"');
     const studio = read("src/components/studio/StudioClient.tsx");
-    expect(studio).toContain("studioGenesisDoc");
+    // Genesis doc construction moved to the publish-save helper
+    // (Inventory38 lane F); StudioClient delegates to it, so the
+    // pattern still rides into design version 1.
+    expect(studio).toContain("saveStudioFilmAndDesign");
+    expect(read("src/components/studio/studio-publish-save.ts"))
+      .toContain("studioGenesisDoc");
     expect(studio).toContain("registerAiDesignHandler");
     expect(read("src/components/studio/StudioPreview.tsx"))
       .toContain("guestDesignForPattern");

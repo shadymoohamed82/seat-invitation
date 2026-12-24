@@ -1,27 +1,22 @@
 "use client";
 
 /**
- * Host live dashboard — the thin composer (Wave 3 split).
- *
- * This file owns ONLY composition: it calls useDashboard() for all
- * state, loading, polling and actions, renders the non-dashboard
- * states (deleted / error / skeleton / host gate), and lays out
- * one focused component per section under ./dashboard/.
- * A section never fetches: it receives data + callbacks as props.
- *
- * PLACES: four rooms — Home · Guests · Invitation · Night
- * (Night data-gated), one visible, off capabilities absent.
- * Facts in dashboardPlaces.ts, rendering in DashboardPlace.tsx.
+ * Host live dashboard — the thin composer. useDashboard() owns all
+ * state, loading, polling and actions; sections under ./dashboard/
+ * never fetch, they receive data + callbacks as props. Four rooms
+ * — Home · Guests · Invitation · Night (Night data-gated), one
+ * visible, off capabilities absent (facts: dashboardPlaces.ts).
  */
-import { useMemo } from "react";
+import { useMemo, type ComponentProps } from "react";
 import { getHostSecret } from "@/lib/host-client";
 import { ErrorNotice } from "@/components/ui";
 import { useLang } from "@/components/LanguageProvider";
 import HostGate from "./dashboard/HostGate";
-import StatsSection, { NightHeadlineLine } from "./dashboard/StatsSection";
+import StatsSection, { NightHeadlineLine, StaleDataLine } from "./dashboard/StatsSection";
 import MealCounts from "./dashboard/MealCounts";
 import LinksPanel from "./dashboard/LinksPanel";
-import SendQueue from "./dashboard/SendQueue"; import NightReport from "./dashboard/NightReport";
+import SendQueue from "./dashboard/SendQueue";
+import NightReport from "./dashboard/NightReport";
 import HostAccessPanel from "./dashboard/HostAccessPanel";
 import ExceptionInbox from "./dashboard/ExceptionInbox";
 import CateringFreeze from "./dashboard/CateringFreeze";
@@ -111,7 +106,17 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   const nextSteps = placeNextSteps({
     guestsNeed: needs.guests, vipNeed: needs.home, hasDoor: caps.hasDoor, eventId, labels: dict,
   });
-  const printSection = renderPrintSection(event, guests, tables, theme, d.seating, calm);
+  const printSection = renderPrintSection({
+    event, guests, tables, theme, hasSeating: d.seating,
+    lastPrint: calm.lastPrint, onPrintPack: () => calm.act("print"),
+    calmError: calm.error, onCalmRetry: calm.retry,
+  });
+  // Stale poll data named in every room (Home via StatsSection,
+  // or this line when stats is null); silent while fresh.
+  const staleLine = (
+    <StaleDataLine lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale}
+      onRetry={() => void d.load()} staleOnly />
+  );
   // Cohesion22: one report element, Home XOR Night (doorless has
   // no Night room; door-on report lives with the night).
   const nightReport = <NightReport event={event} guests={guests} theme={theme} />;
@@ -157,8 +162,9 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
             onWalkin={(id, action) => void d.walkinAction(id, action)} />
           {stats && (
             <StatsSection stats={stats} theme={theme} lastUpdatedAt={d.lastUpdatedAt}
-              pollStale={d.pollStale} hasSeating={d.seating} eventDate={event.date} />
+              pollStale={d.pollStale} hasSeating={d.seating} eventDate={event.date} onRetry={() => void d.load()} />
           )}
+          {!stats && staleLine}
           <RoomDoors caps={caps} />
           {/* The hall lives Home (spec §5a/§7), door or no door. */}
           {caps.hasHall && venue && (
@@ -180,6 +186,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         </DashboardPlace>
 
         <DashboardPlace {...placeProps("guests")}>
+          {staleLine}
           {guestsVisited && <GuestManager eventId={eventId} isDemo={isDemo} embedded />}
           {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} active={place.active === "guests"} />}
           <SendQueue event={event} guests={guests} reminded={d.reminded}
@@ -219,6 +226,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         {/* Night only when the door is on — no ghost. */}
         {nightVisible(caps) && (
           <DashboardPlace {...placeProps("night")}>
+            {staleLine}
             {caps.hasDoor && stats && (
               <p className="chrome-ink-2 mt-4 text-sm font-semibold" data-door-counts>
                 {dict.doorProgressCount
@@ -248,17 +256,6 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
 }
 
 /** One print element, rendered Home (doorless) XOR Night (door on). */
-function renderPrintSection(
-  event: Parameters<typeof PrintSection>[0]["event"],
-  guests: Parameters<typeof PrintSection>[0]["guests"],
-  tables: Parameters<typeof PrintSection>[0]["tables"],
-  theme: Parameters<typeof PrintSection>[0]["theme"],
-  hasSeating: boolean,
-  calm: ReturnType<typeof useHostCalm>,
-) {
-  return (
-    <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={hasSeating}
-      lastPrint={calm.lastPrint} onPrintPack={() => calm.act("print")}
-      calmError={calm.error} onCalmRetry={calm.retry} />
-  );
+function renderPrintSection(props: ComponentProps<typeof PrintSection>) {
+  return <PrintSection {...props} />;
 }

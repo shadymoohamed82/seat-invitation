@@ -303,8 +303,9 @@ type WebhookAuditInput = {
  * a ghost) is refused with TENANT_MISMATCH, the automation
  * precedent. Every caller appends only after the subject row
  * exists under its own tenant (insertEndpoint, the atomic
- * rotate/enable updates — those three in the same transaction
- * as the append, service-side — ensureDelivery), so no honest
+ * rotate/enable updates, and the delivery finish/refuse
+ * writes — all in the same transaction as the append,
+ * service-side), so no honest
  * path changes. No UNIQUE(seq)
  * migration: it would fail to build over any duplicate seq the
  * race already wrote; the locks prevent new duplicates.

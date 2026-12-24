@@ -115,7 +115,9 @@ export interface DashboardState extends DashboardGuestLists {
   savedAt: number | null;
   settingsHref: string;
   duplicateHref: string;
-  load: () => Promise<void>;
+  /** Resolves true only when fresh data (or the deleted truth)
+   * landed; false leaves the old data named stale, never live. */
+  load: () => Promise<boolean>;
   dismissNotice: () => void;
   refreshSuggestions: () => Promise<void>;
   patchSettings: (patch: Partial<Event>) => Promise<void>;
@@ -174,7 +176,10 @@ export function useDashboard(eventId: string): DashboardState {
   const [pollStale, setPollStale] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
-  const load = useCallback(async () => {
+  // A reload is owed from the first failed load until one lands —
+  // the tick retries it rather than trusting an advanced fingerprint.
+  const reloadOwedRef = useRef(false);
+  const load = useCallback(async (): Promise<boolean> => {
     try {
       const res = await hostFetch(`/api/events/${eventId}`, eventId, {
         cache: "no-store",
@@ -184,26 +189,34 @@ export function useDashboard(eventId: string): DashboardState {
         // the body carries the event name for the deleted screen.
         if (res.status === 410) {
           const body = await res.json().catch(() => null);
+          reloadOwedRef.current = false;
           setDeleted({
             eventName:
               typeof body?.eventName === "string" ? body.eventName : "",
           });
-          return;
+          return true;
         }
         throw new Error(dict.error);
       }
       setData(await res.json());
       setError(null);
       setDeleted(null);
+      reloadOwedRef.current = false;
       // L-03: a good load is fresh data — the stale line clears.
       setLastUpdatedAt(Date.now());
       setPollStale(false);
+      return true;
     } catch (err) {
       // v2.23 (F8): a load failure is not "something was saved" and
       // never a raw browser message ("Failed to fetch" in the middle
       // of the Arabic UI) — the load-failed title, with its WHY/NEXT
-      // rendered by LoadErrorView.
+      // rendered by LoadErrorView. With data on screen the composer
+      // hides that error, so also name it stale + owed: old counts
+      // must never read as live.
+      reloadOwedRef.current = true;
+      setPollStale(true);
       setError(dict.loadFailedTitle);
+      return false;
     }
   }, [eventId, dict.error]);
 
@@ -217,25 +230,43 @@ export function useDashboard(eventId: string): DashboardState {
   // fingerprint now carries the hold-request count, so a new request,
   // an approval, or a denial moves it within one 3 s cycle.
   const versionRef = useRef<string | null>(null);
+  // Approval queue hears each fingerprint once, retries or not.
+  const approvalSeenRef = useRef<string | null>(null);
   useEffect(() => {
-    load();
+    void load();
     const tick = async (): Promise<boolean> => {
       if (document.hidden) return true;
       try {
         const res = await fetch(`/api/events/${eventId}/version`, {
           cache: "no-store",
         });
-        if (!res.ok) return false;
+        if (!res.ok) {
+          // A refused version check proves nothing about freshness:
+          // name the data stale and back off, exactly like offline
+          // (before, this failed silently under "Updated just now").
+          setPollStale(true);
+          return false;
+        }
         const { version } = await res.json();
-        if (versionRef.current === null) {
+        if (version !== approvalSeenRef.current) {
+          if (approvalSeenRef.current !== null) setApprovalRefresh((n) => n + 1);
+          approvalSeenRef.current = version;
+        }
+        if (versionRef.current === null && !reloadOwedRef.current) {
           versionRef.current = version;
           return true;
         }
-        if (version !== versionRef.current) {
-          versionRef.current = version;
-          setApprovalRefresh((n) => n + 1);
-          await load();
+        if (version !== versionRef.current || reloadOwedRef.current) {
+          // Commit the fingerprint only AFTER the reload lands —
+          // committing first left failed reloads matching it forever,
+          // stale data neither retried nor named.
+          const landed = await load();
+          if (landed) versionRef.current = version;
+          return landed;
         }
+        // Healthy tick, unchanged fingerprint, nothing owed: the
+        // data is proven current, so an earlier stale flag clears.
+        setPollStale(false);
         return true;
       } catch {
         // Offline: keep last data, mark stale (L-03).

@@ -50,24 +50,32 @@ export async function confirmBooking(
     // path has no conditional UPDATE to save it).
     const locked = await lockGuestRow(tx, guestId);
     assertGuestCanBook(locked);
+    // Tenant-scoped joins, bound on BOTH sides (seat and table to
+    // the locked guest's event): a corrupt or pre-composite-FK row
+    // — a foreign seat held/booked by this guest, or an own seat
+    // naming a foreign table — neither leaks its labels, counts
+    // toward the party, nor is booked/meal-written below. It reads
+    // as no hold at all, exactly like an expired one.
+    // bookings.event_id is not named (nullable legacy, pre-010);
+    // seats/tables event_id exist since 000.
     const held = rows<Record<string, unknown>>(
       await tx
         .prepare(
           `SELECT s.*, t.label AS table_label
-           FROM seats s JOIN tables t ON t.id = s.table_id
-           WHERE s.held_by_guest_id = ? AND s.status = 'HELD' AND s.hold_expires_at > ?`,
+           FROM seats s JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
+           WHERE s.event_id = ? AND s.held_by_guest_id = ? AND s.status = 'HELD' AND s.hold_expires_at > ?`,
         )
-        .all(guestId, now),
+        .all(locked.eventId, guestId, now),
     );
     // VIP/assigned: seats the host already booked for this guest.
     const assigned = rows<Record<string, unknown>>(
       await tx
         .prepare(
           `SELECT s.*, t.label AS table_label
-           FROM seats s JOIN tables t ON t.id = s.table_id
-           WHERE s.booked_by_guest_id = ? AND s.status = 'BOOKED'`,
+           FROM seats s JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
+           WHERE s.event_id = ? AND s.booked_by_guest_id = ? AND s.status = 'BOOKED'`,
         )
-        .all(guestId),
+        .all(locked.eventId, guestId),
     );
     // Phase 3 (M3): a seatless event has no seats to hold — the
     // NO_VALID_HOLD and PARTY_SHORTFALL gates below are SEAT gates,
@@ -123,9 +131,9 @@ export async function confirmBooking(
       const changed = (await tx
         .prepare(
           `UPDATE seats SET status = 'BOOKED', booked_by_guest_id = ?, held_by_guest_id = NULL, hold_expires_at = NULL
-           WHERE id = ? AND status = 'HELD' AND held_by_guest_id = ? AND hold_expires_at > ?`,
+           WHERE id = ? AND event_id = ? AND status = 'HELD' AND held_by_guest_id = ? AND hold_expires_at > ?`,
         )
-        .run(guestId, seat.id as string, guestId, now)).changes;
+        .run(guestId, seat.id as string, locked.eventId, guestId, now)).changes;
       if (changed === 0) {
         throw new BookingError(
           "SEAT_UNAVAILABLE",
@@ -218,11 +226,20 @@ export async function declineInvitation(guestId: string): Promise<void> {
     // declining twice.
     if (locked.status === "ARRIVED") return;
     const wasDeclined = locked.status === "DECLINED";
+    // Writes scoped to the locked guest's event: a corrupt foreign
+    // seat held/booked by this guest, and the corrupt booking on
+    // it, are that event's rows to repair — this guest's decline
+    // never frees or deletes another event's state.
+    // bookings.event_id is not named (nullable legacy, pre-010);
+    // the seat subquery carries the scope.
     await tx.prepare(
       `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL
-       WHERE held_by_guest_id = ? OR booked_by_guest_id = ?`,
-    ).run(guestId, guestId);
-    await tx.prepare(`DELETE FROM bookings WHERE guest_id = ?`).run(guestId);
+       WHERE event_id = ? AND (held_by_guest_id = ? OR booked_by_guest_id = ?)`,
+    ).run(locked.eventId, guestId, guestId);
+    await tx.prepare(
+      `DELETE FROM bookings WHERE guest_id = ?
+       AND seat_id IN (SELECT id FROM seats WHERE event_id = ?)`,
+    ).run(guestId, locked.eventId);
     await tx.prepare(`UPDATE guests SET status = 'DECLINED' WHERE id = ?`).run(guestId);
     // Automation emit (off by default): first decline only.
     if (!wasDeclined) await emitGuestRsvpDeclined(locked.eventId, guestId);

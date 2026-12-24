@@ -9,7 +9,7 @@
 import { getDb, row, rows } from "@/lib/db";
 import { countBillableGuests } from "@/lib/shared/billable-guests";
 import { fittingTier } from "@/lib/shared/pricing";
-import { eventRow } from "./activation";
+import { eventRow } from "./activation-claims";
 
 export type ActivationStateKind = "draft" | "awaiting" | "code_issued" | "open" | "cancelled";
 

@@ -101,20 +101,25 @@ export function NightHeadlineLine({
   );
 }
 
-export default function StatsSection({
-  stats,
+/**
+ * The one freshness line: stale data is named with its time and a
+ * Try again, fresh data says so. Rooms other than Home pass
+ * staleOnly — they name staleness when it happens and stay silent
+ * (no repeated "Updated just now") while the data is current.
+ */
+export function StaleDataLine({
   lastUpdatedAt = null,
   pollStale = false,
-  hasSeating = true,
+  onRetry,
+  staleOnly = false,
 }: {
-  stats: DashboardStats;
-  theme?: unknown;
   lastUpdatedAt?: number | null;
   pollStale?: boolean;
-  hasSeating?: boolean;
-  eventDate?: string;
+  onRetry?: () => void;
+  staleOnly?: boolean;
 }) {
   const { dict, lang } = useLang();
+  if (staleOnly && !pollStale) return null;
   const staleTime =
     lastUpdatedAt === null
       ? null
@@ -122,6 +127,47 @@ export default function StatsSection({
           lang === "ar" ? "ar-EG" : "en-GB",
           { hour: "2-digit", minute: "2-digit" },
         );
+  if (staleTime === null && !pollStale) return null;
+  return (
+    <p className="chrome-ink-3 mt-1 text-xs" role="status">
+      {pollStale
+        ? staleTime !== null
+          ? dict.dashboardStale.replace("{time}", staleTime)
+          : dict.loadFailedTitle
+        : dict.dashboardUpdatedJustNow}
+      {pollStale && onRetry && (
+        <>
+          {" "}
+          <button
+            type="button"
+            onClick={onRetry}
+            className="font-semibold underline underline-offset-2"
+          >
+            {dict.tryAgain}
+          </button>
+        </>
+      )}
+    </p>
+  );
+}
+
+export default function StatsSection({
+  stats,
+  lastUpdatedAt = null,
+  pollStale = false,
+  hasSeating = true,
+  onRetry,
+}: {
+  stats: DashboardStats;
+  theme?: unknown;
+  lastUpdatedAt?: number | null;
+  pollStale?: boolean;
+  hasSeating?: boolean;
+  eventDate?: string;
+  /** Re-runs the dashboard load in place when the data is stale. */
+  onRetry?: () => void;
+}) {
+  const { dict } = useLang();
   return (
     <>
       {stats.sampleGuests > 0 && (
@@ -129,13 +175,7 @@ export default function StatsSection({
           {dict.demoSampleCountsNote.replace("{count}", String(stats.sampleGuests))}
         </p>
       )}
-      {(staleTime !== null || pollStale) && (
-        <p className="chrome-ink-3 mt-1 text-xs" role="status">
-          {pollStale && staleTime !== null
-            ? dict.dashboardStale.replace("{time}", staleTime)
-            : dict.dashboardUpdatedJustNow}
-        </p>
-      )}
+      <StaleDataLine lastUpdatedAt={lastUpdatedAt} pollStale={pollStale} onRetry={onRetry} />
       {hasSeating && stats.shortfalls.length > 0 && (
         <div className="chrome-border mt-6 border-t pt-4">
           <p className="text-sm font-semibold">{dict.shortfallsTitle}</p>

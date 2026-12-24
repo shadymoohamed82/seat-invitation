@@ -493,7 +493,10 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
       const resized = await resizePhotoFile(file);
       const form = new FormData();
       form.append("photo", resized);
-      const res = await fetch(`/api/venues/${venue.id}/photo`, {
+      // Event context + CSRF (hostFetch): the venue-photo gate
+      // refuses a bare call — shared hall needs the event to attach
+      // its copy-on-write clone, account path needs the CSRF header.
+      const res = await hostFetch(`/api/venues/${venue.id}/photo?eventId=${eventId}`, eventId, {
         method: "POST",
         body: form,
       });
@@ -514,8 +517,23 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
   async function removePhoto() {
     const venue = ownVenue;
     if (!venue) return;
-    await fetch(`/api/venues/${venue.id}/photo`, { method: "DELETE" });
-    setPhoto(null);
+    setNotice(null);
+    try {
+      const res = await hostFetch(`/api/venues/${venue.id}/photo?eventId=${eventId}`, eventId, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      // A refused removal is not a removal: guests keep seeing the
+      // photo until the server confirms, so the screen must too.
+      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : dict.error);
+      setPhoto(null);
+    } catch (err) {
+      setNotice({
+        title: dict.errorTitle,
+        reason: err instanceof Error ? translateKnownMessage(err.message, dict) : dict.errorWhy,
+        action: dict.errorNext,
+      });
+    }
   }
 
   return {
