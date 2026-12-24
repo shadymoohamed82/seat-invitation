@@ -33,10 +33,11 @@ describe("studio: one step open, rest summary", () => {
     expect(client).not.toContain("linkGeneralGuide");
   });
 
-  it("preview is the real guest page but inert (no choices inside)", () => {
+  it("preview is the real guest page, touchable (Slice D kills inert)", () => {
     const preview = read("src/components/studio/StudioPreview.tsx");
     expect(preview).toContain("alwaysSealed");
-    expect(preview).toMatch(/\binert\b/);
+    expect(preview).not.toMatch(/\binert\b/);
+    expect(preview).toContain("onPreviewTap={onPreviewTap}");
   });
 });
 

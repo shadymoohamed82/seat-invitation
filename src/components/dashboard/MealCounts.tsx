@@ -4,6 +4,11 @@
  * Meal counts (dashboard). Names are shown in the host's language:
  * the Arabic name the host entered at creation (or in Settings),
  * falling back to the English name when there is none.
+ *
+ * Design40 S2: one quiet line (the catering-freeze disclosure sits
+ * directly under it — together they are the room's one meals row),
+ * not a card with a 20px number competing with the verdict. The
+ * unit is named on the line; counts appear here once.
  */
 import { useLang } from "@/components/LanguageProvider";
 import { mealDisplayName } from "@/lib/i18n-client";
@@ -29,21 +34,22 @@ export default function MealCounts({
   return (
     <section
       id="meals"
-      className="card-admin mt-6 p-4"
+      className="mt-6 border-t pt-4"
+      style={{ borderColor: "var(--gold-hairline)" }}
     >
-      <h2 className="text-base font-bold">{dict.mealOptions}</h2>
-      <p className="mt-1 text-sm chrome-ink-2">{dict.mealCountsUnit}</p>
+      <p data-meals-line className="text-sm leading-relaxed">
+        <strong>{dict.mealOptions}:</strong>{" "}
+        {event.mealOptions
+          .map((meal) => `${mealDisplayName(event.mealOptions, event.mealOptionsAr, meal, lang)} ${stats.meals[meal] ?? 0}`)
+          .join(" · ")}{" "}
+        <span className="chrome-ink-2">({dict.mealCountsUnit})</span>
+      </p>
       {event.numbersDeadline && (
         <p className="mt-1 text-sm chrome-ink-2">
           {dict.numbersDeadline}:{" "}
           <bdi>{new Date(event.numbersDeadline).toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</bdi>
         </p>
       )}
-      <p data-meals-line className="mt-2 text-[20px] font-semibold leading-snug">
-        {event.mealOptions
-          .map((meal) => `${mealDisplayName(event.mealOptions, event.mealOptionsAr, meal, lang)} ${stats.meals[meal] ?? 0}`)
-          .join(" · ")}
-      </p>
     </section>
   );
 }

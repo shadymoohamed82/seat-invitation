@@ -224,9 +224,12 @@ describe("dashboard split — structural pins", () => {
     expect(header).toContain("dict.duplicateEvent");
     expect(header).not.toContain("FrameNavItem");
     // S8: door explainer lives in the Door place, not the header.
+    // S4: demoted from the Night lead into the checklist row's fold.
     expect(header).not.toContain("dict.doorCheckInWhat");
-    expect(composer).toContain("dict.doorCheckInWhat");
-    expect(composer).toContain("dict.doorCheckInWhatNameList");
+    expect(composer).not.toContain("dict.doorCheckInWhat");
+    const checklist = read("dashboard/DoorSetupChecklist.tsx");
+    expect(checklist).toContain("dict.doorCheckInWhat");
+    expect(checklist).toContain("dict.doorCheckInWhatNameList");
     expect(hallMap).toContain("SeatMap");
     expect(hallMap).toContain("dict.vipTapSeat");
     expect(hallMap).toContain("dict.vipSelectedSeat");

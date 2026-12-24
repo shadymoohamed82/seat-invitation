@@ -296,10 +296,17 @@ describe("M7-FIX D1 — EntryCard door line", () => {
 
 describe("M7-FIX D2 — door intro follows doorMode (S8: Door place)", () => {
   it("Door place ternary: name-list intro vs QR intro, header has neither", () => {
+    // Design41 S4: ternary moved into the door checklist fold;
+    // Dashboard itself carries neither intro (header has neither).
     const dash = readFileSync("src/components/Dashboard.tsx", "utf8");
-    expect(dash).toContain(
+    const checklist = readFileSync(
+      "src/components/dashboard/DoorSetupChecklist.tsx",
+      "utf8",
+    );
+    expect(checklist).toContain(
       'event.doorMode === "name-list" ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat',
     );
+    expect(dash).not.toContain("dict.doorCheckInWhat");
     for (const lang of ["en", "ar"] as const) {
       const html = renderHeader(lang, eventFixture("name-list", null), null);
       expect(html).not.toContain(dicts[lang].doorCheckInWhatNameList);

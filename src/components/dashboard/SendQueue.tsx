@@ -6,6 +6,14 @@
  * nag someone who already replied. Every action is a wa.me link the
  * host taps and sends themselves — nothing is ever sent automatically.
  * "Link opened" is labelled honestly: opened, not read. Host-only.
+ *
+ * Design40 S2: no serif card and no bare queue count (the Guests
+ * summary owns reply counts, with units). This is a hairline row
+ * section under the one list; empty is one calm line, and the
+ * chase-state filters exist only when somebody can be chased.
+ * Rows, wa.me links and approve/remind handlers are unchanged —
+ * the waiting-approval approve rows stay until the Home inbox can
+ * deep-link the list's needs-approval chip instead of #non-responders.
  */
 import { whatsappDigits } from "@/lib/shared/input-normalize";
 import { useMemo, useState } from "react";
@@ -66,14 +74,21 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
     { id: "all", label: dict.hnFilterAll }, { id: "not-sent", label: dict.hnNotSent },
     { id: "opened", label: dict.hnOpened }, { id: "reminded", label: dict.hnRemindedTimes.replace("{n}", "") },
   ];
+  const hasRows = queue.length > 0 || waitingApproval.length > 0;
   return (
-    <section id="non-responders" className="card-admin mt-6 p-4">
-      <h2 className="font-serif text-2xl font-semibold">{dict.hnQueueTitle}{" "}
-        <span className="font-sans tabular-nums">({queue.length})</span></h2>
+    <section id="non-responders" className="mt-6 border-t pt-4" style={{ borderColor: "var(--gold-hairline)" }}>
+      {hasRows ? (
+        <>
+      <h2 className="text-base font-bold">{dict.hnQueueTitle}</h2>
       <p className="mt-1 text-sm chrome-ink-2">{dict.hnQueueWhat} {dict.hnOpenedNote}</p>
       {sampleAwaiting > 0 && queue.length > 0 && (
         <p className="mt-1 text-sm chrome-ink-2">{dict.hnQueueSamplesNote.replace("{n}", String(sampleAwaiting))}</p>
       )}
+        </>
+      ) : (
+        <p className="text-sm chrome-ink-2">{emptyText}</p>
+      )}
+      {queue.length > 0 && (
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={dict.hnQueueTitle}>
         {filters.map((f) => (
           <button key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
@@ -82,8 +97,6 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
               : { borderColor: `${theme.gold}88` }}>{f.label.trim()}</button>
         ))}
       </div>
-      {emptyReason && waitingApproval.length === 0 && (
-        <p className="mt-3 text-sm chrome-ink-2">{emptyText}</p>
       )}
       {(filtered.length > 0 || waitingApproval.length > 0) && (
         <>

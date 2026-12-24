@@ -5,6 +5,8 @@
  * the PIN saves through the same settings PATCH (host-only guard
  * server-side). Settings now points here instead of duplicating.
  * Manual only: the link is copied by the host, never sent.
+ * Design41 S4: sits in reach under the readiness verdict; its
+ * create action is secondary — Open the door is Night's one gold.
  */
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
@@ -86,7 +88,7 @@ export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" disabled={busy} onClick={() => void create()}
-          className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-60">
+          className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-60">
           {t("create")}
         </button>
         {doorLink && (

@@ -28,6 +28,9 @@ export default function GuestListSection({
   totalGuests,
   filter,
   onFilterChange,
+  accessCount,
+  accessOnly,
+  onAccessToggle,
   statusCounts,
   filterOptions,
   mealOptions,
@@ -66,6 +69,9 @@ export default function GuestListSection({
   totalGuests: number;
   filter: GuestFilter;
   onFilterChange: (filter: GuestFilter) => void;
+  accessCount: number;
+  accessOnly: boolean;
+  onAccessToggle: (next: boolean) => void;
   statusCounts: GuestStatusCounts;
   filterOptions: GuestFilterOptions;
   mealOptions: string[];
@@ -132,6 +138,9 @@ export default function GuestListSection({
               shown={guests.length}
               total={totalGuests}
               mealLabel={mealLabel}
+              accessCount={accessCount}
+              accessOnly={accessOnly}
+              onAccessToggle={onAccessToggle}
             />
             <GuestBulkBar
               selectedCount={bulkCount}

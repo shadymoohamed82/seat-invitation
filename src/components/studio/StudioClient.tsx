@@ -15,7 +15,7 @@ import { WEDDING_DESIGNS, isWeddingDesignId } from "@/lib/shared/wedding-design"
 import { noticeForCode } from "@/lib/error-ui";
 import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import { MAX_WEDDING_PHOTO_BYTES, type EditorSectionId } from "@/lib/shared/wedding-film";
-import { occasionEditorSections } from "@/lib/shared/invitation-editor";
+import { occasionEditorSections, type PreviewPart } from "@/lib/shared/invitation-editor";
 import { validateInputs } from "@/lib/shared/new-event-derived";
 import {
   STUDIO_DRAFT_KEY,
@@ -33,6 +33,7 @@ import {
 } from "@/lib/shared/studio-draft";
 import StudioStep from "./StudioStep";
 import StudioPreview from "./StudioPreview";
+import { studioStepForPreviewPart } from "./preview-tap";
 import StudioShare from "./StudioShare";
 import { saveStudioFilmAndDesign } from "./studio-publish-save";
 import StudioWelcome from "./StudioWelcome";
@@ -122,6 +123,30 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     // Shape S4: hand-touched settings survive re-pick; only an
     // untouched suggested look follows the new occasion world.
     setDraft((d) => repickStudioOccasion(d, id));
+  }
+
+  // Slice D: tapping a part of the opened preview opens the
+  // step that edits it and brings that step to the host (on a
+  // phone the preview sits above the steps). No autofocus —
+  // the keyboard must not jump up uninvited.
+  function handlePreviewTap(part: PreviewPart) {
+    const step = studioStepForPreviewPart(part);
+    if (welcomeOpen) {
+      window.localStorage.setItem(WELCOME_DONE_KEY, "1");
+      setWelcomeOpen(false);
+    }
+    setOpenStep(step);
+    requestAnimationFrame(() => {
+      if (part === "programme") {
+        const d = document.querySelector<HTMLDetailsElement>(
+          "[data-studio-programme-details]",
+        );
+        if (d) d.open = true;
+      }
+      document
+        .getElementById(step === "names" ? "studio-names" : "studio-details")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   function finishWelcome() {
@@ -542,13 +567,13 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
               onClick={() => void publish()}
               className="btn-gold min-h-11 rounded-full px-6 py-3 font-semibold disabled:opacity-60"
             >
-              {busy ? dict.createEventSaving : dict.journeyStepOpen}
+              {busy ? dict.createEventSaving : dict.studioPublish}
             </button>
           )}</>)}
         </div>
 
         <div id="studio-preview" className="order-first scroll-mt-6 lg:order-none"><div className="lg:sticky lg:top-6">
-          <StudioPreview draft={draft} sampleName={dict[occasionDef.sampleNameKey]} />
+          <StudioPreview draft={draft} sampleName={dict[occasionDef.sampleNameKey]} onPreviewTap={handlePreviewTap} />
         </div></div>
       </div>
       {/* Preview always one tap away on a phone (Shape S4). */}

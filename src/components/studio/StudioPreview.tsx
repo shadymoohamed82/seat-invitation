@@ -3,7 +3,11 @@
 /**
  * Studio live guest preview — the one distinct element, and
  * (S-B one editor) the REAL guest renderer, never a second
- * fake markup that can drift from what guests open. The draft
+ * fake markup that can drift from what guests open — and since
+ * Slice D, touchable: the host taps the seal/object open exactly
+ * as a guest, and on the non-wedding worlds taps a part to edit
+ * it (existing onPreviewTap; the wedding ceremony has no such
+ * prop yet, so wedding promises opening only). The draft
  * becomes the same film document publish saves (studioFilm);
  * wedding renders WeddingCeremony, the other launch
  * occasions render OccasionCeremony — exactly the components
@@ -23,15 +27,19 @@ import {
   occasionRichFromFeed,
 } from "@/lib/shared/ceremony-feed";
 import { DEFAULT_EVENT_THEME } from "@/lib/types";
+import type { PreviewPart } from "@/lib/shared/invitation-editor";
 import OccasionCeremony from "@/components/invite/OccasionCeremony";
 import WeddingCeremony from "@/components/invite/WeddingCeremony";
 
 export default function StudioPreview({
   draft,
   sampleName,
+  onPreviewTap,
 }: {
   draft: StudioDraft;
   sampleName: string;
+  /** Tap a part of the opened invitation → edit that part. */
+  onPreviewTap: (part: PreviewPart) => void;
 }) {
   const { dict, lang } = useLang();
   const event = studioPreviewEvent(draft, sampleName);
@@ -46,13 +54,17 @@ export default function StudioPreview({
       data-studio-preview={draft.occasion}
       className="mx-auto w-full max-w-sm"
     >
-      <figcaption className="eyebrow chrome-ink-2 px-5 py-2 text-center">
-        {dict.editorPreview}
+      <figcaption className="flex flex-col px-5 py-2 text-center">
+        <span className="eyebrow chrome-ink-2">{dict.editorPreview}</span>
+        <span className="mt-1 text-xs leading-relaxed opacity-70">
+          {draft.occasion === "wedding" ? dict.studioPreviewOpenHint : dict.studioPreviewTapHint}
+        </span>
       </figcaption>
-      {/* Inert: the real guest page, but no choices inside the
-          preview compete with the one open step. */}
+      {/* Touchable: the real guest page — tap the seal/object
+          open as a guest, tap a part to edit it. No reply link passed,
+          so no fake reply competes with the one open step. */}
       {/* No arch well around the arch card: one keyline. */}
-      <div inert aria-hidden="true">
+      <div>
         {draft.occasion === "wedding" ? (
           // T1 parity: the published wedding page itself,
           // sealed-first — tap the seal exactly as guests do.
@@ -85,6 +97,7 @@ export default function StudioPreview({
                 : undefined;
             })()}
             alwaysSealed
+            onPreviewTap={onPreviewTap}
           />
         )}
       </div>

@@ -7,8 +7,57 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Design40 transformation batch (2026-12-24, local package,
-  NOT pushed): public face reframe — "One night, from the
+- Design41 transformation batch (2026-12-24, local package,
+  NOT pushed): organizer Guests room one verdict + facts once
+  with units, queue chips only for non-empty buckets plus the
+  access-requests chip (the AccessRequests card merged into
+  chip + in-row badge and deleted locally — remote deletion
+  lands in the same push sequence, intermediate CI red
+  expected, final head is the verdict; noAccessRequests dict
+  pair deleted with it), SendQueue a quiet row (empty = one
+  line), ApprovalQueue absent when idle-empty, meals+freeze
+  one block with errors outside the fold. Night room readiness
+  verdict («جاهزين لفتح الباب.») + facts line with units +
+  one gold Open-door verb + door credential in reach + one
+  checklist disclosure (door explainer folded inside it) +
+  one More; credential gold demoted, one gold per room;
+  confirmation-only still has no Night room. Studio preview
+  is touchable: tap a part to edit it (engagement/birthday/
+  graduation), wedding seal-tap opens for real, publish verb
+  "Publish & get my link / انشرها وخد الرابط بتاعك".
+  Hall arrival chapter (Slice E), five beats 2D-first:
+  arrival (hall name, city, «Your table is waiting /
+  طاولتك مستنياك», ◆ readout in words, facts in DOM at
+  first paint) → two arch doors part in 600ms, Skip visible,
+  reduced-motion/embedded previews land on the final frame →
+  2D twin reveal under a warm night veil, stage/entrance
+  anchors labelled → guest table lit with entrance path,
+  readout in words never colour-only, 3D one quiet verb
+  (big outlined 3D button + hero 3D button deleted) →
+  ticket in-world: arch top, gold hairline inset, perforated
+  stub above the door section, QR+code only in QR door mode,
+  name-list quiet line, confirmation-only no perforation,
+  all ticket actions 44px. HallStep picking leads with the
+  map, venue photo below it, sticky confirm bar with ◆
+  readout. Five stale test pins repointed to the new truth
+  (system-coherence-door-map, m7-fix-seatless-copy,
+  comprehension-event-nav nightVisible gate, photo-readability
+  21/9 strip below the map, shape-s8 sections 20→19),
+  assertions strengthened not weakened. Dict: +5 keys EN/AR
+  parity (studioPreviewTapHint/OpenHint/studioPublish,
+  hallArrivalStepInside/hallArrivalTableWaiting),
+  −noAccessRequests both. Proof: targeted lanes green
+  (S2 10/10, S4 85, Studio 72/72, hall 13/13 RED→GREEN +
+  neighbours 65/65), tsc clean, full suite 4 shards
+  6,553 passed / 0 failed / 5 pending (shard1 exit 1 =
+  named bundle-budget unhandled, JSON success; shard4 rerun
+  exit 0 after the shape-s8 pin). Pricing amounts/lock
+  untouched; no automatic sending; guest copy exposes no
+  internal state.
+- Design40 transformation batch (2026-12-24, pushed `18be08b`,
+  CI #504 literal Success; NeedsYou remote deletion `85453e6`,
+  CI #505 literal Success at final head): public face
+  reframe — "One night, from the
   invitation to the door" / «ليلة واحدة، من الدعوة لحد
   الباب», organizer/company/venue power above the fold, a
   two-face sample artefact (as guest | as organizer, switch
@@ -24,8 +73,9 @@ their original labels; no tags or releases are invented for them.
   Invitation share-first (preview capped, sticky gold Share,
   persona-true link mode with one quiet switch, editor in
   More, TemplatesSection unmounted, parallel guests links
-  deleted); dead NeedsYou.tsx deleted locally (zero production
-  importers — remote deletion is its own card after push).
+  deleted); dead NeedsYou.tsx deleted (zero production
+  importers — remote deletion executed `85453e6`, CI #505
+  literal Success at final head).
   Invitation worlds: composition contract as data
   (world-composition.ts) driving opening motion, four real
   closed objects — wedding sealed arch (still seal, layered

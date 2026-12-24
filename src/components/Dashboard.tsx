@@ -3,7 +3,7 @@
 /** Host dashboard — thin composer. useDashboard() owns state/polling/
  * actions; ./dashboard/ sections never fetch. Four rooms — Home ·
  * Guests · Invitation · Night (data-gated); off = absent. */
-import { useMemo, type ComponentProps } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { getHostSecret } from "@/lib/host-client";
 import { ErrorNotice } from "@/components/ui";
@@ -19,7 +19,6 @@ import ExceptionInbox from "./dashboard/ExceptionInbox";
 import CateringFreeze from "./dashboard/CateringFreeze";
 import { useHostCalm } from "./dashboard/useHostCalm";
 import { eventPhase } from "@/lib/shared/host-calm";
-import AccessRequests from "./dashboard/AccessRequests";
 import PrintSection from "./dashboard/PrintSection";
 import ApprovalQueue from "./dashboard/ApprovalQueue";
 import DoorSetupChecklist from "./dashboard/DoorSetupChecklist";
@@ -35,6 +34,7 @@ import RoomDoors, { PhaseLine } from "./dashboard/RoomDoors";
 import InvitationRoom from "./dashboard/InvitationRoom";
 import GuestManager from "./GuestManager";
 import DoorCredentialPanel from "./dashboard/DoorCredentialPanel";
+import NightVerdict from "./dashboard/NightReadiness";
 import { nightVisible } from "./dashboard/dashboardPlaces";
 import HostMenu from "./host-menu/HostMenu";
 import { RoomSettings, OptionalNightSettings } from "./dashboard/RoomSettings";
@@ -93,11 +93,10 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   const nextSteps = placeNextSteps({
     phase, hasDoor: caps.hasDoor, eventId, labels: dict,
   });
-  const printSection = renderPrintSection({
-    event, guests, tables, theme, hasSeating: d.seating,
-    lastPrint: calm.lastPrint, onPrintPack: () => calm.act("print"),
-    calmError: calm.error, onCalmRetry: calm.retry,
-  });
+  // One print element, Home XOR Night (door-on print lives in Night's More).
+  const printSection = <PrintSection event={event} guests={guests} tables={tables} theme={theme}
+    hasSeating={d.seating} lastPrint={calm.lastPrint} onPrintPack={() => calm.act("print")}
+    calmError={calm.error} onCalmRetry={calm.retry} />;
   // Stale named in every room (Home via StatsSection); silent while fresh.
   const staleLine = <StaleDataLine lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale}
     onRetry={() => void d.load()} staleOnly />;
@@ -107,8 +106,9 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
     placeId,
     active: place.active === placeId,
     needCount: needs[placeId],
-    // Home/Invitation primaries live in-body (gold / sticky Share), no header voice.
-    nextStep: placeId === "home" || placeId === "invitation" ? null : nextSteps[placeId],
+    // Home/Invitation/Night primaries live in-body (gold / sticky
+    // Share / gold Open-the-door), so no small header voice.
+    nextStep: placeId === "home" || placeId === "invitation" || placeId === "night" ? null : nextSteps[placeId],
   });
   const homePrimary = nextSteps.home!;
 
@@ -196,7 +196,6 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
             onApprove={(id) => d.guestAction(id, "approve")}
             onRemind={(id) => d.guestAction(id, "remind")}
             onInviteSent={(id) => d.guestAction(id, "invite-sent")} theme={theme} hasSeating={d.seating} />
-          <AccessRequests guests={guests} theme={theme} />
           {caps.hasMeals && stats && <MealCounts event={event} stats={stats} theme={theme} />}
           {caps.hasMeals && (
             <CateringFreeze event={event} guests={guests} theme={theme}
@@ -223,39 +222,32 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           </RoomMore>
         </DashboardPlace>
 
-        {/* Night only when the door is on — no ghost. */}
+        {/* Night (Design41 S4) only when the door is on — no ghost.
+            Readiness verdict + blockers lead, one gold Open-the-door,
+            credential + checklist row in reach; print, report, host
+            access and config behind the one More (legacy hashes open
+            it). Confirmation-only never renders this room. */}
         {nightVisible(caps) && (
-          <DashboardPlace {...placeProps("night")}>
+          <DashboardPlace {...placeProps("night")}
+            verdict={stats ? <NightVerdict phase={phase} arrived={stats.arrived} expected={stats.confirmed} /> : undefined}>
             {staleLine}
-            {caps.hasDoor && stats && (
-              <p className="chrome-ink-2 mt-4 text-sm font-semibold" data-door-counts>
-                {dict.doorProgressCount
-                  .replace("{arrived}", String(stats.arrived))
-                  .replace("{expected}", String(stats.confirmed))}
-              </p>
-            )}
-            {caps.hasDoor && (
-              <>
-                <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">
-                  {event.doorMode === "name-list" ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat}
-                </p>
-                <DoorSetupChecklist event={event} theme={theme} simpleConfirmation={simpleConfirmation} />
-                <DoorCredentialPanel eventId={eventId} />
-                <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={d.data.deputy?.name ?? null} />
-              </>
-            )}
-            {printSection}
-            {nightReport}
-            <RoomSettings room="night" active={place.active === "night"} eventId={eventId} isDemo={isDemo} />
+            <Link href={`/door?event=${eventId}`} data-night-primary
+              className="btn-gold mt-5 flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
+              {dict.homeOpenDoor}
+            </Link>
+            <DoorCredentialPanel eventId={eventId} />
+            <DoorSetupChecklist event={event} theme={theme} simpleConfirmation={simpleConfirmation} />
+            <RoomMore settingsRoom="night" dataAttr="data-night-more"
+              extraIds={["print-plan", "print-cards", "print-pack", "night-report", "dashboard-access"]}>
+              <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={d.data.deputy?.name ?? null} />
+              {printSection}
+              {nightReport}
+              <RoomSettings room="night" active={place.active === "night"} eventId={eventId} isDemo={isDemo} />
+            </RoomMore>
           </DashboardPlace>
         )}
       </div>
     </main>
     </>
   );
-}
-
-/** One print element, rendered Home (doorless) XOR Night (door on). */
-function renderPrintSection(props: ComponentProps<typeof PrintSection>) {
-  return <PrintSection {...props} />;
 }

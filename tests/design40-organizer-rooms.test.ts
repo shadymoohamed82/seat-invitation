@@ -192,7 +192,11 @@ describe("S1 — RoomDoors status rows + Home More + gold primary", () => {
   it("composer: one More disclosure on Home, one gold primary, verdict replaces purpose stack", () => {
     const dash = read("src/components/Dashboard.tsx");
     expect(dash).toContain("data-home-primary");
-    expect(dash.match(/btn-gold/g)).toHaveLength(1);
+    // S4: two golds in the composer, one per room (Home primary +
+    // Night Open-the-door) — rooms never co-visible; per-room
+    // single-gold is pinned in design41-s4-night-readiness.
+    expect(dash.match(/btn-gold/g)).toHaveLength(2);
+    expect(dash).toContain("data-night-primary");
     const place = read("src/components/dashboard/DashboardPlace.tsx");
     expect(place).toContain("verdict");
     expect(place).toContain("RoomMore");

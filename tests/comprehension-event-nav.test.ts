@@ -69,7 +69,10 @@ describe("event workspace frame", () => {
     const dash = read("src/components/Dashboard.tsx");
     expect(dash).toContain("caps={caps}");
     expect(dash).toContain("{caps.hasHall && venue && (");
-    expect(dash).toContain("{caps.hasDoor && (");
+    // Design41 S4: Night room gate is nightVisible(caps) — door
+    // truth derived from caps in dashboardPlaces, same no-ghost law.
+    expect(dash).toContain("{nightVisible(caps) && (");
+    expect(dash).not.toContain("{caps.hasDoor && (");
     expect(menu).toContain("visibleDestinations");
   });
   it("labels reused are language-pure EN/AR pairs", () => {

@@ -4,6 +4,12 @@
  * the numbers they gave the kitchen; later changes show as an
  * honest diff with a draft they copy and send THEMSELVES.
  * Nothing here sends anything, ever.
+ *
+ * Design40 S2: a disclosure row directly under the one meals line
+ * (MealCounts) — summary carries covers + meal numbers once, the
+ * freeze/diff/draft detail opens on demand. Load/act failures
+ * render OUTSIDE the disclosure so an error can never hide folded.
+ * Freeze/unfreeze/copy outcomes are unchanged.
  */
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
@@ -43,22 +49,41 @@ export default function CateringFreeze({
       })
     : "";
   const mealName = (m: string) => mealDisplayName(event.mealOptions, event.mealOptionsAr, m, lang);
+  const coversLine = (
+    <>
+      {dict.calmCovers}: <bdi dir="ltr">{now.covers}</bdi>
+      {event.mealOptions.map((m) => (
+        <span key={m}> · {mealName(m)} <bdi dir="ltr">{now.meals[m] ?? 0}</bdi></span>
+      ))}
+    </>
+  );
   return (
-    <section id="catering-freeze" className="card-admin mt-6 p-4">
-      <h2 className="font-serif text-2xl font-semibold">{dict.calmFreezeTitle}</h2>
-      <p className="mt-1 text-sm chrome-ink-2">{dict.calmFreezeWhat}</p>
-      <p className="mt-2 text-sm">
-        {dict.calmCovers}: <bdi dir="ltr">{now.covers}</bdi>
-        {event.mealOptions.map((m) => (
-          <span key={m}> · {mealName(m)} <bdi dir="ltr">{now.meals[m] ?? 0}</bdi></span>
-        ))}
-      </p>
+    <section id="catering-freeze" className="mt-2">
       {calmError === "load" && onCalmRetry && (
         <LoadFailedNotice onRetry={onCalmRetry} />
       )}
       {calmError === "act" && (
         <ErrorNotice title={dict.errorTitle} reason={dict.errorWhy} action={dict.errorNext} />
       )}
+      <details data-catering-freeze>
+        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 text-sm [&::-webkit-details-marker]:hidden">
+          <strong>{dict.calmFreezeTitle}</strong>
+          {/* Covers only here: per-meal numbers live once, on the
+              MealCounts line directly above; detail repeats them
+              inside the disclosure, on demand. */}
+          <span className="chrome-ink-2">
+            {dict.calmCovers}: <bdi dir="ltr">{now.covers}</bdi>
+          </span>
+          {freeze && (
+            <span className="chrome-ink-2">
+              · {dict.calmFrozenAt}{" "}
+              <bdi>{new Date(freeze.frozenAt).toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</bdi>
+            </span>
+          )}
+          <span aria-hidden="true" className="ms-auto">⌄</span>
+        </summary>
+        <p className="mt-1 text-sm chrome-ink-2">{dict.calmFreezeWhat}</p>
+        <p className="mt-2 text-sm">{coversLine}</p>
       {!freeze ? (
         <button type="button" disabled={busy || calmError === "load"} onClick={onFreeze}
           className="pill-action mt-3 min-h-11 rounded-full border px-4 py-2 text-sm font-semibold">
@@ -100,6 +125,7 @@ export default function CateringFreeze({
           </button>
         </div>
       )}
+      </details>
     </section>
   );
 }

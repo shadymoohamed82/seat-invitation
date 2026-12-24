@@ -1,13 +1,16 @@
 "use client";
 
 /**
- * Guest journey, step 2 — the hall twin (seat map).
- * The twin map drawn from the venue's layout data; if the organizer
- * provided a photo of the place, it appears only as a small optional
- * thumbnail the guest can tap to view — never a banner, never
- * render-blocking. A held seat shows the hold bar with its timer and
- * the confirm button; the back link returns to the invitation (not
- * to any dashboard — a guest has no dashboard).
+ * Guest journey, step 2 — the hall twin (seat map), Design41
+ * Slice E order: orientation + the task lead. The map is the hero;
+ * the old hero 3D button above it is deleted (§3.7 item 9) — 3D is
+ * the quiet second tap after a seat is held (or under the map in
+ * hall-view), never a competitor to picking. The organizer's venue
+ * photo sits below the map as the arrival keepsake, never pushing
+ * the picking map off a phone screen. A held seat shows the sticky
+ * confirm bar (◆ readout in words, hold timer, one primary verb);
+ * the back link returns to the invitation (not to any dashboard —
+ * a guest has no dashboard).
  */
 import { useCallback, useState } from "react";
 import Image from "next/image";
@@ -17,24 +20,6 @@ import { ErrorNotice, HoldTimer, PendingSpinner } from "@/components/ui";
 import { venueName } from "@/lib/i18n-client";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import { freeSeatCount, nearestAlternatives } from "@/lib/shared/door-rush";
-
-/** Small 3D-cube mark for the hero button (inline SVG, currentColor — no new asset). */
-function CubeIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <path d="M12 2.5 21 7.5v9l-9 5-9-5v-9l9-5z" />
-      <path d="M12 12 21 7.5M12 12v9.5M12 12 3 7.5" />
-    </svg>
-  );
-}
 
 export interface MapNotice {
   title: string;
@@ -119,12 +104,13 @@ export default function HallStep({
   lookOnly?: boolean;
 }) {
   const { dict, lang } = useLang();
-  // 3D Option 1: the hero button lives here, above the map; the
-  // hold card's "my table in 3D" lives below it. Both open 3D
-  // through SeatMap's open-signal (a counter, so two taps on the
-  // same table still open). SeatMap reports the offer's state —
-  // the hero shows only while 3D is actually available; when it
-  // is not, SeatMap's own reason line shows in its place.
+  // Design41 Slice E: no hero 3D button. The quiet verbs — under
+  // the map in hall-view, in the sticky confirm bar after a pick —
+  // open 3D through SeatMap's open-signal (a counter, so two taps
+  // on the same table still open). SeatMap reports the offer's
+  // state; the verbs show only while 3D is actually available and
+  // the guest is on the 2D map, otherwise SeatMap's reason line
+  // shows in their place.
   const [threeDStatus, setThreeDStatus] = useState({
     available: false,
     failed: false,
@@ -174,29 +160,6 @@ export default function HallStep({
       <p className="mt-2 text-center text-sm opacity-70">
         {viewOnly || lookOnly ? dict.hallViewHint : dict.mapHint}
       </p>
-      {/* 3D Option 1: the hero control — the one way into 3D on
-          the hall step. Full width (same 560 px as the map),
-          48 px tall, gold-outlined, with the cube mark. 2D stays
-          the default: this opens 3D only on a tap, never by
-          itself. Shown only while 3D is available and the guest
-          is on the 2D map; otherwise SeatMap's reason line shows
-          in its place, above the map. */}
-      {threeDStatus.available && threeDStatus.mode === "2d" && (
-        <button
-          type="button"
-          onClick={() => open3D(null)}
-          className="mx-auto mt-4 flex h-12 w-full max-w-[560px] items-center justify-center gap-3 rounded-2xl border-2 px-4"
-          style={{ borderColor: `${theme.gold}aa`, color: theme.ink }}
-        >
-          <CubeIcon className="h-5 w-5 shrink-0" />
-          <span className="text-center leading-tight">
-            <span className="block text-[15px] font-bold">{dict.view3D}</span>
-            <span className="block text-[11px] opacity-70">
-              {viewOnly || lookOnly ? dict.view3DHeroSubView : dict.view3DHeroSub}
-            </span>
-          </span>
-        </button>
-      )}
       {/* v2.8 Wave 2 (§c.1): approval mode says so before the guest
           picks — "your seat pick goes to the host for approval". */}
       {!viewOnly && !lookOnly && approvalMode && (
@@ -229,38 +192,6 @@ export default function HallStep({
             ? ` — ${dict.seatsHeldMore.replace("{remaining}", String(seatsLeft))}`
             : ` — ${dict.seatsHeldDone}`}
         </p>
-      )}
-      {/* Organizer-provided photo — the "photo + map" screen: the
-          real place on top, "Pick your seat" below. Step 8 (F P9b):
-          the banner is the SAME for a built-in hall and a custom
-          hall whenever a real photo exists. Content check (pinned
-          in tests/platform-feel-step8.test.ts): every built-in
-          venue ships with photo: null — a built-in hall never has
-          a stock image, so any photo it shows is one the organizer
-          uploaded, i.e. a real photo of the place. No thumbnail,
-          no enlargement of a stock image: the thumbnail branch is
-          gone, and a hall with no photo still shows no photo at all.
-          v2.23 Scope 4: the banner is a fixed 16/10 phone-sized
-          frame (object-cover, object-center) with the scrim +
-          frosted caption chip — the old banner had no fixed aspect
-          (a tall photo pushed the map off-screen) and the caption
-          sat below it on a flat bar. */}
-      {venue.photo && (
-        <div className="relative mt-4 aspect-[16/10] overflow-hidden rounded-2xl">
-          <Image
-            src={venue.photo}
-            alt={venueName(venue, lang)}
-            width={800}
-            height={500}
-            loading="lazy"
-            unoptimized={venue.photo.startsWith("data:")}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="photo-scrim absolute inset-0" aria-hidden />
-          <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
-            {dict.thePlace}
-          </p>
-        </div>
       )}
       {notice && (
         <ErrorNotice
@@ -334,6 +265,45 @@ export default function HallStep({
           pathSeatId={pathTargetId}
         />
       </div>
+      {/* Beat 4 quiet verb, hall-view/look-only: no seat to pick,
+          so 3D waits under the revealed room — one quiet line,
+          view copy, never pick copy. Picking guests meet 3D in
+          the sticky confirm bar after their seat is held. */}
+      {(viewOnly || lookOnly) && threeDStatus.available && threeDStatus.mode === "2d" && (
+        <div className="mt-2 text-center">
+          <button
+            type="button"
+            onClick={() => open3D(null)}
+            className="mx-auto flex min-h-11 items-center px-4 py-2 text-[15px] font-bold underline underline-offset-4"
+            style={{ color: theme.ink }}
+          >
+            {dict.view3D}
+          </button>
+          <p className="-mt-1 text-xs opacity-60">{dict.view3DHeroSubView}</p>
+        </div>
+      )}
+      {/* Arrival keepsake (Design41 Slice E): the organizer's real
+          photo of the place, below the map — emotion after
+          orientation, never a banner pushing picking off-screen.
+          Built-in venues ship photo: null, so any photo here is
+          the organizer's own, never stock. */}
+      {venue.photo && (
+        <div className="relative mt-4 aspect-[21/9] overflow-hidden rounded-2xl">
+          <Image
+            src={venue.photo}
+            alt={venueName(venue, lang)}
+            width={800}
+            height={343}
+            loading="lazy"
+            unoptimized={venue.photo.startsWith("data:")}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="photo-scrim absolute inset-0" aria-hidden />
+          <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
+            {dict.thePlace}
+          </p>
+        </div>
+      )}
       {/* L-05: while a hold is in flight and no seat is held yet,
           the confirm bar slides up with a PENDING state — the gold
           sweep + spinner + the specific verb — instead of silence.
@@ -342,7 +312,7 @@ export default function HallStep({
           a seat (myHeld above). */}
       {!viewOnly && !lookOnly && pendingSeatId && myHeld.length === 0 && (
         <div
-          className="btn-shimmer mt-4 rounded-2xl border p-4 text-center shadow-sm"
+          className="btn-shimmer sticky bottom-3 z-10 mt-4 rounded-2xl border p-4 text-center shadow-lg"
           style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
           aria-busy="true"
         >
@@ -354,10 +324,11 @@ export default function HallStep({
       )}
       {!viewOnly && !lookOnly && myHeld.length > 0 && (
         <div
-          className="night-bar-rise mt-4 rounded-2xl border p-4 text-center shadow-sm"
+          className="night-bar-rise sticky bottom-3 z-10 mt-4 rounded-2xl border p-4 text-center shadow-lg"
           style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
         >
           <p className="font-semibold">
+            <span aria-hidden style={{ color: theme.gold }}>◆</span>{" "}
             {myHeld.map((s) => seatLabelOf(s)).join(", ")}
           </p>
           {holdExpiresAt && (
@@ -369,27 +340,27 @@ export default function HallStep({
             <button
               type="button"
               onClick={onConfirm}
-              className="btn-gold btn-shimmer flex-1 rounded-full px-6 py-3.5 text-sm font-bold"
+              className="btn-gold btn-shimmer min-h-12 flex-1 rounded-full px-6 py-3.5 text-sm font-bold"
             >
               {dict.confirmYourSeat}
             </button>
-            {/* 3D Option 1: the high-intent moment — right after
+            {/* Beat 4 quiet verb — right after
                 the pick, the guest is offered their own table in
                 3D, focused on the held table. Beside confirm on
                 wide screens, under it on a phone. The hold timer
                 keeps running and confirm stays visible under the
-                3D view, exactly as today. B-ordering: the golden
-                path draws on 2D first (not in this head yet); this
-                offer only appears once the hold — and its card —
-                has landed, never stacked on another motion.
+                3D view, exactly as today. The golden path has
+                already drawn on the 2D map above; this quiet verb
+                only appears once the hold — and its bar — has
+                landed, never stacked on another motion.
                 Hidden while the guest is already in 3D — the
                 toolbar's "Find my table" does the re-focus there. */}
             {threeDStatus.available && threeDStatus.mode === "2d" && (
               <button
                 type="button"
                 onClick={() => open3D(myHeld[0]?.tableLabel ?? null)}
-                className="flex-1 rounded-full border-2 px-6 py-3.5 text-sm font-bold"
-                style={{ borderColor: `${theme.gold}aa`, color: theme.ink }}
+                className="min-h-12 flex-1 rounded-full px-6 py-3.5 text-sm font-bold underline underline-offset-4"
+                style={{ color: theme.ink }}
               >
                 {dict.viewMyTable3D}
               </button>
@@ -409,7 +380,7 @@ export default function HallStep({
       <button
         type="button"
         onClick={onBack}
-        className="mt-4 w-full text-sm underline opacity-70"
+        className="mt-2 flex min-h-11 w-full items-center justify-center text-sm underline opacity-70"
       >
         <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {lookOnly ? dict.backToYourCard : dict.backToInvitation}
       </button>

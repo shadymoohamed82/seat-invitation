@@ -1,55 +1,48 @@
 "use client";
 
 /**
- * The invitation's hall moment (slice E) — the 2D twin preview with
- * one tap into 3D, inside the invitation itself.
+ * The invitation's hall chapter — arrival, doors, reveal, seat lit
+ * (Design41 Slice E, spec §3.6 beats 1–4; beat 5 is the EntryCard
+ * ticket). 2D-first: the twin is the room, 3D a quiet second tap.
  *
- * Before this, the hall lived only AFTER the reply CTA: a wedding
- * that turned the hall on (view + 3D, no seating, no QR) showed a
- * line of text promising a map ("the map on your invitation shows
- * it") and no map; a company guest met the room for the first time
- * on the pick screen. Now the invitation carries the room: the real
- * twin shape (the venue's own layout, never invented), calm and
- * look-only — no legend, no booked burgundy to decode, nothing to
- * pick here — and ONE gold-outlined tap, "Step inside in 3D", or
- * "See it from your seat" when the guest's seat is already chosen.
+ * Beat 1 ARRIVAL — hall name, city and, when a seat is already the
+ * guest's, their readout in words (◆ + seatDisplayLabel, only facts
+ * we truly have) sit OUTSIDE the doors, in the DOM at first paint.
+ * Information never waits on animation: the twin mounts under the
+ * doors from the first frame, never display:none.
+ * Beat 2 DOORS — two arch panels in the world material part in
+ * 600ms on the one verb, "Step inside"; Skip shows while they part
+ * and lands the final frame at once. Reduced-motion guests (and
+ * embedded look-only previews, where the place is already named)
+ * start on the final frame — no ritual to get past.
+ * Beat 3 REVEAL — the twin under a night veil; stage / dance-floor /
+ * entrance anchors are SeatMap's own labels, orientation first.
+ * Beat 4 SEAT LIT — the veil opens around the guest's table (gold
+ * ring + ◆ readout already in words above), the entrance path
+ * draws once (SeatMap pathSeatId), everything else steps back.
+ * No assigned seat: the veil lifts fully — the room, calm.
  *
- * Persona-true: rendered only when the event HAS a hall (the caller
- * derives that from data via guest-journey.ts); no hall = no section,
- * no dead button. 3D is tap-only and lazy — Hall3DView mounts only
- * in 3D mode, so the three.js chunk never touches a guest who only
- * reads the invitation; reduced-motion guests get the camera jump
- * Hall3D already honours. Waheed: emotion first (the room where the
- * night happens, before mechanics), one distinct element (the twin
- * in its arch frame), one next step (the 3D tap; the reply CTA
- * below stays the page's primary action), choice diet (no second
- * 3D pill — the toolbar's small pill is suppressed here).
+ * Persona-true: rendered only when the event HAS a hall (caller
+ * derives via guest-journey.ts); no hall = no chapter, no ghost.
+ * Hall-view-only gets beats 1–3 + venue facts, no seat theatre.
+ * 3D stays tap-only lazy (Hall3DView mounts in 3D mode only) and
+ * is now ONE quiet verb under the frame — the big outlined button
+ * that competed with the room is deleted (§3.7 item 9). Waheed:
+ * emotion first (the doorway of the night), measured accent (gold
+ * on seam, ◆ and the one verb), one distinct element (the arch
+ * doors), one next step per beat, choice diet, calm — still until
+ * tapped, one 600ms parting, nothing loops.
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
-import { venueCity, venueName } from "@/lib/i18n-client";
+import { seatDisplayLabel, venueCity, venueName } from "@/lib/i18n-client";
 import { eyebrowGold, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
 import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 import type { HallMomentMode } from "@/lib/shared/guest-journey";
 
-function CubeIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <path d="M12 2.5 21 7.5v9l-9 5-9-5v-9l9-5z" />
-      <path d="M12 12 21 7.5M12 12v9.5M12 12 3 7.5" />
-    </svg>
-  );
-}
+const clampPct = (n: number) => Math.min(92, Math.max(8, n));
 
 export default function HallInviteMoment({
   venue,
@@ -70,7 +63,8 @@ export default function HallInviteMoment({
   focusTableLabel?: string | null;
   mySeatIds?: Set<string>;
   /** Inside a section that already names the place (ceremony
-   *  location, film hall): twin + 3D only, no repeated name/photo. */
+   *  location, film hall, sample): final frame at once, twin +
+   *  quiet 3D only, no repeated name/photo, no doors ritual. */
   embedded?: boolean;
 }) {
   const { dict, lang } = useLang();
@@ -91,6 +85,38 @@ export default function HallInviteMoment({
   );
   const [threeDRequest, setThreeDRequest] = useState(0);
 
+  // Doors: closed only for the standalone chapter. `parting` is the
+  // 600ms window where Skip is visible; `instant` (Skip or reduced
+  // motion) removes the transition so the final frame lands at once.
+  const [entered, setEntered] = useState(embedded);
+  const [parting, setParting] = useState(false);
+  const [instant, setInstant] = useState(embedded);
+  const partTimer = useRef<number | null>(null);
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setInstant(true);
+      setEntered(true);
+    }
+    return () => {
+      if (partTimer.current) window.clearTimeout(partTimer.current);
+    };
+  }, []);
+  const stepInside = useCallback(() => {
+    setEntered(true);
+    setParting(true);
+    partTimer.current = window.setTimeout(() => setParting(false), 600);
+  }, []);
+  const skipDoors = useCallback(() => {
+    if (partTimer.current) window.clearTimeout(partTimer.current);
+    setInstant(true);
+    setEntered(true);
+    setParting(false);
+  }, []);
+
   // The preview is the room's SHAPE, not its live availability:
   // other guests' holds/bookings are not the invitation's story and
   // burgundy without a legend is jargon. The guest's own chosen
@@ -107,14 +133,30 @@ export default function HallInviteMoment({
     }));
   }, [tables, venue, mySeatIds]);
 
+  // Beat 1/4 facts: the guest's own seat, in words, from real data
+  // only. No seat assigned = no readout, no invented proximity.
+  const mySeat = useMemo(() => {
+    if (!mySeatIds || mySeatIds.size === 0) return null;
+    for (const t of tables) {
+      const seat = t.seats.find((s) => mySeatIds.has(s.id));
+      if (seat) return { table: t, seat };
+    }
+    return null;
+  }, [tables, mySeatIds]);
+  const mySeatId = mySeat?.seat.id ?? null;
+  // Night-veil opening around the guest's table (plan x 0–100,
+  // y 0–130 → frame %). Approximate by design: a glow, not a claim.
+  const litX = mySeat ? clampPct(mySeat.table.x) : 50;
+  const litY = mySeat ? clampPct((mySeat.table.y / 130) * 100) : 50;
+
   const gold = eyebrowGold(theme);
-  const buttonLabel = mode === "from-seat" ? dict.hallMomentFromSeat : dict.hallMomentStepInside;
-  const buttonSub =
-    mode === "from-seat"
-      ? dict.hallMomentFromSeatSub
-      : mode === "view"
-        ? dict.hallMomentViewSub
-        : dict.hallMomentPreviewSub;
+  const arrivalLine = mySeat
+    ? dict.hallArrivalTableWaiting
+    : mode === "view"
+      ? dict.hallMomentViewSub
+      : dict.hallMomentPreviewSub;
+  const quietThreeDLabel =
+    mode === "from-seat" ? dict.hallMomentFromSeat : dict.view3D;
 
   return (
     <section
@@ -134,9 +176,22 @@ export default function HallInviteMoment({
           <bdi>{venueCity(venue, lang)}</bdi>
         </p>
       )}
+      {/* Beat 1: emotion + the guest's facts, before any tap. The
+          ◆ + words carry the seat — never colour alone. */}
+      <p className="mt-2 text-[15px]" style={{ color: theme.muted }}>
+        {arrivalLine}
+      </p>
       </>)}
+      {mySeat && (
+        <p data-hall-seat-readout className="mt-1 text-base font-bold">
+          <span aria-hidden style={{ color: gold }}>◆</span>{" "}
+          <span dir="ltr">
+            {seatDisplayLabel(mySeat.table.kind, mySeat.table.displayName ?? mySeat.table.label, mySeat.seat.label, dict)}
+          </span>
+        </p>
+      )}
       <div
-        className="mt-6 overflow-hidden border shadow-sm"
+        className="relative mt-6 overflow-hidden border shadow-sm"
         style={{
           borderColor: `${theme.gold}59`,
           background: theme.surface,
@@ -158,7 +213,7 @@ export default function HallInviteMoment({
             <div className="photo-scrim absolute inset-0" aria-hidden />
           </div>
         )}
-        <div className="px-3 pb-3 pt-4">
+        <div className="relative px-3 pb-3 pt-4">
           <SeatMap
             tables={previewTables}
             theme={theme}
@@ -170,21 +225,113 @@ export default function HallInviteMoment({
             open3DSignal={threeDRequest}
             open3DFocusLabel={focusTableLabel}
             onThreeDStatus={handleThreeDStatus}
+            pathSeatId={mySeatId}
           />
+          {/* Beat 3/4: the night veil. Darkens the room so anchors
+              read first; opens around the guest's table so their
+              seat is the one lit object. No seat = veil lifts. */}
+          <div
+            data-hall-night-veil
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              opacity: entered ? 1 : 0,
+              transition: instant ? "none" : "opacity 600ms ease",
+              background: mySeat
+                ? `radial-gradient(circle at ${litX}% ${litY}%, transparent 0 16%, rgba(43,29,16,.27) 46%)`
+                : "radial-gradient(circle at 50% 46%, transparent 0 58%, rgba(43,29,16,.13) 100%)",
+            }}
+          />
+          {/* Beat 2: the arch doors. Decorative panels over a twin
+              that is already in the DOM; the whole doorway is the
+              one 44px+ tap target carrying the one verb. */}
+          {!embedded && (
+            <button
+              type="button"
+              data-hall-doors
+              onClick={entered ? undefined : stepInside}
+              aria-hidden={entered || undefined}
+              tabIndex={entered ? -1 : 0}
+              className={`absolute inset-0 block h-full w-full cursor-pointer ${entered && !parting ? "invisible" : ""}`}
+              style={{ pointerEvents: entered ? "none" : "auto" }}
+            >
+              {(["start", "end"] as const).map((side) => (
+                <span
+                  key={side}
+                  aria-hidden
+                  className="absolute inset-y-0 block w-1/2"
+                  style={{
+                    [side === "start" ? "insetInlineStart" : "insetInlineEnd"]: 0,
+                    background: `linear-gradient(${side === "start" ? "to left" : "to right"}, ${theme.surface} 78%, ${theme.gold}26)`,
+                    borderInlineEnd: side === "start" ? `1px solid ${theme.gold}80` : undefined,
+                    borderInlineStart: side === "end" ? `1px solid ${theme.gold}80` : undefined,
+                    // Panels part OUTWARD: in RTL the start panel
+                    // sits on the right, so its sign flips.
+                    transform: entered
+                      ? `translateX(${(side === "start") === (lang !== "ar") ? "-102%" : "102%"})`
+                      : "translateX(0)",
+                    transition: instant ? "none" : "transform 600ms ease",
+                  }}
+                >
+                  {/* Inner arch line-art: each panel carries half
+                      the doorway, meeting at the seam — material,
+                      not a blank shutter. */}
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-5 block border"
+                    style={{
+                      [side === "start" ? "insetInlineStart" : "insetInlineEnd"]: "14%",
+                      [side === "start" ? "insetInlineEnd" : "insetInlineStart"]: 0,
+                      borderColor: `${theme.gold}4d`,
+                      borderInlineEnd: side === "start" ? "none" : undefined,
+                      borderInlineStart: side === "end" ? "none" : undefined,
+                      // Curve on the outer corner; mirrors in RTL
+                      // where the start panel sits on the right.
+                      borderRadius:
+                        (side === "start") === (lang !== "ar")
+                          ? "999px 0 0 0"
+                          : "0 999px 0 0",
+                    }}
+                  />
+                </span>
+              ))}
+              <span
+                aria-hidden
+                className="absolute left-1/2 top-[38%] -translate-x-1/2 text-lg"
+                style={{ color: gold, opacity: entered ? 0 : 1, transition: instant ? "none" : "opacity 200ms ease" }}
+              >
+                ◆
+              </span>
+              <span
+                className="btn-gold absolute bottom-5 left-1/2 flex min-h-11 -translate-x-1/2 items-center whitespace-nowrap rounded-full px-6 py-2.5 text-[15px] font-bold"
+                style={{ opacity: entered ? 0 : 1, transition: instant ? "none" : "opacity 200ms ease" }}
+              >
+                {dict.hallArrivalStepInside}
+              </span>
+            </button>
+          )}
+          {parting && !instant && (
+            <button
+              type="button"
+              onClick={skipDoors}
+              className="absolute bottom-3 end-3 z-10 flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold shadow-sm"
+              style={{ borderColor: `${theme.gold}aa`, background: theme.surface, color: theme.ink }}
+            >
+              {dict.hallArrivalSkip}
+            </button>
+          )}
         </div>
       </div>
-      {threeDStatus.available && threeDStatus.mode === "2d" && (
+      {/* Beat 4's optional second tap: one quiet verb, only once the
+          guest is inside (or in an embedded final frame). */}
+      {entered && threeDStatus.available && threeDStatus.mode === "2d" && (
         <button
           type="button"
           onClick={() => setThreeDRequest((n) => n + 1)}
-          className="mx-auto mt-4 flex min-h-12 w-full max-w-[560px] items-center justify-center gap-3 rounded-2xl border-2 px-4 py-2"
-          style={{ borderColor: `${theme.gold}aa`, color: theme.ink }}
+          className="mx-auto mt-2 flex min-h-11 items-center px-4 py-2 text-[15px] font-bold underline underline-offset-4"
+          style={{ color: theme.ink }}
         >
-          <CubeIcon className="h-5 w-5 shrink-0" />
-          <span className="text-center leading-tight">
-            <span className="block text-[15px] font-bold">{buttonLabel}</span>
-            <span className="block text-[11px] opacity-70">{buttonSub}</span>
-          </span>
+          {quietThreeDLabel}
         </button>
       )}
     </section>

@@ -29,6 +29,14 @@
  * The card stays paper-white with dark ink in BOTH themes (the
  * .entry-ticket rule) — on a dark theme the event ink is light cream,
  * which would be unreadable on white (v1.2).
+ *
+ * Design41 Slice E material (beat 5): the ticket now belongs to the
+ * invitation the guest just scrolled — an arch top (the hall
+ * doorway's shape), a gold hairline inset frame, and a perforated
+ * stub line above the door section, so the last object of the night
+ * looks like the first. Hierarchy, order and ink are unchanged;
+ * a confirmation-only guest gets no perforation theatre (nothing
+ * to show at a door = no stub).
  */
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
@@ -255,8 +263,13 @@ export default function EntryCard({
         <h2 className="font-script mt-2 text-6xl leading-tight">{dict.seeYouThere}</h2>
       </div>
       <div
-        className="entry-ticket mx-auto mt-6 max-w-sm rounded-3xl border-2 p-6 shadow-xl"
-        style={{ borderColor: `${theme.gold}66`, color: "#2A1D13" }}
+        className="entry-ticket mx-auto mt-6 max-w-sm border-2 px-6 pb-6 pt-10"
+        style={{
+          borderColor: `${theme.gold}66`,
+          color: "#2A1D13",
+          borderRadius: "999px 999px 24px 24px",
+          boxShadow: `inset 0 0 0 1px ${theme.gold}38, 0 24px 48px -24px rgba(59,42,30,.45)`,
+        }}
       >
         {/* (1) Event identity — name + date + time + venue (seal removed, Shady 2026-12-13). */}
         <p className="font-script mt-3 break-words text-3xl leading-tight [overflow-wrap:anywhere]">
@@ -367,7 +380,7 @@ export default function EntryCard({
               <button
                 type="button"
                 onClick={onFindMyTable}
-                className="pill-action mt-3 rounded-full border px-4 py-2 text-sm font-bold"
+                className="pill-action mt-3 inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
                 style={{ borderColor: `${theme.gold}88`, color: "#2A1D13" }}
               >
                 {dict.findMyTable}
@@ -384,7 +397,20 @@ export default function EntryCard({
           </p>
         )}
 
-        <div className="mx-auto my-4 h-px w-24" style={{ background: `${theme.gold}66` }} aria-hidden />
+        {/* Perforated stub line: the tear-off edge between the
+            keepsake (identity, name, seat) and the door section.
+            Absent for a simple confirmation — no stub, no theatre. */}
+        {!simpleConfirmation && (
+          <div data-ticket-perforation aria-hidden className="relative -mx-6 my-5">
+            <div className="border-t-2 border-dashed" style={{ borderColor: `${theme.gold}59` }} />
+            <span
+              className="entry-ticket absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2 text-[11px]"
+              style={{ color: theme.gold }}
+            >
+              ◆
+            </span>
+          </div>
+        )}
 
         {/* (5) QR on white, always — + entry code under it. In
             name-list mode there is NO QR: no image, no fetch, no
@@ -440,7 +466,7 @@ export default function EntryCard({
           <button
             type="button"
             onClick={onSeeHallAgain}
-            className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
+            className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: `${theme.gold}88` }}
           >
             {dict.seeHallAgain}
@@ -453,7 +479,7 @@ export default function EntryCard({
             <button
               type="button"
               onClick={onChangeSeat}
-              className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
+              className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold"
               style={{ borderColor: `${theme.gold}88` }}
             >
               {dict.changeMySeat}
@@ -463,7 +489,7 @@ export default function EntryCard({
             <button
               type="button"
               onClick={onChangeMeal}
-              className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
+              className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold"
               style={{ borderColor: `${theme.gold}88` }}
             >
               {dict.changeMyMeal}

@@ -39,7 +39,10 @@ describe("wedding dashboard share", () => {
     expect(dash).toContain("useDashboardPlace(caps)");
     const shareAt = dash.indexOf('placeProps("invitation")');
     expect(dash.indexOf("<LinksPanel")).toBeGreaterThan(shareAt);
-    expect(dash.indexOf("<LinksPanel")).toBeLessThan(dash.indexOf("<PrintSection"));
+    // S4: the one print element is defined above the rooms and
+    // rendered Home XOR Night's More — pin place order instead.
+    expect(dash.indexOf("<LinksPanel")).toBeLessThan(dash.indexOf('placeProps("night")'));
+    expect(dash.indexOf("{printSection}", dash.indexOf("data-night-more"))).toBeGreaterThan(dash.indexOf("data-night-more"));
   });
 });
 

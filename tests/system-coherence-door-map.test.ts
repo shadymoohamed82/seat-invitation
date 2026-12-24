@@ -77,8 +77,16 @@ describe("confirmation-only occasion has no ghost door", () => {
     const places = readFileSync("src/components/dashboard/dashboardPlaces.ts", "utf8");
     expect(places).toContain("/door?event=${input.eventId}");
     expect(places).toContain("input.hasDoor");
-    expect(dash).toContain("dict.doorCheckInWhatNameList");
-    expect(dash).toContain("{caps.hasDoor && (");
+    // Design41 S4: explainer lives inside the door checklist fold,
+    // Night room gated by nightVisible(caps) — same door truth,
+    // one disclosure instead of a standing paragraph.
+    const checklist = readFileSync(
+      "src/components/dashboard/DoorSetupChecklist.tsx",
+      "utf8",
+    );
+    expect(checklist).toContain("dict.doorCheckInWhatNameList");
+    expect(dash).toContain("{nightVisible(caps) && (");
+    expect(dash).not.toContain("dict.doorCheckInWhatNameList");
   });
   it("settings: name-list on a confirmation-only shape says the plain truth", () => {
     for (const lang of ["en", "ar"] as const) {

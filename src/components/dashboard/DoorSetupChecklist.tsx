@@ -17,10 +17,16 @@
  * checklist now teaches that one path and shares nothing bare.
  *
  * Shows the current state — PIN set or not — from event data
- * (doorPinSet only, never the value). The mounting engineer owns
- * Dashboard.tsx; this component is mounted, not mounted by itself.
+ * (doorPinSet only, never the value).
+ *
+ * Design41 S4: one disclosure row under the credential panel,
+ * not a serif card competing with the readiness verdict. The
+ * summary carries the PIN state once; the steps and the
+ * QR/name-list explainer (demoted from the room lead) live
+ * inside the fold.
  */
 import { useLang } from "@/components/LanguageProvider";
+import { doorPinSetOf } from "./NightReadiness";
 import type { Event, VenueTheme } from "@/lib/types";
 
 export default function DoorSetupChecklist({
@@ -51,13 +57,7 @@ export default function DoorSetupChecklist({
       </section>
     );
   }
-  // PIN set or not — a boolean only. The PIN value itself is never
-  // read, rendered, or passed anywhere from here. (Dashboard events
-  // arrive as a full Event with doorPin, or as a public event with
-  // doorPinSet — accept either shape.)
-  const pinSet =
-    (event as unknown as { doorPinSet?: boolean }).doorPinSet ??
-    event.doorPin !== null;
+  const pinSet = doorPinSetOf(event);
   const settingsHref = "#night-pin"; // credential panel, same Night room
 
   const steps: { done: boolean; text: string; href?: string; linkText?: string }[] = [
@@ -72,13 +72,19 @@ export default function DoorSetupChecklist({
   ];
 
   return (
-    <section
-      className="card-admin p-4"
-      aria-label={dict.doorSetupTitle}
-    >
-      <h2 className="font-serif text-xl font-semibold">{dict.doorSetupTitle}</h2>
-      <p className="mt-1 text-sm font-semibold">
-        {pinSet ? dict.doorSetupPinSet : dict.doorSetupPinNotSet}
+    <details className="chrome-border mt-6 border-t" aria-label={dict.doorSetupTitle}>
+      <summary data-door-checklist-row
+        className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+        <span>
+          {dict.doorSetupTitle}
+          <span className="chrome-ink-2 font-normal">
+            {" · "}{pinSet ? dict.doorSetupPinSet : dict.doorSetupPinNotSet}
+          </span>
+        </span>
+        <span aria-hidden className="chrome-ink-2">⌄</span>
+      </summary>
+      <p className="chrome-ink-2 mt-1 max-w-xl text-sm leading-relaxed">
+        {event.doorMode === "name-list" ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat}
       </p>
       <ol className="mt-3 space-y-2 text-sm">
         {steps.map((step, i) => (
@@ -109,7 +115,7 @@ export default function DoorSetupChecklist({
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--chrome-ink-2)" }}>{dict.doorLinkHint}</p>
-    </section>
+      <p className="mt-3 pb-2 text-xs leading-relaxed" style={{ color: "var(--chrome-ink-2)" }}>{dict.doorLinkHint}</p>
+    </details>
   );
 }

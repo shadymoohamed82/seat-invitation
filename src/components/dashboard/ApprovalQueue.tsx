@@ -207,12 +207,23 @@ export default function ApprovalQueue({
     return true;
   });
 
+  // Design40 S2: no seat requests, no section — an empty serif card
+  // under the guest list is a ghost. A failed load or a just-finished
+  // bulk result still speaks (never silence dressed as empty).
+  const idleEmpty = !requests.length && !loadFailed && !result && !actionError;
+  if (idleEmpty) return null;
   return (
     <section
       id="seat-requests"
-      className="card-admin mt-6 p-4"
+      className="mt-6 border-t pt-4"
+      style={{ borderColor: "var(--gold-hairline)" }}
     >
-      <h2 className="font-serif text-2xl font-semibold">{dict.queueTitle}</h2>
+      <h2 className="text-base font-bold">
+        {dict.queueTitle}
+        {requests.length > 0 && (
+          <span className="tabular-nums"> · {requests.length}</span>
+        )}
+      </h2>
       {result && <p className="mt-2 text-sm font-semibold" role="status">{result}</p>}
       {actionError && (
         <p className="mt-2 text-sm font-semibold" role="alert" style={{ color: "var(--chrome-danger)" }}>

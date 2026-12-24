@@ -85,7 +85,6 @@ export function sectionsForPlace(id: DashboardPlaceId, caps: PlaceCaps): string[
     case "guests":
       return [
         "GuestManager", "ApprovalQueue", "SendQueue",
-        "AccessRequests",
         ...(caps.hasMeals ? ["MealCounts", "CateringFreeze"] : []),
         "SettingsForm:guests",
       ];
@@ -96,7 +95,7 @@ export function sectionsForPlace(id: DashboardPlaceId, caps: PlaceCaps): string[
       return ["InvitationRoom", "LinksPanel", "SettingsForm:invitation"];
     case "night":
       return caps.hasDoor
-        ? ["DoorSetupChecklist", "DoorCredentialPanel", "HostAccessPanel", "PrintSection", "NightReport", "SettingsForm:night"]
+        ? ["DoorCredentialPanel", "DoorSetupChecklist", "HostAccessPanel", "PrintSection", "NightReport", "SettingsForm:night"]
         : [];
   }
 }

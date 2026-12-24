@@ -48,13 +48,15 @@ describe("dashboard places — the five-place map", () => {
     ]);
   });
 
-  it("every existing section appears exactly once across places (20 sections)", () => {
+  it("every existing section appears exactly once across places (19 sections)", () => {
+    // Design41 S2: the access-requests card merged into the guest
+    // list chip + in-row badge; its section is deleted, not hidden.
     const sections = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
-    expect(sections).toHaveLength(20);
-    expect(new Set(sections).size).toBe(20);
+    expect(sections).toHaveLength(19);
+    expect(new Set(sections).size).toBe(19);
     expect([...sections].sort()).toEqual(
       [
-        "AccessRequests", "ApprovalQueue", "DoorCredentialPanel",
+        "ApprovalQueue", "DoorCredentialPanel",
         "DoorSetupChecklist", "ExceptionInbox", "GuestManager", "HallMapSection", "HostAccessPanel",
         "InvitationRoom", "LinksPanel", "NightReport", "PrintSection", "RoomDoors",
         "SeatingSections", "SendQueue", "StatsSection",
@@ -182,7 +184,8 @@ describe("dashboard places — composer shape (structural pin)", () => {
     }
     expect(composer).toContain("useDashboardPlace(caps)");
     expect(composer).toContain("{caps.hasHall && venue && (");
-    expect(composer).toContain("{caps.hasDoor && (");
+    // S4: nightVisible(caps) IS the door gate (=== hasDoor); no inner re-gate.
+    expect(composer).toContain("{nightVisible(caps) && (");
     expect(panel).toContain("hidden={!active}");
     expect(panel).toContain("data-place={placeId}");
   });

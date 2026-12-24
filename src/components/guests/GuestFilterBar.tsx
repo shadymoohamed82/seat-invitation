@@ -1,9 +1,13 @@
 "use client";
 
 /**
- * Guest filter bar (Details Wave 2 slice 2, Screen F): sticky under
- * the guest-list header — search by name/phone with clear ×, status
- * chips with live partition counts (they sum to All), a meal/table/
+ * Guest filter bar (Details Wave 2 slice 2, Screen F; Design40 S2):
+ * sticky under the guest-list header — search by name/phone with
+ * clear ×, status chips for the queues that exist (empty buckets
+ * absent; counts live once in GuestsSummary, never repeated here —
+ * the access chip alone carries its count, its one home since the
+ * AccessRequests card merged into this chip + the in-row badge),
+ * a meal/table/
  * group row only when the event has that data, and "Showing X of Y"
  * + Clear. All filtering math is the pure leaf
  * (@/lib/shared/guest-filter, slice D-a); this component only
@@ -80,6 +84,9 @@ export default function GuestFilterBar({
   shown,
   total,
   mealLabel,
+  accessCount = 0,
+  accessOnly = false,
+  onAccessToggle,
 }: {
   filter: GuestFilter;
   onFilterChange: (filter: GuestFilter) => void;
@@ -89,9 +96,22 @@ export default function GuestFilterBar({
   total: number;
   /** Display name for a stored meal value, in the current language. */
   mealLabel: (meal: string) => string;
+  /** Guests who asked for an accessible seat; chip absent at zero. */
+  accessCount?: number;
+  accessOnly?: boolean;
+  onAccessToggle?: (next: boolean) => void;
 }) {
   const { dict, lang } = useLang();
-  const active = isGuestFilterActive(filter);
+  const active = isGuestFilterActive(filter) || accessOnly;
+  // Choice diet: a queue with nobody in it is not a choice. The
+  // selected chip stays even at zero so the host can always leave.
+  const visibleStatuses = GUEST_STATUS_FILTERS.filter(
+    (status) => status === "all" || counts[status] > 0 || filter.status === status,
+  );
+  const chipStyle = (selected: boolean) =>
+    selected
+      ? { background: "var(--chrome-accent-solid)", color: "var(--ink-on-gold)", borderColor: "var(--chrome-accent-solid)" }
+      : { borderColor: "var(--gold-hairline-solid)" };
   const hasSecondary =
     options.meals !== null || options.tables !== null || options.groups !== null;
 
@@ -125,14 +145,14 @@ export default function GuestFilterBar({
         )}
       </div>
 
-      {/* Status chips: scroll on a phone, one line on desktop.
-          44px targets; counts are the partition (sum to All). */}
+      {/* Queue chips: scroll on a phone, one line on desktop.
+          44px targets; only queues with somebody in them. */}
       <div
         className="mt-2 flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible"
         role="group"
         aria-label={dict.guests}
       >
-        {GUEST_STATUS_FILTERS.map((status: GuestStatusFilter) => {
+        {visibleStatuses.map((status: GuestStatusFilter) => {
           const selected = filter.status === status;
           return (
             <button
@@ -141,16 +161,23 @@ export default function GuestFilterBar({
               aria-pressed={selected}
               onClick={() => onFilterChange({ ...filter, status })}
               className="min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold"
-              style={
-                selected
-                  ? { background: "var(--chrome-accent-solid)", color: "var(--ink-on-gold)", borderColor: "var(--chrome-accent-solid)" }
-                  : { borderColor: "var(--gold-hairline-solid)" }
-              }
+              style={chipStyle(selected)}
             >
               {dict[CHIP_LABEL[status]]}
             </button>
           );
         })}
+        {accessCount > 0 && onAccessToggle && (
+          <button
+            type="button"
+            aria-pressed={accessOnly}
+            onClick={() => onAccessToggle(!accessOnly)}
+            className="min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold"
+            style={chipStyle(accessOnly)}
+          >
+            {dict.accessRequestsTitle} · {formatFilterCount(accessCount, lang)}
+          </button>
+        )}
       </div>
 
       {hasSecondary && (
@@ -197,15 +224,16 @@ export default function GuestFilterBar({
         {active && (
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              onAccessToggle?.(false);
               onFilterChange({
                 query: "",
                 status: "all",
                 meal: null,
                 table: null,
                 group: null,
-              })
-            }
+              });
+            }}
             className="min-h-11 rounded-full border px-4 py-2 font-semibold"
             style={{ borderColor: "var(--gold-hairline-solid)" }}
           >

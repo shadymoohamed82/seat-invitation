@@ -325,6 +325,9 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
   // restore a shared/bookmarked view. q may hold a phone fragment —
   // it lives in the URL only, never in logs or analytics.
   const [filter, setFilter] = useState<GuestFilter>(DEFAULT_GUEST_FILTER);
+  // Design40 S2: access requests are a chip on this one list (the
+  // row already badges step-free/entrance), not a card below it.
+  const [accessOnly, setAccessOnly] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -343,9 +346,16 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
     window.history.replaceState(null, "", url);
   }
 
+  const accessCount = useMemo(
+    () => guests.filter((g) => g.accessRequest).length,
+    [guests],
+  );
   const filteredGuests = useMemo(
-    () => filterGuests(guests, filter),
-    [guests, filter],
+    () => {
+      const shown = filterGuests(guests, filter);
+      return accessOnly ? shown.filter((g) => g.accessRequest) : shown;
+    },
+    [guests, filter, accessOnly],
   );
   const statusCounts = useMemo(() => guestStatusCounts(guests), [guests]);
   const filterOptions = useMemo(
@@ -441,6 +451,9 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
         totalGuests={guests.length}
         filter={filter}
         onFilterChange={changeFilter}
+        accessCount={accessCount}
+        accessOnly={accessOnly}
+        onAccessToggle={setAccessOnly}
         statusCounts={statusCounts}
         filterOptions={filterOptions}
         mealOptions={event?.mealOptions ?? []}
