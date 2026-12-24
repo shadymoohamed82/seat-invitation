@@ -40,8 +40,9 @@ describe("christmas band is an edition, not an interruption", () => {
   });
 
   it("exactly one gold fill on the landing: the nav primary", () => {
-    expect(count(page, "btn-gold")).toBe(1); // leap: gold in hero
-    expect(page).toContain("data-landing-primary"); // leap: hero primary
+    const landing = page + read("src/components/design/TwoFaceArtefact.tsx"); // Design40 CTA in artefact
+    expect(count(landing, "btn-gold")).toBe(1);
+    expect(landing).toContain("data-landing-primary");
     // The band + ribbon CTAs carry no foil/gold fill any more.
     for (const sel of [".xmas-cta", ".edition-ribbon-cta"]) {
       const body = rule(css, sel);

@@ -259,7 +259,7 @@ describe("one next step, own world, internal linking", () => {
   });
 
   it("landing + templates link quietly, landing keeps exactly one gold step", () => {
-    const landing = read("src/app/page.tsx");
+    const landing = read("src/app/page.tsx") + read("src/components/design/TwoFaceArtefact.tsx"); // Design40: gold CTA in artefact component
     // Slice 2: "Solutions" label died on the landing; worlds are
     // linked by name, depth pages keep their routes.
     expect(landing).not.toContain('href="/solutions"');

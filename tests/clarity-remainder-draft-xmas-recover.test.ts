@@ -115,7 +115,7 @@ describe("no dead ends: recover, docs, landing re-verified", () => {
     const page = read("src/app/page.tsx");
     // Leap (2026-12-17): the one gold CTA lives in the hero;
     // the organizer band is demoted quiet. Exactly one total.
-    expect(page.split("btn-gold").length - 1).toBe(1);
+    expect((page + read("src/components/design/TwoFaceArtefact.tsx")).split("btn-gold").length - 1).toBe(1); // Design40 CTA in artefact
     expect(page).not.toContain("<OrganizerNav");
     // Simplify1: organizer band component deleted (was unmounted);
     // the landing page alone carries the one gold CTA.

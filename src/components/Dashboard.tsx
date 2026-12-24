@@ -1,13 +1,10 @@
 "use client";
 
-/**
- * Host live dashboard — the thin composer. useDashboard() owns all
- * state, loading, polling and actions; sections under ./dashboard/
- * never fetch, they receive data + callbacks as props. Four rooms
- * — Home · Guests · Invitation · Night (Night data-gated), one
- * visible, off capabilities absent (facts: dashboardPlaces.ts).
- */
+/** Host dashboard — thin composer. useDashboard() owns state/polling/
+ * actions; ./dashboard/ sections never fetch. Four rooms — Home ·
+ * Guests · Invitation · Night (data-gated); off = absent. */
 import { useMemo, type ComponentProps } from "react";
+import Link from "next/link";
 import { getHostSecret } from "@/lib/host-client";
 import { ErrorNotice } from "@/components/ui";
 import { useLang } from "@/components/LanguageProvider";
@@ -24,7 +21,6 @@ import { useHostCalm } from "./dashboard/useHostCalm";
 import { eventPhase } from "@/lib/shared/host-calm";
 import AccessRequests from "./dashboard/AccessRequests";
 import PrintSection from "./dashboard/PrintSection";
-import TemplatesSection from "./dashboard/TemplatesSection";
 import ApprovalQueue from "./dashboard/ApprovalQueue";
 import DoorSetupChecklist from "./dashboard/DoorSetupChecklist";
 import SeatingSections from "./dashboard/SeatingSections";
@@ -34,7 +30,7 @@ import { useDashboard } from "./dashboard/useDashboard";
 import DashboardHeader from "./dashboard/DashboardHeader";
 import DemoBanner from "./DemoBanner";
 import HallMapSection from "./dashboard/HallMapSection";
-import DashboardPlace, { useDashboardPlace, useMountedWhenActive } from "./dashboard/DashboardPlace";
+import DashboardPlace, { RoomMore, useDashboardPlace, useMountedWhenActive } from "./dashboard/DashboardPlace";
 import RoomDoors, { PhaseLine } from "./dashboard/RoomDoors";
 import InvitationRoom from "./dashboard/InvitationRoom";
 import GuestManager from "./GuestManager";
@@ -56,28 +52,19 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   const d = useDashboard(eventId);
   const { dict, lang } = useLang();
   // S8 places: capabilities from data, badges as before.
-  const needs = useMemo(
-    () =>
-      placeNeedCounts({
-        guests: d.data?.guests ?? [],
-        seatRequests: d.seatRequests,
-        hasSeating: d.seating,
-      }),
-    [d.data?.guests, d.seatRequests, d.seating],
-  );
+  const needs = useMemo(() => placeNeedCounts({
+    guests: d.data?.guests ?? [], seatRequests: d.seatRequests, hasSeating: d.seating,
+  }), [d.data?.guests, d.seatRequests, d.seating]);
   const e0 = d.data?.event;
   const hasHall = d.data?.venue != null;
   const hasDoor = e0 != null && !isSimpleConfirmation({
     eventType: e0.eventType, doorMode: e0.doorMode,
     hasSeating: d.seating, mealCount: e0.mealOptions.length,
   });
-  // Primitive deps: caps identity changes only when a capability
-  // flips, never on poll — the place hook keys off it.
+  // Primitive deps: caps identity flips only with a capability, never on poll.
   const hasMeals = (e0?.mealOptions.length ?? 0) > 0;
-  const caps: PlaceCaps = useMemo(
-    () => ({ hasHall, hasSeating: d.seating, hasDoor, hasMeals }),
-    [hasHall, d.seating, hasDoor, hasMeals],
-  );
+  const caps: PlaceCaps = useMemo(() => ({ hasHall, hasSeating: d.seating, hasDoor, hasMeals }),
+    [hasHall, d.seating, hasDoor, hasMeals]);
   const place = useDashboardPlace(caps);
   // Guest manager mounts on first Guests visit, then stays.
   const guestsVisited = useMountedWhenActive(place.active === "guests");
@@ -104,28 +91,26 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   });
   const phase = eventPhase(event.date, new Date());
   const nextSteps = placeNextSteps({
-    guestsNeed: needs.guests, vipNeed: needs.home, hasDoor: caps.hasDoor, eventId, labels: dict,
+    phase, hasDoor: caps.hasDoor, eventId, labels: dict,
   });
   const printSection = renderPrintSection({
     event, guests, tables, theme, hasSeating: d.seating,
     lastPrint: calm.lastPrint, onPrintPack: () => calm.act("print"),
     calmError: calm.error, onCalmRetry: calm.retry,
   });
-  // Stale poll data named in every room (Home via StatsSection,
-  // or this line when stats is null); silent while fresh.
-  const staleLine = (
-    <StaleDataLine lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale}
-      onRetry={() => void d.load()} staleOnly />
-  );
-  // Cohesion22: one report element, Home XOR Night (doorless has
-  // no Night room; door-on report lives with the night).
+  // Stale named in every room (Home via StatsSection); silent while fresh.
+  const staleLine = <StaleDataLine lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale}
+    onRetry={() => void d.load()} staleOnly />;
+  // One report element, Home XOR Night (door-on report lives with the night).
   const nightReport = <NightReport event={event} guests={guests} theme={theme} />;
   const placeProps = (placeId: DashboardPlaceId) => ({
     placeId,
     active: place.active === placeId,
     needCount: needs[placeId],
-    nextStep: nextSteps[placeId],
+    // Home/Invitation primaries live in-body (gold / sticky Share), no header voice.
+    nextStep: placeId === "home" || placeId === "invitation" ? null : nextSteps[placeId],
   });
+  const homePrimary = nextSteps.home!;
 
   return (
     <>
@@ -148,24 +133,36 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         {publishHref && <PublishDraftBanner href={publishHref} />}
         {!d.notice && <SavedFeedback savedAt={d.savedAt} lang={lang} />}
 
-        {/* Home: phase, ONE Needs-you, counts once, room doors. */}
-        <DashboardPlace {...placeProps("home")}>
-          <NightHeadlineLine stats={stats} eventDate={event.date}
-            hasSeating={d.seating} fallback={<PhaseLine phase={phase} />} />
+        {/* Home (Design40 S1): verdict → fact once → one
+            Needs-you → one gold action → status rows → hall →
+            one More. Confirmation-only reads complete: print,
+            report and the optional door choices live in More. */}
+        <DashboardPlace {...placeProps("home")}
+          verdict={
+            <NightHeadlineLine stats={stats} eventDate={event.date}
+              hasSeating={d.seating} fallback={<PhaseLine phase={phase} />} />
+          }>
           {stats && <p data-home-fact-line className="chrome-ink-2 mt-1 text-sm leading-relaxed">{homeFactLine(stats, lang)}</p>}
           <ExceptionInbox guests={guests} seatRequests={d.seatRequests}
-            eventDate={event.date} theme={theme} eventId={eventId}
+            eventDate={event.date} eventId={eventId}
             eventName={event.name} hasSeating={d.seating}
+            vipUnseated={needs.home}
+            shortfalls={d.seating && stats ? stats.shortfalls : []}
             freezeSnapshot={calm.freeze?.snapshot ?? null}
             onApprove={(id) => void d.guestAction(id, "approve")}
-            onRemind={(id) => void d.guestAction(id, "remind")}
             onWalkin={(id, action) => void d.walkinAction(id, action)} />
+          <Link href={homePrimary.href} data-home-primary
+            className="btn-gold mt-5 flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
+            {homePrimary.label}
+          </Link>
           {stats && (
-            <StatsSection stats={stats} theme={theme} lastUpdatedAt={d.lastUpdatedAt}
-              pollStale={d.pollStale} hasSeating={d.seating} eventDate={event.date} onRetry={() => void d.load()} />
+            <StatsSection stats={stats} lastUpdatedAt={d.lastUpdatedAt}
+              pollStale={d.pollStale} onRetry={() => void d.load()} />
           )}
           {!stats && staleLine}
-          <RoomDoors caps={caps} />
+          <RoomDoors caps={caps} status={{
+            invitation: event.linkMode === "private" ? dict.privatePerGuest : dict.generalLink,
+          }} />
           {/* The hall lives Home (spec §5a/§7), door or no door. */}
           {caps.hasHall && venue && (
             <HallMapSection eventId={eventId} venue={venue} tables={tables} hallSections={event.hallSections}
@@ -176,13 +173,19 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           {d.seating && (
             <SeatingSections d={d} eventId={eventId} guests={guests} tables={tables} theme={theme} />
           )}
-          {!caps.hasDoor && (
-            <OptionalNightSettings caps={caps} onOpenGuests={() => place.setActive("home")}
-              eventId={eventId} isDemo={isDemo} simpleConfirmation={simpleConfirmation} />
-          )}
-          {!caps.hasDoor && printSection}
-          {!caps.hasDoor && nightReport}
-          <RoomSettings room="home" active={place.active === "home"} eventId={eventId} isDemo={isDemo} />
+          <RoomMore settingsRoom="home" dataAttr="data-home-more"
+            alsoRooms={!caps.hasDoor ? ["night"] : []}
+            extraIds={!caps.hasDoor
+              ? ["print-plan", "print-cards", "print-pack", "night-report", "night-pin"]
+              : []}>
+            {!caps.hasDoor && (
+              <OptionalNightSettings caps={caps} onOpenGuests={() => place.setActive("home")}
+                eventId={eventId} isDemo={isDemo} simpleConfirmation={simpleConfirmation} />
+            )}
+            {!caps.hasDoor && printSection}
+            {!caps.hasDoor && nightReport}
+            <RoomSettings room="home" active={place.active === "home"} eventId={eventId} isDemo={isDemo} />
+          </RoomMore>
         </DashboardPlace>
 
         <DashboardPlace {...placeProps("guests")}>
@@ -205,23 +208,19 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           <RoomSettings room="guests" active={place.active === "guests"} eventId={eventId} isDemo={isDemo} />
         </DashboardPlace>
 
-        {/* Invitation: real guest preview, data-true share, edit. */}
+        {/* Invitation (Design40 S3): preview → sticky Share →
+            quiet Edit/full-screen rows → editor in More. No
+            template storefront inside a live occasion. */}
         <DashboardPlace {...placeProps("invitation")}>
           {staleLine}
-          <InvitationRoom eventId={eventId} />
-          <RoomSettings room="invitation" active={place.active === "invitation"} eventId={eventId} isDemo={isDemo} />
-          <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount} onInviteSent={(id) => d.guestAction(id, "invite-sent")}
-            resends={d.data.resends ?? []} theme={theme} busy={d.busy}
-            onPatchSettings={d.patchSettings} hasSeating={d.seating} />
-          {/* Cohesion22: no template storefront inside a live
-              occasion (spec §5b) — one quiet row, opened on purpose. */}
-          <details data-templates-quiet className="mt-6">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold [&::-webkit-details-marker]:hidden">
-              {dict.templatesTitle}
-              <span aria-hidden="true" className="ms-1">⌄</span>
-            </summary>
-            <TemplatesSection eventId={eventId} eventName={event.name} theme={theme} />
-          </details>
+          <InvitationRoom eventId={eventId}>
+            <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount} onInviteSent={(id) => d.guestAction(id, "invite-sent")}
+              resends={d.data.resends ?? []} theme={theme} busy={d.busy}
+              onPatchSettings={d.patchSettings} hasSeating={d.seating} />
+          </InvitationRoom>
+          <RoomMore settingsRoom="invitation" dataAttr="data-invitation-more">
+            <RoomSettings room="invitation" active={place.active === "invitation"} eventId={eventId} isDemo={isDemo} />
+          </RoomMore>
         </DashboardPlace>
 
         {/* Night only when the door is on — no ghost. */}

@@ -26,9 +26,13 @@ describe("home fact line", () => {
     expect(line).toContain("86");
     expect(line).not.toMatch(/[A-Za-z]/);
   });
-  it("waiting approval named separately, not confirmed", () => {
+  it("waiting approval counted once — in Needs-you, not repeated in the fact line", () => {
+    // Design40 S1 counts-once: approval is a Needs-you row; the
+    // fact line must neither fold it into confirmed nor repeat it.
     expect(homeFactLine({ ...stats, pendingApproval: 5 }, "en"))
-      .toContain("5 people waiting for your approval");
+      .not.toContain("waiting for your approval");
+    expect(homeFactLine({ ...stats, pendingApproval: 5 }, "en"))
+      .toContain("86 people confirmed");
   });
   it("zero guests: honest start, no fake zeros wall", () => {
     const line = homeFactLine({ invited: 0, confirmed: 0, pending: 0, declined: 0, arrived: 0, pendingApproval: 0 }, "en");

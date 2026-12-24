@@ -63,7 +63,9 @@ describe("studio SEO: canonical/hreflang, tool surface noindex", () => {
 describe("landing: demo explained once", () => {
   const page = read("src/app/page.tsx");
   it("one explanation, no repeating trust list", () => {
-    expect(count(page, "data-demo-explained")).toBe(1);
+    const artefact = read("src/components/design/TwoFaceArtefact.tsx");
+    expect(count(artefact, "data-demo-explained")).toBe(1); // Design40 caption in artefact
+    expect(count(page, "data-demo-explained")).toBe(0);
     expect(page).not.toContain("data-proof-trust");
     expect(page).not.toContain("landingProof");
   });

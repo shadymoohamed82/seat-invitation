@@ -1,10 +1,10 @@
 /* Wedding ceremony — own identity: an arched paper card sealed with
    a diamond-ring seal (our divider diamond, not a wax blob), hairline
    flap folds, ivory ground from theme tokens. Gold is the 10%:
-   seal, hairlines, eyebrows, one reply verb. Motion is physical and
-   short (tap→settled ≈1.9s, ceiling 5s — motion/motion-logic.ts),
-   transform/opacity only, and stops under prefers-reduced-motion.
-   Slice C: seal press → crack → flap → staggered card rise. */
+   seal, hairlines, eyebrows, one reply verb. Motion is one-shot
+   transform/opacity (seal crack 680ms — world-composition.ts),
+   still by default: no breathing seal, no drifting photo, no
+   falling decoration on a wedding. Reduced-motion = final frame. */
 
 .envelope {
   position: relative;
@@ -93,19 +93,6 @@
   }
 }
 
-/* Hero portrait: slow, calm drift — real imagery, never a bounce. */
-.kenburns {
-  animation: ceremony-drift 24s ease-in-out infinite alternate;
-}
-
-@keyframes ceremony-drift {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(1.06);
-  }
-}
 
 /* Music equaliser in the pill: three bars, still when paused. */
 .eq {
@@ -150,7 +137,6 @@
     transform: none;
   }
   .reveal,
-  .kenburns,
   .eqPlaying span,
   .opening .seal,
   .opening .sealRing::after {
@@ -185,12 +171,7 @@
   box-shadow: 0 14px 28px -10px rgba(90,64,16,.55), inset 0 1px 0 rgba(255,248,225,.55);
 }
 .sealWax::after { border-color: rgba(255,248,225,.55); }
-.sealPulse { animation: ceremony-seal-breathe 2.6s ease-in-out infinite; }
-@keyframes ceremony-seal-breathe {
-  0%,100% { transform: scale(1); } 50% { transform: scale(1.035); }
-}
-.opening .sealPulse { animation: ceremony-seal-crack 680ms cubic-bezier(0.22,1,0.36,1) both; }
-.tapPill {
+.opening .tapPill {
   background: var(--ceremony-gold);
   color: #fffaf0; box-shadow: 0 12px 26px -12px rgba(90,64,16,.55);
 }
@@ -205,21 +186,6 @@
   font-size: 8px; color: var(--ceremony-gold);
 }
 .archPhoto { border-radius: 999px 999px 14px 14px; }
-.petal {
-  position: absolute; top: -8px; width: 9px; height: 13px; pointer-events: none;
-  border-radius: 80% 0 80% 0; opacity: 0;
-  background: var(--ceremony-gold); opacity: 0;
-  animation: ceremony-petal 3.4s ease-in forwards;
-}
-@keyframes ceremony-petal {
-  0% { opacity: 0; transform: translateY(0) rotate(0deg); }
-  12% { opacity: .9; }
-  100% { opacity: 0; transform: translateY(340px) translateX(26px) rotate(300deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sealPulse, .petal { animation: none; }
-  .petal { display: none; }
-}
 
 /* ============================================================
    Design-depth C — material, light, typography (2026-12-15).
@@ -288,16 +254,12 @@
   letter-spacing: 0.06em;
   text-shadow: 0 -1px 1px rgba(70, 48, 8, 0.55), 0 1px 1px rgba(255, 248, 225, 0.45);
 }
+:global(html[dir="rtl"]) .sealInitials { letter-spacing: 0; }
 .sealStud {
   position: absolute; bottom: 0.62rem; left: 50%;
   inline-size: 5px; block-size: 5px; transform: translateX(-50%) rotate(45deg);
   background: rgba(255, 248, 225, 0.85);
   box-shadow: 0 1px 2px rgba(70, 48, 8, 0.5);
-}
-.sealPulse { animation-duration: 3.4s; }
-@keyframes ceremony-seal-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.022); }
 }
 
 /* Vellum veil: a top vignette for depth, a long feather
@@ -404,8 +366,6 @@
 @media (prefers-reduced-motion: reduce) {
   .envelope, .veil { transition: none; }
   .envelope:hover, .envelope:active { transform: none; }
-  .sealPulse, .petal { animation: none; }
-  .petal { display: none; }
 }
 /* Specificity: .eyebrow tracking (0.28em) must not burst the pill. */
 .envelope .tapPill { letter-spacing: 0.08em; font-size: clamp(0.62rem, 2.9vw, 0.74rem); padding-inline: 1.3rem; max-inline-size: 100%; }

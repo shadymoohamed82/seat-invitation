@@ -57,7 +57,6 @@ import { formatHomeNeed } from "@/app/home/organizer-home";
 import { formatNeedsCount } from "@/lib/i18n-core";
 import { getDict } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
-import NeedsYou from "@/components/dashboard/NeedsYou";
 import type { VenueTheme } from "@/lib/types";
 
 await useTempDb();
@@ -343,62 +342,6 @@ describe("C#5 — '1 guest' singular in EN and AR", () => {
     ).toBe("11 ضيوف لسه مردّوش");
   });
 
-  it("NeedsYou strip: every item singular at 1, EN + AR", () => {
-    const props = {
-      pendingApproval: 1,
-      nonResponders: 1,
-      numbersDeadline: null,
-      vipUnseated: 1,
-      accessRequests: 1,
-      seatRequests: 1,
-      theme: GRAND,
-      hasMeals: true,
-      hasSeating: true,
-    };
-    const htmlEn = render(createElement(NeedsYou, props), "en");
-    expect(htmlEn).toContain("1 guest waiting for approval");
-    // renderToStaticMarkup escapes ' as &#x27; — the raw string is
-    // pinned by the formatHomeNeed tests above.
-    expect(htmlEn).toContain("1 guest hasn&#x27;t replied");
-    expect(htmlEn).toContain("1 seat request waiting");
-    expect(htmlEn).toContain("1 VIP guest without a seat");
-    expect(htmlEn).toContain("1 access request");
-    expect(htmlEn).not.toContain("1 guests");
-    expect(htmlEn).not.toContain("1 seat requests");
-    expect(htmlEn).not.toContain("1 VIP guests");
-    expect(htmlEn).not.toContain("1 access requests");
-
-    const htmlAr = render(createElement(NeedsYou, props), "ar");
-    expect(htmlAr).toContain("ضيف واحد مستني الموافقة");
-    expect(htmlAr).toContain("ضيف واحد لسه مردّش");
-    expect(htmlAr).toContain("طلب مقعد واحد مستني");
-    expect(htmlAr).toContain("ضيف واحد من كبار الضيوف من غير مقعد");
-    expect(htmlAr).toContain("طلب وصول واحد");
-    expect(htmlAr).not.toContain("1 ضيوف");
-  });
-
-  it("NeedsYou strip: plural at 3, EN + AR", () => {
-    const props = {
-      pendingApproval: 3,
-      nonResponders: 3,
-      numbersDeadline: null,
-      vipUnseated: 3,
-      accessRequests: 3,
-      seatRequests: 3,
-      theme: GRAND,
-      hasMeals: true,
-      hasSeating: true,
-    };
-    const htmlEn = render(createElement(NeedsYou, props), "en");
-    expect(htmlEn).toContain("3 guests waiting for approval");
-    expect(htmlEn).toContain("3 guests haven&#x27;t replied");
-    expect(htmlEn).toContain("3 seat requests waiting");
-    expect(htmlEn).toContain("3 VIP guests without a seat");
-    expect(htmlEn).toContain("3 access requests");
-    const htmlAr = render(createElement(NeedsYou, props), "ar");
-    expect(htmlAr).toContain("3 ضيوف مستنيين الموافقة");
-    expect(htmlAr).toContain("3 ضيوف لسه مردّوش");
-  });
 });
 
 describe("D4 meal sentinel (plan E10 pin, row 5 slice 5F)", () => {

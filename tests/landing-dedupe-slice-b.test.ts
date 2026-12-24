@@ -19,6 +19,8 @@ const count = (s: string, needle: string) => s.split(needle).length - 1;
  */
 describe("landing: one clear story", () => {
   const page = read("src/app/page.tsx");
+  const artefact = read("src/components/design/TwoFaceArtefact.tsx");
+  const landing = page + artefact; // Design40: hero CTA/artefact switch live in the component
   const at = (s: string) => page.indexOf(s);
 
   it("order: emotion, doors once, one proof, organizer, one how, season, quiet", () => {
@@ -36,9 +38,10 @@ describe("landing: one clear story", () => {
       expect(at(order[i - 1]), `${order[i - 1]} < ${order[i]}`).toBeLessThan(at(order[i]));
     }
     // Each told exactly once.
-    for (const once of ["data-entrances", "data-live-demo-artefact", "data-demo-explained"]) {
+    for (const once of ["data-entrances", "data-live-demo-artefact"]) {
       expect(count(page, once), once).toBe(1);
     }
+    expect(count(landing, "data-demo-explained")).toBe(1); // Design40 caption in artefact
   });
 
   it("doors once: nav carries no persona links, cards own the core four", () => {
@@ -58,10 +61,10 @@ describe("landing: one clear story", () => {
   it("one gold CTA: band primary; no nav gold; proof secondaries quiet", () => {
     // Comprehension round: the gold nav before any explanation is
     // gone; the returning link is quiet, the band carries the one gold.
-    expect(count(page, "btn-gold")).toBe(1); // leap: gold in hero
+    expect(count(landing, "btn-gold")).toBe(1); // Design40: gold hero CTA in artefact
     expect(page).not.toContain("<OrganizerNav");
     expect(page).toContain('data-entrance="organizing"');
-    expect(count(page, "data-landing-primary")).toBe(1);
+    expect(count(landing, "data-landing-primary")).toBe(1);
     // Simplify1: organizer band deleted; no second gold, no anchors.
     expect(page).not.toContain("/home#clients");
   });

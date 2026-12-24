@@ -42,7 +42,9 @@ describe("crowding diet", () => {
 
   it("landing: demo explained once, not above and below the artefact", () => {
     const page = read("src/app/page.tsx");
-    expect(page).toContain("data-demo-explained");
+    const artefact = read("src/components/design/TwoFaceArtefact.tsx");
+    expect(artefact.split("data-demo-explained").length - 1).toBe(1); // Design40 caption in artefact
+    expect(page).not.toContain("data-demo-explained");
     expect(page).not.toContain("dict.heroDemoWhat");
   });
 

@@ -9,11 +9,10 @@
  * exist only when their data does; photos, music, programme and
  * hall stay the host's independent opt-ins, fed in as props.
  *
- * Waheed checks, per screen: emotion first (the name is the one
- * distinct element), measured 60-30-10 from the occasion world,
- * one next step (tap to open; then reply), choice diet, calm real
- * imagery (the host's own photo or none — never stock passed off
- * as theirs). Return visits skip the opening.
+ * Waheed checks, per screen: emotion first, measured 60-30-10,
+ * one distinct element, one next step, calm real imagery (the
+ * host's own photo or none). Return visits skip the opening.
+ * Composition contract: src/lib/shared/world-composition.ts.
  */
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -22,6 +21,7 @@ import { SansDigits } from "@/components/ui";
 import { DEMO_EVENT_ID_UI, formatDaysToGo, formatEventTime, venueCity, venueLine, venueName } from "@/lib/i18n-client";
 import { EVENT_TIME_ZONE, wallTimeToUtcIso } from "@/lib/calendar";
 import { OCCASION_WORLDS } from "@/lib/shared/occasion-worlds";
+import { worldComposition } from "@/lib/shared/world-composition";
 import type { Event, Venue } from "@/lib/types";
 import { countdownParts } from "@/components/wedding-film/film-sections";
 import {
@@ -38,7 +38,7 @@ import {
   occasionSections,
   type OccasionCeremonyKey,
 } from "./occasion-ceremony-logic";
-import OccasionMotif from "./OccasionMotif";
+import OccasionMotif, { OccasionClosedObject } from "./OccasionMotif";
 import OccasionCeremonySections from "./OccasionCeremonySections";
 import {
   guestLifecycleCopyKeys,
@@ -86,7 +86,9 @@ const CARD_CLASS: Record<OccasionCeremonyKey, string> = {
 function CardVeil({ occasion }: { occasion: OccasionCeremonyKey }) {
   // The composition's frame furniture — present closed and open,
   // so the tap reveals the same object, not a different card.
-  if (occasion === "engagement") return <span aria-hidden className={styles.ribbonBand} />;
+  // Engagement/birthday: no veil furniture — the ribbon crossing
+  // and the tier block are the closed object itself (below).
+  if (occasion === "engagement" || occasion === "birthday") return null;
   if (occasion === "katb-kitab") {
     return (
       <>
@@ -96,7 +98,6 @@ function CardVeil({ occasion }: { occasion: OccasionCeremonyKey }) {
     );
   }
   if (occasion === "henna") return <div aria-hidden className={styles.patternBand} />;
-  if (occasion === "birthday") return <span aria-hidden className={styles.confetti} />;
   if (occasion === "graduation") {
     return (
       <>
@@ -227,11 +228,15 @@ export default function OccasionCeremony({
       : rich.design.shape.nameStyle === "modern"
         ? styles.nameModern
         : styles.nameSerif
-    : config.nameVoice === "modern"
-      ? styles.nameModern
-      : config.nameVoice === "display"
-        ? styles.nameDisplay
-        : styles.nameSerif;
+    : occasion === "engagement"
+      ? styles.nameEngagement
+      : occasion === "graduation"
+        ? styles.nameGraduation
+        : config.nameVoice === "modern"
+          ? styles.nameModern
+          : config.nameVoice === "display"
+            ? styles.nameDisplay
+            : styles.nameSerif;
 
   const markOpened = () => {
     if (openedRef.current) return;
@@ -292,7 +297,10 @@ export default function OccasionCeremony({
     if (state !== "closed") return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setState(reduced ? "open" : "opening");
-    if (!reduced) openingTimer.current = setTimeout(() => setState("open"), 560);
+    if (!reduced) {
+      const motionMs = worldComposition(occasion)?.opening.motionMs ?? 560;
+      openingTimer.current = setTimeout(() => setState("open"), motionMs);
+    }
     markOpened();
     if (rich?.musicSrc && !musicHidden && audioRef.current) {
       audioRef.current.volume = 0.55;
@@ -321,6 +329,54 @@ export default function OccasionCeremony({
   ) : null;
 
   if (state !== "open") {
+    // Shared closed-object words; each launch world arranges them
+    // around its own object (ribbon / candles on tier / folio
+    // rosette) instead of one skeleton recoloured. Non-launch
+    // occasions keep the generic closed card until they inherit
+    // the composition contract.
+    const eyebrow = (
+      <span className="eyebrow" style={{ color: accentText }}>
+        {dict[config.eyebrowKey]}
+      </span>
+    );
+    const names = (
+      <span dir="auto" data-part="names" className={`${nameClass} break-words`}>
+        <SansDigits text={event.name} />
+      </span>
+    );
+    const sealedLine = (
+      <span className="text-sm" style={{ color: muted }}>
+        {lifecycleNotice
+          ? dict[guestLifecycleCopyKeys(lifecycleNotice).title]
+          : dict[config.sealedKey]}
+      </span>
+    );
+    const addressee = guestName ? (
+      <span data-sealed-addressee dir="auto" className="break-words font-serif text-lg font-semibold">
+        {dict.ceremonyForGuest.replace("{name}", guestName)}
+      </span>
+    ) : null;
+    const tapLabel = dict[worldComposition(occasion)?.tapVerbKey ?? "filmTapToOpen"];
+    const tapPill = (
+      <span
+        className="eyebrow rounded-full border px-5 py-2.5"
+        style={{ color: accentText, borderColor: `${palette?.accent ?? world.palette.accent}99` }}
+      >
+        {tapLabel}
+      </span>
+    );
+    const dateWords = (
+      <span className="font-serif text-base font-semibold">
+        <bdi>{dateLine}</bdi>
+      </span>
+    );
+
+    const closedObject = (
+      <OccasionClosedObject occasion={occasion} accentText={accentText}
+        muted={muted} eyebrow={eyebrow} names={names} dateWords={dateWords}
+        sealedLine={sealedLine} addressee={addressee} tapPill={tapPill} />
+    );
+
     return (
       <div className={`${pattern.root} mx-auto w-full max-w-md`} data-layout={composition?.layout ?? undefined} style={vars}>
         {audio}
@@ -329,40 +385,11 @@ export default function OccasionCeremony({
           data-occasion-sealed={occasion}
           data-part="card"
           onClick={open}
-          aria-label={dict.filmTapToOpen}
+          aria-label={tapLabel}
           className={`${styles.card} ${CARD_CLASS[occasion]} ${state === "opening" ? styles.opening : ""} w-full ${alignClass}`}
         >
           <CardVeil occasion={occasion} />
-          <span className={`${styles.closedVeil} relative flex flex-col ${config.align === "start" ? "items-start px-8" : "items-center px-10"} pb-12 pt-12`}>
-            <span data-part="motif" style={{ color: accentText }} className="block w-24">
-              <OccasionMotif occasion={occasion} lit={false} />
-            </span>
-            <span className="eyebrow mt-7" style={{ color: accentText }}>
-              {dict[config.eyebrowKey]}
-            </span>
-            <span dir="auto" data-part="names" className={`${nameClass} mt-4 break-words [overflow-wrap:anywhere]`}>
-              <SansDigits text={event.name} />
-            </span>
-            <span className="mt-4 font-serif text-base" style={{ color: muted }}>
-              <bdi>{dateLine}</bdi>
-            </span>
-            <span className="mt-7 text-sm" style={{ color: muted }}>
-              {lifecycleNotice
-                ? dict[guestLifecycleCopyKeys(lifecycleNotice).title]
-                : dict[config.sealedKey]}
-            </span>
-            {guestName && (
-              <span data-sealed-addressee dir="auto" className="mt-3 break-words font-serif text-lg font-semibold [overflow-wrap:anywhere]">
-                {dict.ceremonyForGuest.replace("{name}", guestName)}
-              </span>
-            )}
-            <span
-              className="eyebrow mt-5 rounded-full border px-5 py-2.5"
-              style={{ color: accentText, borderColor: `${palette?.accent ?? world.palette.accent}99` }}
-            >
-              {dict.filmTapToOpen}
-            </span>
-          </span>
+          {closedObject}
           {occasion === "henna" && <div aria-hidden className={styles.patternBand} />}
         </button>
       </div>
@@ -384,7 +411,7 @@ export default function OccasionCeremony({
       ref={rootRef}
       data-occasion-ceremony={occasion}
       data-layout={composition?.layout ?? undefined}
-      className={`${pattern.root} ${styles.reveal} mx-auto w-full max-w-md ${alignClass}`}
+      className={`${pattern.root} ${instant ? "" : styles.reveal} mx-auto w-full max-w-md ${alignClass}`}
       style={{ ...vars, color: palette?.ink ?? world.palette.ink }}
     >
       {audio}
@@ -394,7 +421,9 @@ export default function OccasionCeremony({
           <span
             data-part="motif"
             style={{ color: accentText }}
-            className={`block w-20 ${config.align === "start" ? "" : "mx-auto"}`}
+            className={`block ${
+              occasion === "birthday" ? "w-40" : occasion === "engagement" ? "w-16" : "w-20"
+            } ${config.align === "start" ? "" : "mx-auto"}`}
           >
             <OccasionMotif occasion={occasion} />
           </span>
@@ -403,16 +432,19 @@ export default function OccasionCeremony({
           </p>
           {onPreviewTap ? (
             <button type="button" onClick={() => onPreviewTap("names")} aria-label={dict.designEditNames}
-              dir="auto" data-part="names" className={`${nameClass} mt-4 block w-full cursor-pointer break-words [overflow-wrap:anywhere] ${config.align === "start" ? "text-start" : "text-center"}`}>
+              dir="auto" data-part="names" className={`${nameClass} mt-4 block w-full cursor-pointer break-words ${config.align === "start" ? "text-start" : "text-center"}`}>
               <SansDigits text={event.name} />
             </button>
           ) : (
-            <h1 dir="auto" data-part="names" className={`${nameClass} mt-4 break-words [overflow-wrap:anywhere]`}>
+            <h1 dir="auto" data-part="names" className={`${nameClass} mt-4 break-words`}>
               <SansDigits text={event.name} />
             </h1>
           )}
+          {occasion === "engagement" && (
+            <div aria-hidden data-part="ribbon" className={`${styles.ribbonRule} mt-7`} />
+          )}
           {guestName && (
-            <p dir="auto" className="mt-5 break-words font-serif text-2xl font-semibold [overflow-wrap:anywhere]">
+            <p dir="auto" className="mt-5 break-words font-serif text-2xl font-semibold">
               <SansDigits text={guestName} />
             </p>
           )}
@@ -435,7 +467,7 @@ export default function OccasionCeremony({
                 width={720}
                 height={540}
                 unoptimized={hero.src.startsWith("data:")}
-                className={`${styles.kenburns} aspect-[4/3] w-full object-cover`}
+                className="aspect-[4/3] w-full object-cover"
                 style={{ objectPosition: focalObjectPosition(hero) }}
               />
               {hero.caption && (
@@ -448,7 +480,7 @@ export default function OccasionCeremony({
 
           {/* Date: each world sets it in its own furniture. */}
           <div className={occasion === "birthday" ? `${styles.tier} mt-9 px-4 pb-2 pt-5` : "mt-9"}>
-            <p className="font-serif text-xl font-semibold">
+            <p className={`font-serif text-xl font-semibold ${occasion === "graduation" ? styles.dateStamp : ""}`}>
               <bdi>{dateLine}</bdi>
             </p>
             <p className="mt-1 text-sm font-semibold" style={{ color: accentText }}>
@@ -514,16 +546,11 @@ export default function OccasionCeremony({
           {replyHref && lifecycle.repliesOpen && (
             <a
               href={replyHref}
-              className={`${motion.pressable} pill-action mt-8 rounded-full border px-6 py-3 text-sm font-bold tracking-wide`}
+              className={`${motion.pressable} pill-action mt-8 rounded-full border px-6 py-3 text-sm font-bold`}
               style={{ borderColor: `${palette?.accent ?? world.palette.accent}99`, color: accentText }}
             >
               {dict.invitationReplyVerb}
             </a>
-          )}
-          {occasion === "graduation" && (
-            <div aria-hidden className={`${styles.rosette} mt-9`}>
-              <span className={styles.rosetteInner} style={{ color: accentText }}>◆</span>
-            </div>
           )}
         </div>
         {occasion === "henna" && <div aria-hidden className={styles.patternBand} />}

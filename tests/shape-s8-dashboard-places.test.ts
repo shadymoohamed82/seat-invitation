@@ -66,16 +66,16 @@ describe("S8 places — five real places, capability-true", () => {
       const sections = visiblePlaces(caps).flatMap((p) => sectionsForPlace(p.id, caps));
       expect(new Set(sections).size, JSON.stringify(caps)).toBe(sections.length);
       // Helpers/account/share machinery never stranded by an absent tab.
-      for (const s of ["LinksPanel", "TemplatesSection"]) {
-        expect(sections, `${s} ${JSON.stringify(caps)}`).toContain(s);
-      }
+      expect(sections, JSON.stringify(caps)).toContain("LinksPanel");
+      // Design40 S3: no template storefront inside a live occasion.
+      expect(sections, JSON.stringify(caps)).not.toContain("TemplatesSection");
     }
     const all = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
-    expect(all).toHaveLength(21); // Transform4: +4 room settings forms
+    expect(all).toHaveLength(20); // Transform4 settings forms; Design40 S3 unmounted TemplatesSection
   });
-  it("Share owns links+print+templates; no Templates/Print place or label", () => {
+  it("Invitation is share-first; no Templates/Print place or label", () => {
     expect(sectionsForPlace("invitation", flagship)).toEqual([
-      "InvitationRoom", "SettingsForm:invitation", "LinksPanel", "TemplatesSection",
+      "InvitationRoom", "LinksPanel", "SettingsForm:invitation",
     ]);
     expect(HOST_MENU_DESTINATIONS.map((d) => d.id)).not.toContain("templates");
     expect(HOST_MENU_DESTINATIONS.map((d) => d.id)).not.toContain("print");
@@ -169,7 +169,9 @@ describe("S8 counts honest + untouched proofs", () => {
       seatRequests: 2,
       hasSeating: true,
     });
-    expect(counts.guests).toBe(2 + 2);
+    // Design40 S1 badge = actionable only: the plain INVITED
+    // non-responder does not badge; INVITED+access does; sample never.
+    expect(counts.guests).toBe(1 + 2);
     // Inventory33: VIP-unseated badges Home (VipAssign there), not Night.
     expect(counts.night).toBe(0);
     expect(counts.home).toBe(1);

@@ -38,16 +38,16 @@ export interface DashboardPlaceDef {
 
 export const DASHBOARD_PLACES: readonly DashboardPlaceDef[] = [
   { id: "home", anchor: "place-home", labelKey: "menuHome",
-    purposeEn: "Here is your night, coming together.",
-    purposeAr: "دي ليلتك، وبتتجهز خطوة خطوة.",
+    purposeEn: "Where your occasion stands.",
+    purposeAr: "دي صورة مناسبتكم دلوقتي.",
     distinctEn: "who needs you" },
   { id: "guests", anchor: "place-guests", labelKey: "menuGuests",
     purposeEn: "You know exactly who is coming.",
-    purposeAr: "عارف بالظبط مين جاي.",
+    purposeAr: "عارفين بالظبط مين جاي.",
     distinctEn: "who has not answered yet" },
   { id: "invitation", anchor: "place-invitation", labelKey: "menuInvitation",
-    purposeEn: "What your guests see — preview it, share it, edit it.",
-    purposeAr: "ما يراه ضيوفكم — عاينوه وشاركوه وعدّلوه.",
+    purposeEn: "This is exactly what your guests see.",
+    purposeAr: "ده بالظبط اللي ضيوفكم بيشوفوه.",
     distinctEn: "the invitation itself" },
   { id: "night", anchor: "place-night", labelKey: "menuNight",
     purposeEn: "Calm control before the doors open.",
@@ -90,7 +90,10 @@ export function sectionsForPlace(id: DashboardPlaceId, caps: PlaceCaps): string[
         "SettingsForm:guests",
       ];
     case "invitation":
-      return ["InvitationRoom", "SettingsForm:invitation", "LinksPanel", "TemplatesSection"];
+      // Design40 S3 share-first: preview, then share, then the
+      // editor behind More. No template storefront inside a live
+      // occasion — changing design lives in Edit/the studio.
+      return ["InvitationRoom", "LinksPanel", "SettingsForm:invitation"];
     case "night":
       return caps.hasDoor
         ? ["DoorSetupChecklist", "DoorCredentialPanel", "HostAccessPanel", "PrintSection", "NightReport", "SettingsForm:night"]
@@ -133,15 +136,21 @@ export interface PlaceNeedInput {
 
 export type PlaceNeedCounts = Record<DashboardPlaceId, number>;
 
-/** Badges: guests waiting on the host + VIP unseated (Home,
+/** Badges count ACTIONABLE items only (Design40 S1): people
+ * waiting for approval, access requests, seat requests, VIP
+ * unseated (Home,
  * where SeatingSections/VipAssign lives — Night is door + team
  * only and absent when the door is off, so a Night badge would
  * lure the organizer to a room with no seating action, or vanish
  * with the ghost room on a hall-without-door occasion). */
 export function placeNeedCounts(input: PlaceNeedInput): PlaceNeedCounts {
+  // A plain non-responder is a fact (Home fact line), not an
+  // action — badging every INVITED guest made the badge almost
+  // never zero, so it stopped meaning "act now".
   const guestsNeedingHost = input.guests.filter(
-    (g) => !g.isSample && (g.status === "INVITED" ||
-      (g.source === "general" && !g.approved) || Boolean(g.accessRequest)),
+    (g) => !g.isSample && (g.status === "PENDING_APPROVAL" ||
+      (g.status === "INVITED" && g.approved === false) ||
+      (Boolean(g.accessRequest) && g.status !== "DECLINED")),
   ).length;
   const vipUnseated = input.hasSeating
     // DECLINED excluded: unseatedGuests cannot seat them, so
@@ -159,34 +168,40 @@ export function placeNeedCounts(input: PlaceNeedInput): PlaceNeedCounts {
 export interface PlaceNextStepLabels {
   menuGuests: string;
   menuInvitation: string;
-  invitationLinks: string;
+  shareInvitation: string;
+  homeOpenDoor: string;
+  homeSeeReport: string;
   doorCheckIn: string;
-  seatingTitle: string;
 }
 
 /**
- * Each room's one quiet next step, in journey order: Home points
- * at whoever needs the host (guests first, then unseated VIPs at
- * #vip in Home itself, else the invitation),
- * Guests hands over to the invitation, the invitation to its
- * links, Night to the door — only when the door exists.
+ * Each room's ONE next step (Design40 template). Home's is the
+ * gold primary, phase-aware: share before, open the door during
+ * (door occasions), the report after; a doorless occasion during
+ * points at Guests & replies. Needs (approval/VIP/seats) are
+ * Needs-you rows above it, never a competing header link.
+ * Invitation's primary is the sticky Share inside the room, so
+ * its header carries no second voice. Night keeps the door lane
+ * (S4 turns it into the readiness primary), only with a door.
  */
 export function placeNextSteps(input: {
-  guestsNeed: number;
-  vipNeed: number;
+  phase: "before" | "during" | "after";
   hasDoor: boolean;
   eventId: string;
   labels: PlaceNextStepLabels;
 }): Record<DashboardPlaceId, { href: string; label: string } | null> {
   const { labels } = input;
   return {
-    home: input.guestsNeed > 0
-      ? { href: "#place-guests", label: labels.menuGuests }
-      : input.vipNeed > 0
-        ? { href: "#vip", label: labels.seatingTitle }
-        : { href: "#place-invitation", label: labels.menuInvitation },
+    home:
+      input.phase === "after"
+        ? { href: "#night-report", label: labels.homeSeeReport }
+        : input.phase === "during" && input.hasDoor
+          ? { href: `/door?event=${input.eventId}`, label: labels.homeOpenDoor }
+          : input.phase === "during"
+            ? { href: "#place-guests", label: labels.menuGuests }
+            : { href: "#links", label: labels.shareInvitation },
     guests: { href: "#place-invitation", label: labels.menuInvitation },
-    invitation: { href: "#links", label: labels.invitationLinks },
+    invitation: null,
     night: input.hasDoor
       ? { href: `/door?event=${input.eventId}`, label: labels.doorCheckIn }
       : null,
@@ -201,8 +216,8 @@ export interface HomeFactStats {
 /**
  * Home's one fact line (spec §2): the operational picture at a
  * glance, people with units, from approved-only server stats.
- * Waiting approval is its own named fact — never folded into
- * confirmed, whichever RSVP path the occasion uses. Zero guests
+ * Waiting approval is named once, as a Needs-you row — never
+ * folded into confirmed and never repeated in this line. Zero guests
  * is a starting line, not a wall of zeros.
  */
 export function homeFactLine(s: HomeFactStats, lang: "en" | "ar"): string {
@@ -216,9 +231,5 @@ export function homeFactLine(s: HomeFactStats, lang: "en" | "ar"): string {
     : [`${s.confirmed} people confirmed`, `${s.pending} people haven't replied`];
   if (s.arrived > 0)
     parts.push(lang === "ar" ? `${s.arrived} شخصًا وصلوا` : `${s.arrived} people arrived`);
-  if (s.pendingApproval > 0)
-    parts.push(lang === "ar"
-      ? `${s.pendingApproval} شخصًا مستنيين موافقتكم`
-      : `${s.pendingApproval} people waiting for your approval`);
   return parts.join(" · ");
 }

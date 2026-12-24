@@ -65,13 +65,14 @@ describe("P3 rooms by data", () => {
     expect(read("src/components/settings/settingsGroups.ts")).toContain('"settings-pin": "night-pin"');
   });
   it("invitation room: real guest renderer preview + share + edit entry", () => {
+    // Design40 S3 share-first; no template storefront in a live occasion.
     expect(sectionsForPlace("invitation", flagship)).toEqual([
-      "InvitationRoom", "SettingsForm:invitation", "LinksPanel", "TemplatesSection",
+      "InvitationRoom", "LinksPanel", "SettingsForm:invitation",
     ]);
     const room = read("src/components/dashboard/InvitationRoom.tsx");
     expect(room).toContain("/guest-view");
     expect(room).toContain("GuestViewSample");
-    expect(room).toContain("#settings-wedding-film"); // Transform4: editor in-room
+    expect(room).toContain("#settings-invite"); // Design40 S3: Edit lands on the editor's first field
     expect(room).not.toContain("/settings");
   });
   it("labels exist EN/AR pure", () => {

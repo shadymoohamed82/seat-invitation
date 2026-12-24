@@ -12,10 +12,14 @@ const read = (f: string) => readFileSync(f, "utf8");
  * distinct element, one next step, measured accent, calm.
  */
 describe("cohesion22 public surfaces", () => {
-  it("landing sample badge sits in flow inside the arch, never clipped at its edge", () => {
+  it("landing sample badge deleted from the paper; honesty under artefact (Design40)", () => {
     const page = read("src/app/page.tsx");
+    const artefact = read("src/components/design/TwoFaceArtefact.tsx");
     expect(page).not.toContain("absolute inset-x-0 top-4");
-    expect(page).toContain("data-sample-badge");
+    // Dead surface named: badge on the invitation paper broke the
+    // guest illusion; one caption under the artefact replaces it.
+    expect(page).not.toContain("data-sample-badge");
+    expect(artefact).toContain("data-sample-caption");
   });
 
   it("public templates carry a public header, not the signed-in bottom nav", () => {
@@ -67,11 +71,16 @@ describe("cohesion22 public surfaces", () => {
 
   it("organizer strength is a connected occasion journey, wedding emotion first", () => {
     const page = read("src/app/page.tsx");
-    expect(page).toContain("data-organizer-journey");
+    const artefact = read("src/components/design/TwoFaceArtefact.tsx");
+    // Design40: journey mini-grid merged into the artefact's
+    // organizer face (3 rows); grid surface deleted, named.
+    expect(page).not.toContain("data-organizer-journey");
+    expect(artefact).toContain('data-face-panel="organizer"');
     expect(page.indexOf('data-entrance="invitations"')).toBeLessThan(page.indexOf('data-entrance="organizing"'));
     // proof lives with the organizer, not buried under the wedding artefact
     expect(page).not.toContain("copy.meridianLine");
-    for (const word of ["الضيوف والردود", "القاعة والمقاعد", "الوجبات", "الباب والفريق"]) {
+    // Design40 organizer face: 3 rows, meals row merged out
+    for (const word of ["الضيوف والردود", "القاعة والمقاعد", "الباب والفريق"]) {
       expect(page).toContain(word);
     }
   });

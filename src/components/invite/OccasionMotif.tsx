@@ -1,10 +1,14 @@
 /**
- * Occasion motifs — one distinct mark per ceremony, drawn in our
+ * Occasion objects — one distinct mark per ceremony, drawn in our
  * own line language (hairline + diamond family), never a copied
- * studio ornament and never an emoji. Colour arrives as
- * currentColor from the ceremony's measured accent; the mark is
- * decorative (the occasion is named in words beside it).
+ * studio ornament and never an emoji. For the launch worlds the
+ * mark IS the closed object's distinct element (ribbon knot's
+ * rings, candle row, folio rosette), sized like an object in the
+ * ceremony, not an icon on a card. Colour arrives as currentColor
+ * from the ceremony's measured accent; decorative (the occasion
+ * is named in words beside it).
  */
+import type { ReactNode } from "react";
 import type { OccasionCeremonyKey } from "./occasion-ceremony-logic";
 import styles from "./occasion-ceremony.module.css";
 
@@ -61,13 +65,17 @@ function Candles({ lit }: { lit: boolean }) {
   );
 }
 
-function Cap() {
+/** Graduation's object is the rosette seal on the folio — ring,
+ *  inner ring, diamond heart, ribbon tails. Not a cap icon: the
+ *  stamp of pride the folio reveals when it opens. */
+function Rosette() {
   return (
-    <svg viewBox="0 0 104 64" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <path d="M52 12L98 30 52 48 6 30z" />
-      <path d="M28 39v13c0 6 48 6 48 0V39" />
-      <path d="M98 30v18" />
-      <circle cx="98" cy="53" r="3.4" fill="currentColor" stroke="none" />
+    <svg viewBox="0 0 96 104" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M36 62l-8 34 14-8 6 10 4-30" strokeLinejoin="round" />
+      <path d="M60 62l8 34-14-8-6 10-4-30" strokeLinejoin="round" />
+      <circle cx="48" cy="40" r="30" />
+      <circle cx="48" cy="40" r="21" opacity=".55" />
+      <path d="M48 28l8 12-8 12-8-12z" fill="currentColor" stroke="none" />
     </svg>
   );
 }
@@ -99,8 +107,105 @@ export default function OccasionMotif({
       {occasion === "katb-kitab" && <ArchDiamond />}
       {occasion === "henna" && <Paisley />}
       {occasion === "birthday" && <Candles lit={lit} />}
-      {occasion === "graduation" && <Cap />}
+      {occasion === "graduation" && <Rosette />}
       {occasion === "baby-shower" && <Moon />}
+    </span>
+  );
+}
+
+/**
+ * The closed object itself (design lane C): each launch world
+ * arranges the same guest words around its own object — ribbon
+ * crossing, candles on a tier, folio rosette — instead of one
+ * skeleton recoloured. Non-launch occasions keep the generic
+ * closed card until they inherit the composition contract.
+ * Words arrive as slots from the ceremony (copy/data owner);
+ * this file owns only the object's arrangement and silhouette.
+ */
+export function OccasionClosedObject({
+  occasion, accentText, muted, eyebrow, names, dateWords, sealedLine,
+  addressee, tapPill,
+}: {
+  occasion: OccasionCeremonyKey;
+  accentText: string;
+  muted: string;
+  eyebrow: ReactNode;
+  names: ReactNode;
+  dateWords: ReactNode;
+  sealedLine: ReactNode;
+  addressee: ReactNode;
+  tapPill: ReactNode;
+}) {
+  if (occasion === "engagement") {
+    // Start-aligned editorial: eyebrow + stacked names, then the
+    // ribbon crosses the whole card — knot at its centre — and
+    // slides away on tap. Date and the one verb below it.
+    return (
+      <span className="relative flex flex-col items-start px-8 pb-12 pt-12">
+        <span className={`${styles.closedVeil} flex flex-col items-start gap-4`}>
+          {eyebrow}
+          {names}
+        </span>
+        <span aria-hidden data-part="ribbon" className={`${styles.ribbonCross} my-8`} />
+        <span className={`${styles.closedVeil} flex flex-col items-start gap-3`}>
+          <span style={{ color: muted }}>{dateWords}</span>
+          {sealedLine}
+          {addressee}
+          <span className="mt-3">{tapPill}</span>
+        </span>
+      </span>
+    );
+  }
+  if (occasion === "birthday") {
+    // Poster name, candle row standing on the tier block that
+    // fills the card's foot; flames unlit until the tap.
+    return (
+      <span className={`${styles.closedVeil} relative flex flex-col items-center px-10 pb-12 pt-12`}>
+        {eyebrow}
+        <span className="mt-4">{names}</span>
+        <span data-part="motif" style={{ color: accentText }} className="mt-8 block w-44">
+          <OccasionMotif occasion={occasion} lit={false} />
+        </span>
+        <span className={`${styles.tierBlock} flex flex-col items-center gap-3`}>
+          <span style={{ color: muted }}>{dateWords}</span>
+          {sealedLine}
+          {addressee}
+          <span className="mt-2">{tapPill}</span>
+        </span>
+      </span>
+    );
+  }
+  if (occasion === "graduation") {
+    // Certificate folio: engraved name, fold hairline, the
+    // rosette the folio reveals, date set as a stamp.
+    return (
+      <span className={`${styles.closedVeil} relative flex flex-col items-center px-10 pb-12 pt-14`}>
+        {eyebrow}
+        <span className="mt-5">{names}</span>
+        <span aria-hidden className={`${styles.folioFold} mt-8`} />
+        <span data-part="motif" style={{ color: accentText }} className="mt-6 block w-24">
+          <OccasionMotif occasion={occasion} lit={false} />
+        </span>
+        <span className={`${styles.dateStamp} mt-7`}>
+          {dateWords}
+        </span>
+        <span className="mt-6">{sealedLine}</span>
+        {addressee && <span className="mt-3">{addressee}</span>}
+        <span className="mt-6">{tapPill}</span>
+      </span>
+    );
+  }
+  return (
+    <span className={`${styles.closedVeil} relative flex flex-col items-center px-10 pb-12 pt-12`}>
+      <span data-part="motif" style={{ color: accentText }} className="block w-24">
+        <OccasionMotif occasion={occasion} lit={false} />
+      </span>
+      <span className="mt-7">{eyebrow}</span>
+      <span className="mt-4">{names}</span>
+      <span className="mt-4" style={{ color: muted }}>{dateWords}</span>
+      <span className="mt-7">{sealedLine}</span>
+      {addressee && <span className="mt-3">{addressee}</span>}
+      <span className="mt-5">{tapPill}</span>
     </span>
   );
 }

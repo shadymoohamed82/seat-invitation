@@ -10,10 +10,8 @@
  * - StatsSection hides the shortfalls block without seating even
  *   when the payload (stale) carries shortfalls.
  * - MealCounts hides entirely when mealOptions is empty.
- * - NeedsYou: the deadline item retargets off #meals — #meals while
- *   meals exist, #seat-requests with seating but no meals, and it
- *   hides entirely when neither exists. VIP and seat-request items
- *   are seating-only.
+ * - The dead NeedsYou strip was deleted (Design40 S1); its live
+ *   successor is the one Needs-you list in ExceptionInbox.
  * - LinksPanel hides the seat-cap field without seating.
  * - PrintSection seatless + meals: caterer sheet only (covers count
  *   PEOPLE, meals count per guest by status); no seating plan, no
@@ -54,7 +52,6 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import { getDict } from "@/lib/i18n";
 import StatsSection, { type DashboardStats } from "@/components/dashboard/StatsSection";
 import MealCounts from "@/components/dashboard/MealCounts";
-import NeedsYou from "@/components/dashboard/NeedsYou";
 import LinksPanel from "@/components/dashboard/LinksPanel";
 import PrintSection from "@/components/dashboard/PrintSection";
 import { DEFAULT_VENUES } from "@/features/seating";
@@ -99,7 +96,7 @@ async function makeSeatlessEvent(name: string, mealOptions?: string[]) {
 
 describe("StatsSection — counts deleted, exceptions only (slice B)", () => {
   it("renders no attendance/KPI counts; shortfalls still surface", () => {
-    const html = render(React.createElement(StatsSection, { stats: BASE_STATS, theme: GRAND, hasSeating: false }), "en");
+    const html = render(React.createElement(StatsSection, { stats: BASE_STATS }), "en");
     expect(html).not.toContain("expected guests have arrived");
     expect(html).not.toContain("The hall is filling up");
   });
@@ -121,48 +118,6 @@ describe("MealCounts — hides when mealOptions is empty", () => {
       "en",
     );
     expect(full).toContain(en.mealOptions);
-  });
-});
-
-describe("NeedsYou — deadline retargets off #meals; VIP/seat items are seating-only", () => {
-  const deadline = "2027-03-01T18:00:00.000Z";
-  const base = {
-    pendingApproval: 0,
-    nonResponders: 0,
-    numbersDeadline: deadline,
-    vipUnseated: 0,
-    accessRequests: 0,
-    seatRequests: 0,
-    theme: GRAND,
-  };
-  it("meals on → deadline links to #meals", () => {
-    const html = render(createElement(NeedsYou, { ...base, hasMeals: true, hasSeating: true }), "en");
-    expect(html).toContain('href="#meals"');
-  });
-  it("seating on, meals off → deadline links to the queue", () => {
-    const html = render(createElement(NeedsYou, { ...base, hasMeals: false, hasSeating: true }), "en");
-    expect(html).toContain('href="#seat-requests"');
-    expect(html).not.toContain('href="#meals"');
-  });
-  it("neither meals nor seating → no deadline item at all", () => {
-    const html = render(createElement(NeedsYou, { ...base, hasMeals: false, hasSeating: false }), "en");
-    expect(html).not.toContain("Meal numbers due");
-    expect(html).toContain(en.needsNone);
-  });
-  it("VIP unseated + seat requests show seated, hide seatless", () => {
-    const seated = render(
-      createElement(NeedsYou, { ...base, numbersDeadline: null, vipUnseated: 2, seatRequests: 3, hasMeals: true, hasSeating: true }),
-      "en",
-    );
-    expect(seated).toContain("2 VIP guests without a seat");
-    expect(seated).toContain("3 seat requests waiting");
-    const seatless = render(
-      createElement(NeedsYou, { ...base, numbersDeadline: null, vipUnseated: 2, seatRequests: 3, hasMeals: false, hasSeating: false }),
-      "en",
-    );
-    expect(seatless).not.toContain("VIP guests without a seat");
-    expect(seatless).not.toContain("seat requests waiting");
-    expect(seatless).toContain(en.needsNone);
   });
 });
 
@@ -298,7 +253,7 @@ describe("Dashboard composer — seating gates (structural pin)", () => {
     // The attendance card, meal counts and print section all receive
     // the seating flag.
     expect(src).toContain("hasSeating={d.seating}");
-    // Wave 4 Slice 3: NeedsYou became the exception inbox; the
+    // The exception inbox is the one Needs-you list; the
     // catering freeze self-gates on mealOptions (no meals, no card).
     expect(src).toContain("<ExceptionInbox");
     expect(src).toContain("<CateringFreeze");

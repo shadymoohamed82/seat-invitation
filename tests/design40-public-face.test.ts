@@ -1,0 +1,102 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
+const count = (s: string, needle: string) => s.split(needle).length - 1;
+
+/**
+ * Design40 slices A+B — public-face reframe (plan §3.1–3.2).
+ * Category in three lines (celebrations + the people who run
+ * them; invitation to door; guests/hall/seats/door in the lede),
+ * one two-face artefact (guest seal default / organizer
+ * operations), one gold CTA whose words+destination follow the
+ * face (/studio is invitation-only, so organizer face starts at
+ * /home — never two gold), deletions named: theme from top bar,
+ * in-flow mascot, sample badge, how-it-works section, journey
+ * grid, demo door links, gold door icons.
+ */
+describe("design40 public face: two-face artefact, deletions, one gold", () => {
+  const page = read("src/app/page.tsx");
+  const artefact = read("src/components/design/TwoFaceArtefact.tsx");
+  const landing = page + artefact;
+
+  it("eyebrow/H1/lede name the whole platform EN+AR, purity kept", () => {
+    expect(page).toContain("For celebrations and the people who run them");
+    expect(page).toContain("مناسبات تُدار بهدوء");
+    expect(page).toContain("One night, from the invitation to the door.");
+    expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
+    expect(page).toContain("the guests, hall, seats and door behind it");
+    expect(page).toContain("الضيوف والقاعة والمقاعد والباب");
+    expect(page).toContain("Companies, conferences and halls");
+    expect(page).toContain("شركات ومؤتمرات وقاعات");
+  });
+
+  it("artefact defaults to guest face; switch is labelled, pressed-state, keyboard", () => {
+    expect(artefact).toContain('useState<Face>("guest")');
+    expect(artefact).toContain('role="group"');
+    expect(artefact).toContain("aria-label={copy.switchLabel}");
+    expect(artefact).toContain("aria-pressed={selected}");
+    expect(artefact).toContain('"ArrowLeft"');
+    expect(artefact).toContain('"ArrowRight"');
+    expect(artefact).toContain("min-h-11"); // tap targets ≥44px
+    expect(page).toContain("As a guest");
+    expect(page).toContain("As organizer");
+    expect(page).toContain("كضيف");
+    expect(page).toContain("كمنظّم");
+    // Both faces mounted; hidden one leaves the a11y tree.
+    expect(artefact).toContain("hidden={organizer}");
+    expect(artefact).toContain("hidden={!organizer}");
+  });
+
+  it("organizer face: sample-labelled numbers, three rows, no guest names", () => {
+    expect(page).toContain("Replies 84 of 120 · Seats set · Door ready");
+    expect(page).toContain("الردود 84 من 120 · المقاعد جاهزة · الباب جاهز");
+    for (const row of ["Guests & replies", "Hall & seats", "Door & team"])
+      expect(page).toContain(row);
+    expect(count(landing, "data-sample-caption")).toBe(1); // honesty once, under artefact
+    expect(page).toContain("A sample night — try both sides; nothing is recorded.");
+    expect(page).toContain("ليلة تجريبية — جرّب الناحيتين، ومفيش حاجة بتتسجّل.");
+  });
+
+  it("one gold CTA splits by face; quiet sample link; no second gold", () => {
+    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "data-landing-primary")).toBe(1);
+    expect(artefact).toContain("organizer ? ctaOrganizerHref : ctaGuestHref");
+    expect(page).toContain('ctaGuestHref={localizedHref("/studio", lang)}');
+    expect(page).toContain('ctaOrganizerHref={localizedHref("/home", lang)}');
+    expect(page).toContain("Start your occasion");
+    expect(page).toContain("ابدأ مناسبتك");
+    expect(count(landing, "data-demo-guest-cta")).toBe(1);
+    expect(count(page, "world-10")).toBe(0); // gold door/journey icons deleted
+  });
+
+  it("deletions named: mascot figure, badge, how-section, journey grid, demo door links", () => {
+    for (const gone of [
+      "SeatMascot", "dict.mascotWelcome", "data-sample-badge",
+      "data-how-beats", "howBeats", "data-organizer-journey",
+      "organizerJourney", "demoTryGuest", "dict.demoTryOrganizer",
+      "landing-secondary-cta",
+    ]) expect(landing, gone).not.toContain(gone);
+    // Nothing-sent survives once, above the footer.
+    expect(count(page, "data-nothing-sent")).toBe(1);
+    expect(page).toContain("nothing is ever sent for you");
+    expect(page).toContain("ومفيش حاجة بتتبعت مكانك أبدًا");
+    expect(page.indexOf("data-nothing-sent")).toBeLessThan(page.indexOf("<footer"));
+  });
+
+  it("theme toggle in footer only; doors equal with organizer reuse line", () => {
+    const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
+    const footer = page.slice(page.indexOf("<footer"));
+    expect(header).not.toContain("<ThemeToggle");
+    expect(footer).toContain("<ThemeToggle");
+    expect(count(page, "data-entrance=")).toBe(2);
+    expect(page).toContain("Your team, halls and settings come with you to every night.");
+    expect(page).toContain("فريقك وقاعاتك وإعداداتك بييجوا معاك كل ليلة.");
+    expect(page).toContain("Confirmation only is a complete way to do it");
+    // Semantic headings: one h1, doors title h2, door names h3.
+    expect(count(page, "<h1")).toBe(1);
+    expect(count(page, "<h2")).toBe(1);
+    expect(count(page, "<h3")).toBe(2);
+  });
+});

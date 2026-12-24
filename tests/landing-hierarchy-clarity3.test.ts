@@ -14,6 +14,8 @@ const count = (s: string, needle: string) => s.split(needle).length - 1;
  */
 describe("landing hierarchy — one gold CTA, labelled icons", () => {
   const page = read("src/app/page.tsx");
+  const artefact = read("src/components/design/TwoFaceArtefact.tsx");
+  const landing = page + artefact; // Design40: hero CTA/artefact switch live in the component
   // Simplify1: OrganizerFrontDoor deleted; landing page is the surface.
   const frontDoor = page;
 
@@ -28,20 +30,23 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
 
   it("exactly one gold CTA is reachable on the landing", () => {
     // Leap: the hero start step is the one gold; band is quiet.
-    expect(count(page, "btn-gold")).toBe(1);
-    expect(count(page, "data-landing-primary")).toBe(1);
-    expect(count(page, "btn-gold")).toBe(1); // simplify1: no band gold
+    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "data-landing-primary")).toBe(1);
+    expect(count(landing, "btn-gold")).toBe(1); // simplify1: no band gold
     expect(page).toContain('data-entrance="organizing"');
   });
 
   it("hero demo action is a quiet labelled secondary, not a rival gold", () => {
-    expect(page).toContain("landing-secondary-cta");
-    expect(page).toContain("dict.heroTryDemo");
+    // Design40: quiet text link (no pill), sample copy in page.
+    expect(landing).not.toContain("landing-secondary-cta");
+    expect(artefact).toContain("data-demo-guest-cta");
+    expect(page).toContain("See a sample night");
+    expect(page).toContain("شوف ليلة تجريبية");
   });
 
   it("nav + footer destinations are icon+label at one stroke weight", () => {
     // Simplify1: band icon pin gone with the band.
-    expect(count(page, "strokeWidth={1.8}")).toBeGreaterThanOrEqual(5);
+    expect(count(page, "strokeWidth={1.8}")).toBeGreaterThanOrEqual(4); // Design40: sample-link eye icon deleted with pill
     expect(page).toContain("landing-footer-link");
     // icons decorative only; the visible label carries the meaning
     expect(count(page, 'aria-hidden="true"')).toBeGreaterThanOrEqual(5);

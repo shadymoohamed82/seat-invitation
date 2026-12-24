@@ -5,13 +5,13 @@ import { listVenues } from "@/features/seating";
 import { SansDigits, ThemeToggle } from "@/components/ui";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import ArchMark from "@/components/design/ArchMark";
+import TwoFaceArtefact from "@/components/design/TwoFaceArtefact";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { alternatesFor } from "@/lib/shared/seo";
 import { localizedHref } from "@/lib/shared/public-lang";
 import { HALL_IDENTITIES } from "@/lib/shared/hall-identity";
-import { SeatMascot } from "@/components/mascot";
-import { Armchair, ArrowRight, CalendarHeart, CircleHelp, Eye, LayoutDashboard, Link2, ScanLine, ShieldCheck, Users, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, CalendarHeart, CircleHelp, LayoutDashboard, Link2, ScanLine, ShieldCheck } from "lucide-react";
 
 // Transform5: no force-dynamic. The landing stays dynamic via
 // the language cookie + per-request CSP nonce (root layout),
@@ -83,41 +83,53 @@ const loadDemoCard = unstable_cache(
 );
 
 /**
- * Rethink slice 2 — landing clarity (Shady approved 2026-12-20).
- * Five seconds: the headline IS the offer — a beautiful invitation
- * guests open from one link, and when needed the guests, hall,
- * seats and door for the whole night, from one account. Top bar =
- * identity + sign-in + theme + language only. Guest (lost link)
- * and door staff (tonight, on the organizer's credential) are
- * explained quiet footer utilities, never public entrances. Two
- * doors named by person — I'm celebrating / I'm organizing for
- * others — each in its own palette (wedding ivory vs organizer
- * chrome), one gold step in the hero. "Solutions" label deleted;
- * worlds linked by name. Public AR = warm plain Egyptian; formal
- * register lives only inside the invitation artefact. Waheed:
- * emotion first (the artefact), one distinct element, one next
- * step, choice diet (top bar 4 items), gold ~10% only.
+ * Design40 slices A+B — public-face reframe (plan §3.1–3.2,
+ * Shady 2026-12-24: transform the look, clean over speed,
+ * delete/merge before adding). The category error was triple-
+ * locked (H1 + wedding artefact + studio CTA all said
+ * "invitation"); now the eyebrow/H1/lede name celebrations AND
+ * the people who run them, and the one artefact has two faces —
+ * guest seal / organizer operations — switched in place
+ * (TwoFaceArtefact). Deleted: theme toggle from the top bar
+ * (footer now), in-flow mascot figure (the global assistant
+ * stays; never two teddies), sample badge on the paper,
+ * duplicate sample explanations (one caption under the
+ * artefact), the 3-card "how it works" section (its
+ * nothing-sent sentence survives once above the footer), the
+ * organizer journey mini-grid (merged into the artefact's
+ * organizer face), demo links in the doors (the artefact offers
+ * both faces — one way per job), gold door/journey icons.
+ * Gold first screen: CTA fill + seal ring/arch hairline +
+ * eyebrow only (≤8% at 390px). One gold CTA; its words and
+ * destination follow the artefact face because /studio is the
+ * invitation studio only. Public AR = warm plain Egyptian
+ * (eyebrow «مناسبات تُدار بهدوء» — reversible, Shady's ear);
+ * formal register lives only inside the invitation artefact.
+ * Tagline/OG metadata deliberately untouched (separate call).
  */
 const COPY = {
   en: {
-    eyebrow: "Invitations and events in Egypt",
-    promise: "A beautiful invitation your guests open from one link.",
+    eyebrow: "For celebrations and the people who run them",
+    promise: "One night, from the invitation to the door.",
     subline:
-      "Build it with your names and share the link yourself. And when you need them: the guests, the hall, the seats and the door — only what your night needs.",
-    makeYours: "Start yours — see it with your names",
-    sampleCaption: "A sample — not a real event; nothing you try is recorded.",
-    sealInitials: "L · O",
-    organizerJourney: [
+      "A beautiful invitation your guests open from one link — and, when you need them, the guests, hall, seats and door behind it. Only what your night needs.",
+    ctaGuest: "Start your occasion",
+    sampleLink: "See a sample night",
+    faceGuest: "As a guest",
+    faceOrganizer: "As organizer",
+    switchLabel: "See the same night from both sides",
+    caption: "A sample night — try both sides; nothing is recorded.",
+    organizerOpen: "Open the sample organizer view",
+    organizerTonight: "Replies 84 of 120 · Seats set · Door ready",
+    organizerRows: [
       ["Guests & replies", "Every reply beside a name"],
       ["Hall & seats", "Your hall, seat by seat"],
-      ["Meals", "Counts the kitchen can trust"],
       ["Door & team", "QR entry code or name list — your team on it"],
     ],
+    sealInitials: "L · O",
+    artefactLine: "Tap the seal",
     venueLine: "For halls: your space as a stylised twin",
     pricing: "Pricing",
-    artefactLine: "Tap the seal — reply in seconds.",
-    howTitle: "How it works",
-    howBeats: ["Build it with your names", "Share one link yourself — nothing is ever sent for you", "Watch the replies arrive"],
     entrancesTitle: "Which one sounds like you?",
     invitations: "I'm celebrating",
     invitationsWhat:
@@ -126,29 +138,36 @@ const COPY = {
     organizing: "I'm organizing for others",
     organizingWhat:
       "Companies, conferences and halls — one occasion, managed end to end under your account, each part only if you switch it on.",
+    organizingReuse:
+      "Your team, halls and settings come with you to every night.",
     organizingStep: "Start organizing",
+    nothingSent:
+      "You share the link yourself — nothing is ever sent for you.",
     guestUtility: "Got an invitation link and lost it?",
     doorUtility: "Working the door tonight? Open the door link your organizer sent you",
   },
   ar: {
-    eyebrow: "دعوات ومناسبات في مصر",
-    promise: "دعوة جميلة ضيوفك يفتحوها من لينك واحد.",
+    eyebrow: "مناسبات تُدار بهدوء",
+    promise: "ليلة واحدة، من الدعوة لحد الباب.",
     subline:
-      "ابنِها بأسمائكم وشارك اللينك بنفسك. ولو احتجت: الضيوف والقاعة والمقاعد والباب — اللي ليلتك محتاجاه بس.",
-    makeYours: "ابدأ دعوتك — شوفها بأسمائكم",
-    sampleCaption: "نموذج تجريبي — مش مناسبة حقيقية، ومفيش حاجة بتتسجّل.",
-    sealInitials: "ل · ع",
-    organizerJourney: [
+      "دعوة جميلة ضيوفك يفتحوها من لينك واحد — ووراها، لو احتجت، الضيوف والقاعة والمقاعد والباب. اللي ليلتك محتاجاه بس.",
+    ctaGuest: "ابدأ مناسبتك",
+    sampleLink: "شوف ليلة تجريبية",
+    faceGuest: "كضيف",
+    faceOrganizer: "كمنظّم",
+    switchLabel: "شوف نفس الليلة من الناحيتين",
+    caption: "ليلة تجريبية — جرّب الناحيتين، ومفيش حاجة بتتسجّل.",
+    organizerOpen: "افتح نموذج المنظّم",
+    organizerTonight: "الردود 84 من 120 · المقاعد جاهزة · الباب جاهز",
+    organizerRows: [
       ["الضيوف والردود", "كل رد جنب اسم صاحبه"],
       ["القاعة والمقاعد", "قاعتك، مقعد مقعد"],
-      ["الوجبات", "أعداد المطبخ يثق فيها"],
       ["الباب والفريق", "رمز دخول أو قائمة أسماء — وفريقك عليه"],
     ],
+    sealInitials: "ل · ع",
+    artefactLine: "دوس على الختم",
     venueLine: "للقاعات: مكانك كنموذج مصغّر مرسوم",
     pricing: "الأسعار",
-    artefactLine: "دوس على الختم — ورد في ثوانٍ.",
-    howTitle: "ماشية إزاي",
-    howBeats: ["ابنِها بأسمائكم", "شارك لينك واحد بنفسك — ومفيش حاجة بتتبعت مكانك أبدًا", "شوف الردود وهي بتوصل"],
     entrancesTitle: "إنت مين فيهم؟",
     invitations: "أنا بحتفل",
     invitationsWhat:
@@ -157,7 +176,9 @@ const COPY = {
     organizing: "أنا بنظّم لغيري",
     organizingWhat:
       "شركات ومؤتمرات وقاعات — مناسبة واحدة تتدبّر من أولها لآخرها تحت حسابك، وكل جزء بس لو شغّلته.",
+    organizingReuse: "فريقك وقاعاتك وإعداداتك بييجوا معاك كل ليلة.",
     organizingStep: "ابدأ التنظيم",
+    nothingSent: "إنت اللي بتشارك اللينك بنفسك — ومفيش حاجة بتتبعت مكانك أبدًا.",
     guestUtility: "وصلك لينك دعوة وضاع منك؟",
     doorUtility: "شغال على الباب الليلة؟ افتح لينك الباب اللي المنظّم بعتهولك",
   },
@@ -204,7 +225,8 @@ export default async function Home() {
 
   return (
     <main className="ds-hero core-motion shape-shell pb-24 pt-5">
-      {/* Top bar: identity + sign-in + theme + language only.
+      {/* Top bar: identity + sign-in + language only. Strangers
+          don't theme-shop — the theme toggle lives in the footer.
           Guest/door are footer utilities, not entrances. */}
       <header className="flex items-center justify-between gap-3">
         <p className="flex min-w-0 items-center gap-2 font-bold">
@@ -220,112 +242,81 @@ export default async function Home() {
           >
             {dict.landingHostSignIn}
           </Link>
-          <ThemeToggle />
           <LanguageToggle />
         </div>
       </header>
 
-      {/* One promise + one gold step | the working artefact. */}
-      <section data-landing-hero className="shape-hero grid items-center lg:grid-cols-[1.05fr_0.95fr]">
-        <div className="text-center lg:text-start">
-          <p data-landing-eyebrow className="eyebrow">{copy.eyebrow}</p>
-          <h1 className="display-promise mx-auto mt-3 max-w-xl lg:mx-0">{copy.promise}</h1>
-          <p className="lede mx-auto mt-5 max-w-xl lg:mx-0">{copy.subline}</p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-            <Link
-              href={localizedHref("/studio", lang)}
-              data-landing-primary
-              className="btn-gold inline-flex min-h-[52px] items-center gap-2 rounded-full px-8 py-3.5 text-base font-bold"
-            >
-              <span>{copy.makeYours}</span>
-              <ArrowRight className="door-arrow h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
-            </Link>
-            <Link href="/templates/sample/wedding" data-demo-guest-cta className="landing-secondary-cta">
-              <Eye className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-              <span>{dict.heroTryDemo}</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* The one distinct element: the real live sample,
-            framed in our arch, explained above its links,
-            mascot keeping the seat warm beside it. */}
-        <div data-hero-proof className="relative mx-auto w-full max-w-md lg:max-w-none">
+      {/* Category in three lines, one gold step, one artefact
+          with two faces. Emotion first: the guest face leads. */}
+      <section data-landing-hero className="shape-hero mx-auto max-w-3xl text-center" style={{ marginBlockStart: "1.25rem" }}>
+        <p data-landing-eyebrow className="eyebrow eyebrow-gold" style={{ letterSpacing: lang === "ar" ? 0 : "0.14em" }}>{copy.eyebrow}</p>
+        <h1 className="display-promise mx-auto mt-2 max-w-xl" style={{ fontSize: "clamp(2.3rem, 10vw, 4.6rem)" }}>{copy.promise}</h1>
+        <p className="lede mx-auto mt-3 max-w-xl" style={{ lineHeight: 1.55 }}>{copy.subline}</p>
+        <TwoFaceArtefact
+          copy={{
+            ctaGuest: copy.ctaGuest,
+            ctaOrganizer: copy.organizingStep,
+            sampleLink: copy.sampleLink,
+            faceGuest: copy.faceGuest,
+            faceOrganizer: copy.faceOrganizer,
+            switchLabel: copy.switchLabel,
+            caption: copy.caption,
+            organizerOpen: copy.organizerOpen,
+            organizerTonight: copy.organizerTonight,
+            organizerRows: copy.organizerRows,
+          }}
+          ctaGuestHref={localizedHref("/studio", lang)}
+          ctaOrganizerHref={localizedHref("/home", lang)}
+          sampleHref="/templates/sample/wedding"
+          organizerHref={demo ? `/events/${demo.id}` : localizedHref("/home", lang)}
+        >
+          {/* Guest face: the real sample, framed in our arch.
+              No badge on the paper — honesty sits under the
+              artefact, once. WCAG 2.5.3: no aria-label hiding
+              the visible text; intent rides as sr-only prefix. */}
           <section aria-label={dict.landingLiveDemo} data-live-demo-artefact>
-              <div className="relative">
-              {/* WCAG 2.5.3 (axe gate 2026-12-22): no aria-label
-                  hiding the card's visible text from its name —
-                  the intent rides as an sr-only prefix, the
-                  visible invitation text stays in the name. */}
-              <Link href="/templates/sample/wedding" data-proof-frame className="proof-frame core-hero-in relative block">
-                <span className="sr-only">{dict.heroTryDemo}: </span>
-                <div
-                  className="invitation-paper relative overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-5 pb-10 pt-12 text-center sm:px-10"
-                  style={{ background: proofTheme.bg, color: proofTheme.ink, borderColor: proofTheme.goldDeep }}
-                >
-                  {/* Badge in flow, clear of the arch curve — an
-                      absolute badge clipped at the arch edge. */}
-                  <span data-sample-badge className="mx-auto block w-fit rounded-full border px-2.5 py-1 text-[11px] font-bold" style={{ borderColor: proofTheme.goldDeep, color: proofTheme.burgundy }}>
-                    {dict.landingLiveDemo}
-                  </span>
-                  <p className="eyebrow mt-4" style={{ color: proofTheme.burgundy }}>{dict.cordiallyInvited}</p>
-                  <p className="font-script mt-4 break-words text-4xl leading-tight sm:text-5xl [overflow-wrap:anywhere]">
-                    <SansDigits text={dict.sampleNameWedding} />
-                  </p>
-                  {/* The seal: couple's initials, the one distinct
-                      element — tapping anywhere opens the sample
-                      exactly as a guest taps it. */}
-                  <span data-hero-seal aria-hidden="true" className="mx-auto mt-6 flex h-16 w-16 items-center justify-center rounded-full border text-base font-bold shadow-sm" style={{ borderColor: proofTheme.goldDeep, color: proofTheme.burgundy, background: proofTheme.bg }}>
-                    {copy.sealInitials}
-                  </span>
-                  <p className="mt-4 text-sm font-semibold" style={{ color: proofTheme.burgundy }}>{copy.artefactLine}</p>
-                </div>
-              </Link>
-              <p data-sample-caption data-demo-explained className="chrome-ink-2 mx-auto mt-3 max-w-md text-center text-xs leading-relaxed">{copy.sampleCaption}</p>
-                <figure className="pointer-events-none mt-2 flex items-end justify-end gap-2">
-                  <figcaption className="mb-3 hidden max-w-[11rem] rounded-2xl rounded-ee-sm bg-black/55 px-3 py-2 text-xs font-semibold leading-snug text-ivory backdrop-blur-sm sm:block">
-                    {dict.mascotWelcome}
-                  </figcaption>
-                  <SeatMascot state="welcome" size={64} label={dict.mascotLabel} />
-                </figure>
+            <Link href="/templates/sample/wedding" data-proof-frame className="proof-frame core-hero-in relative block">
+              <span className="sr-only">{copy.sampleLink}: </span>
+              <div
+                className="invitation-paper relative overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-5 pb-10 pt-10 text-center sm:px-10"
+                style={{ background: proofTheme.bg, color: proofTheme.ink, borderColor: proofTheme.goldDeep }}
+              >
+                <p className="eyebrow" style={{ color: proofTheme.burgundy }}>{dict.cordiallyInvited}</p>
+                <p className="font-script mt-4 break-words text-4xl leading-tight sm:text-5xl [overflow-wrap:anywhere]">
+                  <SansDigits text={dict.sampleNameWedding} />
+                </p>
+                {/* The seal: couple's initials — tapping anywhere
+                    opens the sample exactly as a guest taps it. */}
+                <span data-hero-seal aria-hidden="true" className="mx-auto mt-4 flex h-14 w-14 items-center justify-center rounded-full border text-base font-bold shadow-sm" style={{ borderColor: proofTheme.goldDeep, color: proofTheme.burgundy, background: proofTheme.bg }}>
+                  {copy.sealInitials}
+                </span>
+                <p className="mt-3 text-sm font-semibold" style={{ color: proofTheme.burgundy }}>{copy.artefactLine}</p>
               </div>
+            </Link>
           </section>
-        </div>
+        </TwoFaceArtefact>
       </section>
 
-      {/* The two entrances — the whole public shape. Quiet
-          cards; the hero keeps the one gold step. */}
+      {/* Second screen: two persona doors, equal weight, each in
+          its own world. No demo links here — the artefact above
+          already offers both faces. */}
       <section data-entrances aria-label={copy.entrancesTitle} className="shape-doors">
         <h2 className="section-title text-center">{copy.entrancesTitle}</h2>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 sm:gap-5">
           <Link href={localizedHref("/studio", lang)} data-entrance="invitations" data-palette="wedding" className="chrome-card group flex h-full flex-col p-6 text-start sm:p-8" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
-            <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" style={{ color: "var(--world-10)" }} />
-            <span className="mt-4 block text-xl font-bold leading-snug">{copy.invitations}</span>
+            <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
+            <h3 className="mt-4 text-xl font-bold leading-snug">{copy.invitations}</h3>
             <span className="mt-2 block text-sm leading-relaxed" style={{ color: "var(--world-muted)" }}>{copy.invitationsWhat}</span>
-            <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-bold" style={{ color: "var(--world-10)" }}>
+            <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-bold">
               <span>{copy.invitationsStep}</span>
               <ArrowRight className="door-arrow h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </span>
           </Link>
           <div data-entrance="organizing" data-palette="organizer" className="chrome-card flex h-full flex-col p-6 text-start sm:p-8">
-            <LayoutDashboard className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" style={{ color: "var(--world-10)" }} />
-            <span className="mt-4 block text-xl font-bold leading-snug">{copy.organizing}</span>
+            <LayoutDashboard className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
+            <h3 className="mt-4 text-xl font-bold leading-snug">{copy.organizing}</h3>
             <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingWhat}</span>
-            {/* Professional depth, connected: one occasion from
-                replies to the door — not a feature grid. Each
-                step is opt-in by data; off leaves no ghost. */}
-            <ol data-organizer-journey className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4">
-              {copy.organizerJourney.map(([title, what], i) => {
-                const Icon = [Users, Armchair, UtensilsCrossed, ScanLine][i];
-                return (
-                  <li key={title} className="border-t pt-3" style={{ borderColor: "var(--chrome-line)" }}>
-                    <Icon className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" style={{ color: "var(--world-10)" }} />
-                    <span className="mt-1.5 block text-sm font-bold leading-snug">{title}</span>
-                    <span className="chrome-ink-2 mt-0.5 block text-xs leading-relaxed">{what}</span>
-                  </li>
-                );
-              })}
-            </ol>
+            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingReuse}</span>
             <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-4">
               <Link href={localizedHref("/home", lang)} data-organizing-step className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold">
                 <span>{copy.organizingStep}</span>
@@ -334,36 +325,18 @@ export default async function Home() {
               <Link href={localizedHref("/solutions/venues", lang)} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
                 {copy.venueLine}
               </Link>
-              {demo && (
-                <>
-                  <Link href={`/events/${demo.id}`} data-organizer-proof className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
-                    {dict.demoTryOrganizer}
-                  </Link>
-                  <Link href={`/invite/general/${demo.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
-                    {dict.demoTryGuest}
-                  </Link>
-                </>
-              )}
             </span>
           </div>
         </div>
       </section>
 
-      {/* One idea, three beats — nothing-sent said once, proudly.
-          Pricing teaser carries no amounts on the landing. */}
-      <section data-how-beats aria-label={copy.howTitle} className="mx-auto mt-14 max-w-3xl text-center">
-        <h2 className="section-title">{copy.howTitle}</h2>
-        <ol className="mt-6 grid gap-4 text-start sm:grid-cols-3">
-          {copy.howBeats.map((beat, i) => (
-            <li key={beat} className="chrome-card p-5">
-              <span className="eyebrow" dir="ltr" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-              <span className="mt-2 block text-sm font-semibold leading-relaxed">{beat}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {/* The one sentence the deleted how-it-works section
+          earned: nothing is ever sent for you. Said once. */}
+      <p data-nothing-sent className="chrome-ink-2 mx-auto mt-14 max-w-3xl text-center text-sm font-semibold leading-relaxed">
+        {copy.nothingSent}
+      </p>
 
-      <footer className="hairline-rule mx-auto mt-12 max-w-3xl pt-8">
+      <footer className="hairline-rule mx-auto mt-8 max-w-3xl pt-8">
         {/* Quiet utilities, explained by who/when: a guest who lost
             their link, door staff tonight on the organizer's link.
             Neither is a public entrance. */}
@@ -377,24 +350,29 @@ export default async function Home() {
             <span>{copy.doorUtility}</span>
           </Link>
         </nav>
-        <nav aria-label={copy.entrancesTitle} className="mt-4 flex flex-wrap gap-x-2 gap-y-1 text-sm">
-          {WORLDS[lang].map((world) => (
-            <Link key={world.href} href={localizedHref(world.href, lang)} className="landing-footer-link">
-              <span>{world.label}</span>
+        <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <nav aria-label={copy.entrancesTitle} className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
+            {WORLDS[lang].map((world) => (
+              <Link key={world.href} href={localizedHref(world.href, lang)} className="landing-footer-link">
+                <span>{world.label}</span>
+              </Link>
+            ))}
+            <Link href={localizedHref("/pricing", lang)} className="landing-footer-link">
+              <span>{copy.pricing}</span>
             </Link>
-          ))}
-          <Link href={localizedHref("/pricing", lang)} className="landing-footer-link">
-            <span>{copy.pricing}</span>
-          </Link>
-          <Link href={localizedHref("/help", lang)} className="landing-footer-link">
-            <CircleHelp className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-            <span>{dict.trustFooterHelp}</span>
-          </Link>
-          <Link href={localizedHref("/privacy", lang)} className="landing-footer-link">
-            <ShieldCheck className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-            <span>{dict.trustFooterPrivacy}</span>
-          </Link>
-        </nav>
+            <Link href={localizedHref("/help", lang)} className="landing-footer-link">
+              <CircleHelp className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+              <span>{dict.trustFooterHelp}</span>
+            </Link>
+            <Link href={localizedHref("/privacy", lang)} className="landing-footer-link">
+              <ShieldCheck className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+              <span>{dict.trustFooterPrivacy}</span>
+            </Link>
+          </nav>
+          <span className="ms-auto">
+            <ThemeToggle />
+          </span>
+        </div>
       </footer>
     </main>
   );

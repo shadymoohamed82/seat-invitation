@@ -105,7 +105,7 @@ describe("one source: edit anywhere updates everywhere", () => {
 
   it("invitation room edit entry jumps to the in-room editor", () => {
     const room = read("src/components/dashboard/InvitationRoom.tsx");
-    expect(room).toContain("#settings-wedding-film");
+    expect(room).toContain("#settings-invite"); // Design40 S3: editor first field, not the film section
     expect(room).not.toContain("/settings");
     expect(room).not.toMatch(/CRON_SECRET|host=/);
   });

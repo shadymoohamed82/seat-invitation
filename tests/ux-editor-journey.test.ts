@@ -47,8 +47,11 @@ describe("anchors the map points at really exist", () => {
 });
 
 describe("long names and 390px preview", () => {
-  it("preview words wrap anywhere in the real renderer", () => {
-    expect(preview).toContain("[overflow-wrap:anywhere]");
+  it("preview names clamp and balance, never break Arabic mid-word (Design40 §3.8)", () => {
+    expect(preview).not.toContain("[overflow-wrap:anywhere]");
+    expect(preview).toContain("break-words");
+    expect(read("src/components/invite/occasion-ceremony.module.css"))
+      .toContain("text-wrap: balance");
     expect(read("src/components/wedding-film/WeddingFilmSection.tsx"))
       .toContain("[overflow-wrap:anywhere]");
   });

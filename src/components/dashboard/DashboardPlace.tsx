@@ -6,14 +6,20 @@
  * facts live in dashboardPlaces.ts. Hidden places stay mounted
  * (state, polling counts, print targets survive; Share prints),
  * but the host sees one calm place, not an anchor scroll.
- * Waheed per place: purpose line, the distinct element leads
- * (first section), ONE gold next step in the place header.
+ * Waheed per place (Design40 template): ONE verdict line (the
+ * distinct element — a room may pass its own verdict, replacing
+ * the purpose line, never stacking with it), facts once, one
+ * Needs-you, one gold action, real content, one More disclosure
+ * (RoomMore below). Header next-step links remain only where the
+ * room's primary does not already live in the room body.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { formatNeedsCount } from "@/lib/i18n-client";
-import { resolveSettingsAnchor } from "@/components/settings/settingsGroups";
+import {
+  resolveSettingsAnchor, roomForSettingsHash, type SettingsRoomId,
+} from "@/components/settings/settingsGroups";
 import { scrollToAnchorWhenReady } from "@/components/settings/anchorScroll";
 import {
   DASHBOARD_PLACES,
@@ -112,13 +118,17 @@ export default function DashboardPlace({
   active,
   needCount,
   nextStep,
+  verdict,
   children,
 }: {
   placeId: DashboardPlaceId;
   active: boolean;
   needCount: number;
-  /** The one gold next step of this place, or null when none is honest. */
+  /** Quiet header next step, or null when the room's primary
+   * already lives in its body (Home gold, Invitation Share). */
   nextStep: PlaceNextStep | null;
+  /** The room's one verdict line; replaces the purpose line. */
+  verdict?: ReactNode;
   children: ReactNode;
 }) {
   const { dict, lang } = useLang();
@@ -138,8 +148,11 @@ export default function DashboardPlace({
           {dict[def.labelKey]}
         </h2>
         {needCount > 0 && (
-          <span className="inline-flex items-center" data-place-needs-dot>
-            <span aria-hidden className="bg-gold-solid h-2.5 w-2.5 rounded-full" />
+          <span
+            data-place-needs-dot
+            className="bg-gold-solid inline-flex min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold leading-5"
+          >
+            <span aria-hidden data-place-needs-count>{needCount}</span>
             <span className="sr-only">
               {formatNeedsCount(needCount, dict.dashGroupNeedsOne, dict.dashGroupNeeds)}
             </span>
@@ -156,10 +169,70 @@ export default function DashboardPlace({
           </Link>
         )}
       </div>
-      <p className="mt-1 text-[20px] font-semibold leading-snug">
-        {lang === "ar" ? def.purposeAr : def.purposeEn}
-      </p>
+      {verdict ?? (
+        <p className="mt-1 text-[20px] font-semibold leading-snug">
+          {lang === "ar" ? def.purposeAr : def.purposeEn}
+        </p>
+      )}
       <div className="host-group-body">{children}</div>
     </section>
+  );
+}
+
+/**
+ * The room's ONE quiet disclosure (Design40 template): settings,
+ * print, report, optional capabilities — only things that exist
+ * for this occasion, never folded ghosts of off capabilities.
+ * Legacy hashes targeting a section inside it open it, so old
+ * links keep landing on visible content, not a closed fold.
+ */
+export function RoomMore({
+  settingsRoom,
+  alsoRooms = [],
+  extraIds = [],
+  dataAttr,
+  children,
+}: {
+  settingsRoom: SettingsRoomId;
+  /** Settings rooms whose anchors also live here (doorless Home
+   * hosts the night/door choices — there is no Night room). */
+  alsoRooms?: SettingsRoomId[];
+  /** Non-settings section ids inside (print/report anchors). */
+  extraIds?: string[];
+  dataAttr?: string;
+  children: ReactNode;
+}) {
+  const { dict } = useLang();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const openForHash = () => {
+      const hash = window.location.hash;
+      const id = hash.replace(/^#/, "");
+      if (!id) return;
+      if (extraIds.includes(id)) return setOpen(true);
+      if (id.startsWith("settings-") || id === "night-pin") {
+        const target = roomForSettingsHash(hash);
+        if (target === settingsRoom || alsoRooms.includes(target)) setOpen(true);
+      }
+    };
+    openForHash();
+    window.addEventListener("hashchange", openForHash);
+    return () => window.removeEventListener("hashchange", openForHash);
+    // extraIds/alsoRooms are literals at the call site; room is fixed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsRoom]);
+  return (
+    <details
+      {...(dataAttr ? { [dataAttr]: true } : {})}
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      className="chrome-border mt-8 border-t"
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+        {dict.roomMore}
+        <span aria-hidden className="chrome-ink-2">⌄</span>
+      </summary>
+      <div className="pb-2">{children}</div>
+    </details>
   );
 }

@@ -82,11 +82,9 @@ describe("name survives RSVP to the entry card", () => {
 });
 
 describe("long and Arabic names cannot break layout", () => {
-  it("every guest-name render is bidi-auto and wraps anywhere", () => {
+  it("every guest-name render is bidi-auto and cannot break layout", () => {
     for (const f of [
       "src/components/invite/InviteScreen.tsx",
-      "src/components/invite/WeddingCeremony.tsx",
-      "src/components/invite/OccasionCeremony.tsx",
       "src/components/invite/EntryCard.tsx",
       "src/components/invite/StatusScreens.tsx",
       "src/components/invite/ConfirmStep.tsx",
@@ -95,6 +93,18 @@ describe("long and Arabic names cannot break layout", () => {
       const src = read(f);
       expect(src, f).toContain('dir="auto"');
       expect(src, f).toContain("[overflow-wrap:anywhere]");
+    }
+    // Ceremony names (design lane C, plan §3.8): Arabic names
+    // never break mid-word — they scale (clamp) and balance, with
+    // break-words as the overflow guard instead of anywhere.
+    for (const f of [
+      "src/components/invite/WeddingCeremony.tsx",
+      "src/components/invite/OccasionCeremony.tsx",
+    ]) {
+      const src = read(f);
+      expect(src, f).toContain('dir="auto"');
+      expect(src, f).toContain("break-words");
+      expect(src, f).not.toContain("[overflow-wrap:anywhere]");
     }
   });
 });

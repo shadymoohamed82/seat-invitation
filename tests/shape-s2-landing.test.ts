@@ -2,14 +2,16 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const page = readFileSync("src/app/page.tsx", "utf8");
+const landing = page + readFileSync("src/components/design/TwoFaceArtefact.tsx", "utf8"); // Design40 hero CTA/switch in artefact
 
 describe("shape S2 landing subtraction", () => {
   it("one promise, one gold step to the studio, one distinct artefact", () => {
     // Slice 2: headline is the offer, not atmosphere.
-    expect(page).toContain("A beautiful invitation your guests open from one link.");
-    expect(page.split("btn-gold").length - 1).toBe(1);
+    expect(page).toContain("One night, from the invitation to the door."); // Design40 category H1
+    expect(page).toContain("A beautiful invitation your guests open from one link"); // lede
+    expect(landing.split("btn-gold").length - 1).toBe(1);
     expect(page).toContain('localizedHref("/studio", lang)');
-    expect(page).toContain("data-landing-primary");
+    expect(landing).toContain("data-landing-primary");
     expect(page.split("data-proof-frame").length - 1).toBe(1);
     expect(page).toContain("data-live-demo-artefact");
   });
@@ -37,8 +39,8 @@ describe("shape S2 landing subtraction", () => {
     // Static wedding sample: explained once as nothing
     // recorded; the resetting Meridian demo explains itself
     // at its own banner, not repeated on the landing.
-    expect(page.split("data-demo-explained").length - 1).toBe(1);
-    expect(page).toContain("A sample — not a real event; nothing you try is recorded.");
+    expect(landing.split("data-demo-explained").length - 1).toBe(1);
+    expect(page).toContain("A sample night — try both sides; nothing is recorded.");
     expect(readFileSync("src/lib/i18n/en.ts", "utf8"))
       .toContain("Anything you change here resets every day.");
     expect(page.toLowerCase()).not.toMatch(/discount|% off|testimonial/);

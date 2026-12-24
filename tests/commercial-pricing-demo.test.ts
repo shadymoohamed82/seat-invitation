@@ -75,14 +75,16 @@ describe("commercial pricing + demo journey", () => {
     expect(page.toLowerCase()).not.toContain("paymob");
   });
 
-  it("landing leads with the wedding sample; Meridian is a quiet line", () => {
+  it("landing leads with the wedding sample; organizer face is the demo proof (Design40)", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
     const weddingAt = page.indexOf("/templates/sample/wedding");
-    const meridianAt = page.indexOf("/invite/general/${demo.id}");
     expect(weddingAt).toBeGreaterThan(-1);
-    expect(meridianAt).toBeGreaterThan(weddingAt);
-    // Integrated journey named once on the quiet Meridian line.
-    for (const word of ["seating", "meals", "QR", "team"]) {
+    // Demo door links deleted; organizer face opens the demo view.
+    expect(page).not.toContain("/invite/general/${demo.id}");
+    expect(page).toContain("`/events/${demo.id}`");
+    expect(page).toContain("As organizer");
+    // Integrated operation named on the organizer face rows.
+    for (const word of ["seats", "QR", "team"]) {
       expect(page.toLowerCase()).toContain(word.toLowerCase());
     }
     expect(page).toContain("sampleNameWedding");

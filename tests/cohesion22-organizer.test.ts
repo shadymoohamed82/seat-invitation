@@ -56,7 +56,10 @@ describe("cohesion22 organizer heart", () => {
 
   it("invitation room: no storefront, edit is not a second primary", () => {
     const dash = read("src/components/Dashboard.tsx");
-    expect(dash).toContain("data-templates-quiet");
+    // Design40 S3: templates unmounted from the live occasion;
+    // the editor sits in the room's one More disclosure.
+    expect(dash).not.toContain("TemplatesSection");
+    expect(dash).toContain("data-invitation-more");
     expect(read("src/components/dashboard/InvitationRoom.tsx")).not.toContain("btn-gold");
     expect(read("src/components/dashboard/LinksPanel.tsx")).not.toContain("(${guests.length})");
   });

@@ -43,7 +43,7 @@ import { SeatMap } from "@/components/SeatMap";
 import StatsSection from "@/components/dashboard/StatsSection";
 import GuestsSummary from "@/components/guests/GuestsSummary";
 import type { GuestView } from "@/lib/types";
-import NeedsYou from "@/components/dashboard/NeedsYou";
+import ExceptionInbox from "@/components/dashboard/ExceptionInbox";
 import StepReview from "@/components/new-event/StepReview";
 import DoorView from "@/features/door";
 import { featureLabelFits } from "@/features/seating";
@@ -314,23 +314,28 @@ describe("F-2 — counting units named", () => {
     const quiet = renderToStaticMarkup(
       React.createElement(
         LanguageProvider,
-        providerProps("en", React.createElement(StatsSection, { stats, theme: GRAND })),
+        providerProps("en", React.createElement(StatsSection, { stats })),
       ),
     );
     expect(quiet).toBe("");
+    // Design40 S1: shortfalls surface as a Needs-you row in
+    // ExceptionInbox, not a StatsSection block.
     const shortfall = renderToStaticMarkup(
       React.createElement(
         LanguageProvider,
         providerProps(
           "en",
-          React.createElement(StatsSection, {
-            stats: {
-              ...stats,
-              shortfalls: [
-                { guestId: "g1", guestName: "Sara", partySize: 4, bookedSeats: 2, missing: 2 },
-              ],
-            },
-            theme: GRAND,
+          React.createElement(ExceptionInbox, {
+            guests: [],
+            seatRequests: 0,
+            eventDate: "2027-03-12T19:00:00",
+            eventId: "e1",
+            eventName: "Occasion",
+            hasSeating: true,
+            shortfalls: [
+              { guestId: "g1", guestName: "Sara", partySize: 4, bookedSeats: 2, missing: 2 },
+            ],
+            onApprove: () => {},
           }),
         ),
       ),
@@ -338,50 +343,6 @@ describe("F-2 — counting units named", () => {
     expect(shortfall).toContain("Sara — 2 of 4 seats (2 short)");
   });
 
-  it("\"Needs you\" counts guest rows: 3 guests haven't replied (EN + AR)", () => {
-    const props = {
-      pendingApproval: 0,
-      nonResponders: 3,
-      numbersDeadline: null,
-      vipUnseated: 0,
-      accessRequests: 0,
-      theme: GRAND,
-    };
-    const htmlEn = renderToStaticMarkup(
-      React.createElement(
-        LanguageProvider,
-        providerProps("en", React.createElement(NeedsYou, props)),
-      ),
-    );
-    expect(htmlEn).toContain("3 guests haven&#x27;t replied");
-    const htmlAr = renderToStaticMarkup(
-      React.createElement(
-        LanguageProvider,
-        providerProps("ar", React.createElement(NeedsYou, props)),
-      ),
-    );
-    expect(htmlAr).toContain("3 ضيوف لسه مردّوش");
-  });
-
-  it("\"Needs you\" approvals name the unit too", () => {
-    const html = renderToStaticMarkup(
-      React.createElement(
-        LanguageProvider,
-        providerProps(
-          "en",
-          React.createElement(NeedsYou, {
-            pendingApproval: 2,
-            nonResponders: 0,
-            numbersDeadline: null,
-            vipUnseated: 0,
-            accessRequests: 0,
-            theme: GRAND,
-          }),
-        ),
-      ),
-    );
-    expect(html).toContain("2 guests waiting for approval");
-  });
 });
 
 // ------------------------------------------------------------------ jsdom

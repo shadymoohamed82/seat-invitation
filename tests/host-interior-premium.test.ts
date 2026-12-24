@@ -56,13 +56,15 @@ describe("premium host interiors (slice 1)", () => {
   });
   it("stats are exceptions only; counts live once in Guests", () => {
     // The KPI ledger repeated the same people four ways and is
-    // deleted. What remains: seat shortfalls, the demo sample
-    // note, the stale line. Reply counts live once, with units,
+    // deleted. What remains: the demo sample note and the stale
+    // line (seat shortfalls are a Needs-you row, Design40 S1).
+    // Reply counts live once, with units,
     // in the Guests summary.
     const s = read("src/components/dashboard/StatsSection.tsx");
     expect(s).not.toContain("stat-ledger");
     expect(s).not.toContain("shadow-sm");
-    expect(s).toContain("stats.shortfalls");
+    expect(s).not.toContain("stats.shortfalls");
+    expect(read("src/components/dashboard/ExceptionInbox.tsx")).toContain("needsShortfall");
     expect(s).toContain("dict.demoSampleCountsNote");
     expect(s).toContain("dict.dashboardStale");
     const summary = read("src/components/guests/GuestsSummary.tsx");

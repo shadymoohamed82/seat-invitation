@@ -111,7 +111,8 @@ describe("door surfaces stay decluttered (structural)", () => {
     expect(page).not.toMatch(/href="\/events\/new"[\s\S]{0,120}btn-gold/);
     // Demo hero keeps ONE action (guests duplicate removed there).
     expect(page).not.toContain("handoverGoGuests");
-    expect(page).toContain("heroTryDemo");
+    expect(page).toContain("See a sample night"); // Design40 sample link copy replaces heroTryDemo on landing
+    expect(read("src/components/design/TwoFaceArtefact.tsx")).toContain("data-demo-guest-cta");
   });
 
   it("no monogram seal/stamp anywhere a visitor/host/guest meets it", () => {

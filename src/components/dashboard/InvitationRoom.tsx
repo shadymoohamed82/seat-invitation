@@ -1,12 +1,14 @@
 "use client";
 /**
- * Invitation room hero (P3 / P2 step 1) — the phone preview is
- * the REAL guest renderer (the guest-view renderer, sealed, tap the
- * seal exactly as published), framed as a phone. Share lives
- * below in LinksPanel (data-true); Edit mounts the existing
- * editor unchanged via Settings — mount move only, no redesign.
- * Nothing here records a guest open: guest-view is the sample.
+ * Invitation room (P3; Design40 S3 share-first) — the phone
+ * preview is the REAL guest renderer (sealed, tap the seal
+ * exactly as published), capped with a fade so Share (children,
+ * composed by Dashboard) is reachable without scroll at
+ * 390×844 — no tall scroll trap. Edit and full screen are
+ * quiet rows under Share, never equal buttons competing with
+ * it. Nothing here records a guest open: guest-view is sample.
  */
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { HUB_COPY } from "@/lib/shared/couple-hub";
@@ -17,27 +19,46 @@ const COPY = {
   full: { en: "Open it full screen", ar: "افتحوها بملء الشاشة" },
 } as const;
 
-export default function InvitationRoom({ eventId }: { eventId: string }) {
+export default function InvitationRoom({
+  eventId,
+  children,
+}: {
+  eventId: string;
+  /** Share (LinksPanel) — directly under the preview. Its sticky
+   * bar sticks within the room section, editor included. The
+   * editor itself composes after this room block, in More. */
+  children?: ReactNode;
+}) {
   const { lang } = useLang();
   const guestView = `/events/${eventId}/guest-view`;
   return (
-    <div className="mt-4 flex flex-col items-center gap-4" data-invitation-room>
-      <div className="max-h-[640px] w-full max-w-[390px] overflow-y-auto overflow-x-hidden rounded-[2rem] border border-[var(--gold-hairline-strong)] shadow-lg">
-        <GuestViewSample eventId={eventId} embedded />
+    <div className="mt-4" data-invitation-room>
+      <div className="relative mx-auto w-full max-w-[390px]">
+        <div className="max-h-[min(42dvh,360px)] overflow-hidden rounded-[2rem] border border-[var(--gold-hairline-strong)] shadow-lg">
+          <GuestViewSample eventId={eventId} embedded />
+        </div>
+        {/* Fade into the room ground: the preview continues in
+            full screen; the cap is a window, not a scroll trap. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 rounded-b-[2rem]"
+          style={{ background: "linear-gradient(to bottom, transparent, var(--chrome-bg))" }} />
       </div>
-      <p className="chrome-ink-2 max-w-md text-center text-sm leading-relaxed">
+      <p className="chrome-ink-2 mx-auto mt-2 max-w-md text-center text-sm leading-relaxed">
         {HUB_COPY.guestViewWhy[lang]}
       </p>
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        {/* Transform4: the editor lives below in this room —
-            no Edit link to a settings page that no longer exists. */}
-        <a href="#settings-wedding-film"
-          className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-6 py-2.5 text-sm font-semibold">
+      {children}
+      <div className="chrome-border mt-6 divide-y border-t" style={{ borderColor: "var(--gold-hairline)" }}>
+        {/* Edit lands on the editor's first field inside this
+            room's More disclosure (hash opens it) — not the film
+            section, not a settings page that no longer exists. */}
+        <a href="#settings-invite"
+          className="flex min-h-11 items-center justify-between py-2 text-sm font-semibold">
           {COPY.edit[lang]}
+          <span aria-hidden className="chrome-ink-2 rtl:-scale-x-100">›</span>
         </a>
         <Link href={guestView}
-          className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-6 py-2.5 text-sm font-semibold">
+          className="flex min-h-11 items-center justify-between py-2 text-sm font-semibold">
           {COPY.full[lang]}
+          <span aria-hidden className="chrome-ink-2 rtl:-scale-x-100">›</span>
         </Link>
       </div>
     </div>

@@ -17,7 +17,8 @@ describe("landing — arch doorway, one step, no paragraph wall", () => {
   it("deletes the hint + disclaimer paragraphs; sample is one quiet caption", () => {
     expect(page).not.toContain("makeYoursHint");
     expect(page).not.toContain("demoExplained");
-    expect(count(page, "data-sample-caption")).toBe(1);
+    // Design40: caption lives in TwoFaceArtefact, once under both faces.
+    expect(count(read("src/components/design/TwoFaceArtefact.tsx"), "data-sample-caption")).toBe(1);
     expect(page).toContain("data-hero-seal");
     expect(page).toContain("data-landing-eyebrow");
   });
@@ -26,9 +27,11 @@ describe("landing — arch doorway, one step, no paragraph wall", () => {
     expect(page).not.toContain("بتتصفّر كل يوم");
     expect(page).not.toContain("anything you try there");
   });
-  it("one gold primary stays; how-it-works is three beats", () => {
-    expect(count(page, "btn-gold")).toBe(1);
-    expect(page).toContain("data-how-beats");
+  it("one gold primary stays; how-it-works deleted, nothing-sent once (Design40)", () => {
+    const landing = page + read("src/components/design/TwoFaceArtefact.tsx");
+    expect(count(landing, "btn-gold")).toBe(1);
+    expect(page).not.toContain("data-how-beats"); // dead surface named
+    expect(count(page, "data-nothing-sent")).toBe(1);
   });
 });
 

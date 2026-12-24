@@ -23,11 +23,13 @@ const count = (s: string, needle: string) => s.split(needle).length - 1;
  */
 describe("landing: exactly one live-sample proof moment", () => {
   const page = read("src/app/page.tsx");
+  const artefact = read("src/components/design/TwoFaceArtefact.tsx");
+  const landing = page + artefact; // Design40: hero CTA/artefact switch live in the component
 
   it("one labelled sample section, one sample line, no hero strip", () => {
     expect(count(page, "data-live-demo-artefact")).toBe(1);
     expect(count(page, "aria-label={dict.landingLiveDemo}")).toBe(1);
-    expect(count(page, "data-demo-explained")).toBe(1); // leap: sample explained in hero
+    expect(count(landing, "data-demo-explained")).toBe(1); // Design40: one caption under the two-face artefact
     expect(page).not.toContain("hero-working");
     expect(page).not.toContain("hero-beat");
   });
@@ -39,15 +41,19 @@ describe("landing: exactly one live-sample proof moment", () => {
   });
 
   it("guest CTA once to the guest invitation, organizer quiet beside it", () => {
-    expect(count(page, "href={`/invite/general/${demo.id}`}")).toBe(1);
-    expect(count(page, "data-demo-guest-cta")).toBe(1);
-    expect(count(page, "dict.heroTryDemo")).toBe(2); // CTA + artefact link label
-    expect(count(page, "href={`/events/${demo.id}`}")).toBe(1);
-    expect(count(page, "data-demo-organizer-cta")).toBe(0); // Meridian demoted to a quiet text line (2026-12-21)
-    expect(count(page, "dict.demoTryOrganizer")).toBe(1);
-    // Both are quiet labelled secondaries; no rival primary.
-    expect(count(page, "landing-secondary-cta")).toBe(1); // Meridian quiet line, not a CTA
-    expect(count(page, "btn-gold")).toBe(1); // leap: the one gold is the hero start step
+    // Design40: demo guest/organizer door links deleted — the
+    // artefact's two faces are the one way to try both sides.
+    expect(count(page, "href={`/invite/general/${demo.id}`}")).toBe(0);
+    expect(count(landing, "data-demo-guest-cta")).toBe(1); // quiet sample-night link
+    expect(count(page, "dict.heroTryDemo")).toBe(0); // replaced by sampleLink copy, EN+AR in page
+    expect(page).toContain("See a sample night");
+    expect(page).toContain("شوف ليلة تجريبية");
+    expect(count(page, "`/events/${demo.id}`")).toBe(1); // organizer face opens demo view
+    expect(count(landing, "data-organizer-proof")).toBe(1);
+    expect(count(page, "dict.demoTryOrganizer")).toBe(0);
+    // Quiet labelled secondary; no rival primary, no pill CTA.
+    expect(count(landing, "landing-secondary-cta")).toBe(0);
+    expect(count(landing, "btn-gold")).toBe(1); // the one gold is the hero start step
   });
 
   it("proof keeps the demo hall theme; names are the wedding sample", () => {

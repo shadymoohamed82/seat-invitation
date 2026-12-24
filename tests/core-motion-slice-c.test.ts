@@ -90,7 +90,9 @@ describe("core surfaces adopt the motion", () => {
     expect(stats).not.toContain("stat-ledger");
     expect(stats).not.toContain("attendance-fill");
     expect(stats).not.toContain("transition-all");
-    expect(stats).toContain("stats.shortfalls");
+    // Design40 S1: shortfalls are a Needs-you row now.
+    expect(stats).not.toContain("stats.shortfalls");
+    expect(read("src/components/dashboard/ExceptionInbox.tsx")).toContain("shortfalls");
     expect(read("src/components/guests/GuestsSummary.tsx")).toContain(
       "data-guests-summary",
     );

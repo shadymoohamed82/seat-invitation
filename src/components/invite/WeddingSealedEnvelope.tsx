@@ -69,15 +69,22 @@ export default function WeddingSealedEnvelope({
           element and the seal sits on its boundary. */}
       <span aria-hidden data-part="cover" className="relative -mx-6 -mt-0 block h-52 w-[calc(100%+3rem)] shrink-0 overflow-hidden">
         {cover ? (
-          <Image src={cover.src} alt="" width={720} height={540} unoptimized={cover.src.startsWith("data:")} className={`${styles.kenburns} h-full w-full object-cover`} style={{ objectPosition: focalObjectPosition(cover) }} />
+          <Image src={cover.src} alt="" width={720} height={540} unoptimized={cover.src.startsWith("data:")} className="h-full w-full object-cover" style={{ objectPosition: focalObjectPosition(cover) }} />
         ) : (
-          <span className="absolute inset-0" style={{ background: `radial-gradient(ellipse 70% 90% at 50% 110%, ${theme.gold}33, transparent 70%)` }} />
+          <span className="absolute inset-0" style={{ background: `radial-gradient(ellipse 70% 90% at 50% 110%, ${theme.gold}33, transparent 70%)` }}>
+            <svg viewBox="0 0 320 208" preserveAspectRatio="xMidYMax meet" className="absolute inset-x-0 bottom-0 mx-auto h-full" fill="none" stroke={theme.gold} aria-hidden>
+              <path d="M36 208V104a124 96 0 0 1 248 0v104" strokeWidth="1.4" opacity=".65" />
+              <path d="M64 208V110a96 78 0 0 1 192 0v98" strokeWidth="1.1" opacity=".45" />
+              <path d="M92 208V118a68 58 0 0 1 136 0v90" strokeWidth="1" opacity=".3" />
+              <path d="M160 44l7 10-7 10-7-10z" fill={theme.gold} stroke="none" opacity=".8" />
+            </svg>
+          </span>
         )}
         <span className={`${styles.veil} absolute inset-0`} />
         {winter && <span aria-hidden className={`${styles.winterSnow} absolute inset-0`} />}
         {winter && <span aria-hidden className={`${styles.candleGlow} absolute inset-0`} />}
       </span>
-      <span aria-hidden data-part="seal" className={`${styles.seal} ${styles.sealPulse} relative z-10 -mt-9`}>
+      <span aria-hidden data-part="seal" className={`${styles.seal} relative z-10 -mt-9`}>
         <span className={`${styles.sealRing} ${styles.sealWax}`} />
         <span className={`${styles.sealInitials} relative font-serif text-lg font-bold`} style={{ color: "#fffaf0" }}>
           {sealInitials(eventName)}
@@ -92,7 +99,7 @@ export default function WeddingSealedEnvelope({
       <span
         dir="auto"
         data-part="names"
-        className={`${styles.names} ${nameFont} relative mt-4 break-words [overflow-wrap:anywhere]`}
+        className={`${styles.names} ${nameFont} relative mt-4 break-words`}
       >
         <SansDigits text={eventName} />
       </span>
@@ -101,7 +108,7 @@ export default function WeddingSealedEnvelope({
         <span data-part="divider-glyph" className="text-[9px]">◆</span>
         <span className="h-px w-12" style={{ background: `linear-gradient(to left, transparent, ${theme.gold})` }} />
       </span>
-      <span className={`${styles.dateLine} relative mt-4 text-[13px] font-semibold uppercase`} style={{ color: theme.muted }}>
+      <span className={`${styles.dateLine} relative mt-4 text-[13px] font-semibold`} style={{ color: theme.muted }}>
         <bdi>
           {date.toLocaleDateString(locale, {
             weekday: "long",
@@ -115,7 +122,7 @@ export default function WeddingSealedEnvelope({
         {dict.ceremonySealedLine}
       </span>
       {guestName && (
-        <span data-sealed-addressee dir="auto" className="relative mt-3 break-words font-serif text-lg font-semibold [overflow-wrap:anywhere]">
+        <span data-sealed-addressee dir="auto" className="relative mt-3 break-words font-serif text-lg font-semibold">
           {dict.ceremonyForGuest.replace("{name}", guestName)}
         </span>
       )}

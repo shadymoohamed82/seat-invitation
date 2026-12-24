@@ -61,8 +61,11 @@ describe("mascot character system", () => {
     }
   });
 
-  it("placements are the three approved moments only", () => {
-    expect(read("src/app/page.tsx")).toContain('state="welcome"');
+  it("placements are the approved moments only; landing figure deleted (Design40)", () => {
+    // In-flow landing mascot deleted — global assistant only,
+    // never two teddies beside the wedding seal.
+    expect(read("src/app/page.tsx")).not.toContain("SeatMascot");
+    expect(read("src/app/page.tsx")).not.toContain('state="welcome"');
     // S10: the empty moment lives in the shared teaching empty
     // state; the guest list mounts it for zero guests.
     expect(read("src/components/help/TeachingEmptyState.tsx")).toContain(

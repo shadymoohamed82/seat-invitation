@@ -17,6 +17,8 @@ const count = (s: string, needle: string) => s.split(needle).length - 1;
  */
 describe("landing comprehension: what, who, next, returning", () => {
   const page = read("src/app/page.tsx");
+  const artefact = read("src/components/design/TwoFaceArtefact.tsx");
+  const landing = page + artefact; // Design40: hero CTA/artefact switch live in the component
   const at = (s: string) => page.indexOf(s);
 
   it("order: promise -> artefact -> two entrances -> trust -> footer (shape S2)", () => {
@@ -29,13 +31,14 @@ describe("landing comprehension: what, who, next, returning", () => {
     for (const m of order) expect(at(m), m).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i++)
       expect(at(order[i - 1]), `${order[i - 1]} < ${order[i]}`).toBeLessThan(at(order[i]));
-    for (const once of ["data-entrances", "data-live-demo-artefact", "data-demo-explained"])
+    for (const once of ["data-entrances", "data-live-demo-artefact"])
       expect(count(page, once), once).toBe(1);
+    expect(count(landing, "data-demo-explained")).toBe(1); // Design40 caption in artefact
   });
 
   it("no gold nav before the choice; returning path is quiet wayfinding", () => {
     expect(page).not.toContain("<OrganizerNav");
-    expect(count(page, "btn-gold")).toBe(1); // leap: one gold, in the hero
+    expect(count(landing, "btn-gold")).toBe(1); // Design40: one gold, hero CTA in artefact component
     // Slice 2: returning organizer signs in from the top bar;
     // guest/door utilities live explained in the footer.
     expect(page).toContain("data-organizing-step");
@@ -46,8 +49,8 @@ describe("landing comprehension: what, who, next, returning", () => {
 
   it("exactly one gold primary on the landing: the organizer band CTA", () => {
     // Simplify1: unmounted organizer band deleted; gold lives in hero.
-    expect(count(page, "btn-gold")).toBe(1);
-    expect(count(page, "data-landing-primary")).toBe(1);
+    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "data-landing-primary")).toBe(1);
     expect(page).toContain('data-entrance="organizing"');
   });
 
@@ -91,6 +94,7 @@ describe("landing comprehension: what, who, next, returning", () => {
 
   it("one proof with honest trust row kept", () => {
     expect(count(page, "data-proof-trust")).toBe(0); // Transform1: demo explained once
-    expect(count(page, "landing-secondary-cta")).toBe(1); // Meridian quiet line
+    expect(count(landing, "landing-secondary-cta")).toBe(0); // Design40: quiet text sample link, no pill
+    expect(count(landing, "data-demo-guest-cta")).toBe(1);
   });
 });

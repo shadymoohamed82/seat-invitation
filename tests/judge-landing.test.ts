@@ -17,6 +17,8 @@ const count = (s: string, needle: string) => s.split(needle).length - 1;
  */
 describe("judged landing: what, who, demo explained, everything calmly", () => {
   const page = read("src/app/page.tsx");
+  const artefact = read("src/components/design/TwoFaceArtefact.tsx");
+  const landing = page + artefact; // Design40: hero CTA/artefact switch live in the component
   const at = (s: string) => page.indexOf(s);
 
   it("category + whole-occasion arc sits under the masthead, before choice", () => {
@@ -31,10 +33,15 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
     // -> door/team); "report" left the landing copy when the
     // arc became the journey itself — pin the journey, both
     // languages, not a stray noun.
-    expect(count(page, "data-organizer-journey")).toBe(1);
-    for (const word of ["invitation", "replies", "hall", "seats", "meals", "door"])
+    // Design40: journey grid merged into the artefact organizer
+    // face (guests/hall/door rows); meals row merged out by plan.
+    expect(count(page, "data-organizer-journey")).toBe(0);
+    expect(artefact).toContain('data-face-panel="organizer"');
+    expect(artefact).toContain('data-face={f}'); // segmented switch, faces guest|organizer
+    expect(artefact).toContain('"guest", "organizer"');
+    for (const word of ["invitation", "replies", "hall", "seats", "door"])
       expect(page.toLowerCase()).toContain(word);
-    for (const word of ["دعوة", "ردود", "قاعة", "مقاعد", "وجبات", "باب"])
+    for (const word of ["دعوة", "ردود", "قاعة", "مقاعد", "باب"])
       expect(page).toContain(word);
     // Everything available, nothing forced — said once, plainly.
     expect(page).toContain("nothing is ever sent for you");
@@ -62,25 +69,25 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
   });
 
   it("demo is explained before the artefact; instructions leave the invitation", () => {
-    expect(count(page, "data-demo-explained")).toBe(1);
-    // Design transformation 2026-12-22: disclaimer is a quiet caption
-    // UNDER the demo (badge on the arch) — order reversed on purpose.
-    expect(at("data-proof-frame")).toBeLessThan(at("data-demo-explained"));
+    expect(count(landing, "data-demo-explained")).toBe(1);
+    // Design40: honesty caption once UNDER the artefact (in the
+    // component, after both faces); badge on paper deleted.
+    expect(artefact.indexOf('data-face-panel="guest"')).toBeLessThan(artefact.indexOf("data-demo-explained"));
     // Sample, not real. Egypt beachhead 2026-12-22: the
     // wedding sample leads the hero (static, nothing recorded
     // — stronger than a resetting demo); the Meridian company
     // dinner is demoted to quiet organizer/guest text links
     // inside the organizing entrance, never the hero proof.
-    expect(page).toContain("A sample — not a real event; nothing you try is recorded.");
-    expect(page).toContain("نموذج تجريبي — مش مناسبة حقيقية، ومفيش حاجة بتتسجّل.");
+    expect(page).toContain("A sample night — try both sides; nothing is recorded.");
+    expect(page).toContain("ليلة تجريبية — جرّب الناحيتين، ومفيش حاجة بتتسجّل.");
     expect(page).toContain('href="/templates/sample/wedding"');
-    expect(page).toContain("data-sample-badge");
+    expect(page).not.toContain("data-sample-badge"); // Design40 dead surface
     expect(page).not.toContain("sample company dinner");
-    expect(count(page, "data-organizer-proof")).toBe(1);
+    expect(count(landing, "data-organizer-proof")).toBe(1);
     // Crowding diet 2026-12-19: one explanation, above the frame;
     // no second guidance line under the artefact.
     expect(page).not.toContain("dict.heroDemoWhat");
-    expect(count(page, "data-demo-guest-cta")).toBe(1);
+    expect(count(landing, "data-demo-guest-cta")).toBe(1);
     expect(count(page, "data-demo-organizer-cta")).toBe(0); // Meridian demoted to a quiet text line (2026-12-21)
     expect(count(page, "data-proof-trust")).toBe(0); // Transform1: demo explained once
   });
@@ -96,9 +103,9 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
   });
 
   it("exactly one gold CTA; no invented clients, prices or scarcity", () => {
-    expect(count(page, "btn-gold")).toBe(1);
+    expect(count(landing, "btn-gold")).toBe(1);
     // Simplify1: organizer band deleted; one gold total (above).
-    expect(count(page, "data-landing-primary")).toBe(1);
+    expect(count(landing, "data-landing-primary")).toBe(1);
     for (const banned of ["testimonial", "trusted by", "limited time", "only a few"])
       expect(page.toLowerCase()).not.toContain(banned);
   });

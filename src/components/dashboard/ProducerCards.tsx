@@ -1,15 +1,13 @@
 "use client";
 /**
- * Night producer cards (Wave 4 Slice 5) — inside the ONE exception
- * inbox, never a second surface. Deterministic verbs only: each
- * card is a real count with the action prepared (review in place,
- * the catering draft, a copyable reminder draft the host sends
- * themselves). Nothing sends, nothing acts without the host tap.
- * × snoozes a kind for a day (this device); silence otherwise.
- * Declutter (Shady 2026-12-13): ONE card at a time — the top verb
- * only, no competing cards, no new dashboard section. Snoozing or
- * resolving it reveals the next; the inbox rows below stay the
- * full list.
+ * Night producer suggestion (Wave 4 Slice 5; Design40 S1 merge) —
+ * at most ONE row inside the one Needs-you list, never a card and
+ * never a second surface. A producer kind already shown as an
+ * exception row is suppressed (coveredKinds) so no count repeats;
+ * only what the exception rows cannot say (catering diff, door
+ * rush, VIP still outside, the timely chase draft) earns the row.
+ * Deterministic verbs only; nothing sends, nothing acts without
+ * the host tap. × snoozes a kind for a day (this device).
  */
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
@@ -19,7 +17,7 @@ import {
 import { eventPhase, type CateringSnapshot } from "@/lib/shared/host-calm";
 import { cateringDiff, cateringSnapshot } from "@/lib/shared/host-calm";
 import { daysToGo } from "@/lib/shared/days-to-go";
-import type { GuestView, VenueTheme } from "@/lib/types";
+import type { GuestView } from "@/lib/types";
 
 const LABEL: Record<ProducerCardKind, string> = {
   walkin: "producerWalkin",
@@ -30,6 +28,15 @@ const LABEL: Record<ProducerCardKind, string> = {
   waitlist: "producerWaitlist",
   chase: "producerChase",
   "vip-outside": "producerVip",
+};
+/** Singular at 1 for kinds whose plural label carries {count}. */
+const LABEL_ONE: Partial<Record<ProducerCardKind, string>> = {
+  walkin: "needsWalkinOne",
+  unapproved: "needsApprovalsOne",
+  "seat-request": "needsSeatRequestOne",
+  waitlist: "needsWaitlistOne",
+  chase: "producerChaseOne",
+  "vip-outside": "producerVipOne",
 };
 const VERB: Record<ProducerCardKind, string> = {
   walkin: "producerVerbReview",
@@ -60,93 +67,123 @@ function loadSnoozed(eventId: string): Set<ProducerCardKind> {
   }
 }
 
-export default function ProducerCards({
-  eventId, eventName, eventDate, guests, seatRequests, theme,
-  freezeSnapshot, hasSeating,
-}: {
+export interface ProducerInput {
   eventId: string;
   eventName: string;
   eventDate: string;
   guests: GuestView[];
   seatRequests: number;
-  theme: VenueTheme;
   freezeSnapshot: CateringSnapshot | null;
   hasSeating: boolean;
-}) {
+  /** Producer kinds already visible as exception rows — suppressed
+   * so the same people are never counted twice in one list. */
+  coveredKinds?: ProducerCardKind[];
+}
+
+export interface ProducerSuggestion {
+  card: ProducerCard | null;
+  line: string;
+  copied: boolean;
+  copyDraft: () => void;
+  snooze: () => void;
+}
+
+/** The one producer suggestion, or null. The caller (ExceptionInbox)
+ * owns the row cap, so selection lives in a hook it can count. */
+export function useProducerCard(input: ProducerInput): ProducerSuggestion {
   const { dict } = useLang();
   const d = dict as unknown as Record<string, string>;
   const [snoozed, setSnoozed] = useState<Set<ProducerCardKind>>(new Set());
   const [copied, setCopied] = useState(false);
-  useEffect(() => { setSnoozed(loadSnoozed(eventId)); }, [eventId]);
+  useEffect(() => { setSnoozed(loadSnoozed(input.eventId)); }, [input.eventId]);
 
   const now = new Date();
-  const start = new Date(eventDate).getTime();
-  const diff = freezeSnapshot
-    ? cateringDiff(freezeSnapshot, cateringSnapshot(guests, hasSeating))
+  const start = new Date(input.eventDate).getTime();
+  const diff = input.freezeSnapshot
+    ? cateringDiff(input.freezeSnapshot, cateringSnapshot(input.guests, input.hasSeating))
     : [];
-  const coversDelta = freezeSnapshot
-    ? cateringSnapshot(guests, hasSeating).covers - freezeSnapshot.covers
+  const coversDelta = input.freezeSnapshot
+    ? cateringSnapshot(input.guests, input.hasSeating).covers - input.freezeSnapshot.covers
     : 0;
+  const covered = new Set(input.coveredKinds ?? []);
   const cards = buildProducerCards({
-    phase: eventPhase(eventDate, now),
-    daysToGo: daysToGo(eventDate),
+    phase: eventPhase(input.eventDate, now),
+    daysToGo: daysToGo(input.eventDate),
     minutesSinceStart: Number.isNaN(start) ? null : (now.getTime() - start) / 60_000,
-    guests, seatRequests,
+    guests: input.guests, seatRequests: input.seatRequests,
     cateringDiffRows: diff.length, cateringCoversDelta: coversDelta,
     now,
-  }, snoozed);
-  if (cards.length === 0) return null;
-  const card = cards[0];
+  }, snoozed).filter((c) => !covered.has(c.kind));
+  const card = cards[0] ?? null;
 
-  const snooze = (kind: ProducerCardKind) => {
+  const snooze = () => {
+    if (!card) return;
     const next = new Set(snoozed);
-    next.add(kind);
+    next.add(card.kind);
     setSnoozed(next);
     try {
-      const raw = localStorage.getItem(`producer-snooze:${eventId}`);
+      const raw = localStorage.getItem(`producer-snooze:${input.eventId}`);
       const parsed = raw ? JSON.parse(raw) as Record<string, number> : {};
-      parsed[kind] = Date.now() + SNOOZE_MS;
-      localStorage.setItem(`producer-snooze:${eventId}`, JSON.stringify(parsed));
+      parsed[card.kind] = Date.now() + SNOOZE_MS;
+      localStorage.setItem(`producer-snooze:${input.eventId}`, JSON.stringify(parsed));
     } catch { /* snooze is a courtesy, never a blocker */ }
   };
 
-  const line = (card: ProducerCard) =>
-    d[LABEL[card.kind]]
-      .replace("{count}", String(card.count))
-      .replace("{outside}", String(card.secondary ?? 0));
+  return {
+    card,
+    line: card
+      ? card.count === 1 && LABEL_ONE[card.kind]
+        ? d[LABEL_ONE[card.kind]!]
+        : d[LABEL[card.kind]]
+            .replace("{count}", String(card.count))
+            .replace("{outside}", String(card.secondary ?? 0))
+      : "",
+    copied,
+    copyDraft: () => {
+      void navigator.clipboard?.writeText(
+        d.producerDraft.replace("{event}", input.eventName))
+        .then(() => setCopied(true), () => setCopied(false));
+    },
+    snooze,
+  };
+}
 
+/** The suggestion as one Needs-you row: sentence, verb, snooze. */
+export function ProducerRow({ producer }: { producer: ProducerSuggestion }) {
+  const { dict } = useLang();
+  const d = dict as unknown as Record<string, string>;
+  const { card } = producer;
+  if (!card) return null;
   return (
-    <div className="mt-3 space-y-2" aria-label={d.producerTitle}>
-      <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: theme.gold }}>
-        {d.producerTitle}
-      </p>
-      <div
-        className="flex flex-wrap items-center gap-2 rounded-2xl border p-3"
-        style={{ borderColor: `${theme.gold}66` }}>
-        <p className="min-w-0 flex-1 text-sm font-semibold">{line(card)}</p>
-        {card.kind === "chase" && (
-          <button type="button"
-            className="pill-action shrink-0 rounded-full border px-3 py-1 text-sm font-semibold"
-            onClick={() => {
-              void navigator.clipboard?.writeText(
-                d.producerDraft.replace("{event}", eventName));
-              setCopied(true);
-            }}>
-            {copied ? d.producerCopied : d.producerCopyDraft}
-          </button>
-        )}
-        {card.kind !== "chase" && (
-          <a href={card.href}
-            className="pill-action shrink-0 rounded-full border px-3 py-1 text-sm font-semibold">
-            {d[VERB[card.kind]]}
-          </a>
-        )}
-        <button type="button" aria-label={d.producerSnooze} title={d.producerSnooze}
-          className="pill-action shrink-0 rounded-full border px-2 py-1 text-sm chrome-ink-2"
-          onClick={() => snooze(card.kind)}>
-          ×
+    <li data-needs-row="producer" className="flex min-h-11 flex-wrap items-center gap-2 py-1">
+      <span className="min-w-0 flex-1 text-sm font-semibold">{producer.line}</span>
+      {card.kind === "chase" ? (
+        <button type="button"
+          className="pill-action shrink-0 rounded-full border px-3 py-1 text-sm font-semibold"
+          onClick={producer.copyDraft}>
+          {producer.copied ? d.producerCopied : d.producerCopyDraft}
         </button>
-      </div>
-    </div>
+      ) : (
+        <a href={card.href}
+          className="pill-action shrink-0 rounded-full border px-3 py-1 text-sm font-semibold">
+          {d[VERB[card.kind]]}
+        </a>
+      )}
+      <button type="button" aria-label={d.producerSnooze} title={d.producerSnooze}
+        className="pill-action shrink-0 rounded-full border px-2 py-1 text-sm chrome-ink-2"
+        onClick={producer.snooze}>
+        ×
+      </button>
+    </li>
+  );
+}
+
+export default function ProducerCards(props: ProducerInput) {
+  const producer = useProducerCard(props);
+  if (!producer.card) return null;
+  return (
+    <ul aria-label={producer.line}>
+      <ProducerRow producer={producer} />
+    </ul>
   );
 }

@@ -285,13 +285,6 @@ export default function WeddingCeremony({
           boxShadow: "0 18px 44px -28px rgba(59,42,30,.45)",
         }}
       >
-        {!instant && (
-          <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0">
-            {[8, 22, 38, 55, 70, 84, 94].map((left, i) => (
-              <span key={left} className={styles.petal} style={{ left: `${left}%`, animationDelay: `${i * 260}ms` }} />
-            ))}
-          </span>
-        )}
         {winter && <span aria-hidden className={`${styles.candleGlow} ${styles.heroGlow}`} />}
         <p data-part="eyebrow" className="eyebrow relative" style={{ color: gold }}>
           {dict.cordiallyInvited}
@@ -304,7 +297,7 @@ export default function WeddingCeremony({
         <h1
           dir="auto"
           data-part="names"
-          className={`${styles.names} ${nameFont} mt-5 break-words [overflow-wrap:anywhere]`}
+          className={`${styles.names} ${nameFont} mt-5 break-words`}
         >
           <SansDigits text={event.name} />
         </h1>
@@ -312,7 +305,7 @@ export default function WeddingCeremony({
           <span data-part="divider-glyph" className="text-xs" style={{ color: theme.gold }}>◆</span>
         </div>
         {guestName && (
-          <p dir="auto" className="mt-6 break-words font-serif text-2xl font-semibold [overflow-wrap:anywhere]">
+          <p dir="auto" className="mt-6 break-words font-serif text-2xl font-semibold">
             <SansDigits text={guestName} />
           </p>
         )}
@@ -333,7 +326,7 @@ export default function WeddingCeremony({
               width={720}
               height={900}
               unoptimized={hero.src.startsWith("data:")}
-              className={`${styles.kenburns} ${styles.archPhoto} aspect-[4/5] w-full object-cover`}
+              className={`${styles.archPhoto} aspect-[4/5] w-full object-cover`}
               style={{ objectPosition: focalObjectPosition(hero) }}
             />
             {hero.caption && (

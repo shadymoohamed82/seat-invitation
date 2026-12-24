@@ -48,16 +48,16 @@ describe("dashboard places — the five-place map", () => {
     ]);
   });
 
-  it("every existing section appears exactly once across places (21 sections)", () => {
+  it("every existing section appears exactly once across places (20 sections)", () => {
     const sections = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
-    expect(sections).toHaveLength(21);
-    expect(new Set(sections).size).toBe(21);
+    expect(sections).toHaveLength(20);
+    expect(new Set(sections).size).toBe(20);
     expect([...sections].sort()).toEqual(
       [
         "AccessRequests", "ApprovalQueue", "DoorCredentialPanel",
         "DoorSetupChecklist", "ExceptionInbox", "GuestManager", "HallMapSection", "HostAccessPanel",
         "InvitationRoom", "LinksPanel", "NightReport", "PrintSection", "RoomDoors",
-        "SeatingSections", "SendQueue", "StatsSection", "TemplatesSection",
+        "SeatingSections", "SendQueue", "StatsSection",
         // Transform4: one settings form per room, exactly once.
         "SettingsForm:home", "SettingsForm:guests",
         "SettingsForm:invitation", "SettingsForm:night",
@@ -80,7 +80,7 @@ describe("dashboard places — the five-place map", () => {
 });
 
 describe("dashboard places — need counts (the badges)", () => {
-  it("guests badge counts each guest needing the host once, plus seat requests", () => {
+  it("guests badge counts actionable guests once, plus seat requests (Design40 S1)", () => {
     const counts = placeNeedCounts({
       guests: [
         guest({ status: "INVITED" }),
@@ -93,7 +93,9 @@ describe("dashboard places — need counts (the badges)", () => {
       seatRequests: 2,
       hasSeating: true,
     });
-    expect(counts.guests).toBe(4 + 2);
+    // Actionable: general-unapproved + access + INVITED-access.
+    // The plain INVITED non-responder is a fact, not a badge.
+    expect(counts.guests).toBe(3 + 2);
     expect(counts.night).toBe(0);
     expect(counts.home).toBe(0);
     expect(counts.invitation).toBe(0);

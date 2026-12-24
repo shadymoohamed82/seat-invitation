@@ -110,8 +110,10 @@ describe("send-queue honesty — one awaiting truth (2026-12-14 live contradicti
     expect(a.waitingApproval.map((x) => (x as { id: string }).id)).toEqual(["unapproved"]);
     expect(a.chaseable.length + a.sampleAwaiting.length + a.waitingApproval.length)
       .toBe(guests.filter((x: { status: string }) => x.status === "INVITED").length);
-    // Needs-you counts chaseable + waiting-approval, once each — not the sample.
-    expect(placeNeedCounts({ guests: guests as never, seatRequests: 0, hasSeating: true }).guests).toBe(2);
+    // Design40 S1: the badge counts actionable only — waiting
+    // approval badges, a chaseable non-responder does not (fact
+    // line + Guests chase own it), the sample never does.
+    expect(placeNeedCounts({ guests: guests as never, seatRequests: 0, hasSeating: true }).guests).toBe(1);
     const inbox = buildExceptionInbox(guests as never, { seatRequests: 0, phase: "before" });
     expect(inbox.find((i) => i.kind === "non-responder")?.guestIds).toEqual(["real"]);
     expect(inbox.find((i) => i.kind === "unapproved")?.guestIds).toEqual(["unapproved"]);

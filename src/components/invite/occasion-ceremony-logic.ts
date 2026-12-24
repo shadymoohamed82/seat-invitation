@@ -54,9 +54,11 @@ export interface OccasionCeremonyConfig {
   eyebrowKey: keyof Dict;
   sealedKey: keyof Dict;
   /**
-   * Accent darkened (or kept, on the henna ground) until accent
-   * TEXT passes WCAG AA on the world ground — the world accent
-   * itself stays the 10% for motifs, hairlines and large marks.
+   * Accent TEXT colour, WCAG AA on the world ground. For the
+   * launch worlds this IS the world accent (rose/teal/navy each
+   * pass AA as text — gold is wedding's accent and is never
+   * borrowed by another world; design lane C deleted the brown/
+   * orange/gold impostors that made three worlds read wedding).
    */
   accentText: string;
   /** Muted darkened where the world muted misses AA by a hair. */
@@ -69,7 +71,7 @@ const CONFIGS: Record<OccasionCeremonyKey, OccasionCeremonyConfig> = {
     motif: "rings", programmeStyle: "ribbon-timeline",
     countdown: "full", nameVoice: "serif", align: "start",
     eyebrowKey: "worldEngagementEyebrow",
-    sealedKey: "ceremonySealedEngagement", accentText: "#9A4E24",
+    sealedKey: "ceremonySealedEngagement", accentText: "#8E3B5C",
   },
   "katb-kitab": {
     key: "katb-kitab", opening: "curtain", layout: "curtain-column",
@@ -90,14 +92,14 @@ const CONFIGS: Record<OccasionCeremonyKey, OccasionCeremonyConfig> = {
     motif: "candles", programmeStyle: "party",
     countdown: "full", nameVoice: "modern", align: "center",
     eyebrowKey: "ceremonyBirthdayEyebrow",
-    sealedKey: "ceremonySealedBirthday", accentText: "#B34A1B",
+    sealedKey: "ceremonySealedBirthday", accentText: "#0F6B5C",
   },
   graduation: {
     key: "graduation", opening: "certificate", layout: "certificate-frame",
     motif: "cap", programmeStyle: "agenda",
     countdown: "full", nameVoice: "serif", align: "center",
     eyebrowKey: "worldGraduationEyebrow",
-    sealedKey: "ceremonySealedGraduation", accentText: "#7C5E1E",
+    sealedKey: "ceremonySealedGraduation", accentText: "#274B73",
   },
   "baby-shower": {
     key: "baby-shower", opening: "cloud", layout: "cloud-scallop",

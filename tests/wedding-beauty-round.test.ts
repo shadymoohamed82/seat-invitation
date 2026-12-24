@@ -27,10 +27,14 @@ describe("wedding invitation beauty round", () => {
     expect(css).toContain(".archPhoto");
   });
 
-  it("petals/seal breathing stop under reduced motion", () => {
-    expect(css).toContain("ceremony-petal");
-    const reduced = css.slice(css.lastIndexOf("prefers-reduced-motion"));
-    expect(reduced).toContain(".petal");
-    expect(reduced).toContain(".sealPulse");
+  it("still by default: no petals, no breathing seal (plan §3.7)", () => {
+    // Design lane C deleted the infinite seal pulse, ken-burns
+    // drift and falling petals — calm is the material. The seal
+    // crack stays one-shot and reduced-motion stills it.
+    expect(css).not.toContain(".petal");
+    expect(css).not.toContain("sealPulse");
+    expect(css).not.toContain("kenburns");
+    const reduced = css.slice(css.indexOf("prefers-reduced-motion"));
+    expect(reduced).toContain("animation: none");
   });
 });

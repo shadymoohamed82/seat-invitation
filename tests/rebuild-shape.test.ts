@@ -67,9 +67,10 @@ describe("rebuild shape: filled-gold primary, one per surface", () => {
 
   it("exactly one gold primary on the landing, in the hero", () => {
     const page = read("src/app/page.tsx");
-    expect(count(page, "btn-gold")).toBe(1);
-    expect(count(page, "data-landing-primary")).toBe(1);
-    expect(page.indexOf("data-landing-primary")).toBeLessThan(page.indexOf("data-entrances"));
+    const landing = page + read("src/components/design/TwoFaceArtefact.tsx"); // Design40 CTA in artefact
+    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "data-landing-primary")).toBe(1);
+    expect(page.indexOf("TwoFaceArtefact")).toBeLessThan(page.indexOf("data-entrances"));
     // The bands below spend no second gold fill.
     // Simplify1: organizer band deleted; Christmas band pin remains.
     expect(count(read("src/components/design/ChristmasEdition.tsx"), "btn-gold")).toBe(0);
@@ -174,14 +175,16 @@ describe("rebuild shape: adaptive layer", () => {
     // invitations, companies/organisers/hall owners, QR given to
     // ushers to verify guests, hall + 3D + templates one system.
     // S2 vision copy: invitations + organizing, nothing sent for you.
-    expect(page).toContain("A beautiful invitation your guests open from one link.");
+    expect(page).toContain("One night, from the invitation to the door."); // Design40 category H1
+    expect(page).toContain("A beautiful invitation your guests open from one link"); // lede keeps it
     // Slice-2 person-named entrances superseded the vision
     // sentence: organizing door names companies/conferences/
     // halls in both languages, managed end to end, opt-in.
     expect(page).toContain("Companies, conferences and halls — one occasion, managed end to end");
     expect(page).toContain("each part only if you switch it on");
     expect(page).toContain("nothing is ever sent for you");
-    expect(page).toContain("دعوة جميلة ضيوفك يفتحوها من لينك واحد.");
+    expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
+    expect(page).toContain("دعوة جميلة ضيوفك يفتحوها من لينك واحد");
     expect(page).toContain("شركات ومؤتمرات وقاعات — مناسبة واحدة تتدبّر من أولها لآخرها");
     const home = read("src/app/home/page.tsx");
     expect(home).toContain("shape-shell shape-home");

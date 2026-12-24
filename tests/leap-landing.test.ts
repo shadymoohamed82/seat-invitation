@@ -17,40 +17,42 @@ const count = (s: string, needle: string) => s.split(needle).length - 1;
  */
 describe("leap landing: first screen what/who/next with real proof", () => {
   const page = read("src/app/page.tsx");
+  const artefact = read("src/components/design/TwoFaceArtefact.tsx");
+  const landing = page + artefact; // Design40: hero CTA/artefact switch live in the component
   const at = (s: string) => page.indexOf(s);
 
   it("split hero: plain promise + arc + one gold next step, proof beside it", () => {
     expect(count(page, "data-landing-hero")).toBe(1);
-    expect(count(page, "data-hero-proof")).toBe(1);
+    expect(count(landing, "data-hero-proof")).toBe(1);
     // The one gold CTA lives in the hero now, exactly once on the
     // whole landing (page + organizer band combined).
-    expect(count(page, "btn-gold")).toBe(1);
-    expect(count(page, "data-landing-primary")).toBe(1);
+    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "data-landing-primary")).toBe(1);
     // Simplify1: organizer band deleted; hero gold is the only one.
-    expect(at("data-landing-primary")).toBeLessThan(at("data-entrances"));
-    // Plain what, both languages, one rendered at a time.
-    // Slice 2: headline is the offer itself, both languages.
-    expect(page).toContain("A beautiful invitation your guests open from one link.");
-    expect(page).toContain("دعوة جميلة ضيوفك يفتحوها من لينك واحد.");
+    // Design40: category H1 names invitation AND door; lede keeps
+    // the beautiful-invitation line (invitation no longer whole identity).
+    expect(page).toContain("One night, from the invitation to the door.");
+    expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
+    expect(page).toContain("A beautiful invitation your guests open from one link");
+    expect(page).toContain("دعوة جميلة ضيوفك يفتحوها من لينك واحد");
     expect(count(page, "data-platform-arc")).toBe(0); // S2 subtraction
   });
 
   it("real live sample is the hero proof, explained before its links", () => {
     expect(count(page, "data-live-demo-artefact")).toBe(1);
     expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
-    expect(count(page, "data-demo-explained")).toBe(1);
-    // Design transformation 2026-12-22: disclaimer is a quiet caption
-    // UNDER the demo (badge on the arch) — order reversed on purpose.
-    expect(at("data-proof-frame")).toBeLessThan(at("data-demo-explained"));
+    expect(count(landing, "data-demo-explained")).toBe(1);
+    // Design40: caption once under the artefact; badge deleted.
+    expect(artefact.indexOf('data-face-panel="guest"')).toBeLessThan(artefact.indexOf("data-demo-explained"));
     // Egypt beachhead 2026-12-22: wedding sample leads the
     // hero; Meridian company dinner demoted to quiet links.
-    expect(page).toContain("A sample — not a real event; nothing you try is recorded.");
-    expect(page).toContain("نموذج تجريبي — مش مناسبة حقيقية، ومفيش حاجة بتتسجّل.");
+    expect(page).toContain("A sample night — try both sides; nothing is recorded.");
+    expect(page).toContain("ليلة تجريبية — جرّب الناحيتين، ومفيش حاجة بتتسجّل.");
     expect(page).toContain('href="/templates/sample/wedding"');
-    expect(page).toContain("data-sample-badge");
+    expect(page).not.toContain("data-sample-badge"); // Design40 dead surface
     expect(page).not.toContain("sample company dinner");
-    expect(count(page, "data-organizer-proof")).toBe(1);
-    expect(count(page, "data-demo-guest-cta")).toBe(1);
+    expect(count(landing, "data-organizer-proof")).toBe(1);
+    expect(count(landing, "data-demo-guest-cta")).toBe(1);
     expect(count(page, "data-demo-organizer-cta")).toBe(0); // Meridian demoted to a quiet text line (2026-12-21)
     expect(count(page, "data-proof-trust")).toBe(0); // Transform1: demo explained once
   });
@@ -88,7 +90,10 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     for (const banned of ["testimonial", "trusted by", "limited time", "only a few"])
       expect(page.toLowerCase()).not.toContain(banned);
     expect(page.toLowerCase()).not.toMatch(/discount|% off|\$\d|price:/);
-    expect(page).toContain("dict.mascotWelcome");
+    // Design40: in-flow mascot figure deleted (global assistant
+    // stays, unnamed) — never two teddies on the landing.
+    expect(page).not.toContain("dict.mascotWelcome");
+    expect(page).not.toContain("SeatMascot");
     expect(page).not.toContain("showLifetime");
   });
 });

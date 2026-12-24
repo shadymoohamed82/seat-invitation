@@ -5,9 +5,9 @@
  * The four KPI cards, their share bars, the night visualisation
  * and the attendance card repeated the same people four ways —
  * all deleted. Reply counts live once, as one summary line in
- * Guests & replies (GuestManager). What remains here is only
- * what is an exception, not a count: parties holding fewer seats
- * than they need, the demo sample note, and the stale-data line.
+ * Guests & replies (GuestManager). Seat shortfalls moved into
+ * the one Needs-you list (Design40 S1). What remains here is
+ * only the demo sample note and the stale-data line.
  */
 import type { ReactNode } from "react";
 import { useLang } from "@/components/LanguageProvider";
@@ -66,9 +66,9 @@ export function nightHeadline(input: {
 }
 
 /**
- * The Home room's one emotion line: the night headline when the
- * counts earn one, else the caller's phase line — never both,
- * never a second count surface beside GuestsSummary.
+ * The Home room's ONE verdict line (Design40): the headline when
+ * the counts earn one, else the caller's phase line — never both,
+ * and it replaces the purpose line instead of stacking with it.
  */
 export function NightHeadlineLine({
   stats,
@@ -93,7 +93,7 @@ export function NightHeadlineLine({
     : null;
   if (!headline) return <>{fallback}</>;
   return (
-    <p data-night-headline className="mt-4 text-[20px] font-semibold leading-snug">
+    <p data-night-headline className="mt-1 text-[20px] font-semibold leading-snug">
       {headline.key === "nightBeginsIn"
         ? dict.nightBeginsIn.replace("{days}", String(headline.days))
         : dict[headline.key]}
@@ -155,15 +155,11 @@ export default function StatsSection({
   stats,
   lastUpdatedAt = null,
   pollStale = false,
-  hasSeating = true,
   onRetry,
 }: {
   stats: DashboardStats;
-  theme?: unknown;
   lastUpdatedAt?: number | null;
   pollStale?: boolean;
-  hasSeating?: boolean;
-  eventDate?: string;
   /** Re-runs the dashboard load in place when the data is stale. */
   onRetry?: () => void;
 }) {
@@ -176,22 +172,6 @@ export default function StatsSection({
         </p>
       )}
       <StaleDataLine lastUpdatedAt={lastUpdatedAt} pollStale={pollStale} onRetry={onRetry} />
-      {hasSeating && stats.shortfalls.length > 0 && (
-        <div className="chrome-border mt-6 border-t pt-4">
-          <p className="text-sm font-semibold">{dict.shortfallsTitle}</p>
-          <ul className="chrome-ink-2 mt-2 space-y-1 text-sm">
-            {stats.shortfalls.map((s) => (
-              <li key={s.guestId}>
-                {dict.shortfallLine
-                  .replace("{name}", s.guestName)
-                  .replace("{booked}", String(s.bookedSeats))
-                  .replace("{party}", String(s.partySize))
-                  .replace("{missing}", String(s.missing))}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </>
   );
 }

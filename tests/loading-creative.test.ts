@@ -305,7 +305,6 @@ describe("L-03 poll-change gold flash + stale line", () => {
     const html = renderToStaticMarkup(
       React.createElement(StatsSection, {
         stats: statsFixture(),
-        theme: THEME,
         lastUpdatedAt: Date.now(),
         pollStale: false,
       }),
@@ -318,7 +317,6 @@ describe("L-03 poll-change gold flash + stale line", () => {
     const html = renderToStaticMarkup(
       React.createElement(StatsSection, {
         stats: statsFixture(),
-        theme: THEME,
         lastUpdatedAt: Date.now(),
         pollStale: true,
       }),
@@ -330,7 +328,6 @@ describe("L-03 poll-change gold flash + stale line", () => {
     const html = renderToStaticMarkup(
       React.createElement(StatsSection, {
         stats: statsFixture(),
-        theme: THEME,
         lastUpdatedAt: null,
         pollStale: false,
       }),

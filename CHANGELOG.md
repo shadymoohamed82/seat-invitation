@@ -7,7 +7,42 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Inventory40 (2026-12-24, local package, NOT pushed):
+- Design40 transformation batch (2026-12-24, local package,
+  NOT pushed): public face reframe — "One night, from the
+  invitation to the door" / «ليلة واحدة، من الدعوة لحد
+  الباب», organizer/company/venue power above the fold, a
+  two-face sample artefact (as guest | as organizer, switch
+  measured above the 390x844 fold EN+AR, gold-hue pixels
+  5.5%/5.7% of first screen), one gold CTA whose words and
+  destination follow the face, how-it-works/mascot-figure/
+  sample-badge/duplicate demo links deleted, theme toggle to
+  footer, persona doors equal weight with the organizer reuse
+  line. Organizer rooms S1+S3: Home one verdict line + facts
+  once with units + one Needs-you list (max 3 + overflow,
+  counts never repeated) + status rows + actionable numeric
+  badge + one More disclosure (legacy hashes auto-open);
+  Invitation share-first (preview capped, sticky gold Share,
+  persona-true link mode with one quiet switch, editor in
+  More, TemplatesSection unmounted, parallel guests links
+  deleted); dead NeedsYou.tsx deleted locally (zero production
+  importers — remote deletion is its own card after push).
+  Invitation worlds: composition contract as data
+  (world-composition.ts) driving opening motion, four real
+  closed objects — wedding sealed arch (still seal, layered
+  arch line-art no-photo), engagement ribbon that slides,
+  birthday candles lighting on a tier (Arabic name in Cairo
+  Bold), graduation folio/rosette — accentText is each
+  world's own accent (gold only in wedding), per-world tap
+  verbs EN/AR, petals/ken-burns/pulse/flicker/confetti-bg
+  deleted, names clamp+balance never break Arabic mid-word.
+  Proof: tsc clean; full suite 4 shards 6,500 passed / 3
+  failed named (Dashboard 279>265 ratchet x2 root-fixed by
+  condensing composer to 261, no cap raised; ux-editor
+  overflow-wrap pin updated to the §3.8 clamp/balance truth)
+  then targeted 60/60 green incl. the 3; 5 pending. Pricing
+  amounts/lock untouched (decision queued separately).
+- Inventory40 (2026-12-24, pushed `c6f4104`, CI #503 literal
+  Success 7m14s):
   template/home load honesty, phase polls, copy honesty,
   agent safety fixture. Template picker/section: list,
   preview and single-template failures are the EN/AR

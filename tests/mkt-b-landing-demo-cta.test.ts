@@ -21,24 +21,32 @@ const count = (s: string, needle: string) => s.split(needle).length - 1;
  */
 describe("landing demo CTAs land where their labels say", () => {
   const page = read("src/app/page.tsx");
+  const artefact = read("src/components/design/TwoFaceArtefact.tsx");
+  const landing = page + artefact; // Design40: hero CTA/artefact switch live in the component
 
   it("the guest-labelled CTA opens the guest invitation, not the dashboard", () => {
     // Check5-B: the duplicated sample merged into one proof, so
     // the guest CTA appears once (was twice, hero + artefact).
-    expect(count(page, "href={`/invite/general/${demo.id}`}")).toBe(1);
-    expect(count(page, "data-demo-guest-cta")).toBe(1);
-    expect(count(page, "dict.heroTryDemo")).toBe(2); // hero CTA + artefact link label, same words
+    // Design40: guest-labelled sample link + guest artefact face
+    // both open the sample wedding as a guest; demo general-link
+    // door link deleted (one way per job).
+    expect(count(page, "href={`/invite/general/${demo.id}`}")).toBe(0);
+    expect(count(landing, "data-demo-guest-cta")).toBe(1);
+    expect(page).toContain('sampleHref="/templates/sample/wedding"');
+    expect(page).toContain("See a sample night");
+    expect(page).toContain("شوف ليلة تجريبية");
   });
 
   it("the organizer view of the sample stays one honest tap away", () => {
-    expect(count(page, "href={`/events/${demo.id}`}")).toBe(1);
-    expect(page).toContain("dict.demoTryOrganizer"); // quiet text link, no second CTA button
-    expect(page).toContain("dict.demoTryOrganizer");
+    expect(count(page, "`/events/${demo.id}`")).toBe(1); // organizer face target
+    expect(count(landing, "data-organizer-proof")).toBe(1);
+    expect(page).toContain("As organizer"); // switch label announces the face
+    expect(page).toContain("كمنظّم");
   });
 
   it("still exactly one gold primary on the landing (the nav)", () => {
-    expect(count(page, "btn-gold")).toBe(1); // leap: gold in hero
-    expect(count(page, "landing-secondary-cta")).toBe(1); // sample only; Meridian is a quiet line
+    expect(count(landing, "btn-gold")).toBe(1); // Design40 gold in artefact hero
+    expect(count(landing, "landing-secondary-cta")).toBe(0); // quiet text sample link
   });
 
   it("new label is pure EN / pure AR with no invented claim", () => {

@@ -15,19 +15,22 @@ const footer = page.slice(page.indexOf("<footer"));
  */
 describe("rethink slice2 landing clarity", () => {
   it("headline is the offer, EN and AR, not atmosphere", () => {
-    expect(page).toContain("A beautiful invitation your guests open from one link.");
-    expect(page).toContain("دعوة جميلة ضيوفك يفتحوها من لينك واحد.");
-    expect(page).toContain("the guests, the hall, the seats and the door");
+    // Design40: H1 = whole night; lede = invitation + operation.
+    expect(page).toContain("One night, from the invitation to the door.");
+    expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
+    expect(page).toContain("A beautiful invitation your guests open from one link");
+    expect(page).toContain("the guests, hall, seats and door behind it");
     expect(page).toContain("الضيوف والقاعة والمقاعد والباب");
     expect(page).not.toContain("Your whole occasion, in one calm place.");
     expect(page).not.toContain("مناسبتك كلها، في مكان واحد هادي.");
   });
 
-  it("top bar: identity + visible sign-in + theme + language only", () => {
+  it("top bar: identity + visible sign-in + language only; theme in footer (Design40)", () => {
     expect(header).toContain("dict.brand");
     expect(header).toContain("dict.landingHostSignIn");
     expect(header).toContain('localizedHref("/home", lang)');
-    expect(header).toContain("<ThemeToggle");
+    expect(header).not.toContain("<ThemeToggle"); // strangers don't theme-shop
+    expect(footer).toContain("<ThemeToggle");
     expect(header).toContain("<LanguageToggle");
     expect(header).not.toContain("/invite/recover");
     expect(header).not.toContain('href="/door"');
@@ -51,7 +54,8 @@ describe("rethink slice2 landing clarity", () => {
     expect(page).toContain("أنا بنظّم لغيري");
     expect(page).toContain('data-palette="wedding"');
     expect(page).toContain('data-palette="organizer"');
-    expect(page.split("btn-gold").length - 1).toBe(1);
+    const landing = page + readFileSync("src/components/design/TwoFaceArtefact.tsx", "utf8");
+    expect(landing.split("btn-gold").length - 1).toBe(1); // Design40 gold in artefact
     expect(page.split("data-entrance=").length - 1).toBe(2);
   });
 
@@ -69,7 +73,7 @@ describe("rethink slice2 landing clarity", () => {
     expect(page).toContain('localizedHref("/pricing", lang)');
     for (const href of ['localizedHref("/studio", lang)', 'localizedHref("/home", lang)', 'localizedHref("/help", lang)', 'localizedHref("/privacy", lang)'])
       expect(page).toContain(href);
-    expect(page).toContain("/invite/general/${demo.id}");
+    expect(page).not.toContain("/invite/general/${demo.id}"); // Design40 demo door link deleted
     expect(page).toContain("/events/${demo.id}");
   });
 });
