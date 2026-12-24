@@ -31,7 +31,6 @@ import { formatEventDate, getDict } from "@/lib/i18n";
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 const client = read("src/components/studio/StudioClient.tsx");
-const welcome = read("src/components/studio/StudioWelcome.tsx");
 const preview = read("src/components/studio/StudioPreview.tsx");
 
 describe("1 · world picker: distinct objects, data survives the switch", () => {
@@ -74,16 +73,18 @@ describe("1 · world picker: distinct objects, data survives the switch", () => 
     expect(sealInitials("  ")).toBe("");
   });
 
-  it("one picker component serves welcome Q0 and the occasion step", () => {
+  it("one picker component serves the occasion step; welcome deleted", () => {
+    // Design43: StudioWelcome deleted whole — the occasion
+    // step's picker IS the first question, nothing re-asks it.
     expect(client).toContain("StudioWorldPicker");
-    expect(welcome).toContain("StudioWorldPicker");
+    expect(client).not.toContain("StudioWelcome");
     // The two hand-rolled occasion grids are gone.
     expect(client).not.toContain("data-studio-occasion={o.id}");
-    expect(welcome).not.toContain("data-welcome-occasion");
   });
 
-  it("welcome lands on the look, never re-asks names/date it just asked", () => {
-    expect(client).toMatch(/function finishWelcome\(\) \{[^}]*setOpenStep\("look"\)/);
+  it("newcomer lands on step 1 (occasion), preset lands on names", () => {
+    expect(client).toContain('initialOccasion ? "names" : "occasion"');
+    expect(client).not.toMatch(/finishWelcome|welcomeOpen/);
   });
 });
 

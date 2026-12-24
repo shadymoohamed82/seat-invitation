@@ -19,7 +19,6 @@ import StudioGuestTest from "./StudioGuestTest";
 export default function StudioPreviewColumn({
   draft,
   sampleName,
-  welcomeOpen,
   guestTest,
   testRun,
   onToggleGuestTest,
@@ -28,7 +27,6 @@ export default function StudioPreviewColumn({
 }: {
   draft: StudioDraft;
   sampleName: string;
-  welcomeOpen: boolean;
   guestTest: boolean;
   testRun: number;
   onToggleGuestTest: () => void;
@@ -36,23 +34,21 @@ export default function StudioPreviewColumn({
   onPreviewTap: (part: PreviewPart) => void;
 }) {
   const { dict } = useLang();
-  const testing = guestTest && !welcomeOpen;
+  const testing = guestTest;
   return (
     <div id="studio-preview" className="order-first scroll-mt-6 lg:order-none">
       <div className="lg:sticky lg:top-6">
-        {!welcomeOpen && (
-          <div className="mb-2 text-center">
-            <button
-              type="button"
-              aria-pressed={guestTest}
-              data-studio-guest-test-toggle
-              onClick={onToggleGuestTest}
-              className="min-h-11 rounded-full border px-5 py-2.5 text-sm font-semibold"
-            >
-              {guestTest ? dict.studioGuestTestBack : dict.studioGuestTest}
-            </button>
-          </div>
-        )}
+        <div className="mb-2 text-center">
+          <button
+            type="button"
+            aria-pressed={guestTest}
+            data-studio-guest-test-toggle
+            onClick={onToggleGuestTest}
+            className="min-h-11 rounded-full border px-5 py-2.5 text-sm font-semibold"
+          >
+            {guestTest ? dict.studioGuestTestBack : dict.studioGuestTest}
+          </button>
+        </div>
         <StudioPreview
           key={`${draft.occasion}-${testing ? `test-${testRun}` : "edit"}`}
           draft={draft}

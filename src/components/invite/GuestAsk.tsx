@@ -41,13 +41,13 @@ export default function GuestAsk({
   const [result, setResult] = useState<AskResult | null>(null);
   const [lastQuestion, setLastQuestion] = useState("");
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const chips = guestChipsFor({ status, hasSeat, hasMeal });
 
   const ask = async (body: { chip?: GuestChip; question?: string }) => {
     if (busy) return;
     setBusy(true);
-    setCopied(false);
+    setCopyState("idle");
     setLastQuestion(body.question ?? "");
     try {
       const res = await fetch(`/api/invite/${token}/ask`, {
@@ -124,14 +124,51 @@ export default function GuestAsk({
             </p>
           )}
           {!result.known && lastQuestion && (
-            <button type="button"
-              className="pill-action mt-2 rounded-full border px-3 py-1 font-semibold"
-              onClick={() => {
-                void navigator.clipboard?.writeText(lastQuestion);
-                setCopied(true);
-              }}>
-              {copied ? d.askCopied : d.askDraftToHost}
-            </button>
+            <>
+              <button type="button" aria-live="polite"
+                className="pill-action mt-2 rounded-full border px-3 py-1 font-semibold"
+                onClick={async () => {
+                  // Copy honesty (the shared CopyButton pattern in
+                  // ui.tsx, inlined so the lazy guest chunk does not
+                  // pull the host chrome in with it): "Copied" may
+                  // only follow a copy that actually landed. A
+                  // refused or absent clipboard falls back to the
+                  // legacy path, whose false/throw is a failure —
+                  // named in place, never a false "Copied" that
+                  // sends the guest to paste an old clipboard to
+                  // their host. The button stays live as the retry.
+                  let ok = false;
+                  try {
+                    await navigator.clipboard.writeText(lastQuestion);
+                    ok = true;
+                  } catch {
+                    const ta = document.createElement("textarea");
+                    try {
+                      ta.value = lastQuestion;
+                      document.body.appendChild(ta);
+                      ta.select();
+                      ok = document.execCommand("copy");
+                    } catch {
+                      ok = false;
+                    } finally {
+                      ta.remove();
+                    }
+                  }
+                  setCopyState(ok ? "copied" : "failed");
+                }}>
+                {copyState === "copied" ? d.askCopied
+                  : copyState === "failed" ? d.copyFailed
+                  : d.askDraftToHost}
+              </button>
+              {copyState === "failed" && (
+                // "Copy it by hand" must be real: the draft the
+                // clipboard refused is shown, selectable, instead
+                // of living only in the cleared input.
+                <p className="mt-2 select-all rounded-xl border px-3 py-2">
+                  {lastQuestion}
+                </p>
+              )}
+            </>
           )}
         </div>
       )}

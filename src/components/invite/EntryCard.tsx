@@ -139,6 +139,7 @@ export default function EntryCard({
   onChangeMeal,
   onFindMyTable,
   onSeeHallAgain,
+  directionsUrl,
   tableLabel,
   seatLabel,
   hasSeating: hasSeatingProp,
@@ -165,6 +166,12 @@ export default function EntryCard({
   /** Slice E: hall-view guest (hall on, seating off) may look at the
    *  hall again from their card. Rendered only when passed. */
   onSeeHallAgain?: () => void;
+  /** Design43 lane C: directions to the REAL place only — the
+   *  caller resolves it via ticketDirectionsUrl (host maps link →
+   *  typed place → custom-venue name+city; null for fictional
+   *  built-in halls and when the host hid the location). Absent =
+   *  no button, never an invented address or fake link. */
+  directionsUrl?: string | null;
   /** Hero Table/Seat, rendered separately from seatsSummary when
       the caller knows them. When absent, the first seat of
       seatsSummary is split on " · " ("T-06 · Seat 1"). */
@@ -403,9 +410,13 @@ export default function EntryCard({
         {!simpleConfirmation && (
           <div data-ticket-perforation aria-hidden className="relative -mx-6 my-5">
             <div className="border-t-2 border-dashed" style={{ borderColor: `${theme.gold}59` }} />
+            {/* No .entry-ticket class here: its position:relative
+                (globals, after @tailwind utilities) overrides
+                .absolute and threw the diamond to the card edge.
+                Paper ground inline instead, masking the dashes. */}
             <span
-              className="entry-ticket absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2 text-[11px]"
-              style={{ color: theme.gold }}
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2 text-[11px]"
+              style={{ color: theme.gold, background: "var(--ticket-bg)" }}
             >
               ◆
             </span>
@@ -461,18 +472,39 @@ export default function EntryCard({
               : dict.ticketTellNameSeatless
             : dict.showAtDoor}
       </p>
-      {onSeeHallAgain && !onFindMyTable && (
+      {/* Design43 lane C: night-of actions below the card, 44px.
+          Directions only with a real place behind it; the keep is
+          honest screenshot guidance — no save-as-image button: we
+          have no DOM-to-image renderer in the guest bundle, and a
+          hand-drawn second ticket could drift from this one (seat,
+          code, Arabic shaping) exactly when the door reads it. The
+          screenshot of THIS card is the keepsake, QR included. */}
+      {(directionsUrl || (onSeeHallAgain && !onFindMyTable)) && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <button
-            type="button"
-            onClick={onSeeHallAgain}
-            className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold"
-            style={{ borderColor: `${theme.gold}88` }}
-          >
-            {dict.seeHallAgain}
-          </button>
+          {directionsUrl && (
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold"
+              style={{ borderColor: `${theme.gold}88` }}
+            >
+              {dict.filmDirections}
+            </a>
+          )}
+          {onSeeHallAgain && !onFindMyTable && (
+            <button
+              type="button"
+              onClick={onSeeHallAgain}
+              className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold"
+              style={{ borderColor: `${theme.gold}88` }}
+            >
+              {dict.seeHallAgain}
+            </button>
+          )}
         </div>
       )}
+      <p className="mt-3 text-sm opacity-70">{dict.ticketKeepScreenshot}</p>
       {(onChangeSeat || onChangeMeal) && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {onChangeSeat && (

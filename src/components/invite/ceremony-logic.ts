@@ -109,6 +109,26 @@ export function ceremonyDirectionsUrl(input: {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;
 }
 
+/** Ticket directions (Design43 lane C): the SAME trust order as the
+ *  ceremony, plus the host's own visibility choice — a hidden
+ *  location section (showMap off / location removed in the editor)
+ *  means no directions on the ticket either. Absent feed fields
+ *  (feed not loaded / fetch failed) fall back to the venue rule
+ *  alone, exactly as the ceremony renders without rich data. */
+export function ticketDirectionsUrl(input: {
+  mapsUrl?: string | null;
+  mapQuery?: string | null;
+  showMap?: boolean;
+  hiddenSections?: readonly string[];
+  venueId?: string | null;
+  venueName?: string | null;
+  venueCity?: string | null;
+}): string | null {
+  if (input.showMap === false) return null;
+  if (input.hiddenSections?.includes("location")) return null;
+  return ceremonyDirectionsUrl(input);
+}
+
 /** Add-to-calendar (Google template) from the event's own facts —
  *  the countdown's pair, before any RSVP exists. `startUtcIso` is
  *  the caller-converted instant; three hours, as the entry card. */

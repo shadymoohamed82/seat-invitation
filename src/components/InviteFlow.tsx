@@ -21,7 +21,9 @@
 import { useEffect, useState } from "react";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
-import { formatEventDateTime } from "@/lib/i18n-client";
+import { formatEventDateTime, venueCity, venueName } from "@/lib/i18n-client";
+import { ticketDirectionsUrl } from "./invite/ceremony-logic";
+import { useCeremonyFeed } from "./invite/use-ceremony-feed";
 import { mixHex } from "@/lib/types";
 import InviteScreen from "./invite/InviteScreen";
 // Later steps + GuestAsk: lazy chunks (invite/lazy-steps.tsx).
@@ -132,6 +134,10 @@ export default function InviteFlow({ token }: { token: string }) {
         }),
     );
   }, [data, step, hasSeats]);
+
+  const { ceremonyFeed, acceptCeremonyFeed } = useCeremonyFeed(
+    step, data?.event.id ?? null,
+  );
 
   if (deleted) {
     return <DeletedInviteScreen eventName={deleted.eventName} />;
@@ -251,6 +257,7 @@ export default function InviteFlow({ token }: { token: string }) {
             // O5: the effective organizer identity — the invitation
             // renders the host line from this, or nothing when null.
             organizer={data.organizer}
+            onCeremonyFeed={(feed) => acceptCeremonyFeed(event.id, feed)}
             busy={busy}
             declineArmed={declineArmed}
             notice={notice}
@@ -450,6 +457,15 @@ export default function InviteFlow({ token }: { token: string }) {
               // the entry card renders the host line under the event
               // identity, in the same order, or nothing when null.
               organizer={data.organizer}
+              directionsUrl={ticketDirectionsUrl({
+                mapsUrl: ceremonyFeed?.mapsUrl,
+                mapQuery: ceremonyFeed?.mapQuery,
+                showMap: ceremonyFeed?.showMap,
+                hiddenSections: ceremonyFeed?.hiddenSections,
+                venueId: venue?.id ?? null,
+                venueName: venue ? venueName(venue, lang) : null,
+                venueCity: venue ? venueCity(venue, lang) : null,
+              })}
               seatsSummary={seatsSummary}
               qrUrl={qrUrl}
               qrFailed={qrFailed}

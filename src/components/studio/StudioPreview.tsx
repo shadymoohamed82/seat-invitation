@@ -5,9 +5,9 @@
  * (S-B one editor) the REAL guest renderer, never a second
  * fake markup that can drift from what guests open — and since
  * Slice D, touchable: the host taps the seal/object open exactly
- * as a guest, and on the non-wedding worlds taps a part to edit
- * it (existing onPreviewTap; the wedding ceremony has no such
- * prop yet, so wedding promises opening only). The draft
+ * as a guest, then taps a part to edit it — every world,
+ * wedding included (Design43 onPreviewTap parity; the sealed
+ * object itself still only opens, exactly as published). The draft
  * becomes the same film document publish saves (studioFilm);
  * wedding renders WeddingCeremony, the other launch
  * occasions render OccasionCeremony — exactly the components
@@ -67,9 +67,7 @@ export default function StudioPreview({
         <span className="mt-1 text-xs leading-relaxed opacity-70">
           {guestTest
             ? dict.studioGuestTestWhat
-            : draft.occasion === "wedding"
-              ? dict.studioPreviewOpenHint
-              : dict.studioPreviewTapHint}
+            : dict.studioPreviewTapHint}
         </span>
       </figcaption>
       {/* Touchable: the real guest page — tap the seal/object
@@ -96,6 +94,7 @@ export default function StudioPreview({
             })()}
             alwaysSealed
             replyHref={guestTest ? "#studio-guest-test-reply" : undefined}
+            onPreviewTap={guestTest ? undefined : onPreviewTap}
           />
         ) : (
           <OccasionCeremony

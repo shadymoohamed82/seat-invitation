@@ -156,7 +156,10 @@ describe("S10 ⌘K for returners + first visit", () => {
   it("first visit: landing gold goes to studio, no help page needed", () => {
     const landing = read("src/app/page.tsx");
     expect(landing).toContain('localizedHref("/studio", lang)');
-    const welcome = read("src/components/studio/StudioWelcome.tsx");
-    expect(welcome).toContain("data-studio-welcome");
+    // Design43: no welcome card — the Studio itself is the
+    // first question (occasion world picker, step 1).
+    const client = read("src/components/studio/StudioClient.tsx");
+    expect(client).toContain("<StudioWorldPicker");
+    expect(client).not.toContain("StudioWelcome");
   });
 });

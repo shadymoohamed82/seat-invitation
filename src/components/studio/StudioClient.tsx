@@ -6,7 +6,6 @@
  * after sign-in. Designs/professional setup: StudioCurtain.
  */
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { csrfHeaders } from "@/lib/host-client";
@@ -28,16 +27,18 @@ import StudioPreviewColumn from "./StudioPreviewColumn";
 import { studioStepForPreviewPart } from "./preview-tap";
 import StudioShare from "./StudioShare";
 import { saveStudioFilmAndDesign } from "./studio-publish-save";
-import StudioWelcome from "./StudioWelcome";
 import StudioChips from "./StudioChips";
 import StudioWorldPicker from "./StudioWorldPicker";
+import StudioLookPicker from "./StudioLookPicker";
+import {
+  studioHasMoreLooks, studioLookPatch, studioPatternName,
+} from "@/lib/shared/studio-looks";
 import StudioShareCard from "./StudioShareCard";
+import { StudioConfirmBlock, StudioPublishAction } from "./StudioConfirm";
 import { CreateDesignsLink, CreateProfessional } from "./StudioCurtain";
 import {
   exampleStudioDraft, studioGuideState, type StudioGuideStepId,
 } from "@/lib/shared/studio-guide";
-
-const WELCOME_DONE_KEY = "seat:studio-welcome-done:v1";
 
 const SECTION_LABEL = {
   countdown: "editorSectionCountdown",
@@ -70,7 +71,6 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   const [openStep, setOpenStep] = useState<StudioGuideStepId>(
     initialOccasion ? "names" : "occasion",
   );
-  const [welcomeOpen, setWelcomeOpen] = useState(false);
   // Reply-as-guest test (Design42); testRun re-seals on retry.
   const [guestTest, setGuestTest] = useState(false);
   const [testRun, setTestRun] = useState(0);
@@ -86,9 +86,9 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     // Meaningful saved draft wins; preset never clobbers it.
     if (saved && (isMeaningfulStudioDraft(saved) || !initialOccasion)) setDraft(saved);
     else if (initialOccasion) setDraft(defaultStudioDraft(initialOccasion, Date.now()));
-    // Welcome only for a newcomer with no preset occasion.
-    setWelcomeOpen(!saved && !initialOccasion &&
-      window.localStorage.getItem(WELCOME_DONE_KEY) !== "1");
+    // Design43: no welcome card re-asking the steps — a
+    // newcomer lands on step 1 (the world picker), a returning
+    // draft on its next unfinished step (below).
     if (saved && isMeaningfulStudioDraft(saved)) {
       setOpenStep(studioGuideState(saved).next);
     }
@@ -117,6 +117,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   function pickOccasion(id: StudioOccasion) {
     // Shape S4: hand-touched settings survive re-pick; only an
     // untouched suggested look follows the new occasion world.
+    setShowAllLooks(false);
     setDraft((d) => repickStudioOccasion(d, id));
   }
 
@@ -126,10 +127,6 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   // the keyboard must not jump up uninvited.
   function handlePreviewTap(part: PreviewPart) {
     const step = studioStepForPreviewPart(part);
-    if (welcomeOpen) {
-      window.localStorage.setItem(WELCOME_DONE_KEY, "1");
-      setWelcomeOpen(false);
-    }
     setOpenStep(step);
     requestAnimationFrame(() => {
       if (part === "programme") {
@@ -142,14 +139,6 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
         .getElementById(step === "names" ? "studio-names" : "studio-details")
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
-  }
-
-  function finishWelcome() {
-    window.localStorage.setItem(WELCOME_DONE_KEY, "1");
-    setWelcomeOpen(false);
-    // Design42: welcome already asked occasion/names/date —
-    // land on the look, never re-ask; summaries keep answers.
-    setOpenStep("look");
   }
 
   function toggleGuestTest() {
@@ -285,6 +274,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   if (created) {
     return (
       <StudioShare
+        occasion={draft.occasion}
         linkMode={draft.linkMode}
         eventId={created.eventId}
         filmSaved={created.filmSaved && created.designSaved}
@@ -296,7 +286,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     );
   }
 
-  const designName = dict[
+  const designName = studioPatternName(draft.patternId, lang) ?? dict[
     WEDDING_DESIGNS.find((d) => d.id === draft.designId)?.nameKey ??
       "designArchIvory"
   ];
@@ -312,12 +302,9 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
 
       <div className="mt-6 grid items-start gap-8 lg:mt-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-3">
-          {welcomeOpen && (
-            <StudioWelcome draft={draft} onOccasion={pickOccasion}
-              onPatch={set} onDone={finishWelcome} />
-          )}
-          {/* Transform1: one step open, the rest summary rows. */}
-          {!welcomeOpen && (<>
+          {/* Transform1: one step open, the rest summary rows.
+              Design43: no welcome card — step 1 IS the first
+              question (the world picker), names/details follow. */}
           <StudioStep id="occasion" anchor="studio-occasion" number={1}
             title={dict.studioGuideStepOccasion} summary={dict[occasionDef.nameKey]}
             open={openStep === "occasion"} onOpen={() => setOpenStep("occasion")}>
@@ -360,6 +347,12 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
             title={dict.studioGuideStepDesign} summary={designName}
             open={openStep === "look"} onOpen={() => setOpenStep("look")}>
             <div>
+              {/* Design43: wedding keeps its arch/seal catalogue;
+                  every other world gets its own looks (ribbon /
+                  candles / folio patterns), never wedding cards
+                  renamed. Picking writes the pattern identity
+                  publish carries — preview = published. */}
+              {draft.occasion === "wedding" ? (
               <WeddingDesignPicker
                 value={draft.designId}
                 onChange={(designId) => set({ designId, patternId: null })}
@@ -367,6 +360,16 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                 sampleName={draft.name.trim() || dict[occasionDef.sampleNameKey]}
                 onlyIds={showAllLooks ? null : studioDirectionIds(draft.occasion)}
               />
+              ) : (
+              <StudioLookPicker
+                world={draft.occasion}
+                draft={draft}
+                sampleName={draft.name.trim() || dict[occasionDef.sampleNameKey]}
+                showAll={showAllLooks}
+                onPick={(look) => set(studioLookPatch(look, draft.designId))}
+              />
+              )}
+              {(draft.occasion === "wedding" || studioHasMoreLooks(draft.occasion)) && (
               <button
                 type="button"
                 aria-expanded={showAllLooks}
@@ -375,6 +378,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
               >
                 {showAllLooks ? dict.studioFewerLooks : dict.studioMoreLooks}
               </button>
+              )}
               <CreateDesignsLink lang={lang} />
             </div>
           </StudioStep>
@@ -539,8 +543,11 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                 host sends it themselves, nothing auto-sends. */}
             <div className="mt-6">
               <StudioShareCard name={draft.name} date={draft.date}
+                linkMode={draft.linkMode}
                 sampleName={dict[occasionDef.sampleNameKey]} />
             </div>
+            <StudioConfirmBlock draft={draft} signedIn={signedIn}
+              occasionName={dict[occasionDef.nameKey]} />
           </StudioStep>
 
           <CreateProfessional lang={lang} />
@@ -550,29 +557,12 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
               {error}
             </p>
           )}
-          {plan.action === "signin" ? (
-            <div className="space-y-2">
-              <Link
-                href={plan.href}
-                className="btn-gold inline-flex min-h-11 items-center rounded-full px-6 py-3 font-semibold"
-              >
-                {dict.accountSaveToAccount}
-              </Link>
-              <p className="text-sm opacity-75">{dict.accountSaveToAccountWhat}</p>
-            </div>
-          ) : (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void publish()}
-              className="btn-gold min-h-11 rounded-full px-6 py-3 font-semibold disabled:opacity-60"
-            >
-              {busy ? dict.createEventSaving : dict.studioPublish}
-            </button>
-          )}</>)}
+          <StudioPublishAction draft={draft} signedIn={signedIn} busy={busy}
+            signInHref={plan.action === "signin" ? plan.href : null}
+            onPublish={() => void publish()} />
         </div>
 
-        <StudioPreviewColumn draft={draft} welcomeOpen={welcomeOpen}
+        <StudioPreviewColumn draft={draft}
           sampleName={dict[occasionDef.sampleNameKey]}
           guestTest={guestTest} testRun={testRun}
           onToggleGuestTest={toggleGuestTest}
@@ -580,13 +570,13 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
           onPreviewTap={handlePreviewTap} />
       </div>
       {/* Preview always one tap away on a phone (Shape S4). */}
-      {!welcomeOpen && (<a
+      <a
         href="#studio-preview"
         data-studio-preview-tap
         className="chrome-card fixed bottom-24 start-4 z-40 inline-flex min-h-11 max-w-[60vw] items-center rounded-full px-4 py-2.5 text-sm font-semibold shadow-xl lg:hidden"
       >
         {dict.studioSeeGuestView}
-      </a>)}
+      </a>
     </main>
   );
 }

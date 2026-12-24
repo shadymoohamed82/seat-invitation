@@ -11,10 +11,12 @@
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton } from "@/components/ui";
-import { sharePlan, type StudioDraft } from "@/lib/shared/studio-draft";
+import { sharePlan, type StudioDraft, type StudioOccasion } from "@/lib/shared/studio-draft";
+import { studioConfirmFrame } from "./confirm-frame";
 import StudioShareCard from "./StudioShareCard";
 
 export default function StudioShare({
+  occasion,
   linkMode,
   eventId,
   filmSaved,
@@ -23,6 +25,7 @@ export default function StudioShare({
   onRetrySave,
   retryBusy,
 }: {
+  occasion: StudioOccasion;
   linkMode: StudioDraft["linkMode"];
   eventId: string;
   filmSaved: boolean;
@@ -43,6 +46,14 @@ export default function StudioShare({
       when.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }),
     );
   const share = sharePlan(linkMode, eventId, window.location.origin, message);
+  // One action in the occasion world's own colour (gold is the
+  // wedding world's accent only — Design43 lane B).
+  const frame = studioConfirmFrame({
+    occasion, linkMode, pickMode: "instant", signedIn: true,
+  });
+  const primary = {
+    backgroundColor: frame.accent, color: frame.onAccent,
+  } as const;
   const alert = !filmSaved && (
     <div role="alert" className="mt-4 rounded-xl border p-3 text-sm font-bold">
       <p>{dict.errorTitle} {dict.errorNext}</p>
@@ -50,7 +61,7 @@ export default function StudioShare({
         type="button"
         disabled={retryBusy}
         onClick={onRetrySave}
-        className="btn-gold mt-3 min-h-11 rounded-full px-5 py-2.5 font-semibold disabled:opacity-60"
+        className="mt-3 min-h-11 rounded-full border px-5 py-2.5 font-semibold disabled:opacity-60"
       >
         {retryBusy ? dict.createEventSaving : dict.tryAgain}
       </button>
@@ -64,10 +75,18 @@ export default function StudioShare({
         </h1>
         <p className="mt-2 opacity-80">{dict.sharePrivateHandoverWhat}</p>
         {alert}
+        {/* Design43: the exact card each guest's own link shows
+            when the organizer sends it themselves — the guest's
+            name is not on it, and nothing is sent for them. */}
+        <div className="mt-6">
+          <StudioShareCard name={name} sampleName={name} date={date}
+            linkMode="private" />
+        </div>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href={`/events/${eventId}/guests`}
-            className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-2.5 font-semibold"
+            style={primary}
+            className="inline-flex min-h-11 items-center rounded-full px-5 py-2.5 font-semibold"
           >
             {dict.sharePrivateHandoverAction}
           </Link>
@@ -102,7 +121,8 @@ export default function StudioShare({
           href={share.whatsappHref}
           target="_blank"
           rel="noreferrer"
-          className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-2.5 font-semibold"
+          style={primary}
+          className="inline-flex min-h-11 items-center rounded-full px-5 py-2.5 font-semibold"
         >
           {dict.sendWhatsApp}
         </a>

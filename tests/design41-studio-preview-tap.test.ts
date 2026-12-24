@@ -9,9 +9,9 @@
  *    host taps the seal/object open exactly as a guest, and on
  *    the non-wedding worlds tapping a part (existing
  *    onPreviewTap) opens the Studio step that edits that part;
- *  - wedding has no onPreviewTap prop in the ceremony yet
- *    (forbidden lane this slice), so its hint promises only
- *    opening — never part editing it cannot do;
+ *  - Design43 completed wedding parity: sealed opens as
+ *    guests do, opened parts tap-to-edit in every world, and
+ *    the one hint promises exactly that;
  *  - the publish button says what it does in plain words.
  */
 import { describe, expect, it } from "vitest";
@@ -22,7 +22,8 @@ import { getDict } from "@/lib/i18n";
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 const preview = read("src/components/studio/StudioPreview.tsx");
-const client = read("src/components/studio/StudioClient.tsx");
+const client = read("src/components/studio/StudioClient.tsx")
+  + read("src/components/studio/StudioConfirm.tsx");
 
 describe("tap a part → the step that edits it", () => {
   it("names land on the names step", () => {
@@ -52,8 +53,10 @@ describe("preview = published, now touchable", () => {
     expect(preview).not.toMatch(/\binert\b/);
     expect(preview).not.toContain('aria-hidden="true"');
   });
-  it("non-wedding parts tap-to-edit via the existing ceremony prop", () => {
-    expect(preview).toContain("onPreviewTap={guestTest ? undefined : onPreviewTap}");
+  it("all worlds' parts tap-to-edit via the ceremony prop", () => {
+    // Design43: wedding ceremony included — both renderers.
+    expect(preview.match(/onPreviewTap=\{guestTest \? undefined : onPreviewTap\}/g))
+      .toHaveLength(2);
     expect(client).toContain("onPreviewTap={handlePreviewTap}");
     expect(client).toContain("studioStepForPreviewPart");
   });
@@ -81,10 +84,15 @@ describe("plain words, EN/AR parity and purity", () => {
   const ar = getDict("ar");
   const keys = [
     "studioPreviewTapHint",
-    "studioPreviewOpenHint",
     "studioPublish",
   ] as const;
-  it("all three keys exist in both languages", () => {
+  it("both keys exist in both languages; open-only hint deleted", () => {
+    // Design43: wedding taps parts too, so the open-only hint
+    // and its key are gone in both languages.
+    expect((en as unknown as Record<string, unknown>).studioPreviewOpenHint)
+      .toBeUndefined();
+    expect((ar as unknown as Record<string, unknown>).studioPreviewOpenHint)
+      .toBeUndefined();
     for (const k of keys) {
       expect(en[k], `en.${k}`).toBeTruthy();
       expect(ar[k], `ar.${k}`).toBeTruthy();
@@ -96,17 +104,22 @@ describe("plain words, EN/AR parity and purity", () => {
       expect(ar[k]).toMatch(/[\u0600-\u06FF]/);
     }
   });
-  it("wedding hint promises opening only; others promise part editing", () => {
-    // Design42: guest-test mode shows the test label instead;
-    // edit mode keeps wedding=open-only, others=part-editing.
-    expect(preview).toMatch(/guestTest\s*\? dict\.studioGuestTestWhat/);
+  it("one hint promises opening + part editing for every world", () => {
+    // Design42: guest-test mode shows the test label instead.
+    // Design43: edit mode is one honest hint, wedding included.
     expect(preview).toMatch(
-      /occasion === "wedding"\s*\? dict\.studioPreviewOpenHint\s*: dict\.studioPreviewTapHint/,
+      /guestTest\s*\? dict\.studioGuestTestWhat\s*: dict\.studioPreviewTapHint/,
     );
+    expect(en.studioPreviewTapHint).toMatch(/open/i);
+    expect(en.studioPreviewTapHint).toMatch(/edit/i);
   });
   it("publish button names the outcome, not the journey", () => {
-    expect(client).toContain("dict.studioPublish");
+    // Design43: label follows the link dial — general promises
+    // the link, private never promises one link that won't exist.
+    expect(client).toContain("dict[frame.publishKey]");
     expect(en.studioPublish).toMatch(/publish/i);
     expect(en.studioPublish).toMatch(/link/i);
+    expect(en.studioPublishPrivate).toMatch(/publish/i);
+    expect(en.studioPublishPrivate).not.toMatch(/link/i);
   });
 });

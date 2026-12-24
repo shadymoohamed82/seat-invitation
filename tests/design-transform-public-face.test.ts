@@ -84,11 +84,16 @@ describe("help/privacy — editorial summary first, grouped questions", () => {
   });
 });
 
-describe("studio entry — names live inside the arch as typed", () => {
-  const welcome = read("src/components/studio/StudioWelcome.tsx");
-  it("names step shows the typed name in an arch preview + arch ticks", () => {
-    expect(welcome).toContain("data-welcome-arch-preview");
-    expect(welcome).toContain("data-welcome-ticks");
-    expect(welcome).toContain("draft.name");
+describe("studio entry — names live inside the world object as typed", () => {
+  it("world picker + live preview carry the typed name; welcome deleted", () => {
+    // Design43: StudioWelcome (arch preview + ticks) deleted —
+    // the name lives in each world's closed object (picker)
+    // and in the real guest preview beside the steps.
+    const client = read("src/components/studio/StudioClient.tsx");
+    expect(client).toContain("<StudioWorldPicker");
+    expect(client).toContain("hostName={draft.name}");
+    expect(client).not.toContain("StudioWelcome");
+    expect(read("src/components/studio/StudioWorldPicker.tsx"))
+      .toContain("sealInitials(name)");
   });
 });

@@ -115,7 +115,10 @@ describe("privacy: no name in meta, no other guest in payload", () => {
     const meta = page.slice(page.indexOf("generateMetadata"), page.indexOf("export default"));
     expect(meta).not.toContain("guest.name");
     expect(meta).not.toContain("firstName");
-    expect(meta).toContain("const title = event.name;");
+    // Design43: title/description come from the one sharePreview
+    // builder fed the event name only — still never the guest.
+    expect(meta).toContain("sharePreview({");
+    expect(meta).toContain("eventName: event.name");
     const general = read("src/app/invite/general/[eventId]/page.tsx");
     expect(general).not.toContain("guest.name");
   });

@@ -21,14 +21,13 @@ import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(p, "utf8");
 
 describe("declutter round 2", () => {
-  it("studio: welcome is the one question; steps wait one tap", () => {
+  it("studio: no welcome card re-asking steps; step 1 is the question", () => {
     const client = read("src/components/studio/StudioClient.tsx");
-    // Steps + save render only after welcome done/skip.
-    expect(client).toContain("{!welcomeOpen && (<>");
-    // Floating preview pill does not compete during the welcome
-    // (the preview itself is already first on a phone).
+    // Design43: StudioWelcome deleted — steps render at once,
+    // newcomer lands on the occasion world picker (step 1).
+    expect(client).not.toMatch(/StudioWelcome|welcomeOpen/);
+    expect(client).toContain('initialOccasion ? "names" : "occasion"');
     const tap = client.slice(client.indexOf("data-studio-preview-tap"));
-    expect(client).toContain("{!welcomeOpen && (");
     expect(tap.length).toBeGreaterThan(0);
     // Programme + section toggles are summary-then-detail.
     expect(client).toContain("data-studio-programme-details");

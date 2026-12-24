@@ -60,20 +60,23 @@ describe("step rhythm occasion→names→look→details→share", () => {
 });
 
 describe("three design directions with their names", () => {
-  it("exactly three, suggested first, winter edition behind more", () => {
-    for (const occasion of ["wedding", "engagement", "birthday", "graduation"] as const) {
-      const ids = studioDirectionIds(occasion);
-      expect(ids).toHaveLength(3);
-      expect(new Set(ids).size).toBe(3);
-      expect(ids).not.toContain("winter-arch");
-      for (const id of ids) {
-        const design = WEDDING_DESIGNS.find((d) => d.id === id)!;
-        expect(getDict("en")[design.nameKey].trim()).not.toBe("");
-        expect(getDict("ar")[design.nameKey].trim()).not.toBe("");
-      }
+  it("wedding: exactly three, suggested first, winter behind more", () => {
+    // Design43: the wedding catalogue serves wedding only;
+    // engagement/birthday/graduation get their own look
+    // catalogues (tests/design43), never these cards renamed.
+    const ids = studioDirectionIds("wedding");
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(3);
+    expect(ids).not.toContain("winter-arch");
+    for (const id of ids) {
+      const design = WEDDING_DESIGNS.find((d) => d.id === id)!;
+      expect(getDict("en")[design.nameKey].trim()).not.toBe("");
+      expect(getDict("ar")[design.nameKey].trim()).not.toBe("");
     }
-    expect(studioDirectionIds("wedding")[0]).toBe("arch-ivory");
+    expect(ids[0]).toBe("arch-ivory");
     expect(client).toContain("studioMoreLooks");
+    expect(client).toMatch(/draft\.occasion === "wedding" \? \(?\s*<WeddingDesignPicker/);
+    expect(client).toContain("<StudioLookPicker");
   });
 });
 
@@ -133,28 +136,17 @@ describe("chips = defaults truth", () => {
   });
 });
 
-describe("three-question newcomer entry + claim", () => {
-  const welcome = read("src/components/studio/StudioWelcome.tsx");
-
-  it("one question per screen, skippable, answers land in real draft", () => {
-    expect(welcome).toContain("data-studio-welcome");
-    expect(welcome).toContain("studioWelcomeOccasion");
-    expect(welcome).toContain("studioWelcomeNames");
-    expect(welcome).toContain("studioWelcomeWhen");
-    expect(welcome).toContain("studioWelcomeSkip");
-    // Answers write the same draft setters the Studio edits.
-    expect(client).toContain("StudioWelcome");
-    expect(welcome).not.toMatch(/fetch\(|api\//);
-  });
-
-  it("welcome copy is plain and language-pure, teddy nameless", () => {
+describe("newcomer entry + claim (welcome deleted, Design43)", () => {
+  it("step 1 is the first question; nothing re-asks the steps", () => {
+    // The three-question card asked occasion/names/date that
+    // steps 1/2/4 already ask — deleted whole, keys included.
+    expect(client).not.toMatch(/StudioWelcome|welcomeOpen|studioWelcome/);
+    expect(client).toContain('initialOccasion ? "names" : "occasion"');
+    expect(client).toContain("<StudioWorldPicker");
     for (const lang of ["en", "ar"] as const) {
-      const d = getDict(lang);
-      const copy = [d.studioWelcomeOccasion, d.studioWelcomeNames,
-        d.studioWelcomeWhen, d.studioWelcomeSkip, d.studioWelcomeDone].join(" ");
-      expect(copy).not.toMatch(/qr|price|lock|register|سعر|قفل/i);
-      if (lang === "en") expect(copy).not.toMatch(/[؀-ۿ]/);
-      else expect(copy).not.toMatch(/[A-Za-z]/);
+      const d = getDict(lang) as unknown as Record<string, unknown>;
+      expect(Object.keys(d).some((k) => k.startsWith("studioWelcome")))
+        .toBe(false);
     }
   });
 
@@ -166,8 +158,9 @@ describe("three-question newcomer entry + claim", () => {
   });
 
   it("no canvas, no generated imagery anywhere in the Studio", () => {
-    const studio = [client, welcome,
-      read("src/components/studio/StudioPreview.tsx")].join("\n");
+    const studio = [client,
+      read("src/components/studio/StudioPreview.tsx"),
+      read("src/components/studio/StudioLookPicker.tsx")].join("\n");
     expect(studio).not.toMatch(/<canvas|generateImage|image generation/i);
   });
 });

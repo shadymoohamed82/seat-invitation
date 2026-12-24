@@ -19,6 +19,7 @@ import type { Event, Guest } from "@/lib/types";
 import InviteFlow from "@/components/InviteFlow";
 import { siteBase } from "@/lib/shared/site-url";
 import { publicShareMetadata } from "@/lib/shared/seo";
+import { sharePreview } from "@/lib/shared/couple-hub";
 
 export const dynamic = "force-dynamic";
 
@@ -67,10 +68,15 @@ export async function generateMetadata({
   }
   if (!guest || !event) return fallback;
   const venue = await cachedVenue(event.venueId);
-  const title = event.name;
-  const description = venue
-    ? `${formatEventDate(new Date(event.date), lang)} · ${venueName(venue, lang)}`
-    : formatEventDate(new Date(event.date), lang);
+  // One source (Design43): the same sharePreview builder the
+  // general link and the studio card render — the private card
+  // the organizer previews is the card this link carries, and
+  // the guest's name never enters it.
+  const { title, description } = sharePreview({
+    eventName: event.name,
+    dateLabel: formatEventDate(new Date(event.date), lang),
+    venueName: venue ? venueName(venue, lang) : null,
+  });
   const base = siteBase();
   return {
     metadataBase: new URL(base),

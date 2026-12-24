@@ -53,6 +53,7 @@ import { useReveal } from "./motion/useReveal";
 import motion from "./motion/motion.module.css";
 import styles from "./wedding-ceremony.module.css";
 import WeddingSealedEnvelope from "./WeddingSealedEnvelope";
+import type { PreviewPart } from "@/lib/shared/invitation-editor";
 
 export interface WeddingCeremonyRich {
   photos?: CeremonyPhoto[];
@@ -93,6 +94,7 @@ export default function WeddingCeremony({
   onOpened,
   alwaysSealed,
   hallMoment,
+  onPreviewTap,
 }: {
   event: Event;
   venue: Venue | null | undefined;
@@ -112,6 +114,12 @@ export default function WeddingCeremony({
   /** Slice E: the hall moment (twin preview → tap 3D), built by the
    *  caller who owns the tables. Absent = no hall, no section. */
   hallMoment?: ReactNode;
+  /** Host editor/Studio preview only (Design43, occasion
+   *  parity): tapping an OPENED part opens its editor step.
+   *  The sealed envelope still only opens, exactly as guests
+   *  meet it. Absent for guests — h1, links and the music
+   *  toggle behave exactly as published. */
+  onPreviewTap?: (part: PreviewPart) => void;
 }) {
   const { dict, lang } = useLang();
   // S3 step 4: the confirmed design dresses the ceremony; the
@@ -229,6 +237,18 @@ export default function WeddingCeremony({
     }
   };
 
+  // Editor preview tap (occasion parity): a part becomes a
+  // keyboard-reachable button naming its editor; inner links
+  // are prevented, never followed, while editing. Guests get
+  // no props at all — published behaviour byte-for-byte.
+  const tap = (part: PreviewPart, label: string) => onPreviewTap
+    ? { onClick: (e: React.MouseEvent) => { e.preventDefault(); onPreviewTap(part); },
+        role: "button" as const, tabIndex: 0, "aria-label": label,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPreviewTap(part); }
+        } }
+    : {};
+
   const winter = rich?.designId === "winter-arch"
     || rich?.design?.shape.motif === "winter";
   const vars = {
@@ -294,13 +314,22 @@ export default function WeddingCeremony({
             {rich.families}
           </p>
         )}
-        <h1
-          dir="auto"
-          data-part="names"
-          className={`${styles.names} ${nameFont} mt-5 break-words`}
-        >
-          <SansDigits text={event.name} />
-        </h1>
+        {onPreviewTap ? (
+          <button type="button" onClick={() => onPreviewTap("names")}
+            aria-label={dict.designEditNames}
+            dir="auto" data-part="names"
+            className={`${styles.names} ${nameFont} mt-5 block w-full cursor-pointer break-words`}>
+            <SansDigits text={event.name} />
+          </button>
+        ) : (
+          <h1
+            dir="auto"
+            data-part="names"
+            className={`${styles.names} ${nameFont} mt-5 break-words`}
+          >
+            <SansDigits text={event.name} />
+          </h1>
+        )}
         <div data-part="divider" className="divider-diamond mx-auto mt-6 max-w-[180px]" aria-hidden>
           <span data-part="divider-glyph" className="text-xs" style={{ color: theme.gold }}>◆</span>
         </div>
@@ -319,7 +348,7 @@ export default function WeddingCeremony({
           </p>
         )}
         {hero && (
-          <figure data-part="photo" className="relative mx-auto mt-8 max-w-[19rem] p-2" style={recomposed && composition.layout !== "night-arch" ? undefined : { border: `1px solid ${theme.gold}66`, borderRadius: "999px 999px 16px 16px" }}>
+          <figure data-part="photo" {...tap("photo", dict.designEditPhoto)} className={`relative mx-auto mt-8 max-w-[19rem] p-2 ${onPreviewTap ? "cursor-pointer" : ""}`} style={recomposed && composition.layout !== "night-arch" ? undefined : { border: `1px solid ${theme.gold}66`, borderRadius: "999px 999px 16px 16px" }}>
             <Image
               src={hero.src}
               alt={hero.caption || event.name}
@@ -336,7 +365,7 @@ export default function WeddingCeremony({
             )}
           </figure>
         )}
-        <div data-part="date-block" className="mt-8 flex items-center justify-center gap-4">
+        <div data-part="date-block" {...tap("countdown", dict.designEditCountdown)} className={`mt-8 flex items-center justify-center gap-4 ${onPreviewTap ? "cursor-pointer" : ""}`}>
           <span className={`${styles.foil} text-7xl font-light leading-none tracking-tight`}>
             {date.toLocaleDateString(locale, { day: "numeric" })}
           </span>
@@ -357,7 +386,7 @@ export default function WeddingCeremony({
           </span>
         </div>
         {sections.includes("countdown") && (
-          <>
+          <div {...tap("countdown", dict.designEditCountdown)} className={onPreviewTap ? "cursor-pointer" : undefined}>
             <FilmCountdown eventDate={event.date} theme={theme} />
             {calendar && (
               <p className="mt-6">
@@ -372,7 +401,7 @@ export default function WeddingCeremony({
                 </a>
               </p>
             )}
-          </>
+          </div>
         )}
         {replyHref && (
           <a
@@ -389,7 +418,7 @@ export default function WeddingCeremony({
       </div>
 
       {sections.includes("programme") && (
-        <section data-reveal data-part="section" data-chapter="programme" data-chapter-frame="arch-paper" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("programme"), backgroundColor: theme.surface }} aria-label={dict.choiceProgram}>
+        <section data-reveal data-part="section" data-chapter="programme" data-chapter-frame="arch-paper" className={`${styles.sectionFrame} ${styles.paper} mt-12 ${onPreviewTap ? "cursor-pointer" : ""}`} style={{ order: orderOf("programme"), backgroundColor: theme.surface }} aria-label={onPreviewTap ? dict.designEditProgramme : dict.choiceProgram} {...tap("programme", dict.designEditProgramme)}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.choiceProgram}</h2>
           <ol className="relative mx-auto mt-8 max-w-xs">
             <span
@@ -424,7 +453,7 @@ export default function WeddingCeremony({
       )}
 
       {sections.includes("location") && venue && (
-        <section data-reveal data-part="section" data-chapter="location" data-chapter-frame="arch-paper" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("location"), backgroundColor: theme.surface }} aria-label={dict.filmWhere}>
+        <section data-reveal data-part="section" data-chapter="location" data-chapter-frame="arch-paper" className={`${styles.sectionFrame} ${styles.paper} mt-12 ${onPreviewTap ? "cursor-pointer" : ""}`} style={{ order: orderOf("location"), backgroundColor: theme.surface }} aria-label={onPreviewTap ? dict.designEditPlace : dict.filmWhere} {...tap("location", dict.designEditPlace)}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.filmWhere}</h2>
           <p className="mt-4 font-serif text-2xl font-semibold">
             <bdi>{venueName(venue, lang)}</bdi>
@@ -470,7 +499,7 @@ export default function WeddingCeremony({
       )}
 
       {!venue && (rich?.locationNote || rich?.mapQuery) && !rich?.hiddenSections?.includes("location") && (
-        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("location"), backgroundColor: theme.surface }} aria-label={dict.filmWhere}>
+        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12 ${onPreviewTap ? "cursor-pointer" : ""}`} style={{ order: orderOf("location"), backgroundColor: theme.surface }} aria-label={onPreviewTap ? dict.designEditPlace : dict.filmWhere} {...tap("location", dict.designEditPlace)}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.filmWhere}</h2>
           <p dir="auto" className="mx-auto mt-4 max-w-sm break-words font-serif text-2xl font-semibold">
             {rich?.locationNote || rich?.mapQuery}
@@ -500,7 +529,7 @@ export default function WeddingCeremony({
       )}
 
       {sections.includes("story") && rich?.story && (
-        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("story"), backgroundColor: theme.surface }} aria-label={dict.filmOurStory}>
+        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12 ${onPreviewTap ? "cursor-pointer" : ""}`} style={{ order: orderOf("story"), backgroundColor: theme.surface }} aria-label={onPreviewTap ? dict.designEditStory : dict.filmOurStory} {...tap("story", dict.designEditStory)}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.filmOurStory}</h2>
           <p dir="auto" className="mx-auto mt-5 max-w-sm font-serif text-lg leading-relaxed">
             {rich.story}
@@ -509,7 +538,7 @@ export default function WeddingCeremony({
       )}
 
       {sections.includes("gallery") && (
-        <section data-reveal data-part="section" data-chapter="gallery" data-chapter-frame="arch-paper" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: orderOf("gallery"), backgroundColor: theme.surface }} aria-label={dict.ceremonyMoments}>
+        <section data-reveal data-part="section" data-chapter="gallery" data-chapter-frame="arch-paper" className={`${styles.sectionFrame} ${styles.paper} mt-12 ${onPreviewTap ? "cursor-pointer" : ""}`} style={{ order: orderOf("gallery"), backgroundColor: theme.surface }} aria-label={onPreviewTap ? dict.designEditPhoto : dict.ceremonyMoments} {...tap("photo", dict.designEditPhoto)}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.ceremonyMoments}</h2>
           <div className="mt-7 flex snap-x gap-4 overflow-x-auto pb-2">
             {photos.slice(1).map((photo, i) => (
@@ -538,9 +567,9 @@ export default function WeddingCeremony({
       {rich?.musicSrc && !rich?.hiddenSections?.includes("music") && (
         <button
           type="button"
-          onClick={toggleMusic}
-          aria-label={playing ? dict.filmMusicPause : dict.filmMusicPlay}
-          aria-pressed={playing}
+          onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}
+          aria-label={onPreviewTap ? dict.designEditMusic : playing ? dict.filmMusicPause : dict.filmMusicPlay}
+          aria-pressed={onPreviewTap ? undefined : playing}
           className={`${motion.pressable} pill-action fixed bottom-4 end-4 z-40 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md`}
           style={{
             borderColor: `${theme.gold}66`,

@@ -43,11 +43,16 @@ describe("pricing actions", () => {
 });
 
 describe("studio continue", () => {
-  const welcome = read("src/components/studio/StudioWelcome.tsx");
-  it("one forward action whose label tells the truth, plus a way back", () => {
-    expect(welcome).toContain("data-welcome-back");
-    expect(welcome).toContain("draft.name.trim() ? dict.continue : dict.studioWelcomeSkip");
-    expect(welcome).not.toContain('onClick={() => setQuestion(2)}>\n              {dict.studioWelcomeSkip}');
+  it("no welcome questions to continue through; steps are the journey", () => {
+    // Design43: the three-question welcome (with its skip/back
+    // labels) is deleted — occasion → names → look → details →
+    // share, one step open, summaries are the way back.
+    const client = read("src/components/studio/StudioClient.tsx");
+    expect(client).not.toMatch(/StudioWelcome|studioWelcomeSkip|setQuestion/);
+    for (const anchor of ["studio-occasion", "studio-names",
+      "studio-design", "studio-details", "studio-share"]) {
+      expect(client).toContain(`anchor="${anchor}"`);
+    }
   });
 });
 

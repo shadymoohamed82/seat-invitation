@@ -17,11 +17,15 @@ export default function StudioShareCard({
   name,
   sampleName,
   date,
+  linkMode = "general",
 }: {
   name: string;
   sampleName: string;
   /** datetime-local draft value (or the published event date). */
   date: string;
+  /** Private: each guest's own link carries this same card and
+   *  their name is never on it — the caption says so plainly. */
+  linkMode?: "general" | "private";
 }) {
   const { dict, lang } = useLang();
   const card = studioShareCard({
@@ -36,7 +40,9 @@ export default function StudioShareCard({
       <figcaption>
         <span className="eyebrow">{dict.studioShareCardTitle}</span>
         <span className="mt-1 block text-sm leading-relaxed opacity-75">
-          {dict.studioShareCardWhat}
+          {linkMode === "private"
+            ? dict.studioShareCardPrivateWhat
+            : dict.studioShareCardWhat}
         </span>
       </figcaption>
       {/* Chat-card proportions: image band, title, description,

@@ -7,6 +7,35 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Design43 transformation batch (2026-12-24, local package,
+  NOT pushed; push card then StudioWelcome delete card,
+  intermediate CI red expected from absence pins, final head
+  is the verdict). Design42 truth: pushed 81562dd,
+  TemplatesSection deleted 4faffe7, HomeBusinessNav deleted
+  final head 4bd9830, CI #510 literal Success at final head
+  (17:44:48Z→17:55:48Z, queued then green; CodeQL #305
+  Success), live EN/AR text-verified (not mobile visual).
+  StudioWelcome deleted whole (steps are the journey, no
+  re-asked question); Look step per-world catalogues
+  (engagement ribbon / birthday candles / graduation folio
+  patterns, wedding arch catalogue wedding-only, sets
+  pairwise distinct, preview = published); wedding preview
+  tap-parts parity (sealed opens as guests, opened parts
+  edit); private-link share card honest (name not on card,
+  organizer sends each link, one sharePreview builder for
+  private OG too); ConfirmStep in-world framing + one
+  world-colour publish action (gold wedding only, private
+  label never promises a link, account asked only at
+  save/publish; extracted StudioConfirm, StudioClient
+  631→582 no cap raised); ticket Directions only for a real
+  host place (hidden location/sample hall = no button, no
+  ghost) + screenshot-keep guidance instead of a second
+  save-image renderer (named why); GuestAsk copy honesty
+  (success only after real copy, refusal named, draft
+  selectable, retry) and StatsSection freshness decays
+  honestly with age (zero extra fetches). Save-as-template
+  and displayed pricing amounts remain Shady decisions
+  queued; prices/lock untouched, no auto-send.
 - Design42 transformation batch (2026-12-24, local package,
   NOT pushed; push card then TemplatesSection + HomeBusinessNav
   delete cards in one sequence, intermediate CI red expected

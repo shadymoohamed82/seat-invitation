@@ -71,6 +71,7 @@ export default function InviteScreen({
   tables = [],
   focusTableLabel = null,
   mySeatIds,
+  onCeremonyFeed,
 }: {
   event: Event;
   // Phase 3 (M3): null/undefined for a no-hall event — the venue
@@ -125,6 +126,10 @@ export default function InviteScreen({
   tables?: TableWithSeats[];
   focusTableLabel?: string | null;
   mySeatIds?: Set<string>;
+  /** Design43 lane C: lift the already-fetched ceremony feed so
+   *  the ticket (a later step, after this screen unmounts) can
+   *  offer directions to the host's real place. No extra fetch. */
+  onCeremonyFeed?: (feed: CeremonyFeed | null) => void;
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
@@ -409,7 +414,10 @@ export default function InviteScreen({
         venueLine={venue ? venueLine(venue, lang) : ""}
         theme={theme}
         onPhase={setFilmPhase}
-        onCeremony={setCeremonyFeed}
+        onCeremony={(feed) => {
+          setCeremonyFeed(feed);
+          onCeremonyFeed?.(feed);
+        }}
         onKnown={() => setFilmKnown(true)}
         onOpened={() => setFilmOpened(true)}
         hasVenue={venue != null}

@@ -162,7 +162,7 @@ export const DESIGN_PATTERNS: readonly Pattern[] = [
     allocation: { ground: 70, support: 20, accent: 10 },
     motion: "gentle", theme: catalogue("garden-dusk"),
     moods: ["garden", "cool"], formalities: ["relaxed", "formal"],
-    occasions: ["wedding", "engagement", "baby"] },
+    occasions: ["wedding", "engagement", "birthday", "baby"] },
   { id: "quiet-editorial", catalogueId: "quiet-line",
     name: { en: "Quiet Editorial", ar: "تحرير هادئ" },
     why: { en: "Paper white, one hairline, names set plain and wide.",

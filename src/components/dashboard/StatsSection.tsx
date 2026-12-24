@@ -9,7 +9,7 @@
  * the one Needs-you list (Design40 S1). What remains here is
  * only the demo sample note and the stale-data line.
  */
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { calendarDaysUntil } from "@/lib/shared/days-to-go";
 
@@ -102,10 +102,46 @@ export function NightHeadlineLine({
 }
 
 /**
+ * Age buckets for the freshness label. Null is "just now" (under
+ * a minute, or a clock-skew future stamp); past that the label
+ * must decay — "Updated 5 minutes ago", hours, then days — never
+ * freeze at "just now" while the tab sits hidden, the laptop
+ * sleeps, or the phase-aware poller has stopped (12 h after
+ * start) and nothing will ever re-render this line on its own.
+ */
+export function updatedAge(
+  lastUpdatedAt: number,
+  now: number,
+): { value: number; unit: "minute" | "hour" | "day" } | null {
+  const ageMs = now - lastUpdatedAt;
+  if (ageMs < 60_000) return null;
+  const minutes = Math.floor(ageMs / 60_000);
+  if (minutes < 60) return { value: minutes, unit: "minute" };
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return { value: hours, unit: "hour" };
+  return { value: Math.floor(hours / 24), unit: "day" };
+}
+
+/** Milliseconds until the age bucket next changes — the one
+ *  local timer is aimed there, phase-aware by bucket (a minute
+ *  while young, an hour, then a day), never a per-second tick
+ *  and never a fetch: decay costs no polling. */
+export function nextAgeTickMs(lastUpdatedAt: number, now: number): number {
+  const age = updatedAge(lastUpdatedAt, now);
+  const unitMs = age === null ? 60_000
+    : age.unit === "minute" ? 60_000
+    : age.unit === "hour" ? 3_600_000
+    : 86_400_000;
+  const boundary = lastUpdatedAt + ((age?.value ?? 0) + 1) * unitMs;
+  return Math.max(250, boundary - now);
+}
+
+/**
  * The one freshness line: stale data is named with its time and a
- * Try again, fresh data says so. Rooms other than Home pass
- * staleOnly — they name staleness when it happens and stay silent
- * (no repeated "Updated just now") while the data is current.
+ * Try again, fresh data says so — and "fresh" decays honestly
+ * with the age of the last load (above). Rooms other than Home
+ * pass staleOnly — they name staleness when it happens and stay
+ * silent (no repeated freshness label) while the poll is healthy.
  */
 export function StaleDataLine({
   lastUpdatedAt = null,
@@ -119,6 +155,32 @@ export function StaleDataLine({
   staleOnly?: boolean;
 }) {
   const { dict, lang } = useLang();
+  // Decay driver: one local timer aimed at the next age-bucket
+  // boundary (plus a visibility return, so a slept/hidden tab
+  // re-reads the clock the moment it is seen again). It only
+  // re-renders this line — no fetch, no extra polling cost. The
+  // stale and staleOnly lines need no timer: stale already names
+  // its absolute time, staleOnly stays silent while healthy.
+  const [tickCount, setTick] = useState(0);
+  const decaying = !pollStale && !staleOnly && lastUpdatedAt !== null;
+  useEffect(() => {
+    if (!decaying || lastUpdatedAt === null) return;
+    const tick = () => setTick((n) => n + 1);
+    const timer = window.setTimeout(
+      tick,
+      nextAgeTickMs(lastUpdatedAt, Date.now()),
+    );
+    const onVisible = () => {
+      if (!document.hidden) tick();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+    // tickCount re-arms the timer for the NEXT boundary each time
+    // one fires — decay keeps stepping, one timer at a time.
+  }, [decaying, lastUpdatedAt, tickCount]);
   if (staleOnly && !pollStale) return null;
   const staleTime =
     lastUpdatedAt === null
@@ -128,13 +190,26 @@ export function StaleDataLine({
           { hour: "2-digit", minute: "2-digit" },
         );
   if (staleTime === null && !pollStale) return null;
+  // Age read at paint, so any re-render is honest even before
+  // the boundary timer fires. Intl relative time carries the
+  // Arabic plural forms (دقيقة / دقيقتين / دقائق) — no hand-rolled
+  // grammar to get wrong.
+  const age = lastUpdatedAt === null ? null : updatedAge(lastUpdatedAt, Date.now());
+  const freshLabel = age === null
+    ? dict.dashboardUpdatedJustNow
+    : dict.dashboardUpdatedAgo.replace(
+        "{ago}",
+        new Intl.RelativeTimeFormat(lang === "ar" ? "ar-EG" : "en", {
+          numeric: "always",
+        }).format(-age.value, age.unit),
+      );
   return (
     <p className="chrome-ink-3 mt-1 text-xs" role="status">
       {pollStale
         ? staleTime !== null
           ? dict.dashboardStale.replace("{time}", staleTime)
           : dict.loadFailedTitle
-        : dict.dashboardUpdatedJustNow}
+        : freshLabel}
       {pollStale && onRetry && (
         <>
           {" "}
