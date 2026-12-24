@@ -3,7 +3,7 @@ import { visionBodySchema as visionSchema } from "@/lib/shared/api-schemas/venue
 import { suggestLayoutFromPhoto, withVisionTimeout } from "@/features/seating";
 import { VisionError } from "@/lib/shared/vision-provider";
 import { defaultVisionProvider } from "@/lib/shared/vision-gemini";
-import { countBudgetCall } from "@/features/ai";
+import { budgetGuardTripped, countBudgetCall } from "@/features/ai";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeVision } from "../venue-access";
 
@@ -29,6 +29,21 @@ export async function POST(req: NextRequest) {
   if (!gate.ok) return gate.response;
   const body = await parseBody(req, visionSchema);
   if (!body.ok) return body.response;
+  // AI-cap sibling (2026-12-24): vision counted toward the shared
+  // daily budget but never checked the 90% guard, so the priciest
+  // call class could burn past the pool the guard protects for
+  // never-shed host drafting. Shed like organize-guests/guest Q&A,
+  // before any provider call; describing the hall in words is free
+  // and stands.
+  if (await budgetGuardTripped()) {
+    return json(
+      {
+        error: "Photo reading is paused for today — describe the hall instead.",
+        code: "R-QUOTA",
+      },
+      429,
+    );
+  }
   try {
     // L-07: the whole suggestion races a 30 s bound — a provider
     // that ignores its own abort signal still cannot hang the host.

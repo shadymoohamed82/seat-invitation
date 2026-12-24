@@ -191,7 +191,15 @@ describe("one own-events load for the whole room", () => {
       await act(async () => retries[0].click());
       await flush();
       expect(calls.filter((p) => p === "/api/auth/me")).toHaveLength(2);
-      expect(view.container.textContent).not.toContain(en.loadFailedTitle);
+      // The auth notice is gone. Exactly one load-failure notice
+      // remains: analytics (stubbed 500 above), which since
+      // Design44 names its failure with its own in-place retry
+      // instead of a dead-end error line.
+      expect(view.container.textContent!.split(en.loadFailedTitle))
+        .toHaveLength(2);
+      expect([...view.container.querySelectorAll("button")]
+        .filter((b) => b.textContent?.trim() === en.tryAgain))
+        .toHaveLength(1);
       expect(select(view.container, "agent-request-event").value)
         .toBe("ev-a");
     } finally { view.cleanup(); }

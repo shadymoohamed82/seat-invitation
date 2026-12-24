@@ -305,7 +305,9 @@ export function useInviteFlow({ token }: { token: string }) {
   // part of the invite page's first load — it is only needed at the card
   // step.
   useEffect(() => {
-    if (step === "card" && data?.guest.entryCode && !qrUrl) {
+    // QR only if the door is QR mode (Design44): a name-list or
+    // confirmation-only guest never gets a QR generated at all.
+    if (step === "card" && data?.event.doorMode === "qr" && data?.guest.entryCode && !qrUrl) {
       let cancelled = false;
       import("qrcode")
         .then((mod) =>

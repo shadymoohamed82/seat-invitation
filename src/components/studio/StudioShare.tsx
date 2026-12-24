@@ -80,7 +80,7 @@ export default function StudioShare({
             name is not on it, and nothing is sent for them. */}
         <div className="mt-6">
           <StudioShareCard name={name} sampleName={name} date={date}
-            linkMode="private" />
+            linkMode="private" occasion={occasion} />
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
@@ -108,7 +108,7 @@ export default function StudioShare({
       {/* Design42: the exact WhatsApp card guests see when the
           host sends this link themselves — no auto-send. */}
       <div className="mt-6">
-        <StudioShareCard name={name} sampleName={name} date={date} />
+        <StudioShareCard name={name} sampleName={name} date={date} occasion={occasion} />
       </div>
       <div className="mt-6 flex items-center gap-2 rounded-xl border px-3 py-2">
         <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">

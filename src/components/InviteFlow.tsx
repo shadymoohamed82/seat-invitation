@@ -561,7 +561,8 @@ export default function InviteFlow({ token }: { token: string }) {
           <WaitingScreen
             event={event}
             venue={venue}
-            guestName={guest.name}
+            guest={guest}
+            token={token}
             theme={theme}
           />
         )}

@@ -7,6 +7,49 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Design44 transformation batch (2026-12-24, local package,
+  NOT pushed; one push card when Shady confirms present, no
+  deletion card expected). Design43 truth: pushed 9f013a8,
+  StudioWelcome deleted final head fb32be1, CI #512 literal
+  Success at final head (18:34:50Z→18:47:42Z incl. queue;
+  intermediate CI #511 not the verdict), live EN/AR
+  text-verified (not mobile visual). Settings wedding
+  preview tap parity (film-off preview = published, seal
+  opens as guests, families + invitation words are 44px
+  preview-only tap targets, guest branch untouched);
+  graduation looks two-honest (grid sized to the real count,
+  distinct folio motif per look, no invented third);
+  per-occasion OG cards from one pure builder (wedding gold
+  arch/seal, engagement plum ribbon, birthday teal candles,
+  graduation navy folio, shapes only — no text, so no guest
+  or event name can ride the image; PNG bytes live as text
+  in og-occasion-b64.ts and materialise at prebuild/pretest
+  like og-seal, binaries never travel the snapshot push);
+  crawler card language deterministic from the organizer's
+  own event-name script, date pinned Africa/Cairo, cookie
+  out of generateMetadata; public-link EntryCard honest
+  waiting-for-approval state (seat/meal/code/QR hidden until
+  accepted, QR only when door enabled with a real code,
+  confirmation-only no QR ghost); StudioClient passes the
+  draft occasion to the share-card preview so the editor
+  preview is the occasion's own card. R1 silent-failure
+  sweep: HallOneTap conflict check failure named before
+  create with retry (unknown never reads as no-conflict,
+  created needs a real id), ClaimLegacyEvent network
+  failure no longer blamed on the link and success needs
+  claimed:true, copy buttons CateringFreeze/NightReport/
+  ProducerCards honest via one shared copyTextHonestly
+  (CopyButton reuses it, duplicate deleted), ApprovalQueue
+  malformed 200 named failure with retry and known list +
+  count retained (no fake zero), AnalyticsLoader failure
+  retry in place instead of a dead end. Hall-photo vision
+  route sheds on the shared AI budget guard (429 R-QUOTA
+  before any provider call). WeddingCeremony 603→588 and
+  WeddingFilmSection 605→561 by extraction (details +
+  film-countdown siblings, exports re-exported, no cap
+  raised, behaviour identical). Save-as-template and
+  displayed pricing amounts remain Shady decisions queued;
+  prices/lock untouched, no auto-send.
 - Design43 transformation batch (2026-12-24, local package,
   NOT pushed; push card then StudioWelcome delete card,
   intermediate CI red expected from absence pins, final head

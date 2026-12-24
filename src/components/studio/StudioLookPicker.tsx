@@ -5,7 +5,9 @@
  * world's own catalogue (studio-looks), never the wedding
  * arch/seal cards renamed. Card = the world's closed-object
  * motif (ribbon / candles / folio) in the look's accent, the
- * host's name in the look's type voice on its 60-30-10 ground,
+ * host's name in the look's type voice on its 60-30-10 ground.
+ * Graduation honestly has two folio looks today (paper/foil):
+ * the grid is two columns there — no empty third slot,
  * the look's name + one plain line. Waheed: emotion first
  * (name), one distinct element, choice diet (2–3), calm still
  * cards, accent ~10%. Gold arch stays wedding-only; a look
@@ -24,7 +26,7 @@ import type { StudioDraft } from "@/lib/shared/studio-draft";
 
 /** The world's object, small: decoration the screen reader
  *  never meets — the button's name is the look. */
-function WorldMotif({ world, accent }: { world: StudioLookWorld; accent: string }) {
+function WorldMotif({ world, accent, variant }: { world: StudioLookWorld; accent: string; variant?: string }) {
   if (world === "engagement") {
     // Ribbon crossing, knot diamond at its centre.
     return (
@@ -52,7 +54,23 @@ function WorldMotif({ world, accent }: { world: StudioLookWorld; accent: string 
       </span>
     );
   }
-  // Graduation folio: double-rule frame, rosette beneath.
+  // Graduation folio, two real variants (Design44 honesty):
+  // quiet-editorial = paper double-rule + rosette beneath;
+  // midnight-foil = one foil frame, corner diamonds, no rosette.
+  // Same folio object, distinct dress — never a third ghost look.
+  if (variant === "midnight-foil") {
+    return (
+      <span aria-hidden="true"
+        className="relative mx-auto flex h-8 w-16 items-center justify-center border-2"
+        style={{ borderColor: accent }}>
+        {["-top-1 -start-1", "-top-1 -end-1", "-bottom-1 -start-1", "-bottom-1 -end-1"].map((pos) => (
+          <span key={pos} className={`absolute ${pos} block h-1.5 w-1.5 rotate-45`}
+            style={{ background: accent }} />
+        ))}
+        <span className="block h-px w-8" style={{ background: accent }} />
+      </span>
+    );
+  }
   return (
     <span aria-hidden="true"
       className="relative mx-auto flex h-8 w-16 items-end justify-center border pb-1"
@@ -83,7 +101,7 @@ export default function StudioLookPicker({
   const looks = studioLookPatterns(world, showAll);
   return (
     <div role="radiogroup" aria-label={dict.designCatalogueTitle}
-      className="grid gap-3 sm:grid-cols-3">
+      className={`grid gap-3 ${looks.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
       {looks.map((look, i) => {
         const active = studioLookSelected(look, draft);
         return (
@@ -105,7 +123,7 @@ export default function StudioLookPicker({
             }}
           >
             <span className="flex flex-col items-center px-4 pb-4 pt-5">
-              <WorldMotif world={world} accent={look.theme.gold} />
+              <WorldMotif world={world} accent={look.theme.gold} variant={look.patternId} />
               <span dir="auto"
                 className={`mt-2 block break-words ${nameStyleClass(look.nameStyle, lang, "envelope")} !text-3xl`}>
                 {sampleName}

@@ -83,7 +83,9 @@ describe("T1 wedding masterpiece + preview=published parity", () => {
   });
 
   it("couple-typed families/place/details reach the guest ceremony", () => {
-    const ceremony = read("src/components/invite/WeddingCeremony.tsx");
+    // Design44 extract: details/story chapters live in the sibling.
+    const ceremony = read("src/components/invite/WeddingCeremony.tsx")
+      + read("src/components/invite/WeddingCeremonyDetails.tsx");
     for (const field of ["families", "locationNote", "doorsTime", "dress", "parking", "children"]) {
       expect(ceremony, field).toContain(`rich?.${field}`);
     }

@@ -117,8 +117,8 @@ function HostCeremonySection({
   const set = (patch: Partial<WeddingFilm>) => setFilm((f) => ({ ...f, ...patch }));
   const suggestion = occasionDefaults(eventType);
   // Edit-in-place: tapping the preview jumps to that field.
-  const previewTap = (part: "names" | "photo" | "story" | "music") => {
-    const id = { names: "settings-name", photo: "film-add-photo", story: "film-story-en", music: "film-music" }[part];
+  const previewTap = (part: "names" | "families" | "photo" | "story" | "music") => {
+    const id = { names: "settings-name", families: "film-families-en", photo: "film-add-photo", story: "film-story-en", music: "film-music" }[part];
     // Transform4: names live in Home — the hash opens that room,
     // and focus is restored to the name field once the lazy Home
     // form renders it (bounded retry, like every other part).

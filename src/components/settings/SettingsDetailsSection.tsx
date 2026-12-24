@@ -99,6 +99,7 @@ export function SettingsInviteTextSection({inviteText,setInviteText}:{inviteText
   return <div className="chrome-card mt-4 space-y-6 p-5"><label id="settings-invite" className="block scroll-mt-24">
             <span className="eyebrow chrome-ink-2">{dict.inviteText}</span>
             <input
+              id="settings-invite-text"
               value={inviteText}
               onChange={(e) => setInviteText(e.target.value)}
               placeholder={dict.inviteTextPlaceholder}

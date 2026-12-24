@@ -21,8 +21,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { useLang } from "@/components/LanguageProvider"; import { formatDaysToGo } from "@/lib/i18n-client";
-import TickNumber from "@/components/invite/motion/TickNumber";
+import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
 import { filmText, resolveHallPresentation, weddingTrack, effectivePhotos,
   type WeddingFilm, type WeddingPhase } from "@/lib/shared/wedding-film";
@@ -30,7 +29,7 @@ import { eyebrowGold, type VenueTheme } from "@/lib/types";
 import { focalObjectPosition } from "@/lib/shared/photo-focal";
 import { designThemeFor, nameStyleClass, resolveWeddingDesign }
   from "@/lib/shared/wedding-design";
-import { countdownParts, filmSections, sealInitials } from "./film-sections";
+import { filmSections, sealInitials } from "./film-sections";
 import type { CeremonyFeed } from "@/lib/shared/ceremony-feed";
 import { catalogueGuestDesign, guestDesignThemeFor, type GuestDesign }
   from "@/lib/shared/guest-design";
@@ -39,6 +38,8 @@ import pattern from "@/components/invite/pattern-layout.module.css";
 import styles from "./wedding-film.module.css";
 import { BotanicalSprigs } from "./film-ornaments";
 export { EnvelopeSkeleton } from "./film-ornaments";
+import { FilmCountdown } from "./film-countdown";
+export { FilmCountdown, countdownTickDelayMs } from "./film-countdown";
 
 export function useWeddingFilm(eventId: string) {
   const [film, setFilm] = useState<WeddingFilm | null>(null);
@@ -95,51 +96,6 @@ function NightRow({ label, value, theme }: { label: string; value: string; theme
   );
 }
 
-/** ms to next displayed-minute flip (event start in final minute); null
- *  once begun/invalid. No seconds shown — a 1 s tick was 59 wasted renders/min. */
-export function countdownTickDelayMs(eventDate: string, nowMs: number): number | null {
-  const diff = Date.parse(eventDate) - nowMs;
-  return Number.isFinite(diff) && diff > 0 ? (diff % 60_000) + 1 : null;
-}
-export function FilmCountdown({ eventDate, theme }: { eventDate: string; theme: VenueTheme }) {
-  const { dict, lang } = useLang();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const tick = () => {
-      setNow(new Date());
-      const delay = countdownTickDelayMs(eventDate, Date.now());
-      if (delay !== null && !document.hidden) timer = setTimeout(tick, delay);
-    };
-    const onVisibility = () => {
-      if (timer) clearTimeout(timer);
-      timer = null;
-      if (!document.hidden) tick(); // back in view: fresh minute, never stale
-    };
-    tick();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => { if (timer) clearTimeout(timer); document.removeEventListener("visibilitychange", onVisibility); };
-  }, [eventDate]);
-  const parts = countdownParts(eventDate, now);
-  if (!parts) return null;
-  const units = [{ value: parts.days, label: dict.filmCountdownDays },
-    { value: parts.hours, label: dict.filmCountdownHours },
-    { value: parts.minutes, label: dict.filmCountdownMinutes }, // calm: no seconds
-  ];
-  return (
-    <div className="mt-10 flex items-start justify-center gap-7" role="timer" aria-label={formatDaysToGo(parts.days, lang)}>
-      {units.map((u) => (
-        <span key={u.label} className="flex min-w-12 flex-col items-center">
-          <span className="text-4xl font-light tabular-nums leading-none">
-            <TickNumber text={u.value.toLocaleString(lang === "ar" ? "ar-EG" : "en-US", { minimumIntegerDigits: 2, useGrouping: false })} />
-          </span>
-          <span className="eyebrow mt-2" style={{ color: eyebrowGold(theme) }}>{u.label}</span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
 export default function WeddingFilmSection({
   eventId,
   eventName,
@@ -184,7 +140,7 @@ export default function WeddingFilmSection({
   phaseOverride?: WeddingPhase;
   /** Host preview only: tapping names/photo/story/music in the
    *  preview jumps to that field. Guests never receive this. */
-  onPreviewTap?: (part: "names" | "photo" | "story" | "music") => void;
+  onPreviewTap?: (part: "names" | "families" | "photo" | "story" | "music") => void;
 }) {
   const { lang, dict } = useLang();
   const fetched = useWeddingFilm(filmOverride ? "" : eventId);
@@ -367,9 +323,14 @@ export default function WeddingFilmSection({
         </button>
       ) : (
         <div className={styles.filmIn}>
-          {families && (
+          {families && (onPreviewTap ? (
+            <button type="button" onClick={() => onPreviewTap("families")}
+              aria-label={dict.designEditFamilies} dir="auto" data-part="families"
+              className="eyebrow mx-auto flex min-h-11 w-full cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
+              style={{ color: eyebrowGold(theme), outlineColor: theme.gold }}>{families}</button>
+          ) : (
             <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>{families}</p>
-          )}
+          ))}
           {/* The couple's names belong to the film itself — the
               page masthead no longer repeats them above it. */}
           {onPreviewTap ? (

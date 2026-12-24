@@ -17,7 +17,7 @@ import { mealDisplayName } from "@/lib/i18n-client";
 import {
   cateringDiff, cateringDraft, cateringSnapshot,
 } from "@/lib/shared/host-calm";
-import { ErrorNotice, LoadFailedNotice } from "@/components/ui";
+import { copyTextHonestly, ErrorNotice, LoadFailedNotice } from "@/components/ui";
 import type { Event, GuestView, VenueTheme } from "@/lib/types";
 import type { HostCalmClientState, HostCalmError } from "./useHostCalm";
 
@@ -39,7 +39,7 @@ export default function CateringFreeze({
   onCalmRetry?: () => void;
 }) {
   const { dict, lang } = useLang();
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   if (event.mealOptions.length === 0) return null;
   const now = cateringSnapshot(guests, hasSeating);
   const diff = freeze ? cateringDiff(freeze.snapshot, now) : [];
@@ -109,9 +109,10 @@ export default function CateringFreeze({
               </ul>
               <p className="mt-3 chrome-ink-2">{dict.calmDraft}</p>
               <pre className="mt-1 whitespace-pre-wrap rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3" dir="auto">{draft}</pre>
-              <button type="button" className="pill-action mt-2 rounded-full border px-4 py-2 font-semibold"
-                onClick={() => { void navigator.clipboard?.writeText(draft).then(() => setCopied(true), () => setCopied(false)); }}>
-                {copied ? dict.calmCopied : dict.calmCopyDraft}
+              <button type="button" className="pill-action mt-2 rounded-full border px-4 py-2 font-semibold" aria-live="polite"
+                onClick={() => { void copyTextHonestly(draft).then((ok) => setCopyState(ok ? "copied" : "failed")); }}>
+                {copyState === "copied" ? dict.calmCopied
+                  : copyState === "failed" ? dict.copyFailed : dict.calmCopyDraft}
               </button>
             </>
           )}

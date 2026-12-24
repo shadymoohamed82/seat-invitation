@@ -53,6 +53,7 @@ import { useReveal } from "./motion/useReveal";
 import motion from "./motion/motion.module.css";
 import styles from "./wedding-ceremony.module.css";
 import WeddingSealedEnvelope from "./WeddingSealedEnvelope";
+import { CeremonyDetails, CeremonyStory } from "./WeddingCeremonyDetails";
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
 
 export interface WeddingCeremonyRich {
@@ -309,11 +310,18 @@ export default function WeddingCeremony({
         <p data-part="eyebrow" className="eyebrow relative" style={{ color: gold }}>
           {dict.cordiallyInvited}
         </p>
-        {rich?.families && (
+        {rich?.families && (onPreviewTap ? (
+          <button type="button" onClick={() => onPreviewTap("families")}
+            aria-label={dict.designEditFamilies} dir="auto" data-part="families"
+            className="mx-auto mt-5 flex min-h-11 w-full max-w-sm cursor-pointer items-center justify-center break-words font-serif text-[15px] leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2"
+            style={{ color: theme.muted, outlineColor: theme.gold }}>
+            {rich.families}
+          </button>
+        ) : (
           <p dir="auto" data-part="families" className="mx-auto mt-5 max-w-sm break-words font-serif text-[15px] leading-relaxed" style={{ color: theme.muted }}>
             {rich.families}
           </p>
-        )}
+        ))}
         {onPreviewTap ? (
           <button type="button" onClick={() => onPreviewTap("names")}
             aria-label={dict.designEditNames}
@@ -338,7 +346,14 @@ export default function WeddingCeremony({
             <SansDigits text={guestName} />
           </p>
         )}
-        {event.inviteText && (
+        {event.inviteText && (onPreviewTap ? (
+          <button type="button" onClick={() => onPreviewTap("inviteText")}
+            aria-label={dict.designEditInviteText} dir="auto" data-part="invite-text"
+            className="mx-auto mt-5 flex min-h-11 w-full max-w-sm cursor-pointer items-center justify-center break-words font-serif text-[17px] italic leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2"
+            style={{ color: theme.muted, outlineColor: theme.gold }}>
+            {event.inviteText}
+          </button>
+        ) : (
           <p
             dir="auto"
             className="mx-auto mt-5 max-w-sm break-words font-serif text-[17px] italic leading-relaxed"
@@ -346,7 +361,7 @@ export default function WeddingCeremony({
           >
             {event.inviteText}
           </p>
-        )}
+        ))}
         {hero && (
           <figure data-part="photo" {...tap("photo", dict.designEditPhoto)} className={`relative mx-auto mt-8 max-w-[19rem] p-2 ${onPreviewTap ? "cursor-pointer" : ""}`} style={recomposed && composition.layout !== "night-arch" ? undefined : { border: `1px solid ${theme.gold}66`, borderRadius: "999px 999px 16px 16px" }}>
             <Image
@@ -516,25 +531,9 @@ export default function WeddingCeremony({
         </section>
       )}
 
-      {(rich?.doorsTime || rich?.dress || rich?.parking || rich?.children) && (
-        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: 90, backgroundColor: theme.surface }} aria-label={dict.ceremonyDetails}>
-          <h2 className="eyebrow" style={{ color: gold }}>{dict.ceremonyDetails}</h2>
-          <dl className="mx-auto mt-6 max-w-sm space-y-3 text-start">
-            {rich?.doorsTime && (<div className="flex items-baseline justify-between gap-4"><dt className="text-xs font-bold uppercase tracking-wide" style={{ color: gold }}>{dict.filmDoorsTime}</dt><dd dir="auto" className="font-serif text-base"><SansDigits text={rich.doorsTime} /></dd></div>)}
-            {rich?.dress && (<div className="flex items-baseline justify-between gap-4"><dt className="text-xs font-bold uppercase tracking-wide" style={{ color: gold }}>{dict.filmDress}</dt><dd dir="auto" className="break-words font-serif text-base">{rich.dress}</dd></div>)}
-            {rich?.parking && (<div className="flex items-baseline justify-between gap-4"><dt className="text-xs font-bold uppercase tracking-wide" style={{ color: gold }}>{dict.filmParking}</dt><dd dir="auto" className="break-words font-serif text-base">{rich.parking}</dd></div>)}
-            {rich?.children && (<div className="flex items-baseline justify-between gap-4"><dt className="text-xs font-bold uppercase tracking-wide" style={{ color: gold }}>{dict.filmChildren}</dt><dd dir="auto" className="break-words font-serif text-base">{rich.children}</dd></div>)}
-          </dl>
-        </section>
-      )}
-
+      <CeremonyDetails rich={rich} theme={theme} gold={gold} dict={dict} />
       {sections.includes("story") && rich?.story && (
-        <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12 ${onPreviewTap ? "cursor-pointer" : ""}`} style={{ order: orderOf("story"), backgroundColor: theme.surface }} aria-label={onPreviewTap ? dict.designEditStory : dict.filmOurStory} {...tap("story", dict.designEditStory)}>
-          <h2 className="eyebrow" style={{ color: gold }}>{dict.filmOurStory}</h2>
-          <p dir="auto" className="mx-auto mt-5 max-w-sm font-serif text-lg leading-relaxed">
-            {rich.story}
-          </p>
-        </section>
+        <CeremonyStory story={rich.story} order={orderOf("story")} theme={theme} gold={gold} dict={dict} preview={Boolean(onPreviewTap)} tapProps={tap("story", dict.designEditStory)} />
       )}
 
       {sections.includes("gallery") && (

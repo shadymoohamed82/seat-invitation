@@ -63,8 +63,10 @@ describe("countdown tick cadence", () => {
   });
 
   it("component wires the cadence: no 1 s interval, hidden tab pauses", () => {
+    // Design44 extract: countdown lives in film-countdown.tsx,
+    // re-exported by WeddingFilmSection (import above unchanged).
     const src = fs.readFileSync(
-      path.join(process.cwd(), "src/components/wedding-film/WeddingFilmSection.tsx"),
+      path.join(process.cwd(), "src/components/wedding-film/film-countdown.tsx"),
       "utf8",
     );
     expect(src).not.toContain("setInterval(() => setNow");

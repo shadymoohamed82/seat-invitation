@@ -9,6 +9,7 @@
 import { whatsappDigits } from "@/lib/shared/input-normalize";
 import { useMemo, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
+import { copyTextHonestly } from "@/components/ui";
 import { nightReport } from "@/lib/shared/host-needs";
 import { eventPhase } from "@/lib/shared/host-calm";
 import type { Event, GuestView, VenueTheme } from "@/lib/types";
@@ -17,7 +18,7 @@ export default function NightReport({ event, guests, theme }: {
   event: Event; guests: GuestView[]; theme: VenueTheme;
 }) {
   const { dict } = useLang();
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const r = useMemo(() => nightReport(guests), [guests]);
   const after = eventPhase(event.date, new Date()) === "after";
   if (!after && r.arrived === 0) return null;
@@ -52,11 +53,12 @@ export default function NightReport({ event, guests, theme }: {
         <p className="mt-1 text-sm"><strong>{dict.hnPeakHour}:</strong>{" "}
           <span className="font-sans tabular-nums">{String(r.peakHour).padStart(2, "0")}:00</span></p>
       )}
-      <button type="button"
-        onClick={() => { void navigator.clipboard?.writeText(summary).then(() => setCopied(true)); }}
+      <button type="button" aria-live="polite"
+        onClick={() => { void copyTextHonestly(summary).then((ok) => setCopyState(ok ? "copied" : "failed")); }}
         className="mt-4 rounded-full px-4 py-2 text-sm font-bold"
         style={{ background: theme.gold, color: "var(--ink-on-gold)" }}>
-        {copied ? dict.hnCopied : dict.hnCopyReport}
+        {copyState === "copied" ? dict.hnCopied
+          : copyState === "failed" ? dict.copyFailed : dict.hnCopyReport}
       </button>
       <h3 className="mt-5 font-serif text-lg font-semibold">{dict.hnNoShow} ({r.noShows.length})</h3>
       {r.noShows.length === 0 ? <p className="mt-1 text-sm chrome-ink-2">{dict.hnNoShowsNone}</p> : (

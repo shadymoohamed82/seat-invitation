@@ -95,7 +95,7 @@ describe("general-link invitation preview", () => {
     // publicShareMetadata and spread here — pin the helper's
     // actual returned card (stronger than source literals,
     // which a partial hand-rolled card also satisfied).
-    expect(page).toContain("...publicShareMetadata(lang, dict.brand, title, description)");
+    expect(page).toContain("ogCardForOccasion(event.eventType).image"); // Design44 occasion image
     expect(page).toContain("metadataBase");
     const card = publicShareMetadata("en", "Brand", "Title", "Desc");
     expect(card.openGraph).toMatchObject({

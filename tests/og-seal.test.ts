@@ -35,7 +35,7 @@ describe("og seal PNG", () => {
     );
     // Market-prep 2026-12-22: image comes from the shared
     // publicShareMetadata helper — pin its returned card.
-    expect(src).toContain("...publicShareMetadata(lang, dict.brand, title, description)");
+    expect(src).toContain("ogCardForOccasion(event.eventType).image"); // Design44 occasion image
     const card = publicShareMetadata("ar", "Brand", "Title", "Desc");
     expect(card.openGraph?.images).toEqual([
       { url: "/og-seal.png", alt: "Brand", width: 1200, height: 630 },

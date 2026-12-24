@@ -137,6 +137,7 @@ export default function EntryCard({
   token,
   onChangeSeat,
   onChangeMeal,
+  awaitingApproval = false,
   onFindMyTable,
   onSeeHallAgain,
   directionsUrl,
@@ -160,6 +161,14 @@ export default function EntryCard({
       freeze — after it, the server refuses with a reason. */
   onChangeSeat?: () => void;
   onChangeMeal?: () => void;
+  /** Design44 lane B: the public/general-link guest whose reply
+   *  the host has not confirmed yet. The ticket surface is theirs
+   *  to keep (event, own name, party), but nothing on it may
+   *  pretend confirmation: no seat, no entry code, no QR, no
+   *  "you're confirmed" words, no calendar/screenshot keep —
+   *  even if a caller passes those props. The live waiting page
+   *  swaps this for the confirmed card when the host confirms. */
+  awaitingApproval?: boolean;
   /** v2.8 (§e.1): opens the map zoomed to this guest's table.
       Rendered only when passed — InviteFlow wires it. */
   onFindMyTable?: () => void;
@@ -257,17 +266,23 @@ export default function EntryCard({
           alone. The teddy is never the wedding's face: weddings
           get the arch alone; other occasions keep his small
           success moment beside it. */}
-      <ArchSealSuccess color={theme.gold} />
-      {event.eventType !== "wedding" && (
+      {!awaitingApproval && <ArchSealSuccess color={theme.gold} />}
+      {!awaitingApproval && event.eventType !== "wedding" && (
         <div className="mb-2 flex justify-center">
           <SeatMascot state="success" size={64} />
         </div>
       )}
       <div aria-live="polite">
         <p className="eyebrow" style={{ color: "#6e5613" }}>
-          {dict.youAreIn}
+          {awaitingApproval ? dict.waitingApprovalTitle : dict.youAreIn}
         </p>
-        <h2 className="font-script mt-2 text-6xl leading-tight">{dict.seeYouThere}</h2>
+        {awaitingApproval ? (
+          <h2 className="mt-2 font-serif text-3xl font-semibold leading-tight">
+            {dict.waitingApprovalWhy}
+          </h2>
+        ) : (
+          <h2 className="font-script mt-2 text-6xl leading-tight">{dict.seeYouThere}</h2>
+        )}
       </div>
       <div
         className="entry-ticket mx-auto mt-6 max-w-sm border-2 px-6 pb-6 pt-10"
@@ -333,7 +348,7 @@ export default function EntryCard({
         <p
           dir="auto"
           className={`break-words font-serif font-semibold leading-tight [overflow-wrap:anywhere] ${
-            nameList ? "text-4xl" : "text-3xl"
+            nameList || awaitingApproval ? "text-4xl" : "text-3xl"
           }`}
         >
           <SansDigits text={guest.name} />
@@ -349,7 +364,7 @@ export default function EntryCard({
         {/* (3) Table + Seat — the hero numbers. In name-list mode
             the table number grows: the card's job is now "tell the
             door your name and find your table". */}
-        {(heroTable || heroSeat) && (
+        {!awaitingApproval && (heroTable || heroSeat) && (
           <div className="mt-4">
             <div className="flex items-end justify-center gap-4">
               {heroTable && (
@@ -397,7 +412,7 @@ export default function EntryCard({
         )}
 
         {/* (4) Meal — one line, guest's language. */}
-        {mealName && (
+        {!awaitingApproval && mealName && (
           <p className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold">
             <PlateIcon className="h-4 w-4" />
             {mealName}
@@ -407,7 +422,7 @@ export default function EntryCard({
         {/* Perforated stub line: the tear-off edge between the
             keepsake (identity, name, seat) and the door section.
             Absent for a simple confirmation — no stub, no theatre. */}
-        {!simpleConfirmation && (
+        {!simpleConfirmation && !awaitingApproval && (
           <div data-ticket-perforation aria-hidden className="relative -mx-6 my-5">
             <div className="border-t-2 border-dashed" style={{ borderColor: `${theme.gold}59` }} />
             {/* No .entry-ticket class here: its position:relative
@@ -428,7 +443,7 @@ export default function EntryCard({
             "loading" placeholder — and the code is one quiet line
             instead of the large type, the fallback proof (§6), not
             the hero. */}
-        {simpleConfirmation ? null : nameList ? (
+        {awaitingApproval || simpleConfirmation || !guest.entryCode ? null : nameList ? (
           <p className="mt-4 text-sm opacity-80">
             {dict.ticketCodeIfAsked}{" "}
             <span className="whitespace-nowrap font-mono font-bold" dir="ltr">
@@ -464,13 +479,15 @@ export default function EntryCard({
           a seatless name-list guest gets the list line, never a
           table/seat that is not on their card. */}
       <p className="mt-4 text-sm opacity-70">
-        {simpleConfirmation
-          ? dict.ticketConfirmedSimple
-          : nameList
-            ? hasSeating
-              ? dict.ticketTellName
-              : dict.ticketTellNameSeatless
-            : dict.showAtDoor}
+        {awaitingApproval
+          ? dict.waitingApprovalNext
+          : simpleConfirmation
+            ? dict.ticketConfirmedSimple
+            : nameList
+              ? hasSeating
+                ? dict.ticketTellName
+                : dict.ticketTellNameSeatless
+              : dict.showAtDoor}
       </p>
       {/* Design43 lane C: night-of actions below the card, 44px.
           Directions only with a real place behind it; the keep is
@@ -504,8 +521,10 @@ export default function EntryCard({
           )}
         </div>
       )}
-      <p className="mt-3 text-sm opacity-70">{dict.ticketKeepScreenshot}</p>
-      {(onChangeSeat || onChangeMeal) && (
+      {!awaitingApproval && (
+        <p className="mt-3 text-sm opacity-70">{dict.ticketKeepScreenshot}</p>
+      )}
+      {!awaitingApproval && (onChangeSeat || onChangeMeal) && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {onChangeSeat && (
             <button
@@ -531,6 +550,7 @@ export default function EntryCard({
       )}
       {/* Cohesion22: calendar is a keepsake extra, not two
           full-width choices under the ticket — one quiet row. */}
+      {!awaitingApproval && (
       <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
         <a
           href={googleCalendarUrl(event, venue, guest, seatsSummary, lang, dict)}
@@ -551,6 +571,7 @@ export default function EntryCard({
           <span dir="ltr">.ics</span>
         </a>
       </div>
+      )}
     </section>
   );
 }

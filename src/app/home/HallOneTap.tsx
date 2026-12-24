@@ -7,7 +7,7 @@
  * the calendar warns, the owner decides, nothing is ever blocked
  * and nothing is ever sent automatically.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n-client";
 import { csrfHeaders } from "@/lib/host-client";
@@ -25,6 +25,11 @@ export default function HallOneTap({
   const [date, setDate] = useState("");
   const [setupId, setSetupId] = useState(hall.setups[0]?.id ?? "");
   const [conflicts, setConflicts] = useState<Conflict[]>([]);
+  // A check that did not run is unknown, never "no conflict": the
+  // create response's warnings arrive only after the event exists,
+  // so the unknown is named here, before creating, with a retry.
+  const [conflictsUnknown, setConflictsUnknown] = useState(false);
+  const conflictSeq = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ id: string; hostLink?: string } | null>(null);
@@ -35,17 +40,25 @@ export default function HallOneTap({
   async function checkConflicts(value: string) {
     setDate(value);
     setConflicts([]);
+    setConflictsUnknown(false);
+    const seq = ++conflictSeq.current;
     if (!value) return;
     try {
       const res = await fetch(
         `/api/halls/${hall.id}/conflicts?date=${encodeURIComponent(value)}`,
         { headers: csrfHeaders() },
       );
-      if (res.ok) {
-        const data = (await res.json()) as { conflicts?: Conflict[] };
-        setConflicts(data.conflicts ?? []);
+      const data = (await res.json().catch(() => null)) as
+        { conflicts?: Conflict[] } | null;
+      if (seq !== conflictSeq.current) return;
+      if (!res.ok || !data || !Array.isArray(data.conflicts)) {
+        setConflictsUnknown(true);
+        return;
       }
-    } catch { /* the create response still carries the warnings */ }
+      setConflicts(data.conflicts);
+    } catch {
+      if (seq === conflictSeq.current) setConflictsUnknown(true);
+    }
   }
 
   async function create() {
@@ -59,15 +72,19 @@ export default function HallOneTap({
           name, date, setupId: setupId || undefined, idempotencyKey: key,
         }),
       });
-      const data = (await res.json()) as {
-        event?: { id: string }; hostLink?: string; error?: string;
+      const data = (await res.json().catch(() => null)) as {
+        event?: { id: string }; hostLink?: string;
         warnings?: Conflict[];
-      };
-      if (!res.ok || !data.event) throw new Error(data.error ?? dict.error);
-      if (data.warnings?.length) setConflicts(data.warnings);
+      } | null;
+      // Never the server's raw text (English in Arabic mode) and
+      // never a created claim without the event id to prove it.
+      if (!res.ok || !data?.event?.id) throw new Error(dict.error);
+      if (Array.isArray(data.warnings) && data.warnings.length) {
+        setConflicts(data.warnings);
+      }
       setCreated({ id: data.event.id, hostLink: data.hostLink });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : dict.error);
+    } catch {
+      setError(dict.error);
     } finally {
       setBusy(false);
     }
@@ -145,6 +162,16 @@ export default function HallOneTap({
               {dict.hallConflictWarning.replace("{name}", c.name)}
             </p>
           ))}
+          {conflictsUnknown ? (
+            <p role="alert" className="rounded-xl border px-3 py-2 text-sm font-semibold"
+              style={{ borderColor: "var(--brand-gold)" }}>
+              {dict.hallConflictCheckFailed}{" "}
+              <button type="button" className="underline underline-offset-4"
+                onClick={() => void checkConflicts(date)}>
+                {dict.tryAgain}
+              </button>
+            </p>
+          ) : null}
           {error ? <p role="alert" className="text-sm font-semibold">{error}</p> : null}
           <div className="flex flex-wrap gap-2">
             <button

@@ -98,7 +98,8 @@ describe("wiring: minimal hooks, skip on revisit, no new deps", () => {
   });
 
   it("countdown tick + arch-seal success are hooked; text carries success", () => {
-    expect(read("src/components/wedding-film/WeddingFilmSection.tsx"))
+    // Design44 extract: TickNumber moved with FilmCountdown.
+    expect(read("src/components/wedding-film/film-countdown.tsx"))
       .toContain("TickNumber");
     const card = read("src/components/invite/EntryCard.tsx");
     expect(card).toContain("<ArchSealSuccess");

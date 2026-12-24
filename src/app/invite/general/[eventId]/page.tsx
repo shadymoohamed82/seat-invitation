@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import {
-  formatEventDate,
   getDict,
   LANG_COOKIE,
   parseLang,
@@ -14,6 +13,11 @@ import GeneralLinkForm from "@/components/GeneralLinkForm";
 import { siteBase } from "@/lib/shared/site-url";
 import { publicShareMetadata } from "@/lib/shared/seo";
 import { sharePreview } from "@/lib/shared/couple-hub";
+import {
+  ogCardForOccasion,
+  shareCardLang,
+  shareDateLabel,
+} from "@/lib/shared/og-card";
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +35,13 @@ export async function generateMetadata({
 }: {
   params: Promise<{ eventId: string }>;
 }): Promise<Metadata> {
-  const cookieStore = await cookies();
-  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
-  const dict = getDict(lang);
-  const fallback = { title: `${dict.yourInvitation} — ${dict.brand}` };
+  // Design44 lane B: no cookie in the card — a crawler sends none.
+  // Language derives from the event name's script (below); the
+  // unknown-id fallback reads in the platform's default language.
+  const fallbackDict = getDict("ar");
+  const fallback = {
+    title: `${fallbackDict.yourInvitation} — ${fallbackDict.brand}`,
+  };
   const { eventId: segment } = await params;
   const eventId = parseGeneralSegment(segment);
   if (!eventId) return fallback;
@@ -46,19 +53,26 @@ export async function generateMetadata({
   }
   if (!event) return fallback;
   const venue = await cachedVenue(event.venueId).catch(() => undefined);
+  const lang = shareCardLang(event.name);
+  const dict = getDict(lang);
   // Shape S7 one source: the same sharePreview builder the
   // couple hub's share card renders — edit name/date/place
-  // anywhere and both previews move together.
+  // anywhere and both previews move together. Occasion-true
+  // image and name-script language (Design44): the card the
+  // organizer previews is the card every chat shows.
   const { title, description } = sharePreview({
     eventName: event.name,
-    dateLabel: formatEventDate(new Date(event.date), lang),
+    dateLabel: shareDateLabel(event.date, lang),
     venueName: venue ? venueName(venue, lang) : null,
   });
   return {
     metadataBase: new URL(siteBase()),
     title: `${title} — ${dict.brand}`,
     description,
-    ...publicShareMetadata(lang, dict.brand, title, description),
+    ...publicShareMetadata(
+      lang, dict.brand, title, description,
+      ogCardForOccasion(event.eventType).image,
+    ),
   };
 }
 

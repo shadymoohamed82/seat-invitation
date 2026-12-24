@@ -25,6 +25,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
+import { LoadFailedNotice } from "@/components/ui";
 import { withHost, hostFetch } from "@/lib/host-client"
 import { formatEventDateTime } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
@@ -41,6 +42,37 @@ interface QueueRequest {
 }
 
 type FlagFilter = "all" | "clean" | "soft" | "blocked";
+
+/**
+ * Design44 R1: a 200 whose body is not exactly
+ * `{ holdRequests: QueueRequest[] }` is a load failure, never an
+ * empty queue — `data.holdRequests ?? []` dressed a malformed
+ * response up as "no requests" (and wiped the known list on a
+ * malformed refresh). Every field the rows render is checked;
+ * anything else returns null and the caller names the failure.
+ */
+function parseHoldRequests(data: unknown): QueueRequest[] | null {
+  if (!data || typeof data !== "object") return null;
+  const list = (data as { holdRequests?: unknown }).holdRequests;
+  if (!Array.isArray(list)) return null;
+  for (const row of list) {
+    if (!row || typeof row !== "object") return null;
+    const r = row as Record<string, unknown>;
+    const flags = r.flags as Record<string, unknown> | null;
+    if (
+      typeof r.id !== "string" || typeof r.guestName !== "string"
+      || typeof r.seatLabel !== "string" || typeof r.tableLabel !== "string"
+      || typeof r.createdAt !== "string"
+      || !Number.isFinite(Date.parse(r.createdAt))
+      || typeof r.partySize !== "number" || !Number.isFinite(r.partySize)
+      || !flags || typeof flags !== "object"
+      || typeof flags.hard !== "boolean" || typeof flags.soft !== "boolean"
+      || !Array.isArray(flags.reasons)
+      || !flags.reasons.every((reason) => typeof reason === "string")
+    ) return null;
+  }
+  return list as QueueRequest[];
+}
 
 export default function ApprovalQueue({
   eventId,
@@ -72,15 +104,19 @@ export default function ApprovalQueue({
   // and never dressed up as a decline or an empty queue.
   const [actionError, setActionError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [loadBusy, setLoadBusy] = useState(false);
 
   const load = useCallback(async () => {
+    setLoadBusy(true);
     try {
       const res = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
         cache: "no-store",
       });
       if (!res.ok) { setLoadFailed(true); return; }
-      const data = await res.json();
-      const next = (data.holdRequests ?? []) as QueueRequest[];
+      // Malformed 200 = named failure: keep the last known list
+      // and count, offer retry in place — never an empty queue.
+      const next = parseHoldRequests(await res.json());
+      if (!next) { setLoadFailed(true); return; }
       setRequests(next);
       setLoadFailed(false);
       onCountChange?.(next.length);
@@ -88,6 +124,8 @@ export default function ApprovalQueue({
       // Offline — keep the last queue, retry on the next refresh;
       // but never claim an unloaded queue is empty.
       setLoadFailed(true);
+    } finally {
+      setLoadBusy(false);
     }
   }, [eventId, onCountChange]);
 
@@ -230,12 +268,13 @@ export default function ApprovalQueue({
           {actionError}
         </p>
       )}
+      {loadFailed && (
+        <LoadFailedNotice onRetry={() => void load()} retryBusy={loadBusy} />
+      )}
       {requests.length === 0 ? (
-        loadFailed && !actionError ? (
-          <p className="mt-2 text-sm font-semibold" role="alert" style={{ color: "var(--chrome-danger)" }}>
-            {dict.error}
-          </p>
-        ) : (
+        // A failed load already spoke above; only a real empty
+        // queue (or a just-finished result) says "empty".
+        !loadFailed && (
           <p className="mt-2 text-sm chrome-ink-2">{dict.queueEmpty}</p>
         )
       ) : (

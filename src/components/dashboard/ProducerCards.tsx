@@ -11,6 +11,7 @@
  */
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
+import { copyTextHonestly } from "@/components/ui";
 import {
   buildProducerCards, type ProducerCard, type ProducerCardKind,
 } from "@/lib/shared/night-producer";
@@ -83,7 +84,7 @@ export interface ProducerInput {
 export interface ProducerSuggestion {
   card: ProducerCard | null;
   line: string;
-  copied: boolean;
+  copyState: "idle" | "copied" | "failed";
   copyDraft: () => void;
   snooze: () => void;
 }
@@ -94,7 +95,7 @@ export function useProducerCard(input: ProducerInput): ProducerSuggestion {
   const { dict } = useLang();
   const d = dict as unknown as Record<string, string>;
   const [snoozed, setSnoozed] = useState<Set<ProducerCardKind>>(new Set());
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   useEffect(() => { setSnoozed(loadSnoozed(input.eventId)); }, [input.eventId]);
 
   const now = new Date();
@@ -138,11 +139,11 @@ export function useProducerCard(input: ProducerInput): ProducerSuggestion {
             .replace("{count}", String(card.count))
             .replace("{outside}", String(card.secondary ?? 0))
       : "",
-    copied,
+    copyState,
     copyDraft: () => {
-      void navigator.clipboard?.writeText(
+      void copyTextHonestly(
         d.producerDraft.replace("{event}", input.eventName))
-        .then(() => setCopied(true), () => setCopied(false));
+        .then((ok) => setCopyState(ok ? "copied" : "failed"));
     },
     snooze,
   };
@@ -158,10 +159,11 @@ export function ProducerRow({ producer }: { producer: ProducerSuggestion }) {
     <li data-needs-row="producer" className="flex min-h-11 flex-wrap items-center gap-2 py-1">
       <span className="min-w-0 flex-1 text-sm font-semibold">{producer.line}</span>
       {card.kind === "chase" ? (
-        <button type="button"
+        <button type="button" aria-live="polite"
           className="pill-action shrink-0 rounded-full border px-3 py-1 text-sm font-semibold"
           onClick={producer.copyDraft}>
-          {producer.copied ? d.producerCopied : d.producerCopyDraft}
+          {producer.copyState === "copied" ? d.producerCopied
+            : producer.copyState === "failed" ? d.copyFailed : d.producerCopyDraft}
         </button>
       ) : (
         <a href={card.href}

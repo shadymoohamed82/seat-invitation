@@ -50,8 +50,10 @@ describe("occasion preview tap-to-edit parity", () => {
   it("shell wires the occasion preview like the wedding preview, with its own hint", () => {
     const shell = read("src/components/settings/InvitationEditorShell.tsx");
     expect(shell).toContain("onPreviewTap={previewTap}");
-    // Both previews (wedding + occasion) receive the handler.
-    expect(shell.match(/onPreviewTap=\{previewTap\}/g)).toHaveLength(2);
+    // All three previews receive the handler: occasion, wedding
+    // film-on, and wedding film-off (Design44 — the film-off
+    // preview is the exact published ceremony, tap parity too).
+    expect(shell.match(/onPreviewTap=\{previewTap\}/g)).toHaveLength(3);
     expect(shell).toContain("dict.editorPreviewTapHintOccasion");
     // Field focus targets exist for the new parts.
     expect(shell).toContain("film-programme-add");

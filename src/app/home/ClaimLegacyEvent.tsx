@@ -34,19 +34,30 @@ export default function ClaimLegacyEvent({ dict }: { dict: Dict }) {
     }
     setBusy(true);
     setNotice(null);
+    setClaimedId(null);
     try {
       const res = await fetch(`/api/events/${encodeURIComponent(parsed.eventId)}/claim`, {
         method: "POST",
         headers: { ...csrfHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ secret: parsed.secret }),
       });
-      const data = (await res.json().catch(() => ({}))) as { code?: string };
+      const data = (await res.json().catch(() => null)) as
+        { code?: string; claimed?: boolean } | null;
       if (!res.ok) {
+        // Only the named refusals blame the link; anything else
+        // (offline, 5xx, malformed) is a plain failure with the
+        // pasted link kept, so the same button retries.
         setNotice(
-          data.code === "ALREADY_CLAIMED" ? dict.homeClaimOther
-          : data.code === "WRONG_SECRET" ? dict.homeClaimWrong
-          : dict.homeClaimBadLink,
+          data?.code === "ALREADY_CLAIMED" ? dict.homeClaimOther
+          : data?.code === "WRONG_SECRET" ? dict.homeClaimWrong
+          : dict.error,
         );
+        return;
+      }
+      // A 200 without claimed:true proves nothing — never report
+      // the event as in the account on a malformed answer.
+      if (data?.claimed !== true) {
+        setNotice(dict.error);
         return;
       }
       setLink("");
@@ -54,7 +65,7 @@ export default function ClaimLegacyEvent({ dict }: { dict: Dict }) {
       setNotice(dict.homeClaimDone);
       router.refresh();
     } catch {
-      setNotice(dict.homeClaimBadLink);
+      setNotice(dict.error);
     } finally {
       setBusy(false);
     }

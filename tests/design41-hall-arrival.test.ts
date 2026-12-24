@@ -122,8 +122,11 @@ describe("beat 5 — perforated arch ticket, in-world material", () => {
     expect(src).toContain("data-ticket-perforation");
     expect(src).toContain("border-dashed");
     expect(src).toContain("999px 999px");
-    // No stub theatre when there is nothing to show at a door.
-    expect(src).toContain("simpleConfirmation ? null");
+    // No stub theatre when there is nothing to show at a door —
+    // and none while awaiting approval either (Design44: the
+    // waiting state hides seat/meal/code/QR until accepted).
+    expect(src).toContain(
+      "awaitingApproval || simpleConfirmation || !guest.entryCode ? null");
     expect(src).toContain("entry-ticket");
   });
 

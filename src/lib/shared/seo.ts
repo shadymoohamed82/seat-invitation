@@ -155,14 +155,17 @@ export function ogLocale(lang: Lang): { locale: string; alternateLocale: string[
  */
 export function publicShareMetadata(
   lang: Lang, brand: string, title: string, description: string,
+  // Design44 lane B: invitation cards pass their occasion's own
+  // image (ogCardForOccasion); public pages keep the brand seal.
+  image: string = "/og-seal.png",
 ): Pick<Metadata, "openGraph" | "twitter"> {
   return {
     openGraph: {
       type: "website", siteName: brand, ...ogLocale(lang), title, description,
-      images: [{ url: "/og-seal.png", alt: brand, width: 1200, height: 630 }],
+      images: [{ url: image, alt: brand, width: 1200, height: 630 }],
     },
     twitter: {
-      card: "summary_large_image", title, description, images: ["/og-seal.png"],
+      card: "summary_large_image", title, description, images: [image],
     },
   };
 }

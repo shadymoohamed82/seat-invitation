@@ -204,6 +204,7 @@ export default function InvitationEditor({
         />
       ) : (
         <input
+          id={field === "familiesEn" ? "film-families-en" : field === "familiesAr" ? "film-families-ar" : undefined}
           value={String(film[field] ?? "")}
           dir={opts?.dir ?? "auto"}
           className={inputCls}

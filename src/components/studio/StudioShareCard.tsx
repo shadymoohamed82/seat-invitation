@@ -18,6 +18,7 @@ export default function StudioShareCard({
   sampleName,
   date,
   linkMode = "general",
+  occasion,
 }: {
   name: string;
   sampleName: string;
@@ -26,6 +27,9 @@ export default function StudioShareCard({
   /** Private: each guest's own link carries this same card and
    *  their name is never on it — the caption says so plainly. */
   linkMode?: "general" | "private";
+  /** Design44: the occasion's own OG image — the exact asset the
+   *  crawler fetches for this link. Absent keeps the brand seal. */
+  occasion?: string | null;
 }) {
   const { dict, lang } = useLang();
   const card = studioShareCard({
@@ -34,6 +38,7 @@ export default function StudioShareCard({
     date,
     lang,
     brand: dict.brand,
+    occasion,
   });
   return (
     <figure aria-label={dict.studioShareCardTitle} data-studio-share-card>

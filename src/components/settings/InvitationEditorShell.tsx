@@ -280,7 +280,7 @@ export default function InvitationEditorShell({
   // silent no-ops unless that section was already open.
   const previewTap = (part: PreviewPart) => {
     window.dispatchEvent(new CustomEvent(EDITOR_OPEN_EVENT, { detail: part }));
-    const fieldId = { names: "editor-name", photo: "film-add-photo", story: "film-story-en", music: "film-music", programme: "film-programme-add", location: "film-map-place", countdown: "" }[part];
+    const fieldId = { names: "editor-name", families: lang === "ar" ? "film-families-ar" : "film-families-en", inviteText: "settings-invite-text", photo: "film-add-photo", story: "film-story-en", music: "film-music", programme: "film-programme-add", location: "film-map-place", countdown: "" }[part];
     window.setTimeout(() => {
       const el = document.getElementById(fieldId)
         ?? document.getElementById(`editor-section-${previewPartSection(part)}`);
@@ -417,9 +417,12 @@ export default function InvitationEditorShell({
         <div className="mt-6 border-t pt-2" style={{ borderColor: "var(--chrome-line)" }}>
           <p className="mt-2 text-center text-xs font-semibold">{dict.editorPreview}</p>
           <EditorPreviewTruth saveState={saveState} variant="wedding" />
+          <p className="mt-1 text-center text-xs chrome-ink-3">{dict.designPreviewTapHint}</p>
           <div className="editor-preview-well mt-4">
             {/* T1 parity: film off still previews the exact
-                published ceremony, sealed-first. */}
+                published ceremony, sealed-first — and taps like
+                Studio/film-on (Design44): the seal only opens,
+                opened parts jump to their editor field. */}
             <WeddingCeremony
               event={{ ...previewEvent, name: displayName || previewEvent.name, date: eventDate }}
               venue={previewVenue}
@@ -429,6 +432,7 @@ export default function InvitationEditorShell({
                 return feed ? localizeCeremonyFeed(feed, lang) : undefined;
               })()}
               alwaysSealed
+              onPreviewTap={previewTap}
             />
           </div>
         </div>

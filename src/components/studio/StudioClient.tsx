@@ -543,6 +543,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                 host sends it themselves, nothing auto-sends. */}
             <div className="mt-6">
               <StudioShareCard name={draft.name} date={draft.date}
+                occasion={draft.occasion}
                 linkMode={draft.linkMode}
                 sampleName={dict[occasionDef.sampleNameKey]} />
             </div>

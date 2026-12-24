@@ -189,6 +189,33 @@ export function startWaitTimeout(timeoutMs: number): {
 export { Skeleton, PendingHairline } from "./shared/loading";
 export { PendingHairline as PendingSpinner } from "./shared/loading";
 
+/**
+ * The one honest copy (R1 sweep): resolves true only when the text
+ * actually landed — clipboard API first, legacy fallback second
+ * (it reports refusal by returning false and can throw; a missing
+ * clipboard is a failure, never a silent no-op). Every copy button
+ * uses this and names dict.copyFailed on false; the text stays on
+ * screen to copy by hand and the button stays live as the retry.
+ */
+export async function copyTextHonestly(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    try {
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      ta.remove();
+    }
+  }
+}
+
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const { dict } = useLang();
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
@@ -199,27 +226,8 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
         // Copy honesty (WebhookSection/TeamPanel precedent): this
         // button carries host/door/guest links and shown-once
         // reset/recovery codes, so "Copied" may only follow a copy
-        // that actually landed. The legacy fallback reports refusal
-        // by returning false (and can throw) — both are failures,
-        // named in place; the text stays on screen to copy by hand
-        // and the button stays live as the retry.
-        let ok = false;
-        try {
-          await navigator.clipboard.writeText(text);
-          ok = true;
-        } catch {
-          const ta = document.createElement("textarea");
-          try {
-            ta.value = text;
-            document.body.appendChild(ta);
-            ta.select();
-            ok = document.execCommand("copy");
-          } catch {
-            ok = false;
-          } finally {
-            ta.remove();
-          }
-        }
+        // that actually landed.
+        const ok = await copyTextHonestly(text);
         setState(ok ? "copied" : "failed");
         if (ok) window.setTimeout(() => setState("idle"), 2000);
       }}

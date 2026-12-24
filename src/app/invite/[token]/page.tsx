@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import {
-  formatEventDate,
   getDict,
   LANG_COOKIE,
   parseLang,
@@ -20,6 +19,11 @@ import InviteFlow from "@/components/InviteFlow";
 import { siteBase } from "@/lib/shared/site-url";
 import { publicShareMetadata } from "@/lib/shared/seo";
 import { sharePreview } from "@/lib/shared/couple-hub";
+import {
+  ogCardForOccasion,
+  shareCardLang,
+  shareDateLabel,
+} from "@/lib/shared/og-card";
 
 export const dynamic = "force-dynamic";
 
@@ -42,11 +46,14 @@ export const dynamic = "force-dynamic";
 // (WhatsApp included), so the preview showed no image at all.
 // The favicon itself stays SVG — only the og image is PNG.
 //
-// Honest limits, recorded: (1) the preview language follows the
-// request's language cookie — a chat crawler sends none, so it reads
-// English; the guest's own language lives in the host's message text
-// instead. (2) An unknown/revoked token falls back to the plain
-// invitation title — never a greeting for the wrong name.
+// Design44 lane B: the card is occasion-true (its own OG image)
+// and its language derives deterministically from the event
+// name's own script (shareCardLang) — a crawler sends no language
+// cookie, so an Arabic organizer's card now reads Arabic and an
+// English one English, identical for every requester and equal
+// to the studio preview. An unknown/revoked token falls back to
+// the plain invitation title in the platform's default language
+// — never a greeting for the wrong name.
 
 export async function generateMetadata({
   params,
@@ -54,10 +61,10 @@ export async function generateMetadata({
   params: Promise<{ token: string }>;
 }): Promise<Metadata> {
   const { token } = await params;
-  const cookieStore = await cookies();
-  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
-  const dict = getDict(lang);
-  const fallback = { title: `${dict.yourInvitation} — ${dict.brand}` };
+  const fallbackDict = getDict("ar");
+  const fallback = {
+    title: `${fallbackDict.yourInvitation} — ${fallbackDict.brand}`,
+  };
   let guest: Guest | undefined;
   let event: Event | undefined;
   try {
@@ -68,13 +75,15 @@ export async function generateMetadata({
   }
   if (!guest || !event) return fallback;
   const venue = await cachedVenue(event.venueId);
+  const lang = shareCardLang(event.name);
+  const dict = getDict(lang);
   // One source (Design43): the same sharePreview builder the
   // general link and the studio card render — the private card
   // the organizer previews is the card this link carries, and
   // the guest's name never enters it.
   const { title, description } = sharePreview({
     eventName: event.name,
-    dateLabel: formatEventDate(new Date(event.date), lang),
+    dateLabel: shareDateLabel(event.date, lang),
     venueName: venue ? venueName(venue, lang) : null,
   });
   const base = siteBase();
@@ -82,7 +91,10 @@ export async function generateMetadata({
     metadataBase: new URL(base),
     title: `${title} — ${dict.brand}`,
     description,
-    ...publicShareMetadata(lang, dict.brand, title, description),
+    ...publicShareMetadata(
+      lang, dict.brand, title, description,
+      ogCardForOccasion(event.eventType).image,
+    ),
   };
 }
 

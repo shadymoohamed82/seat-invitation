@@ -12,13 +12,16 @@
  *
  * No events = no section at all (the propose card above already
  * explains that state, and a failed event-list load is named
- * once by the parent); a failed analysis read says so plainly.
+ * once by the parent); a failed/malformed analysis read names
+ * the failure and offers Try again in place (Design44 R1) —
+ * retrying re-runs this same load for the same occasion.
  * Nothing is sent, applied or decided here, and no account id
  * ever leaves the browser — tenant is the session.
  */
 import { useEffect, useState } from "react";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { csrfHeaders } from "@/lib/host-client";
+import { LoadFailedNotice } from "@/components/ui";
 import type { EventAnalytics } from "@/lib/shared/analytics-intelligence";
 import AnalyticsPanel from "./AnalyticsPanel";
 import {
@@ -35,6 +38,9 @@ export default function AnalyticsLoader(
   const [analysis, setAnalysis] = useState<EventAnalytics | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  // Design44 R1: Try again bumps this and the effect re-runs the
+  // same load — a failed read is never a dead end.
+  const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
     if (!eventId) return;
@@ -61,7 +67,7 @@ export default function AnalyticsLoader(
       }
     })();
     return () => { live = false; };
-  }, [eventId]);
+  }, [eventId, retryTick]);
 
   if (!events || events.length === 0) return null;
   return (
@@ -86,9 +92,10 @@ export default function AnalyticsLoader(
         </div>
       )}
       {error && (
-        <p className="text-sm font-semibold" role="alert">
-          {dict.teamError}
-        </p>
+        <LoadFailedNotice
+          onRetry={() => setRetryTick((tick) => tick + 1)}
+          retryBusy={loading}
+        />
       )}
       {loading && !analysis && !error && (
         <p className="text-sm chrome-ink-2" role="status">

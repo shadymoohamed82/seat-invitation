@@ -8,14 +8,18 @@
  *
  * Waiting room: the guest came through the general link and the host
  * hasn't approved them yet. No seat map, no booking — the page
- * updates by itself when they're approved. The event details are
- * shown so the guest knows what they're waiting for, and the live
- * line says the page is watching.
+ * updates by itself when they're approved. Design44 lane B: the
+ * guest keeps the real EntryCard ticket surface (event, own name,
+ * party) in its awaitingApproval state — no fake seat, no entry
+ * code, no QR ghost, no confirmed words — and the live line below
+ * says the page is watching. On approval the flow swaps in the
+ * confirmed card (QR only if the door is QR mode).
  */
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, SansDigits } from "@/components/ui";
 import { formatEventDate, formatEventTime, venueLine } from "@/lib/i18n-client";
-import type { Event, Venue, VenueTheme } from "@/lib/types";
+import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
+import EntryCard from "./EntryCard";
 import type { MapNotice } from "./HallStep";
 
 export function DeclinedScreen({
@@ -90,41 +94,35 @@ export function DeclinedScreen({
 export function WaitingScreen({
   event,
   venue,
-  guestName,
+  guest,
+  token,
   theme,
 }: {
   event: Event;
   // Phase 3 (M3): null/undefined for a no-hall event — the venue
   // line hides when there is no venue.
   venue: Venue | null | undefined;
-  guestName: string;
+  /** The real general-link guest — their own name/party on the
+   *  ticket, never a seat/code/QR before the host confirms. */
+  guest: Guest;
+  token: string;
   theme: VenueTheme;
 }) {
-  const { dict, lang } = useLang();
-  const date = new Date(event.date);
-  const dateStr = formatEventDate(date, lang);
-  const timeStr = formatEventTime(date, lang);
-
+  const { dict } = useLang();
   return (
-    <section className="rise mt-10 text-center">
-      <p className="eyebrow" style={{ color: theme.gold }}>
-        {event.name}
-      </p>
-      <h2 dir="auto" className="font-serif mt-4 break-words text-4xl font-semibold [overflow-wrap:anywhere]">
-        {dict.waitingApprovalTitle}, <SansDigits text={guestName} />
-      </h2>
-      <p className="mt-4 text-sm opacity-80">{dict.waitingApprovalWhy}</p>
-      <p className="mt-4 text-sm opacity-80">
-        <bdi>{dateStr}</bdi> · <span dir="ltr">{timeStr}</span>
-        {/* Phase 3 (M3): no venue line for a no-hall event. */}
-        {venue && (
-          <>
-            <br />
-            {venueLine(venue, lang)}
-          </>
-        )}
-      </p>
-      <p className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold">
+    <div>
+      <EntryCard
+        guest={guest}
+        event={event}
+        venue={venue}
+        theme={theme}
+        seatsSummary=""
+        qrUrl={null}
+        token={token}
+        hasSeating={false}
+        awaitingApproval
+      />
+      <p className="mt-4 flex items-center justify-center gap-2 text-center text-sm font-semibold">
         <span
           className="inline-block h-2.5 w-2.5 animate-pulse rounded-full"
           style={{ background: theme.gold }}
@@ -132,7 +130,6 @@ export function WaitingScreen({
         />
         {dict.waitingLive}
       </p>
-      <p className="mt-2 text-sm font-semibold">{dict.waitingApprovalNext}</p>
-    </section>
+    </div>
   );
 }

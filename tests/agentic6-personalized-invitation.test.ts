@@ -72,7 +72,12 @@ describe("name survives RSVP to the entry card", () => {
     expect(read("src/components/invite/ConfirmStep.tsx")).toContain(`${FOR}, guest.name)`);
     const status = read("src/components/invite/StatusScreens.tsx");
     expect(status).toContain(`${FOR}, guestName)`);
-    expect(status).toContain("<SansDigits text={guestName} />");
+    // Design44: waiting carries the name on the EntryCard ticket
+    // itself (awaitingApproval), fed the real guest — stronger
+    // than the old greeting line it replaced.
+    expect(status).toContain("<EntryCard");
+    expect(status).toContain("guest={guest}");
+    expect(status).toContain("awaitingApproval");
     expect(read("src/components/InviteFlow.tsx")).toContain("guestName={guest.name}");
     const card = read("src/components/invite/EntryCard.tsx");
     expect(card).toContain("<SansDigits text={guest.name} />");
