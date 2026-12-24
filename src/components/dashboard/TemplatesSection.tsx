@@ -29,7 +29,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { DEMO_EVENT_ID_UI, translateKnownMessage } from "@/lib/i18n-client";
 import { hostFetch } from "@/lib/host-client";
-import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
+import {
+  startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS, LoadFailedNotice,
+} from "@/components/ui";
 import { DelayedLoading, PendingHairline, SkeletonRows } from "@/components/shared/loading";
 import type { TemplateSnapshot, TemplateSummary } from "@/lib/shared/template-types";
 import { filterTemplateSummaries, isDuplicateTemplateName } from "@/lib/shared/template-display";
@@ -57,9 +59,13 @@ export default function TemplatesSection({
   // template (POST /api/templates refuses it with 400). Say so inline,
   // before any tap, instead of inviting a save that always fails.
   const isDemo = eventId === DEMO_EVENT_ID_UI;
-  const [templates, setTemplates] = useState<TemplateSummary[]>([]);
+  // Null until the first load lands: a failed first load is not
+  // the empty library, and a failed refresh retains the known
+  // list with the failure named (LoadFailedNotice below) instead
+  // of hiding it behind skeleton/error.
+  const [templates, setTemplates] = useState<TemplateSummary[] | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [name, setName] = useState(eventName);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -68,7 +74,7 @@ export default function TemplatesSection({
   // and the list filter (shown once the list exceeds ~5 rows).
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
-  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewErrorId, setPreviewErrorId] = useState<string | null>(null);
   const [filterQuery, setFilterQuery] = useState("");
   const previewCacheRef = useRef(new Map<string, TemplateSnapshot>());
   const mountedRef = useRef(true);
@@ -82,7 +88,6 @@ export default function TemplatesSection({
 
   const load = useCallback(async () => {
     setLoading(true);
-    setLoadError(null);
     const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
     try {
       const res = await hostFetch(
@@ -92,14 +97,28 @@ export default function TemplatesSection({
       );
       if (!res.ok) throw new Error("templates load failed");
       const data = (await res.json()) as { templates?: TemplateSummary[] };
-      if (mountedRef.current) setTemplates(data.templates ?? []);
+      // A 200 without the list is a failed load, not an empty
+      // library — never wipe known rows into "no templates".
+      if (!Array.isArray(data.templates)) {
+        throw new Error("templates load failed");
+      }
+      if (mountedRef.current) {
+        setTemplates(data.templates);
+        setLoadFailed(false);
+      }
     } catch {
-      if (mountedRef.current) setLoadError(dict.templatesLoadError);
+      // Keep the known list; the notice below names the stale
+      // state and offers this same load in place. The failure
+      // flag stays up through a retry until one lands.
+      if (mountedRef.current) setLoadFailed(true);
     } finally {
       wait.done();
       if (mountedRef.current) setLoading(false);
     }
-  }, [dict.templatesLoadError, eventId]);
+    // `lang` keeps the existing refetch-on-language-switch; the
+    // retained-list rule above is what makes that refresh safe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eventId, lang]);
 
   useEffect(() => {
     load();
@@ -119,7 +138,8 @@ export default function TemplatesSection({
   // same-named templates apart is the only cost, and the warn line
   // says so in plain words.
   const duplicateWarn =
-    name.trim().length > 0 && isDuplicateTemplateName(templates, name.trim());
+    name.trim().length > 0 &&
+    isDuplicateTemplateName(templates ?? [], name.trim());
 
   async function saveTemplate() {
     if (!name.trim() || saving) return;
@@ -187,7 +207,7 @@ export default function TemplatesSection({
   async function loadPreview(id: string) {
     if (previewCacheRef.current.get(id)) return;
     setPreviewLoadingId(id);
-    setPreviewError(null);
+    setPreviewErrorId(null);
     const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
     try {
       const res = await hostFetch(
@@ -201,10 +221,10 @@ export default function TemplatesSection({
       };
       if (!data.template?.snapshot) throw new Error("template load failed");
       previewCacheRef.current.set(id, data.template.snapshot);
-    } catch (err) {
-      setPreviewError(
-        err instanceof Error ? translateKnownMessage(err.message, dict) : dict.error,
-      );
+    } catch {
+      // The one load-failure shape (EN/AR) + Try again re-running
+      // this preview — never the raw internal error string.
+      setPreviewErrorId(id);
     } finally {
       wait.done();
       setPreviewLoadingId(null);
@@ -212,7 +232,7 @@ export default function TemplatesSection({
   }
 
   function togglePreview(id: string) {
-    setPreviewError(null);
+    setPreviewErrorId(null);
     if (expandedId === id) {
       setExpandedId(null);
       return;
@@ -221,7 +241,7 @@ export default function TemplatesSection({
     void loadPreview(id);
   }
 
-  const visibleTemplates = filterTemplateSummaries(templates, filterQuery);
+  const visibleTemplates = filterTemplateSummaries(templates ?? [], filterQuery);
   const manageStyles = {
     primary: { background: theme.gold, color: "var(--ink-on-gold)" },
     danger: { background: theme.burgundy, color: "var(--ivory-on-burgundy)" },
@@ -296,15 +316,13 @@ export default function TemplatesSection({
       )}
 
       <div className="mt-4">
-        {loading ? (
-          <DelayedLoading><SkeletonRows rows={3} label={dict.nightBeingSet} /></DelayedLoading>
-        ) : loadError ? (
-          <p role="alert" className="text-sm font-semibold" style={{ color: theme.burgundy }}>
-            {loadError}{" "}
-            <button type="button" onClick={load} className="underline">
-              {dict.tryAgain}
-            </button>
-          </p>
+        {loadFailed && (
+          <LoadFailedNotice onRetry={() => void load()} retryBusy={loading} />
+        )}
+        {templates === null ? (
+          loadFailed ? null : (
+            <DelayedLoading><SkeletonRows rows={3} label={dict.nightBeingSet} /></DelayedLoading>
+          )
         ) : templates.length === 0 ? (
           <p className="text-sm chrome-ink-2">{dict.templatesEmpty}</p>
         ) : (
@@ -364,10 +382,11 @@ export default function TemplatesSection({
                         />
                       ) : previewLoadingId === t.id ? (
                         <DelayedLoading><SkeletonRows rows={1} label={dict.nightBeingSet} className="mt-2" /></DelayedLoading>
-                      ) : previewError ? (
-                        <p role="alert" className="mt-2 text-sm font-semibold" style={{ color: theme.burgundy }}>
-                          {previewError}
-                        </p>
+                      ) : previewErrorId === t.id ? (
+                        <LoadFailedNotice
+                          onRetry={() => void loadPreview(t.id)}
+                          retryBusy={previewLoadingId === t.id}
+                        />
                       ) : null)}
                     <TemplateManageActions
                       t={t}
@@ -376,7 +395,7 @@ export default function TemplatesSection({
                       onDelete={() => deleteTemplate(t.id)}
                       onChanged={load}
                       isDuplicateName={(candidate) =>
-                        isDuplicateTemplateName(templates, candidate, t.id)
+                        isDuplicateTemplateName(templates ?? [], candidate, t.id)
                       }
                       buttonStyles={manageStyles}
                     />

@@ -205,6 +205,91 @@ describe("S-28 CopyButton aria-live", () => {
   });
 });
 
+// ------------------------------------------- CopyButton copy honesty
+// The shared CopyButton carries host links, door links, guest links
+// and one-time reset/recovery codes. It must never claim "Copied"
+// when nothing reached the clipboard (WebhookSection/TeamPanel
+// precedent): a false "Copied" sends the organizer away to paste
+// an old clipboard \u2014 or lose a shown-once code.
+describe.skipIf(!HAS_JSDOM)("CopyButton copy honesty (jsdom)", () => {
+  let root: Root | null = null;
+  let container: HTMLDivElement | null = null;
+  const dict = getDict("en");
+
+  afterEach(async () => {
+    if (root) await act(async () => { root!.unmount(); });
+    root = null;
+    container?.remove();
+    container = null;
+    vi.restoreAllMocks();
+  });
+
+  async function clickCopy(
+    writeText: () => Promise<void>,
+    execCommand: () => boolean,
+  ): Promise<string> {
+    Object.defineProperty(window.navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    (document as unknown as Record<string, unknown>).execCommand =
+      vi.fn(execCommand);
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRootFn!(container);
+    await act(async () => {
+      root!.render(
+        React.createElement(
+          LanguageProvider,
+          providerProps("en", React.createElement(CopyButton, {
+            text: "https://example.test/host-link",
+            label: dict.copyLink,
+          })),
+        ),
+      );
+    });
+    const button = container.querySelector("button")!;
+    await act(async () => { button.click(); });
+    await act(async () => {
+      for (let i = 0; i < 25; i++) await Promise.resolve();
+    });
+    return button.textContent ?? "";
+  }
+
+  it("clipboard denied + fallback refused: never claims Copied", async () => {
+    const label = await clickCopy(
+      () => Promise.reject(new Error("denied")),
+      () => false,
+    );
+    expect(label).not.toBe(dict.copied);
+    expect(label).toBe(dict.copyFailed);
+  });
+
+  it("clipboard denied + fallback throws: failure is named, not silent", async () => {
+    const label = await clickCopy(
+      () => Promise.reject(new Error("denied")),
+      () => { throw new Error("execCommand unavailable"); },
+    );
+    expect(label).toBe(dict.copyFailed);
+  });
+
+  it("clipboard succeeds: Copied (characterisation)", async () => {
+    const label = await clickCopy(
+      () => Promise.resolve(),
+      () => false,
+    );
+    expect(label).toBe(dict.copied);
+  });
+
+  it("clipboard denied + fallback succeeds: Copied (characterisation)", async () => {
+    const label = await clickCopy(
+      () => Promise.reject(new Error("denied")),
+      () => true,
+    );
+    expect(label).toBe(dict.copied);
+  });
+});
+
 // ------------------------------------------------------- L-12(c) static
 
 describe("L-12(c) language toggle fade (static)", () => {

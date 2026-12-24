@@ -191,28 +191,43 @@ export { PendingHairline as PendingSpinner } from "./shared/loading";
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const { dict } = useLang();
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   return (
     <button
       type="button"
       onClick={async () => {
+        // Copy honesty (WebhookSection/TeamPanel precedent): this
+        // button carries host/door/guest links and shown-once
+        // reset/recovery codes, so "Copied" may only follow a copy
+        // that actually landed. The legacy fallback reports refusal
+        // by returning false (and can throw) — both are failures,
+        // named in place; the text stays on screen to copy by hand
+        // and the button stays live as the retry.
+        let ok = false;
         try {
           await navigator.clipboard.writeText(text);
+          ok = true;
         } catch {
           const ta = document.createElement("textarea");
-          ta.value = text;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand("copy");
-          document.body.removeChild(ta);
+          try {
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            ok = document.execCommand("copy");
+          } catch {
+            ok = false;
+          } finally {
+            ta.remove();
+          }
         }
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 2000);
+        setState(ok ? "copied" : "failed");
+        if (ok) window.setTimeout(() => setState("idle"), 2000);
       }}
       className="chrome-btn-secondary px-3 py-1.5 text-xs font-semibold transition"
       aria-live="polite"
     >
-      {copied ? dict.copied : label}
+      {state === "copied" ? dict.copied
+        : state === "failed" ? dict.copyFailed : label}
     </button>
   );
 }

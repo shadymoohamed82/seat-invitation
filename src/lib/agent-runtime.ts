@@ -147,6 +147,17 @@ export class AgentRuntime {
       || approval.tenantId !== task.tenantId) {
       throw new AgentError("APPROVAL_INVALID", "approval does not bind this task");
     }
+    // The binding is only as strong as the stored input: recompute
+    // it, so a row tampered after proposal (what the human saw is
+    // no longer what would run) can never execute under the
+    // original approval. Proven RED by tests/agent-safety-fixture.
+    if (hashBinding({ tenantId: task.tenantId, toolName: task.toolName,
+      input: task.input }) !== task.inputHash) {
+      await this.audit(ctx, task, "execution_denied",
+        "stored input does not match approval binding");
+      throw new AgentError("APPROVAL_INVALID",
+        "stored input does not match approval binding");
+    }
     // A decision already recorded is final, even if the task row
     // never caught up (crash between the two writes): a rejected
     // or expired approval can never be re-decided into execution.
@@ -226,6 +237,15 @@ export class AgentRuntime {
   ): Promise<AgentTask> {
     const tool = this.opts.registry.get(task.toolName);
     if (!tool) throw new AgentError("TOOL_NOT_FOUND", `unknown tool: ${task.toolName}`);
+    // Final guard on every path (approved or auto): the handler
+    // only ever receives the exact input that was hashed.
+    if (hashBinding({ tenantId: task.tenantId, toolName: task.toolName,
+      input: task.input }) !== task.inputHash) {
+      await this.audit(ctx, task, "execution_denied",
+        "stored input does not match binding");
+      throw new AgentError("APPROVAL_INVALID",
+        "stored input does not match binding");
+    }
     if (requiresApproval(tool)) {
       const ok = approval && approval.decision === "approved"
         && approval.bindingHash === task.inputHash && !approval.consumedAt

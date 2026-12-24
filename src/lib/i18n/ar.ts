@@ -50,7 +50,8 @@ export const ar: Dict = {
   waitingApprovalWhy: "المضيف لسه مأكّدش حضورك.",
   waitingApprovalNext: "خلّي الصفحة دي مفتوحة — هتتحدث أول ما حضورك يتأكد. أو كلّم المضيف.",
   copyLink: "انسخ الرابط", copyCode: "انسخ الرمز",
-  copied: "اتنسخ", seatCap: "كام ضيف يقدر يدخل من الرابط ده",
+  copied: "اتنسخ", copyFailed: "النسخ فشل — انسخه يدويًا",
+  seatCap: "كام ضيف يقدر يدخل من الرابط ده",
   approve: "موافقة", remove: "شيل",
   fromGeneralLink: "دخل من الرابط المشترك", vip: "كبار الضيوف",
   assignSeat: "حجز مقعد",
@@ -1668,7 +1669,7 @@ export const ar: Dict = {
   templateNameLabel: "اسم القالب",
   templateNamePlaceholder: "العشاء السنوي — العادي",
   templatesSaveButton: "احفظ كقالب",
-  templatesSaveName: "اسم القالب",
+  templatesSaveName: "احفظ الاسم",
   templatesSaved: "تم حفظ القالب",
   templatesEmpty: "لسه مفيش قوالب — احفظ المناسبة دي كقالب، والمرة الجاية هتاخد دقايق.",
   templatesUse: "استخدمه لفعالية جديدة",
@@ -1701,7 +1702,6 @@ export const ar: Dict = {
   templatesNeedsSignIn:
     "سجّل الدخول عشان تفتح القالب ده — هو محفوظ في حسابك.",
   templatesFromEvent: "من الفعالية دي",
-  templatesLoadError: "مقدرناش نحمّل قوالبك — حاول تاني.",
   templatesSaveError: "مقدرناش نحفظ القالب ده — حاول تاني.",
   templatesDemoRefusal: "مش ممكن تحفظ قالب من الفعالية التجريبية.",
   // الخطوة 6 (جولة التكامل، E P4–P7): معاينة القالب، وبيانات الصف

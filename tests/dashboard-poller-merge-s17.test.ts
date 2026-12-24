@@ -110,9 +110,11 @@ describe("S-17 — one poller per dashboard tab (structural pins)", () => {
 
   it("the dashboard hook owns the single 3 s version tick and the queue signal", () => {
     // Slice A: the one poller is startPoller (no overlap/jitter/
-    // backoff), still exactly one, still the 3 s cadence.
+    // backoff), still exactly one, still the 3 s cadence — now
+    // phase-aware urgent (Inventory40): 3 s far/live, stops 12 h
+    // after start, never the guest 30 s far cadence.
     expect(hook.match(/startPoller\(/g)?.length ?? 0).toBe(1);
-    expect(hook).toContain("startPoller(tick, { baseMs: 3000 })");
+    expect(hook).toContain("phasePollBaseMs(eventDate, Date.now(), true)");
     expect(hook).not.toContain("setInterval");
     expect(hook).toContain("setApprovalRefresh((n) => n + 1)");
     expect(hook).toContain("approvalRefresh: number");

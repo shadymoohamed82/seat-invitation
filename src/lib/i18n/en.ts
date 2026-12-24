@@ -73,7 +73,8 @@ export const en = {
   waitingApprovalWhy: "The host hasn't confirmed you yet.",
   waitingApprovalNext: "Keep this page open — it will update as soon as you're confirmed. Or message the host.",
   copyLink: "Copy link", copyCode: "Copy code",
-  copied: "Copied", seatCap: "How many guests can join through this link",
+  copied: "Copied", copyFailed: "Copy failed — copy it by hand",
+  seatCap: "How many guests can join through this link",
   approve: "Approve", remove: "Remove",
   fromGeneralLink: "joined through the shared link", vip: "VIP",
   assignSeat: "Assign seat",
@@ -1778,7 +1779,7 @@ export const en = {
   templateNameLabel: "Template name",
   templateNamePlaceholder: "Annual dinner — standard",
   templatesSaveButton: "Save as template",
-  templatesSaveName: "Template name",
+  templatesSaveName: "Save name",
   templatesSaved: "Template saved",
   templatesEmpty: "No templates yet — save this event as one and next time takes minutes.",
   templatesUse: "Use for a new event",
@@ -1813,7 +1814,6 @@ export const en = {
   templatesNeedsSignIn:
     "Sign in to open this template — it lives in your account.",
   templatesFromEvent: "From this event",
-  templatesLoadError: "We couldn't load your templates — please try again.",
   templatesSaveError: "We couldn't save that template — please try again.",
   // Wave 1 slice 3: the demo refusal — verbatim the server message
   // (TEMPLATE_DEMO_MESSAGE), so translateKnownMessage maps it in both

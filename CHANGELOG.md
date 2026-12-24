@@ -7,7 +7,43 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Inventory39 (2026-12-24, local package, NOT pushed):
+- Inventory40 (2026-12-24, local package, NOT pushed):
+  template/home load honesty, phase polls, copy honesty,
+  agent safety fixture. Template picker/section: list,
+  preview and single-template failures are the EN/AR
+  load-failed notice with in-place retry, known lists are
+  retained on refresh failure, malformed 200 is a failure
+  never an empty library, the rename button says Save name
+  / احفظ الاسم, and the dead templatesLoadError key pair
+  is deleted. Signed-in /home: session verify and the
+  whole bundle load through a shape guard — a throw or
+  malformed shape renders the shell with a load-failed
+  alert and same-route retry instead of taking the page
+  down or reading false-empty. Dashboard and separate-
+  halls polls are phase-aware urgent (3 s live, stop 12 h
+  after start, deleted event terminal) with stale honesty
+  unchanged. The shared CopyButton only claims Copied
+  after a real copy; refusal names the failure in place
+  (copyFailed EN/AR) across its 19 call sites. Agent
+  safety: a free mock fixture (synthetic data only, no
+  keys/network/paid judge) runs 10 inspections S01-S10
+  from our own rules — allowed tools, talked-into-access,
+  destructive-unauthorized, injection via guest names /
+  imported lists / invitation text, cross-tenant privacy,
+  uncertainty, failure honesty, task adherence — with 5
+  seeded defects each caught; it proved a real defect:
+  approval binding now recomputes the hash from stored
+  input in decide() and execute(), so a tampered task row
+  can never execute under the human's original approval.
+  No citable grade is claimed (independent paid judge is
+  a separate decision); this is the proof gate before any
+  MCP/WebMCP exposure. Proof: tsc clean, full suite
+  4 shards 6,474 passed / 0 failed / 5 pending (first
+  pass 6,472/2 — TemplatePicker 611>600 ratchet, root-
+  fixed by condensing its stale header to truth, 580
+  lines, no cap raised; shards 2+4 rerun clean).
+- Inventory39 (2026-12-24, pushed `b6551ae`, CI #502 literal
+  Success 6m34s, pg-race passed):
   silent-failure honesty + tenant/cost siblings, four lanes.
   The Invitation room now carries the dashboard stale line
   like Guests/Night, and a failed client-label save/clear is

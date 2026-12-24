@@ -1,17 +1,10 @@
 "use client";
 
 /**
- * Dashboard state + actions (Wave 3 split of Dashboard.tsx).
- *
- * This hook owns EVERYTHING the old 634-line Dashboard.tsx owned
- * except the JSX: loading the event payload, the 3-second version
- * poll, the host gate state, the VIP selection, the swap picks, the
- * suggestions, and every action handler (settings patch, guest
- * actions, VIP assign, bulk assign, suggestion apply, swap). The
- * composer (Dashboard.tsx) only renders; a section never fetches.
- *
- * Moved verbatim — same endpoints, same bodies, same error mapping
- * (noticeForCode), same poll timing. No behaviour change.
+ * Dashboard state + actions (Wave 3 split of Dashboard.tsx): this
+ * hook owns everything except the JSX — payload load, the version
+ * poll, host gate, VIP/swap picks, suggestions, every action
+ * handler. The composer only renders; a section never fetches.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
@@ -29,7 +22,7 @@ import type {
 import type { DashboardStats } from "./StatsSection";
 import type { Suggestion } from "./SuggestionsSection";
 import { noticeForCode } from "@/lib/error-ui";
-import { startPoller } from "@/lib/shared/poll-schedule";
+import { phasePollBaseMs, startPoller } from "@/lib/shared/poll-schedule";
 import {
   deriveGuestLists,
   hostHref,
@@ -220,20 +213,27 @@ export function useDashboard(eventId: string): DashboardState {
     }
   }, [eventId, dict.error]);
 
-  // Live updates, cheaply: poll the tiny version fingerprint every 3s
-  // and re-fetch the full payload ONLY when something actually changed.
-  // (Before: the whole hall — ~50 KB — was re-downloaded and re-rendered
-  // every 3s, which is what made the dashboard feel laggy.) Polling
-  // pauses while the tab is hidden.
-  // S-17: this is the dashboard's ONLY poller. The approval queue
-  // refreshes off the same tick (approvalRefresh below): the
-  // fingerprint now carries the hold-request count, so a new request,
-  // an approval, or a denial moves it within one 3 s cycle.
+  // Live updates, cheaply: this is the dashboard's ONLY poller
+  // (S-17 — the approval queue refreshes off the same tick, whose
+  // fingerprint carries the hold-request count). Poll the tiny
+  // version fingerprint every 3 s, re-fetch the full payload ONLY
+  // when it moves, pause while hidden. Phase-aware stop
+  // (Inventory40, door Inventory39): urgent=true keeps 3 s far
+  // ahead/day-of/through the night (no 30 s guest cadence while
+  // managing), stops 12 h after start so a tab left on a finished
+  // event stops paying 1200 requests/hour; initial load still
+  // renders history, manual load/actions and pollStale/
+  // lastUpdatedAt untouched, unknown date fails fast at 3 s.
+  // eventDate dep restarts the poller on reschedule (fingerprint
+  // refs persist); separate load effect = no double load when the
+  // date arrives. Deleted (410) is terminal: no poller.
   const versionRef = useRef<string | null>(null);
   // Approval queue hears each fingerprint once, retries or not.
   const approvalSeenRef = useRef<string | null>(null);
+  const eventDate = data?.event.date ?? null;
+  useEffect(() => { void load(); }, [eventId, load]);
   useEffect(() => {
-    void load();
+    if (deleted) return;
     const tick = async (): Promise<boolean> => {
       if (document.hidden) return true;
       try {
@@ -274,9 +274,9 @@ export function useDashboard(eventId: string): DashboardState {
         return false;
       }
     };
-    const poller = startPoller(tick, { baseMs: 3000 });
+    const poller = startPoller(tick, { baseMs: () => phasePollBaseMs(eventDate, Date.now(), true) });
     return () => poller.stop(); // no overlap/jitter/backoff
-  }, [eventId, load]);
+  }, [eventId, load, eventDate, deleted]);
 
   const lists = useMemo(
     () => deriveGuestLists(data?.guests ?? []),

@@ -1,54 +1,24 @@
 "use client";
 
 /**
- * Template picker for the create flow (Template library, Variant 2).
+ * Template picker for the create flow.
  *
- * NEW FILE — the create-flow wiring is sequenced by the coordinator
- * (the door-mode worker owns the create-flow file right now): this
- * component only needs `onSelect(snapshot, id)` called with the full
- * snapshot, and the form fills its custom venue + meals + settings
- * from it. See the integration snippet in the coordinator's report.
- *
- * What it does:
- * - Lists the signed-in account's templates (GET /api/templates)
- *   plus the four public starter templates (GET
- *   /api/templates?builtins=1), rendered above the owned rows.
- *   Anonymous visitors see the starters — the gallery replaces the
- *   old dead sign-in line — with the sign-in action below as the
- *   path to their own templates. The page resolves the session
- *   server-side and passes `signedIn` (the session cookie is
- *   httpOnly, so the client cannot read it); a dead session still
- *   falls back to the signed-out view below.
- * - Pre-selects ?template=<id>&fromEvent=<eventId> from the URL
- *   (the dashboard's "Use for a new event" link): the single
- *   template is fetched with the source event's host secret from
- *   this tab, so a secret-link host's template loads even though
- *   they have no account. If that fetch fails (new tab, secret
- *   gone), the picker says so and the account list still works —
- *   the failure is named, never silent.
- * - Step 6 (integration round, E P4): tapping a row EXPANDS an
- *   inline preview (TemplatePreview — hall mini-map, the look it
- *   brings, the full settings list, what is NOT carried) instead
- *   of applying blind. Apply is a second, explicit tap — "Use this
- *   setup" inside the preview. The ?template= pre-select still
- *   applies directly: it is an explicit navigation from a "Use"
- *   link, not a browse tap.
- * - Selecting a template copies its SNAPSHOT into the form state
- *   (the form submits the snapshot data, not the template id), so
- *   deleting the template in another tab mid-flow cannot break a
- *   create already in progress.
- *
- * GUEST: nothing — the guest never sees this picker; they see the
- * invitation the filled-in event produces. HOST: one tap previews
- * the hall, meals and settings; a second tap fills the form; only
- * name + date stay new.
+ * Lists the signed-in account's templates plus the public starter
+ * templates (anonymous visitors see the starters, with sign-in as
+ * the path to their own). Tapping a row expands an inline preview;
+ * applying is a second explicit tap. Selecting copies the template
+ * SNAPSHOT into form state, so deleting the template mid-flow
+ * cannot break a create in progress. Load failures are named with
+ * in-place retry and known rows retained; malformed responses are
+ * failures, never an empty library. The guest never sees this.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
-import { translateKnownMessage } from "@/lib/i18n-client";
 import { csrfHeaders, hostFetch } from "@/lib/host-client";
-import { startWaitTimeout, LOAD_TIMEOUT_MS } from "@/components/ui";
+import {
+  startWaitTimeout, LOAD_TIMEOUT_MS, LoadFailedNotice,
+} from "@/components/ui";
 import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
 import { filterTemplateSummaries } from "@/lib/shared/template-display";
 import { signInHref } from "@/lib/shared/self-serve-journey";
@@ -122,9 +92,21 @@ export default function TemplatePicker({
   // it, for signed-in hosts and anonymous visitors alike.
   const [builtins, setBuiltins] = useState<TemplateSummary[] | null>(null);
   const [signedIn, setSignedIn] = useState(signedInProp ?? true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // A list load that fails keeps any known rows on screen AND says
+  // so (LoadFailedNotice + Try again below) — never the empty list,
+  // never silent for anonymous visitors either.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [listLoading, setListLoading] = useState(false);
   const [loadingOne, setLoadingOne] = useState(false);
-  const [oneError, setOneError] = useState<string | null>(null);
+  // A single-template load failure: the anonymous-private 404 keeps
+  // its sign-in guidance; every other failure is the load-failed
+  // notice whose Try again re-runs this exact select — never the
+  // raw internal error string (EN) or the generic error (AR).
+  const [oneError, setOneError] = useState<
+    | { kind: "signin" }
+    | { kind: "load"; id: string; fromEvent: string | null }
+    | null
+  >(null);
   const cacheRef = useRef(new Map<string, TemplateSnapshot>());
   const pickedFromUrlRef = useRef(false);
   // Step 1 (integration round): the name of every template this
@@ -145,7 +127,7 @@ export default function TemplatePicker({
   // already cached.
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
-  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewErrorId, setPreviewErrorId] = useState<string | null>(null);
   // Step 6 (integration round, E P7): the text filter, shown once
   // the owned list exceeds ~5 rows.
   const [filterQuery, setFilterQuery] = useState("");
@@ -194,14 +176,12 @@ export default function TemplatePicker({
           );
         }
         return data.template.snapshot;
-      } catch (err) {
+      } catch {
         if (current()) {
           setOneError(
             status === 404 && !signedIn
-              ? dict.templatesNeedsSignIn
-              : err instanceof Error
-                ? translateKnownMessage(err.message, dict)
-                : dict.error,
+              ? { kind: "signin" }
+              : { kind: "load", id, fromEvent },
           );
         }
         return null;
@@ -210,7 +190,7 @@ export default function TemplatePicker({
         if (current()) setLoadingOne(false);
       }
     },
-    [dict, signedIn],
+    [signedIn],
   );
 
   const select = useCallback(
@@ -233,7 +213,7 @@ export default function TemplatePicker({
     async (id: string) => {
       if (cacheRef.current.get(id)) return;
       setPreviewLoadingId(id);
-      setPreviewError(null);
+      setPreviewErrorId(null);
       const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
       try {
         const res = await fetch(`/api/templates/${encodeURIComponent(id)}`, {
@@ -250,21 +230,21 @@ export default function TemplatePicker({
         if (typeof name === "string" && name.length > 0) {
           setNamesById((prev) => (prev[id] ? prev : { ...prev, [id]: name }));
         }
-      } catch (err) {
-        setPreviewError(
-          err instanceof Error ? translateKnownMessage(err.message, dict) : dict.error,
-        );
+      } catch {
+        // The one load-failure shape (EN/AR) + Try again re-running
+        // this preview — never the raw internal error string.
+        setPreviewErrorId(id);
       } finally {
         wait.done();
         setPreviewLoadingId(null);
       }
     },
-    [dict],
+    [],
   );
 
   const togglePreview = useCallback(
     (id: string) => {
-      setPreviewError(null);
+      setPreviewErrorId(null);
       if (expandedId === id) {
         setExpandedId(null);
         return;
@@ -283,50 +263,66 @@ export default function TemplatePicker({
     [select],
   );
 
-  useEffect(() => {
-    // Step 5 (D3): the list fetch ALWAYS runs — even for anonymous
-    // visitors — because it now carries the public starters too
-    // (`?builtins=1` answers 200 with an empty private list instead
-    // of a 401). Anonymous visitors have no owned library, so the
-    // fetch returns only starters; a session that died between the
-    // page render and the mount still falls back to signed-out
-    // below. The ?template= pre-select in the next effect still
-    // runs for secret-link hosts.
-    let cancelled = false;
+  // Step 5 (D3): the list fetch ALWAYS runs — even for anonymous
+  // visitors — because it now carries the public starters too
+  // (`?builtins=1` answers 200 with an empty private list instead
+  // of a 401). Anonymous visitors have no owned library, so the
+  // fetch returns only starters; a session that died between the
+  // page render and the mount still falls back to signed-out
+  // below. The ?template= pre-select in the next effect still
+  // runs for secret-link hosts. A language switch refetches (the
+  // starter rows re-localise from the same answer); a failure
+  // then retains the known rows and names itself instead of
+  // replacing them with the empty claim. Only the newest load may
+  // apply — a slow earlier answer never clobbers a retry.
+  const listSeqRef = useRef(0);
+  const loadList = useCallback(async () => {
+    const seq = ++listSeqRef.current;
+    const current = () => listSeqRef.current === seq;
+    setListLoading(true);
     const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
-    (async () => {
-      try {
-        const res = await fetch(`/api/templates?builtins=1`, {
-          headers: csrfHeaders(),
-          signal: wait.signal,
-        });
-        if (res.status === 401) {
-          if (!cancelled) {
-            setSignedIn(false);
-            setTemplates([]);
-            setBuiltins([]);
-          }
-          return;
+    try {
+      const res = await fetch(`/api/templates?builtins=1`, {
+        headers: csrfHeaders(),
+        signal: wait.signal,
+      });
+      if (res.status === 401) {
+        if (current()) {
+          setSignedIn(false);
+          setTemplates([]);
+          setBuiltins([]);
+          setLoadFailed(false);
         }
-        if (!res.ok) throw new Error("templates load failed");
-        const data = (await res.json()) as {
-          templates?: TemplateSummary[];
-          builtins?: TemplateSummary[];
-        };
-        if (!cancelled) {
-          setTemplates(data.templates ?? []);
-          setBuiltins(data.builtins ?? []);
-        }
-      } catch {
-        if (!cancelled) setLoadError(dict.templatesLoadError);
-      } finally {
-        wait.done();
+        return;
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [dict.templatesLoadError]);
+      if (!res.ok) throw new Error("templates load failed");
+      const data = (await res.json()) as {
+        templates?: TemplateSummary[];
+        builtins?: TemplateSummary[];
+      };
+      // A 200 without both lists is a failed load, not an empty
+      // library with the starters gone.
+      if (!Array.isArray(data.templates) || !Array.isArray(data.builtins)) {
+        throw new Error("templates load failed");
+      }
+      if (current()) {
+        setTemplates(data.templates);
+        setBuiltins(data.builtins);
+        setLoadFailed(false);
+      }
+    } catch {
+      if (current()) setLoadFailed(true);
+    } finally {
+      wait.done();
+      if (current()) setListLoading(false);
+    }
+    // `lang` is the refresh trigger (see above), not read here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
+
+  useEffect(() => {
+    void loadList();
+  }, [loadList]);
 
   // Pre-select from the dashboard's "Use for a new event" link, once.
   useEffect(() => {
@@ -415,11 +411,12 @@ export default function TemplatePicker({
     if (previewLoadingId === t.id) {
       return (<DelayedLoading><SkeletonRows rows={1} label={dict.nightBeingSet} className="mt-2" /></DelayedLoading>);
     }
-    if (previewError) {
+    if (previewErrorId === t.id) {
       return (
-        <p role="alert" className="mt-2 text-sm font-semibold">
-          {previewError}
-        </p>
+        <LoadFailedNotice
+          onRetry={() => void loadPreview(t.id)}
+          retryBusy={previewLoadingId === t.id}
+        />
       );
     }
     return null;
@@ -434,12 +431,18 @@ export default function TemplatePicker({
           anonymous visitors. The old dead sign-in line used to be
           the whole picker for them; the gallery replaces it, and the
           sign-in action moves below as the path to YOUR templates. */}
-      {templates === null && builtins === null && !loadError ? (
+      {templates === null && builtins === null && !loadFailed ? (
         // Details Wave 1 (Slice 4, audit H9): shaped starter
         // skeleton in the initial HTML — never a bare "Loading…".
         <StarterRowsSkeleton dict={dict} />
       ) : (
         <>
+          {loadFailed && (
+            <LoadFailedNotice
+              onRetry={() => void loadList()}
+              retryBusy={listLoading}
+            />
+          )}
           {builtins !== null && builtins.length > 0 && (
             <div className="mt-4">
               <h3 className="text-sm font-bold">{dict.templatesStartersTitle}</h3>
@@ -498,12 +501,10 @@ export default function TemplatePicker({
                 {dict.accountSignIn}
               </Link>
             </div>
-          ) : loadError ? (
-            <p role="alert" className="mt-3 text-sm font-semibold">
-              {loadError}
-            </p>
           ) : templates === null ? (
-            <DelayedLoading><SkeletonRows rows={3} label={dict.nightBeingSet} className="mt-3" /></DelayedLoading>
+            loadFailed ? null : (
+              <DelayedLoading><SkeletonRows rows={3} label={dict.nightBeingSet} className="mt-3" /></DelayedLoading>
+            )
           ) : (
             <div className="mt-4">
               <h3 className="text-sm font-bold">{dict.templatesYourTitle}</h3>
@@ -539,10 +540,16 @@ export default function TemplatePicker({
         </>
       )}
 
-      {oneError && (
+      {oneError?.kind === "signin" && (
         <p role="alert" className="mt-2 text-sm font-semibold">
-          {oneError}
+          {dict.templatesNeedsSignIn}
         </p>
+      )}
+      {oneError?.kind === "load" && (
+        <LoadFailedNotice
+          onRetry={() => void select(oneError.id, oneError.fromEvent)}
+          retryBusy={loadingOne}
+        />
       )}
       {selectedId && (
         <div className="mt-3 flex items-center justify-between gap-3">

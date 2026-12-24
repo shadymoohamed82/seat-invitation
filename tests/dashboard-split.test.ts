@@ -197,7 +197,7 @@ describe("dashboard split — structural pins", () => {
   it("the hook owns loading, the 3s poll, and every action handler", () => {
     for (const marker of [
       "hostFetch(`/api/events/${eventId}`",
-      "startPoller(tick, { baseMs: 3000 })",
+      "phasePollBaseMs(eventDate, Date.now(), true)",
       "patchSettings",
       "guestAction",
       "confirmVipAssign",

@@ -15,7 +15,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
 import { LoadFailedNotice, Skeleton } from "@/components/ui";
 import { defaultHallSections, sectionCounts, type HallSection, type HallSectionId } from "@/lib/shared/hall-sections";
-import { startPoller } from "@/lib/shared/poll-schedule";
+import { phasePollBaseMs, startPoller } from "@/lib/shared/poll-schedule";
 
 /**
  * The hallSections value renders from props — SettingsForm owns
@@ -76,6 +76,10 @@ export default function SeparateHallsSection({
   // initial list must not render as zero counts / no guests.
   const [assignmentsLoaded, setAssignmentsLoaded] = useState(false);
   const [loadBusy, setLoadBusy] = useState(false);
+  // Event start from the assignment payload (event.date rides the
+  // same GET) — the poll's phase clock below. Null until a load
+  // lands (or if the payload carries none): unknown fails fast.
+  const [eventDate, setEventDate] = useState<string | null>(null);
   const loadSeq = useRef(0);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   // Bumped by every successful assign: a reload that started
@@ -115,6 +119,10 @@ export default function SeparateHallsSection({
         return loadAssignments();
       }
       const nextGuests = (data as { guests: typeof guests }).guests;
+      const landedDate = (data as { event?: { date?: unknown } }).event?.date;
+      if (typeof landedDate === "string") {
+        setEventDate((prev) => (prev === landedDate ? prev : landedDate));
+      }
       setGuests(nextGuests);
       setTables((data as { tables: typeof tables }).tables);
       const listed = new Set(nextGuests.map((g) => g.id));
@@ -145,10 +153,18 @@ export default function SeparateHallsSection({
   // all move it) plus the door's focus refetch (door-view),
   // because the fingerprint carries no sectionId/partySize/table
   // edits: those made elsewhere land when the organizer returns
-  // to this window. Not phase-aware cadence: that exists for
-  // 300 guest invitation tabs, and section reception times are
-  // not the event date — one organizer tab polls like the
-  // dashboard it sits in. A failed tick is honest stale: the
+  // to this window. Cadence stays 3 s (urgent): the 30 s far
+  // phase exists for 300 guest invitation tabs, and section
+  // reception times are not the event date — one organizer tab
+  // polls like the dashboard it sits in. Only the stop is
+  // phase-aware (Inventory40, door pattern Inventory39): 12 h
+  // after the event start (event.date from the assignment
+  // payload, never a section time) the version poll ends, so a
+  // Night tab left open on a finished event stops paying
+  // 1200 requests/hour. The focus refetch stays — returning to
+  // the window loads once, and a reschedule landed elsewhere
+  // updates eventDate and restarts the poller. Unknown date
+  // fails fast at 3 s. A failed tick is honest stale: the
   // known list stays under the load-failed notice, the baseline
   // does not advance past a change whose reload failed, and
   // startPoller backs off. Halls off = no poller, no listener.
@@ -176,14 +192,16 @@ export default function SeparateHallsSection({
         return false;
       }
     };
-    const poller = startPoller(tick, { baseMs: 3000 });
+    const poller = startPoller(tick, {
+      baseMs: () => phasePollBaseMs(eventDate, Date.now(), true),
+    });
     const onFocus = () => { void loadAssignments(); };
     window.addEventListener("focus", onFocus);
     return () => {
       poller.stop();
       window.removeEventListener("focus", onFocus);
     };
-  }, [savedOn, eventId, loadAssignments]);
+  }, [savedOn, eventId, loadAssignments, eventDate]);
   const [bulkBusy, setBulkBusy] = useState(false);
   async function assignBulk(sectionId: HallSectionId | null) {
     if (selected.size === 0 || bulkBusy) return;

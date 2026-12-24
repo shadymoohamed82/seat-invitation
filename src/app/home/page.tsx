@@ -41,6 +41,12 @@ import { deriveHomePersona, resolveHomeView } from "@/lib/shared/home-persona";
 import TodayHero from "./TodayHero";
 import { deriveToday, TODAY_COPY } from "./today-model";
 import { loadPreparedCounts } from "./today-data";
+import {
+  attemptHomeLoad,
+  homeBundleShapeOk,
+  homeRetryHref,
+  homeSessionShapeOk,
+} from "./home-load";
 
 export const dynamic = "force-dynamic";
 
@@ -98,13 +104,27 @@ export default async function OrganizerHomePage({
   const dict = getDict(lang);
   // A dead / expired session token resolves to null — anonymous,
   // exactly like the GET /api/events precedent (never an error).
-  const session = await verifySessionToken(
-    cookieStore.get(SESSION_COOKIE)?.value,
+  // But a verify that THROWS (or returns a shapeless session) is
+  // an unknown, not signed-out: it must not take the whole page
+  // to the root error boundary, nor present the sign-in wall to a
+  // host who may be signed in. Honest load-failed + retry instead.
+  const sessionLoad = await attemptHomeLoad(
+    () => verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value),
+    homeSessionShapeOk,
   );
   // Market journey: register intent survives the wall — a visitor
   // headed somewhere specific (template, hall builder, team
   // invite) lands back there after signing in, never re-navigates.
   const params = await searchParams;
+  if (!sessionLoad.ok) {
+    return (
+      <main className="rise core-motion shape-shell shape-home ai-icon-safe-area pt-4">
+        <HostHeader eyebrow={dict.brand} title={dict.homeTitle} slim />
+        <HomeLoadFailed dict={dict} retryHref={homeRetryHref(params.view)} />
+      </main>
+    );
+  }
+  const session = sessionLoad.data;
   const nextPath = safeNextPath(params.next);
   if (session && nextPath) redirect(nextPath);
 
@@ -191,28 +211,70 @@ async function SignedInHome({
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
-  const home = await getOrganizerHome(accountId, lang);
-  // Phase 4 (O3): the account's own templates, surfaced below the
-  // events — the reuse source next to the reuse source (past
-  // events carry Duplicate; templates carry "Use for a new event").
-  // Loaded fresh here, like the counts: no cache, nothing to go
-  // stale. The section hides itself when the account has none.
-  const templates = await getHomeTemplates(accountId);
-  // Phase 4 (O4): the account's own organizer profile — the
-  // summary card above the events. Loaded fresh, like the counts.
-  const profile = await getOrganizerProfile(accountId);
-  const isOperator = await isOperatorAccount(accountId);
-  // Wave 3 Slice 3: the account's own halls for the My halls
-  // division (owner-scoped in SQL; another host's halls never ride).
-  const halls = await listHalls(accountId);
-  // Slice 6: team events shared with this account (flag-gated;
-  // [] while off, so today's home is unchanged).
-  const shared = teamWorkspacesEnabled() ? await listSharedWithMe(accountId) : [];
-  // Market journey: a draft's publish entry on its home card —
-  // owner-scoped draft list, flag-gated (off = no read, no entry).
-  const draftIds = accessFunnelEnabled()
-    ? new Set((await listUnpublishedDrafts(accountId)).map((d) => d.eventId))
-    : new Set<string>();
+  // Initial load, all-or-nothing honest (home-load.ts): a throw
+  // or a malformed shape from any loader renders the load-failed
+  // state with an in-place retry inside this shell — never the
+  // root error boundary taking the whole page down, and never a
+  // false empty/persona derived around a failed part (halls /
+  // profile / shared feed the persona; templates feed an empty
+  // state). Loaded fresh, like the counts: no cache, nothing to
+  // go stale, and no prior data exists on a server render to
+  // retain — retry is a fresh load of this same route.
+  const load = await attemptHomeLoad(async () => {
+    const home = await getOrganizerHome(accountId, lang);
+    // Phase 4 (O3): the account's own templates below the events;
+    // the section hides itself when the account has none.
+    const templates = await getHomeTemplates(accountId);
+    // Phase 4 (O4): the account's own organizer profile card.
+    const profile = await getOrganizerProfile(accountId);
+    const isOperator = await isOperatorAccount(accountId);
+    // Wave 3 Slice 3: the account's own halls (owner-scoped in
+    // SQL; another host's halls never ride).
+    const halls = await listHalls(accountId);
+    // Slice 6: team events shared with this account (flag-gated;
+    // [] while off, so today's home is unchanged).
+    const shared = teamWorkspacesEnabled()
+      ? await listSharedWithMe(accountId)
+      : [];
+    // Market journey: a draft's publish entry on its home card —
+    // owner-scoped draft list, flag-gated (off = no read, no entry).
+    const drafts = accessFunnelEnabled()
+      ? await listUnpublishedDrafts(accountId)
+      : [];
+    const venues = await listVenues();
+    const prepared = await loadPreparedCounts(accountId);
+    return {
+      home,
+      templates,
+      profile,
+      isOperator,
+      halls,
+      shared,
+      drafts,
+      venues,
+      prepared,
+    };
+  }, homeBundleShapeOk);
+  if (!load.ok) {
+    return (
+      <>
+        <HostHeader eyebrow={dict.brand} title={dict.homeTitle} slim />
+        <HomeLoadFailed dict={dict} retryHref={homeRetryHref(requestedView)} />
+      </>
+    );
+  }
+  const {
+    home,
+    templates,
+    profile,
+    isOperator,
+    halls,
+    shared,
+    drafts,
+    venues,
+    prepared,
+  } = load.data;
+  const draftIds = new Set(drafts.map((d) => d.eventId));
   const publishHref = (eventId: string) =>
     publishHrefFor({
       funnelEnabled: accessFunnelEnabled(),
@@ -252,7 +314,7 @@ async function SignedInHome({
     if (t.venueId) neededVenueIds.add(t.venueId);
   }
   const venueMaps: Record<string, HomeVenueMap> = {};
-  for (const v of await listVenues()) {
+  for (const v of venues) {
     if (!neededVenueIds.has(v.id)) continue;
     venueMaps[v.id] = {
       tables: toTablePreviews(layoutTablesForVenue(v)),
@@ -272,7 +334,7 @@ async function SignedInHome({
   const today = deriveToday({
     upcoming: home.upcoming,
     needs: home.needs,
-    prepared: await loadPreparedCounts(accountId),
+    prepared,
   });
 
   const needItems = home.needs.map((need) => ({
@@ -446,6 +508,44 @@ async function SignedInHome({
         <ClaimLegacyEvent dict={dict} />
       </details>
     </>
+  );
+}
+
+/**
+ * Initial-load failure, in place: the home shell and header stay,
+ * the existing loadFailed* copy says what happened in the active
+ * language, and the one next step retries this same /home (view
+ * preserved) — never a false empty state, never a dead end.
+ * Zero new dict keys.
+ */
+function HomeLoadFailed({
+  dict,
+  retryHref,
+}: {
+  dict: ReturnType<typeof getDict>;
+  retryHref: string;
+}) {
+  return (
+    <section
+      role="alert"
+      aria-label={dict.loadFailedTitle}
+      className="chrome-card mt-10 p-5"
+    >
+      <h2 className="chrome-title text-2xl">{dict.loadFailedTitle}</h2>
+      <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">
+        {dict.loadFailedWhy} {dict.loadFailedNext}
+      </p>
+      <p className="mt-4">
+        {/* Secondary, not gold: the signed-in body's one gold
+            primary stays the Today hero's next step. */}
+        <Link
+          href={retryHref}
+          className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
+        >
+          {dict.tryAgain}
+        </Link>
+      </p>
+    </section>
   );
 }
 
