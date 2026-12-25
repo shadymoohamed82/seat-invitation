@@ -84,7 +84,7 @@ export function OptionalNightSettings({
     <details data-optional-door data-optional-night open={open}
       onToggle={(e) => setOpen(e.currentTarget.open)}
       className="chrome-ink-2 mt-4 text-sm leading-relaxed">
-      <summary className="cursor-pointer">
+      <summary className="flex min-h-11 cursor-pointer items-center">
         {simpleConfirmation ? dict.optionalDoorQuiet : OPTIONAL_COPY[lang].line}{" "}
         <span className="font-semibold underline">
           {simpleConfirmation ? dict.optionalDoorQuietGo : OPTIONAL_COPY[lang].go}

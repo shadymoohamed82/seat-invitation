@@ -47,7 +47,9 @@ describe("dashboard notice clears on success, not only on dismiss", () => {
   it("patchSettings still records Saved and failures still notice", () => {
     const body = bodyOf("patchSettings");
     expect(body).toContain("setSavedAt(Date.now())");
-    expect(body).toContain("noticeForCode(dict, d.code, res.status)");
+    // Malformed-200 sweep: failure notice keys on res.ok, so an
+    // unreadable success body notices instead of claiming Saved.
+    expect(body).toContain("noticeForCode(dict, d.code, res.ok ? 0 : res.status)");
     expect(read("src/components/Dashboard.tsx"))
       .toContain("{!d.notice && <SavedFeedback");
   });

@@ -150,8 +150,10 @@ export default function DuplicateForm({
         signal: wait.signal,
         body: JSON.stringify({ name: name.trim(), date, withGuests, ...(aiInviteText ? { inviteText: aiInviteText } : {}) }),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      if (!res.ok || typeof data?.event?.id !== "string" ||
+          typeof data?.hostLink !== "string" ||
+          typeof data?.hostSecret !== "string") {
         setError({
           title: res.status === 429 ? dict.rateLimitedTitle : res.status === 403 ? dict.hostGateTitle : dict.errorTitle,
           reason: res.status === 429 ? dict.rateLimitedWhy : res.status === 403 ? dict.hostGateWhy : dict.errorWhy,

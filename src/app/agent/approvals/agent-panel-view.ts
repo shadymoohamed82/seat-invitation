@@ -286,11 +286,14 @@ export function analyticsView(
   };
 }
 
-/** The account's own events from /api/auth/me, shape-checked. */
-export function ownedEvents(data: unknown): OwnedEventOption[] {
-  if (!data || typeof data !== "object") return [];
+/** The account's own events from /api/auth/me, shape-checked.
+ * null = a malformed 200 (a failed load, never "no events");
+ * [] = signed out ({ signedIn: false }) or a real empty list. */
+export function ownedEvents(data: unknown): OwnedEventOption[] | null {
+  if (!data || typeof data !== "object") return null;
+  if ((data as { signedIn?: unknown }).signedIn === false) return [];
   const events = (data as { events?: unknown }).events;
-  if (!Array.isArray(events)) return [];
+  if (!Array.isArray(events)) return null;
   return events.filter((event): event is OwnedEventOption =>
     !!event && typeof event === "object"
     && typeof (event as OwnedEventOption).id === "string"

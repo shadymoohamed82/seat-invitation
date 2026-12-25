@@ -7,9 +7,66 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Design46 backend + GuestManager + labels batch
+- Finishing accumulation (2026-12-25, local package,
+  NOT pushed; one presence request to Shady after final
+  assembly report, no deletion card). Remote truth
+  unchanged: 8a26f3e, CI #515 literal Success, CodeQL
+  #310 Success, live /ar + /en 200 text-verified (not
+  mobile visual). Includes Design47 backend residuals +
+  TableResizeHandle lazy cut (below), studio draft
+  idempotency implemented (migration 054, account-scoped
+  hash only, retry replays same occasion, OpenAPI
+  regenerated with studioOperationId), public/organizer/
+  account/admin design fixes, guest worlds/hall/door
+  fixes (WeddingCeremonyDetails rides), silent-failure
+  sweep (48 files) + halls projection, Final-A leftovers
+  (photo actions, gold create/editor, sealed chrome,
+  11px floor, sealed focus, figma pin, ratchet extracts,
+  unwired .motion-icon-swap deleted R14), Final-B docs
+  truth (11 files, migrations 000-054 next free 055).
+  Axe stays manual-local: local ci.yml axe step unpushed
+  and excluded from the push, not a CI gate. Pricing
+  deferred/test amounts, lock OFF, no payment taken;
+  save-as-template, displayed pricing, teddy pill and
+  demo door PIN untouched (Shady decisions / deferred).
+  Gate 10/10 RED until human/operator/Shady proof lines
+  close; nothing here claims live until push + final-head
+  CI literal + live EN/AR verification.
+- Design47 backend residuals + resize-handle lazy cut
   (2026-12-25, local package, NOT pushed; one push card
   when Shady confirms present, no deletion card).
+  Design46 truth: pushed 8a26f3e, CI #515 literal
+  Success (11:40:41Z-11:46:09Z, all jobs success,
+  screens skipped), CodeQL #310 Success, live health
+  commit 8a26f3e with db true, /ar + /en 200
+  text-verified (not mobile visual). Backend lane A
+  residuals: deadline sweep decline disposition and
+  bulk decline-all settle in chunked batched UPDATEs
+  (seat-pick-batch.ts, shared with the clash tracker
+  extracted from seat-pick-bulk) instead of 3 queries
+  per request, decided_at still per-row in pending
+  order, host-decided rows in the race window skipped
+  never rewritten; approve-clean sweep judges from one
+  flag batch + one guest-status read with the clash
+  tracker preserving sequential keep-apart outcomes;
+  SELECT * closed on phone-resend candidate scan
+  (id/name/phone, full row once for the unique winner),
+  suggestSeating unseated scan, and single seat-pick
+  decide (tenant-scoped writes). Bundle lane C: editor-
+  only TableResizeHandle is a next/dynamic ssr:false
+  chunk instead of riding every SeatMap first load
+  (guest hall step, sample seat step, previews);
+  same component, props and render gate, no loading
+  shell. Lane B spec (studio draft idempotency
+  migration 054, token HIGH operator runbook, email
+  fail-closed state) was implemented in the finishing
+  accumulation above; token HIGH closure and email sender
+  remain operator/Shady-gated, not claimed done.
+  Save-as-template and displayed pricing amounts remain
+  Shady decisions queued; prices/lock untouched, no
+  auto-send.
+- Design46 backend + GuestManager + labels batch
+  (2026-12-25, pushed 8a26f3e - see Design47 above).
   Design45 truth: pushed 4718846, CI literal Success
   (~7 min, run 51704095196) incl. build/bundle-budget
   step — invite first-load fix proven on CI itself, zero

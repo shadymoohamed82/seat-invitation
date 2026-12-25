@@ -47,10 +47,14 @@ describe("agentic8-a dark matrix defects", () => {
       expect(src).toContain('color: "var(--gold-text)"');
     }
     // Creation stepper current-step label: measured 3.77:1 in the
-    // dark matrix (11px gold-deep on the night ground).
+    // dark matrix (gold-deep on the night ground). Final-A: gold
+    // is wedding-only — a non-wedding occasion label is its world
+    // accent mixed toward chrome ink (AA in both modes); wedding
+    // keeps var(--gold-text) exactly.
     const stepper = read("src/components/new-event/CreationStepper.tsx");
     expect(stepper).not.toContain('"#8A6D1B"');
-    expect(stepper).toContain('current ? "var(--gold-text)" : undefined');
+    expect(stepper).toContain(': "var(--gold-text)"');
+    expect(stepper).toContain("color-mix(in srgb, ${accent} 55%, var(--chrome-ink))");
   });
 
   it("persona-door numerals mix toward ink in dark, no brightness filter", () => {

@@ -104,7 +104,10 @@ export function createInviteHoldQueue(deps: InviteHoldQueueDeps) {
       // map (the soft-held seat does NOT count as a real hold — the
       // invite GET overlays it as HELD with no holder, so the count
       // below never mistakes it for one).
-      if (res.status === 202 && d.code === "HOLD_PENDING" && d.request) {
+      if (res.status === 202 && d.code === "HOLD_PENDING" &&
+          d.request && typeof d.request.id === "string" &&
+          typeof d.request.tableLabel === "string" &&
+          typeof d.request.seatLabel === "string") {
         const req = d.request as { id: string; tableLabel: string; seatLabel: string };
         setPendingRequest({ requestId: req.id, tableLabel: req.tableLabel, seatLabel: req.seatLabel });
         pendingRequestRef.current = req.id;

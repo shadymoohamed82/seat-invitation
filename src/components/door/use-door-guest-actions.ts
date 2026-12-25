@@ -85,8 +85,11 @@ async function searchGuests() {
       return;
     }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    setSearchResults(Array.isArray(data?.guests) ? data.guests : []);
+    const data = await res.json().catch(() => null);
+    // Malformed 200 is a failed search (local list / offline
+    // notice below), never "no guest by that name".
+    if (!Array.isArray(data?.guests)) throw new Error("search shape");
+    setSearchResults(data.guests);
   } catch {
     // The network failed (flaky venue Wi-Fi, not just navigator
     // offline): the local list may still answer the name. Only
@@ -142,8 +145,10 @@ async function openGuest(guestId: string) {
     }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    const g = (data?.guests as DoorGuest[] | undefined)?.[0];
-    if (g) { setSelected(g); return; }
+    const g = (Array.isArray(data?.guests)
+      ? data.guests as DoorGuest[] : undefined)?.[0];
+    if (g && typeof g.guestId === "string" &&
+        typeof g.guestName === "string") { setSelected(g); return; }
     throw new Error("guest detail shape");
   } catch {
     // The refetch failed after the online check (flaky Wi-Fi or
@@ -217,7 +222,12 @@ async function manualCheckIn(
         ...(pin ? { pin } : {}),
       }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && typeof data.enteredAt !== "string") {
+      // Malformed 200: queue under the same operation id (the
+      // catch below) instead of marking ARRIVED on no evidence.
+      throw new Error("manual shape");
+    }
     if (!res.ok) {
       if (!isLatest()) return; // superseded: the newer action owns the card
       if (res.status !== 403) vibrateDoorVerdict("not-admitted");
@@ -359,7 +369,12 @@ async function recordWalkInAtDoor(name: string, partySize: number, sectionId?: "
     });
     if (res.status === 409) return dict.conflictWhy;
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const w = await res.json();
+    const w = await res.json().catch(() => null);
+    if (!w || !["admitted", "pending", "closed"].includes(w.outcome)) {
+      // Malformed 200: queue the walk-in (catch below) instead
+      // of telling the door "pending" for a party never recorded.
+      throw new Error("walkin shape");
+    }
     void refreshStillOutside();
     if (w.outcome === "admitted") return dict.rushWalkInAdmitted;
     if (w.outcome === "closed") return dict.rushWalkInClosed;

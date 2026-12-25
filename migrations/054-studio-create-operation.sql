@@ -1,0 +1,25 @@
+-- 054-studio-create-operation.sql — studio publish idempotency
+-- (Finishing lane 1, Design47-B section 1).
+--
+-- The Studio draft lives only on the host's device. A partial
+-- film/design save, a lost POST response, or a closed tab left
+-- that draft reading as unpublished on return, and Publish
+-- minted a SECOND occasion, orphaning the first. The draft now
+-- carries a draftId; the create body sends it as
+-- studioOperationId and the route derives
+-- sha256("studio-create" + accountId + operationId) and stores
+-- ONLY that account-scoped hash here, stamped inside the
+-- creation transaction (the 053 guest-import pattern). A retry
+-- finds its occasion by key and replays it — replayed:true, no
+-- secrets re-issued; another account's key differs by
+-- construction, so it can never replay or claim this row. The
+-- unique index is the race backstop behind the advisory lock.
+-- NULL for every existing and non-studio event: no backfill, no
+-- behaviour change. Legacy device drafts without a draftId mint
+-- one on first restore; one whose occasion was already created
+-- before this fix can still duplicate exactly once, bounded by
+-- the 14-day local draft expiry. No PII, no account id, no raw
+-- operation id stored; the key dies with the event row.
+-- Additive only, same statements on SQLite + Postgres.
+ALTER TABLE events ADD COLUMN studio_operation_key TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_events_studio_op ON events(studio_operation_key);

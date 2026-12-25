@@ -216,7 +216,7 @@ export function StaleDataLine({
           <button
             type="button"
             onClick={onRetry}
-            className="font-semibold underline underline-offset-2"
+            className="inline-flex min-h-11 items-center px-2 font-semibold underline underline-offset-2"
           >
             {dict.tryAgain}
           </button>

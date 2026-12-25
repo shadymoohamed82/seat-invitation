@@ -67,7 +67,7 @@ describe("useInviteFlow — decline / rejoin check their response (regression)",
 
   /** The step change must sit AFTER the ok-check, with a `return` between them. */
   function expectNoAdvanceOnFailure(body: string, stepCall: string) {
-    const okCheck = body.indexOf("if (!res.ok)");
+    const okCheck = body.search(/if \(!res\.ok[ )|]/);
     expect(okCheck, "the ok-check").toBeGreaterThanOrEqual(0);
     const advance = body.indexOf(stepCall);
     expect(advance, stepCall).toBeGreaterThan(okCheck);
@@ -83,7 +83,7 @@ describe("useInviteFlow — decline / rejoin check their response (regression)",
 
   it("decline checks the response and never advances to 'declined' on failure", () => {
     const body = fnBody("async function decline()", "async function rejoin()");
-    expect(body).toContain("res.ok");
+    expect(body).toContain("if (!res.ok || d.declined !== true)");
     expect(body).toContain("setNotice(");
     expect(body).toContain("noticeForCode(");
     // The arm-first tap is untouched: the first tap still only arms.
@@ -110,7 +110,7 @@ describe("useInviteFlow — decline / rejoin check their response (regression)",
 
   it("rejoin checks the response and never advances to 'invite' on failure", () => {
     const body = fnBody("async function rejoin()", "function toggleChangeSeat");
-    expect(body).toContain("res.ok");
+    expect(body).toContain("if (!res.ok || !d.guest");
     expect(body).toContain("setNotice(");
     expect(body).toContain("noticeForCode(");
     expectNoAdvanceOnFailure(body, 'setStep("invite")');
@@ -154,9 +154,9 @@ describe("useInviteFlow — submitChange already checks its response (verificati
     const end = hook.indexOf("function startSeatChange", start);
     expect(end).toBeGreaterThan(start);
     const body = hook.slice(start, end);
-    expect(body).toContain("res.ok");
+    expect(body).toContain("if (!res.ok || !Array.isArray(d.seats))");
     expect(body).toContain("setNotice(noticeForCode(");
-    const okCheck = body.indexOf("if (!res.ok)");
+    const okCheck = body.search(/if \(!res\.ok[ )|]/);
     const advance = body.indexOf('setStep("card")');
     expect(advance).toBeGreaterThan(okCheck);
     expect(body.slice(okCheck, advance)).toContain("return;");

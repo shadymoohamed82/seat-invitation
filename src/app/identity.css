@@ -1080,18 +1080,6 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
   stroke-dashoffset: 0;
 }
 .motion-count-badge { display: inline-block; }
-.motion-icon-swap { display: inline-grid; }
-.motion-icon-swap > * {
-  grid-area: 1 / 1;
-  transition:
-    opacity var(--motion-quick) var(--ease-standard),
-    transform var(--motion-quick) var(--ease-decelerate);
-}
-.motion-icon-swap > [data-active="false"] {
-  opacity: 0;
-  transform: scale(var(--motion-scale-in));
-  pointer-events: none;
-}
 @media (prefers-reduced-motion: no-preference) {
   .motion-success-check-path {
     animation: motion-check-draw var(--motion-slow) var(--ease-decelerate) backwards;
@@ -1133,5 +1121,4 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
     animation: none;
   }
   .motion-success-check-path { stroke-dashoffset: 0; }
-  .motion-icon-swap > * { transition: none; }
 }

@@ -20,6 +20,21 @@ import {
   type PendingRequest,
 } from "@/lib/shared/invite-flow-logic";
 
+/** Real invite payload shape: guest + event objects and the
+ * tables/seats lists. A malformed 200 is a failed load (error
+ * screen + retry), never a crash or an empty invitation. */
+export function isInvitePayload(v: unknown): v is InviteData {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  const d = v as { guest?: unknown; event?: unknown;
+    tables?: unknown; seats?: unknown };
+  const rec = (x: unknown) =>
+    !!x && typeof x === "object" && !Array.isArray(x);
+  return rec(d.guest) && rec(d.event) &&
+    typeof (d.guest as { id?: unknown }).id === "string" &&
+    typeof (d.event as { id?: unknown }).id === "string" &&
+    Array.isArray(d.tables) && Array.isArray(d.seats);
+}
+
 export interface ApplyInvitePayloadDeps {
   setData: Dispatch<SetStateAction<InviteData | null>>;
   setError: Dispatch<SetStateAction<string | null>>;
@@ -150,7 +165,8 @@ export async function loadInviteData(
       setInvalidLink(true);
       throw new Error(dict.error);
     }
-    const next: InviteData = await res.json();
+    const next: unknown = await res.json().catch(() => null);
+    if (!isInvitePayload(next)) throw new Error(dict.error);
     return applyPayload(next);
   } catch (err) {
     // v2.23 (F8): a load failure is not "something was saved" and
@@ -175,8 +191,8 @@ export async function applyInviteActionPayload(
   invite: unknown,
 ): Promise<InviteData | null> {
   const { applyPayload, loadData } = deps;
-    if (invite && typeof invite === "object") {
-      return applyPayload(invite as InviteData);
+    if (isInvitePayload(invite)) {
+      return applyPayload(invite);
     }
     return loadData();
 }
@@ -206,7 +222,15 @@ export async function pollInviteVersion(
       return true;
     }
     if (!res.ok) return false;
-    const { version, guestStatus, requestsVersion } = await res.json();
+    const body = await res.json().catch(() => null) as
+      { version?: unknown; guestStatus?: unknown;
+        requestsVersion?: unknown } | null;
+    if (typeof body?.version !== "string" ||
+        typeof body.guestStatus !== "string") return false;
+    const { version, guestStatus } = body as
+      { version: string; guestStatus: string };
+    const requestsVersion = typeof body.requestsVersion === "string"
+      ? body.requestsVersion : null;
     if (versionRef.current === null) {
       versionRef.current = version;
       statusRef.current = guestStatus;

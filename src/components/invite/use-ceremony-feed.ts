@@ -24,7 +24,10 @@ export function useCeremonyFeed(step: string, eventId: string | null) {
     fetch(`/api/events/${eventId}/wedding-film`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((body) => {
-        if (!cancelled && body) setCeremonyFeed(body.ceremony ?? null);
+        if (cancelled || !body) return;
+        const c = body.ceremony;
+        setCeremonyFeed(
+          c && typeof c === "object" && !Array.isArray(c) ? c : null);
       })
       .catch(() => {
         /* directions fall back to the venue rule alone */

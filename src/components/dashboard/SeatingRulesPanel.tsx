@@ -277,10 +277,10 @@ export default function SeatingRulesPanel({
         } finally {
           wait.done();
         }
-        if (!res.ok) {
-          const data = (await res.json().catch(() => null)) as {
-            error?: string;
-          } | null;
+        const data = (await res.json().catch(() => null)) as {
+          error?: string; rule?: { id?: unknown };
+        } | null;
+        if (!res.ok || typeof data?.rule?.id !== "string") {
           const serverError = data?.error ?? "";
           if (/already exists/.test(serverError)) {
             failed = dict.rulesDuplicate;
@@ -351,7 +351,9 @@ export default function SeatingRulesPanel({
     } finally {
       wait.done();
     }
-    if (!res.ok) {
+    const data = await res.json().catch(() => null) as
+      { removed?: unknown } | null;
+    if (!res.ok || data?.removed !== true) {
       setRemoveError(dict.rulesRemoveFailed);
       setConfirmRemoveId(null);
       return;

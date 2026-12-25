@@ -96,14 +96,20 @@ export default function OperatorClient({
 
   async function refresh() {
     const ledger = await call("/api/operator/ledger");
-    if (ledger) setPasses(ledger.passes as OperatorPassView[]);
+    if (ledger && Array.isArray(ledger.passes)) {
+      setPasses(ledger.passes as OperatorPassView[]);
+    } else if (ledger) setNotice(noticeForCode(dict, "", 0));
     const audit = await call("/api/operator/audit");
-    if (audit) setEntries(audit.entries as AuditEntryView[]);
+    if (audit && Array.isArray(audit.entries)) {
+      setEntries(audit.entries as AuditEntryView[]);
+    } else if (audit) setNotice(noticeForCode(dict, "", 0));
   }
 
   async function stepUp() {
     const data = await call("/api/operator/step-up", { method: "password", password });
-    if (data) { setSteppedUp(true); setPassword(""); setDone(dict.operatorStepUpDone); }
+    if (data && data.steppedUp === true) {
+      setSteppedUp(true); setPassword(""); setDone(dict.operatorStepUpDone);
+    } else if (data) setNotice(noticeForCode(dict, "", 0));
   }
 
   async function grant() {
@@ -111,7 +117,9 @@ export default function OperatorClient({
       targetAccountId: target.trim(), guestCap: cap, source,
       sourceRef: sourceRef.trim() || undefined, reason: reason.trim(),
     });
-    if (data) { await refresh(); setDone(dict.operatorPassGranted); }
+    if (data && data.pass && typeof data.pass === "object") {
+      await refresh(); setDone(dict.operatorPassGranted);
+    } else if (data) setNotice(noticeForCode(dict, "", 0));
   }
 
   async function issueCode() {
@@ -123,8 +131,11 @@ export default function OperatorClient({
         ? Math.round(pounds * 100) : undefined,
       currency: "EGP", reason: reason.trim(),
     });
-    if (data) {
-      setIssuedCode(String(data.code));
+    if (data && typeof data.code !== "string") {
+      // Never show "undefined" as an issued code or flip the row.
+      setNotice(noticeForCode(dict, "", 0));
+    } else if (data) {
+      setIssuedCode(data.code as string);
       setRequests((rows) => rows.map((r) =>
         r.eventId === actEvent.trim() ? { ...r, status: "code_issued" } : r));
     }
@@ -132,7 +143,9 @@ export default function OperatorClient({
 
   async function search() {
     const data = await call(`/api/operator/search?q=${encodeURIComponent(query.trim())}`);
-    if (data) setFound(data.accounts as typeof found);
+    if (data && Array.isArray(data.accounts)) {
+      setFound(data.accounts as typeof found);
+    } else if (data) setNotice(noticeForCode(dict, "", 0));
   }
 
   async function act(pass: OperatorPassView, action: string) {
@@ -144,7 +157,9 @@ export default function OperatorClient({
     if (action === "cap") body.guestCap = cap;
     if (action === "move") body.targetAccountId = moveTarget.trim();
     const data = await call(`/api/operator/passes/${pass.id}`, body);
-    if (data) { await refresh(); setDone(dict.operatorActionDone); }
+    if (data && data.pass && typeof data.pass === "object") {
+      await refresh(); setDone(dict.operatorActionDone);
+    } else if (data) setNotice(noticeForCode(dict, "", 0));
   }
 
   const card = "mt-6 rounded-2xl border p-5";
@@ -152,7 +167,7 @@ export default function OperatorClient({
   const label = "block text-sm font-semibold";
   const field = "mt-1 w-full rounded-xl border px-3 py-2.5 text-base";
   const goldBtn = "btn-gold rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50";
-  const plainBtn = "rounded-full border px-3 py-1.5 text-xs font-bold disabled:opacity-50";
+  const plainBtn = "pill-action rounded-full border px-3 py-1.5 text-xs font-bold disabled:opacity-50";
 
   return (
     <div>

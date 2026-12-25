@@ -13,8 +13,13 @@ describe("clarity wayfinding frame", () => {
     // never a top-level destination again.
     expect(spine).not.toContain("templatesTitle");
   });
-  it("trust and duplicate pages use the frame, templates has no duplicate nav", () => {
-    expect(read("src/components/trust/TrustChrome.tsx")).toContain("<HostHeader");
+  it("trust uses the public header (stranger, not signed-in spine), duplicate uses the frame, templates has no duplicate nav", () => {
+    const trust = read("src/components/trust/TrustChrome.tsx");
+    expect(trust).not.toContain("<HostHeader");
+    expect(trust).toContain("data-public-header");
+    expect(trust).toContain('href={localizedHref("/", lang)}');
+    expect(trust).toContain('href={localizedHref("/home", lang)}');
+    expect(trust).toContain("<LanguageToggle />");
     expect(read("src/components/DuplicateForm.tsx")).toContain("<HostHeader");
     expect(read("src/app/templates/page.tsx")).not.toContain("<OrganizerNav");
   });

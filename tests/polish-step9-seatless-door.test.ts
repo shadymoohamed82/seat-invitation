@@ -180,6 +180,7 @@ describe.skipIf(!HAS_JSDOM)("Step 9 item 4 — seatless door success has no seat
           expected: opts.expected ?? 1,
           stillOutside: opts.list ?? [],
           pendingApproval: [],
+          arrivedRecent: 0,
         });
       }
       if (u.startsWith("/api/checkin/guests")) {

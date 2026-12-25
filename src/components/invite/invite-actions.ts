@@ -109,7 +109,7 @@ export function createInviteActions(deps: InviteActionsDeps) {
           ),
         }),
       });
-      const d = await res.json();
+      const d = await res.json().catch(() => ({}));
       if (!res.ok) {
         setNotice(noticeForCode(dict, d.code, res.status));
         await load();
@@ -120,7 +120,8 @@ export function createInviteActions(deps: InviteActionsDeps) {
       }
       // S-22: the confirm response carries the fresh payload — apply
       // it instead of the follow-up GET (one round trip saved).
-      await applyActionPayload(d.invite);
+      const applied = await applyActionPayload(d.invite);
+      if (!applied) return; // load-failed screen owns it; meal kept
       setStep("card");
     } catch {
       // S-22 (keep-alive loss mode, S-21): the confirm POST threw —
@@ -154,7 +155,7 @@ export function createInviteActions(deps: InviteActionsDeps) {
     try {
       const res = await fetch(`/api/invite/${token}/decline`, { method: "POST" });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || d.declined !== true) {
         // Wave 6 (K2): the old code ignored the response and moved to
         // the "declined" step even when the decline had failed — the
         // guest believed they had declined while the host still
@@ -162,7 +163,7 @@ export function createInviteActions(deps: InviteActionsDeps) {
         // notice and the guest stays on the current step; the reload
         // is what corrects the step if the server DID decline and
         // only the response was lost.
-        setNotice(noticeForCode(dict, d.code, res.status));
+        setNotice(noticeForCode(dict, d.code, res.ok ? 0 : res.status));
         await load();
         return;
       }
@@ -184,14 +185,14 @@ export function createInviteActions(deps: InviteActionsDeps) {
     try {
       const res = await fetch(`/api/invite/${token}/rejoin`, { method: "POST" });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || !d.guest || typeof d.guest !== "object") {
         // Wave 6 (K2): same bug class as decline — the old code
         // ignored the response and moved back to the "invite" step
         // even when the rejoin had failed, so the guest believed they
         // were coming back while the host still counted them as
         // declined. A failure now shows the shared notice and the
         // guest stays on the declined step.
-        setNotice(noticeForCode(dict, d.code, res.status));
+        setNotice(noticeForCode(dict, d.code, res.ok ? 0 : res.status));
         await load();
         return;
       }
@@ -232,8 +233,9 @@ export function createInviteActions(deps: InviteActionsDeps) {
         body: JSON.stringify({ seatIds, meal: changeMeal }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setNotice(noticeForCode(dict, d.code, res.status));
+      if (!res.ok || !Array.isArray(d.seats)) {
+        // Selection + meal preserved for the retry.
+        setNotice(noticeForCode(dict, d.code, res.ok ? 0 : res.status));
         await load();
         return;
       }

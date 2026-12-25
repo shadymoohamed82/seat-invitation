@@ -67,8 +67,8 @@ export default function GuestAsk({
   if (!open) {
     return (
       <p className="mt-6 text-center">
-        <button type="button" onClick={() => setOpen(true)}
-          className="text-sm font-semibold underline"
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={false}
+          className="inline-flex min-h-11 items-center px-3 text-sm font-semibold underline"
           style={{ color: eyebrowGold(theme) }}>
           {d.askTitle}
         </button>
@@ -80,12 +80,19 @@ export default function GuestAsk({
     <section aria-label={d.askTitle}
       className="mx-auto mt-6 max-w-md rounded-3xl border p-4 text-start"
       style={{ borderColor: `${theme.gold}66`, background: theme.surface }}>
-      <h2 className="font-serif text-lg font-semibold">{d.askTitle}</h2>
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="font-serif text-lg font-semibold">{d.askTitle}</h2>
+        <button type="button" onClick={() => setOpen(false)} aria-expanded={true}
+          aria-label={dict.cancel}
+          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border text-sm font-semibold">
+          ✕
+        </button>
+      </div>
       <p className="mt-1 text-sm opacity-70">{d.askWhat}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {chips.map((chip) => (
           <button key={chip} type="button" disabled={busy}
-            className="pill-action rounded-full border px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
+            className="pill-action min-h-11 rounded-full border px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
             onClick={() => void ask({ chip })}>
             {d[CHIP_LABEL[chip]]}
           </button>
@@ -95,7 +102,7 @@ export default function GuestAsk({
         <div className="mt-3 flex gap-2">
           <input value={question} onChange={(e) => setQuestion(e.target.value)}
             placeholder={d.askPlaceholder} aria-label={d.askPlaceholder}
-            className="min-w-0 flex-1 rounded-full border bg-transparent px-3 py-2 text-sm"
+            className="min-h-11 min-w-0 flex-1 rounded-full border bg-transparent px-3 py-2 text-sm"
             onKeyDown={(e) => {
               if (e.key === "Enter" && question.trim()) {
                 void ask({ question: question.trim() });
@@ -103,7 +110,7 @@ export default function GuestAsk({
               }
             }} />
           <button type="button" disabled={busy || !question.trim()}
-            className="pill-action shrink-0 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            className="pill-action min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
             onClick={() => {
               void ask({ question: question.trim() });
               setQuestion("");
@@ -118,7 +125,7 @@ export default function GuestAsk({
           {result.link && (
             <p className="mt-2">
               <a href={result.link} target="_blank" rel="noreferrer"
-                className="font-semibold underline" style={{ color: eyebrowGold(theme) }}>
+                className="inline-flex min-h-11 items-center font-semibold underline" style={{ color: eyebrowGold(theme) }}>
                 {d.askDirections}
               </a>
             </p>
@@ -126,7 +133,7 @@ export default function GuestAsk({
           {!result.known && lastQuestion && (
             <>
               <button type="button" aria-live="polite"
-                className="pill-action mt-2 rounded-full border px-3 py-1 font-semibold"
+                className="pill-action mt-2 min-h-11 rounded-full border px-3 py-1 font-semibold"
                 onClick={async () => {
                   // Copy honesty (the shared CopyButton pattern in
                   // ui.tsx, inlined so the lazy guest chunk does not
@@ -172,7 +179,7 @@ export default function GuestAsk({
           )}
         </div>
       )}
-      <p className="mt-3 text-xs opacity-60">{d.askDisclosure}</p>
+      <p className="mt-3 text-[13px] opacity-75">{d.askDisclosure}</p>
     </section>
   );
 }

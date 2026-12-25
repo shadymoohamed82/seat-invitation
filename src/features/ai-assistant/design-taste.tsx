@@ -82,8 +82,9 @@ export function AiDesignTaste({
           if (!cancelled) setSignIn(true);
           return;
         }
-        const data = await res.json();
+        const data = await res.json().catch(() => null);
         if (cancelled) return;
+        if (!data || !("head" in data)) { setFailed(true); return; }
         if (!data.head) {
           setNoHead(true);
           return;
@@ -143,8 +144,11 @@ export function AiDesignTaste({
         }
         throw new Error("directions-refused");
       }
-      const data = await res.json();
-      setDirections(data.directions ?? []);
+      const data = await res.json().catch(() => null);
+      if (!data || !Array.isArray(data.directions)) {
+        throw new Error("directions shape");
+      }
+      setDirections(data.directions);
     } catch {
       setFailed(true);
     } finally {
@@ -179,7 +183,12 @@ export function AiDesignTaste({
           confirmHash: selected.confirmHash,
         }),
       });
-      if (!res.ok) throw new Error("apply-refused");
+      const data = await res.json().catch(() => null) as
+        { revision?: { doc?: unknown; revision?: unknown } } | null;
+      if (!res.ok || !data?.revision?.doc ||
+          typeof data.revision.revision !== "number") {
+        throw new Error("apply-refused");
+      }
       intentKey.current = null;
       // Editor behind the panel syncs: head refresh + catalogue
       // design into the film guests read. Preview stays truth.

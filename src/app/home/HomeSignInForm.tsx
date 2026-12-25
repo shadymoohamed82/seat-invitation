@@ -76,16 +76,21 @@ export default function HomeSignInForm({
         body: JSON.stringify({ email: email.trim(), password }),
       });
       const data = (await res.json().catch(() => ({}))) as {
-        resetCode?: string;
+        resetCode?: unknown;
+        account?: unknown;
         code?: string;
       };
-      if (!res.ok) {
-        setNotice(noticeForCode(dict, data.code, res.status));
+      if (!res.ok ||
+          (kind === "register" && typeof data.resetCode !== "string") ||
+          !data.account || typeof data.account !== "object") {
+        // Malformed 200: password + form stay; never march past
+        // the once-shown reset code or claim a sign-in.
+        setNotice(noticeForCode(dict, data.code, res.ok ? 0 : res.status));
         return;
       }
       // Registration shows the reset code ONCE — the host saves it
       // before the list appears. Sign-in goes straight to the list.
-      if (kind === "register" && data.resetCode) {
+      if (kind === "register" && typeof data.resetCode === "string") {
         setFreshResetCode(data.resetCode);
         setPassword("");
         return;
@@ -121,9 +126,10 @@ export default function HomeSignInForm({
           newPassword,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as { code?: string };
-      if (!res.ok) {
-        setNotice(noticeForCode(dict, data.code, res.status));
+      const data = (await res.json().catch(() => ({}))) as
+        { code?: string; reset?: unknown };
+      if (!res.ok || data.reset !== true) {
+        setNotice(noticeForCode(dict, data.code, res.ok ? 0 : res.status));
         return;
       }
       setResetDone(true);

@@ -114,12 +114,12 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
 
   return (
     <>
-    {/* Menu outside <main>: .rise transform vs fixed bar/rail. */}
+    {/* Menu outside <main>: fixed bar/rail vs page flow. First paint never washes out — no whole-page opacity entrance. */}
     <HostMenu eventName={event.name} settingsHref={d.settingsHref}
       duplicateHref={d.duplicateHref} needs={needs} caps={caps}
       activePlace={place.active} />
     <main
-      className="host-interior chrome-bg rise min-h-screen px-4 ai-icon-safe-area host-menu-safe-area pt-5 sm:px-6 lg:ps-72 lg:pt-8"
+      className="host-interior chrome-bg min-h-screen px-4 ai-icon-safe-area host-menu-safe-area pt-5 sm:px-6 lg:ps-72 lg:pt-8"
     >
       <div className="host-shell pb-16">
         <DashboardHeader event={event} venue={venue} theme={theme}

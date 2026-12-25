@@ -171,7 +171,7 @@ export default async function TemplatesGalleryPage({
   );
 
   return (
-    <main className={`rise core-motion mx-auto px-5 pb-20 pt-6 ${persona === null ? "max-w-5xl" : "max-w-3xl"}`}>
+    <main className={`core-motion mx-auto px-5 pb-20 pt-6 ${persona === null ? "max-w-5xl" : "max-w-3xl"}`}>
       {/* Public header: brand home + sign-in + toggles. The
           signed-in spine read as an app bottom-nav here and
           confused strangers (390px audit 2026-12-22). */}
@@ -184,7 +184,6 @@ export default async function TemplatesGalleryPage({
           <Link href={localizedHref("/home", lang)} className="inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-bold" style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
             {dict.landingHostSignIn}
           </Link>
-          <ThemeToggle />
           <LanguageToggle />
         </div>
       </header>
@@ -241,6 +240,7 @@ export default async function TemplatesGalleryPage({
           )}
           <Link href={localizedHref("/help", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
           <Link href={localizedHref("/privacy", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
+          <ThemeToggle />
         </p>
       </nav>
     </main>

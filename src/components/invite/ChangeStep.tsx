@@ -64,6 +64,7 @@ export default function ChangeStep({
             {changeSeats.map((x) => seatLabelOf(x)).join(", ") || dict.changePickNew}
           </p>
         )}
+        {event.mealOptions.length > 0 && (<>
         <h3 className="mt-4 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
         <div className="mt-4 grid grid-cols-2 gap-4">
           {event.mealOptions.map((m) => (
@@ -71,16 +72,19 @@ export default function ChangeStep({
               key={m}
               type="button"
               onClick={() => onChangeMeal(m)}
-              className="rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md"
+              aria-pressed={changeMeal === m}
+              className="min-h-11 rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md"
               style={{
                 borderColor: changeMeal === m ? theme.gold : `${theme.gold}44`,
                 background: changeMeal === m ? `${theme.gold}22` : "transparent",
               }}
             >
+              {changeMeal === m && <span aria-hidden className="me-1 font-bold">✓</span>}
               {mealDisplayName(event.mealOptions, event.mealOptionsAr, m, lang)}
             </button>
           ))}
         </div>
+        </>)}
         <button
           type="button"
           onClick={onSubmit}
@@ -89,10 +93,13 @@ export default function ChangeStep({
         >
           {busy ? dict.pendingSavingChange : dict.changeConfirm}
         </button>
+        {step === "change-meal" && !changeMeal && !busy && (
+          <p className="mt-2 text-center text-sm opacity-70">{dict.pickMealFirst}</p>
+        )}
         <button
           type="button"
           onClick={onCancel}
-          className="mt-4 w-full text-sm underline opacity-70"
+          className="mt-2 flex min-h-11 w-full items-center justify-center text-sm underline opacity-70"
         >
           {dict.cancel}
         </button>

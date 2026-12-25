@@ -97,22 +97,33 @@ export function useAiPanelActions(
           });
           return;
         }
-        const data = (await res.json()) as {
-          eventId: string;
-          eventName: string;
-          date: string;
-          time: string;
-          place: string | null;
-        };
+        const data = (await res.json().catch(() => null)) as {
+          eventId?: unknown; eventName?: unknown; date?: unknown;
+          time?: unknown; place?: unknown;
+        } | null;
+        if (!data || typeof data.eventId !== "string" || !data.eventId ||
+            typeof data.eventName !== "string" ||
+            typeof data.date !== "string" || typeof data.time !== "string" ||
+            (data.place !== null && typeof data.place !== "string")) {
+          // Malformed 200: no "created" card with an undefined
+          // event; proposal + idempotency key stay for the retry.
+          const failures = (current.exchange.createFailures ?? 0) + 1;
+          updateExchange(id, {
+            confirming: false,
+            createFailures: failures,
+            createError: dict.aiCreateCreateFailed,
+          });
+          return;
+        }
         updateExchange(id, {
           confirming: false,
           status: "created",
           createdEvent: {
-            id: data.eventId,
-            name: data.eventName,
-            date: data.date,
-            time: data.time,
-            place: data.place,
+            id: data.eventId as string,
+            name: data.eventName as string,
+            date: data.date as string,
+            time: data.time as string,
+            place: data.place as string | null,
           },
           createdDismissed: false,
           createFailures: 0,
@@ -416,9 +427,13 @@ export function useAiPanelActions(
           method: "PATCH",
           headers: { "Content-Type": "application/json", ...csrfHeaders() },
           body: JSON.stringify({ inviteText: text, aiApproved: true }),
-        }).then((res) => {
-          if (res.ok) updateExchange(id, { draft: { ...draft, landed } });
-        });
+        }).then(async (res) => {
+          const d = await res.json().catch(() => null) as
+            { event?: unknown } | null;
+          if (res.ok && d?.event && typeof d.event === "object") {
+            updateExchange(id, { draft: { ...draft, landed } });
+          }
+        }).catch(() => { /* card stays open for the retry */ });
         return;
       }
       // No handler and no direct path (preview scope, no event

@@ -119,7 +119,7 @@ export default async function OrganizerHomePage({
   const params = await searchParams;
   if (!sessionLoad.ok) {
     return (
-      <main className="rise core-motion shape-shell shape-home ai-icon-safe-area pt-4">
+      <main className="core-motion shape-shell shape-home ai-icon-safe-area pt-4">
         <HostHeader eyebrow={dict.brand} title={dict.homeTitle} slim />
         <HomeLoadFailed dict={dict} retryHref={homeRetryHref(params.view)} />
       </main>
@@ -130,7 +130,7 @@ export default async function OrganizerHomePage({
   if (session && nextPath) redirect(nextPath);
 
   return (
-    <main className="rise core-motion shape-shell shape-home ai-icon-safe-area pt-4">
+    <main className="core-motion shape-shell shape-home ai-icon-safe-area pt-4">
       {!session ? (
         <>
           <HostHeader
@@ -184,7 +184,7 @@ export default async function OrganizerHomePage({
               (#clients #calendar #team #repeat #my-halls
               #home-templates) as sign-in rows. */}
           <details data-professional-preview className="chrome-card mt-10 p-5">
-            <summary className="cursor-pointer list-none text-sm font-bold [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold [&::-webkit-details-marker]:hidden">
               {UX_A[lang].professionalPreview}
               <span aria-hidden="true" className="ms-2">⌄</span>
             </summary>
@@ -395,7 +395,9 @@ async function SignedInHome({
           the panels (templates above Finished). Cards render on
           the server (fresh counts) as nodes with search text. */}
       <div id="events" className="mt-10 scroll-mt-8">
-      <h2 className="chrome-title text-xl">{business ? dict.homeTitle : dict.homePersonalNav}</h2>
+      {(home.upcoming.length > 0 || home.past.length > 0) && (
+        <h2 className="chrome-title text-xl">{business ? dict.homeTitle : dict.homePersonalNav}</h2>
+      )}
       {home.upcoming.length === 0 && home.past.length === 0 ? (
         <TeachingEmptyState
           title={EMPTY_COPY[lang].occasionsTitle}
@@ -479,7 +481,7 @@ async function SignedInHome({
           <HomeProfile profile={profile} dict={dict} lang={lang} personal={!business} />
           {isOperator && (
             <p className="mt-4 text-sm">
-              <Link href="/operator" className="quiet-link inline-flex min-h-11 items-center font-semibold">Operator</Link>
+              <Link href="/operator" className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.operatorTitle}</Link>
             </p>
           )}
           <p className="mt-6 text-sm leading-relaxed chrome-ink-2">

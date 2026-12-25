@@ -53,7 +53,8 @@ export function AiReminderComposer({
           if (!cancelled) setFailed(true);
           return;
         }
-        const awaiting = ((data.guests ?? []) as GuestView[])
+        if (!Array.isArray(data.guests)) { setFailed(true); return; }
+        const awaiting = (data.guests as GuestView[])
           .filter((g) => g.status === "INVITED" && !g.isSample && (g as { approved?: number | boolean }).approved !== 0 && (g as { approved?: number | boolean }).approved !== false)
           .map((g) => ({ id: g.id, name: g.name, phone: g.phone ?? null }));
         setGuests(awaiting);
@@ -85,7 +86,9 @@ export function AiReminderComposer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "remind" }),
       });
-      if (res.ok) {
+      const d = await res.json().catch(() => null) as
+        { reminded?: unknown } | null;
+      if (res.ok && d?.reminded === true) {
         setReminded((prev) => new Set(prev).add(selected.id));
       }
     } catch {

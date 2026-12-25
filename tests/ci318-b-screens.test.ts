@@ -145,7 +145,9 @@ describe("3. host-exchange: demo never asks, refusals never storm", () => {
     fetchMock = vi
       .fn()
       .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue({ ok: true, status: 200 });
+      // Real host-exchange success body: { role, expiresAt }.
+      // A malformed 200 must keep the secret (sweep guard).
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({ role: "host", expiresAt: "2027-01-01T00:00:00Z" }) });
     const client = await loadClient("real-secret");
     client.getHostSecret("event-2");
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));

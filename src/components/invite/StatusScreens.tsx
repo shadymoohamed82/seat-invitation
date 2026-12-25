@@ -18,8 +18,11 @@
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, SansDigits } from "@/components/ui";
 import { formatEventDate, formatEventTime, venueLine } from "@/lib/i18n-client";
-import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
-import EntryCard from "./EntryCard";
+import { eyebrowGold, type Event, Guest, Venue, VenueTheme } from "@/lib/types";
+// Lazy like every later step (lazy-steps): a static import here
+// pulled the whole ticket (+ mascot) into the sealed first load
+// of every guest, defeating the lazy EntryCard (finish3).
+import { EntryCard } from "./lazy-steps";
 import type { MapNotice } from "./HallStep";
 
 export function DeclinedScreen({
@@ -51,7 +54,7 @@ export function DeclinedScreen({
   const date = new Date(event.date);
   return (
     <section className="rise mt-10 text-center">
-      <p className="eyebrow" style={{ color: theme.gold }}>
+      <p dir="auto" className="break-words text-sm font-bold [overflow-wrap:anywhere]" style={{ color: eyebrowGold(theme) }}>
         {event.name}
       </p>
       <h2 className="font-serif mt-4 text-4xl font-semibold">{dict.declinedTitle}</h2>
@@ -83,7 +86,7 @@ export function DeclinedScreen({
         type="button"
         onClick={onRejoin}
         disabled={busy}
-        className="btn-gold mt-8 rounded-full px-6 py-3.5 text-sm font-bold"
+        className="btn-gold mt-8 min-h-11 rounded-full px-6 py-3.5 text-sm font-bold"
       >
         {dict.undoDecline}
       </button>
@@ -124,7 +127,7 @@ export function WaitingScreen({
       />
       <p className="mt-4 flex items-center justify-center gap-2 text-center text-sm font-semibold">
         <span
-          className="inline-block h-2.5 w-2.5 animate-pulse rounded-full"
+          className="inline-block h-2.5 w-2.5 animate-pulse rounded-full motion-reduce:animate-none"
           style={{ background: theme.gold }}
           aria-hidden
         />

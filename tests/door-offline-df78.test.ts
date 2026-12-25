@@ -247,10 +247,16 @@ describe.skipIf(!HAS_JSDOM)("DoorView offline manual check-in (DF-78)", () => {
       }
       if (u.startsWith("/api/checkin/still-outside")) {
         if (net.offline) throw new TypeError("Failed to fetch");
+        // Real still-outside contract (features/checkin/
+        // still-outside.ts): pendingApproval + arrivedRecent
+        // always ride; the door validator refuses a 200 without
+        // them instead of rendering undefined counts.
         return jsonResponse({
           arrived: 0,
           expected: 3,
           stillOutside: [SARA, OMAR],
+          pendingApproval: [],
+          arrivedRecent: 0,
         });
       }
       if (u.startsWith("/api/checkin/guests")) {

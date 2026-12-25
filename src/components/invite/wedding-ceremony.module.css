@@ -173,7 +173,8 @@
 .sealWax::after { border-color: rgba(255,248,225,.55); }
 .opening .tapPill {
   background: var(--ceremony-gold);
-  color: #fffaf0; box-shadow: 0 12px 26px -12px rgba(90,64,16,.55);
+  /* Dark ink on gold: ivory measured 2.32:1 (axe studio EN). */
+  color: #2A1D13; box-shadow: 0 12px 26px -12px rgba(90,64,16,.55);
 }
 .sectionFrame {
   position: relative; border: 1px solid var(--ceremony-line);

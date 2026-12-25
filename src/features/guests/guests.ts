@@ -433,34 +433,13 @@ export async function setGuestPhone(guestId: string, phone: string | null): Prom
   return guest;
 }
 
-export async function markReminderSent(guestId: string): Promise<void> {
-  await (await getDb()).prepare(
-    `UPDATE guests SET reminder_sent_at = ?, reminder_count = reminder_count + 1 WHERE id = ?`)
-    .run(nowIso(), guestId);
-}
-
-/** HN1: the host tapped WhatsApp to send this guest's invite. First
- *  tap stamps; later taps keep the first honest date. Records the
- *  host's tap only — nothing is sent by the product, ever. */
-export async function markInviteSent(guestId: string): Promise<void> {
-  await (await getDb()).prepare(
-    `UPDATE guests SET invite_sent_at = COALESCE(invite_sent_at, ?) WHERE id = ?`)
-    .run(nowIso(), guestId);
-}
-
-/** HN1: the guest opened their own link (beacon from the invite page,
- *  once per mount). Throttled to one count per 30 minutes so polls and
- *  refreshes never inflate it. Host-only fact: "link opened", and the
- *  UI never claims the guest read anything. */
-export async function recordLinkOpened(guestId: string): Promise<void> {
-  const now = nowIso();
-  const cutoff = new Date(Date.now() - 30 * 60_000).toISOString();
-  await (await getDb()).prepare(
-    `UPDATE guests SET link_opened_at = COALESCE(link_opened_at, ?),
-       link_last_opened_at = ?, link_open_count = link_open_count + 1
-     WHERE id = ? AND (link_last_opened_at IS NULL OR link_last_opened_at < ?)`)
-    .run(now, now, guestId, cutoff);
-}
+// Final-A ratchet: contact stamps live in guest-contact-stamps.ts;
+// re-exported, public surface unchanged.
+export {
+  markInviteSent,
+  markReminderSent,
+  recordLinkOpened,
+} from "./guest-contact-stamps";
 
 /**
  * ATLAS W2-11 — revoke a forwarded guest link: one transaction
@@ -576,23 +555,26 @@ export async function findGuestForResend(req: ResendRequest): Promise<Guest | un
     // to fail every differently-dressed number silently.
     const wanted = canonicalPhone(req.phone);
     if (!wanted) return undefined;
-    const candidates = rows<Record<string, unknown>>(
+    // Projection: matching needs only id/name/phone — the old
+    // SELECT * loaded every phoned guest's token, entry code and
+    // answers to find one. Naming phone adds no schema dependency
+    // (the WHERE already names it). The full row loads once,
+    // below, for the unique winner only.
+    const candidates = rows<{ id: string; name: string; phone: string | null }>(
       await db
         .prepare(
-          `SELECT * FROM guests WHERE event_id = ? AND phone IS NOT NULL`,
+          `SELECT id, name, phone FROM guests WHERE event_id = ? AND phone IS NOT NULL`,
         )
         .all(req.eventId),
-    )
-      .map(mapGuest)
-      .filter(
-        (guest) =>
-          guest.phone !== null &&
-          canonicalPhone(guest.phone) === wanted &&
-          nameMatches(guest),
-      );
+    ).filter(
+      (guest) =>
+        guest.phone !== null &&
+        canonicalPhone(guest.phone) === wanted &&
+        normalizeSearchText(guest.name) === nameKey,
+    );
     // Two different guests, same phone + folded name: ambiguous —
     // hand out neither link rather than the wrong person's.
-    return candidates.length === 1 ? candidates[0] : undefined;
+    return candidates.length === 1 ? getGuestById(candidates[0].id) : undefined;
   }
   return undefined;
 }

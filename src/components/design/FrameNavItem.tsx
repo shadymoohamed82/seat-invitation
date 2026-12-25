@@ -104,7 +104,7 @@ export default function FrameNavItem({
         <Icon aria-hidden="true" size={ICON_SIZE[variant]} strokeWidth={1.8} />
         {badge}
       </span>
-      <span className={variant === "rail" || variant === "sheet" ? "flex min-w-0 flex-col" : variant === "bar" ? "text-[11px] font-semibold leading-tight" : undefined}>
+      <span className={variant === "rail" || variant === "sheet" ? "flex min-w-0 flex-col" : variant === "bar" ? "text-xs font-semibold leading-tight" : undefined}>
         <span className={variant === "rail" ? "truncate" : undefined}>{label}</span>
         {hint && (variant === "rail" || variant === "sheet") && (
           <span className="truncate text-xs font-normal opacity-70">{hint}</span>

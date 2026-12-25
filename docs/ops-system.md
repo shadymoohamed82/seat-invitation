@@ -104,8 +104,10 @@ then as the engine for *that* family, not a replacement.
    storage with derived (never stored) secrets, organizer UI,
    resolve-and-pin sender, redirect refusal, attempts through
    the run retry policy, approved bodies only. Operator step:
-   set `WEBHOOK_MASTER_KEY` to switch it on; absent, it fails
-   closed.
+   set `WEBHOOK_MASTER_KEY` to switch it on; absent/short, it
+   fails closed. Production set-state was not verified in the
+   finishing docs pass (last recorded 2026-12-18: unset) — no
+   live delivery claimed until verified in Vercel.
 3. **Usage metering storage** — counters per tenant/period for the
    meters in `ops-entitlements.ts`, plus a staged-flag registry
    entry before any mode is env-driven, and organizer-facing copy

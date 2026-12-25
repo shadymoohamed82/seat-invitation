@@ -136,7 +136,9 @@ export default function SettingsHallSection({
         body: JSON.stringify({ layout, preview: true }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.consequences) {
+      if (!res.ok || !data.consequences ||
+          typeof data.consequences !== "object" ||
+          !Array.isArray(data.consequences.released)) {
         throw new Error(`preview failed: ${res.status}`);
       }
       setMapError(null);
@@ -176,7 +178,11 @@ export default function SettingsHallSection({
           layout: undoFacts.layout, undoReleased: undoFacts.released,
         }),
       });
-      if (!res.ok) throw new Error(`undo failed: ${res.status}`);
+      const data = await res.json().catch(() => null) as
+        { restored?: unknown } | null;
+      if (!res.ok || !Array.isArray(data?.restored)) {
+        throw new Error(`undo failed: ${res.status}`);
+      }
       setUndoFacts(null);
       setUndone(true);
       setMapError(null);

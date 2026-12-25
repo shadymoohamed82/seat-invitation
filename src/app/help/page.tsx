@@ -101,7 +101,7 @@ export default async function HelpPage() {
           <h3 className="eyebrow">{group.title}</h3>
           <div className="mt-2 space-y-2">
           {journeys.filter((j) => (group.journeys as readonly string[]).includes(j.id)).map((journey) => (
-            <details key={journey.id} data-help-journey={journey.id} className="rounded-2xl border border-[var(--gold-hairline)] px-4 py-1">
+            <details key={journey.id} data-help-journey={journey.id} className="rounded-2xl border border-[var(--chrome-line)] px-4 py-1">
               <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
                 {journey.title}
               </summary>

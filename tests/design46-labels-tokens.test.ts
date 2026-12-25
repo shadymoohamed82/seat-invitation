@@ -62,16 +62,18 @@ describe("design46 guest labels: readable floor, words not colour-only", () => {
     expect(tables.match(/text-xs font-bold leading-none tabular-nums/g)?.length).toBe(3);
   });
 
-  it("the 11px exceptions are width-gated, not hopeful", () => {
+  it("the feature label is width-gated at the rendered 12px, not hopeful", () => {
     const chrome = read(LABEL_FILES[1]);
-    // Extra-feature label renders only when it fits AT 11px.
-    expect(chrome).toContain("mapWidth, 11)");
+    // Final-A 12px floor: extra-feature label renders only when
+    // it fits AT 12px (the size it actually renders).
+    expect(chrome).toContain("mapWidth, 12)");
+    expect(chrome).not.toContain("text-[11px]");
     // At a 326px phone map an AUCTION zone (12% = 39px) still
     // hides its label; a wide zone shows it.
-    expect(featureLabelFits("AUCTION", 12, 326, 11)).toBe(false);
-    expect(featureLabelFits("SCREEN", 30, 326, 11)).toBe(true);
+    expect(featureLabelFits("AUCTION", 12, 326, 12)).toBe(false);
+    expect(featureLabelFits("SCREEN", 30, 326, 12)).toBe(true);
     // Row-hall stage label wraps inside its box instead of shrinking.
-    expect(chrome).toContain('text-[11px] leading-tight caps');
+    expect(chrome).toContain('text-xs leading-tight caps');
   });
 
   it("legend and readouts keep words + units beside colour", () => {

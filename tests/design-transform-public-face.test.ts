@@ -52,9 +52,12 @@ describe("templates — four worlds, one emotional line each", () => {
 
 describe("pricing — honesty once, couple first, refund rows", () => {
   const page = read("src/app/pricing/page.tsx");
-  it("founding disclaimer renders once, in the banner", () => {
-    expect(count(page, "copy.founding")).toBe(1);
-    expect(page).toContain("data-pricing-honesty");
+  it("founding honesty said once, in the banner (finish2: no repeated founding line)", () => {
+    expect(count(page, "copy.founding")).toBe(0);
+    expect(count(page, "data-pricing-honesty")).toBe(1);
+    expect(page).toContain("These founding amounts show what opening will cost");
+    expect(page).toContain("no payment is taken here yet");
+    expect(page).toContain("مبالغ التأسيس دي");
   });
   it("amount lines use gap spacing, no logical-margin defect in LTR amounts", () => {
     expect(page).not.toContain("ms-2 align-middle");

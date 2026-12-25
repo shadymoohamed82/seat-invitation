@@ -11,122 +11,13 @@ import { useLang } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { getHostSecret, hostFetch } from "@/lib/host-client";
 import { effectiveTheme, hasSeating } from "@/lib/types";
-import type {
-  Event,
-  GuestView,
-  SeatView,
-  TableWithSeats,
-  Venue,
-  VenueTheme,
-} from "@/lib/types";
-import type { DashboardStats } from "./StatsSection";
+import type { Event, SeatView } from "@/lib/types";
 import type { Suggestion } from "./SuggestionsSection";
+import type { DashboardData, DashboardState } from "./dashboard-types";
+export type { DashboardData, DashboardState } from "./dashboard-types";
 import { noticeForCode } from "@/lib/error-ui";
 import { phasePollBaseMs, startPoller } from "@/lib/shared/poll-schedule";
-import {
-  deriveGuestLists,
-  hostHref,
-  type DashboardGuestLists,
-} from "./dashboardDerived";
-
-export interface DashboardData {
-  event: Event;
-  /**
-   * Phase 3 (M2–M4 guard, §7.4): null/undefined for a no-hall event
-   * — the GET route returns no venue row then. The theme fallback
-   * (effectiveTheme, M1) already tolerates it; the hall map is gated
-   * on it in Dashboard.tsx, and the header hides the venue line.
-   */
-  venue: Venue | null | undefined;
-  tables: TableWithSeats[];
-  seats: SeatView[];
-  stats: DashboardStats | null;
-  guests: GuestView[];
-  /** True when this request carried a valid host secret. */
-  host: boolean;
-  /** Direction 3, stage 1 (D-AI7): "host" | "deputy" | null — the
-   * dashboard hides the AI button unless this is "host". */
-  callerRole?: "host" | "deputy" | null;
-  /** True when the event has a host link at all (legacy events may not). */
-  hasHostSecret: boolean;
-  /** True when the first guest has booked — a custom hall's map is
-   * locked then (v2.3, §3.3) and the edit entry point hides. */
-  layoutLocked: boolean;
-  /** v2.6 host-only extras — keep-apart rules, link-resend requests
-   * and the deputy. Never in the public (non-host) response. */
-  keepApart?: { id: string; guestAId: string; guestAName: string; guestBId: string; guestBName: string }[];
-  resends?: { guestId: string; guestName: string; method: string; requestedAt: string }[];
-  deputy?: { name: string } | null;
-}
-
-export interface DashboardState extends DashboardGuestLists {
-  data: DashboardData | null;
-  error: string | null;
-  /** v2.4 (item 5): the host deleted this event — the event GET
-   * answers 410 with the event name, and the page says so plainly. */
-  deleted: { eventName: string } | null;
-  /** The theme the host picked in Settings wins; otherwise the
-   * venue's own theme. Null until the payload loads. */
-  theme: VenueTheme | null;
-  /** Phase 3 (M5): seating exists exactly when the event has a
-   * venue AND tables — the composer gates every seating section
-   * on this one value. False until the payload loads. */
-  seating: boolean;
-  /** Phase 3 (M5): the event has at least one meal option. */
-  hasMeals: boolean;
-  assignGuestId: string;
-  selectedSeatId: string | null;
-  /** The seat the host tapped on the map — selected, not assigned. */
-  selectedSeat: SeatView | null;
-  swapA: string;
-  swapB: string;
-  busy: boolean;
-  reminded: Set<string>;
-  suggestions: Suggestion[];
-  /** v2.8 Wave 2: seat-pick requests waiting in the approval queue. */
-  seatRequests: number;
-  /** S-17: increments whenever the 3 s version tick sees the
-   * fingerprint move — the approval queue refreshes off this signal
-   * instead of its own 3 s interval, so the dashboard polls once per
-   * tick, not twice (see ApprovalQueue refreshSignal). */
-  approvalRefresh: number;
-  /** Inline error notice (NN/g: what happened, why, what to do
-   * next) — shown under the header, next to the action that failed.
-   * No alert(). */
-  notice: { title: string; reason?: string; action?: string } | null;
-  /**
-   * L-03: when the last successful dashboard load landed, and
-   * whether the 3 s poll has failed since — the stats section
-   * shows "Updated just now" after a good poll and a quiet
-   * "Showing data from …" line when the poll is stale, instead of
-   * an error banner. Null until the first load lands.
-   */
-  lastUpdatedAt: number | null;
-  pollStale: boolean;
-  /** When a settings save last succeeded — silent success read as
-   * "did it save?"; the composer announces it, failures clear it. */
-  savedAt: number | null;
-  settingsHref: string;
-  duplicateHref: string;
-  /** Resolves true only when fresh data (or the deleted truth)
-   * landed; false leaves the old data named stale, never live. */
-  load: () => Promise<boolean>;
-  dismissNotice: () => void;
-  refreshSuggestions: () => Promise<void>;
-  patchSettings: (patch: Partial<Event>) => Promise<void>;
-  guestAction: (guestId: string, action: string) => Promise<void>;
-  walkinAction: (guestId: string, action: "admit" | "decline") => Promise<void>;
-  onSeatClick: (seat: SeatView) => void;
-  confirmVipAssign: () => Promise<void>;
-  assignOne: (guestId: string, seatId: string) => Promise<boolean>;
-  pickAssignGuest: (guestId: string) => void;
-  applySuggestion: (s: Suggestion) => Promise<void>;
-  doSwap: () => Promise<void>;
-  setSwapA: (id: string) => void;
-  setSwapB: (id: string) => void;
-  cancelSeatSelection: () => void;
-  handleSeatRequests: (n: number) => void;
-}
+import { deriveGuestLists, hostHref } from "./dashboardDerived";
 
 import {
   applySuggestionNotice,
@@ -191,7 +82,16 @@ export function useDashboard(eventId: string): DashboardState {
         }
         throw new Error(dict.error);
       }
-      setData(await res.json());
+      const payload = await res.json().catch(() => null) as
+        { event?: unknown; guests?: unknown; tables?: unknown; seats?: unknown } | null;
+      if (!payload?.event || typeof payload.event !== "object" ||
+          !Array.isArray(payload.guests) || !Array.isArray(payload.tables) ||
+          !Array.isArray(payload.seats)) {
+        // Malformed 200: known data stays, named stale/owed below
+        // — never an empty dashboard reading as a fresh load.
+        throw new Error(dict.error);
+      }
+      setData(payload as never);
       setError(null);
       setDeleted(null);
       reloadOwedRef.current = false;
@@ -247,7 +147,13 @@ export function useDashboard(eventId: string): DashboardState {
           setPollStale(true);
           return false;
         }
-        const { version } = await res.json();
+        const body = await res.json().catch(() => null) as
+          { version?: unknown } | null;
+        const version = body?.version;
+        if (typeof version !== "string") {
+          setPollStale(true);
+          return false;
+        }
         if (version !== approvalSeenRef.current) {
           if (approvalSeenRef.current !== null) setApprovalRefresh((n) => n + 1);
           approvalSeenRef.current = version;
@@ -287,7 +193,15 @@ export function useDashboard(eventId: string): DashboardState {
   async function refreshSuggestions() {
     try {
       const res = await hostFetch(`/api/events/${eventId}/seating`, eventId);
-      if (res.ok) setSuggestions((await res.json()).suggestions);
+      if (res.ok) {
+        const data = await res.json().catch(() => null) as
+          { suggestions?: unknown } | null;
+        // Malformed 200 keeps the known suggestions; it never
+        // clears them into "no suggestions" or crashes render.
+        if (Array.isArray(data?.suggestions)) {
+          setSuggestions(data.suggestions as Suggestion[]);
+        }
+      }
     } catch {
       // Offline / unreachable: the old suggestions stay on screen —
       // a failed background refresh is not a false success, and the
@@ -304,10 +218,10 @@ export function useDashboard(eventId: string): DashboardState {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.event || typeof d.event !== "object") {
         setSavedAt(null);
-        setNotice(noticeForCode(dict, d.code, res.status));
+        setNotice(noticeForCode(dict, d.code, res.ok ? 0 : res.status));
       } else {
         setNotice(null);
         setSavedAt(Date.now());
@@ -336,9 +250,12 @@ export function useDashboard(eventId: string): DashboardState {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action }),
       });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        setNotice(noticeForCode(dict, d.code, res.status));
+      const d = await res.json().catch(() => ({}));
+      const confirmed = action === "remind" ? d.reminded === true
+        : !!(d.guest || d.removed === true || d.restored === true ||
+             d.inviteSent === true || d.revoked === true);
+      if (!res.ok || !confirmed) {
+        setNotice(noticeForCode(dict, d.code, res.ok ? 0 : res.status));
         return;
       }
       setNotice(null);
@@ -360,9 +277,9 @@ export function useDashboard(eventId: string): DashboardState {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, guestId }),
       });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        setNotice(noticeForCode(dict, d.code, res.status));
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.g || typeof d.g !== "object") {
+        setNotice(noticeForCode(dict, d.code, res.ok ? 0 : res.status));
         return;
       }
       setNotice(null);
@@ -388,9 +305,10 @@ export function useDashboard(eventId: string): DashboardState {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guestId: assignGuestId, seatId: selectedSeatId }),
       });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        setNotice(noticeForCode(dict, d.code, res.status));
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || d.assigned !== true) {
+        // Selection kept for the retry on a malformed 200 too.
+        setNotice(noticeForCode(dict, d.code, res.ok ? 0 : res.status));
       } else {
         setNotice(null);
         setAssignGuestId("");
@@ -417,9 +335,9 @@ export function useDashboard(eventId: string): DashboardState {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guestId, seatId }),
       });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        setNotice(noticeForCode(dict, d.code, res.status));
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || d.assigned !== true) {
+        setNotice(noticeForCode(dict, d.code, res.ok ? 0 : res.status));
         return false;
       }
       setNotice(null);
@@ -463,14 +381,14 @@ export function useDashboard(eventId: string): DashboardState {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ guestId: s.guestId, seatId: seat.id }),
         });
-        if (res.ok) {
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.assigned === true) {
           attempts.push({ label, ok: true });
           continue;
         }
-        const d = await res.json().catch(() => ({}));
         const code =
           typeof d?.code === "string" ? (d.code as string) : undefined;
-        attempts.push({ label, ok: false, code, status: res.status });
+        attempts.push({ label, ok: false, code, status: res.ok ? 0 : res.status });
         // A rate limit means every further call fails the same way —
         // stop firing and report the rest as not seated, instead of
         // hammering the bucket and hiding the pile-up.
@@ -511,9 +429,9 @@ export function useDashboard(eventId: string): DashboardState {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guestAId: swapA, guestBId: swapB }),
       });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        setNotice(noticeForCode(dict, d.code, res.status));
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || d.swapped !== true) {
+        setNotice(noticeForCode(dict, d.code, res.ok ? 0 : res.status));
       } else {
         setNotice(null);
         await load();

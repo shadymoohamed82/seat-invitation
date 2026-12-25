@@ -79,6 +79,14 @@ export default function AccountDataPanel() {
         body: JSON.stringify({ password: exportPassword }),
       });
       if (!res.ok) return await fail(res);
+      // A 200 that is not the attachment (error JSON, a login
+      // page) must not download as "my data" with a done claim;
+      // the password stays typed for the retry.
+      if (!(res.headers.get("content-disposition") ?? "")
+          .includes("attachment")) {
+        setNotice(noticeForCode(dict, undefined, 0));
+        return;
+      }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -109,6 +117,12 @@ export default function AccountDataPanel() {
         body: JSON.stringify({ password: erasurePassword, confirm: true }),
       });
       if (!res.ok) return await fail(res);
+      const data = await res.json().catch(() => null) as
+        { request?: unknown } | null;
+      if (!data?.request || typeof data.request !== "object") {
+        setNotice(noticeForCode(dict, undefined, 0));
+        return;
+      }
       setErasurePassword("");
       setConfirmed(false);
       setDone(dict.accountDataRequested);
@@ -132,6 +146,12 @@ export default function AccountDataPanel() {
         headers: { ...csrfHeaders() },
       });
       if (!res.ok) return await fail(res);
+      const data = await res.json().catch(() => null) as
+        { cancelled?: unknown } | null;
+      if (data?.cancelled !== true) {
+        setNotice(noticeForCode(dict, undefined, 0));
+        return;
+      }
       setDone(dict.accountDataCancelled);
       await loadPreview();
     } catch {

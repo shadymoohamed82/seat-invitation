@@ -44,9 +44,16 @@ export default function ClientLabelEditor({
         setFailed(true);
         return;
       }
-      const data = (await res.json()) as { label: string | null };
-      setLabel(data.label);
-      setDraft(data.label ?? "");
+      const data = (await res.json().catch(() => null)) as
+        { label?: unknown } | null;
+      if (!data || !("label" in data) ||
+          (data.label !== null && typeof data.label !== "string")) {
+        // Malformed 200: known label + draft stay, Save retries.
+        setFailed(true);
+        return;
+      }
+      setLabel(data.label as string | null);
+      setDraft((data.label as string | null) ?? "");
       setEditing(false);
       // The server confirmed the label and it is already shown;
       // a refresh failure must not un-save or misreport it.
@@ -74,7 +81,7 @@ export default function ClientLabelEditor({
         <button
           type="button"
           onClick={() => { setFailed(false); setEditing(true); }}
-          className="text-xs font-bold underline underline-offset-4 opacity-75"
+          className="inline-flex min-h-11 items-center text-xs font-bold underline underline-offset-4 opacity-75"
         >
           {label ? dict.homeClientLabelEdit : dict.homeClientLabel}
         </button>

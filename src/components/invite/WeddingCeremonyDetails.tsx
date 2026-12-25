@@ -27,12 +27,17 @@ export function CeremonyDetails({
   theme,
   gold,
   dict,
+  lang,
 }: {
   rich?: CeremonyNightDetails;
   theme: VenueTheme;
   gold: string;
   dict: Dict;
+  lang?: string;
 }) {
+  // Letter-spacing disconnects Arabic's joined letters: the
+  // caps/tracking label voice is English-only (finish3).
+  const dtClass = `text-xs font-bold ${lang === "ar" ? "" : "uppercase tracking-wide"}`;
   if (!(rich?.doorsTime || rich?.dress || rich?.parking || rich?.children)) {
     return null;
   }
@@ -40,10 +45,10 @@ export function CeremonyDetails({
     <section data-reveal data-part="section" className={`${styles.sectionFrame} ${styles.paper} mt-12`} style={{ order: 90, backgroundColor: theme.surface }} aria-label={dict.ceremonyDetails}>
       <h2 className="eyebrow" style={{ color: gold }}>{dict.ceremonyDetails}</h2>
       <dl className="mx-auto mt-6 max-w-sm space-y-3 text-start">
-        {rich?.doorsTime && (<div className="flex items-baseline justify-between gap-4"><dt className="text-xs font-bold uppercase tracking-wide" style={{ color: gold }}>{dict.filmDoorsTime}</dt><dd dir="auto" className="font-serif text-base"><SansDigits text={rich.doorsTime} /></dd></div>)}
-        {rich?.dress && (<div className="flex items-baseline justify-between gap-4"><dt className="text-xs font-bold uppercase tracking-wide" style={{ color: gold }}>{dict.filmDress}</dt><dd dir="auto" className="break-words font-serif text-base">{rich.dress}</dd></div>)}
-        {rich?.parking && (<div className="flex items-baseline justify-between gap-4"><dt className="text-xs font-bold uppercase tracking-wide" style={{ color: gold }}>{dict.filmParking}</dt><dd dir="auto" className="break-words font-serif text-base">{rich.parking}</dd></div>)}
-        {rich?.children && (<div className="flex items-baseline justify-between gap-4"><dt className="text-xs font-bold uppercase tracking-wide" style={{ color: gold }}>{dict.filmChildren}</dt><dd dir="auto" className="break-words font-serif text-base">{rich.children}</dd></div>)}
+        {rich?.doorsTime && (<div className="flex items-baseline justify-between gap-4"><dt className={dtClass} style={{ color: gold }}>{dict.filmDoorsTime}</dt><dd dir="auto" className="font-serif text-base"><SansDigits text={rich.doorsTime} /></dd></div>)}
+        {rich?.dress && (<div className="flex items-baseline justify-between gap-4"><dt className={dtClass} style={{ color: gold }}>{dict.filmDress}</dt><dd dir="auto" className="break-words font-serif text-base">{rich.dress}</dd></div>)}
+        {rich?.parking && (<div className="flex items-baseline justify-between gap-4"><dt className={dtClass} style={{ color: gold }}>{dict.filmParking}</dt><dd dir="auto" className="break-words font-serif text-base">{rich.parking}</dd></div>)}
+        {rich?.children && (<div className="flex items-baseline justify-between gap-4"><dt className={dtClass} style={{ color: gold }}>{dict.filmChildren}</dt><dd dir="auto" className="break-words font-serif text-base">{rich.children}</dd></div>)}
       </dl>
     </section>
   );

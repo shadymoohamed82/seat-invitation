@@ -32,7 +32,9 @@ describe("landing demo CTAs land where their labels say", () => {
     // door link deleted (one way per job).
     expect(count(page, "href={`/invite/general/${demo.id}`}")).toBe(0);
     expect(count(landing, "data-demo-guest-cta")).toBe(1);
-    expect(page).toContain('sampleHref="/templates/sample/wedding"');
+    // Final-A: exactly one sample href in the hero — the artefact.
+    expect(count(page, 'href="/templates/sample/wedding"')).toBe(1);
+    expect(page).not.toContain("sampleHref=");
     expect(page).toContain("See a sample night");
     expect(page).toContain("شوف ليلة تجريبية");
   });

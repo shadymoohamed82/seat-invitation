@@ -58,7 +58,7 @@ import OrganizerMark from "@/components/invite/OrganizerMark";
 import ArchSealSuccess from "@/components/invite/motion/ArchSealSuccess";
 import { SeatMascot } from "@/components/mascot";
 import { CrownIcon, PlateIcon } from "@/components/icons";
-import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
+import { eyebrowGold, type Event, Guest, Venue, VenueTheme } from "@/lib/types";
 
 /**
  * L-06 (full-team round, Phase 2) + D11 (market readiness): the hero
@@ -273,7 +273,9 @@ export default function EntryCard({
         </div>
       )}
       <div aria-live="polite">
-        <p className="eyebrow" style={{ color: "#6e5613" }}>
+        {/* Accent follows the occasion world (gold is wedding-only)
+            and stays AA on the page ground, light or dark. */}
+        <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
           {awaitingApproval ? dict.waitingApprovalTitle : dict.youAreIn}
         </p>
         {awaitingApproval ? (
@@ -330,7 +332,7 @@ export default function EntryCard({
             const name = resolveDisplayName(organizer, lang);
             if (!name.value) return null;
             return (
-              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs tracking-wide">
+              <p className={`mt-2 flex items-center justify-center gap-1.5 text-xs ${lang === "ar" ? "" : "tracking-wide"}`}>
                 <OrganizerMark organizer={organizer} lang={lang} tone="dark" />
                 <span className="opacity-70">
                   {dict.profileHostedBy}{" "}
@@ -369,7 +371,7 @@ export default function EntryCard({
             <div className="flex items-end justify-center gap-4">
               {heroTable && (
                 <span className="text-center">
-                  <span className={`block text-[11px] font-bold opacity-60 ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}>
+                  <span className={`block text-xs font-bold opacity-75 ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}>
                     {dict.table}
                   </span>
                   <span
@@ -384,7 +386,7 @@ export default function EntryCard({
               )}
               {heroSeat && (
                 <span className="text-center">
-                  <span className={`block text-[11px] font-bold opacity-60 ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}>
+                  <span className={`block text-xs font-bold opacity-75 ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}>
                     {dict.seat}
                   </span>
                   <span className="block text-2xl font-bold leading-tight tabular-nums" dir="ltr">
@@ -393,7 +395,7 @@ export default function EntryCard({
                 </span>
               )}
               {isVip && (
-                <span style={{ color: theme.gold }} title={dict.vipReserved} aria-label={dict.vipReserved}>
+                <span role="img" style={{ color: theme.gold }} title={dict.vipReserved} aria-label={dict.vipReserved}>
                   <CrownIcon className="mb-1 h-7 w-7" />
                 </span>
               )}
@@ -422,7 +424,7 @@ export default function EntryCard({
         {/* Perforated stub line: the tear-off edge between the
             keepsake (identity, name, seat) and the door section.
             Absent for a simple confirmation — no stub, no theatre. */}
-        {!simpleConfirmation && !awaitingApproval && (
+        {!simpleConfirmation && !awaitingApproval && guest.entryCode && (
           <div data-ticket-perforation aria-hidden className="relative -mx-6 my-5">
             <div className="border-t-2 border-dashed" style={{ borderColor: `${theme.gold}59` }} />
             {/* No .entry-ticket class here: its position:relative
@@ -430,7 +432,7 @@ export default function EntryCard({
                 .absolute and threw the diamond to the card edge.
                 Paper ground inline instead, masking the dashes. */}
             <span
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2 text-[11px]"
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2 text-xs"
               style={{ color: theme.gold, background: "var(--ticket-bg)" }}
             >
               ◆
@@ -521,7 +523,7 @@ export default function EntryCard({
           )}
         </div>
       )}
-      {!awaitingApproval && (
+      {!awaitingApproval && !simpleConfirmation && guest.entryCode && (
         <p className="mt-3 text-sm opacity-70">{dict.ticketKeepScreenshot}</p>
       )}
       {!awaitingApproval && (onChangeSeat || onChangeMeal) && (

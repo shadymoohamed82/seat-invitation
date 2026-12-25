@@ -239,7 +239,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // double-quoted by the rename (the same artefact 010's
         // rebuilds leave behind).
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          `CREATE TABLE "events" (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  date TEXT NOT NULL,\n  venue_id TEXT REFERENCES venues(id),\n  link_mode TEXT NOT NULL DEFAULT 'private',\n  general_open INTEGER NOT NULL DEFAULT 1,\n  seat_cap INTEGER,\n  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',\n  meal_options_ar TEXT NOT NULL DEFAULT '[]',\n  invite_text TEXT,\n  theme_override TEXT,\n  host_secret_hash TEXT,\n  custom_questions TEXT NOT NULL DEFAULT '[]',\n  status TEXT NOT NULL DEFAULT 'active',\n  created_at TEXT NOT NULL,\n  door_pin TEXT,\n  recovery_hash TEXT,\n  deputy_name TEXT,\n  deputy_secret_hash TEXT,\n  numbers_deadline TEXT,\n  pick_mode TEXT NOT NULL DEFAULT 'instant',\n  approval_expectation TEXT,\n  general_link_opens INTEGER NOT NULL DEFAULT 0,\n  auto_approve_clean INTEGER NOT NULL DEFAULT 0,\n  owner_account_id TEXT REFERENCES host_accounts(id),\n  door_mode TEXT NOT NULL DEFAULT 'qr',\n  deadline_disposition TEXT NOT NULL DEFAULT 'decline',\n  event_type TEXT\n, published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT, walkin_policy TEXT NOT NULL DEFAULT 'host-decides', workspace_id TEXT REFERENCES workspaces(id), door_credential_hash TEXT, link_lifetime_grandfathered INTEGER NOT NULL DEFAULT 1, hall_sections TEXT)`,
+          `CREATE TABLE "events" (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  date TEXT NOT NULL,\n  venue_id TEXT REFERENCES venues(id),\n  link_mode TEXT NOT NULL DEFAULT 'private',\n  general_open INTEGER NOT NULL DEFAULT 1,\n  seat_cap INTEGER,\n  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',\n  meal_options_ar TEXT NOT NULL DEFAULT '[]',\n  invite_text TEXT,\n  theme_override TEXT,\n  host_secret_hash TEXT,\n  custom_questions TEXT NOT NULL DEFAULT '[]',\n  status TEXT NOT NULL DEFAULT 'active',\n  created_at TEXT NOT NULL,\n  door_pin TEXT,\n  recovery_hash TEXT,\n  deputy_name TEXT,\n  deputy_secret_hash TEXT,\n  numbers_deadline TEXT,\n  pick_mode TEXT NOT NULL DEFAULT 'instant',\n  approval_expectation TEXT,\n  general_link_opens INTEGER NOT NULL DEFAULT 0,\n  auto_approve_clean INTEGER NOT NULL DEFAULT 0,\n  owner_account_id TEXT REFERENCES host_accounts(id),\n  door_mode TEXT NOT NULL DEFAULT 'qr',\n  deadline_disposition TEXT NOT NULL DEFAULT 'decline',\n  event_type TEXT\n, published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT, walkin_policy TEXT NOT NULL DEFAULT 'host-decides', workspace_id TEXT REFERENCES workspaces(id), door_credential_hash TEXT, link_lifetime_grandfathered INTEGER NOT NULL DEFAULT 1, hall_sections TEXT, studio_operation_key TEXT)`,
         );
         continue;
       }
@@ -488,7 +488,9 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index uq_guests_token_hash" ||
         key === "index uq_guests_entry_code_hash" ||
         // 053 adds the guest-import operation key index.
-        key === "index idx_guests_import_op"
+        key === "index idx_guests_import_op" ||
+        // 054 adds the studio-create operation key index.
+        key === "index idx_events_studio_op"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -506,7 +508,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // NOT NULL) and appends event_type last.
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
           line.replace("venue_id TEXT NOT NULL", "venue_id TEXT") +
-            " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\" | event_type TEXT | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\" | workspace_id TEXT | door_credential_hash TEXT | link_lifetime_grandfathered INTEGER NOT NULL DEFAULT \"1\" | hall_sections TEXT",
+            " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\" | event_type TEXT | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\" | workspace_id TEXT | door_credential_hash TEXT | link_lifetime_grandfathered INTEGER NOT NULL DEFAULT \"1\" | hall_sections TEXT | studio_operation_key TEXT",
         );
         continue;
       }
@@ -831,7 +833,9 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
         key === "index uq_guests_token_hash" ||
         key === "index uq_guests_entry_code_hash" ||
         // 053 adds the guest-import operation key index.
-        key === "index idx_guests_import_op"
+        key === "index idx_guests_import_op" ||
+        // 054 adds the studio-create operation key index.
+        key === "index idx_events_studio_op"
         ) {
           parsed.objects.delete(key);
         }
@@ -880,7 +884,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             .replace(", workspace_id TEXT REFERENCES workspaces(id)", "")
             .replace(", door_credential_hash TEXT", "")
             .replace(", link_lifetime_grandfathered INTEGER NOT NULL DEFAULT 1", "")
-            .replace(", hall_sections TEXT", ""),
+            .replace(", hall_sections TEXT", "")
+            .replace(", studio_operation_key TEXT", ""),
         );
       }
       const auditSql = parsed.objects.get("table audit_log");
@@ -1081,7 +1086,9 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "uq_guests_token_hash" ||
           name === "uq_guests_entry_code_hash" ||
           // 053's guest-import operation key index.
-          name === "idx_guests_import_op"
+          name === "idx_guests_import_op" ||
+          // 054's studio-create operation key index.
+          name === "idx_events_studio_op"
         ) {
           parsed.indexes.delete(name);
         }
@@ -1170,7 +1177,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             .replace(" | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\"", "")
             .replace(" | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\"", "")
             .replace(" | workspace_id TEXT | door_credential_hash TEXT | link_lifetime_grandfathered INTEGER NOT NULL DEFAULT \"1\"", "")
-            .replace(" | hall_sections TEXT", ""),
+            .replace(" | hall_sections TEXT", "")
+            .replace(" | studio_operation_key TEXT", ""),
         );
       }
       // 013 appends method to the checkin_events columns line.
@@ -1330,7 +1338,7 @@ describe("migrations: Postgres path (pg-mem)", () => {
       ...BASELINE_TABLE_COLUMNS,
       // 013 appends door_mode to events; 014 appends
       // deadline_disposition (same list as POST_BASELINE_COLUMNS).
-      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type", "published_at", "cancelled_at", "hall_id", "hall_setup_version_id", "walkin_policy", "workspace_id", "door_credential_hash", "link_lifetime_grandfathered", "hall_sections"],
+      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type", "published_at", "cancelled_at", "hall_id", "hall_setup_version_id", "walkin_policy", "workspace_id", "door_credential_hash", "link_lifetime_grandfathered", "hall_sections", "studio_operation_key"],
       // 007 appends is_vip to guests; 020 appends is_sample.
       guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count", "section_id", "token_hash", "entry_code_hash", "token_version", "code_version", "pepper_id", "entry_code_prefix", "import_operation_key"],
       // 010 appends event_id to bookings.

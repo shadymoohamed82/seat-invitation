@@ -1,7 +1,7 @@
 /**
  * Motion tokens + own patterns (transitions.dev studied, never
  * copied: durations/easings/distances/scales as tokens, success
- * check, error shake, count-badge pop, icon swap — implemented
+ * check, error shake, count-badge pop — implemented
  * in our own CSS, no package, no confetti).
  * Contract: token scale by usage, transform/opacity only,
  * reduced-motion = final state visible instantly, first paint
@@ -72,10 +72,9 @@ describe("own motion patterns", () => {
     expect(links).toContain("data-changed");
     expect(links).toContain("useRef"); // previous count compared
   });
-  it("icon swap crossfades stacked icons by data-active state", () => {
-    expect(block).toContain(".motion-icon-swap");
-    expect(block).toContain('[data-active="false"]');
-    expect(block).toContain("var(--motion-scale-in)");
+  it("unwired icon-swap pattern stays deleted (R14: theme toggle owns its cross-fade)", () => {
+    expect(block).not.toContain(".motion-icon-swap");
+    expect(identity).not.toContain("motion-icon-swap");
   });
   it("reduced motion: patterns still, final states visible", () => {
     const reduced = block.slice(block.lastIndexOf("prefers-reduced-motion: reduce"));

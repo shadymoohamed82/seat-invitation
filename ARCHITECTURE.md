@@ -2,7 +2,7 @@
 
 **Current state:** release `3.0.0-beta.1` (final-head CI + live health are the proof, recorded at push), live at
 https://seat-invitation.vercel.app (git auto-deploy ON); migrations
-`000`–`053`. Seat Invitation is an Event Management & Operations
+`000`–`054` (next free `055`). Seat Invitation is an Event Management & Operations
 Platform (organizer + guest + venue + operations team; individuals
 with personal occasions beside companies, organizers and venues;
 self-serve). Account authority + team workspaces ship default-ON
@@ -16,6 +16,30 @@ enforcing stages, `AUTH_BETTER_ENABLED` providers,
 and `PHOTO_OBJECT_STORAGE` until its R2 config is
 complete; `SENTRY_DSN` unset, deferred by Shady until development
 finishes.
+
+RSVP is settled case-based: instant confirmation by default, an approval
+queue only as an organizer opt-in (general link with limited capacity,
+controlled lists, VIP/paid entry, or a couple wanting review);
+named/private-link guests are always instant. The door PIN travels only
+in the `x-door-pin` header — the query-string fallback is removed. Email
+is fail-closed with no sender configured (no domain/sender decision yet,
+no email journey claimed). Webhook delivery fails closed when
+`WEBHOOK_MASTER_KEY` is unset or short; whether it is set in production
+was not verified in this docs pass, so no live webhook delivery is
+claimed. MCP has no exposure: no endpoint or transport, every
+`tools/call` refused. The axe accessibility gate is manual-local only
+(`npm run test:a11y`); a local `ci.yml` axe step exists in the working
+tree, unpushed and excluded from the final push, so it is not a CI gate
+and no CI claim is made. Guest-token HIGH is narrowed, not closed
+(migration 052 derivation; legacy plaintext rows/backups and the
+operator backfill/soak/contract/backup rotation remain). Studio publish
+is idempotent by migration 054 (`054-studio-create-operation.sql`): the
+device draft carries a draftId, the server stores only an account-scoped
+hash of it, and a retry replays the same occasion instead of minting a
+duplicate. A silent-failure sweep (48 files, finishing lanes) made
+load/save failures surface honestly instead of reading as empty or
+saved; it is local work until the final push, its CI and live
+verification.
 
 Current reality (live head; flag-off surfaces marked):
 
@@ -49,12 +73,16 @@ Current reality (live head; flag-off surfaces marked):
   (access, ai, ai-assistant, auth, checkin, demo-samples, door,
   door-rush, events, guests, halls, host-calm, organizer, seating,
   team, templates, wedding-film, account-data, invitation-design);
-  migrations run `000`–`053` (043 separate halls, 044 agent tasks,
+  migrations run `000`–`054` (043 separate halls, 044 agent tasks,
   045 automation outbox, 046 tables.straight venue geometry,
   047 scale indexes, 048 event design revisions, 049 automation inbox,
   050 webhook delivery, 051 reminder default triggers,
   052 guest credential derivation,
-  053 guest import operation key). The boundary gate is
+  053 guest import operation key,
+  054 studio create operation key — studio publish idempotency: the
+  device draft's draftId is stored only as an account-scoped hash on
+  the event row, so a retry replays the same occasion, never a
+  duplicate). The boundary gate is
   AST-based (`scripts/check-feature-boundaries.mjs`, TypeScript
   compiler API; rules R0–R7 in its header) with 11 registered legacy
   re-export shims as recorded exceptions — inventory and deletion
@@ -348,7 +376,7 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers first: `000`–`053` are taken in the repo today
+   shipped numbers first: `000`–`054` are taken in the repo today
    (the historical list above stops at 015; 037 = link-lifetime
    grandfathering, 038 = account-data erasure, 039 = erasure
    execution queue + support break-glass D8, 040 = hot-path
@@ -358,8 +386,9 @@ trips a checksum mismatch and stops the run.
    geometry, 047 = scale indexes, 048 = event design revisions, 049 = automation inbox,
    050 = webhook delivery, 051 = reminder default triggers,
    052 = guest credential derivation,
-   053 = guest import operation key);
-   the next free number is `054`.
+   053 = guest import operation key,
+   054 = studio create operation key);
+   the next free number is `055`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure

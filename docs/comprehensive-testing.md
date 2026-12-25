@@ -77,7 +77,7 @@ GitHub App lacks Workflows permission) — named, not assumed.
 | `lighthouse` | ci-push-pr | partial | CI lighthouse job (.lighthouserc.json, scratch build, desktop preset, 1 run/URL) |
 | `screens-matrix` | ci-weekly-manual | partial | npm run verify:screens -- --guest && DARK=1 npm run verify:screens -- --guest (scratch server) |
 | `visual-baselines` | manual-local | partial | BASE_URL=http://localhost:3100 npx playwright test (scratch server, demo seeded) |
-| `axe-a11y` | manual-local | partial | npm run test:a11y (scratch server; CI screens-job wiring held — push credential lacks workflow permission, 403 on ci.yml) |
+| `axe-a11y` | manual-local | partial | npm run test:a11y (scratch server; a local ci.yml axe step exists unpushed and is excluded from the final push — workflow permission — so axe is not a CI gate and no CI claim is made) |
 | `persona-journeys` | ci-push-pr | proven | npx vitest run tests/journey-full-flows.test.ts tests/market-journey.test.ts tests/self-serve-journey.test.ts tests/stranger-alone-journey.test.ts |
 | `template-snapshot-golden` | ci-push-pr | proven | npx vitest run tests/template-snapshot-golden.test.ts |
 | `design-checks` | ci-push-pr | partial | npx vitest run tests/design-tokens.test.ts tests/design-token-contrast.test.ts tests/language-purity.test.ts |

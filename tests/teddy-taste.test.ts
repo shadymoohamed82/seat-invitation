@@ -308,9 +308,10 @@ describe("consumption pins (teddy does it, not a chat facade)", () => {
     expect(read("src/app/studio/page.tsx")).toContain('pageKind="studio"');
     const studio = read("src/components/studio/StudioClient.tsx");
     // Genesis doc construction moved to the publish-save helper
-    // (Inventory38 lane F); StudioClient delegates to it, so the
-    // pattern still rides into design version 1.
-    expect(studio).toContain("saveStudioFilmAndDesign");
+    // (Inventory38 lane F); the Studio publish flow delegates to
+    // it, so the pattern still rides into design version 1.
+    expect(read("src/components/studio/studio-publish-flow.tsx"))
+      .toContain("saveStudioFilmAndDesign");
     expect(read("src/components/studio/studio-publish-save.ts"))
       .toContain("studioGenesisDoc");
     expect(studio).toContain("registerAiDesignHandler");

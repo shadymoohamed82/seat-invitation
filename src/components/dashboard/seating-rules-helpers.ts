@@ -197,11 +197,18 @@ export async function fetchSeatingRules(eventId: string): Promise<{
       { signal: wait.signal },
     );
     if (!res.ok) throw new Error("rules fetch failed");
-    const data = (await res.json()) as {
-      rules: SeatingRuleView[];
-      warnings: RuleWarningView[];
+    const data = (await res.json().catch(() => null)) as {
+      rules?: unknown; warnings?: unknown;
+    } | null;
+    // A 200 without both lists is a failed load, not "no rules"
+    // (which would invite adding a duplicate/conflicting rule).
+    if (!data || !Array.isArray(data.rules) || !Array.isArray(data.warnings)) {
+      throw new Error("rules fetch shape");
+    }
+    return {
+      rules: data.rules as SeatingRuleView[],
+      warnings: data.warnings as RuleWarningView[],
     };
-    return { rules: data.rules ?? [], warnings: data.warnings ?? [] };
   } finally {
     wait.done();
   }
@@ -222,8 +229,9 @@ export async function fetchLargestTable(
       signal: tableWait.signal,
     });
     if (res.ok) {
-      const data = (await res.json()) as { tables?: TableWithSeats[] };
-      const sizes = (data.tables ?? []).map((t) => t.seats.length);
+      const data = (await res.json()) as { tables?: unknown };
+      const tables = Array.isArray(data.tables) ? data.tables as TableWithSeats[] : [];
+      const sizes = tables.map((t) => t.seats?.length ?? 0);
       if (sizes.length > 0) return Math.max(...sizes);
     }
   } catch {

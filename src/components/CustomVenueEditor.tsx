@@ -2,7 +2,7 @@
 
 /**
  * Custom-venue correction editor — the host fixes small things on
- * the generated map. Tap a table (gold ring) and its size is the
+ * the generated map. Tap a table (accent ring) and its size is the
  * one clear next step: Small/Medium/Large presets, a slider with
  * steppers, or the 44px corner handle on the map itself — all
  * snapped, all through src/lib/shared/table-resize (one size
@@ -359,15 +359,15 @@ export default function CustomVenueEditor({
   // One distinct element, one next step (Waheed): the map, then —
   // when a table is tapped — its size. Everything else (VIP, exact
   // move, delete) waits behind "More options" instead of shouting
-  // at once; the gold Done stays the single finishing action.
+  // at once; the Done button stays the single finishing action.
   const chip =
     "min-h-11 rounded-full border px-4 text-xs font-semibold disabled:opacity-40";
-  const chipStyle = { borderColor: "#C9A22788" } as const;
+  const chipStyle = { borderColor: `${theme.gold}88` } as const;
   const stepper =
     "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-base font-bold disabled:opacity-40";
 
   return (
-    <section className="mt-4 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }}>
+    <section className="mt-4 rounded-2xl border bg-white/60 p-4" style={{ borderColor: `${theme.gold}44` }}>
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold">
           {formatSeatCount(seats, lang)}
@@ -405,7 +405,7 @@ export default function CustomVenueEditor({
         </div>
       )}
       {selected && selected.kind !== "row" && (
-        <div className="mt-4 rounded-2xl border bg-white p-4" style={{ borderColor: "#C9A22766" }}>
+        <div className="mt-4 rounded-2xl border bg-white p-4" style={{ borderColor: `${theme.gold}66` }}>
           <p className="font-serif text-lg font-semibold">
             <SansDigits text={selectedName} />
           </p>
@@ -433,8 +433,8 @@ export default function CustomVenueEditor({
                   onClick={() => applyResize(resizeTableToPreset(selected, name), true)}
                   className="min-h-11 rounded-full border px-3 text-sm font-semibold"
                   style={{
-                    borderColor: preset === name ? "#C9A227" : "#C9A22788",
-                    background: preset === name ? "#C9A22722" : undefined,
+                    borderColor: preset === name ? theme.gold : `${theme.gold}88`,
+                    background: preset === name ? `${theme.gold}22` : undefined,
                   }}
                 >
                   {label}
@@ -459,7 +459,8 @@ export default function CustomVenueEditor({
                 step={selected.kind === "long" ? 10 : 5}
                 value={sizePct}
                 aria-label={dict.editorSize}
-                className="h-11 min-w-0 flex-1 accent-[#C9A227]"
+                className="h-11 min-w-0 flex-1"
+                style={{ accentColor: theme.gold }}
                 onPointerDown={beginResizeGesture}
                 onPointerUp={endResizeGesture}
                 onFocus={beginResizeGesture}
@@ -509,7 +510,7 @@ export default function CustomVenueEditor({
                   type="button"
                   onClick={toggleVip}
                   className={`${chip} pill-action`}
-                  style={{ borderColor: selected.vip ? "#C9A227" : "#C9A22788", background: selected.vip ? "#C9A22722" : undefined }}
+                  style={{ borderColor: selected.vip ? theme.gold : `${theme.gold}88`, background: selected.vip ? `${theme.gold}22` : undefined }}
                 >
                   {dict.vip} {selected.vip ? "✓" : ""}
                 </button>
@@ -566,8 +567,8 @@ export default function CustomVenueEditor({
             aria-pressed={addShape === kind}
             className={chip}
             style={{
-              borderColor: addShape === kind ? "#C9A227" : "#C9A22788",
-              background: addShape === kind ? "#C9A22722" : undefined,
+              borderColor: addShape === kind ? theme.gold : `${theme.gold}88`,
+              background: addShape === kind ? `${theme.gold}22` : undefined,
             }}
           >
             {label}

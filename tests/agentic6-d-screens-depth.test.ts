@@ -48,9 +48,14 @@ describe("agentic6-d screens depth: solutions", () => {
     expect(read("src/app/solutions/page.tsx")).toContain("solution-world-card chrome-card");
     expect(read("src/app/solutions/egypt/page.tsx")).toContain("solution-world-open quiet-link");
     const view = read("src/app/solutions/SolutionView.tsx");
-    for (const hook of ["solution-next-step", "solution-section", "solution-step ", "solution-step-num", "solution-faq-item"]) {
+    // Journey panel replaced the duplicated numbered list
+    // (copy.steps deleted from render, data kept): hooks are
+    // the world-panel rows now, one steps surface only.
+    for (const hook of ["solution-next-step", "solution-section", "data-world-journey", "world-panel-row", "world-panel-num", "solution-faq-item"]) {
       expect(view).toContain(hook);
     }
+    expect(view).not.toContain("solution-step ");
+    expect(view).not.toContain("copy.steps.map");
     expect(slice).toMatch(/\.solutions-screen \.ds-band \{[^}]*border-radius: var\(--screen-arch-card\)/);
     expect(slice).toMatch(/\.solution-faq-item \{[^}]*border-inline-start: 1px solid var\(--foil-hairline-soft\)/);
     expect(read("src/lib/i18n/en.ts").split("\n").length - 1).toBeLessThanOrEqual(3589) // +30 S5b, +5 name-system, +5 reminder-defaults keys;

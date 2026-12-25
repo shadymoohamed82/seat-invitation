@@ -20,7 +20,14 @@ import OccasionCeremony from "@/components/invite/OccasionCeremony";
 import { isOccasionCeremony, occasionCeremonyConfig } from "@/components/invite/occasion-ceremony-logic";
 import { worldComposition } from "@/lib/shared/world-composition";
 import ceremonyStyles from "@/components/invite/occasion-ceremony.module.css";
-import HallInviteMoment from "@/components/invite/HallInviteMoment";
+import dynamic from "next/dynamic";
+// Lazy (finish3, InviteScreen parity): the hall moment carries
+// the seat map — a confirmation-only general-link guest must not
+// download the twin on first paint. Rendered only with a venue.
+const HallInviteMoment = dynamic(
+  () => import("@/components/invite/HallInviteMoment"),
+  { ssr: false, loading: () => null },
+);
 import type { WeddingPhase } from "@/lib/shared/wedding-film";
 import { localizeCeremonyFeed, occasionRichFromFeed, type CeremonyFeed } from "@/lib/shared/ceremony-feed";
 import Link from "next/link";
@@ -118,8 +125,14 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
       })
       .then((d) => {
         if (!d) return;
+        // Malformed 200: a failed load with retry words, never a
+        // skeleton forever (event undefined) or a crash.
+        if (!d.event || typeof d.event !== "object" ||
+            typeof d.event.id !== "string") {
+          throw new Error(dict.error);
+        }
         setEvent(d.event);
-        setVenue(d.venue);
+        setVenue(d.venue ?? null);
       })
       .catch(() =>
         // v2.23 (F8): a load failure is not an invalid link — the
@@ -159,7 +172,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim(), partySize, attending, ...(sectionId ? { sectionId } : {}), ...(confirmDistinct ? { confirmDistinct: true } : {}) }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         // v2.4 (item 5): 410 means the host deleted the event — show
         // the deleted screen, not the generic error notice.
@@ -190,6 +203,16 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             typeof data.error === "string"
               ? translateKnownMessage(data.error, dict)
               : dict.errorWhy,
+          action: dict.errorNext,
+        });
+        return;
+      }
+      if (!data.guest || typeof data.guest !== "object" ||
+          (attending && typeof data.token !== "string")) {
+        // Malformed 200: name/phone stay typed, no /invite/undefined.
+        setError({
+          title: dict.errorTitle,
+          reason: dict.errorWhy,
           action: dict.errorNext,
         });
         return;

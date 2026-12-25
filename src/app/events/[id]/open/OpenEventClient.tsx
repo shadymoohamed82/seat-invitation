@@ -96,6 +96,17 @@ export default function OpenEventClient(props: OpenEventProps) {
       password,
     });
     if (!data) return;
+    if (mode === "create" && typeof data.resetCode !== "string") {
+      // The reset code is shown once — a malformed answer must
+      // not march past it (password kept, retry in place).
+      setNotice(noticeForCode(dict, "", 0));
+      return;
+    }
+    if (mode !== "create" &&
+        (!data.account || typeof data.account !== "object")) {
+      setNotice(noticeForCode(dict, "", 0));
+      return;
+    }
     setPassword("");
     if (mode === "create" && typeof data.resetCode === "string") {
       // Shown once, here, before the funnel continues — the
@@ -111,17 +122,18 @@ export default function OpenEventClient(props: OpenEventProps) {
       channel,
       note: note.trim() || undefined,
     });
-    if (data) setAwaiting(true);
+    if (data && typeof data.requestId === "string") setAwaiting(true);
+    else if (data) setNotice(noticeForCode(dict, "", 0));
   }
 
   async function redeem() {
     const data = await post(`/api/events/${props.eventId}/activation/redeem`, {
       code: code.trim(),
     });
-    if (data) {
+    if (data && data.published === true) {
       setOpened(true);
       setAwaiting(false);
-    }
+    } else if (data) setNotice(noticeForCode(dict, "", 0));
   }
 
   const card = "mt-6 rounded-2xl border p-5";

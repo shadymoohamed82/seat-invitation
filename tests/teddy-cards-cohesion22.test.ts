@@ -46,7 +46,13 @@ describe("approvals load failure is honest, recovery clears it", () => {
     // Inventory32 split load failure from decision failure:
     // success clears the load error, then replaces the list;
     // a failed load never clears the known list.
-    expect(panel).toContain("setLoadError(false);\n      setApprovals(data.approvals);");
+    expect(panel).toContain("setLoadError(false);\n      setApprovals(data.approvals as PendingApproval[]);");
+    // Silent-sweep guard: a malformed 200 (non-array, or items
+    // without taskId/bindingHash/summary) is a load failure that
+    // keeps the known list, never "nothing waiting".
+    expect(panel).toContain("Array.isArray(data?.approvals)");
+    expect(panel).toContain('typeof (a as PendingApproval).taskId === "string"');
+    expect(panel).toContain('typeof (a as PendingApproval).bindingHash === "string"');
     expect(panel).not.toContain("setApprovals([])");
   });
 });

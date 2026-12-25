@@ -175,7 +175,7 @@ describe("AccountDataPanel preview load honesty", () => {
   it("request recorded but refresh fails: success stays, stale preview is flagged, known counts retained", async () => {
     const fetchMock = vi.fn()
       .mockImplementationOnce(() => okJson(preview())) // initial load
-      .mockImplementationOnce(() => okJson({})) // POST request
+      .mockImplementationOnce(() => okJson({ request: { id: "r1" } })) // POST request (real erasure contract)
       .mockImplementationOnce(() => netFail()); // refresh
     globalThis.fetch = fetchMock as never;
     const { container, cleanup } = render("en");
@@ -322,7 +322,10 @@ describe("SettingsHallSection locked-map honesty (source pins)", () => {
     );
     expect(undo).toContain("catch");
     expect(undo).toContain("setMapError");
-    // Undo facts clear only on a confirmed ok.
-    expect(undo).toMatch(/if \(!res\.ok\) throw/);
+    // Undo facts clear only on a confirmed ok with the real
+    // restored list in the body (malformed 200 keeps the offer).
+    expect(undo).toMatch(/if \(!res\.ok \|\| !Array\.isArray\(data\?\.restored\)\)/);
+    expect(undo.indexOf("setUndoFacts(null)")).toBeGreaterThan(
+      undo.indexOf("data?.restored"));
   });
 });

@@ -6,6 +6,8 @@ import { localizedHref } from "@/lib/shared/public-lang";
 import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 import { FOUNDING_AMOUNTS } from "@/lib/shared/pricing";
 import { RefundTerms } from "@/components/trust/RefundTerms";
+import ArchMark from "@/components/design/ArchMark";
+import { LanguageToggle } from "@/components/LanguageProvider";
 
 /**
  * Pricing (shape approved 2026-12-21, founding amounts
@@ -35,7 +37,6 @@ const COPY = {
     completeWhat:
       "The whole night in one place: guests, hall, seating, meals and the door — each only if you choose it. Nothing is forced.",
     perOccasion: "once, for one occasion",
-    founding: "Founding amount while we learn what fits — not a final-forever price.",
     organizerTitle: "Organizing for others?",
     organizerWhat:
       "Your team, halls and settings are reused across every occasion.",
@@ -67,7 +68,6 @@ const COPY = {
     completeWhat:
       "الليلة كلها في مكان واحد: الضيوف والقاعة والتسكين والوجبات والباب — كل حاجة بس لو اخترتها. مفيش حاجة مفروضة.",
     perOccasion: "مرة واحدة، لمناسبة واحدة",
-    founding: "مبلغ تأسيس وإحنا بنتعلّم إيه اللي يناسب — مش سعر نهائي للأبد.",
     organizerTitle: "بتنظّم لغيرك؟",
     organizerWhat:
       "فريقك وقاعاتك وإعداداتك بتتكرر مع كل مناسبة.",
@@ -108,9 +108,22 @@ export default async function PricingPage() {
   const money = (n: number) => n.toLocaleString("en-US");
   const egp = (n: number) => (lang === "ar" ? `${money(n)} جنيه` : `EGP ${money(n)}`);
   return (
-    <main className="rise core-motion mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8">
-      <p className="eyebrow">{getDict(lang).brand}</p>
-      <h1 className="chrome-title mt-2 text-4xl">{copy.title}</h1>
+    <main className="core-motion mx-auto max-w-3xl px-5 pb-24 pt-6 sm:px-8">
+      {/* Same public header as landing/templates: brand home,
+          sign-in, language — never a dead-end top. */}
+      <header data-public-header className="flex items-center justify-between gap-3">
+        <Link href={localizedHref("/", lang)} className="flex min-h-11 min-w-0 items-center gap-2 font-bold">
+          <ArchMark className="h-7 w-7 shrink-0" />
+          <span className="truncate">{getDict(lang).brand}</span>
+        </Link>
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <Link href={localizedHref("/home", lang)} className="inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-bold" style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
+            {getDict(lang).landingHostSignIn}
+          </Link>
+          <LanguageToggle />
+        </div>
+      </header>
+      <h1 className="chrome-title mt-8 text-4xl">{copy.title}</h1>
       <p className="chrome-ink-2 mt-2 max-w-xl leading-relaxed">{copy.subline}</p>
       {/* Honesty banner, said once: free to build, founding
           amounts, lock off, no payment yet — never repeated
@@ -119,7 +132,6 @@ export default async function PricingPage() {
         <h2 className="chrome-title text-2xl">{copy.freeTitle}</h2>
         <p className="chrome-ink-2 mx-auto mt-2 max-w-xl leading-relaxed">{copy.what}</p>
         <p className="chrome-ink-2 mx-auto mt-2 max-w-xl text-sm leading-relaxed">{copy.freeWhat}</p>
-        <p className="chrome-ink-2 mx-auto mt-2 max-w-xl text-xs leading-relaxed">{copy.founding}</p>
         {/* One honest next action, reachable before the amounts:
             build free now; no payment is taken here (lock off). */}
         <Link
@@ -151,7 +163,7 @@ export default async function PricingPage() {
 
       <section className="chrome-card mt-4 p-5 sm:p-6" aria-label={copy.organizerTitle}>
         <h2 className="chrome-title text-2xl">{copy.organizerTitle}</h2>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-3xl font-bold tabular-nums">
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-2xl font-bold tabular-nums">
           {egp(amountOf("organizer"))}
           <span className="chrome-ink-2 font-sans text-sm font-normal">
             {lang === "ar" ? "لكل مناسبة" : "per event"}
@@ -159,7 +171,7 @@ export default async function PricingPage() {
         </p>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.organizerWhat}</p>
         <h3 className="chrome-title mt-5 text-xl">{copy.venueTitle}</h3>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-3xl font-bold tabular-nums">
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xl font-bold tabular-nums">
           {egp(amountOf("venue"))}
           <span className="chrome-ink-2 font-sans text-sm font-normal">
             {lang === "ar" ? "كل شهر، بعد التجربة المجانية" : "a month, after the free pilot"}
@@ -167,7 +179,7 @@ export default async function PricingPage() {
         </p>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.venueWhat}</p>
         <h3 className="chrome-title mt-5 text-xl">{copy.doneForYouTitle}</h3>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-3xl font-bold tabular-nums">
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xl font-bold tabular-nums">
           {egp(amountOf("done-for-you"))}
           <span className="chrome-ink-2 font-sans text-sm font-normal">
             {lang === "ar" ? "إجمالي، بالاتفاق" : "in total, by arrangement"}
@@ -190,7 +202,7 @@ export default async function PricingPage() {
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <Link
           href={localizedHref("/studio", lang)}
-          className="btn-gold inline-flex min-h-[52px] items-center rounded-full px-8 py-3.5 text-base font-bold"
+          className="chrome-btn-secondary inline-flex min-h-[52px] items-center rounded-full px-8 py-3.5 text-base font-bold"
         >
           {copy.start}
         </Link>

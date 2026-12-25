@@ -329,6 +329,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
       <div className="rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
         <div className="grid gap-4 sm:grid-cols-2">
           <StepperField
+            accent={pageTheme.gold}
             label={dict.layoutRound}
             value={spec.roundTables}
             min={0}
@@ -336,6 +337,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             onChange={(v) => changeSpec({ roundTables: v })}
           />
           <SelectField
+            accent={pageTheme.gold}
             label={dict.seatsPerRound}
             value={spec.seatsPerRound}
             options={[6, 8, 10, 12]}
@@ -343,6 +345,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             dark={dark}
           />
           <StepperField
+            accent={pageTheme.gold}
             label={dict.longTablesLabel}
             value={spec.longTables}
             min={0}
@@ -350,6 +353,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             onChange={(v) => changeSpec({ longTables: v })}
           />
           <SelectField
+            accent={pageTheme.gold}
             label={dict.seatsPerLong}
             value={spec.seatsPerLong}
             options={[8, 10, 12, 14, 16, 18, 20]}
@@ -357,6 +361,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             dark={dark}
           />
           <StepperField
+            accent={pageTheme.gold}
             label={dict.editorFormSquareTables}
             value={spec.squareTables ?? 0}
             min={0}
@@ -364,6 +369,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             onChange={(v) => changeSpec({ squareTables: v })}
           />
           <SelectField
+            accent={pageTheme.gold}
             label={dict.editorFormSeatsPerSquare}
             value={spec.seatsPerSquare ?? 8}
             options={[4, 6, 8]}
@@ -371,6 +377,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             dark={dark}
           />
           <StepperField
+            accent={pageTheme.gold}
             label={dict.editorFormOvalTables}
             value={spec.ovalTables ?? 0}
             min={0}
@@ -378,6 +385,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             onChange={(v) => changeSpec({ ovalTables: v })}
           />
           <SelectField
+            accent={pageTheme.gold}
             label={dict.editorFormSeatsPerOval}
             value={spec.seatsPerOval ?? 10}
             options={[6, 8, 10]}
@@ -385,6 +393,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             dark={dark}
           />
           <StepperField
+            accent={pageTheme.gold}
             label={dict.vipTablesLabel}
             value={spec.vipTables}
             min={0}

@@ -142,7 +142,7 @@ export function HallFeatureZones(props: {
             stage chip at all (see stageBox above). */}
         {stageBox && (
         <div
-          className={`absolute rounded-md border px-1 text-center font-semibold uppercase flex items-center justify-center ${isRowHall ? "text-[11px] leading-tight caps" : "text-xs leading-none caps-wide whitespace-nowrap"}`}
+          className={`absolute rounded-md border px-1 text-center font-semibold uppercase flex items-center justify-center ${isRowHall ? "text-xs leading-tight caps" : "text-xs leading-none caps-wide whitespace-nowrap"}`}
           style={{
             left: `${(stageBox.x0 + stageBox.x1) / 2}%`,
             top: `${(stageBox.y0 + stageBox.y1) / 2}%`,
@@ -241,7 +241,7 @@ export function HallFeatureZones(props: {
           <div
             key={`${f.label}-${f.x0}-${f.y0}`}
             data-feature={f.label}
-            className="absolute rounded-lg border border-dashed flex items-center justify-center px-0.5 text-center text-[11px] font-semibold leading-tight caps uppercase"
+            className="absolute rounded-lg border border-dashed flex items-center justify-center px-0.5 text-center text-xs font-semibold leading-tight caps uppercase"
             style={{
               left: `${(f.x0 + f.x1) / 2}%`,
               top: `${(f.y0 + f.y1) / 2}%`,
@@ -256,7 +256,7 @@ export function HallFeatureZones(props: {
             role="img"
             aria-label={featureLabel(f.label, dict)}
           >
-            {featureLabelFits(featureLabel(f.label, dict), f.x1 - f.x0, mapWidth, 11)
+            {featureLabelFits(featureLabel(f.label, dict), f.x1 - f.x0, mapWidth, 12)
               ? featureLabel(f.label, dict)
               : null}
           </div>

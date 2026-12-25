@@ -101,7 +101,7 @@ export default function InvitationMasthead({
         <span className="text-6xl font-bold leading-none" style={{ color: gold }}>
           {dayNumeral}
         </span>
-        <span className="text-start text-[11px] font-semibold uppercase leading-relaxed tracking-wide opacity-80">
+        <span className={`text-start text-[11px] font-semibold leading-relaxed opacity-80 ${lang === "ar" ? "" : "uppercase tracking-wide"}`}>
           <span className="block"><bdi>{monthYear}</bdi></span>
           <span className="block">
             <bdi>{weekday}</bdi> — <span dir="ltr">{timeStr}</span>
@@ -119,7 +119,7 @@ export default function InvitationMasthead({
           the reply — no competing choices in between. */}
       <a
         href="#rsvp"
-        className="pill-action mt-9 inline-block rounded-full border px-6 py-3 text-sm font-bold tracking-wide"
+        className={`pill-action mt-9 inline-flex min-h-11 items-center rounded-full border px-6 py-3 text-sm font-bold ${lang === "ar" ? "" : "tracking-wide"}`}
         style={{ borderColor: `${theme.gold}99`, color: gold }}
       >
         {dict.invitationReplyVerb}

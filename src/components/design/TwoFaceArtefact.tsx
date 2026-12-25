@@ -24,7 +24,6 @@ import { ArrowRight } from "lucide-react";
 export type TwoFaceCopy = {
   ctaGuest: string;
   ctaOrganizer: string;
-  sampleLink: string;
   faceGuest: string;
   faceOrganizer: string;
   switchLabel: string;
@@ -41,14 +40,12 @@ export default function TwoFaceArtefact({
   copy,
   ctaGuestHref,
   ctaOrganizerHref,
-  sampleHref,
   organizerHref,
   children,
 }: {
   copy: TwoFaceCopy;
   ctaGuestHref: string;
   ctaOrganizerHref: string;
-  sampleHref: string;
   organizerHref: string;
   /** The guest face: the arch invitation, rendered by the server. */
   children: ReactNode;
@@ -73,15 +70,12 @@ export default function TwoFaceArtefact({
           className="btn-gold inline-flex min-h-[56px] items-center gap-2 rounded-full px-8 py-3.5 text-base font-bold"
         >
           <span>{organizer ? copy.ctaOrganizer : copy.ctaGuest}</span>
-          <ArrowRight className="door-arrow h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <ArrowRight className="door-arrow h-5 w-5 shrink-0 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
         </Link>
-        <Link
-          href={sampleHref}
-          data-demo-guest-cta
-          className="chrome-ink-2 inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-4"
-        >
-          {copy.sampleLink}
-        </Link>
+        {/* No second "see a sample" text link: the artefact below
+            IS the sample way in (tap the seal) — one way per job,
+            choice diet. Its accessible name carries the sample
+            words (page sr-only prefix). */}
       </div>
 
       <div data-hero-proof className="relative mx-auto mt-2 w-full max-w-md">

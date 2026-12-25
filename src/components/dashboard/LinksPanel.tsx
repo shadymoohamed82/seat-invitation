@@ -132,7 +132,7 @@ export default function LinksPanel({
         {waitingCount > 0 && (
           <p className="mb-3 text-sm">
             <a href="#place-guests" data-changed={badgeChanged || undefined}
-              className="motion-count-badge font-semibold underline underline-offset-4">
+              className="motion-count-badge inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
               {dict.shareWaitingLine.replace("{count}", String(waitingCount))}
             </a>
           </p>

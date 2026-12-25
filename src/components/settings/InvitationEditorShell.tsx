@@ -174,8 +174,14 @@ export default function InvitationEditorShell({
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(occasion ? filmForOccasionSave(snapshot) : snapshot),
           });
+          const data = await res.json().catch(() => null) as
+            { film?: unknown } | null;
+          const isRecord = (v: unknown): v is Record<string, unknown> =>
+            !!v && typeof v === "object" && !Array.isArray(v);
           // A newer edit queued behind this write owns the status.
-          if (latest.current === snapshot) setSaveState(res.ok ? "saved" : "failed");
+          if (latest.current === snapshot) {
+            setSaveState(res.ok && isRecord(data?.film) ? "saved" : "failed");
+          }
         } catch {
           if (latest.current === snapshot) setSaveState("failed");
         }
@@ -205,7 +211,9 @@ export default function InvitationEditorShell({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name }),
         });
-        return res.ok;
+        const data = await res.json().catch(() => null) as
+          { event?: unknown } | null;
+        return res.ok && !!data?.event && typeof data.event === "object";
       } catch { return false; }
     });
     saveChain.current = run.then(() => undefined);

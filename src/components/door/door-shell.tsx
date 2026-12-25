@@ -51,13 +51,13 @@ return (
     )}
     {metaError && (
       <div className="mt-4">
-        <p className="text-sm font-semibold text-red-800">
+        <p className="text-sm font-semibold" role="alert" style={{ color: "var(--chrome-danger)" }}>
           {dict.checkinEventsFailed}
         </p>
         <button
           type="button"
           onClick={() => void loadMeta()}
-          className="pill-action mt-2 rounded-full border px-4 py-2 text-sm font-bold"
+          className="pill-action mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
           style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {dict.tryAgain}
@@ -106,6 +106,7 @@ return (
         <label className="mt-3 block">
           <span className="text-sm font-semibold">{dict.doorPinLabel}</span>
           <input
+            type="password"
             value={pinInput}
             onChange={(e) =>
               setPinInput(e.target.value.replace(/\D/g, "").slice(0, 8))
@@ -122,7 +123,7 @@ return (
           />
         </label>
         {pinError && (
-          <p className="mt-2 text-sm font-semibold text-red-800">
+          <p className="mt-2 text-sm font-semibold" role="alert" style={{ color: "var(--chrome-danger)" }}>
             {pinError}
           </p>
         )}
@@ -154,7 +155,7 @@ return (
           <button
             type="button"
             onClick={sync}
-            className="pill-action shrink-0 rounded-full border px-4 py-2 text-sm font-bold"
+            className="pill-action min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-bold"
             style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)" }}
           >
             {dict.syncNow}
@@ -182,12 +183,11 @@ return (
             <ul className="mt-2 space-y-1 text-sm">
               {outbox.rejectedEntries.map((entry) => (
                 <li key={entry.operationId}>
-                  <span dir="ltr">
-                    {entry.walkin
-                      ? dict.doorSyncWalkInEntry.replace("{name}", entry.walkin.name)
-                      : (entry.code ?? dict.doorSyncManualEntry)}
-                  </span>
-                  {entry.lastError ? <> — <span dir="ltr">{entry.lastError}</span></> : null}
+                  {entry.walkin ? (
+                    <bdi>{dict.doorSyncWalkInEntry.replace("{name}", entry.walkin.name)}</bdi>
+                  ) : (
+                    <span dir="ltr">{entry.code ?? dict.doorSyncManualEntry}</span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -197,7 +197,7 @@ return (
                 dismissRejected();
                 refreshPending();
               }}
-              className="pill-action mt-3 rounded-full border px-4 py-2 text-sm font-bold"
+              className="pill-action mt-3 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
               style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)" }}
             >
               {dict.doorSyncDismissRejected}

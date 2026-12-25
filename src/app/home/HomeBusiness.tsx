@@ -61,9 +61,7 @@ export default function HomeBusiness({
           ? <><bdi>{nextNight.name}</bdi>{" · "}<bdi>{formatEventDate(new Date(nextNight.date), lang)}</bdi></>
           : dict.homeCalendarEmpty}>
         <p className="chrome-ink-2 text-sm leading-relaxed">{dict.homeCalendarWhat}</p>
-        {calendar.length === 0 ? (
-          <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.homeCalendarEmpty}</p>
-        ) : (
+        {calendar.length === 0 ? null : (
           calendar.map((month) => (
             <div key={month.monthKey} className="mt-4">
               <h3 className="eyebrow eyebrow-gold"><bdi>{monthName(month.monthKey)}</bdi></h3>
@@ -104,9 +102,7 @@ export default function HomeBusiness({
       <HomeAssetRow id="clients" asset="clients" title={dict.homeClientsTitle}
         fact={clients[0] ? <bdi>{clients[0].label}</bdi> : dict.homeClientsEmpty}>
         <p className="chrome-ink-2 text-sm leading-relaxed">{dict.homeClientsWhat}</p>
-        {clients.length === 0 ? (
-          <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.homeClientsEmpty}</p>
-        ) : (
+        {clients.length === 0 ? null : (
           <ul className="mt-1 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
             {clients.map((client) => (
               <li key={client.label} className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
@@ -118,7 +114,7 @@ export default function HomeBusiness({
                   {client.nextDate && client.nextEventId ? (
                     <>
                       {" · "}
-                      <Link href={`/events/${client.nextEventId}`} className="font-semibold underline underline-offset-4">
+                      <Link href={`/events/${client.nextEventId}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
                         <bdi>{formatEventDate(new Date(client.nextDate), lang)}</bdi>
                       </Link>
                     </>
@@ -130,26 +126,23 @@ export default function HomeBusiness({
         )}
       </HomeAssetRow>
 
-      <HomeAssetRow id="team" asset="team" title={dict.homeTeamTitle}>
-        <p className="chrome-ink-2 text-sm leading-relaxed">{dict.homeTeamWhat}</p>
-        {teamEnabled ? (
+      {/* Off = absent, never a ghost row explaining a flag. */}
+      {teamEnabled && (
+        <HomeAssetRow id="team" asset="team" title={dict.homeTeamTitle}>
+          <p className="chrome-ink-2 text-sm leading-relaxed">{dict.homeTeamWhat}</p>
           <Link
             href="/team"
             className="chrome-btn-secondary mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold"
           >
             {dict.homeTeamOpen}
           </Link>
-        ) : (
-          <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.homeTeamOff}</p>
-        )}
-      </HomeAssetRow>
+        </HomeAssetRow>
+      )}
 
       <HomeAssetRow id="repeat" asset="repeat" title={dict.homeRepeatTitle}
         fact={repeat[0] ? <bdi>{repeat[0].name}</bdi> : dict.homeRepeatEmpty}>
         <p className="chrome-ink-2 text-sm leading-relaxed">{dict.homeRepeatWhat}</p>
-        {repeat.length === 0 ? (
-          <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.homeRepeatEmpty}</p>
-        ) : (
+        {repeat.length === 0 ? null : (
           <ul className="mt-1 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
             {repeat.map((event) => (
               <li key={event.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1">

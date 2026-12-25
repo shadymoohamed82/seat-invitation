@@ -73,9 +73,21 @@ export default function ApprovalsPanel(
     try {
       const res = await api("/api/agent/approvals");
       if (!res.ok) { setLoadError(true); return; }
-      const data = (await res.json()) as { approvals: PendingApproval[] };
+      const data = (await res.json().catch(() => null)) as
+        { approvals?: unknown } | null;
+      // Malformed 200 keeps the known list + stale retry; it is
+      // never "nothing waiting" and never a render crash.
+      if (!Array.isArray(data?.approvals) ||
+          !data.approvals.every((a) => !!a && typeof a === "object" &&
+            typeof (a as PendingApproval).taskId === "string" &&
+            typeof (a as PendingApproval).bindingHash === "string" &&
+            !!(a as PendingApproval).summary &&
+            typeof (a as PendingApproval).summary === "object")) {
+        setLoadError(true);
+        return;
+      }
       setLoadError(false);
-      setApprovals(data.approvals);
+      setApprovals(data.approvals as PendingApproval[]);
     } catch {
       // Network failure reads as a load failure with the known
       // list kept — never cleared, never stuck loading.

@@ -1,4 +1,4 @@
-# Leftovers audit — whole program vs head c3c0301 (CI #226) — HISTORICAL base, superseded by follow-ups below (latest: 2026-12-23, head `a97d4a5` CI #478 literal Success)
+# Leftovers audit — whole program vs head c3c0301 (CI #226) — HISTORICAL base, superseded by follow-ups below (latest: 2026-12-23, CI #482 literal Failure at `cafffec`, CI #483 QUEUED result unclaimed)
 
 Date: 2026-12-14. Updated in market-readiness round 2, slice D
 (health endpoint + docs sync), on top of the design3-round audit at
@@ -7,7 +7,43 @@ where not superseded here. Classification: **DONE**, **OPEN**,
 **DEFERRED** (parked by a recorded decision, with its trigger),
 **SHADY** (only Shady can do/decide it).
 
-## Follow-up 2026-12-23 — head `a97d4a5` (CI #478 literal Success; pricing DEFERRED until platform finished, lock OFF)
+## Follow-up 2026-12-25 — finishing pass (local, NOT pushed; supersedes the follow-up below as current state)
+
+Remote head `8a26f3e`, CI #515 literal Success (coordinator-provided).
+Finishing lanes 1–4 are done **locally only** until the final push +
+final-head CI + live EN/AR verification: studio draft publish
+idempotency (migration `054-studio-create-operation.sql`; migrations
+now `000`–`054`, next free `055`), a silent-failure sweep across 48
+files (load/save failures surface honestly), and public/organizer +
+guest/door design fixes. Standing truth unchanged: pricing DEFERRED
+until the platform is finished, live amounts are test amounts, lock
+OFF, no payment taken, no payment number displayed; RSVP settled
+case-based (instant default, approval queue organizer opt-in,
+named/private-link always instant); door PIN header-only
+(query-string fallback removed); email fail-closed, no sender;
+`WEBHOOK_MASTER_KEY` production set-state not verified in this pass
+(last recorded 2026-12-18: unset) — webhook delivery fails closed
+when unset/short and no live delivery is claimed; MCP no exposure,
+every `tools/call` refused; axe manual-local only (local `ci.yml`
+axe step unpushed, excluded from the final push — not a CI gate);
+guest-token HIGH narrowed, NOT closed (operator backfill/soak/
+contract/backup rotation owed). Verdict stays FIX-closer, rating
+zero until Shady's eyes/phone. Everything below is dated lineage.
+
+## Follow-up 2026-12-23 ~09:49 — CI #482 literal Failure, CI #483 QUEUED
+
+Union23 `9a8e8e5` CI #480 literal Success; Parallel24 `6b199c0`
+CI #481 literal Success; Inventory25+26 head `cafffec` CI #482
+literal Failure (one brittle PIN substring assertion, no PIN
+leaked). Root fix + Silent26/Motion package (24 files) pushed
+after Shady tapped while present; CI #483 QUEUED — result
+unclaimed, coordinator monitors the literal alone. Live EN/AR
+mobile + Shady eyes/phone still owed; gate 10/10 RED. RSVP
+SETTLED case-based; pricing DEFERRED until platform finished,
+lock OFF, no payment taken; axe manual-local only, CI wiring
+held; token HIGH narrowed NOT closed; email fail-closed.
+
+## Follow-up 2026-12-23 — head `a97d4a5` (CI #478 literal Success; pricing DEFERRED until platform finished, lock OFF) — superseded by follow-up above
 
 Supersedes the 2026-12-22-late follow-up heading below (Cards22 `4e08c04` CI #476 literal Success; Eleven22 `d241537` CI #477 literal FAILED; root fix+Delete22 `a97d4a5` CI #478 literal Success). Pricing: reopened 2026-12-22, DEFERRED by Shady 2026-12-23 until the platform is finished, then costs recalculated before final amounts — not an open decision ask; live test amounts only, lock OFF, no payment taken, no payment number invented. RSVP SETTLED case-based; axe manual-local only, CI wiring held, no CI claim; token HIGH narrowed NOT closed; email fail-closed. Verdict FIX-closer until Shady eyes/phone.
 

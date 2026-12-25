@@ -88,7 +88,16 @@ export default function ProposePanel(
           idempotencyKey: intentKey.current,
         }),
       });
-      if (!res.ok) { setError(dict.agentProposeError); return; }
+      const data = await res.json().catch(() => null) as
+        { proposal?: unknown } | null;
+      const isRecord = (v: unknown): v is Record<string, unknown> =>
+        !!v && typeof v === "object" && !Array.isArray(v);
+      if (!res.ok || !isRecord(data?.proposal)) {
+        // Malformed 200: no "prepared" claim, draft + idempotency
+        // key kept so the retry replays instead of duplicating.
+        setError(dict.agentProposeError);
+        return;
+      }
       intentKey.current = null;
       setNewName("");
       setNotice(dict.agentProposePrepared);

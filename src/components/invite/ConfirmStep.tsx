@@ -276,7 +276,7 @@ export default function ConfirmStep({
                 ))}
               </select>
             </label>
-            <p className="mt-2 text-xs opacity-70">{dict.comingCountHint}</p>
+            <p className="mt-2 text-[13px] opacity-75">{dict.comingCountHint}</p>
           </div>
         )}
         {/* Phase 3 (M3): the meal section exists only when the event
@@ -367,7 +367,7 @@ export default function ConfirmStep({
             {accessOptions.map(([value, label]) => (
               <label
                 key={String(value)}
-                className="flex items-center gap-2 rounded-xl border p-3 text-sm font-semibold"
+                className="flex min-h-11 items-center gap-2 rounded-xl border p-3 text-sm font-semibold"
                 style={{
                   borderColor: accessRequest === value ? theme.gold : `${theme.gold}44`,
                   background: accessRequest === value ? `${theme.gold}22` : "transparent",
@@ -375,6 +375,7 @@ export default function ConfirmStep({
               >
                 <input
                   type="radio"
+                  className="h-5 w-5 shrink-0"
                   name="access-request"
                   checked={accessRequest === value}
                   onChange={() => onAccessRequest(value)}

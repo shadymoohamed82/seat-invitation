@@ -53,6 +53,7 @@ import { useReveal } from "./motion/useReveal";
 import motion from "./motion/motion.module.css";
 import styles from "./wedding-ceremony.module.css";
 import WeddingSealedEnvelope from "./WeddingSealedEnvelope";
+import { useSealedHeadingFocus } from "./use-sealed-heading-focus";
 import { CeremonyDetails, CeremonyStory } from "./WeddingCeremonyDetails";
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
 
@@ -141,6 +142,7 @@ export default function WeddingCeremony({
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const openedRef = useRef(false);
+  const { headingRef, armHeadingFocus } = useSealedHeadingFocus(state);
   const rootRef = useRef<HTMLDivElement | null>(null);
   // Return visit skips the ceremony AND its reveals (slice C).
   const [instant, setInstant] = useState(false);
@@ -213,6 +215,7 @@ export default function WeddingCeremony({
     setState(reduced ? "open" : "opening");
     if (!reduced) setTimeout(() => setState("open"), OPENING_MS);
     markOpened();
+    armHeadingFocus();
     // Music starts inside the tap (browser law), only when the
     // couple chose a track; a refusal is honest silence + the pill.
     if (rich?.musicSrc && audioRef.current) {
@@ -323,7 +326,7 @@ export default function WeddingCeremony({
           </p>
         ))}
         {onPreviewTap ? (
-          <button type="button" onClick={() => onPreviewTap("names")}
+          <button type="button" ref={(el) => { headingRef.current = el; }} onClick={() => onPreviewTap("names")}
             aria-label={dict.designEditNames}
             dir="auto" data-part="names"
             className={`${styles.names} ${nameFont} mt-5 block w-full cursor-pointer break-words`}>
@@ -331,6 +334,8 @@ export default function WeddingCeremony({
           </button>
         ) : (
           <h1
+            ref={(el) => { headingRef.current = el; }}
+            tabIndex={-1}
             dir="auto"
             data-part="names"
             className={`${styles.names} ${nameFont} mt-5 break-words`}
@@ -384,7 +389,7 @@ export default function WeddingCeremony({
           <span className={`${styles.foil} text-7xl font-light leading-none tracking-tight`}>
             {date.toLocaleDateString(locale, { day: "numeric" })}
           </span>
-          <span className="text-start text-[11px] font-semibold uppercase leading-relaxed tracking-wide opacity-80">
+          <span className={`text-start text-[11px] font-semibold leading-relaxed opacity-80 ${lang === "ar" ? "" : "uppercase tracking-wide"}`}>
             <span className="block">
               <bdi>{date.toLocaleDateString(locale, { month: "long", year: "numeric" })}</bdi>
             </span>
@@ -446,7 +451,7 @@ export default function WeddingCeremony({
                 <span aria-hidden className="absolute start-1/2 top-0 -translate-x-1/2 text-[8px]" style={{ color: theme.gold }}>
                   ◆
                 </span>
-                <span className="block text-xs font-bold tracking-wide" style={{ color: gold }}>
+                <span className="block text-xs font-bold" style={{ color: gold }}>
                   <SansDigits text={item.time} />
                 </span>
                 <span className="mt-1 block font-serif text-lg">{item.label}</span>
@@ -455,7 +460,7 @@ export default function WeddingCeremony({
                     href={item.mapsUrl}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="mt-1 inline-block text-sm font-semibold underline underline-offset-4"
+                    className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
                     style={{ color: gold }}
                   >
                     {dict.filmDirections}
@@ -531,7 +536,7 @@ export default function WeddingCeremony({
         </section>
       )}
 
-      <CeremonyDetails rich={rich} theme={theme} gold={gold} dict={dict} />
+      <CeremonyDetails rich={rich} theme={theme} gold={gold} dict={dict} lang={lang} />
       {sections.includes("story") && rich?.story && (
         <CeremonyStory story={rich.story} order={orderOf("story")} theme={theme} gold={gold} dict={dict} preview={Boolean(onPreviewTap)} tapProps={tap("story", dict.designEditStory)} />
       )}
@@ -569,7 +574,7 @@ export default function WeddingCeremony({
           onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}
           aria-label={onPreviewTap ? dict.designEditMusic : playing ? dict.filmMusicPause : dict.filmMusicPlay}
           aria-pressed={onPreviewTap ? undefined : playing}
-          className={`${motion.pressable} pill-action fixed bottom-4 end-4 z-40 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md`}
+          className={`${motion.pressable} pill-action fixed bottom-4 end-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md`}
           style={{
             borderColor: `${theme.gold}66`,
             color: theme.ink,

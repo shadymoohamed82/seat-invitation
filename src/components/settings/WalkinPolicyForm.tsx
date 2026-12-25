@@ -41,7 +41,12 @@ export default function WalkinPolicyForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ walkinPolicy: value }),
       });
-      if (!res.ok) throw new Error(`save failed: ${res.status}`);
+      const data = await res.json().catch(() => null) as { event?: unknown } | null;
+      const isRecord = (v: unknown): v is Record<string, unknown> =>
+        !!v && typeof v === "object" && !Array.isArray(v);
+      if (!res.ok || !isRecord(data?.event)) {
+        throw new Error(`save failed: ${res.status}`);
+      }
       setSavedValue(value); setSaved(true);
     } catch { setError(true); } finally { setSaving(false); }
   }

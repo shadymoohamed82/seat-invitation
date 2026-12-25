@@ -81,7 +81,7 @@ describe("occasion motion parity with wedding", () => {
     expect(read("src/components/invite/WeddingCeremony.tsx")).toContain(
       "motion.pressable} inline-flex min-h-11 items-center text-sm font-semibold underline");
     expect(read("src/components/invite/OccasionCeremony.tsx")).toContain(
-      "motion.pressable} pill-action inline-block rounded-full border px-5 py-2.5");
+      "motion.pressable} pill-action inline-flex min-h-11 items-center rounded-full border px-5 py-2.5");
   });
 });
 

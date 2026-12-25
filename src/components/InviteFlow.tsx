@@ -22,6 +22,7 @@ import { useEffect, useState } from "react";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
 import { formatEventDateTime, venueCity, venueName } from "@/lib/i18n-client";
+import { noticeForCode } from "@/lib/error-ui";
 import { ticketDirectionsUrl } from "./invite/ceremony-logic";
 import { useCeremonyFeed } from "./invite/use-ceremony-feed";
 import { mixHex } from "@/lib/types";
@@ -211,16 +212,20 @@ export default function InviteFlow({ token }: { token: string }) {
       <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
         <div className="flex justify-end">
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            {/* Sealed invite step: the ritual is the screen — no
+                app chrome above the seal. Language stays (a guest
+                must always be able to read); theme returns with
+                the working steps. */}
+            {step !== "invite" && <ThemeToggle />}
             <LanguageToggle />
           </div>
         </div>
 
-        {/* B-INVITE: the 4-segment story progress bar, always
-            visible at the top — the guest always knows which frame
-            they are on, and the back action on every frame after the
-            first is never hidden. */}
-        {(() => {
+        {/* B-INVITE: the 4-segment story progress bar on every
+            working frame — the guest always knows which frame they
+            are on. Never above the sealed invitation: progress
+            segments are app chrome over the ritual. */}
+        {step !== "invite" && (() => {
           const current = frameIndexForStep(journey.frames, step);
           return (
             <div
@@ -400,7 +405,18 @@ export default function InviteFlow({ token }: { token: string }) {
                         waitlisted: Boolean(guest.waitlistAt),
                   onJoinWaitlist: () => {
                     void fetch(`/api/invite/${token}/waitlist`, { method: "POST" })
-                      .then(() => load());
+                      .then(async (res) => {
+                        const d = await res.json().catch(() => null) as
+                          { waitlistAt?: unknown } | null;
+                        if (!res.ok || typeof d?.waitlistAt !== "string") {
+                          setNotice(noticeForCode(dict, undefined, res.ok ? 0 : res.status));
+                        }
+                        await load();
+                      })
+                      .catch(() => {
+                        setNotice(noticeForCode(dict, undefined, 0));
+                        void load();
+                      });
                   },
                   onCheckAgain: () => { setNotice(null); void load(); },
                 }}

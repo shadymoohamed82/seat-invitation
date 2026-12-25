@@ -13,7 +13,7 @@
  * guest sees the bound.
  */
 import { useLang } from "@/components/LanguageProvider";
-import type { VenueTheme } from "@/lib/types";
+import { eyebrowGold, type VenueTheme } from "@/lib/types";
 
 export default function WaitingForApproval({
   request,
@@ -31,7 +31,7 @@ export default function WaitingForApproval({
   const { dict } = useLang();
   return (
     <section className="rise mt-4 text-center">
-      <p className="eyebrow" style={{ color: theme.gold }}>
+      <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
         {dict.waitingTitle}
       </p>
       <h2 className="font-serif mt-2 text-3xl font-semibold">
@@ -53,7 +53,7 @@ export default function WaitingForApproval({
         <button
           type="button"
           onClick={onBackToMap}
-          className="mt-6 w-full text-sm underline opacity-70"
+          className="mt-4 flex min-h-11 w-full items-center justify-center text-sm underline opacity-70"
         >
           {dict.waitingBackToMap}
         </button>

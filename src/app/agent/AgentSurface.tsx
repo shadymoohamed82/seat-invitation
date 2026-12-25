@@ -103,6 +103,7 @@ export default function AgentSurface({
       const res = await fetch("/api/auth/me", { cache: "no-store" });
       if (!res.ok) throw new Error("load failed");
       const mine = ownedEvents(await res.json());
+      if (!mine) throw new Error("load shape");
       setOwnEvents(mine);
       setOwnLoadError(false);
       setOwnEventId((prev) =>
@@ -188,7 +189,16 @@ export default function AgentSurface({
           idempotencyKey: intentKey.current,
         }),
       });
-      if (!res.ok) { setError(copy.prepareError); return; }
+      const data = await res.json().catch(() => null) as
+        { proposal?: unknown } | null;
+      const isRecord = (v: unknown): v is Record<string, unknown> =>
+        !!v && typeof v === "object" && !Array.isArray(v);
+      if (!res.ok || !isRecord(data?.proposal)) {
+        // Malformed 200: no "prepared" claim, draft + idempotency
+        // key kept so the retry replays instead of duplicating.
+        setError(copy.prepareError);
+        return;
+      }
       intentKey.current = null;
       setNotice(copy.prepared);
       setRefreshKey((key) => key + 1);

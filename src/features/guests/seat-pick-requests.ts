@@ -53,6 +53,11 @@ import { BookingError } from "@/lib/error-codes";
 import { assertSeatEligible, holdSeat } from "@/lib/booking";
 import { listKeepApart } from "@/lib/keep-apart";
 import { evaluateSeatingRules, listSeatingRules } from "@/lib/seating-rules";
+import {
+  declinePendingRequests,
+  KEEP_APART_HARD_REASON,
+  loadApprovalClashTracker,
+} from "./seat-pick-batch";
 
 export interface HoldRequest {
   id: string;
@@ -429,35 +434,69 @@ export async function listHoldRequestsForGuest(eventId: string, guestId: string)
  * second run finds nothing and returns 0 — and a request the host
  * decided a moment before the sweep is left exactly as the host
  * decided it. One failed approval never blocks the other requests.
- * Returns how many pending requests this run settled.
+ * Returns how many pending requests this run settled (decline
+ * disposition: rows this run itself declined — a row the host
+ * decided in the race window is left standing and not counted;
+ * the settled state is the sequential loop's either way).
+ *
+ * Lane A residuals: the decline disposition settles in ONE batched
+ * UPDATE (declinePendingRequests) instead of decideHoldRequest's
+ * 3 queries per request; approve-clean judges from ONE
+ * flagHoldRequests batch + ONE guest-status read instead of
+ * reloading the flag context and the full guest row per request,
+ * with loadApprovalClashTracker preserving the sequential
+ * in-sweep clash outcome. Approvals and flagged declines still go
+ * through decideHoldRequest one by one, in pending order: holds
+ * contend for seats, and interleaving their decided_at with the
+ * approvals is the order the guest's latest-decided read observes.
+ * A guest who declines after the status snapshot but before their
+ * turn is still refused by holdSeat's DECLINED guard and ends
+ * denied — only the reason text differs in that race.
  */
 export async function sweepDeadlineRequests(eventId: string): Promise<number> {
   const event = await getEvent(eventId);
   if (!event || !isNumbersFrozen(event)) return 0;
   const pending = await listHoldRequests(eventId, "pending");
+  if (pending.length === 0) return 0;
+  if (event.deadlineDisposition !== "approve-clean") {
+    return declinePendingRequests(eventId, pending, "numbers deadline passed");
+  }
+  // A guest who declined after asking must never be approved —
+  // their pick is declined, not held. One tenant-scoped status
+  // read for the whole queue (was: getGuestById's SELECT * per
+  // request). A removed guest is absent here exactly as
+  // getGuestById answered undefined: not declined, judged by flags.
+  const guestIds = [...new Set(pending.map((r) => r.guestId))];
+  const statusRows = rows<{ id: string; status: string }>(
+    await (await getDb())
+      .prepare(
+        `SELECT id, status FROM guests
+         WHERE event_id = ? AND id IN (${guestIds.map(() => "?").join(",")})`,
+      )
+      .all(eventId, ...guestIds),
+  );
+  const declinedGuests = new Set(
+    statusRows.filter((r) => r.status === "DECLINED").map((r) => r.id),
+  );
+  const flags = await flagHoldRequests(eventId, pending);
+  const clash = await loadApprovalClashTracker(eventId, pending);
   let swept = 0;
-  for (const req of pending) {
+  for (let i = 0; i < pending.length; i++) {
+    const req = pending[i];
     let settled = false;
     try {
-      if (event.deadlineDisposition === "approve-clean") {
-        // A guest who declined after asking must never be approved
-        // — their pick is declined, not held. (decideHoldRequest's
-        // approve path would refuse them too, via holdSeat's
-        // DECLINED guard; this names the outcome instead of
-        // spending a hold attempt on it.)
-        const guest = await getGuestById(req.guestId);
-        if (guest?.status === "DECLINED") {
-          await decideHoldRequest(eventId, req.id, false, "Guest declined the invitation");
-        } else {
-          const flags = await flagHoldRequest(eventId, req.guestId, req.seatId);
-          if (!flags.hard && !flags.soft) {
-            await decideHoldRequest(eventId, req.id, true);
-          } else {
-            await decideHoldRequest(eventId, req.id, false, flags.reasons[0] ?? "numbers deadline passed");
-          }
-        }
+      if (declinedGuests.has(req.guestId)) {
+        await decideHoldRequest(eventId, req.id, false, "Guest declined the invitation");
+      } else if (!flags[i].hard && !flags[i].soft && !clash.clashes(req)) {
+        await decideHoldRequest(eventId, req.id, true);
+        clash.noteApproved(req);
       } else {
-        await decideHoldRequest(eventId, req.id, false, "numbers deadline passed");
+        // A clash this sweep created is the sequential re-flag's
+        // first reason; otherwise the batch flag's first reason.
+        const why = clash.clashes(req)
+          ? KEEP_APART_HARD_REASON
+          : flags[i].reasons[0] ?? "numbers deadline passed";
+        await decideHoldRequest(eventId, req.id, false, why);
       }
       settled = true;
     } catch {
@@ -491,26 +530,33 @@ export async function decideHoldRequest(
   reason?: string | null,
 ): Promise<{ request: HoldRequest; holdExpiresAt?: string }> {
   const db = await getDb();
-  const found = row<Record<string, unknown>>(
-    await db.prepare(`SELECT * FROM seat_hold_requests WHERE id = ? AND event_id = ?`).get(requestId, eventId),
+  // Explicit projection: status/guest/seat are all this decide
+  // consumes, and all three are original table columns — naming
+  // them adds no schema dependency (decision_reason, the
+  // baseline-repair column, is written below as before, never
+  // read here). Updates carry event_id too: the SELECT already
+  // proved the row is this event's, so the predicate changes
+  // nothing but keeps every write tenant-scoped in itself.
+  const found = row<{ status: string; guest_id: string; seat_id: string }>(
+    await db.prepare(`SELECT status, guest_id, seat_id FROM seat_hold_requests WHERE id = ? AND event_id = ?`).get(requestId, eventId),
   );
   if (!found) throw new BookingError("SEAT_UNAVAILABLE", "Seat-pick request not found.");
   if (found.status !== "pending") throw new BookingError("SEAT_UNAVAILABLE", "That request was already decided.");
   const decidedAt = nowIso();
   const cleanReason = reason?.trim() ? reason.trim().slice(0, 200) : null;
   if (!approve) {
-    await db.prepare(`UPDATE seat_hold_requests SET status = 'denied', decided_at = ?, decision_reason = ? WHERE id = ?`).run(decidedAt, cleanReason, requestId);
+    await db.prepare(`UPDATE seat_hold_requests SET status = 'denied', decided_at = ?, decision_reason = ? WHERE id = ? AND event_id = ?`).run(decidedAt, cleanReason, requestId, eventId);
     const req = (await getHoldRequest(eventId, requestId))!;
     return { request: req };
   }
   try {
-    const held = await holdSeat(found.guest_id as string, found.seat_id as string);
-    await db.prepare(`UPDATE seat_hold_requests SET status = 'approved', decided_at = ? WHERE id = ?`).run(decidedAt, requestId);
+    const held = await holdSeat(found.guest_id, found.seat_id);
+    await db.prepare(`UPDATE seat_hold_requests SET status = 'approved', decided_at = ? WHERE id = ? AND event_id = ?`).run(decidedAt, requestId, eventId);
     const req = (await getHoldRequest(eventId, requestId))!;
     return { request: req, holdExpiresAt: held.holdExpiresAt };
   } catch (err) {
     const errReason = err instanceof Error ? err.message : "Seat unavailable";
-    await db.prepare(`UPDATE seat_hold_requests SET status = 'denied', decided_at = ?, decision_reason = ? WHERE id = ?`).run(decidedAt, errReason, requestId);
+    await db.prepare(`UPDATE seat_hold_requests SET status = 'denied', decided_at = ?, decision_reason = ? WHERE id = ? AND event_id = ?`).run(decidedAt, errReason, requestId, eventId);
     // The denial carries the reason in the thrown error — the route
     // answers 409 SEAT_UNAVAILABLE with it, so the host learns the
     // seat was taken meanwhile instead of seeing a silent denial.

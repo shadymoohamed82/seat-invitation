@@ -19,6 +19,16 @@ function AlreadyEnteredIcon() {
     </svg>
   );
 }
+function QueuedIcon() {
+  return (
+    <svg data-door-icon="queued" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      className="mx-auto h-14 w-14" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7 v5 l3.5 2" />
+    </svg>
+  );
+}
 function EnteredIcon() {
   return (
     <svg data-door-icon="entered" viewBox="0 0 24 24" fill="none"
@@ -83,7 +93,7 @@ const scanBlock = (
               <button
                 type="button"
                 onClick={stopCamera}
-                className="pill-action mt-3 w-full rounded-full border px-6 py-2.5 text-sm font-semibold"
+                className="pill-action mt-3 min-h-11 w-full rounded-full border px-6 py-2.5 text-sm font-semibold"
                 style={{ borderColor: "var(--gold-hairline-solid)" }}
               >
                 {dict.stopCamera}
@@ -92,7 +102,7 @@ const scanBlock = (
           )}
           <canvas ref={canvasRef} className="hidden" />
           {cameraError && (
-            <p className="mt-2 text-sm font-semibold text-red-800">
+            <p className="mt-2 text-sm font-semibold" role="alert" style={{ color: "var(--chrome-danger)" }}>
               {cameraError}
             </p>
           )}
@@ -163,7 +173,7 @@ const typeCodeBlock = (
                 });
                 searchInputRef.current?.focus();
               }}
-              className="mt-3 w-full text-center text-sm font-semibold underline"
+              className="mt-2 flex min-h-11 w-full items-center justify-center text-center text-sm font-semibold underline"
             >
               {dict.doorNoPhone}
             </button>
@@ -244,16 +254,18 @@ const resultBlock = (
       >
         {queuedCode ? (
           <>
-            <p className="font-serif text-2xl font-semibold" dir="ltr">
+            <QueuedIcon />
+            <p className="mt-2 font-serif text-2xl font-semibold" dir="ltr">
               {queuedCode}
             </p>
-            <p className="mt-2 text-sm font-semibold text-amber-800">
+            <p className="mt-2 text-base font-bold">
               {dict.doorQueued}
             </p>
           </>
         ) : queuedGuest ? (
           <>
-            <p className="font-serif text-2xl font-semibold">
+            <QueuedIcon />
+            <p className="mt-2 font-serif text-2xl font-semibold">
               <SansDigits text={queuedGuest.guestName} />
             </p>
             {/* Living Demo (D-LD2): the badge travels with the
@@ -276,7 +288,7 @@ const resultBlock = (
                   : dict.stillOutsideNoTable}
               </p>
             )}
-            <p className="mt-2 text-sm font-semibold text-amber-800">
+            <p className="mt-2 text-base font-bold">
               {dict.doorQueued}
             </p>
           </>
@@ -343,7 +355,7 @@ const resultBlock = (
             {result.tableLabel ? (
               <div className="mt-4 flex items-end justify-center gap-8">
                 <span className="text-center">
-                  <span className={`block text-[11px] font-bold opacity-60 ${lang === "ar" ? "" : "uppercase tracking-[0.25em]"}`}>
+                  <span className={`block text-xs font-bold opacity-75 ${lang === "ar" ? "" : "uppercase tracking-[0.25em]"}`}>
                     {dict.table}
                   </span>
                   <span
@@ -355,7 +367,7 @@ const resultBlock = (
                 </span>
                 {result.seatLabel && (
                   <span className="text-center">
-                    <span className={`block text-[11px] font-bold opacity-60 ${lang === "ar" ? "" : "uppercase tracking-[0.25em]"}`}>
+                    <span className={`block text-xs font-bold opacity-75 ${lang === "ar" ? "" : "uppercase tracking-[0.25em]"}`}>
                       {dict.seat}
                     </span>
                     <span

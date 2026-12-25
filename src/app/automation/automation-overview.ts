@@ -39,6 +39,20 @@ export const AUTOMATION_TRIGGERS = [
   "seating.capacity_reached", "event.created", "event.published",
 ] as const;
 
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === "object" && !Array.isArray(v);
+
+/** Real /api/automation shape: a malformed 200 is a failed load
+ * (error/stale + retry), never an empty overview or a crash. */
+export function isAutomationOverview(v: unknown): v is AutomationOverview {
+  if (!isRecord(v) || typeof v.enabled !== "boolean") return false;
+  if (!Array.isArray(v.rules) || !Array.isArray(v.runs) ||
+      !Array.isArray(v.inbox) || !isRecord(v.webhooks) ||
+      !isRecord(v.counts)) return false;
+  return ["enabledRules", "waitingApproval", "openInbox", "deadLetters"]
+    .every((k) => typeof (v.counts as Record<string, unknown>)[k] === "number");
+}
+
 export type AutomationAct = (
   key: string, body: unknown, done?: string,
 ) => Promise<unknown>;
@@ -82,7 +96,8 @@ export function useAutomationOverview(enabled = true) {
     try {
       const res = await api();
       if (!res.ok) throw new Error(`overview load ${res.status}`);
-      const fresh = (await res.json()) as AutomationOverview;
+      const fresh: unknown = await res.json().catch(() => null);
+      if (!isAutomationOverview(fresh)) throw new Error("overview load shape");
       if (seq !== loadSeq.current) return false;
       dataRef.current = fresh;
       setData(fresh);
@@ -113,7 +128,8 @@ export function useAutomationOverview(enabled = true) {
     try {
       const res = await api({ method: "POST", body: JSON.stringify(body) });
       if (!res.ok) { setError(true); return null; }
-      const result: unknown = await res.json().catch(() => ({}));
+      const result: unknown = await res.json().catch(() => null);
+      if (!isRecord(result)) { setError(true); return null; }
       if (done) setNotice(done);
       // The POST succeeded — its result (possibly a shown-once
       // secret) is returned whatever the refresh does. A failed

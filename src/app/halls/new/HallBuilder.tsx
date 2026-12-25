@@ -66,7 +66,8 @@ export default function HallBuilder() {
       const parsed = parseVenueDescription(description);
       draw({ ...parsed.spec, entrancePosition: entrance });
     } catch (err) {
-      setError(err instanceof Error ? err.message : dict.customDrawFailed);
+      setError(err instanceof Error
+        ? translateKnownMessage(err.message, dict) : dict.customDrawFailed);
     }
   }
   async function onPhoto(file: File | undefined) {
@@ -94,14 +95,17 @@ export default function HallBuilder() {
         suggestion?: { spec: HallSpec; tables: TableSpec[] };
         error?: string;
       };
-      if (!res.ok || !data.suggestion) {
-        throw new Error(data.error ?? dict.visionNoKey);
+      if (!res.ok || !data.suggestion ||
+          !data.suggestion.spec || typeof data.suggestion.spec !== "object" ||
+          !Array.isArray(data.suggestion.tables)) {
+        throw new Error(typeof data.error === "string" ? data.error : dict.visionNoKey);
       }
       setSpec(data.suggestion.spec);
       setLayout(data.suggestion.tables);
       setTwinConfirmed(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : dict.error);
+      setError(err instanceof Error
+        ? translateKnownMessage(err.message, dict) : dict.error);
     } finally {
       setBusy(false);
     }
@@ -119,11 +123,17 @@ export default function HallBuilder() {
           layout, features: featuresForLayout(spec, layout), theme: THEME,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? dict.error);
+      const data = (await res.json().catch(() => ({}))) as
+        { error?: string; hall?: unknown };
+      const isRecord = (v: unknown): v is Record<string, unknown> =>
+        !!v && typeof v === "object" && !Array.isArray(v);
+      if (!res.ok || !isRecord(data.hall)) {
+        throw new Error(typeof data.error === "string" ? data.error : dict.error);
+      }
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : dict.error);
+      setError(err instanceof Error
+        ? translateKnownMessage(err.message, dict) : dict.error);
     } finally {
       setBusy(false);
     }

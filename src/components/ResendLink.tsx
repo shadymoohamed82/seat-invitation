@@ -90,7 +90,7 @@ export default function ResendLink({
         }
         return;
       }
-      if (usePhone || data.requestReceived) {
+      if (data.requestReceived === true) {
         // Neutral phone answer: no link, no name, no match signal.
         setRequestSent(true);
         return;

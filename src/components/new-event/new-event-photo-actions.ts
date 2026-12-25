@@ -167,7 +167,7 @@ export function createNewEventPhotoActions(deps: NewEventPhotoActionsDeps) {
         headers: { ...csrfHeaders() },
         body: form,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         // W2-05: a shared ready hall takes the photo after creation,
         // from the event's settings — say so in the host's language.
@@ -176,7 +176,13 @@ export function createNewEventPhotoActions(deps: NewEventPhotoActionsDeps) {
         // L5: storage quota — calm, in the host's language, with
         // the next step (remove an older photo), never a price.
         if (data.code === "STORAGE_QUOTA_EXCEEDED") throw new Error(dict.errStorageQuotaNext);
-        throw new Error(data.error ?? dict.error);
+        throw new Error(typeof data.error === "string" ? data.error : dict.error);
+      }
+      // A malformed 200 is not an upload: only a real photo string
+      // confirms — anything else keeps the prior state and says so
+      // (same guard as settings-actions onPhoto).
+      if (typeof data.photo !== "string" || !data.photo) {
+        throw new Error(dict.error);
       }
       setPhoto(data.photo);
     } catch (err) {
@@ -206,6 +212,9 @@ export function createNewEventPhotoActions(deps: NewEventPhotoActionsDeps) {
         if (data.code === "VENUE_PHOTO_HOST_REQUIRED") throw new Error(dict.errVenuePhotoHostNext);
         throw new Error(typeof data.error === "string" ? data.error : dict.error);
       }
+      // Same truth for a malformed 200: removal is confirmed only
+      // by {photo: null} — never clear the screen on a guess.
+      if (data.photo !== null) throw new Error(dict.error);
       setPhoto(null);
     } catch (err) {
       setError({

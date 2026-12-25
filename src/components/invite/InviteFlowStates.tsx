@@ -157,13 +157,13 @@ export function InviteErrorScreen({
         <button
           type="button"
           onClick={onRetry}
-          className="pill-action mt-6 rounded-full border px-5 py-2.5 text-sm font-bold"
+          className="pill-action mt-6 min-h-11 rounded-full border px-5 py-2.5 text-sm font-bold"
         >
           {dict.tryAgain}
         </button>
       )}
       <p className="mt-6 text-sm">
-        <Link href="/invite/recover" className="font-semibold underline">
+        <Link href="/invite/recover" className="inline-flex min-h-11 items-center font-semibold underline">
           {dict.landingLostLink}
         </Link>
       </p>

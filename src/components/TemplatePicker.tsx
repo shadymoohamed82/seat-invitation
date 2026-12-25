@@ -167,7 +167,11 @@ export default function TemplatePicker({
         const data = (await res.json()) as {
           template?: { name?: string; snapshot?: TemplateSnapshot };
         };
-        if (!data.template?.snapshot) throw new Error("template load failed");
+        if (!data.template?.snapshot ||
+            typeof data.template.snapshot !== "object" ||
+            Array.isArray(data.template.snapshot)) {
+          throw new Error("template load failed");
+        }
         cacheRef.current.set(id, data.template.snapshot);
         const name = data.template.name;
         if (typeof name === "string" && name.length > 0) {
@@ -224,7 +228,11 @@ export default function TemplatePicker({
         const data = (await res.json()) as {
           template?: { name?: string; snapshot?: TemplateSnapshot };
         };
-        if (!data.template?.snapshot) throw new Error("template load failed");
+        if (!data.template?.snapshot ||
+            typeof data.template.snapshot !== "object" ||
+            Array.isArray(data.template.snapshot)) {
+          throw new Error("template load failed");
+        }
         cacheRef.current.set(id, data.template.snapshot);
         const name = data.template.name;
         if (typeof name === "string" && name.length > 0) {

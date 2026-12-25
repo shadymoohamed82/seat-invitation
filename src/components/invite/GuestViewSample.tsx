@@ -56,7 +56,15 @@ export default function GuestViewSample({ eventId, embedded = false }: { eventId
         if (!r.ok) throw new Error("load");
         return r.json();
       })
-      .then((d) => { setEvent(d.event); setVenue(d.venue); })
+      .then((d) => {
+        const isRecord = (v: unknown): v is Record<string, unknown> =>
+          !!v && typeof v === "object" && !Array.isArray(v);
+        if (!isRecord(d?.event) || typeof d.event.id !== "string") {
+          throw new Error("load shape");
+        }
+        setEvent(d.event as Event);
+        setVenue(isRecord(d.venue) ? d.venue as Venue : null);
+      })
       .catch(() => setFailed(true));
   }, [eventId]);
 

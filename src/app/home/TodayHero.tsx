@@ -88,10 +88,6 @@ export default function TodayHero({
         </>
       )}
 
-      {today.needsPeople === 0 && next ? (
-        <p className="chrome-ink-2 mt-3 text-sm">{copy.allClear}</p>
-      ) : null}
-
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Link
           href={stepHref}

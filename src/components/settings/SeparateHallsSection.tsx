@@ -61,7 +61,10 @@ export default function SeparateHallsSection({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ hallSections: value }),
       });
-      if (!res.ok) throw new Error(`save failed: ${res.status}`);
+      const data = await res.json().catch(() => null) as { event?: unknown } | null;
+      if (!res.ok || !data?.event || typeof data.event !== "object") {
+        throw new Error(`save failed: ${res.status}`);
+      }
       setSavedValue(JSON.stringify(value)); setSaved(true);
       setSaveCount((c) => c + 1);
     } catch { setError(true); } finally { setSaving(false); }
@@ -211,7 +214,12 @@ export default function SeparateHallsSection({
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guestIds: [...selected], sectionId }),
       });
-      if (!res.ok) throw new Error(`bulk failed: ${res.status}`);
+      const data = await res.json().catch(() => null) as
+        { assigned?: unknown; count?: unknown } | null;
+      if (!res.ok || data?.assigned !== true || typeof data.count !== "number") {
+        // Selection preserved for the retry; nobody silently moved.
+        throw new Error(`bulk failed: ${res.status}`);
+      }
       mutationSeq.current += 1;
       setGuests((gs) => gs.map((g) => (selected.has(g.id) ? { ...g, sectionId } : g)));
       setSelected(new Set());
@@ -226,7 +234,9 @@ export default function SeparateHallsSection({
         body: JSON.stringify({ [kind]: id, sectionId }),
       });
     } catch { setError(true); return; }
-    if (!res.ok) { setError(true); return; }
+    const data = await res.json().catch(() => null) as
+      { assigned?: unknown } | null;
+    if (!res.ok || data?.assigned !== true) { setError(true); return; }
     mutationSeq.current += 1;
     if (kind === "guestId") setGuests((gs) => gs.map((g) => (g.id === id ? { ...g, sectionId } : g)));
     else setTables((ts) => ts.map((tb) => (tb.id === id ? { ...tb, sectionId } : tb)));

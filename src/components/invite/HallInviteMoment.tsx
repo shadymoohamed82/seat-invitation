@@ -92,6 +92,17 @@ export default function HallInviteMoment({
   const [parting, setParting] = useState(false);
   const [instant, setInstant] = useState(embedded);
   const partTimer = useRef<number | null>(null);
+  const doorsRef = useRef<HTMLButtonElement | null>(null);
+  const skipRef = useRef<HTMLButtonElement | null>(null);
+  const threeDRef = useRef<HTMLButtonElement | null>(null);
+  // Keyboard focus must never sit on the parted (invisible) doors:
+  // it moves to Skip while they part, then to the 3D verb / doors'
+  // section once Skip lands the final frame (finish3).
+  useEffect(() => {
+    if (parting && document.activeElement === doorsRef.current) {
+      skipRef.current?.focus({ preventScroll: true });
+    }
+  }, [parting]);
   useEffect(() => {
     if (
       typeof window !== "undefined" &&
@@ -115,6 +126,9 @@ export default function HallInviteMoment({
     setInstant(true);
     setEntered(true);
     setParting(false);
+    // Skip unmounts on this tap — hand focus to the next verb
+    // instead of dropping it on <body>.
+    requestAnimationFrame(() => threeDRef.current?.focus({ preventScroll: true }));
   }, []);
 
   // The preview is the room's SHAPE, not its live availability:
@@ -185,9 +199,9 @@ export default function HallInviteMoment({
       {mySeat && (
         <p data-hall-seat-readout className="mt-1 text-base font-bold">
           <span aria-hidden style={{ color: gold }}>◆</span>{" "}
-          <span dir="ltr">
+          <bdi>
             {seatDisplayLabel(mySeat.table.kind, mySeat.table.displayName ?? mySeat.table.label, mySeat.seat.label, dict)}
-          </span>
+          </bdi>
         </p>
       )}
       <div
@@ -247,10 +261,11 @@ export default function HallInviteMoment({
               one 44px+ tap target carrying the one verb. */}
           {!embedded && (
             <button
+              ref={doorsRef}
               type="button"
               data-hall-doors
               onClick={entered ? undefined : stepInside}
-              aria-hidden={entered || undefined}
+              aria-label={dict.hallArrivalStepInside}
               tabIndex={entered ? -1 : 0}
               className={`absolute inset-0 block h-full w-full cursor-pointer ${entered && !parting ? "invisible" : ""}`}
               style={{ pointerEvents: entered ? "none" : "auto" }}
@@ -312,6 +327,7 @@ export default function HallInviteMoment({
           )}
           {parting && !instant && (
             <button
+              ref={skipRef}
               type="button"
               onClick={skipDoors}
               className="absolute bottom-3 end-3 z-10 flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold shadow-sm"
@@ -326,6 +342,7 @@ export default function HallInviteMoment({
           guest is inside (or in an embedded final frame). */}
       {entered && threeDStatus.available && threeDStatus.mode === "2d" && (
         <button
+          ref={threeDRef}
           type="button"
           onClick={() => setThreeDRequest((n) => n + 1)}
           className="mx-auto mt-2 flex min-h-11 items-center px-4 py-2 text-[15px] font-bold underline underline-offset-4"

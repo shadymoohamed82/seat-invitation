@@ -91,6 +91,11 @@ export default function HostGate({
         });
         return;
       }
+      if (typeof data.hostLink !== "string" || !data.hostLink ||
+          typeof data.hostSecret !== "string" || !data.hostSecret) {
+        setError({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
+        return;
+      }
       setRecoveredLink({ hostLink: data.hostLink, hostSecret: data.hostSecret });
     } catch {
       // v2.23 (F8): a failed request gets a WHAT NEXT, not just a title.
@@ -115,8 +120,8 @@ export default function HostGate({
         `/api/events/${eventId}?host=${encodeURIComponent(secret)}`,
         { cache: "no-store" },
       );
-      const data = await res.json();
-      if (!res.ok || !data.host) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.host !== true) {
         setError({ title: dict.invalidHostLinkTitle, reason: dict.invalidHostLinkWhy });
         return;
       }
@@ -145,8 +150,9 @@ export default function HostGate({
           recoveryCode.trim() ? { recoveryCode: recoveryCode.trim() } : {},
         ),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || typeof data.hostLink !== "string" || !data.hostLink ||
+          typeof data.hostSecret !== "string" || !data.hostSecret) {
         setError({
           title: dict.errorTitle,
           reason: res.status === 403 ? dict.hostGateProofNeeded : dict.errorWhy,

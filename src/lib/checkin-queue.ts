@@ -414,6 +414,13 @@ async function drainOutboxOnce(secrets?: DrainSecrets): Promise<DrainResult> {
       });
       if (!res.ok) throw new Error(`Sync failed: ${res.status}`);
       data = await res.json();
+      // Malformed 200 acks nothing: entries stay queued as
+      // failed (catch below), never dropped or double-counted.
+      if (!Array.isArray(data?.accepted) || !Array.isArray(data?.rejected) ||
+          !data.accepted.every((a) => typeof a?.operationId === "string") ||
+          !data.rejected.every((r) => typeof r?.operationId === "string")) {
+        throw new Error("Sync shape");
+      }
     } catch (err) {
       markEntries(new Set(batch.map((e) => e.operationId)), (e) => ({
         ...e, state: "failed", attempts: e.attempts + 1,

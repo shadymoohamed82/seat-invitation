@@ -161,7 +161,7 @@ describe("SeparateHallsSection assignment load honesty", () => {
     let gets = 0;
     hostFetchMock.mockImplementation(
       (_url: string, _id: string, opts?: { method?: string }) => {
-        if (opts?.method === "PATCH") return ok({});
+        if (opts?.method === "PATCH") return ok({ event: { id: "e1" } });
         gets += 1;
         return gets === 1 ? ok(assignments) : fail();
       },
@@ -186,7 +186,7 @@ describe("SeparateHallsSection assignment load honesty", () => {
     let gets = 0;
     hostFetchMock.mockImplementation(
       (_url: string, _id: string, opts?: { method?: string }) => {
-        if (opts?.method === "PATCH") return ok({});
+        if (opts?.method === "PATCH") return ok({ event: { id: "e1" } });
         gets += 1;
         return ok(assignments);
       },
@@ -236,7 +236,7 @@ describe("SeparateHallsSection freshness + selection pruning", () => {
     let gets = 0;
     hostFetchMock.mockImplementation(
       (_url: string, _id: string, opts?: { method?: string }) => {
-        if (opts?.method === "PATCH") return ok({});
+        if (opts?.method === "PATCH") return ok({ event: { id: "e1" } });
         gets += 1;
         // Reload after save: Omar was deleted elsewhere.
         return ok(gets === 1 ? twoGuests : { guests: [twoGuests.guests[0]], tables: [] });
@@ -371,7 +371,7 @@ describe("SeparateHallsSection freshness + selection pruning", () => {
     hostFetchMock.mockImplementation(
       (url: string, _id: string, opts?: { method?: string }) => {
         if (url.endsWith("/version")) return ok({ version: "a" });
-        if (opts?.method === "POST") return ok({});
+        if (opts?.method === "POST") return ok({ assigned: true, count: 1 });
         eventGets += 1;
         if (eventGets === 2)
           return new Promise((res) => { releaseReload = res; });

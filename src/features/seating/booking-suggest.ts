@@ -79,7 +79,13 @@ async function loadSuggestInputs(
         // Tenant-scoped: only a seat in THIS event booked by the
         // guest excludes them — a corrupt foreign seat naming
         // them must not silently drop them from suggestions.
-        `SELECT * FROM guests
+        // Projection: buildUnits/placeUnit consume only
+        // id/name/party_size/group_name/access_request — SELECT *
+        // also loaded every unseated guest's token, entry code,
+        // phone and answers. group_name/access_request are
+        // baseline-repair columns, already named in projections
+        // elsewhere (guests/bulk.ts, host-calm/store.ts).
+        `SELECT id, name, party_size, group_name, access_request FROM guests
          WHERE event_id = ? AND status = 'INVITED' AND mode = 'choose'
            AND (source != 'general' OR approved = 1)
            AND NOT EXISTS (SELECT 1 FROM seats

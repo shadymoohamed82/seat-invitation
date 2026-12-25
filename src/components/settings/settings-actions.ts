@@ -125,8 +125,8 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
       });
       // The response body is not shown: its error text is English, and
       // the notice above already says what happened in the UI language.
-      await res.json().catch(() => ({}));
-      if (!res.ok) {
+      const data = await res.json().catch(() => ({})) as { ok?: unknown };
+      if (!res.ok || data.ok !== true) {
         setNotice({
           title: dict.errorTitle,
           reason: dict.errorWhy,
@@ -159,32 +159,40 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
     // all" declines every pending request with the message.
     if (originalPickMode === "approval" && pickMode === "instant" && pendingRequests > 0 && disposition) {
       const reason = dispositionMessage.trim() || null;
-      if (disposition === "approve-clean") {
-        await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
+      const bulks = disposition === "approve-clean"
+        ? [{ bulk: "approve-clean" }, { bulk: "decline-all", reason }]
+        : disposition === "approve-all"
+          ? [{ bulk: "approve-all" }]
+          : [{ bulk: "decline-all", reason }];
+      // Every bulk answer is checked: a refused/malformed answer
+      // must never zero the queue on screen while requests still
+      // wait. The disposition stays chosen, so saving again is
+      // the in-place retry; the count shown is the server's own
+      // leftPending when it gave one.
+      let leftPending: number | null = null;
+      for (const body of bulks) {
+        const res = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ bulk: "approve-clean" }),
+          body: JSON.stringify(body),
         });
-        await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ bulk: "decline-all", reason }),
-        });
-      } else if (disposition === "approve-all") {
-        await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ bulk: "approve-all" }),
-        });
-      } else {
-        await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ bulk: "decline-all", reason }),
-        });
+        const data = await res.json().catch(() => null) as
+          { leftPending?: unknown } | null;
+        if (!res.ok || typeof data?.leftPending !== "number") {
+          if (typeof data?.leftPending === "number") {
+            setPendingRequests(data.leftPending);
+          }
+          setNotice({
+            title: dict.errorTitle,
+            reason: dict.errorWhy,
+            action: dict.errorNext,
+          });
+          return;
+        }
+        leftPending = data.leftPending;
       }
-      setPendingRequests(0);
-      setDisposition(null);
+      setPendingRequests(leftPending ?? 0);
+      if (leftPending === 0) setDisposition(null);
     }
   }
 
@@ -306,6 +314,17 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
         });
         return;
       }
+      if (!data || typeof data !== "object" ||
+          !(data as { event?: unknown }).event ||
+          typeof (data as { event?: unknown }).event !== "object") {
+        // A 200 without the saved event proves nothing was saved.
+        setNotice({
+          title: dict.errorTitle,
+          reason: dict.errorWhy,
+          action: dict.errorNext,
+        });
+        return;
+      }
       setSaved(true);
       // Direction 3, stage 1: the approval was consumed by this
       // save — reset it, so a later settings save does not re-record
@@ -369,8 +388,14 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
         });
         return;
       }
+      if (!Array.isArray(data.moved) ||
+          !(data as { event?: unknown }).event) {
+        setNotice({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
+        await load();
+        return;
+      }
       setMovedGuests(
-        (data.moved as { guestName: string }[] | undefined)?.map((m) => m.guestName) ?? [],
+        (data.moved as { guestName: string }[]).map((m) => m.guestName),
       );
       setVenueChangeArmed(false);
       await load();
@@ -414,13 +439,16 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
         );
         return;
       }
-      const unseated = Array.isArray(
-        (data as { unseated?: { guestName: string }[] }).unseated,
-      )
-        ? (data as { unseated: { guestName: string }[] }).unseated.map(
-            (u) => u.guestName,
-          )
-        : [];
+      if (!Array.isArray((data as { unseated?: unknown }).unseated) ||
+          (data as { seating?: unknown }).seating !== target) {
+        // Malformed 200: do not claim the toggle landed (the
+        // unseated list would read as "nobody lost a seat").
+        setNotice(noticeForCode(dict, undefined, 0));
+        await load();
+        return;
+      }
+      const unseated = (data as { unseated: { guestName: string }[] })
+        .unseated.map((u) => u.guestName);
       setMovedGuests(unseated);
       await load();
     } catch {
@@ -457,19 +485,25 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
         });
         return null;
       }
+      if (!Array.isArray(data.moved) || !Array.isArray(data.released) ||
+          !Array.isArray(data.previousLayout)) {
+        setNotice({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
+        await load();
+        return null;
+      }
       setMovedGuests(
-        (data.moved as { guestName: string }[] | undefined)?.map((m) => m.guestName) ?? [],
+        (data.moved as { guestName: string }[]).map((m) => m.guestName),
       );
       setEditingMap(false);
       setMapSaved(true);
       await load();
       // Wave 4 W4-03: undo facts for the consequence sheet.
       return {
-        previousLayout: (data.previousLayout as TableSpec[] | undefined) ?? null,
+        previousLayout: data.previousLayout as TableSpec[],
         released: (data.released as {
           guestId: string; guestName: string; tableLabel: string;
           seatLabel: string; meal: string | null;
-        }[] | undefined) ?? [],
+        }[]),
       };
     } catch {
       setNotice({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
@@ -500,8 +534,12 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
         method: "POST",
         body: form,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? dict.error);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(
+        typeof data.error === "string" ? data.error : dict.error);
+      if (typeof data.photo !== "string" || !data.photo) {
+        throw new Error(dict.error);
+      }
       setPhoto(data.photo);
     } catch (err) {
       setNotice({
@@ -526,6 +564,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
       // A refused removal is not a removal: guests keep seeing the
       // photo until the server confirms, so the screen must too.
       if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : dict.error);
+      if (data.photo !== null) throw new Error(dict.error);
       setPhoto(null);
     } catch (err) {
       setNotice({

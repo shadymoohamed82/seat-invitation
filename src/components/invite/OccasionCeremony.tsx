@@ -48,6 +48,7 @@ import LifecycleNotice from "./LifecycleNotice";
 import styles from "./occasion-ceremony.module.css";
 import motion from "./motion/motion.module.css";
 import { useReveal } from "./motion/useReveal";
+import { useSealedHeadingFocus } from "./use-sealed-heading-focus";
 import { focalObjectPosition } from "@/lib/shared/photo-focal";
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
 import {
@@ -146,6 +147,7 @@ export default function OccasionCeremony({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [instant, setInstant] = useState(false);
   const openedRef = useRef(false);
+  const { headingRef, armHeadingFocus } = useSealedHeadingFocus(state);
   const openingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // No setState after unmount if the guest leaves mid-opening.
@@ -302,6 +304,7 @@ export default function OccasionCeremony({
       openingTimer.current = setTimeout(() => setState("open"), motionMs);
     }
     markOpened();
+    armHeadingFocus();
     if (rich?.musicSrc && !musicHidden && audioRef.current) {
       audioRef.current.volume = 0.55;
       audioRef.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
@@ -385,7 +388,7 @@ export default function OccasionCeremony({
           data-occasion-sealed={occasion}
           data-part="card"
           onClick={open}
-          aria-label={tapLabel}
+          aria-label={`${event.name} — ${dateLine}${guestName ? ` — ${dict.ceremonyForGuest.replace("{name}", guestName)}` : ""} — ${tapLabel}`}
           className={`${styles.card} ${CARD_CLASS[occasion]} ${state === "opening" ? styles.opening : ""} w-full ${alignClass}`}
         >
           <CardVeil occasion={occasion} />
@@ -399,12 +402,9 @@ export default function OccasionCeremony({
   const hero = galleryHidden ? undefined : photos[0];
   const parts = config.countdown === "full" ? countdownParts(event.date, now) : null;
   const quietDays = config.countdown === "quiet-days" ? daysUntil(event.date, now) : null;
-  const countShape =
-    occasion === "birthday" || occasion === "engagement"
-      ? styles.countRound
-      : occasion === "graduation"
-        ? styles.countFrame
-        : styles.countSoft;
+  const countShape = occasion === "birthday" || occasion === "engagement"
+    ? styles.countRound
+    : occasion === "graduation" ? styles.countFrame : styles.countSoft;
 
   return (
     <div
@@ -417,7 +417,7 @@ export default function OccasionCeremony({
       {audio}
       <div data-part="card" className={`${styles.card} ${CARD_CLASS[occasion]}`}>
         <CardVeil occasion={occasion} />
-        <div className={`relative ${config.align === "start" ? "px-8" : "px-8"} pb-10 pt-10`}>
+        <div className="relative px-8 pb-10 pt-10">
           <span
             data-part="motif"
             style={{ color: accentText }}
@@ -431,12 +431,12 @@ export default function OccasionCeremony({
             {dict[config.eyebrowKey]}
           </p>
           {onPreviewTap ? (
-            <button type="button" onClick={() => onPreviewTap("names")} aria-label={dict.designEditNames}
+            <button type="button" ref={(el) => { headingRef.current = el; }} onClick={() => onPreviewTap("names")} aria-label={dict.designEditNames}
               dir="auto" data-part="names" className={`${nameClass} mt-4 block w-full cursor-pointer break-words ${config.align === "start" ? "text-start" : "text-center"}`}>
               <SansDigits text={event.name} />
             </button>
           ) : (
-            <h1 dir="auto" data-part="names" className={`${nameClass} mt-4 break-words`}>
+            <h1 ref={(el) => { headingRef.current = el; }} tabIndex={-1} dir="auto" data-part="names" className={`${nameClass} mt-4 break-words`}>
               <SansDigits text={event.name} />
             </h1>
           )}
@@ -529,7 +529,7 @@ export default function OccasionCeremony({
                 target="_blank"
                 rel="noreferrer noopener"
                 onClick={onPreviewTap ? (e) => { e.preventDefault(); onPreviewTap("countdown"); } : undefined}
-                className={`${motion.pressable} pill-action inline-block rounded-full border px-5 py-2.5 text-sm font-semibold`}
+                className={`${motion.pressable} pill-action inline-flex min-h-11 items-center rounded-full border px-5 py-2.5 text-sm font-semibold`}
                 style={{ color: accentText, borderColor: `${palette?.accent ?? world.palette.accent}66` }}
               >
                 {dict.ceremonyCalendar}
@@ -579,7 +579,7 @@ export default function OccasionCeremony({
           onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}
           aria-label={onPreviewTap ? dict.designEditMusic : playing ? dict.filmMusicPause : dict.filmMusicPlay}
           aria-pressed={playing}
-          className="pill-action fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
+          className="pill-action fixed bottom-4 end-4 z-40 flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
           style={{
             borderColor: `${palette?.accent ?? world.palette.accent}66`,
             color: world.palette.ink,

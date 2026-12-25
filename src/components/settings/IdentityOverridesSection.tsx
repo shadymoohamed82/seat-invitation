@@ -169,7 +169,12 @@ export default function IdentityOverridesSection({
         }
         throw new Error(`load failed: ${res.status}`);
       }
-      const data = (await res.json()) as IdentityState;
+      const data = (await res.json().catch(() => null)) as IdentityState | null;
+      if (!data || typeof data.isDemo !== "boolean" ||
+          typeof data.claimed !== "boolean" || !("overrides" in data) ||
+          !("effective" in data) || !("profile" in data)) {
+        throw new Error("load shape");
+      }
       setIsHost(true);
       setState(data);
       applyToDraft(data.overrides);
@@ -235,10 +240,15 @@ export default function IdentityOverridesSection({
         signal: AbortSignal.timeout(15000),
       });
       if (!res.ok) throw new Error(`save failed: ${res.status}`);
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => null)) as {
         overrides: EventIdentityOverride | null;
         effective: EffectiveOrganizerIdentity | null;
-      };
+      } | null;
+      if (!data || !("overrides" in data) || !("effective" in data) ||
+          (data.overrides !== null && typeof data.overrides !== "object")) {
+        // Draft stays exactly as typed; no "saved" claim.
+        throw new Error("save shape");
+      }
       applyToDraft(data.overrides);
       setState((prev) =>
         prev ? { ...prev, overrides: data.overrides, effective: data.effective } : prev,

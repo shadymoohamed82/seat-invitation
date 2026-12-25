@@ -187,7 +187,7 @@ async function renameTo(container: HTMLElement, lang: "en" | "ar", name: string)
 describe("HomeTemplates reload failure never reads as fresh or empty", () => {
   it("EN: rename saved, reload 500 — known list kept, failure named, Try again lands the new name", async () => {
     const { calls } = stubFetch([
-      async () => okJson({}),                       // PATCH rename
+      async () => okJson({ template: summary("Garden hall") }), // PATCH rename (real API shape)
       async () => failStatus(500),                  // reload
       async () => okJson({ templates: [summary("Garden hall 2027")] }),
     ]);
@@ -209,7 +209,7 @@ describe("HomeTemplates reload failure never reads as fresh or empty", () => {
 
   it("AR: malformed reload 200 ({}) does not wipe the section into 'no templates'", async () => {
     stubFetch([
-      async () => okJson({}),                       // PATCH rename
+      async () => okJson({ template: summary("Garden hall") }), // PATCH rename (real API shape)
       async () => okJson({}),                       // reload, no templates key
     ]);
     const { container, cleanup } = renderHome("ar");

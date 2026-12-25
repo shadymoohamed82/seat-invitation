@@ -69,8 +69,43 @@ export interface StudioProgramRow {
   label: string;
 }
 
+/** Persisted publish resume state: the occasion this draft
+ *  already created and which save halves are confirmed on it.
+ *  Present = return resumes the share/retry screen for THIS
+ *  event, never the editable publish form (no duplicate). */
+export interface StudioPublishState {
+  eventId: string;
+  filmSaved: boolean;
+  designSaved: boolean;
+  /** The created occasion's name/date/link as the server holds
+   *  them, captured from the create response. Lets the resume
+   *  screen name edited-after-create divergence even after a
+   *  tab close, instead of silently dropping those edits. */
+  createdName?: string;
+  createdDate?: string;
+  createdLinkMode?: "private" | "general";
+}
+
 export interface StudioDraft {
   savedAt: number;
+  /** One draft = one occasion. Minted when the draft is born,
+   *  kept across edits and occasion re-picks, sent as
+   *  studioOperationId so a retry after a lost response replays
+   *  the original occasion server-side (migration 054). Not a
+   *  credential: the server scopes its hash to the account, so
+   *  holding this id without the account session gains nothing.
+   *  An explicit start-over (discard, or loading the example
+   *  after a publish attempt) mints a fresh one. */
+  draftId: string;
+  /** True once a publish POST was attempted (persisted BEFORE
+   *  the request): the occasion may already exist server-side
+   *  even though this device never learned its id. */
+  publishAttempted?: boolean;
+  /** Set the moment the create POST returns; updated after
+   *  each film/design half-save. Null/absent = not created yet
+   *  (or the response was lost — publishAttempted + draftId
+   *  still replay to the same occasion). */
+  publish?: StudioPublishState | null;
   occasion: StudioOccasion;
   designId: WeddingDesignId;
   /** Teddy direction confirmed in the Studio (S4): an allowlisted
@@ -94,6 +129,10 @@ export interface StudioDraft {
   pickMode: "instant" | "approval";
 }
 
+export function mintStudioDraftId(): string {
+  return globalThis.crypto.randomUUID();
+}
+
 export function defaultStudioDraft(
   occasion: StudioOccasion,
   now: number,
@@ -101,6 +140,9 @@ export function defaultStudioDraft(
   const def = STUDIO_OCCASIONS.find((o) => o.id === occasion)!;
   return {
     savedAt: now,
+    draftId: mintStudioDraftId(),
+    publishAttempted: false,
+    publish: null,
     occasion,
     designId: def.suggestedDesign,
     patternId: null,
@@ -119,6 +161,9 @@ export function defaultStudioDraft(
 /** Worth keeping on this device: the host actually made it theirs. */
 export function isMeaningfulStudioDraft(d: StudioDraft): boolean {
   return (
+    // A created-but-unfinished publish must always restore into
+    // its resume state, even if the editable fields were cleared.
+    d.publish != null ||
     d.name.trim() !== "" ||
     d.date !== "" ||
     d.place.trim() !== "" ||
@@ -184,8 +229,45 @@ export function parseStudioDraft(
     && DESIGN_PATTERNS.some((pattern) => pattern.id === o.patternId)
     ? o.patternId
     : null;
+  // Draft identity (migration 054): a stored uuid stands; a
+  // legacy v1 record without one mints on this first restore and
+  // keeps it from then on (the persist effect re-saves it). A
+  // legacy draft whose occasion was already created pre-fix can
+  // still duplicate exactly once — unavoidable without server
+  // state, bounded by the 14-day expiry above, named not hidden.
+  const draftId = typeof o.draftId === "string"
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(o.draftId)
+    ? o.draftId
+    : mintStudioDraftId();
+  // Publish resume state: absent/null = unpublished. A present
+  // but malformed record drops the whole draft (total
+  // validation, never half-applied) — guessing at a half-known
+  // created event is how duplicates and wrong-event saves start.
+  let publish: StudioPublishState | null = null;
+  if (o.publish !== undefined && o.publish !== null) {
+    if (!o.publish || typeof o.publish !== "object") return null;
+    const p = o.publish as Obj;
+    const eventId = str(p.eventId, 64);
+    if (!eventId || typeof p.filmSaved !== "boolean"
+      || typeof p.designSaved !== "boolean") return null;
+    publish = { eventId, filmSaved: p.filmSaved, designSaved: p.designSaved };
+    // Created snapshot: all three or none; a partial/malformed
+    // snapshot drops only itself (resume still works, mismatch
+    // naming just has nothing to compare against).
+    const createdName = str(p.createdName, 120);
+    const createdDate = str(p.createdDate, 40);
+    if (createdName !== null && createdDate !== null
+      && (p.createdLinkMode === "private" || p.createdLinkMode === "general")) {
+      publish.createdName = createdName;
+      publish.createdDate = createdDate;
+      publish.createdLinkMode = p.createdLinkMode;
+    }
+  }
   const draft: StudioDraft = {
     savedAt: o.savedAt,
+    draftId,
+    publishAttempted: o.publishAttempted === true || publish !== null,
+    publish,
     occasion: o.occasion,
     designId: o.designId,
     patternId,
@@ -277,13 +359,15 @@ export function claimPlan(
 }
 
 /** The one creation body, account-claimed, confirmation-only
- *  defaults — identical path to the full creation flow. */
+ *  defaults — identical path to the full creation flow. The
+ *  draftId rides as studioOperationId: one draft, one occasion,
+ *  however many times this body is POSTed (migration 054). */
 export function studioCreateBody(
   d: StudioDraft,
   dict: Dict,
   lang: Lang,
 ): Record<string, unknown> {
-  return buildCreateBody(
+  return { ...buildCreateBody(
     {
       name: d.name,
       date: d.date,
@@ -307,7 +391,34 @@ export function studioCreateBody(
       designId: d.designId,
     },
     dict,
-  );
+  ), studioOperationId: d.draftId };
+}
+
+export type StudioPublishMismatchField = "name" | "date" | "linkMode";
+
+/**
+ * Edited-after-create honesty: the host edited the draft after a
+ * create whose response was lost, so replay returns the ORIGINAL
+ * occasion. Compare what the draft now says against what the
+ * returned event holds and name every field that diverged — the
+ * resume screen tells the host those edits were not applied
+ * here and routes them to the occasion rooms, instead of
+ * pretending the publish carried them.
+ */
+export function studioPublishMismatch(
+  d: StudioDraft,
+  event: { name: string; date: string; linkMode: string },
+): StudioPublishMismatchField[] {
+  const fields: StudioPublishMismatchField[] = [];
+  if (d.name.trim() !== event.name.trim()) fields.push("name");
+  const draftAt = new Date(d.date).getTime();
+  const eventAt = new Date(event.date).getTime();
+  if (d.date !== event.date
+    && !(Number.isFinite(draftAt) && Number.isFinite(eventAt) && draftAt === eventAt)) {
+    fields.push("date");
+  }
+  if (d.linkMode !== event.linkMode) fields.push("linkMode");
+  return fields;
 }
 
 /** Manual share only: the host taps WhatsApp or copies the link.

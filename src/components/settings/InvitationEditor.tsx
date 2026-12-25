@@ -147,7 +147,11 @@ export default function InvitationEditor({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name }),
     }).catch(() => null);
-    if (res?.ok) onNameSaved?.(name);
+    const data = res ? await res.json().catch(() => null) as
+      { event?: unknown } | null : null;
+    if (res?.ok && data?.event && typeof data.event === "object") {
+      onNameSaved?.(name);
+    }
   }
 
   // Pick several at once (the best editors do); only what fits

@@ -67,8 +67,16 @@ function exchangeSecret(eventId: string, secret: string): void {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ secret }),
   })
-    .then((res) => {
-      if (res.ok) clearHostSecret(eventId);
+    .then(async (res) => {
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null) as
+        { role?: unknown; ok?: unknown } | null;
+      // Only a real exchange answer (role minted / ok) may drop
+      // the tab's working secret; a malformed 200 keeps it, so
+      // the host is never locked out by an unreadable answer.
+      if (typeof data?.role === "string" || data?.ok === true) {
+        clearHostSecret(eventId);
+      }
       // Refused: marker stays — no retry storm this page load.
     })
     .catch(() => exchanged.delete(marker));

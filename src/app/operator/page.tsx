@@ -38,7 +38,7 @@ export default async function OperatorPage() {
   const operator = session ? await isOperatorAccount(session.account.id) : false;
 
   return (
-    <main className="rise mx-auto max-w-5xl px-4 ai-icon-safe-area pt-8 pb-16">
+    <main className="mx-auto max-w-5xl px-4 ai-icon-safe-area pt-8 pb-16">
       <HostHeader
         eyebrow={dict.brand}
         title={dict.operatorTitle}
@@ -137,7 +137,7 @@ function OverviewSection({ overview: o, dict, funnelEnabled }: {
               style={{ borderColor: "var(--gold-hairline-solid)" }}
               {...(item.key === "storageAlert" ? { role: "alert" } : {})}>
               {item.href ? (
-                <a href={item.href} className="text-sm font-semibold underline">
+                <a href={item.href} className="inline-flex min-h-11 items-center text-sm font-semibold underline">
                   {item.label}
                 </a>
               ) : (
@@ -148,7 +148,15 @@ function OverviewSection({ overview: o, dict, funnelEnabled }: {
           ))}
         </ul>
       )}
-      <h2 className="mt-8 font-serif text-2xl font-semibold">{dict.operatorFunnelTitle}</h2>
+      {/* Counts are reference, not the job: needs-you above is
+          the screen; funnel + 16 counters fold into one row so
+          the operator is not met by a wall of equal numbers. */}
+      <details className="mt-6">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-base font-bold [&::-webkit-details-marker]:hidden">
+          {dict.operatorOverviewTitle}
+          <span aria-hidden="true" className="ms-2">⌄</span>
+        </summary>
+      <h2 className="mt-4 font-serif text-xl font-semibold">{dict.operatorFunnelTitle}</h2>
       <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-5">
         {([
           [dict.operatorFunnelSignups, o.funnel30d.signups],
@@ -159,19 +167,19 @@ function OverviewSection({ overview: o, dict, funnelEnabled }: {
         ] as [string, number][]).map(([label, value]) => (
           <div key={label}>
             <dt className="text-sm opacity-70">{label}</dt>
-            <dd className="text-2xl font-bold">{value}</dd>
+            <dd className="text-xl font-bold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
-      <h2 className="mt-8 font-serif text-2xl font-semibold">{dict.operatorOverviewTitle}</h2>
-      <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
         {stats.map(([label, value]) => (
           <div key={label}>
             <dt className="text-sm opacity-70">{label}</dt>
-            <dd className="text-2xl font-bold">{value}</dd>
+            <dd className="text-xl font-bold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
+      </details>
     </section>
   );
 }

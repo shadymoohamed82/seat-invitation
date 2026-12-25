@@ -128,7 +128,6 @@ const COPY = {
     ],
     sealInitials: "L · O",
     artefactLine: "Tap the seal",
-    venueLine: "For halls: your space as a stylised twin",
     pricing: "Pricing",
     entrancesTitle: "Which one sounds like you?",
     invitations: "I'm celebrating",
@@ -166,7 +165,6 @@ const COPY = {
     ],
     sealInitials: "ل · ع",
     artefactLine: "دوس على الختم",
-    venueLine: "للقاعات: مكانك كنموذج مصغّر مرسوم",
     pricing: "الأسعار",
     entrancesTitle: "إنت مين فيهم؟",
     invitations: "أنا بحتفل",
@@ -256,7 +254,6 @@ export default async function Home() {
           copy={{
             ctaGuest: copy.ctaGuest,
             ctaOrganizer: copy.organizingStep,
-            sampleLink: copy.sampleLink,
             faceGuest: copy.faceGuest,
             faceOrganizer: copy.faceOrganizer,
             switchLabel: copy.switchLabel,
@@ -267,7 +264,6 @@ export default async function Home() {
           }}
           ctaGuestHref={localizedHref("/studio", lang)}
           ctaOrganizerHref={localizedHref("/home", lang)}
-          sampleHref="/templates/sample/wedding"
           organizerHref={demo ? `/events/${demo.id}` : localizedHref("/home", lang)}
         >
           {/* Guest face: the real sample, framed in our arch.
@@ -275,10 +271,10 @@ export default async function Home() {
               artefact, once. WCAG 2.5.3: no aria-label hiding
               the visible text; intent rides as sr-only prefix. */}
           <section aria-label={dict.landingLiveDemo} data-live-demo-artefact>
-            <Link href="/templates/sample/wedding" data-proof-frame className="proof-frame core-hero-in relative block">
+            <Link href="/templates/sample/wedding" data-demo-guest-cta data-proof-frame className="proof-frame core-hero-in relative block">
               <span className="sr-only">{copy.sampleLink}: </span>
               <div
-                className="invitation-paper relative overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-5 pb-10 pt-10 text-center sm:px-10"
+                className="invitation-paper relative overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-5 pb-6 pt-10 text-center [outline:none] sm:px-10"
                 style={{ background: proofTheme.bg, color: proofTheme.ink, borderColor: proofTheme.goldDeep }}
               >
                 <p className="eyebrow" style={{ color: proofTheme.burgundy }}>{dict.cordiallyInvited}</p>
@@ -303,13 +299,13 @@ export default async function Home() {
       <section data-entrances aria-label={copy.entrancesTitle} className="shape-doors">
         <h2 className="section-title text-center">{copy.entrancesTitle}</h2>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 sm:gap-5">
-          <Link href={localizedHref("/studio", lang)} data-entrance="invitations" data-palette="wedding" className="chrome-card group flex h-full flex-col p-6 text-start sm:p-8" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
+          <Link href={localizedHref("/templates", lang)} data-entrance="invitations" data-palette="wedding" className="chrome-card group flex h-full flex-col p-6 text-start sm:p-8" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
             <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
             <h3 className="mt-4 text-xl font-bold leading-snug">{copy.invitations}</h3>
             <span className="mt-2 block text-sm leading-relaxed" style={{ color: "var(--world-muted)" }}>{copy.invitationsWhat}</span>
             <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-bold">
               <span>{copy.invitationsStep}</span>
-              <ArrowRight className="door-arrow h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
             </span>
           </Link>
           <div data-entrance="organizing" data-palette="organizer" className="chrome-card flex h-full flex-col p-6 text-start sm:p-8">
@@ -320,10 +316,7 @@ export default async function Home() {
             <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-4">
               <Link href={localizedHref("/home", lang)} data-organizing-step className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold">
                 <span>{copy.organizingStep}</span>
-                <ArrowRight className="door-arrow h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              </Link>
-              <Link href={localizedHref("/solutions/venues", lang)} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
-                {copy.venueLine}
+                <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
               </Link>
             </span>
           </div>

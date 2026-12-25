@@ -199,7 +199,11 @@ audit anonymised; backup inventory includes all five tables.
 S5b: approved-body webhook delivery (above) — the operator
 step that remains is setting `WEBHOOK_MASTER_KEY` in
 production when the feature is switched on for organizers;
-until then it fails closed and says so in the UI.
+until then it fails closed and says so in the UI. Verify-state
+honesty: last recorded production state (2026-12-18) was unset;
+the finishing docs pass did not verify the current Vercel value,
+so no live webhook delivery is claimed here — check the env
+before claiming it.
 
 Remaining, named with owners:
 

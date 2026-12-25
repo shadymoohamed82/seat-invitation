@@ -90,7 +90,13 @@ export function AiAssistantRegistration(props: {
         const res = eventId
           ? await hostFetch(url, eventId)
           : await fetch(url, { credentials: "same-origin" });
-        const data = (await res.json()) as AiPanelContext;
+        const data = (await res.json().catch(() => null)) as
+          AiPanelContext | null;
+        if (!data || typeof data.visible !== "boolean" ||
+            (data.visible && (!data.capabilities ||
+              typeof data.capabilities !== "object"))) {
+          throw new Error("panel context shape");
+        }
         if (!cancelled) ai.setPanelContext(data);
       } catch {
         if (!cancelled) {

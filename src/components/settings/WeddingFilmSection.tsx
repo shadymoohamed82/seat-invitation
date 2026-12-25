@@ -157,7 +157,12 @@ function HostCeremonySection({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(film),
       });
-      setNotice(res.ok ? dict.filmSaved : dict.filmSaveFailed);
+      const data = await res.json().catch(() => null) as
+        { film?: unknown } | null;
+      const isRecord = (v: unknown): v is Record<string, unknown> =>
+        !!v && typeof v === "object" && !Array.isArray(v);
+      setNotice(res.ok && isRecord(data?.film)
+        ? dict.filmSaved : dict.filmSaveFailed);
     } catch {
       setNotice(dict.filmSaveFailed);
     } finally {

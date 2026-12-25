@@ -71,6 +71,7 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
       const res = await fetch("/api/auth/me", { cache: "no-store" });
       if (!res.ok) throw new Error("load failed");
       const mine = ownedEvents(await res.json());
+      if (!mine) throw new Error("load shape");
       setOwned(mine);
       setOwnedError(false);
       // Keep the organizer's occasion across a retry; default to

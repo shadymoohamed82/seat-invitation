@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { NextRequest } from "next/server";
-import { listVisibleEvents, publicEvent } from "@/features/events";
+import { getEvent, listVisibleEvents, publicEvent } from "@/features/events";
 import { hostLink } from "@/lib/host-auth";
+import { claimEvent, getEventOwnerAccountId } from "@/lib/host-accounts";
 import { requireAccount, resolveAccountSession } from "@/lib/auth-middleware";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 // Direction 3, event creation (D-EC10): the create schema + the
@@ -22,7 +24,7 @@ import {
   DraftLimitError,
   gateCreateEvent,
 } from "@/features/access";
-import { withTransaction } from "@/lib/db";
+import { getDb, lockOperationId, withTransaction } from "@/lib/db";
 import { accountAuthorityEnabled } from "@/lib/shared/account-authority-mode";
 
 export async function GET(req: NextRequest) {
@@ -44,6 +46,82 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     return handleError(err);
   }
+}
+
+/**
+ * Studio publish idempotency (migration 054, the 053 pattern):
+ * the Studio draft's id arrives as studioOperationId; only its
+ * account-scoped sha256 is stored, on the event row, stamped
+ * inside the creation transaction. A retry — partial save, lost
+ * response, closed tab — replays the original occasion with
+ * replayed:true and NO secrets re-issued (account-owned events
+ * are secretless under account authority anyway). The account
+ * is inside the hash, so another account can never replay or
+ * claim this occasion; the owner assert below is belt-and-braces
+ * against a key stamped by any future path. The draft id is not
+ * a credential and is accepted on no read/guest route.
+ */
+const studioOperationKey = (accountId: string, operationId: string): string =>
+  createHash("sha256")
+    .update(`studio-create\0${accountId}\0${operationId}`)
+    .digest("hex");
+
+async function studioReplayResponse(key: string, accountId: string) {
+  const db = await getDb();
+  const found = await db
+    .prepare(
+      `SELECT id, owner_account_id FROM events WHERE studio_operation_key = ?`,
+    )
+    .get(key);
+  if (!found) return null;
+  const eventId = String(found.id);
+  const owner = (found.owner_account_id as string | null) ?? null;
+  if (owner !== null && owner !== accountId) {
+    return errorResponse(
+      "This draft was already used for another occasion — start a new draft and try again.",
+      409,
+      "CONFLICT",
+    );
+  }
+  // First create's claim may have failed post-commit (claimed:
+  // false then). Replay re-attempts the claim for the SAME
+  // account and reports truthfully; it never re-claims for
+  // anyone else and never re-audits a claim that already landed
+  // (claimEvent's conditional UPDATE is the guard).
+  let claimed = owner === accountId;
+  let warning: string | undefined;
+  if (!claimed) {
+    try {
+      const result = await claimEvent(eventId, accountId);
+      claimed = result.outcome === "claimed" || result.outcome === "already_mine";
+    } catch {
+      claimed = (await getEventOwnerAccountId(eventId).catch(() => null)) === accountId;
+    }
+    if (!claimed) {
+      warning =
+        "The event was created but could not be saved to your account — contact support before sharing it.";
+    }
+  }
+  const event = await getEvent(eventId);
+  if (!event) return errorResponse("Event not found", 404);
+  return json(
+    {
+      event: publicEvent(event),
+      hostSecret: null,
+      recoveryCode: null,
+      hostLink: null,
+      claimed,
+      replayed: true,
+      ...(warning ? { warning } : {}),
+    },
+    201,
+  );
+}
+
+function isStudioKeyUniqueViolation(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return /studio_operation_key|idx_events_studio_op/.test(message)
+    && /unique|duplicate/i.test(message);
 }
 
 export async function POST(req: NextRequest) {
@@ -88,7 +166,17 @@ export async function POST(req: NextRequest) {
   let saveAccount: { id: string } | null = null;
   if (body.data.saveToAccount) {
     const auth = await requireAccount(req, { mutating: true });
-    if (!auth.ok) return auth.response;
+    if (!auth.ok) {
+      // A studio operation without an account is refused with
+      // the named ACCOUNT_REQUIRED (never an unowned replayable
+      // event); every other save keeps requireAccount's answer.
+      return body.data.studioOperationId && auth.response.status === 401
+        ? errorResponse(
+            "Sign in to create your event — your account holds all your events.",
+            403, "ACCOUNT_REQUIRED",
+          )
+        : auth.response;
+    }
     saveAccount = auth.account;
   }
   // Account authority (default-on): the account is the front
@@ -104,6 +192,35 @@ export async function POST(req: NextRequest) {
       );
     }
     saveAccount = auth.account;
+  }
+  // Studio operation: an account is mandatory — never mint an
+  // unowned replayable event. The Studio always sends
+  // saveToAccount, so this only fires for a caller that sent an
+  // operation id without an account; anonymous is refused with
+  // the existing ACCOUNT_REQUIRED, a CSRF failure keeps its own
+  // truthful code.
+  let studioKey: string | null = null;
+  if (body.data.studioOperationId) {
+    if (!saveAccount) {
+      const auth = await requireAccount(req, { mutating: true });
+      if (!auth.ok) {
+        return auth.response.status === 401
+          ? errorResponse(
+              "Sign in to create your event — your account holds all your events.",
+              403, "ACCOUNT_REQUIRED",
+            )
+          : auth.response;
+      }
+      saveAccount = auth.account;
+    }
+    studioKey = studioOperationKey(saveAccount.id, body.data.studioOperationId);
+    // Replay check BEFORE the draft-limit gate below: a
+    // legitimate resume under enforce mode must get its own
+    // occasion back, not DRAFT_LIMIT for the draft it already
+    // holds. The in-transaction re-check further down closes
+    // the concurrent double-POST race this read cannot.
+    const replay = await studioReplayResponse(studioKey, saveAccount.id);
+    if (replay) return replay;
   }
   const lockMode = accessLockMode();
   if (lockMode !== "off") {
@@ -151,6 +268,71 @@ export async function POST(req: NextRequest) {
     // (see host-auth.ts). v2.6 (P0-1): the recovery code rides
     // with it, also shown once — it is the host's way back in
     // when the link is lost.
+    // Studio operation: lock, re-check, create and stamp the
+    // key in ONE transaction — a crash between create and stamp
+    // would reopen the exact duplicate window this closes. The
+    // advisory lock serialises concurrent double-POSTs of the
+    // same draft (SQLite BEGIN IMMEDIATE already does); the
+    // unique index is the backstop, and its violation re-reads
+    // and replays instead of answering 500. The draft-slot
+    // assertion runs only on the create side of the re-check,
+    // so the race loser replays rather than hitting DRAFT_LIMIT
+    // for its own occasion.
+    if (studioKey && saveAccount) {
+      const account = saveAccount;
+      const key = studioKey;
+      type StudioOutcome =
+        | { replay: true }
+        | { created: Awaited<ReturnType<typeof executeEventCreation>> };
+      let outcome: StudioOutcome;
+      try {
+        outcome = await withTransaction(async (tx): Promise<StudioOutcome> => {
+          await lockOperationId(tx, `studio-create:${key}`);
+          const existing = await tx
+            .prepare(`SELECT id FROM events WHERE studio_operation_key = ?`)
+            .get(key);
+          if (existing) return { replay: true };
+          if (createGateEnforced(lockMode)) {
+            await assertDraftSlotInTransaction(tx, account.id);
+          }
+          const created = await executeEventCreation(body.data, {
+            saveAccount: account,
+            joinTransaction: true,
+          });
+          await tx
+            .prepare(`UPDATE events SET studio_operation_key = ? WHERE id = ?`)
+            .run(key, created.event.id);
+          return { created };
+        });
+      } catch (err) {
+        if (isStudioKeyUniqueViolation(err)) {
+          const replay = await studioReplayResponse(key, account.id);
+          if (replay) return replay;
+        }
+        throw err;
+      }
+      if ("replay" in outcome) {
+        const replay = await studioReplayResponse(key, account.id);
+        if (replay) return replay;
+        // The row vanished between lock and re-read (deleted
+        // occasion): say so plainly instead of minting a new
+        // one under a spent operation id.
+        return errorResponse("Event not found", 404);
+      }
+      const { event, hostSecret, recoveryCode, claimed, warning } = outcome.created;
+      return json(
+        {
+          event: publicEvent(event),
+          hostSecret,
+          recoveryCode,
+          hostLink: hostSecret ? hostLink(req.nextUrl.origin, event.id, hostSecret) : null,
+          claimed,
+          replayed: false,
+          ...(warning ? { warning } : {}),
+        },
+        201,
+      );
+    }
     // Enforce: creation runs inside a transaction holding the
     // account row lock, so the one-draft check and the ownership
     // claim are atomic against a concurrent create (exactly one

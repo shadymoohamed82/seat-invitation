@@ -265,6 +265,7 @@ export default function Hall3DView({
   // Arrival push: Skip shows only while the entry camera moves;
   // reduced-motion guests never see it (the rig jumps, no push).
   const [entryPushing, setEntryPushing] = useState(false);
+  const backRef = useRef<HTMLButtonElement | null>(null);
   const [skipEntrySignal, setSkipEntrySignal] = useState(0);
   const focusedTable =
     tables.find((t) => t.label === focusedLabel) ?? null;
@@ -302,7 +303,12 @@ export default function Hall3DView({
         {entryPushing && (
           <button
             type="button"
-            onClick={() => setSkipEntrySignal((n) => n + 1)}
+            onClick={() => {
+              setSkipEntrySignal((n) => n + 1);
+              // Skip unmounts when the push ends — never drop
+              // keyboard focus on <body> mid-journey.
+              backRef.current?.focus({ preventScroll: true });
+            }}
             className="absolute bottom-3 end-3 min-h-[44px] rounded-full border px-4 py-2 text-sm font-bold"
             style={{
               borderColor: `${theme.gold}aa`,
@@ -396,6 +402,7 @@ export default function Hall3DView({
           );
         })}
         <button
+          ref={backRef}
           type="button"
           onClick={handleBack}
           className="btn-gold min-h-[44px] rounded-full px-4 py-2 text-sm font-bold"

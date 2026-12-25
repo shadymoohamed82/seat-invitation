@@ -68,10 +68,15 @@ describe("landing choice point", () => {
   const page = read("src/app/page.tsx");
 
   it("simple/other occasions and 'not sure' are reachable from the persona choice", () => {
-    // Simplify2: invitations entrance leads to the one Create
-    // (every occasion + starting designs inside it).
+    // Two-face hero: guest CTA starts in the one Create (/studio
+    // via ctaGuestHref, rendered by TwoFaceArtefact); the
+    // invitations entrance card below leads to starting designs.
     expect(page).toContain('data-entrance="invitations"');
-    expect(page).toContain('href={localizedHref("/studio", lang)} data-entrance="invitations"');
+    expect(page).toContain('ctaGuestHref={localizedHref("/studio", lang)}');
+    expect(page).toContain('href={localizedHref("/templates", lang)} data-entrance="invitations"');
+    expect(read("src/components/design/TwoFaceArtefact.tsx")).toContain(
+      "href={organizer ? ctaOrganizerHref : ctaGuestHref}",
+    );
     expect(page).not.toContain("<PersonaCards");
     expect(page).not.toContain("<OccasionsDoor");
   });

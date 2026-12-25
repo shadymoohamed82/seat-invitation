@@ -61,10 +61,12 @@ export function useWeddingFilm(eventId: string) {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!live) return;
-        setFilm(d?.film ?? null);
-        setPhase(d?.phase ?? null);
-        setCeremony(d?.ceremony ?? null);
-        setDesign(d?.design ?? null);
+        const rec = <T,>(v: unknown): T | null =>
+          v && typeof v === "object" && !Array.isArray(v) ? v as T : null;
+        setFilm(rec(d?.film));
+        setPhase(typeof d?.phase === "string" ? d.phase as never : null);
+        setCeremony(rec(d?.ceremony));
+        setDesign(rec(d?.design));
         setKnown(true);
       })
       .catch(() => { if (live) setKnown(true); });

@@ -281,7 +281,7 @@ export default function InviteScreen({
         >
           {dayNumeral}
         </span>
-        <span className="text-start text-[11px] font-semibold uppercase leading-relaxed tracking-wide opacity-80">
+        <span className={`text-start text-[11px] font-semibold leading-relaxed opacity-80 ${lang === "ar" ? "" : "uppercase tracking-wide"}`}>
           <span className="block">
             <bdi>{monthYear}</bdi>
           </span>
@@ -344,7 +344,7 @@ export default function InviteScreen({
           const name = resolveDisplayName(organizer, lang);
           if (!name.value) return null;
           return (
-            <p className="mt-4 flex items-center justify-center gap-2 text-sm tracking-wide" style={{ color: eyebrowGold(theme) }}>
+            <p className={`mt-4 flex items-center justify-center gap-2 text-sm ${lang === "ar" ? "" : "tracking-wide"}`} style={{ color: eyebrowGold(theme) }}>
               <OrganizerMark organizer={organizer} lang={lang} tone="accent" accent={theme.gold} />
               <span>
                 {dict.profileHostedBy}{" "}
@@ -460,7 +460,7 @@ export default function InviteScreen({
         type="button"
         ref={ctaRef}
         onClick={onChooseSeat}
-        className="night-cta-gold sticky bottom-3 z-10 mt-8 min-h-14 w-full rounded-full px-6 py-4 text-base font-bold tracking-wide shadow-lg"
+        className={`night-cta-gold sticky bottom-3 z-10 mt-8 min-h-14 w-full rounded-full px-6 py-4 text-base font-bold shadow-lg ${lang === "ar" ? "" : "tracking-wide"}`}
       >
         {/* Phase 3 (M3): a seatless guest confirms attendance — there
             is no seat to choose. */}
@@ -511,7 +511,7 @@ export default function InviteScreen({
               type="button"
               onClick={onDecline}
               disabled={busy}
-              className="pill-action flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"
+              className="pill-action min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"
               style={{ borderColor: theme.burgundy, color: theme.burgundy }}
             >
               {dict.declineConfirmYes}
@@ -519,7 +519,7 @@ export default function InviteScreen({
             <button
               type="button"
               onClick={onCancelDecline}
-              className="btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold"
+              className="btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold"
             >
               {dict.declineConfirmNo}
             </button>

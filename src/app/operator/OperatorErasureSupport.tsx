@@ -61,20 +61,24 @@ export default function OperatorErasureSupport({
 
   async function refresh() {
     const q = await call("/api/operator/erasure");
-    if (q) setQueue(q.queue as OperatorErasureQueueItem[]);
+    if (q && Array.isArray(q.queue)) {
+      setQueue(q.queue as OperatorErasureQueueItem[]);
+    } else if (q) setNotice(noticeForCode(dict, "", 0));
     const g = await call("/api/operator/support-access");
-    if (g) setGrants(g.grants as SupportGrant[]);
+    if (g && Array.isArray(g.grants)) {
+      setGrants(g.grants as SupportGrant[]);
+    } else if (g) setNotice(noticeForCode(dict, "", 0));
   }
 
   async function act(id: string, action: "approve" | "reject" | "execute") {
     const data = await call(`/api/operator/erasure/${encodeURIComponent(id)}`, {
       action, reason, ...(action === "execute" ? { confirm } : {}),
     });
-    if (data) {
+    if (data && typeof data.status === "string") {
       setDone(dict.operatorActionDone);
       setConfirm("");
       await refresh();
-    }
+    } else if (data) setNotice(noticeForCode(dict, "", 0));
   }
 
   async function grant() {
@@ -82,25 +86,27 @@ export default function OperatorErasureSupport({
       eventId: eventId.trim(), reason,
       minutes: Number(minutes) || undefined,
     });
-    if (data) {
+    if (data && data.grant && typeof data.grant === "object") {
       setDone(dict.operatorActionDone);
       await refresh();
-    }
+    } else if (data) setNotice(noticeForCode(dict, "", 0));
   }
 
   async function use(id: string) {
     const data = await call(`/api/operator/support-access/${encodeURIComponent(id)}`);
-    if (data) setSummary(JSON.stringify(data.counts));
+    if (data && data.counts && typeof data.counts === "object") {
+      setSummary(JSON.stringify(data.counts));
+    } else if (data) setNotice(noticeForCode(dict, "", 0));
   }
 
   async function revoke(id: string) {
     const data = await call(
       `/api/operator/support-access/${encodeURIComponent(id)}`, { reason });
-    if (data) {
+    if (data && data.grant && typeof data.grant === "object") {
       setDone(dict.operatorActionDone);
       setSummary(null);
       await refresh();
-    }
+    } else if (data) setNotice(noticeForCode(dict, "", 0));
   }
 
   const inputCls = "mt-1 w-full rounded-xl border px-3 py-2 text-sm";

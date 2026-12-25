@@ -32,6 +32,29 @@ done-for-you 4,999 total, organizer 2,999/event, venue
 /pricing (manual-first payment, lock off, none taken yet); the access lock, Better Auth providers,
 agent model execution and MCP exposure remain off for the named
 external or incomplete prerequisites in the changelog.
+RSVP is settled case-based: instant confirmation by default, an approval
+queue only as an organizer opt-in (general link with limited capacity,
+controlled lists, VIP/paid entry, or a couple wanting review);
+named/private-link guests are always instant. The door PIN travels only
+in the `x-door-pin` header — the query-string fallback is removed. Email
+is fail-closed with no sender configured (no domain/sender decision yet,
+no email journey claimed). Webhook delivery fails closed when
+`WEBHOOK_MASTER_KEY` is unset or short; whether it is set in production
+was not verified in this docs pass, so no live webhook delivery is
+claimed. MCP has no exposure: no endpoint or transport, every
+`tools/call` refused. The axe accessibility gate is manual-local only
+(`npm run test:a11y`); a local `ci.yml` axe step exists in the working
+tree, unpushed and excluded from the final push, so it is not a CI gate
+and no CI claim is made. Guest-token HIGH is narrowed, not closed
+(migration 052 derivation; legacy plaintext rows/backups and the
+operator backfill/soak/contract/backup rotation remain). Studio publish
+is idempotent by migration 054 (`054-studio-create-operation.sql`): the
+device draft carries a draftId, the server stores only an account-scoped
+hash of it, and a retry replays the same occasion instead of minting a
+duplicate. A silent-failure sweep (48 files, finishing lanes) made
+load/save failures surface honestly instead of reading as empty or
+saved; it is local work until the final push, its CI and live
+verification.
 The Git tag and GitHub Release are created only after final-head CI is
 green and live health reports the same commit.
 
@@ -238,7 +261,7 @@ link; the Meridian Labs sample company dinner (seating, meals, QR
 door, team) is demoted to a quiet line. Meridian is reseeded daily
 by cron with clearly-badged sample guests and is the only event
 anonymous visitors can see. Real events are never touched by the
-demo reset. Migrations run `000`–`053`.
+demo reset. Migrations run `000`–`054` (next free `055`).
 
 ## Local setup
 

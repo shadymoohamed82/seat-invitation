@@ -208,7 +208,9 @@ interface HallRow {
 async function ownedHallRow(ownerAccountId: string, hallId: string): Promise<HallRow | null> {
   const db = await getDb();
   return row<HallRow>(await db.prepare(
-    `SELECT * FROM halls WHERE id = ? AND owner_account_id = ?`,
+    // Projection = HallRow exactly (028 columns): group_label
+    // and any future heavy column never ride list/detail reads.
+    `SELECT id, name, name_ar, city, photo_hash, defaults_json, archived, created_at, updated_at FROM halls WHERE id = ? AND owner_account_id = ?`,
   ).get(hallId, ownerAccountId)) ?? null;
 }
 
@@ -323,7 +325,7 @@ function summarize(
 export async function listHalls(ownerAccountId: string): Promise<HallSummary[]> {
   const db = await getDb();
   const found = rows<HallRow>(await db.prepare(
-    `SELECT * FROM halls WHERE owner_account_id = ? AND archived = 0
+    `SELECT id, name, name_ar, city, photo_hash, defaults_json, archived, created_at, updated_at FROM halls WHERE owner_account_id = ? AND archived = 0
      ORDER BY updated_at DESC`,
   ).all(ownerAccountId));
   if (found.length === 0) return [];

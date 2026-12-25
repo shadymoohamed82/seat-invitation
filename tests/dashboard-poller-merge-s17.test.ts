@@ -117,7 +117,10 @@ describe("S-17 — one poller per dashboard tab (structural pins)", () => {
     expect(hook).toContain("phasePollBaseMs(eventDate, Date.now(), true)");
     expect(hook).not.toContain("setInterval");
     expect(hook).toContain("setApprovalRefresh((n) => n + 1)");
-    expect(hook).toContain("approvalRefresh: number");
+    // Final-A ratchet: DashboardState lives in dashboard-types.ts;
+    // the hook re-exports it, the signal field stays declared.
+    expect(hook).toContain('export type { DashboardData, DashboardState } from "./dashboard-types"');
+    expect(read("dashboard/dashboard-types.ts")).toContain("approvalRefresh: number");
   });
 
   it("the composer wires the queue to the hook's signal", () => {

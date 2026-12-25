@@ -79,8 +79,9 @@ async function enrichResult(
     });
     if (!res.ok) return fallback;
     const data = await res.json();
-    const g = (data?.guests as DoorGuest[] | undefined)?.[0];
-    if (!g) return fallback;
+    const g = (Array.isArray(data?.guests)
+      ? data.guests as DoorGuest[] : undefined)?.[0];
+    if (!g || typeof g.guestName !== "string") return fallback;
     return {
       guestName: g.guestName,
       tableLabel: g.tableLabel ?? base.tableLabel,
@@ -149,7 +150,13 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
         ...(doorSection ? { sectionId: doorSection } : {}),
       }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && (typeof data.guestName !== "string" || !data.guestName ||
+        typeof data.enteredAt !== "string")) {
+      // Malformed 200: queue under the same operation id (catch
+      // below) — never an admitted card with no name, code cleared.
+      throw new Error("checkin shape");
+    }
     if (!res.ok) {
       if (!isLatest()) return; // superseded: the newer scan owns the card
       // 403 returns to the PIN gate (its own screen); every other

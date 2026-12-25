@@ -6,6 +6,16 @@ import type { WalkinPolicy } from "@/lib/shared/door-rush";
 import { captureDoorCredential, doorCredentialHeaders, doorPinHeaders, forgetDoorPin, rememberDoorPin, storedDoorCredential, storedDoorPin } from "@/lib/shared/door-types";
 import type { DoorCtx } from "./door-ctx";
 
+const isStillOutside = (data: unknown): data is {
+  arrived: number; expected: number; stillOutside: unknown[];
+  pendingApproval: unknown[]; arrivedRecent: number;
+} => !!data && typeof data === "object" &&
+  typeof (data as { arrived?: unknown }).arrived === "number" &&
+  typeof (data as { expected?: unknown }).expected === "number" &&
+  Array.isArray((data as { stillOutside?: unknown }).stillOutside) &&
+  Array.isArray((data as { pendingApproval?: unknown }).pendingApproval) &&
+  typeof (data as { arrivedRecent?: unknown }).arrivedRecent === "number";
+
 export function useDoorMeta(ctx: DoorCtx) {
   const { eventId, dict, setEventName, setEventDate, setEventVenueId, setPinSet,
     mealOptions, setMealOptions, mealOptionsAr, setMealOptionsAr, doorMode,
@@ -25,13 +35,16 @@ const refreshStillOutside = useCallback(async (): Promise<boolean> => {
       headers: { ...doorCredentialHeaders(eventId), ...doorPinHeaders(pin || storedDoorPin(eventId)) },
     });
     if (!res.ok) return false;
-    const data = await res.json();
+    const data: unknown = await res.json().catch(() => null);
+    // Malformed 200: numbers stay stale (poller backs off) —
+    // never undefined counts or a non-array list crash.
+    if (!isStillOutside(data)) return false;
     setProgress({
       arrived: data.arrived,
       expected: data.expected,
-      list: data.stillOutside ?? [],
-      pendingApproval: data.pendingApproval ?? [],
-      arrivedRecent: data.arrivedRecent ?? 0,
+      list: data.stillOutside as never,
+      pendingApproval: data.pendingApproval as never,
+      arrivedRecent: data.arrivedRecent,
     });
     return true;
   } catch {
@@ -92,14 +105,26 @@ const tryPin = useCallback(
         }
         return false;
       }
-      const data = await res.json();
+      const data: unknown = await res.json().catch(() => null);
+      if (!isStillOutside(data)) {
+        // PIN answer unreadable: do not unlock on it, do not
+        // remember the PIN; the gate stays with offline words.
+        if (!silent) {
+          setNotice({
+            title: dict.offlineTitle,
+            reason: dict.offlineWhy,
+            action: dict.offlineNext,
+          });
+        }
+        return false;
+      }
       setPin(candidate);
       setUnlocked(true);
       setProgress({
         arrived: data.arrived,
         expected: data.expected,
-        list: data.stillOutside ?? [],
-        pendingApproval: data.pendingApproval ?? [],
+        list: data.stillOutside as never,
+        pendingApproval: data.pendingApproval as never,
       });
       // Memory only (Transform3): a refresh re-asks the PIN.
       rememberDoorPin(eventId, candidate);

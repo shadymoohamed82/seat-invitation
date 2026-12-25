@@ -103,7 +103,7 @@ export default function NewEventForm({
       <ExitCreation dict={dict} signedIn={signedIn} draftRestored={form.draftRestored} onDiscardDraft={form.discardDraft} />
 
       {/* Visual stepper — own file (composer line cap). */}
-      <CreationStepper step={step} stepTitle={stepTitle} dict={dict} customActive={customActive} />
+      <CreationStepper step={step} stepTitle={stepTitle} dict={dict} customActive={customActive} eventType={form.eventType} />
 
       {/* Template library (Variant 2): start from a saved setup —
           the hall, meals and settings fill in (one-time copy, see

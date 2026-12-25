@@ -38,8 +38,23 @@ import { longTableRenderSize } from "@/lib/shared/layout-check";
 import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 import { CrownIcon } from "@/components/icons";
 import { SeatDot, deepGold, tableKeyActivates } from "./seat-dot";
-import { TableResizeHandle } from "./TableResizeHandle";
+import dynamic from "next/dynamic";
 import type { useLang } from "../LanguageProvider";
+
+// Editor-only corner handle, lazy (Design47): the sole supplier of
+// onTableResize is CustomVenueEditor, so a static import rode every
+// SeatMap first load — guest hall step, sample seat step, previews —
+// for a control guests never render. Same component/props/gate;
+// only the import boundary moves. ssr:false is load-bearing for the
+// CSP (see SamplePreview): SSR'd next/dynamic preload links carry
+// no per-request nonce and strict-dynamic refuses our own chunk.
+// No loading shell: while the chunk loads on first table selection
+// the editor's presets/slider/steppers (same applyResize path) are
+// already usable, and a ghost handle would invite a dead drag.
+const TableResizeHandle = dynamic(() => import("./TableResizeHandle"), {
+  ssr: false,
+  loading: () => null,
+});
 
 export interface SeatMapTablesProps {
   tables: TableWithSeats[];

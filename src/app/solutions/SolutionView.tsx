@@ -69,14 +69,14 @@ export function SolutionBreadcrumb({
     <nav aria-label={labels.solutions} className="text-sm">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <li>
-          <Link href={localizedHref("/", lang)} className="quiet-link font-semibold">
+          <Link href={localizedHref("/", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">
             {dict.brand}
           </Link>
         </li>
         <li aria-hidden="true">›</li>
         <li>
           {current ? (
-            <Link href={localizedHref("/solutions", lang)} className="quiet-link font-semibold">
+            <Link href={localizedHref("/solutions", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">
               {labels.solutions}
             </Link>
           ) : (
@@ -89,7 +89,7 @@ export function SolutionBreadcrumb({
           <>
             <li aria-hidden="true">›</li>
             <li>
-              <Link href={localizedHref(parent.href, lang)} className="quiet-link font-semibold">
+              <Link href={localizedHref(parent.href, lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">
                 {parent.label}
               </Link>
             </li>
@@ -128,23 +128,23 @@ export function SolutionFooter({
             <Link
               key={slug}
               href={localizedHref(SOLUTIONS[slug].path, lang)}
-              className="quiet-link font-semibold"
+              className="quiet-link inline-flex min-h-11 items-center font-semibold"
             >
               {SOLUTIONS[slug].copy[lang].eyebrow}
             </Link>
           ))}
           {current !== "egypt" && current !== "index" && (
-            <Link href={localizedHref("/solutions/egypt", lang)} className="quiet-link font-semibold">
+            <Link href={localizedHref("/solutions/egypt", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">
               {labels.egyptOccasions}
             </Link>
           )}
-          <Link href={localizedHref("/templates", lang)} className="quiet-link font-semibold">
+          <Link href={localizedHref("/templates", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">
             {dict.galleryTitle}
           </Link>
-          <Link href={localizedHref("/help", lang)} className="quiet-link font-semibold">
+          <Link href={localizedHref("/help", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">
             {dict.trustFooterHelp}
           </Link>
-          <Link href={localizedHref("/privacy", lang)} className="quiet-link font-semibold">
+          <Link href={localizedHref("/privacy", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">
             {dict.trustFooterPrivacy}
           </Link>
         </p>
@@ -181,7 +181,7 @@ export function SeasonalEditionNote({ dict }: { dict: Dict }) {
           href="/templates/sample/wedding?design=winter-arch"
           className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold"
         >
-          {dict.christmasCta} ›
+          {dict.christmasCta} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">›</span>
         </Link>
       </p>
       <p className="chrome-ink-2 text-sm leading-relaxed">{dict.christmasNote}</p>
@@ -275,20 +275,10 @@ export default function SolutionView({
         </Reveal>
       ))}
 
-      <section className="mt-12" aria-label={copy.stepsTitle}>
-        <h2 className="eyebrow eyebrow-gold text-center">{copy.stepsTitle}</h2>
-        <ol className="mt-6 space-y-4">
-          {copy.steps.map((step, i) => (
-            <li key={step} className="solution-step chrome-card flex gap-4 p-5">
-              <span aria-hidden="true" className="solution-step-num chrome-title text-2xl leading-none">
-                {i + 1}
-              </span>
-              <p className="chrome-ink-2 leading-relaxed">{step}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
+      {/* The journey panel above already walks the steps in this
+          world's words; the second numbered list (copy.steps)
+          said the same three things again — deleted, data kept
+          for the record. */}
       <section className="solution-faq mt-12" aria-label={copy.faqTitle}>
         <h2 className="eyebrow eyebrow-gold text-center">{copy.faqTitle}</h2>
         <div className="mt-6 space-y-6">

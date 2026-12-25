@@ -18,6 +18,7 @@ import ShareLinkSheet from "./ShareLinkSheet";
 import { PendingHairline } from "@/components/shared/loading";
 import { buildShareLink } from "@/lib/shared/share-link";
 import { getHostSecret, saveHostSecret, withHost, hostFetch } from "@/lib/host-client"
+import { translateKnownMessage } from "@/lib/i18n-client";
 import type { Event, VenueTheme } from "@/lib/types";
 
 export default function HostAccessPanel({
@@ -68,7 +69,14 @@ export default function HostAccessPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(typeof data.error === "string" ? data.error : dict.errorWhy);
+        setError(typeof data.error === "string"
+          ? translateKnownMessage(data.error, dict) : dict.errorWhy);
+        return;
+      }
+      if (typeof data.deputyName !== "string" || !data.deputyName ||
+          typeof data.deputySecret !== "string" || !data.deputySecret) {
+        // Malformed 200: keep the typed name, claim no deputy/link.
+        setError(dict.errorWhy);
         return;
       }
       setDeputySaved(data.deputyName);
@@ -93,7 +101,8 @@ export default function HostAccessPanel({
       const res = await hostFetch(`/api/events/${event.id}/deputy`, event.id, {
         method: "DELETE",
       });
-      if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.revoked !== true) {
         setError(dict.errorWhy);
         return;
       }
@@ -134,8 +143,11 @@ export default function HostAccessPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || typeof data.hostSecret !== "string" || !data.hostSecret ||
+          typeof data.hostLink !== "string" || !data.hostLink) {
+        // Never overwrite the tab's working secret with a
+        // malformed answer, and never show an undefined link.
         setError(dict.errorWhy);
         return;
       }
@@ -162,8 +174,11 @@ export default function HostAccessPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || typeof data.hostSecret !== "string" || !data.hostSecret ||
+          typeof data.hostLink !== "string" || !data.hostLink) {
+        // Never overwrite the tab's working secret with a
+        // malformed answer, and never show an undefined link.
         setError(dict.errorWhy);
         return;
       }
@@ -197,7 +212,8 @@ export default function HostAccessPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ hostSecret: secret }),
       });
-      if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.reset !== true) {
         setError(dict.errorWhy);
         return;
       }

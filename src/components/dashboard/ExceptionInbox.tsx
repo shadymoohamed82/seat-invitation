@@ -217,7 +217,7 @@ export default function ExceptionInbox({
             ))}
             {((row.names?.length ?? 0) > MAX_NAMES || (row.details?.length ?? 0) > MAX_NAMES) && (
               <li>
-                <a href="#place-guests" className="chrome-ink-2 font-semibold underline underline-offset-4">
+                <a href="#place-guests" className="chrome-ink-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
                   {dict.needsYouMore.replace(
                     "{count}",
                     String(Math.max(row.names?.length ?? 0, row.details?.length ?? 0) - MAX_NAMES),

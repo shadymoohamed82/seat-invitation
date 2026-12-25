@@ -1,16 +1,17 @@
 # Security
 
 **Current state:** release `3.0.0-beta.1` (final-head CI + live health are the proof, recorded at push), migrations
-`000`–`053`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
+`000`–`054` (next free `055`); full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
 `tests/csp-nonce.test.ts`: script-src nonce + strict-dynamic, no
 unsafe-inline/eval in production; style-src unsafe-inline is the one
 pinned exception); account authority, team workspaces, link-lifetime
 enforcement, AI phrasing and the deterministic `AGENT_TOOLS` core ship
 default-ON (explicit `off`/`0`/`false` rolls each back; agent
 proposer/approval/analytics routes 404 while `AGENT_TOOLS` is off);
-still OFF: access lock enforcing stages, Better Auth providers, and
-`AGENT_AUTOMATION` (automation core/outbox, domain emit wired flag-off,
-no scheduled worker and no route); MCP unexposed with every
+still OFF: access lock enforcing stages and Better Auth providers;
+`AGENT_AUTOMATION` ships default-ON, rule-gated, explicit-off rollback
+(nothing is sent automatically; drafts wait for organizer approval);
+MCP unexposed with every
 `tools/call` refused; Sentry DSN unset. The control
 table below was written for v2.28 + Phase 2 §1 (2026-12-05) and remains
 the record for those controls; where it names old surfaces (a separate
@@ -24,6 +25,30 @@ pass, manual activation, operator step-up) behind `ACCESS_LOCK_MODE`,
 which is **off** in production — no price or lock walls are live.
 Enforcing it is forbidden until the grandfather backfill has run and the
 operator passkey gate verifies (`src/lib/shared/access-mode.ts`).
+
+**Current-state honesty (finishing pass):** RSVP is settled case-based:
+instant confirmation by default, an approval queue only as an organizer
+opt-in (general link with limited capacity, controlled lists, VIP/paid
+entry, or a couple wanting review); named/private-link guests are always
+instant. The door PIN travels only in the `x-door-pin` header — the
+query-string fallback is removed. Email is fail-closed with no sender
+configured (no domain/sender decision yet, no email journey claimed).
+Webhook delivery fails closed when `WEBHOOK_MASTER_KEY` is unset or
+short; whether it is set in production was not verified in this docs
+pass, so no live webhook delivery is claimed. MCP has no exposure: no
+endpoint or transport, every `tools/call` refused. The axe accessibility
+gate is manual-local only (`npm run test:a11y`); a local `ci.yml` axe
+step exists in the working tree, unpushed and excluded from the final
+push, so it is not a CI gate and no CI claim is made. Guest-token HIGH
+is narrowed, not closed (migration 052 derivation; legacy plaintext
+rows/backups and the operator backfill/soak/contract/backup rotation
+remain). Studio publish is idempotent by migration 054
+(`054-studio-create-operation.sql`): the device draft carries a draftId,
+the server stores only an account-scoped hash of it, and a retry replays
+the same occasion instead of minting a duplicate. A silent-failure sweep
+(48 files, finishing lanes) made load/save failures surface honestly
+instead of reading as empty or saved; it is local work until the final
+push, its CI and live verification.
 
 ## Auth model (current — account-based organizer)
 

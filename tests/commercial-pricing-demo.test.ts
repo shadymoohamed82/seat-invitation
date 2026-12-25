@@ -88,9 +88,13 @@ describe("commercial pricing + demo journey", () => {
       expect(page.toLowerCase()).toContain(word.toLowerCase());
     }
     expect(page).toContain("sampleNameWedding");
-    // Venue hall-twin honesty: stylised twin, no Vision claim.
-    expect(page.toLowerCase()).toContain("stylised twin");
+    // Venue honesty after hero diet: the landing makes no
+    // hall-twin or Vision claim at all — "Your hall, seat by
+    // seat" is the whole claim, nothing to over-read.
+    expect(page).toContain('"Your hall, seat by seat"');
+    expect(page.toLowerCase()).not.toContain("stylised twin");
     expect(page.toLowerCase()).not.toContain("vision");
+    expect(page.toLowerCase()).not.toContain("from a photo");
   });
 });
 

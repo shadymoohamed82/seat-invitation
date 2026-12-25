@@ -16,7 +16,8 @@ Production: **https://seat-invitation.vercel.app** (Vercel + Neon Postgres).
   if [ "$VERCEL_ENV" = "production" ]; then npm run db:migrate; fi && npm run build
   ```
 
-  Migrations are versioned SQL files in `migrations/` (000–049), additive
+  Migrations are versioned SQL files in `migrations/` (000–054, next free
+  055), additive
   only, applied with checksums and an advisory lock. A code rollback never
   needs a data rollback.
 
@@ -37,11 +38,11 @@ them into chat or docs.
 | `AUTH_BETTER_ENABLED` | Better Auth stage (migration 034). **Off by default and off in production** — while off, the handler/status answer 404 and legacy sign-in is untouched. Flipping needs provider setup first (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, names only). |
 | `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **On by default** — do not set it in production; unset is the activated core. Explicit `off`/`0`/`false` is the emergency rollback to the legacy management-link product (retired secrets stay retired, born-owned events stay owned). Legacy secrets retire when the event is saved into an account. |
 | `TEAM_WORKSPACES` | Team workspaces (migration 035). **On by default** — do not set it in production. Explicit `off`/`0`/`false` rolls back (team routes 404, tables dormant). Invite accept: bound token + matching signed-in email proves control for that invite; nothing is sent automatically. |
-| `AGENT_TOOLS` | Agentic tools runtime (migration 044). **Off by default and off in production** — only exact `on` engages it; proposer/approval/analytics routes answer 404 while off. Operating requirements: `docs/agentic-tools.md`. |
-| `AGENT_AUTOMATION` | Event-driven automation core + durable outbox (migration 045). **Off by default and off in production** — only exact `on` engages it; domain emit points wired but flag-off (zero behaviour change), no worker is scheduled, no route exists. Operating requirements: `docs/agent-automation-events.md`. |
+| `AGENT_TOOLS` | Agentic tools runtime (migration 044). **On by default** (explicit `off`/`0`/`false` rolls back; proposer/approval/analytics routes answer 404 while off). Operating requirements: `docs/agentic-tools.md`. |
+| `AGENT_AUTOMATION` | Event-driven automation core + durable outbox (migration 045). **On by default, rule-gated** (explicit `off`/`0`/`false` rolls back); nothing is sent automatically — drafts wait for organizer approval, and webhook delivery additionally fails closed unless `WEBHOOK_MASTER_KEY` is set (production set-state not verified in the finishing docs pass; no live delivery claimed). Operating requirements: `docs/agent-automation-events.md`. |
 | `PHOTO_OBJECT_STORAGE` | R2 photo object storage. **Complete valid R2 config engages it** (unset or `1`); explicit `off` holds it staged; no live bucket round-trip is claimed; data-URL fallback otherwise (`docs/object-storage-r2.md`). |
-| `AI_ORG_QUERY_PHRASING` | AI phrasing of organizer answers. **Off by default and off in production** — only exact `on` with a provider key present. |
-| `LINK_LIFETIME_MODE` | Link-lifetime stage (`off`/`shadow`/`enforce`, migration 037). **Off by default and off in production** — dates stated, not enforced; existing events grandfathered. |
+| `AI_ORG_QUERY_PHRASING` | AI phrasing of organizer answers. **On by default**, key-gated with deterministic template fallback; explicit `off` disables. Guest/event/meal names are not sent to the phrasing model (placeholders restored deterministically). |
+| `LINK_LIFETIME_MODE` | Link-lifetime stage (`off`/`shadow`/`enforce`, migration 037). **Enforcement default-ON** (unset = enforce, grandfathered events exempt); explicit `off` rolls back. |
 
 Local development needs none of these: without `DATABASE_URL` the app uses
 SQLite (`data/seat-invitation.db`, override with `DATABASE_PATH`).
@@ -88,12 +89,16 @@ the cron secret; unauthenticated calls are rejected.
    before anything else. Point any uptime monitor here.
 
 Current release `3.0.0-beta.1`;
-migrations `000`–`045` apply additively at deploy and every flag
-(`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`,
-`ORGANIZER_ACCOUNT_AUTHORITY`, `LINK_LIFETIME_MODE`, `AGENT_TOOLS`,
-`AGENT_AUTOMATION`, `PHOTO_OBJECT_STORAGE`, `AI_ORG_QUERY_PHRASING`)
-stays off until its readiness chain
-verifies. CI also runs a `pg-race` job
+migrations `000`–`054` (next free `055`) apply additively at deploy.
+The activated core (`TEAM_WORKSPACES`, `ORGANIZER_ACCOUNT_AUTHORITY`,
+`LINK_LIFETIME_MODE`, `AGENT_TOOLS`, `AGENT_AUTOMATION`,
+`AI_ORG_QUERY_PHRASING`) is default-ON with explicit-off rollback;
+`ACCESS_LOCK_MODE` enforcing stages and `AUTH_BETTER_ENABLED` providers
+stay off until their readiness chains verify; `PHOTO_OBJECT_STORAGE`
+engages only with complete R2 config. Pricing is deferred (live amounts
+are test amounts, lock OFF, no payment taken); MCP has no exposure; the
+axe gate is manual-local (a local `ci.yml` axe step is unpushed and
+excluded from the final push — not a CI gate). CI also runs a `pg-race` job
 (real PostgreSQL 16 on the runner, throwaway TLS cluster) proving
 the booking races the SQLite suite cannot; the workflow file lands
 by browser upload (agents lack the Workflows permission).

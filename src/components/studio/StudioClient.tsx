@@ -8,25 +8,22 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
-import { csrfHeaders } from "@/lib/host-client";
 import { publishAiPanelPreviewFacts, registerAiDesignHandler } from "@/lib/ai-panel-bridge";
 import { WEDDING_DESIGNS, isWeddingDesignId } from "@/lib/shared/wedding-design";
-import { noticeForCode } from "@/lib/error-ui";
 import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import { MAX_WEDDING_PHOTO_BYTES, type EditorSectionId } from "@/lib/shared/wedding-film";
 import { occasionEditorSections, type PreviewPart } from "@/lib/shared/invitation-editor";
-import { validateInputs } from "@/lib/shared/new-event-derived";
 import {
   STUDIO_DRAFT_KEY, STUDIO_OCCASIONS, claimPlan, defaultStudioDraft,
   repickStudioOccasion, studioDirectionIds, isMeaningfulStudioDraft,
-  parseStudioDraft, serializeStudioDraft, studioCreateBody,
+  parseStudioDraft, serializeStudioDraft,
   type StudioDraft, type StudioOccasion,
 } from "@/lib/shared/studio-draft";
 import StudioStep from "./StudioStep";
 import StudioPreviewColumn from "./StudioPreviewColumn";
 import { studioStepForPreviewPart } from "./preview-tap";
 import StudioShare from "./StudioShare";
-import { saveStudioFilmAndDesign } from "./studio-publish-save";
+import { StudioResumeNotices, useStudioPublish } from "./studio-publish-flow";
 import StudioChips from "./StudioChips";
 import StudioWorldPicker from "./StudioWorldPicker";
 import StudioLookPicker from "./StudioLookPicker";
@@ -49,12 +46,6 @@ const SECTION_LABEL = {
   // Settings editor, where the photos/music are added.
 } as const;
 
-interface Created {
-  eventId: string;
-  filmSaved: boolean;
-  designSaved: boolean;
-}
-
 export default function StudioClient({ signedIn, initialOccasion = null }: {
   signedIn: boolean;
   /** Validated preset from a starting design / entrance. */
@@ -65,9 +56,6 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     defaultStudioDraft(initialOccasion ?? "wedding", Date.now()),
   );
   const [restored, setRestored] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<Created | null>(null);
   const [openStep, setOpenStep] = useState<StudioGuideStepId>(
     initialOccasion ? "names" : "occasion",
   );
@@ -76,6 +64,16 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   const [testRun, setTestRun] = useState(0);
   const [showAllLooks, setShowAllLooks] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Publish/resume state machine: one draft = one occasion,
+  // however the publish is interrupted (studio-publish-flow).
+  const {
+    busy, error, setError, created,
+    publish, retrySave, discardDraft, restoreCreated,
+  } = useStudioPublish({
+    draft,
+    setDraft,
+    onDiscard: () => setOpenStep("occasion"),
+  });
 
   // Restore the local draft once (claim-on-signup: it waited here).
   useEffect(() => {
@@ -92,14 +90,23 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     if (saved && isMeaningfulStudioDraft(saved)) {
       setOpenStep(studioGuideState(saved).next);
     }
+    // A draft that already created its occasion restores into
+    // the resume/share screen for THAT event — never the
+    // editable publish form, so return cannot duplicate it.
+    if (saved) restoreCreated(saved);
     setRestored(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Persist locally only — never sent anywhere before creation.
+  // The publish resume state rides the same record: it is the
+  // only copy of the film/design choices until both halves are
+  // confirmed on the event, so the record is deleted only then.
   useEffect(() => {
-    if (!restored || created) return;
-    if (isMeaningfulStudioDraft(draft)) {
+    if (!restored) return;
+    if (draft.publish?.filmSaved && draft.publish?.designSaved) {
+      window.localStorage.removeItem(STUDIO_DRAFT_KEY);
+    } else if (isMeaningfulStudioDraft(draft)) {
       window.localStorage.setItem(
         STUDIO_DRAFT_KEY,
         serializeStudioDraft({ ...draft, savedAt: Date.now() }),
@@ -107,7 +114,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     } else {
       window.localStorage.removeItem(STUDIO_DRAFT_KEY);
     }
-  }, [draft, restored, created]);
+  }, [draft, restored]);
 
   const set = (patch: Partial<StudioDraft>) =>
     setDraft((d) => ({ ...d, ...patch }));
@@ -203,86 +210,32 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     }
   }
 
-  async function publish() {
-    const problem = validateInputs(
-      {
-        name: draft.name,
-        date: draft.date,
-        meals: [],
-        customActive: false,
-        customLayout: null,
-        specError: false,
-      },
-      dict,
-    );
-    if (problem) {
-      setError(`${problem.title} ${problem.action}`);
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/events", {
-        method: "POST",
-        headers: { ...csrfHeaders(), "Content-Type": "application/json" },
-        body: JSON.stringify(studioCreateBody(draft, dict, lang)),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.event?.id) {
-        const code = typeof data.code === "string" ? data.code : undefined;
-        const notice = noticeForCode(dict, code, res.status);
-        setError(`${notice.title} ${notice.action}`);
-        return;
-      }
-      const eventId = data.event.id as string;
-      const saved = await saveStudioFilmAndDesign(eventId, draft, csrfHeaders());
-      // The draft is the only copy of the film/design choices until
-      // both halves are confirmed on the event — delete it only
-      // then. On a partial save the share screen offers Try again,
-      // which re-saves the failed half to this same event.
-      if (saved.filmSaved && saved.designSaved) {
-        window.localStorage.removeItem(STUDIO_DRAFT_KEY);
-      }
-      setCreated({ eventId, ...saved });
-      window.scrollTo(0, 0);
-    } catch {
-      setError(`${dict.errorTitle} ${dict.errorNext}`);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  // Partial-save retry from the share screen: re-save only the
-  // failed half to the already-created event (never a duplicate),
-  // and clear the local draft once both halves are confirmed.
-  async function retrySave() {
-    if (!created || busy) return;
-    setBusy(true);
-    try {
-      const saved = await saveStudioFilmAndDesign(
-        created.eventId, draft, csrfHeaders(), created,
-      );
-      if (saved.filmSaved && saved.designSaved) {
-        window.localStorage.removeItem(STUDIO_DRAFT_KEY);
-      }
-      setCreated({ eventId: created.eventId, ...saved });
-    } finally {
-      setBusy(false);
-    }
+  function loadExample() {
+    const example = exampleStudioDraft(draft.occasion, dict, Date.now());
+    // Example-load keeps this draft's identity only while no
+    // publish was attempted; after an attempt the example is a
+    // start-over and mints its own, so it can never replay
+    // into the occasion the attempted draft may have created.
+    setDraft(draft.publishAttempted
+      ? example
+      : { ...example, draftId: draft.draftId });
   }
 
   if (created) {
     return (
+      <>
+      <StudioResumeNotices created={created} onDiscard={discardDraft} />
       <StudioShare
         occasion={draft.occasion}
-        linkMode={draft.linkMode}
+        linkMode={draft.publish?.createdLinkMode ?? draft.linkMode}
         eventId={created.eventId}
         filmSaved={created.filmSaved && created.designSaved}
-        name={draft.name}
-        date={draft.date}
+        name={draft.publish?.createdName ?? draft.name}
+        date={draft.publish?.createdDate ?? draft.date}
         onRetrySave={() => void retrySave()}
         retryBusy={busy}
       />
+      </>
     );
   }
 
@@ -336,7 +289,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
             </label>
             {draft.name.trim() === "" && (
               <button type="button"
-                onClick={() => setDraft(exampleStudioDraft(draft.occasion, dict, Date.now()))}
+                onClick={loadExample}
                 className="min-h-11 rounded-full border px-5 py-2.5 text-sm font-semibold">
                 {dict.studioGuideExample}
               </button>

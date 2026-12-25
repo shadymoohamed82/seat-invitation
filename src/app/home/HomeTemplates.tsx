@@ -15,7 +15,7 @@ import TemplatePreview from "@/components/TemplatePreview";
 import { SeatMap } from "@/components/SeatMap";
 import { expandTablePreviews } from "@/lib/shared/table-preview";
 import type { HomeVenueMap } from "./organizer-home";
-import type { Dict, Lang } from "@/lib/i18n-client";
+import { translateKnownMessage, type Dict, Lang } from "@/lib/i18n-client";
 import type { TemplateSnapshot, TemplateSummary } from "@/features/templates";
 
 /**
@@ -82,7 +82,8 @@ export default function HomeTemplates({
   async function readError(res: Response): Promise<string> {
     try {
       const data = (await res.json()) as { error?: string };
-      return data.error ?? dict.error;
+      return typeof data.error === "string"
+        ? translateKnownMessage(data.error, dict) : dict.error;
     } catch {
       return dict.error;
     }
@@ -131,6 +132,11 @@ export default function HomeTemplates({
         signal: wait.signal,
       });
       if (!res.ok) throw new Error(await readError(res));
+      const data = (await res.json().catch(() => null)) as
+        { template?: unknown } | null;
+      if (!data?.template || typeof data.template !== "object") {
+        throw new Error(dict.error);
+      }
     } finally {
       wait.done();
     }
@@ -145,6 +151,9 @@ export default function HomeTemplates({
         signal: wait.signal,
       });
       if (!res.ok) throw new Error(await readError(res));
+      const data = (await res.json().catch(() => null)) as
+        { deleted?: unknown } | null;
+      if (data?.deleted !== true) throw new Error(dict.error);
     } finally {
       wait.done();
     }
@@ -165,7 +174,11 @@ export default function HomeTemplates({
         const data = (await res.json()) as {
           template?: { snapshot?: TemplateSnapshot };
         };
-        if (!data.template?.snapshot) throw new Error("template load failed");
+        if (!data.template?.snapshot ||
+            typeof data.template.snapshot !== "object" ||
+            Array.isArray(data.template.snapshot)) {
+          throw new Error("template load failed");
+        }
         previewCacheRef.current.set(id, data.template.snapshot);
       } catch {
         // The one load-failure shape (EN/AR) + Try again re-running

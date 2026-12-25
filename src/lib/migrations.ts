@@ -389,6 +389,9 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
     "link_lifetime_grandfathered",
     // 043 adds hall_sections (E11 separated halls; NULL = one hall).
     "hall_sections",
+    // 054 adds studio_operation_key (studio publish idempotency;
+    // NULL = not created from a Studio draft operation).
+    "studio_operation_key",
   ],
   // 043 adds tables.section_id (which separated hall a table is
   // in); 046 adds tables.straight (straight row, no arc sag).

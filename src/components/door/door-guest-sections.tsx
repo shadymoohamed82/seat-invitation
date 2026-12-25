@@ -45,7 +45,7 @@ const searchBlock = (
           onClick={() => void searchGuests()}
           disabled={searching || !query.trim()}
           aria-busy={searching}
-          className={`btn-gold mt-3 w-full rounded-full px-6 py-3 text-sm font-bold ${searching ? "btn-shimmer" : "disabled:opacity-50"}`}
+          className={`btn-gold mt-3 min-h-11 w-full rounded-full px-6 py-3 text-sm font-bold ${searching ? "btn-shimmer" : "disabled:opacity-50"}`}
         >
           {searching ? (
             <span className="inline-flex items-center justify-center gap-2">
@@ -104,8 +104,8 @@ const searchBlock = (
                     )}
                   </span>
                   {seatLine && (
-                    <span className="mt-1 block text-sm opacity-70" dir="ltr">
-                      {seatLine}
+                    <span className="mt-1 block text-sm opacity-75">
+                      <bdi>{seatLine}</bdi>
                     </span>
                   )}
                   <span className="mt-1 block text-sm font-semibold">
@@ -140,7 +140,7 @@ const detailBlock = (
           <button
             type="button"
             onClick={() => setSelected(null)}
-            className="pill-action min-w-11 shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
+            className="pill-action min-h-11 min-w-11 shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
             style={{ borderColor: "var(--gold-hairline-solid)" }}
             aria-label={dict.cancel}
           >
@@ -177,9 +177,7 @@ const detailBlock = (
             seating — selectedSeat is null then, never "No seat
             yet". */}
         {selectedSeat && (
-          <p className="mt-2 text-lg" dir="ltr">
-            {selectedSeat}
-          </p>
+          <p className="mt-2 text-lg"><bdi>{selectedSeat}</bdi></p>
         )}
         {partyLine(selected) && (
           <p className="mt-1 text-sm opacity-70">
@@ -315,7 +313,7 @@ const listBlock = (
           <button
             type="button"
             onClick={() => setShowStillOutside((v) => !v)}
-            className="pill-action min-w-11 shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
+            className="pill-action min-h-11 min-w-11 shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
             style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {showStillOutside
@@ -339,7 +337,7 @@ const listBlock = (
                   <button
                     type="button"
                     onClick={() => void openGuest(g.guestId)}
-                    className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-2 text-start"
+                    className="flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-2 text-start"
                   >
                     <span>
                       <strong>
@@ -356,9 +354,7 @@ const listBlock = (
                       {g.isSample && <SampleBadge />}
                     </span>
                     {seat && (
-                      <span dir="ltr" className="opacity-80">
-                        {seat}
-                      </span>
+                      <bdi className="opacity-80">{seat}</bdi>
                     )}
                   </button>
                 </li>

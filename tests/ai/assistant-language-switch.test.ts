@@ -154,6 +154,10 @@ const VISIBLE_CONTEXT: AiPanelContext = {
   visible: true,
   scopeKind: "event",
   eventName: "Verify Dinner",
+  // Real panel-context contract: visible always carries the
+  // capabilities object; a visible answer without it is a
+  // malformed 200 and the icon must stay hidden (fail closed).
+  capabilities: { writing: true, query: true, create: true, producer: true, design: true },
 };
 
 describe.skipIf(!HAS_JSDOM)("assistant survives a language switch (V44/W2)", () => {

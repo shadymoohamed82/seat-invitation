@@ -134,7 +134,7 @@ export default function OccasionCeremonySections({
               </span>
             )
           )}
-          <span className="block text-xs font-bold tracking-wide" style={{ color: accentText }}>
+          <span className="block text-xs font-bold" style={{ color: accentText }}>
             <SansDigits text={item.time} />
           </span>
           <span className="mt-0.5 block font-serif text-lg">{item.label}</span>
@@ -143,7 +143,7 @@ export default function OccasionCeremonySections({
               href={item.mapsUrl}
               target="_blank"
               rel="noreferrer noopener"
-              className="mt-1 inline-block text-sm font-semibold underline underline-offset-4"
+              className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
               style={{ color: accentText }}
             >
               {dict.filmDirections}
@@ -195,7 +195,7 @@ export default function OccasionCeremonySections({
           href={directions}
           target="_blank"
           rel="noreferrer noopener"
-          className={`${motion.pressable} pill-action rounded-full border px-6 py-3 text-sm font-bold`}
+          className={`${motion.pressable} pill-action inline-flex min-h-11 items-center rounded-full border px-6 py-3 text-sm font-bold`}
           style={{ borderColor: `${palette?.accent ?? world.palette.accent}99`, color: accentText }}
         >
           {dict.filmDirections}

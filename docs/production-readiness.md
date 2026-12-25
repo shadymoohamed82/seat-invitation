@@ -3,7 +3,7 @@
 One page that says what is actually wired, what is OFF, and what
 only Shady can switch on. Names only for env vars — values live
 in Vercel, never in this repo or chat. Last verified against
-base `36d19ca` (2026-12-17, agentic8 slice C docs refresh; CI #319 green, head given in brief). Migrations `000`–`050` (next free `051`).
+base `36d19ca` (2026-12-17, agentic8 slice C docs refresh; CI #319 green, head given in brief — that base is historical). Migrations in the tree run `000`–`054` (next free `055`; 054 = studio create operation key, publish idempotency). Remote head at the finishing pass: `8a26f3e`, CI #515 literal Success (coordinator-provided); finishing lanes are local until the final push, so nothing below claims them live.
 
 ## Checklist
 
@@ -20,7 +20,7 @@ base `36d19ca` (2026-12-17, agentic8 slice C docs refresh; CI #319 green, head g
 | Rate limits | ✅ live | `src/lib/rate-limit.ts` — shared-store fixed-window counters, fail-closed presets for auth/booking/check-in/door PIN, memory-first `read` preset; boundary-burst trade documented in the file header |
 | Backup / restore | ✅ drilled | `docs/backup-drill.md` — scratch drill PASS, restore refuses non-empty target, checksum verified. Cadence: before schema deploys + weekly once paying events exist. No PITR claim; Neon history window not yet drilled |
 | Bundle budget | ✅ gated | `npm run check:bundle` in CI; invite 178.0/190 kB gzip at `cba5e38` (`docs/perf-budget.md`) |
-| Feature flags | ✅ all OFF | Every flag below defaults OFF; no flag flips before its operating requirements (`docs/flag-on-final-checklist.md`) |
+| Feature flags | ✅ core default-ON, staged OFF named | Account authority, teams, link-lifetime, `AGENT_TOOLS`, `AGENT_AUTOMATION`, AI phrasing ship default-ON with explicit-off rollback; access lock, Better Auth providers, agent model execution stay OFF; MCP has no exposure and no flag; no flag flips before its operating requirements (`docs/flag-on-final-checklist.md`) |
 | Crawler policy | ✅ live | `src/app/robots.ts` + `sitemap.ts` — public pages only; invite/door/host/operator/api disallowed, pinned by `tests/ready-c-route-isolation.test.ts` |
 | Automatic sending | ✅ none | No code path messages guests/hosts on its own; alerts (when enabled) go to Shady/operator only |
 
@@ -63,7 +63,7 @@ until development finishes — prepared, not raised.)
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | Public support inbox shown in product (unset → hidden) |
 | `NEXT_PUBLIC_SUPPORT_WHATSAPP` | Public support number, digits with country code (unset → hidden) |
 | `PG_SSL_VERIFY` | Emergency rollback only: `0` disables Postgres TLS verification and logs a loud warning. Leave unset |
-| `WEBHOOK_MASTER_KEY` | Webhook signing master key (≥32 chars, operator-set, never `CRON_SECRET`). Unset/short → webhook delivery fails closed: no endpoint can be added and no delivery leaves (S5b) |
+| `WEBHOOK_MASTER_KEY` | Webhook signing master key (≥32 chars, operator-set, never `CRON_SECRET`). Unset/short → webhook delivery fails closed: no endpoint can be added and no delivery leaves (S5b). Whether it is set in production was **not verified** in the finishing docs pass — verify in Vercel before claiming live webhook delivery; last recorded state (2026-12-18) was unset |
 | `SENTRY_DSN` | Enables scrubbed server-error alerts (above). Unset → complete no-op |
 | `SENTRY_ENVIRONMENT` | Sentry environment tag (default production) |
 

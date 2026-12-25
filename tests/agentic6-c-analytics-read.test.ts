@@ -216,7 +216,11 @@ describe("panel wiring (existing keys only, no ghost while off)", () => {
     })).toBeNull();
     expect(ownedEvents({ events: [{ id: "e1", name: "Night" }, { id: 2 }] }))
       .toEqual([{ id: "e1", name: "Night" }]);
-    expect(ownedEvents(null)).toEqual([]);
+    // Sweep contract: malformed 200 is null (failed load, never
+    // "no events"); signed-out is the real empty list.
+    expect(ownedEvents(null)).toBeNull();
+    expect(ownedEvents({ signedIn: false })).toEqual([]);
+    expect(ownedEvents({ events: "nope" })).toBeNull();
   });
 
   it("no new i18n keys: dict line caps stay exact", () => {

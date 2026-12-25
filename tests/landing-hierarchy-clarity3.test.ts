@@ -37,9 +37,12 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
   });
 
   it("hero demo action is a quiet labelled secondary, not a rival gold", () => {
-    // Design40: quiet text link (no pill), sample copy in page.
+    // Final-A choice diet: no duplicate sample text link — the
+    // artefact (tap the seal) is the one sample way, sample copy
+    // rides its accessible name in page.
     expect(landing).not.toContain("landing-secondary-cta");
-    expect(artefact).toContain("data-demo-guest-cta");
+    expect(artefact).not.toContain("data-demo-guest-cta");
+    expect(page).toContain("data-demo-guest-cta");
     expect(page).toContain("See a sample night");
     expect(page).toContain("شوف ليلة تجريبية");
   });

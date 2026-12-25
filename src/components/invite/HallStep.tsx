@@ -175,7 +175,7 @@ export default function HallStep({
       {/* v2.6 (P0-3): the hold, explained in plain words on the map
           screen itself — why five minutes, and what happens after. */}
       {!viewOnly && !lookOnly && (
-        <p className="mt-1 text-center text-xs opacity-60">{dict.holdExplainer}</p>
+        <p className="mt-1 text-center text-[13px] opacity-75">{dict.holdExplainer}</p>
       )}
       {/* v2.6 (P0-4): step-free / near-entrance tables, named in
           words. (The SeatMap markers themselves are the Frontend
@@ -286,7 +286,7 @@ export default function HallStep({
           >
             {dict.view3D}
           </button>
-          <p className="-mt-1 text-xs opacity-60">{dict.view3DHeroSubView}</p>
+          <p className="-mt-1 text-[13px] opacity-75">{dict.view3DHeroSubView}</p>
         </div>
       )}
       {/* Arrival keepsake (Design41 Slice E): the organizer's real

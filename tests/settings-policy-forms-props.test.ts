@@ -129,7 +129,7 @@ describe("DeadlineDispositionForm renders from props", () => {
   it("save still PATCHes the chosen value, and only then fetches", async () => {
     hostFetchMock.mockImplementation((_path: string, _id: string, init?: { method?: string }) =>
       init?.method === "PATCH"
-        ? Promise.resolve({ ok: true, status: 200, json: async () => ({}) })
+        ? Promise.resolve({ ok: true, status: 200, json: async () => ({ event: { id: "e1" } }) })
         : Promise.reject(new Error("network down")),
     );
     const { container, cleanup } = render(
@@ -188,7 +188,7 @@ describe("WalkinPolicyForm renders from props", () => {
   it("save still PATCHes the chosen value, and only then fetches", async () => {
     hostFetchMock.mockImplementation((_path: string, _id: string, init?: { method?: string }) =>
       init?.method === "PATCH"
-        ? Promise.resolve({ ok: true, status: 200, json: async () => ({}) })
+        ? Promise.resolve({ ok: true, status: 200, json: async () => ({ event: { id: "e1" } }) })
         : Promise.reject(new Error("network down")),
     );
     const { container, cleanup } = render(

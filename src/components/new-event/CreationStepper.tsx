@@ -6,7 +6,9 @@
  * The visual stepper the creation flow never had — the guest
  * flow's night-progress 4-segment bar (InviteFlow) mapped to
  * shape → describe → review → look, with the step titles under
- * it. The current step's label is gold; the rest are quiet.
+ * it. The current step wears the occasion world's accent (gold is
+ * wedding-only; a wedding — or no occasion — keeps the exact gold
+ * it always had); the rest are quiet.
  * Details ride below every step, so they have no segment.
  *
  * Its own file (the Wave 6 P2 split rule): the composer
@@ -24,22 +26,31 @@ import {
   stepTitleFor,
   type NewEventStep,
 } from "@/lib/shared/new-event-presets";
+import { occasionWorld } from "@/lib/shared/occasion-worlds";
 
 export default function CreationStepper({
   step,
   stepTitle,
   dict,
   customActive = false,
+  eventType,
 }: {
   step: NewEventStep;
   /** The current step's title — the progressbar's accessible name. */
   stepTitle: string;
   dict: Dict;
+  /** The occasion being created: its world accent dresses the
+   *  progress + current label. Wedding/unknown = house gold. */
+  eventType?: string;
   /** W2-09: only the steps on the host's path are shown — a ready
    *  hall never visits describe/review. */
   customActive?: boolean;
 }) {
   const steps = creationStepsFor(customActive);
+  const accent =
+    eventType && eventType !== "wedding"
+      ? occasionWorld(eventType)?.palette.accent
+      : undefined;
   return (
     <div className="mt-6">
       <div
@@ -51,8 +62,8 @@ export default function CreationStepper({
         aria-label={stepTitle}
         style={
           {
-            "--night-gold": "#C9A227",
-            "--night-track": "#C9A22744",
+            "--night-gold": accent ?? "#C9A227",
+            "--night-track": accent ? `${accent}44` : "#C9A22744",
           } as CSSProperties
         }
       >
@@ -63,14 +74,21 @@ export default function CreationStepper({
           />
         ))}
       </div>
-      <ol className="mt-2 grid gap-2 text-center text-[11px] font-semibold leading-tight" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+      <ol className="mt-2 grid gap-2 text-center text-xs font-semibold leading-tight" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
         {steps.map((s) => {
           const current = s === step;
           return (
             <li
               key={String(s)}
               aria-current={current ? "step" : undefined}
-              style={{ color: current ? "var(--gold-text)" : undefined, opacity: current ? 1 : 0.6 }}
+              style={{
+                color: current
+                  ? accent
+                    ? `color-mix(in srgb, ${accent} 55%, var(--chrome-ink))`
+                    : "var(--gold-text)"
+                  : undefined,
+                opacity: current ? 1 : 0.6,
+              }}
             >
               {stepTitleFor(s, dict)}
             </li>

@@ -146,6 +146,14 @@ export const createSchema = z.object({
   // account is never required — without it, creation works exactly
   // as before, secret-link-first.
   saveToAccount: z.boolean().optional(),
+  // Studio publish idempotency (migration 054): the device-local
+  // draft's id, sent only by the Studio. The route derives an
+  // account-scoped hash and replays the original occasion on a
+  // retry instead of minting a duplicate. Absent = today's
+  // behaviour for the full creation flow / AI confirm. Present
+  // requires the resolved account (refused ACCOUNT_REQUIRED
+  // anonymous) — an unowned replayable event is never minted.
+  studioOperationId: z.string().uuid().optional(),
   // v2.28 (meal language): the host-side meal NAME field — Arabic
   // here would show up in the English invitation, so it is refused
   // (400) with a plain reason. The guest confirm/change routes keep

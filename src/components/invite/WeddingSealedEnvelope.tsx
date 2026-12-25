@@ -53,7 +53,10 @@ export default function WeddingSealedEnvelope({
       data-ceremony-seal
       data-part="card"
       onClick={onOpen}
-      aria-label={dict.filmTapToOpen}
+      // No aria-label: the accessible name IS the visible
+      // content (eyebrow, names, date, sealed line, addressee,
+      // tap pill) — WCAG 2.5.3 label-in-name by construction
+      // (axe studio EN/AR label-content-name-mismatch).
       className={`${styles.envelope} ${styles.paper} ${styles.innerFrame} ${winter ? styles.winter : ""} ${opening ? styles.opening : ""} flex w-full flex-col items-center overflow-hidden border px-6 pb-12 shadow-sm`}
       style={{
         borderColor: `${theme.gold}59`,
@@ -86,7 +89,7 @@ export default function WeddingSealedEnvelope({
       </span>
       <span aria-hidden data-part="seal" className={`${styles.seal} relative z-10 -mt-9`}>
         <span className={`${styles.sealRing} ${styles.sealWax}`} />
-        <span className={`${styles.sealInitials} relative font-serif text-lg font-bold`} style={{ color: "#fffaf0" }}>
+        <span className={`${styles.sealInitials} relative font-serif text-lg font-bold`} style={{ color: "#2A1D13" }}>
           {sealInitials(eventName)}
         </span>
         <span aria-hidden className={styles.sealStud} />

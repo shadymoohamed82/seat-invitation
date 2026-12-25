@@ -105,3 +105,7 @@ export function TableResizeHandle({
     </button>
   );
 }
+
+// Default export for the next/dynamic chunk in SeatMapTables
+// (editor-only lazy cut, Design47); the named export stays.
+export default TableResizeHandle;

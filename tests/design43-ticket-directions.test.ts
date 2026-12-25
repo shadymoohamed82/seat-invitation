@@ -106,7 +106,10 @@ describe("EntryCard directions + keep guidance", () => {
     expect(html).not.toContain("AB12CD");
     expect(html).toContain(dicts.en.ticketConfirmedSimple);
     expect(html).toContain('href="https://maps.example/venue"');
-    expect(html).toContain(dicts.en.ticketKeepScreenshot);
+    // Confirmation-only: nothing to present at a door, so no
+    // screenshot-keep guidance either (persona-true simple
+    // card); directions are the one useful extra and stay.
+    expect(html).not.toContain(dicts.en.ticketKeepScreenshot);
   });
 
   it("name-list: quiet code line stays, no QR image", () => {
