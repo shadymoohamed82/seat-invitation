@@ -84,6 +84,11 @@ async function operatorAudit(
     reason, nowIso());
 }
 
+/** Exactly the toGrant columns (lane A projection). */
+const GRANT_COLUMNS =
+  "id, event_id, target_account_id, scope, reason, granted_at, " +
+  "expires_at, revoked_at, last_used_at, use_count";
+
 function toGrant(r: Record<string, unknown>): SupportGrant {
   const revokedAt = (r.revoked_at as string | null) ?? null;
   const expiresAt = r.expires_at as string;
@@ -161,7 +166,7 @@ export async function useSupportAccess(input: {
     }
     const found = row<Record<string, unknown>>(
       await tx.prepare(
-        `SELECT * FROM support_access_grants
+        `SELECT ${GRANT_COLUMNS} FROM support_access_grants
           WHERE id = ? AND operator_account_id = ?`,
       ).get(input.grantId, input.operatorAccountId),
     );
@@ -217,7 +222,7 @@ export async function revokeSupportAccess(input: {
     }
     const found = row<Record<string, unknown>>(
       await tx.prepare(
-        `SELECT * FROM support_access_grants
+        `SELECT ${GRANT_COLUMNS} FROM support_access_grants
           WHERE id = ? AND operator_account_id = ?`,
       ).get(input.grantId, input.operatorAccountId),
     );
@@ -250,7 +255,7 @@ export async function listSupportGrants(
 ): Promise<SupportGrant[]> {
   const found = rows<Record<string, unknown>>(
     await (await getDb()).prepare(
-      `SELECT * FROM support_access_grants
+      `SELECT ${GRANT_COLUMNS} FROM support_access_grants
         WHERE operator_account_id = ? ORDER BY granted_at DESC LIMIT 50`,
     ).all(operatorAccountId),
   );

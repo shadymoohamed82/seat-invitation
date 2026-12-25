@@ -20,9 +20,9 @@ describe("visible gaps: root docs tell the current truth", () => {
     }
   });
 
-  it("ARCHITECTURE/SECURITY state migrations 000-052 and default-ON core flags", () => {
+  it("ARCHITECTURE/SECURITY state migrations 000-053 and default-ON core flags", () => {
     for (const f of ["ARCHITECTURE.md", "SECURITY.md"]) {
-      expect(read(f), f).toContain("000`–`052");
+      expect(read(f), f).toContain("000`–`053");
       expect(read(f), f).not.toContain("000`–`047");
       expect(read(f), f).not.toMatch(/all flags OFF|team still flag-OFF/);
     }

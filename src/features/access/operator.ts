@@ -494,7 +494,9 @@ export async function listOperatorAudit(limit = 100): Promise<AuditEntryView[]> 
   const db = await getDb();
   const found = rows<Record<string, unknown>>(
     await db.prepare(
-      `SELECT * FROM access_audit_log ORDER BY created_at DESC, id DESC LIMIT ?`,
+      `SELECT id, actor_kind, action, pass_id, event_id, target_account_id,
+                before_json, after_json, reason, created_at
+         FROM access_audit_log ORDER BY created_at DESC, id DESC LIMIT ?`,
     ).all(Math.min(Math.max(limit, 1), 500)),
   );
   return found.map(toAuditView);

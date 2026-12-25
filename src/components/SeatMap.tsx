@@ -352,8 +352,8 @@ export const SeatMap = memo(function SeatMap({
         {zoomedTable && zoomedTable.y > 40 && (
           <div
             aria-hidden
-            className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold caps uppercase"
-            style={{ color: theme.gold, background: `${theme.ink}22` }}
+            className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full border px-3 py-1 text-xs font-bold leading-none caps uppercase whitespace-nowrap"
+            style={{ color: theme.ink, background: `${theme.surface}e6`, borderColor: `${theme.gold}88` }}
           >
             {dict.stage}
           </div>
@@ -361,8 +361,8 @@ export const SeatMap = memo(function SeatMap({
         {zoomedTable && zoomedTable.y < 60 && (
           <div
             aria-hidden
-            className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold caps uppercase"
-            style={{ color: theme.ink, background: `${theme.gold}33` }}
+            className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border px-3 py-1 text-xs font-bold leading-none caps uppercase whitespace-nowrap"
+            style={{ color: theme.ink, background: `${theme.surface}e6`, borderColor: `${theme.gold}88` }}
           >
             {dict.entrance}
           </div>
@@ -413,7 +413,7 @@ export const SeatMap = memo(function SeatMap({
                 cx={pathGeom.sx}
                 cy={pathGeom.sy}
                 r={6}
-                fill="#F5EEDD"
+                style={{ fill: "var(--brand-ivory)" }}
                 stroke={theme.gold}
                 strokeWidth={2}
               />
@@ -425,12 +425,12 @@ export const SeatMap = memo(function SeatMap({
               />
             </svg>
             <div
-              className="caps absolute text-[10px] font-bold uppercase"
+              className="caps absolute text-xs font-bold leading-none uppercase"
               style={{
                 left: pathGeom.sx,
                 top: pathGeom.sy - 22,
                 transform: "translate(-50%, -100%)",
-                color: theme.gold,
+                color: mixHex(theme.gold, theme.ink, 0.6),
                 whiteSpace: "nowrap",
               }}
             >
@@ -450,7 +450,7 @@ export const SeatMap = memo(function SeatMap({
                       : tagPlacement === "left"
                         ? { left: pathGeom.ex - 16, top: pathGeom.ey, transform: "translate(-100%, -50%)" }
                         : { left: pathGeom.ex + 16, top: pathGeom.ey, transform: "translate(0, -50%)" }),
-                  color: theme.gold,
+                  color: mixHex(theme.gold, theme.ink, 0.6),
                   whiteSpace: "nowrap",
                 }}
               >

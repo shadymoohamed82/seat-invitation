@@ -19,16 +19,16 @@ import GuestListSection from "@/components/guests/GuestListSection";
 import GuestsSummary from "@/components/guests/GuestsSummary";
 import { runGuestAction } from "@/components/guests/guest-action";
 import {
-  parseGuestSaveResponse,
   parseTidySuggestions,
+  type ReviewRow,
 } from "@/components/guests/guest-import-response";
+import { useGuestSave } from "@/components/guests/use-guest-save";
 import { useGuestBulk } from "@/components/guests/use-guest-bulk";
 import { parseGuestListExcel } from "@/lib/shared/parse-guest-list";
 import {
   buildModelPayload,
   mergeAiSuggestions,
   organizePaste,
-  type OrganizedRow,
 } from "@/lib/shared/paste-organize";
 import {
   DEFAULT_GUEST_FILTER,
@@ -56,17 +56,11 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
   const [host, setHost] = useState<boolean | null>(null);
   const [hasHostSecret, setHasHostSecret] = useState(false);
   const [text, setText] = useState("");
-  const [rows, setRows] = useState<OrganizedRow[]>([]);
+  const [rows, setRows] = useState<ReviewRow[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   // Inline error notice (what / why / what to do next) — never an alert().
   const [notice, setNotice] = useState<GuestImportNotice | null>(null);
-  // Save success is said, not implied by a reload (spec §6a).
-  const [savedNotice, setSavedNotice] = useState<{ invitations: number; people: number } | null>(null);
-  // Rows the server refused, with the reason for each — nothing is
-  // silently dropped.
-  const [skipped, setSkipped] = useState<{ name: string; reason: string }[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
   // Failed load ≠ empty list: notice + retry before first load
   // lands; after, known list stays with the notice above it.
@@ -172,8 +166,12 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
       });
     }
   }
-  function updateRow(i: number, patch: Partial<OrganizedRow>) {
-    setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  function updateRow(i: number, patch: Partial<ReviewRow>) {
+    // Editing the name answers the refusal: its reason leaves.
+    const next = patch.name !== undefined && patch.saveReason === undefined
+      ? { ...patch, saveReason: undefined }
+      : patch;
+    setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, ...next } : r)));
   }
   // W2-08: optional AI tidy of uncertain rows only. The payload is
   // built locally with phones redacted (buildModelPayload); failure
@@ -219,57 +217,15 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
     }
   }
 
-  // Save failure named beside the save button, draft untouched,
-  // Try again re-runs this same save — never a silent clear.
-  const [saveNotice, setSaveNotice] = useState<string | null>(null);
-  async function save() {
-    // Rows the parser could not read have an empty name — they are
-    // reviewed, not saved; the host fixes them on the review screen.
-    const valid = rows.filter((r) => r.name.trim().length > 0);
-    setSaving(true);
-    setError(null);
-    setSaveNotice(null);
-    setSavedNotice(null);
-    try {
-      const res = await hostFetch(`/api/events/${eventId}/guests`, eventId, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        // v2.5 (A13): the phone column is no longer dropped — it feeds
-        // the WhatsApp invite (A14).
-        body: JSON.stringify({ rows: valid.map((r) => ({ name: r.name, partySize: r.partySize, group: r.group, phone: r.phone ?? null, meal: r.meal ?? null })) }),
-      });
-      // A malformed 201 is failure, not "saved" (Design45): success
-      // requires the real { guests, saved, skipped } shape accounting
-      // for every submitted row. The error body is never shown, so
-      // raw server text cannot leak into Arabic.
-      const outcome = res.ok
-        ? parseGuestSaveResponse(await res.json().catch(() => null), valid.length)
-        : null;
-      if (!outcome) throw new Error("save failed");
-      setSkipped(outcome.skipped);
-      if (outcome.saved === 0) {
-        // Every row was refused server-side: nothing saved, so the
-        // paste and review rows stay for fixing — no fake "Saved".
-        setSaveNotice(dict.guestsSaveNone);
-        return;
-      }
-      setSavedNotice({ invitations: outcome.saved, people: outcome.people });
-      setRows([]);
-      setText("");
-      await load();
-    } catch {
-      setSaveNotice(dict.guestsSaveFailed);
-    } finally {
-      setSaving(false);
-    }
-  }
+  const { saving, savedNotice, skipped, saveNotice, save } = useGuestSave({
+    eventId, rows, setRows, setText,
+    clearError: () => setError(null), reload: load,
+  });
 
   async function guestAction(guestId: string, action: string, extra?: Record<string, unknown>) {
     setNotice(await runGuestAction(eventId, guestId, action, extra, dict));
     await load();
   }
-
-
 
   // v2.5 (A13): CSV export of the guest list / attendance, host-gated
   // (the page itself is host-only, and the route checks the secret).

@@ -11,7 +11,7 @@
 | Product release | `3.0.0-beta.1` | `src/lib/version.ts`, `package.json`, `package-lock.json`, top of `CHANGELOG.md`, operator metrics (`appVersion`) |
 | OpenAPI contract | `2.0.0` | `scripts/openapi/document.ts` (`info.version`), generated `docs/openapi.json` |
 | MCP preparation | `0.1.0-prep` | `src/lib/mcp/manifest.ts` — preparation only, not exposed |
-| Database migrations | `000`–`052` (next free `053`) | `migrations/` — sequential, never reused |
+| Database migrations | `000`–`053` (next free `054`) | `migrations/` — sequential, never reused |
 
 These numbers are independent by design. A product release does not
 renumber the API contract, and an API minor bump does not by itself
@@ -84,8 +84,8 @@ on drift, so the `1.0.1` situation cannot silently return.
   release.
 - **MCP preparation version** stays `0.1.0-prep` until MCP is
   actually exposed; exposure gets its own versioning decision then.
-- **Migrations** are append-only sequence numbers (`050` latest,
-  `053` next free). They are never renumbered to match a release.
+- **Migrations** are append-only sequence numbers (`053` latest,
+  `054` next free). They are never renumbered to match a release.
 - **CI run numbers and commit SHAs** identify builds, not releases.
   Health reports the deployed commit; operator metrics report both
   `appVersion` and the commit when the platform provides it.

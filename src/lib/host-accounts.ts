@@ -113,7 +113,7 @@ export async function getAccountByEmail(email: string): Promise<
 > {
   const found = row<Record<string, unknown>>(
     await (await getDb())
-      .prepare(`SELECT * FROM host_accounts WHERE email = ?`)
+      .prepare(`SELECT id, email, created_at, password_hash, reset_code_hash FROM host_accounts WHERE email = ?`)
       .get(normalizeEmail(email)),
   );
   if (!found) return null;
@@ -128,7 +128,7 @@ export async function getAccountByEmail(email: string): Promise<
 
 export async function getAccountById(id: string): Promise<HostAccount | null> {
   const found = row<Record<string, unknown>>(
-    await (await getDb()).prepare(`SELECT * FROM host_accounts WHERE id = ?`).get(id),
+    await (await getDb()).prepare(`SELECT id, email, created_at FROM host_accounts WHERE id = ?`).get(id),
   );
   if (!found) return null;
   return publicAccount(found as { id: string; email: string; created_at: string });
@@ -341,7 +341,7 @@ export async function verifySessionToken(
   if (!token || typeof token !== "string") return null;
   const found = row<Record<string, unknown>>(
     await (await getDb())
-      .prepare(`SELECT * FROM host_sessions WHERE token_hash = ?`)
+      .prepare(`SELECT id, account_id, expires_at, created_at, last_seen_at, device_label FROM host_sessions WHERE token_hash = ?`)
       .get(sha256Hex(token)),
   );
   if (!found) return null;
@@ -388,7 +388,7 @@ export async function getSessionByToken(
   if (!token || typeof token !== "string") return null;
   const found = row<Record<string, unknown>>(
     await (await getDb())
-      .prepare(`SELECT * FROM host_sessions WHERE token_hash = ?`)
+      .prepare(`SELECT id, account_id, expires_at, created_at, last_seen_at, device_label FROM host_sessions WHERE token_hash = ?`)
       .get(sha256Hex(token)),
   );
   return found ? mapSession(found) : null;
@@ -424,7 +424,7 @@ export async function listSessions(accountId: string): Promise<HostSession[]> {
   return rows<Record<string, unknown>>(
     await (await getDb())
       .prepare(
-        `SELECT * FROM host_sessions WHERE account_id = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 100`,
+        `SELECT id, account_id, expires_at, created_at, last_seen_at, device_label FROM host_sessions WHERE account_id = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 100`,
       )
       .all(accountId, nowIso()),
   ).map(mapSession);

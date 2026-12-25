@@ -518,58 +518,6 @@ export async function decideHoldRequest(
   }
 }
 
-/**
- * Bulk decide (§c.2). Oldest first — first requested, first reviewed.
- * - "approve-clean": approves every pending request that breaks no
- *   hard and no soft rule; the rest stay pending.
- * - "approve-all": approves every pending request that is not
- *   hard-blocked (soft-breaking ones included — the host saw the
- *   count + warning first); hard-blocked ones are declined with a
- *   reason naming the block.
- * - "decline-all": declines every pending request with the given
- *   reason (or none).
- * A failed approval (seat taken meanwhile) marks that request denied
- * with the reason and the bulk continues — one taken seat never
- * blocks the other 40 requests. Returns the counts the host sees.
- */
-export async function decideBulk(
-  eventId: string,
-  bulk: "approve-clean" | "approve-all" | "decline-all",
-  reason?: string | null,
-): Promise<{ approved: number; declined: number; blocked: number; leftPending: number }> {
-  const pending = await listHoldRequests(eventId, "pending");
-  let approved = 0;
-  let declined = 0;
-  let blocked = 0;
-  for (const req of pending) {
-    if (bulk === "decline-all") {
-      await decideHoldRequest(eventId, req.id, false, reason);
-      declined++;
-      continue;
-    }
-    const flags = await flagHoldRequest(eventId, req.guestId, req.seatId);
-    if (flags.hard) {
-      // Hard-blocked is never approvable — in approve-all it is
-      // declined with the reason; in approve-clean it stays pending
-      // for the host to look at (the queue still shows it, blocked).
-      if (bulk === "approve-all") {
-        await decideHoldRequest(eventId, req.id, false, flags.reasons[0] ?? "Blocked by a seating rule.");
-        declined++;
-        blocked++;
-      } else {
-        blocked++;
-      }
-      continue;
-    }
-    if (bulk === "approve-clean" && flags.soft) continue;
-    try {
-      await decideHoldRequest(eventId, req.id, true);
-      approved++;
-    } catch {
-      // decideHoldRequest already marked it denied with the reason
-      // (seat taken meanwhile) — count it and keep going.
-      declined++;
-    }
-  }
-  return { approved, declined, blocked, leftPending: (await listHoldRequests(eventId, "pending")).length };
-}
+/** Bulk decide lives in ./seat-pick-bulk.ts (lane A split: one
+ * flag batch for the queue + in-bulk keep-apart clash tracking);
+ * the guests index re-exports decideBulk from there. */

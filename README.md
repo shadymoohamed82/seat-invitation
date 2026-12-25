@@ -238,7 +238,7 @@ link; the Meridian Labs sample company dinner (seating, meals, QR
 door, team) is demoted to a quiet line. Meridian is reseeded daily
 by cron with clearly-badged sample guests and is the only event
 anonymous visitors can see. Real events are never touched by the
-demo reset. Migrations run `000`–`052`.
+demo reset. Migrations run `000`–`053`.
 
 ## Local setup
 

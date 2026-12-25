@@ -50,6 +50,13 @@ export const guestBulkBodySchema = z.object({
 export const guestBulkUndoBodySchema = z.object({ auditId: idSchema });
 
 export const guestImportBodySchema = z.object({
+  // Design46: one operation id per submitted payload. A retry of
+  // the same payload reuses it and replays server-side instead of
+  // duplicating guests after a malformed-success transport; the
+  // same id with different rows is a 409. Optional: old clients
+  // without it keep today's behaviour. Safe-char shape mirrors
+  // the agent-proposer idempotency key.
+  operationId: z.string().regex(/^[A-Za-z0-9._:-]{8,128}$/).optional(),
   rows: z
     .array(
       z.object({

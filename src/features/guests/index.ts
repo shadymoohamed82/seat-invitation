@@ -118,15 +118,17 @@ export {
   removeGuest,
   restoreGuest,
   saveGuests,
+  saveGuestsIdempotent,
   setGuestPhone,
   updateGuestAnswers,
 } from "./guests";
-export type { GuestRowInput, LinkResendRecord, ResendRequest } from "./guests";
+export type { GuestImportOperation, GuestRowInput, LinkResendRecord, ResendRequest, SaveGuestsOutcome } from "./guests";
 export { bulkUpdateGuests, undoBulkGuests } from "./bulk";
+export { listPendingGeneralGuests } from "./pending-general-guests";
 export type { BulkGuestAction, BulkAffectedGuest, BulkResult } from "./bulk";
+export { decideBulk } from "./seat-pick-bulk";
 export {
   createHoldRequest,
-  decideBulk,
   decideHoldRequest,
   flagHoldRequest,
   flagHoldRequests,

@@ -493,7 +493,8 @@ describe("020 demo sample guests: migration", () => {
     const db = await getDb();
     const cols = await getTableColumns(db, "guests");
     expect(cols).toContain("is_sample");
-    expect(cols[cols.length - 1]).toBe("entry_code_prefix"); // 032 + 033 + 043 + 052 append after 020
+    expect(cols).toContain("entry_code_prefix");
+    expect(cols[cols.length - 1]).toBe("import_operation_key"); // 032 + 033 + 043 + 052 + 053 append after 020
     await ensureVenues();
     const event = await makeEvent("Fresh Dinner");
     const [guest] = await saveGuests(event.id, [
@@ -554,6 +555,7 @@ describe("020 demo sample guests: migration", () => {
         .all(),
     ).map((r) => r.column_name);
     expect(cols).toContain("is_sample");
-    expect(cols[cols.length - 1]).toBe("entry_code_prefix"); // 032 + 033 + 043 + 052 append after 020
+    expect(cols).toContain("entry_code_prefix");
+    expect(cols[cols.length - 1]).toBe("import_operation_key"); // 032 + 033 + 043 + 052 + 053 append after 020
   });
 });

@@ -9,7 +9,7 @@
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, PendingSpinner } from "@/components/ui";
 import { translateKnownMessage } from "@/lib/i18n-client";
-import type { OrganizedRow } from "@/lib/shared/paste-organize";
+import type { ReviewRow } from "@/components/guests/guest-import-response";
 import { TriangleAlert, X } from "lucide-react";
 
 export default function GuestReviewSection({
@@ -30,8 +30,8 @@ export default function GuestReviewSection({
   tidyFailed,
   saveNotice,
 }: {
-  rows: OrganizedRow[];
-  onUpdateRow: (i: number, patch: Partial<OrganizedRow>) => void;
+  rows: ReviewRow[];
+  onUpdateRow: (i: number, patch: Partial<ReviewRow>) => void;
   onRemoveRow: (i: number) => void;
   error: string | null;
   onDismissError: () => void;
@@ -203,6 +203,12 @@ export default function GuestReviewSection({
                   <p data-row-error className="mt-1 flex items-start gap-1.5 text-xs font-semibold text-red-800">
                     <TriangleAlert aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <span>{dict.rowNoName} <span className="font-normal opacity-70">({row.source})</span></span>
+                  </p>
+                )}
+                {row.saveReason && (
+                  <p data-row-error className="mt-1 flex items-start gap-1.5 text-xs font-semibold text-red-800">
+                    <TriangleAlert aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>{translateKnownMessage(row.saveReason, dict)}</span>
                   </p>
                 )}
                 {row.warning && (

@@ -17,6 +17,8 @@
  * cake tiers · graduation certificate frame + cap · baby
  * scallop clouds + crescent.
  */
+import { OCCASION_WORLDS } from "@/lib/shared/occasion-worlds";
+
 export type AtmospherePersona =
   | "weddings"
   | "halls"
@@ -37,18 +39,49 @@ interface Scene {
   soft: string;
 }
 
+/* Design46 token audit: where a scene field IS the world token
+ * (same value, same job — 60 ground / 30 ink / 10 accent / soft),
+ * it derives from OCCASION_WORLDS, the one palette truth the
+ * [data-palette] tokens in tokens.css mirror — no second copy to
+ * drift, zero recolour. What stays literal, deliberately:
+ *  - `soft` hill/band tones: deeper art shades with no world
+ *    token (the world soft already serves as ground[1]);
+ *  - hero/halls/companies night grounds: gradient art stops,
+ *    not the flat world ground;
+ *  - engagement/birthday/graduation whole palettes: warmer art
+ *    variants whose accent hue differs from the world accent
+ *    (copper vs rose, terracotta vs teal, brass vs navy) —
+ *    migrating them would recolour the world, so they stay
+ *    named art, not tokens. Gold appears only where the world
+ *    itself carries it (hero/halls/companies night + henna). */
+const worldScene = (
+  key: keyof typeof OCCASION_WORLDS,
+  soft: string,
+  flipGround = false,
+): Scene => {
+  const p = OCCASION_WORLDS[key].palette;
+  return {
+    ground: flipGround ? [p.soft, p.ground] : [p.ground, p.soft],
+    ink: p.ink,
+    accent: p.accent,
+    soft,
+  };
+};
+const night = OCCASION_WORLDS["annual-dinner"].palette;
+const hallsPalette = OCCASION_WORLDS.halls.palette;
+
 const SCENES: Record<AtmospherePersona, Scene> = {
-  hero: { ground: ["#241a10", "#16110c"], ink: "#f3ead8", accent: "#c9a227", soft: "#3a2c1a" },
-  weddings: { ground: ["#fbf7ee", "#f1e6cf"], ink: "#2e2118", accent: "#8a651f", soft: "#e3cfa3" },
-  halls: { ground: ["#241c13", "#171310"], ink: "#f3ead8", accent: "#c9a227", soft: "#3d2f1d" },
-  conferences: { ground: ["#f6f5f1", "#e3e7ea"], ink: "#1d1d1a", accent: "#31556e", soft: "#b9c6cf" },
-  companies: { ground: ["#211a13", "#171310"], ink: "#f3ead8", accent: "#c9a227", soft: "#38301f" },
+  hero: { ground: ["#241a10", "#16110c"], ink: night.ink, accent: night.accent, soft: "#3a2c1a" },
+  weddings: worldScene("wedding", "#e3cfa3"),
+  halls: { ground: ["#241c13", night.ground], ink: hallsPalette.ink, accent: hallsPalette.accent, soft: "#3d2f1d" },
+  conferences: worldScene("conference", "#b9c6cf"),
+  companies: { ground: ["#211a13", night.ground], ink: night.ink, accent: night.accent, soft: "#38301f" },
   engagement: { ground: ["#fff6ec", "#f7dfc8"], ink: "#3a2418", accent: "#9e5426", soft: "#eec39e" },
-  "katb-kitab": { ground: ["#f7f3ea", "#e6dfc9"], ink: "#26302a", accent: "#7c6a3a", soft: "#c9bd96" },
-  henna: { ground: ["#5e1b2c", "#4a1220"], ink: "#f7e8d5", accent: "#d9a441", soft: "#7a2a3e" },
+  "katb-kitab": worldScene("katb-kitab", "#c9bd96"),
+  henna: worldScene("henna", "#7a2a3e", true),
   birthday: { ground: ["#fff8e8", "#fbe3bc"], ink: "#33241a", accent: "#b34e1f", soft: "#f2c184" },
   graduation: { ground: ["#f4f1e6", "#e2d9be"], ink: "#1e2a3a", accent: "#85621f", soft: "#b6c0cf" },
-  "baby-shower": { ground: ["#f2f6f4", "#dce9e0"], ink: "#2e3d3a", accent: "#4a7260", soft: "#b9d2c2" },
+  "baby-shower": worldScene("baby-shower", "#b9d2c2"),
 };
 
 function Stars({ s }: { s: Scene }) {

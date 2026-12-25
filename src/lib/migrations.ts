@@ -395,7 +395,7 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
   tables: ["section_id", "straight"],
   // 007 adds is_vip; 020 adds is_sample (demo sample guests).
   // +052 derived guest credentials (hashes + version counters).
-  guests: ["section_id", "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count", "token_hash", "entry_code_hash", "token_version", "code_version", "pepper_id", "entry_code_prefix"], // +032 walk-in/waitlist, +033 HN1 chase
+  guests: ["section_id", "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count", "token_hash", "entry_code_hash", "token_version", "code_version", "pepper_id", "entry_code_prefix", "import_operation_key"], // +032 walk-in/waitlist, +033 HN1 chase, +053 import operation key
   // 010 adds bookings.event_id (nullable, backfilled from the seat).
   bookings: ["event_id"],
   // 013 adds checkin_events.method (how the guest entered).

@@ -7,9 +7,52 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Design45 bundle + R1 honesty batch (2026-12-25, local
-  package, NOT pushed; one push card when Shady confirms
-  present, no deletion card). Design44 truth: pushed
+- Design46 backend + GuestManager + labels batch
+  (2026-12-25, local package, NOT pushed; one push card
+  when Shady confirms present, no deletion card).
+  Design45 truth: pushed 4718846, CI literal Success
+  (~7 min, run 51704095196) incl. build/bundle-budget
+  step — invite first-load fix proven on CI itself, zero
+  budget raise; CodeQL Success at same head; live EN/AR
+  text-verified (not mobile visual). Backend lane A:
+  approvals GET filters pending general guests in SQL
+  (listPendingGeneralGuests) instead of loading every
+  guest/booking/check-in and filtering in memory (empty
+  queue = one query, same shape/order/viewer hiding);
+  decideBulk seat-pick 8 requests 16 rule queries + 8
+  hall loads → 2 + 1 with a conflict tracker preserving
+  sequential keep-apart semantics exactly; SELECT *
+  closed at 11 auth/access sites (password_hash /
+  reset_code_hash no longer loaded on every session
+  check, code_hash stays in the WHERE lookup only);
+  health/auth-status rate limits already existed
+  (120/min, 600/min) and are now characterised by test
+  (request 601 = 429), not reimplemented. GuestManager:
+  skipped import rows return to the review list with
+  their reason translated in place and full data (empty-
+  name unsent rows survive too; all-skipped keeps paste +
+  rows, partial consumes paste and the review list is the
+  draft); server idempotency per submitted payload
+  (operationId, hash-only guests.import_operation_key +
+  unique index, migration 053; replay returns the
+  original guests with no creation or capacity use,
+  same id with different rows / removed / edited guest =
+  409 with draft kept, concurrent double-submit = one
+  set, other tenant = 403 and never sees a replay;
+  named limits: replay across a different credential is
+  a different scope, no operationId keeps legacy opt-in
+  behaviour). Labels/tokens: every guest label 12px
+  with words + units (never colour-only, Arabic no
+  letter-spacing), raw-gold small text ~2.25:1 on light
+  halls fixed to a measured ≥4.5:1 label ink per hall
+  light/dark with gold demoted to a hairline, 28
+  Atmosphere values that were the token itself now derive
+  from OCCASION_WORLDS (one palette truth, colours proven
+  identical, zero recolour). Save-as-template and
+  displayed pricing amounts remain Shady decisions
+  queued; prices/lock untouched, no auto-send.
+- Design45 bundle + R1 honesty batch (2026-12-25, pushed
+  4718846; CI literal Success, see Design46 above). Design44 truth: pushed
   1e3de6b, CI #513 literal Failure — bundle budget only
   (/invite/[token] first-load over 190 gzip kB), every
   other job success, CodeQL #308 Success, live EN/AR

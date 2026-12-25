@@ -265,7 +265,7 @@ export function SeatMapTables({
                   the table when zoomed. */}
               {isRow ? (
                 <span
-                  className="absolute left-[1%] top-1/2 -translate-y-1/2 text-[11px] font-bold tabular-nums tracking-wider"
+                  className="absolute left-[1%] top-1/2 -translate-y-1/2 text-xs font-bold leading-none tabular-nums tracking-wider"
                   style={{ color: theme.ink }}
                   dir="ltr"
                 >
@@ -273,7 +273,7 @@ export function SeatMapTables({
                 </span>
               ) : isLong ? (
                 <span
-                  className="absolute inset-0 flex items-center justify-center text-[10px] font-bold tabular-nums tracking-wider"
+                  className="absolute inset-0 flex items-center justify-center text-xs font-bold leading-none tabular-nums tracking-wider"
                   style={{
                     color: theme.ink,
                     writingMode: table.orient === "h" ? undefined : "vertical-rl",
@@ -284,7 +284,7 @@ export function SeatMapTables({
                 </span>
               ) : (
                 <span
-                  className="absolute inset-0 flex items-center justify-center text-[10px] font-bold tabular-nums tracking-wider"
+                  className="absolute inset-0 flex items-center justify-center text-xs font-bold leading-none tabular-nums tracking-wider"
                   style={{ color: theme.ink }}
                   dir="ltr"
                 >

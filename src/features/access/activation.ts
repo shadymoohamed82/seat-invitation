@@ -258,6 +258,12 @@ export async function issueActivationCode(
   });
 }
 
+/** Exactly the CodeRow columns (lane A projection): code_hash
+ * stays in the WHERE lookup only, never loaded as a value. */
+const CODE_COLUMNS =
+  "id, account_id, event_id, request_id, guest_cap, channel, " +
+  "price_minor, currency, status, expires_at";
+
 interface CodeRow {
   id: string;
   account_id: string;
@@ -291,7 +297,7 @@ export async function redeemActivationCode(input: {
     // takes no lock and still answers the generic refusal below.
     const event = await eventRowLocked(db, input.eventId);
     const found = row<CodeRow>(
-      await db.prepare(`SELECT * FROM activation_codes WHERE code_hash = ?`)
+      await db.prepare(`SELECT ${CODE_COLUMNS} FROM activation_codes WHERE code_hash = ?`)
         .get(hashCode(normalised)),
     );
     // Generic refusal: unknown code, wrong account and wrong
@@ -391,7 +397,7 @@ export async function revokeActivationCode(input: {
       return { ok: false, code: "OPERATOR_REQUIRED" } as const;
     }
     const found = row<CodeRow>(
-      await db.prepare(`SELECT * FROM activation_codes WHERE id = ?`).get(input.codeId),
+      await db.prepare(`SELECT ${CODE_COLUMNS} FROM activation_codes WHERE id = ?`).get(input.codeId),
     );
     if (!found || found.status !== "issued") {
       return { ok: false, code: "PASS_STATE_CONFLICT" } as const;

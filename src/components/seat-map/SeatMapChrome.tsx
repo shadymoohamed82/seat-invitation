@@ -15,7 +15,7 @@ import { featureLabel } from "@/lib/i18n-client";
 import type { HallFeature, TableWithSeats, VenueTheme } from "@/lib/types";
 import { mixHex } from "@/lib/types";
 import { CrownIcon } from "@/components/icons";
-import { deepGold } from "./seat-dot";
+import { HELD_TONE, deepGold } from "./seat-dot";
 import type { useLang } from "../LanguageProvider";
 
 type Dict = ReturnType<typeof useLang>["dict"];
@@ -142,7 +142,7 @@ export function HallFeatureZones(props: {
             stage chip at all (see stageBox above). */}
         {stageBox && (
         <div
-          className={`absolute rounded-md border text-center font-semibold caps-wide uppercase flex items-center justify-center ${isRowHall ? "text-[9px]" : "text-[10px]"}`}
+          className={`absolute rounded-md border px-1 text-center font-semibold uppercase flex items-center justify-center ${isRowHall ? "text-[11px] leading-tight caps" : "text-xs leading-none caps-wide whitespace-nowrap"}`}
           style={{
             left: `${(stageBox.x0 + stageBox.x1) / 2}%`,
             top: `${(stageBox.y0 + stageBox.y1) / 2}%`,
@@ -150,7 +150,12 @@ export function HallFeatureZones(props: {
             height: `${stageBox.y1 - stageBox.y0}%`,
             transform: "translate(-50%, -50%)",
             borderColor: `${theme.gold}88`,
-            color: theme.gold,
+            // Gold label ink (Design46): raw theme.gold as 12px
+            // text is ~2.25:1 on a light hall; mixed 60% toward
+            // the theme ink it stays gold-hued and clears AA
+            // 4.5:1 on bg+surface for every venue, light+dark
+            // (pinned in tests/design46-labels-tokens.test.ts).
+            color: mixHex(theme.gold, theme.ink, 0.6),
             background: `${theme.ink}14`,
           }}
         >
@@ -164,7 +169,7 @@ export function HallFeatureZones(props: {
             (see showDanceFloor above). */}
         {showDanceFloor && (
           <div
-            className="absolute rounded-lg border border-dashed flex items-center justify-center text-center text-[10px] caps uppercase opacity-70"
+            className="absolute rounded-lg border border-dashed flex items-center justify-center px-1 text-center text-xs font-semibold leading-tight caps uppercase"
             style={{
               left: `${((danceBox ?? DANCE_FLOOR).x0 + (danceBox ?? DANCE_FLOOR).x1) / 2}%`,
               top: `${((danceBox ?? DANCE_FLOOR).y0 + (danceBox ?? DANCE_FLOOR).y1) / 2}%`,
@@ -200,7 +205,7 @@ export function HallFeatureZones(props: {
             entranceBox above). */}
         {entranceBox && (
         <div
-          className="absolute rounded-t-md border-b-0 text-center text-[10px] caps-wide uppercase flex items-end justify-center pb-0.5 opacity-80"
+          className="absolute rounded-t-md border-b-0 px-1 text-center text-xs font-semibold leading-none caps uppercase flex items-end justify-center pb-1 whitespace-nowrap"
           style={{
             left: `${(entranceBox.x0 + entranceBox.x1) / 2}%`,
             top: `${(entranceBox.y0 + entranceBox.y1) / 2}%`,
@@ -236,7 +241,7 @@ export function HallFeatureZones(props: {
           <div
             key={`${f.label}-${f.x0}-${f.y0}`}
             data-feature={f.label}
-            className="absolute rounded-lg border border-dashed flex items-center justify-center text-center text-[9px] leading-tight caps uppercase opacity-70"
+            className="absolute rounded-lg border border-dashed flex items-center justify-center px-0.5 text-center text-[11px] font-semibold leading-tight caps uppercase"
             style={{
               left: `${(f.x0 + f.x1) / 2}%`,
               top: `${(f.y0 + f.y1) / 2}%`,
@@ -251,7 +256,7 @@ export function HallFeatureZones(props: {
             role="img"
             aria-label={featureLabel(f.label, dict)}
           >
-            {featureLabelFits(featureLabel(f.label, dict), f.x1 - f.x0, mapWidth)
+            {featureLabelFits(featureLabel(f.label, dict), f.x1 - f.x0, mapWidth, 11)
               ? featureLabel(f.label, dict)
               : null}
           </div>
@@ -285,7 +290,7 @@ export function SeatMapLegend(props: {
               state must never be colour-only. Same held tone as
               seatDotColors, ringed like the pulsing held dot. */}
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-full border-2" style={{ backgroundColor: mixHex("#A08A5A", theme.ink, 0.2), borderColor: chromeInk }} />
+            <span className="inline-block h-3 w-3 rounded-full border-2" style={{ backgroundColor: mixHex(HELD_TONE, theme.ink, 0.2), borderColor: chromeInk }} />
             {dict.seatStateHeld}
           </span>
           <span className="flex items-center gap-1.5">

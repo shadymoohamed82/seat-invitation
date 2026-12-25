@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { approvalDecideBodySchema as decideSchema, approvalBulkBodySchema as bulkSchema } from "@/lib/shared/api-schemas/events";
 import { getEvent } from "@/features/events";
-import { listGuests } from "@/features/guests";
+import { listPendingGeneralGuests } from "@/features/guests";
 import {
   decideBulk,
   decideHoldRequest,
@@ -49,8 +49,9 @@ export async function GET(
     // guest token/entry code/phone/note/answers the main event
     // GET redacts and export denies. Member+ keep the full rows.
     const viewerOnly = isTeamViewer(auth.caller.role, auth.caller.teamRole);
-    const pendingGuests = (await listGuests(id))
-      .filter((g) => g.source === "general" && !g.approved)
+    // Lane A: predicate-scoped read — listGuests loaded the whole
+    // guest table (+ bookings + check-ins) to filter these in JS.
+    const pendingGuests = (await listPendingGeneralGuests(id))
       .map((g) => (viewerOnly ? redactGuestForViewer(g) : g));
     // Slice H: flags for the whole queue from one shared context
     // (flagHoldRequests), not one hall+rules reload per request.

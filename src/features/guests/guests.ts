@@ -26,6 +26,12 @@ import { canonicalPhone, normalizeEntryCode, storedPhone } from "@/lib/shared/in
 import { normalizeSearchText } from "@/lib/shared/guest-filter";
 import { assertGeneralNameNotReplied } from "./guest-rename";
 import { mapGuest } from "./guest-map";
+import {
+  findImportReplay,
+  type GuestImportOperation,
+  type SaveGuestsOutcome,
+} from "./guest-import-operation";
+export type { GuestImportOperation, SaveGuestsOutcome } from "./guest-import-operation";
 export { mapGuest } from "./guest-map";
 export { renameGuest, AlreadyRepliedError } from "./guest-rename";
 export interface GuestRowInput {
@@ -43,14 +49,36 @@ export interface GuestRowInput {
   sectionId?: HallSectionId | null;
 }
 
-export async function saveGuests(
+export async function saveGuests(eventId: string, inputRows: GuestRowInput[]): Promise<Guest[]> {
+  return (await saveGuestsInternal(eventId, inputRows, null)).guests;
+}
+
+/** Idempotent import (Design46): retry replays, never duplicates.
+ * Replay check + row-key stamp live in guest-import-operation.ts,
+ * inside this transaction. */
+export async function saveGuestsIdempotent(
+  eventId: string, inputRows: GuestRowInput[], operation: GuestImportOperation,
+): Promise<SaveGuestsOutcome> {
+  return saveGuestsInternal(eventId, inputRows, operation);
+}
+
+async function saveGuestsInternal(
   eventId: string,
   inputRows: GuestRowInput[],
-): Promise<Guest[]> {
+  operation: GuestImportOperation | null,
+): Promise<SaveGuestsOutcome> {
   const event = await getEvent(eventId);
   if (!event) throw new Error("Event not found");
   const created: Guest[] = [];
+  let outcome: SaveGuestsOutcome = { guests: created, replayed: false, conflict: false };
   await withTransaction(async (tx) => {
+    if (operation) {
+      const replay = await findImportReplay(tx, eventId, inputRows, operation);
+      if (replay) {
+        outcome = replay;
+        return;
+      }
+    }
     // Access slice 3: cap asserted INSIDE the import transaction
     // (event row locked, billable seats counted) so racing imports
     // cannot both pass the draft hard cap. Draft crossing = named
@@ -71,7 +99,8 @@ export async function saveGuests(
       `INSERT INTO guests (id, event_id, name, party_size, status, mode, source, approved, phone, group_name, created_at)
        VALUES (?, ?, ?, ?, 'INVITED', 'choose', 'private', 1, ?, ?, ?)`,
     );
-    for (const r of inputRows) {
+    for (let rowIndex = 0; rowIndex < inputRows.length; rowIndex++) {
+      const r = inputRows[rowIndex];
       const name = sanitizeText(r.name, 120);
       if (!name) continue;
       const id = newId();
@@ -88,6 +117,12 @@ export async function saveGuests(
         nowIso(),
       );
       await applyGuestCredentials(tx, id, cred);
+      // Design46 receipt on the guest row (053), same transaction;
+      // separate UPDATE like is_vip, so pre-053 INSERTs still work.
+      if (operation) {
+        await tx.prepare(`UPDATE guests SET import_operation_key = ? WHERE id = ?`)
+          .run(operation.rowKeys[rowIndex], id);
+      }
       // v2.12 (Wave 3, Worker C): the VIP flag is set by a separate
       // UPDATE, only when asked — the INSERT must keep working on a
       // pre-007 database (the migration upgrade test builds guests
@@ -108,7 +143,7 @@ export async function saveGuests(
       if (guest) created.push(guest);
     }
   });
-  return created;
+  return outcome;
 }
 
 export async function registerGeneralGuest(

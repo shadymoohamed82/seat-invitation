@@ -6753,6 +6753,10 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "operationId": {
+                    "pattern": "^[A-Za-z0-9._:-]{8,128}$",
+                    "type": "string"
+                  },
                   "rows": {
                     "items": {
                       "properties": {

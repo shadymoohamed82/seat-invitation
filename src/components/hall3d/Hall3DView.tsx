@@ -323,8 +323,8 @@ export default function Hall3DView({
         {viewMode !== "seat" && (
           <div
             aria-hidden
-            className={`pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}
-            style={{ color: theme.gold, background: `${theme.ink}22` }}
+            className={`pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full border px-3 py-1 text-xs font-bold leading-none whitespace-nowrap ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}
+            style={{ color: theme.ink, background: `${theme.surface}e6`, borderColor: `${theme.gold}88` }}
           >
             {dict.stage}
           </div>
@@ -332,8 +332,8 @@ export default function Hall3DView({
         {(viewMode === "hall" || viewMode === "table") && (
           <div
             aria-hidden
-            className={`pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}
-            style={{ color: theme.ink, background: `${theme.gold}33` }}
+            className={`pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border px-3 py-1 text-xs font-bold leading-none whitespace-nowrap ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}
+            style={{ color: theme.ink, background: `${theme.surface}e6`, borderColor: `${theme.gold}88` }}
           >
             {dict.entrance}
           </div>

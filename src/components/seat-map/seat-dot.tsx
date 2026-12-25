@@ -25,6 +25,13 @@ export function deepGold(theme: VenueTheme): string {
   return mixHex(theme.gold, theme.ink, 0.3);
 }
 
+/** HELD-by-other base tone — one definition for the dot and the
+ * legend swatch (Design46 dedupe). A JS constant, not a CSS
+ * token: both consumers run mixHex() maths on it, which cannot
+ * read a var(). The 3D scene keeps its own literal (lazy chunk;
+ * importing this module there would grow it for one colour). */
+export const HELD_TONE = "#A08A5A";
+
 export interface SeatDotColors {
   fill: string;
   border: string;
@@ -65,7 +72,7 @@ export function seatDotColors(
   }
   if (seat.status === "HELD") {
     if (mine) return { fill: theme.gold, border: deepGold(theme), opacity: 1 };
-    const held = mixHex("#A08A5A", theme.ink, 0.2);
+    const held = mixHex(HELD_TONE, theme.ink, 0.2);
     return { fill: held, border: held, opacity: 1 };
   }
   return { fill: theme.gold, border: deepGold(theme), opacity: 1 };
