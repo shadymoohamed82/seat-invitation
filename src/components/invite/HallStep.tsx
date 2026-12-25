@@ -20,6 +20,7 @@ import { ErrorNotice, HoldTimer, PendingSpinner } from "@/components/ui";
 import { venueName } from "@/lib/i18n-client";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import { freeSeatCount, nearestAlternatives } from "@/lib/shared/door-rush";
+import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 
 export interface MapNotice {
   title: string;
@@ -31,7 +32,7 @@ export interface MapNotice {
 }
 
 export default function HallStep({
-  tables,
+  tables: passedTables,
   venue,
   theme,
   myHeld,
@@ -104,6 +105,12 @@ export default function HallStep({
   lookOnly?: boolean;
 }) {
   const { dict, lang } = useLang();
+  // Hall-view (venue, seating off): the twin draws the venue's own
+  // layout as free preview tables. Derived HERE, inside this lazy
+  // chunk (CI513 bundle root fix) — InviteFlow is first load for
+  // every guest, and venue-layout pulls the layout-generation
+  // graph a confirmation-only guest must never download.
+  const tables = viewOnly ? layoutTablesForVenue(venue) : passedTables;
   // Design41 Slice E: no hero 3D button. The quiet verbs — under
   // the map in hall-view, in the sticky confirm bar after a pick —
   // open 3D through SeatMap's open-signal (a counter, so two taps

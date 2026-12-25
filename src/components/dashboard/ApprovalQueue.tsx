@@ -29,7 +29,11 @@ import { LoadFailedNotice } from "@/components/ui";
 import { withHost, hostFetch } from "@/lib/host-client"
 import { formatEventDateTime } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
-import { approveSelectedRequests } from "./approval-queue-outcome";
+import {
+  approveSelectedRequests,
+  parseBulkOutcome,
+  parseDecideOutcome,
+} from "./approval-queue-outcome";
 
 interface QueueRequest {
   id: string;
@@ -150,9 +154,16 @@ export default function ApprovalQueue({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ requestId, approve, reason: reason ?? null }),
       });
-      if (!res.ok) {
-        // Keep the row (and any typed decline reason) for retry.
-        setActionError(dict.error);
+      // Success only on the real shape: a malformed 200 (wrong
+      // request, status contradicting the decision, unparseable
+      // body) is a named failure — keep the row, the selection
+      // and any typed decline reason so the same tap retries.
+      const saved = res.ok
+        && parseDecideOutcome(
+          await res.json().catch(() => null), requestId, approve,
+        );
+      if (!saved) {
+        setActionError(dict.queueActionFailed);
         return;
       }
       setSelected((prev) => {
@@ -164,7 +175,7 @@ export default function ApprovalQueue({
       setDeclineReason("");
       await load();
     } catch {
-      setActionError(dict.error);
+      setActionError(dict.queueActionFailed);
     } finally {
       setBusy(false);
     }
@@ -181,20 +192,26 @@ export default function ApprovalQueue({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bulk, reason: reason ?? null }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setResult(
-          dict.queueBulkDone
-            .replace("{approved}", String(data.approved ?? 0))
-            .replace("{declined}", String(data.declined ?? 0)),
-        );
-        setSelected(new Set());
-        await load();
-      } else {
-        setActionError(dict.error);
+      // `data.approved ?? 0` dressed a malformed 200 up as
+      // "Approved 0 · declined 0." and cleared the selection.
+      // Only the real four-count shape is a result; anything
+      // else names the failure and keeps queue + selection.
+      const outcome = res.ok
+        ? parseBulkOutcome(await res.json().catch(() => null))
+        : null;
+      if (!outcome) {
+        setActionError(dict.queueActionFailed);
+        return;
       }
+      setResult(
+        dict.queueBulkDone
+          .replace("{approved}", String(outcome.approved))
+          .replace("{declined}", String(outcome.declined)),
+      );
+      setSelected(new Set());
+      await load();
     } catch {
-      setActionError(dict.error);
+      setActionError(dict.queueActionFailed);
     } finally {
       setBusy(false);
     }
@@ -215,7 +232,10 @@ export default function ApprovalQueue({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ requestId: id, approve: true }),
         });
-        return res.ok;
+        if (!res.ok) return false;
+        return parseDecideOutcome(
+          await res.json().catch(() => null), id, true,
+        );
       });
       if (outcome.approved > 0) {
         setResult(
@@ -224,7 +244,7 @@ export default function ApprovalQueue({
             .replace("{declined}", "0"),
         );
       }
-      if (outcome.failedIds.length > 0) setActionError(dict.error);
+      if (outcome.failedIds.length > 0) setActionError(dict.queueActionFailed);
       // Failed rows stay selected so one tap retries exactly them.
       setSelected(new Set(outcome.failedIds));
       await load();
@@ -335,6 +355,7 @@ export default function ApprovalQueue({
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
+                aria-pressed={filter === key}
                 className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
                 style={{
                   borderColor: filter === key ? theme.gold : `${theme.gold}44`,
@@ -441,8 +462,14 @@ export default function ApprovalQueue({
                   </div>
                   {declineFor === r.id && (
                     <div className="mt-2">
-                      <label className="block text-xs chrome-ink-2">{dict.queueDeclineReason}</label>
+                      <label
+                        htmlFor={`queue-decline-reason-${r.id}`}
+                        className="block text-xs chrome-ink-2"
+                      >
+                        {dict.queueDeclineReason}
+                      </label>
                       <input
+                        id={`queue-decline-reason-${r.id}`}
                         value={declineReason}
                         onChange={(e) => setDeclineReason(e.target.value)}
                         placeholder={dict.queueDeclineReasonPlaceholder}
@@ -457,7 +484,9 @@ export default function ApprovalQueue({
             })}
           </ul>
           {visible.length === 0 && (
-            <p className="mt-2 text-sm chrome-ink-2">{dict.queueEmpty}</p>
+            // Requests exist — only this filter matches none.
+            // queueEmpty here would claim nobody is waiting.
+            <p className="mt-2 text-sm chrome-ink-2">{dict.queueFilterEmpty}</p>
           )}
           {blockedCount > 0 && (
             <p className="mt-2 text-xs chrome-ink-3">{dict.queueHardBlockedNote}</p>

@@ -35,7 +35,9 @@ describe("approval queue surfaces failure in the organizer's language", () => {
   const queue = read("src/components/dashboard/ApprovalQueue.tsx");
 
   it("decide and bulk set an error on non-ok and on throw", () => {
-    expect(queue).toContain("setActionError(dict.error)");
+    // Lane C: the failure is named specifically (queue retained),
+    // not the generic dict.error.
+    expect(queue).toContain("setActionError(dict.queueActionFailed)");
     expect(queue).toContain('role="alert"');
     // The old silent shapes are gone.
     expect(queue).not.toContain("else declined++");

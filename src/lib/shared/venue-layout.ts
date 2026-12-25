@@ -20,7 +20,13 @@
  * Pure leaf: no database, no feature imports.
  */
 import { LAYOUTS, LEGACY_CINEMA_LAYOUT } from "@/lib/shared/demo-layout";
-import { layoutTablesToPreview, validateCustomLayout } from "@/lib/shared/layout-generation";
+// Leaf imports, never the layout-generation barrel (CI513): the
+// barrel re-exports the builder/geometry/hall-types graph, and a
+// client consumer of this module (lazy HallStep, HallInviteMoment,
+// sample seat step) would download all of it to draw preview
+// tables. Preview + validation leaves are the whole need here.
+import { layoutTablesToPreview } from "@/lib/shared/layout-generation-preview";
+import { validateCustomLayout } from "@/lib/shared/layout-generation-validation";
 import { normalizeLayoutGeometry } from "@/lib/shared/layout-check";
 import type { LayoutKind, StoredLayoutKind, TableSpec, TableWithSeats } from "@/lib/types";
 

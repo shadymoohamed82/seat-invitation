@@ -1591,6 +1591,7 @@ export const en = {
     "That table is reserved for another group — please pick another seat",
   queueTitle: "Seat requests",
   queueEmpty: "No seat requests waiting.",
+  queueFilterEmpty: "No requests match this filter.",
   queueApprove: "Approve",
   queueDecline: "Decline",
   queueDeclineReason: "Reason guests will see (optional)",
@@ -1611,6 +1612,8 @@ export const en = {
   queueFlagHard: "Must-apart — blocked",
   queuePartySize: "Party of {count}",
   queueBulkDone: "Approved {approved} · declined {declined}.",
+  queueActionFailed:
+    "That didn't save — the requests below are unchanged. Try again.",
   queueHardBlockedNote: "Blocked requests cannot be approved.",
   waitingTitle: "Your seat request is with the host",
   waitingSeat: "Table {table} · Seat {seat}",
@@ -2715,6 +2718,9 @@ export const en = {
   pasteTidyWorking: "Tidying…",
   pasteTidyDone: "The assistant tidied the uncertain rows — check them before saving.",
   pasteTidyFailed: "The assistant is unavailable right now — your review list is unchanged; fix the rows by hand or save as is.",
+  pasteTidyNone: "The assistant couldn't tidy those rows — your review list is unchanged; fix them by hand or save as is.",
+  guestsSaveFailed: "Those guests were not saved — your list is unchanged. Try again.",
+  guestsSaveNone: "No guests were saved — fix the rows named above, then save again.",
   pasteTidyPrivacy: "Phone numbers never leave this page — only the uncertain lines, with numbers removed, are sent.",
   pasteMealNone: "No meal yet",
   guestBulkPreviewTitle: "Check before you change {n} guests",
@@ -3128,6 +3134,8 @@ export const en = {
   authBetterGoogle: "Continue with Google",
   authBetterMicrosoft: "Continue with Microsoft",
   authBetterWhat: "We only receive your name and email. Your events stay yours.",
+  authBetterLoadFailed: "Couldn't load the other sign-in options — email and password below still work.",
+  authBetterStartFailed: "That sign-in option didn't open — try again, or use email and password below.",
 
   // Team workspaces (premium slice 3, flag off default): host-only
   // team screens; guests/door never see team, price or lock copy.

@@ -34,7 +34,6 @@ import type { SampleDef, SampleStep } from "@/lib/shared/template-sample";
 import { worldEntry } from "@/lib/shared/world-entry";
 import type { Dict } from "@/lib/i18n-core";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
-import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import dynamic from "next/dynamic";
 import { DelayedLoading, Skeleton } from "@/components/shared/loading";
 // Lazy: the occasion ceremony (motifs/sections/motion) must not
@@ -96,6 +95,24 @@ const STEP_LABEL = {
 // sample must not be a second, lesser product). Same SeatMap, same
 // demo layout, same 3D tap a guest gets — lazy like the ceremony
 // above so the sample's first load never carries the map chunk.
+// CI513 bundle: the wedding design catalogue renders only on the
+// wedding sample — every other occasion's first load must not carry
+// it. Lazy like the ceremony/seat steps above (ssr:false, same CSP
+// reason); the skeleton holds its place under the catalogue title.
+const WeddingDesignPicker = dynamic(
+  () => import("@/components/design/WeddingDesignPicker"),
+  {
+    ssr: false,
+    loading: () => (
+      <DelayedLoading>
+        <div aria-hidden>
+          <Skeleton className="h-40 w-full rounded-2xl" />
+        </div>
+      </DelayedLoading>
+    ),
+  },
+);
+
 const SampleSeatStep = dynamic(
   () => import("@/components/templates/SampleSeatStep"),
   { ssr: false, loading: CeremonyLoading },

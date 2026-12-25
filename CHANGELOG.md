@@ -7,9 +7,47 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Design44 transformation batch (2026-12-24, local package,
-  NOT pushed; one push card when Shady confirms present, no
-  deletion card expected). Design43 truth: pushed 9f013a8,
+- Design45 bundle + R1 honesty batch (2026-12-25, local
+  package, NOT pushed; one push card when Shady confirms
+  present, no deletion card). Design44 truth: pushed
+  1e3de6b, CI #513 literal Failure — bundle budget only
+  (/invite/[token] first-load over 190 gzip kB), every
+  other job success, CodeQL #308 Success, live EN/AR
+  text-verified (not mobile visual). Root cause was not
+  the OG artwork (scripts-only imports): InviteFlow
+  statically imported venue-layout, dragging the
+  layout-generation barrel (builder/geometry/validation,
+  ~77 kB source) into every guest's first load. Fix by
+  deletion/lazy, zero budget raise: table derivation moved
+  into the already-lazy HallStep, venue-layout imports
+  leaf modules instead of the barrel, WeddingDesignPicker
+  dynamic in SamplePreview. Measured isolated build:
+  /invite/[token] 195.2→182.6 gzip kB (budget 190),
+  /door 148.5→148.1 (150), /templates/sample/[key]
+  149.7→149.0 (150), / 129.2 (145), /pricing 111.8
+  (125); thin margins on door/sample named, next client
+  addition there needs its own lazy cut. R1 silent-failure
+  lanes: door-picker malformed 200 named failure + retry
+  (never reads empty, sign-in screen never beside a load
+  failure), social sign-in provider load/start failures
+  named (https-only start URLs, honest empty stays
+  hidden), ProfileEditor save success only on the real
+  profile shape (draft stays dirty on malformed),
+  DoorCredentialPanel revoke/PIN success only on matching
+  shapes (link/PIN retained for retry, in-flight guard
+  against double rotation), ApprovalQueue decide/bulk
+  outcomes parsed against real API shapes (malformed never
+  clears queue/selection/reason), GuestManager save/tidy
+  shape-guarded (malformed 200 never reads saved/done,
+  paste + review draft preserved, saved:0 named with
+  skipped reasons, counts from server guests, tidy done
+  only when a suggestion lands). Dict +7 key pairs EN/AR
+  parity, additions only. Save-as-template and displayed
+  pricing amounts remain Shady decisions queued;
+  prices/lock untouched, no auto-send.
+- Design44 transformation batch (2026-12-24, pushed
+  1e3de6b; CI #513 bundle-budget Failure, fixed in
+  Design45 above). Design43 truth: pushed 9f013a8,
   StudioWelcome deleted final head fb32be1, CI #512 literal
   Success at final head (18:34:50Z→18:47:42Z incl. queue;
   intermediate CI #511 not the verdict), live EN/AR

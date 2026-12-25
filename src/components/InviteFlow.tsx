@@ -48,7 +48,6 @@ import {
 import { useInviteFlow } from "./invite/useInviteFlow";
 import { isHallViewOnly } from "@/lib/shared/persona-defaults";
 import { deriveGuestJourney, frameIndexForStep } from "@/lib/shared/guest-journey";
-import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 
 import { storySegments } from "./invite/story-progress";
 export { storySegments, storyStepIndex, type StorySegment } from "./invite/story-progress";
@@ -346,10 +345,14 @@ export default function InviteFlow({ token }: { token: string }) {
                   </button>
                 </div>
               )}
+              {/* Bundle root fix (CI513): the hall-view preview
+                  tables are derived inside the lazy HallStep, not
+                  here — importing venue-layout in this first-load
+                  module dragged the whole layout-generation graph
+                  (builder/validation strings) into every guest's
+                  first download, hall or no hall. */}
               <HallStep
-                tables={
-                  hallViewOnly ? layoutTablesForVenue(venue) : data.tables
-                }
+                tables={data.tables}
                 viewOnly={hallViewOnly}
                 lookOnly={Boolean(findMyTableLabel) || hallRevisit}
                 venue={venue}

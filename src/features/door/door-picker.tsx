@@ -2,7 +2,7 @@
 /** Bare /door event picker — asks which event this door is for, so a
  * wrong bookmark can never scan guests into the wrong night. Moved
  * verbatim from DoorView.tsx (row 6). */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, SansDigits } from "@/components/ui";
 import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
@@ -10,45 +10,72 @@ import { formatEventDate, formatGuestCount } from "@/lib/i18n-client";
 import { parseDoorLinkInputTarget } from "@/lib/shared/door-route";
 import { EditionMark } from "@/components/design/EditionRibbon";
 
-export function DoorEventPicker() {
-const { dict, lang } = useLang();
 interface DoorEventChoice {
   id: string;
   name: string;
   date: string;
   doorPinSet: boolean;
   guestCount: number;
-  mine?: boolean;
+  mine: boolean;
 }
+
+/** The real /api/checkin/events entry shape. A 200 off this shape is
+ * a load failure, never an empty list: reading it as "no events"
+ * sent a signed-in host to the sign-in prompt on their own door. */
+function isDoorEventChoice(value: unknown): value is DoorEventChoice {
+  if (!value || typeof value !== "object") return false;
+  const ev = value as Record<string, unknown>;
+  return (
+    typeof ev.id === "string" && ev.id.length > 0 &&
+    typeof ev.name === "string" && ev.name.length > 0 &&
+    typeof ev.date === "string" && !Number.isNaN(Date.parse(ev.date)) &&
+    typeof ev.doorPinSet === "boolean" &&
+    typeof ev.guestCount === "number" &&
+    Number.isFinite(ev.guestCount) && ev.guestCount >= 0 &&
+    typeof ev.mine === "boolean"
+  );
+}
+
+export function DoorEventPicker() {
+const { dict, lang } = useLang();
 const [events, setEvents] = useState<DoorEventChoice[]>([]);
 const [eventsLoading, setEventsLoading] = useState(true);
 const [eventsError, setEventsError] = useState(false);
 const [linkInput, setLinkInput] = useState("");
 const [linkInvalid, setLinkInvalid] = useState(false);
 
+const loadSeq = useRef(0);
 const loadEvents = useCallback(async () => {
+  const seq = ++loadSeq.current;
   setEventsLoading(true);
   setEventsError(false);
   try {
     const res = await fetch("/api/checkin/events", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const list: DoorEventChoice[] = Array.isArray(data?.events)
-      ? data.events
-      : [];
+    const data: unknown = await res.json();
+    const list = (data as { events?: unknown } | null)?.events;
+    // Malformed 200 = named failure + retry below, never the
+    // empty/sign-in state. Only the real shape reads as a list.
+    if (!Array.isArray(list) || !list.every(isDoorEventChoice)) {
+      throw new Error("Malformed checkin events");
+    }
+    if (seq !== loadSeq.current) return;
     // Only the signed-in host's own events are offered. The demo
     // rides the scoped list for other surfaces; the bare door
     // never lists it and never auto-selects anything.
     setEvents(list.filter((ev) => ev.mine === true));
   } catch {
-    setEventsError(true);
+    if (seq === loadSeq.current) setEventsError(true);
   } finally {
-    setEventsLoading(false);
+    if (seq === loadSeq.current) setEventsLoading(false);
   }
 }, []);
 
 useEffect(() => {
   void loadEvents();
+  return () => {
+    loadSeq.current += 1;
+  };
 }, [loadEvents]);
 
 function openPastedLink() {
@@ -126,7 +153,7 @@ return (
       )}
       {eventsError && (
         <div className="mt-4">
-          <p className="text-sm font-semibold text-red-800">
+          <p className="text-sm font-semibold text-red-800" role="alert">
             {dict.checkinEventsFailed}
           </p>
           <button
@@ -167,7 +194,7 @@ return (
           </ul>
         </>
       )}
-      {!eventsLoading && events.length === 0 && (
+      {!eventsLoading && !eventsError && events.length === 0 && (
         <p className="mt-4 text-sm">
           <a href="/home" className="inline-flex min-h-11 items-center font-semibold underline">
             {dict.doorBareSignIn}

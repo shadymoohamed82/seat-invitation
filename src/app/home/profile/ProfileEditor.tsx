@@ -125,6 +125,13 @@ export default function ProfileEditor({
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  // R1 save honesty: `busy` state alone cannot stop a same-tick
+  // double dispatch (both clicks read the stale closure), and a
+  // discard during flight must win over the in-flight answer.
+  // The ref blocks the duplicate PUT; the seq makes only the
+  // latest intent apply its result.
+  const saveInFlightRef = useRef(false);
+  const saveSeqRef = useRef(0);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]): void =>
     setDraft((d) => ({
@@ -188,7 +195,7 @@ export default function ProfileEditor({
   }
 
   async function save(): Promise<void> {
-    if (busy) return;
+    if (saveInFlightRef.current) return;
     const problem = validateProfileDraft(draft, dict);
     if (problem) {
       setNotice({
@@ -198,6 +205,8 @@ export default function ProfileEditor({
       });
       return;
     }
+    const seq = ++saveSeqRef.current;
+    saveInFlightRef.current = true;
     setBusy(true);
     setNotice(null);
     const wait = startWaitTimeout(SAVE_TIMEOUT_MS);
@@ -212,7 +221,9 @@ export default function ProfileEditor({
       const data = (await res.json().catch(() => ({}))) as {
         code?: string;
         error?: string;
+        profile?: unknown;
       };
+      if (seq !== saveSeqRef.current) return;
       if (!res.ok) {
         const base = noticeForCode(dict, data.code, res.status);
         setNotice({
@@ -225,19 +236,45 @@ export default function ProfileEditor({
         });
         return;
       }
+      // R1 save honesty: res.ok alone proves nothing — the PUT's
+      // real success shape is {profile:{accountId,…}}. A malformed
+      // 200 ({}, {profile:null}, unparseable) must not show
+      // "Profile saved." or move the dirty baseline: the draft
+      // stays dirty and in place, the failure is named, and the
+      // same Save button retries.
+      const profile = data.profile as { accountId?: unknown } | null;
+      if (
+        !profile ||
+        typeof profile !== "object" ||
+        typeof profile.accountId !== "string" ||
+        profile.accountId.length === 0
+      ) {
+        setNotice({
+          title: dict.errorTitle,
+          reason: dict.errorWhy,
+          action: dict.errorNext,
+        });
+        return;
+      }
       setNotice({ title: dict.profileSaved });
       // Step 4: the save moves the dirty baseline — the guard
-      // clears without waiting for the router refresh.
+      // clears without waiting for the router refresh. Edits made
+      // while the PUT was in flight stay dirty against this
+      // snapshot, never silently marked saved.
       setSavedDraft(draft);
       router.refresh();
     } catch {
+      if (seq !== saveSeqRef.current) return;
       setNotice({
         title: dict.errorTitle,
         reason: dict.errorWhy,
         action: dict.errorNext,
       });
     } finally {
-      setBusy(false);
+      if (seq === saveSeqRef.current) {
+        saveInFlightRef.current = false;
+        setBusy(false);
+      }
     }
   }
 
@@ -297,6 +334,12 @@ export default function ProfileEditor({
           <button
             type="button"
             onClick={() => {
+              // Discard is the latest intent: an in-flight save's
+              // answer must not resurrect the discarded draft as
+              // the saved baseline when it lands.
+              saveSeqRef.current += 1;
+              saveInFlightRef.current = false;
+              setBusy(false);
               setDraft(savedDraft);
               setLogoError(null);
               setNotice(null);

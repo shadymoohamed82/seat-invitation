@@ -8,7 +8,7 @@
  * Design41 S4: sits in reach under the readiness verdict; its
  * create action is secondary — Open the door is Night's one gold.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice } from "@/components/ui";
 import { noticeForCode, type ErrorNoticePayload } from "@/lib/error-ui";
@@ -39,45 +39,90 @@ export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
   // Save honesty: a failed create/revoke/PIN must never look done.
   // Revoke especially — clearing the link locally on a failed DELETE
   // would tell the organizer door access ended while it still lives.
+  // R1: res.ok alone proves nothing either. Each action claims
+  // success only on its real success shape — create
+  // {doorLink:string}, revoke {revoked:boolean}, PIN PATCH
+  // {event:{doorPinSet}} matching the requested set/clear (the PIN
+  // itself never rides back). A malformed 200 is a named failure
+  // in place: link/PIN input retained, same button retries.
+  // `busy` state cannot stop a same-tick double dispatch (stale
+  // closure — two creates would rotate twice and orphan a link),
+  // so an in-flight ref blocks duplicates and a seq lets only
+  // the latest action apply its answer.
+  const inFlightRef = useRef(false);
+  const seqRef = useRef(0);
+  function begin(): number | null {
+    if (inFlightRef.current) return null;
+    inFlightRef.current = true;
+    setBusy(true); setError(null); setSaved(false);
+    return ++seqRef.current;
+  }
+  function end(seq: number) {
+    if (seq !== seqRef.current) return;
+    inFlightRef.current = false;
+    setBusy(false);
+  }
   async function create() {
-    setBusy(true); setError(null);
+    const seq = begin(); if (seq === null) return;
     try {
       const res = await hostFetch(`/api/events/${eventId}/door-credential`, eventId, { method: "POST" });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.doorLink) { setError(noticeForCode(dict, data.code, res.status)); return; }
+      const data = await res.json().catch(() => null);
+      if (seq !== seqRef.current) return;
+      if (!res.ok || typeof data?.doorLink !== "string" || data.doorLink.length === 0) {
+        setError(noticeForCode(dict, data?.code, res.ok ? 0 : res.status));
+        return;
+      }
       setDoorLink(data.doorLink);
-    } catch { setError(noticeForCode(dict, undefined, 0)); }
-    finally { setBusy(false); }
+    } catch { if (seq === seqRef.current) setError(noticeForCode(dict, undefined, 0)); }
+    finally { end(seq); }
   }
   async function revoke() {
-    setBusy(true); setError(null);
+    const seq = begin(); if (seq === null) return;
     try {
       const res = await hostFetch(`/api/events/${eventId}/door-credential`, eventId, { method: "DELETE" });
+      const data = await res.json().catch(() => null);
+      if (seq !== seqRef.current) return;
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(noticeForCode(dict, data.code, res.status));
+        setError(noticeForCode(dict, data?.code, res.status));
+        return;
+      }
+      // {revoked:false} still confirms no credential is active
+      // (already revoked/rotated — the shown link is dead), so
+      // clearing is truthful; a missing/non-boolean flag proves
+      // nothing and the link stays, with the failure named.
+      if (typeof data?.revoked !== "boolean") {
+        setError(noticeForCode(dict, undefined, 0));
         return;
       }
       setDoorLink(null);
-    } catch { setError(noticeForCode(dict, undefined, 0)); }
-    finally { setBusy(false); }
+    } catch { if (seq === seqRef.current) setError(noticeForCode(dict, undefined, 0)); }
+    finally { end(seq); }
   }
   async function savePin(value: string | null) {
-    setBusy(true); setSaved(false); setError(null);
+    const seq = begin(); if (seq === null) return;
     try {
       const res = await hostFetch(`/api/events/${eventId}`, eventId, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ doorPin: value }),
       });
+      const data = await res.json().catch(() => null);
+      if (seq !== seqRef.current) return;
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(noticeForCode(dict, data.code, res.status));
+        setError(noticeForCode(dict, data?.code, res.status));
+        return;
+      }
+      // The PATCH answers {event: publicEvent} whose doorPinSet
+      // must match what was asked (set → true, remove → false).
+      // Anything else — {}, unparseable, a contradiction — keeps
+      // the typed PIN and names the failure; never "Saved.".
+      if (data?.event?.doorPinSet !== (value !== null)) {
+        setError(noticeForCode(dict, undefined, 0));
         return;
       }
       setSaved(true); setPin("");
-    } catch { setError(noticeForCode(dict, undefined, 0)); }
-    finally { setBusy(false); }
+    } catch { if (seq === seqRef.current) setError(noticeForCode(dict, undefined, 0)); }
+    finally { end(seq); }
   }
 
   return (
@@ -111,7 +156,7 @@ export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
         <span className="chrome-ink-3 mt-1 block text-xs">{dict.doorPinHint}</span>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <input value={pin} inputMode="numeric" dir="ltr"
-            onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            onChange={(e) => { setSaved(false); setPin(e.target.value.replace(/\D/g, "").slice(0, 8)); }}
             placeholder={dict.doorPinPlaceholder}
             className="w-40 rounded-xl border px-3 py-2 text-sm"
             style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }} />

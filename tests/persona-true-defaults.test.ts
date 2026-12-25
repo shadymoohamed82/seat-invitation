@@ -195,6 +195,10 @@ describe("hall view without seating/QR is first-class", () => {
     expect(read("src/components/new-event/StepShape.tsx")).toContain('key === "seating"');
     expect(read("src/components/new-event/useNewEventForm.ts")).toContain("setSeatingOff");
     expect(read("src/components/InviteFlow.tsx")).toContain("isHallViewOnly");
-    expect(read("src/components/InviteFlow.tsx")).toContain("layoutTablesForVenue(venue)");
+    // CI513 bundle root fix: the hall-view preview derivation lives
+    // in the lazy HallStep chunk, never in first-load InviteFlow
+    // (venue-layout drags the layout-generation graph with it).
+    expect(read("src/components/invite/HallStep.tsx")).toContain("layoutTablesForVenue(venue)");
+    expect(read("src/components/InviteFlow.tsx")).not.toContain('from "@/lib/shared/venue-layout"');
   });
 });

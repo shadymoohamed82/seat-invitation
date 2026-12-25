@@ -27,6 +27,8 @@ export default function GuestReviewSection({
   onTidy,
   tidyWorking,
   tidyNotice,
+  tidyFailed,
+  saveNotice,
 }: {
   rows: OrganizedRow[];
   onUpdateRow: (i: number, patch: Partial<OrganizedRow>) => void;
@@ -42,6 +44,8 @@ export default function GuestReviewSection({
   onTidy: () => void;
   tidyWorking: boolean;
   tidyNotice: string | null;
+  tidyFailed: boolean;
+  saveNotice: string | null;
 }) {
   const uncertainCount = rows.filter((r) => r.flags.includes("uncertain")).length;
   const { dict, lang } = useLang();
@@ -96,7 +100,21 @@ export default function GuestReviewSection({
               <p className="mt-1 text-xs opacity-70">{dict.pasteTidyPrivacy}</p>
             </div>
           )}
-          {tidyNotice && <p className="mt-2 text-sm font-semibold">{tidyNotice}</p>}
+          {tidyNotice && (
+            <p className="mt-2 text-sm font-semibold" role={tidyFailed ? "alert" : "status"}>
+              {tidyNotice}
+              {tidyFailed && (
+                <button
+                  type="button"
+                  onClick={onTidy}
+                  disabled={tidyWorking}
+                  className="ms-2 font-bold underline underline-offset-4 disabled:opacity-50"
+                >
+                  {dict.tryAgain}
+                </button>
+              )}
+            </p>
+          )}
           <ul className="mt-3 space-y-2">
             {rows.map((row, i) => (
               <li
@@ -202,6 +220,14 @@ export default function GuestReviewSection({
               reason={error}
               action={dict.errorNext}
               onDismiss={onDismissError}
+            />
+          )}
+          {saveNotice && (
+            <ErrorNotice
+              title={dict.errorTitle}
+              reason={saveNotice}
+              onRetry={() => onSave()}
+              retryBusy={saving}
             />
           )}
           <button

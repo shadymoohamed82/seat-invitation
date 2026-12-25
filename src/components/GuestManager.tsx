@@ -18,6 +18,10 @@ import GuestReviewSection from "@/components/guests/GuestReviewSection";
 import GuestListSection from "@/components/guests/GuestListSection";
 import GuestsSummary from "@/components/guests/GuestsSummary";
 import { runGuestAction } from "@/components/guests/guest-action";
+import {
+  parseGuestSaveResponse,
+  parseTidySuggestions,
+} from "@/components/guests/guest-import-response";
 import { useGuestBulk } from "@/components/guests/use-guest-bulk";
 import { parseGuestListExcel } from "@/lib/shared/parse-guest-list";
 import {
@@ -176,10 +180,12 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
   // leaves the deterministic review card untouched — honest fallback.
   const [tidyWorking, setTidyWorking] = useState(false);
   const [tidyNotice, setTidyNotice] = useState<string | null>(null);
+  const [tidyFailed, setTidyFailed] = useState(false);
   async function tidyUncertain() {
     if (tidyWorking) return;
     setTidyWorking(true);
     setTidyNotice(null);
+    setTidyFailed(false);
     try {
       const payload = buildModelPayload(rows, event?.mealOptions ?? []);
       const res = await hostFetch("/api/ai/organize-guests", eventId, {
@@ -188,24 +194,42 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
         body: JSON.stringify({ eventId, lines: payload.lines }),
       });
       if (!res.ok) throw new Error("tidy unavailable");
-      const data = await res.json();
+      // A malformed 200 is failure, not "tidied" (Design45): success
+      // requires the real { suggestions } shape, and "done" requires
+      // a suggestion that actually lands on a review row.
+      const suggestions = parseTidySuggestions(await res.json().catch(() => null));
+      if (!suggestions) throw new Error("tidy malformed");
+      const applied = suggestions.some(
+        (s) => s.name?.trim() && s.index < rows.length,
+      );
+      if (!applied) {
+        setTidyNotice(dict.pasteTidyNone);
+        setTidyFailed(true);
+        return;
+      }
       setRows((prev) =>
-        mergeAiSuggestions(prev, data.suggestions ?? [], event?.mealOptions ?? []),
+        mergeAiSuggestions(prev, suggestions, event?.mealOptions ?? []),
       );
       setTidyNotice(dict.pasteTidyDone);
     } catch {
       setTidyNotice(dict.pasteTidyFailed);
+      setTidyFailed(true);
     } finally {
       setTidyWorking(false);
     }
   }
 
+  // Save failure named beside the save button, draft untouched,
+  // Try again re-runs this same save — never a silent clear.
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
   async function save() {
     // Rows the parser could not read have an empty name — they are
     // reviewed, not saved; the host fixes them on the review screen.
     const valid = rows.filter((r) => r.name.trim().length > 0);
     setSaving(true);
     setError(null);
+    setSaveNotice(null);
+    setSavedNotice(null);
     try {
       const res = await hostFetch(`/api/events/${eventId}/guests`, eventId, {
         method: "POST",
@@ -214,22 +238,27 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
         // the WhatsApp invite (A14).
         body: JSON.stringify({ rows: valid.map((r) => ({ name: r.name, partySize: r.partySize, group: r.group, phone: r.phone ?? null, meal: r.meal ?? null })) }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? dict.error);
-      setSkipped(data.skipped ?? []);
-      setSavedNotice({
-        invitations: valid.length,
-        people: valid.reduce((sum, r) => sum + (r.partySize || 1), 0),
-      });
+      // A malformed 201 is failure, not "saved" (Design45): success
+      // requires the real { guests, saved, skipped } shape accounting
+      // for every submitted row. The error body is never shown, so
+      // raw server text cannot leak into Arabic.
+      const outcome = res.ok
+        ? parseGuestSaveResponse(await res.json().catch(() => null), valid.length)
+        : null;
+      if (!outcome) throw new Error("save failed");
+      setSkipped(outcome.skipped);
+      if (outcome.saved === 0) {
+        // Every row was refused server-side: nothing saved, so the
+        // paste and review rows stay for fixing — no fake "Saved".
+        setSaveNotice(dict.guestsSaveNone);
+        return;
+      }
+      setSavedNotice({ invitations: outcome.saved, people: outcome.people });
       setRows([]);
       setText("");
       await load();
     } catch {
-      setNotice({
-        title: dict.errorTitle,
-        reason: dict.errorWhy,
-        action: dict.errorNext,
-      });
+      setSaveNotice(dict.guestsSaveFailed);
     } finally {
       setSaving(false);
     }
@@ -443,6 +472,8 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
         onTidy={tidyUncertain}
         tidyWorking={tidyWorking}
         tidyNotice={tidyNotice}
+        tidyFailed={tidyFailed}
+        saveNotice={saveNotice}
       />
   );
   const listSection = (
