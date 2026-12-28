@@ -8,7 +8,9 @@ no second visual tool lives in this repo.
 
 Zero WCAG 2.0/2.1 A+AA violations (axe-core via
 `@axe-core/playwright`, MPL-2.0, dev-only) on landing (`/en`,
-`/ar`), templates, pricing, studio and the token guest invitation,
+`/ar`), templates, pricing, studio, the token guest invitation,
+the door (`/door?event=…`) and the organizer room
+(`/events/[id]?host=…`, baseline event from global setup),
 EN + AR at 390px, plus landing dark. A seeded-violation test
 (in-memory page, never shipped) proves the gate detects
 image-alt/button-name/label/color-contrast. No rule is disabled;

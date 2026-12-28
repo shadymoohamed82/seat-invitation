@@ -20,7 +20,7 @@ import { getDb, row, rows } from "@/lib/db";
 import { recordAudit, type AuditEntry } from "@/lib/audit";
 import { countDoorCheckins } from "@/lib/shared/door-checkins";
 import { repairMealArabic } from "@/lib/shared/event-row";
-import { getEvent, hashDoorPin } from "./event-read";
+import { getEvent, hashDoorPinSecure } from "./event-read";
 import type { DoorMode, Event, HallSection, LinkMode, VenueTheme } from "@/lib/types";
 import { validateHallSections } from "@/lib/shared/hall-sections";
 
@@ -80,7 +80,7 @@ export async function updateEventSettings(
   const current = await getEvent(eventId);
   if (!current) throw new Error("Event not found");
   await validateSettingsPatch(eventId, patch, current);
-  const { sets, values } = buildSettingsUpdate(patch, current);
+  const { sets, values } = await buildSettingsUpdate(patch, current);
   if (sets.length > 0) {
     await db.prepare(`UPDATE events SET ${sets.join(", ")} WHERE id = ?`).run(
       ...values,
@@ -141,10 +141,10 @@ async function validateSettingsPatch(
  * bound parameter; the door PIN is hashed at rest (v2.5.1, P0 —
  * never stored plaintext).
  */
-function buildSettingsUpdate(
+async function buildSettingsUpdate(
   patch: EventSettingsPatch,
   current: Event,
-): { sets: string[]; values: (string | number | null)[] } {
+): Promise<{ sets: string[]; values: (string | number | null)[] }> {
   const sets: string[] = [];
   const values: (string | number | null)[] = [];
   if (patch.name !== undefined) {
@@ -200,7 +200,7 @@ function buildSettingsUpdate(
   }
   if (patch.doorPin !== undefined) {
     sets.push("door_pin = ?");
-    values.push(patch.doorPin === null ? null : hashDoorPin(patch.doorPin));
+    values.push(patch.doorPin === null ? null : await hashDoorPinSecure(patch.doorPin));
   }
   if (patch.pickMode !== undefined) {
     sets.push("pick_mode = ?");

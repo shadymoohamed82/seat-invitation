@@ -70,6 +70,9 @@ export interface DoorCtx {
   pending: number;
   queuedGuest: QueuedGuest | null; setQueuedGuest: Setter<QueuedGuest | null>;
   arrivedList: DoorGuest[]; setArrivedList: Setter<DoorGuest[]>;
+  // Finished-history load failure (REC-6 union): an empty list must
+  // never read as "nobody arrived" when the fetch actually failed.
+  historyError: boolean; retryHistory: () => void;
   finished: boolean;
   jsqrRef: MutableRefObject<typeof import("jsqr").default | null>;
   videoRef: RefObject<HTMLVideoElement | null>;

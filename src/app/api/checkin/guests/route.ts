@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getDb, rows } from "@/lib/db";
-import { doorPinMatches, getEvent } from "@/features/events";
+import { getEvent, upgradeDoorPinIfLegacy, verifyDoorPin } from "@/features/events";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { getGuestByEntryCode, listGuests } from "@/features/guests";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
       // referers. The door client sends x-door-pin; ?pin= is
       // ignored and counts exactly like a missing PIN.
       const pin = req.headers.get("x-door-pin") ?? undefined;
-      if (!doorPinMatches(event.doorPin, pin)) {
+      if (!(await verifyDoorPin(event.doorPin, pin))) {
         // S-8 / P2-1: a failed PIN spends the fail-closed `doorPin`
         // budget (10 wrong PINs/min per event + identity, shared
         // with still-outside). Only failures count — the door's 3 s
@@ -91,6 +91,7 @@ export async function GET(req: NextRequest) {
         if (pinLimited) return pinLimited;
         return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
+      await upgradeDoorPinIfLegacy(eventId, event.doorPin, pin);
     }
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId });
     if (accessGate) return accessGate;

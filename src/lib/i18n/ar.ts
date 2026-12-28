@@ -244,6 +244,7 @@ export const ar: Dict = {
   doorSimpleWhat: "الضيوف بيأكدوا وبييجوا — مفيش حاجة يورّوها ومفيش فريق باب تشرح له. ولو حبيت في أي وقت يبقى فيه فحص عند الباب، شغّله من الإعدادات.",
   doorSimpleSettingsLink: "اختيارات الباب في الإعدادات",
   doorArrivedList: "اللي دخلوا — {count}",
+  doorHistoryFailed: "معرفناش نجيب اللي دخلوا — اتأكد من الاتصال وحاول تاني.",
   doorGuestDetail: "ضيف",
   seatHeldTitle: "المقعد ده محجوز مؤقتاً دلوقتي",
   seatHeldWhy:
@@ -3011,6 +3012,7 @@ export const ar: Dict = {
   teamInviteTitle: "ادعو حد",
   teamInviteWhat: "انت اللي بتبعت الرابط بنفسك — مفيش حاجة بتتبعت تلقائيا. الرابط بيشتغل مرة واحدة وينتهي بعد ٧ أيام.",
   teamInviteEmail: "بريده الإلكتروني (اختياري)",
+  teamEmailUnverified: "البريد غير مؤكد",
   teamInviteCreate: "اعمل رابط الدعوة",
   teamInviteLinkOnce: "انسخ الرابط ده دلوقتي وابعه بنفسك. بيظهر مرة واحدة بس.",
   teamCopy: "انسخ الرابط",

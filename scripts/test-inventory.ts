@@ -109,7 +109,7 @@ export const INVENTORY: InventoryEntry[] = [
     where: "ci-weekly-manual",
     status: "partial",
     command: "npm run verify:screens -- --guest && DARK=1 npm run verify:screens -- --guest (scratch server)",
-    note: "72-cell contract (9 screens x EN/AR x 390/1280 x light/dark). CI runs it weekly (Sun 03:00 UTC) + workflow_dispatch only — deliberately off the PR gate (slow/flaky). A cell with no screenshot is unrun, not passed; eyeballing is still human.",
+    note: "72-cell contract (9 screens x EN/AR x 390/1280 x light/dark). CI runs it weekly (Sun 03:00 UTC) + workflow_dispatch only — deliberately off the PR gate (slow/flaky). CURRENTLY RED in CI: scheduled run 52090184075 (2026-12-27) failed at the seed step — the job sets no GUEST_TOKEN_PEPPER and seeding fails closed since migration 052; the exact pending ci.yml fix is docs/ci-workflow-pending.md, blocked on workflow-push permission. A cell with no screenshot is unrun, not passed; eyeballing is still human.",
   },
   {
     id: "visual-baselines",
@@ -123,7 +123,7 @@ export const INVENTORY: InventoryEntry[] = [
     where: "manual-local",
     status: "partial",
     command: "npm run test:a11y",
-    note: "Axe-core WCAG 2.0/2.1 A+AA zero-violations gate (tests/visual/axe-a11y.spec.ts): landing/templates/pricing/studio/guest-invite EN+AR 390px + landing dark, seeded-violation fail-first proof. Manual-local beside the screens run against a scratch server — partial, not proven, and NOT CI-wired: the screens-job step in .github/workflows/ci.yml is held back because the push credential lacks workflow permission (403); it lands only with a workflow-scoped push. Local scratch run 13/13 green 2026-12-22. wcag22aa + best-practice rules out of scope by design (spec header).",
+    note: "Axe-core WCAG 2.0/2.1 A+AA zero-violations gate (tests/visual/axe-a11y.spec.ts): landing/templates/pricing/studio/guest-invite/door/organizer EN+AR 390px + landing dark, seeded-violation fail-first proof. Manual-local beside the screens run against a scratch server — partial, not proven, and NOT CI-wired: the screens-job step in .github/workflows/ci.yml is held back because the push credential lacks workflow permission (403); it lands only with a workflow-scoped push. Local scratch run 17/17 green 2026-12-28 (REC-6E, incl. real door runtime + organizer room; gate-page scans refused in-spec). wcag22aa + best-practice rules out of scope by design (spec header).",
   },
   {
     id: "persona-journeys",

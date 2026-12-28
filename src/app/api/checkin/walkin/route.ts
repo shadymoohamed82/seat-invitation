@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { checkinWalkinBodySchema as walkinSchema } from "@/lib/shared/api-schemas/checkin";
 import { recordWalkIn, OperationConflictError } from "@/features/door-rush";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
-import { doorPinMatches, getEvent } from "@/features/events";
+import { getEvent, upgradeDoorPinIfLegacy, verifyDoorPin } from "@/features/events";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { enforceCheckinRateLimit, requireDoorCredential } from "@/lib/door-credential";
 import { eventState } from "@/lib/types";
@@ -32,11 +32,12 @@ export async function POST(req: NextRequest) {
     if (!event) return errorResponse("Unknown entry code", 404, "NOT_FOUND");
     const credGate = await requireDoorCredential(req, data.eventId, data.doorCredential);
     if (credGate) return credGate;
-    if (event.doorPin && !doorPinMatches(event.doorPin, data.pin)) {
+    if (event.doorPin && !(await verifyDoorPin(event.doorPin, data.pin))) {
       const pinLimited = await enforceRateLimit(req, "doorPin", `door-pin:${data.eventId}`);
       if (pinLimited) return pinLimited;
       return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
     }
+    if (event.doorPin) await upgradeDoorPinIfLegacy(data.eventId, event.doorPin, data.pin);
     if (eventState(event) === "finished") {
       return errorResponse(ERROR_CODES.EVENT_FINISHED.message, 409, "EVENT_FINISHED");
     }

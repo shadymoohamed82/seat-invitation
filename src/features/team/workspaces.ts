@@ -37,6 +37,13 @@ export interface WorkspaceMember {
    *  observers, and an owner can tell an impostor seat from the
    *  person they invited before removing/transferring. */
   email: string | null; displayName: string | null;
+  /** Honest bound-email mitigation (recovery6 Lane B): there is
+   *  no mailbox verification flow (sender/domain gated), so a
+   *  seat's email is self-asserted. Owner/admin see whether it
+   *  was ever verified (OAuth claim) and can spot/remove an
+   *  impostor seat; null when identity is hidden. Acceptance
+   *  never flips this — token possession is not mailbox proof. */
+  emailVerified: boolean | null;
 }
 
 async function audit(db: DbAdapter, workspaceId: string, actor: string,
@@ -122,8 +129,10 @@ export async function listMembers(accountId: string, workspaceId: string): Promi
   const managesPeople = actorRole === "owner" || actorRole === "admin";
   const db = await getDb();
   const found = rows<{ account_id: string; role: string; joined_at: string;
-    email: string | null; display_name: string | null }>(await db.prepare(
-    `SELECT m.account_id, m.role, m.joined_at, a.email, a.display_name
+    email: string | null; display_name: string | null;
+    email_verified: boolean | number | null }>(await db.prepare(
+    `SELECT m.account_id, m.role, m.joined_at, a.email, a.display_name,
+            a.email_verified
        FROM workspace_members m
        LEFT JOIN host_accounts a ON a.id = m.account_id
       WHERE m.workspace_id = ? ORDER BY m.joined_at`,
@@ -133,6 +142,7 @@ export async function listMembers(accountId: string, workspaceId: string): Promi
       accountId: r.account_id, role: r.role as WorkspaceRole, joinedAt: r.joined_at,
       email: managesPeople ? r.email : null,
       displayName: managesPeople ? r.display_name : null,
+      emailVerified: managesPeople ? r.email_verified === true || r.email_verified === 1 : null,
     })) };
 }
 
@@ -264,8 +274,9 @@ export async function acceptInvite(accountId: string, accountEmail: string, toke
   if (typeof token !== "string" || !token) return notFound;
   const db = await getDb();
   const invite = row<{ id: string; workspace_id: string; role: string; bound_email: string | null;
+    invited_by_account_id: string;
     accepted_at: string | null; revoked_at: string | null; expires_at: string }>(
-    await db.prepare("SELECT id, workspace_id, role, bound_email, accepted_at, revoked_at, expires_at FROM workspace_invites WHERE token_hash = ?")
+    await db.prepare("SELECT id, workspace_id, role, bound_email, invited_by_account_id, accepted_at, revoked_at, expires_at FROM workspace_invites WHERE token_hash = ?")
       .get(hashToken(token)));
   if (!invite || !isWorkspaceRole(invite.role)) return notFound;
   // Dead invites (used/revoked/expired) stay flat not-found for
@@ -289,7 +300,19 @@ export async function acceptInvite(accountId: string, accountEmail: string, toke
   // and die with their creator's removal/demotion.
   if (await workspaceRole(accountId, invite.workspace_id)) return forbidden;
   let claimed = false;
+  let alreadyMember = false;
   await withTransaction(async (tx) => {
+    // Stale-power closure (recovery6 Lane B): revocation on
+    // creator removal/demotion is sequential defence; this
+    // in-tx recheck closes the race (accept concurrent with
+    // removal) and any path that forgot to revoke. The creator
+    // must STILL hold invite power for this role, or the invite
+    // is flat not-found like every other dead invite.
+    const creatorNow = await roleInTx(tx, invite.invited_by_account_id, invite.workspace_id);
+    if (!canWorkspace(creatorNow, "invite") || !canInviteRole(creatorNow, invite.role)) return;
+    // Already-member recheck in-tx: concurrent accepts must not
+    // PK-violate into a 500 or consume the second invite.
+    if (await roleInTx(tx, accountId, invite.workspace_id)) { alreadyMember = true; return; }
     const res = await tx.prepare(
       `UPDATE workspace_invites SET accepted_at = ?, accepted_by_account_id = ?, bound_email = NULL
        WHERE id = ? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > ?`,
@@ -300,6 +323,7 @@ export async function acceptInvite(accountId: string, accountEmail: string, toke
       .run(invite.workspace_id, accountId, invite.role, now());
     await audit(tx, invite.workspace_id, accountId, "invite_accepted", accountId, null);
   });
+  if (alreadyMember) return forbidden;
   if (!claimed) return notFound;
   return { ok: true, value: { workspaceId: invite.workspace_id, role: invite.role } };
 }

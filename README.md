@@ -39,15 +39,18 @@ named/private-link guests are always instant. The door PIN travels only
 in the `x-door-pin` header — the query-string fallback is removed. Email
 is fail-closed with no sender configured (no domain/sender decision yet,
 no email journey claimed). Webhook delivery fails closed when
-`WEBHOOK_MASTER_KEY` is unset or short; whether it is set in production
+`WEBHOOK_MASTER_KEY` is unset, short or whitespace-only; whether it is set in production
 was not verified in this docs pass, so no live webhook delivery is
 claimed. MCP has no exposure: no endpoint or transport, every
 `tools/call` refused. The axe accessibility gate is manual-local only
-(`npm run test:a11y`); a local `ci.yml` axe step exists in the working
-tree, unpushed and excluded from the final push, so it is not a CI gate
-and no CI claim is made. Guest-token HIGH is narrowed, not closed
+(`npm run test:a11y`, 17/17 EN/AR 390 on 2026-12-28 incl. door
+runtime + organizer room); no axe step is in `ci.yml` — the exact
+pending workflow diff is `docs/ci-workflow-pending.md`, blocked on
+workflow-push permission — so it is not a CI gate and no CI claim
+is made. Guest-token HIGH is narrowed, not closed
 (migration 052 derivation; legacy plaintext rows/backups and the
-operator backfill/soak/contract/backup rotation remain). Studio publish
+operator backfill/soak/contract/backup rotation remain, gated by
+the counts-only `scripts/backfill-guest-credentials.ts --check`). Studio publish
 is idempotent by migration 054 (`054-studio-create-operation.sql`): the
 device draft carries a draftId, the server stores only an account-scoped
 hash of it, and a retry replays the same occasion instead of minting a
@@ -236,8 +239,8 @@ src/
     templates/      Private template library + 10 occasion starters
     wedding-film/   Couple's one-link film and hall choice
   lib/          Shared infrastructure (db, auth, i18n, shared helpers)
-migrations/     Versioned SQL migrations (000–054, next free 055), applied at deploy time
-scripts/        Seed, migrate, backup/restore, concurrency and load proofs
+migrations/     Versioned SQL migrations (000–055, next free 056), applied at deploy time
+scripts/        Seed, migrate, backup/restore, concurrency proofs and manual scratch-only load scenarios (not CI load proof; docs/pg-race-proof.md)
 tests/          Vitest suite
 docs/           Design and decision records
 ```
@@ -263,7 +266,7 @@ link; the Meridian Labs sample company dinner (seating, meals, QR
 door, team) is demoted to a quiet line. Meridian is reseeded daily
 by cron with clearly-badged sample guests and is the only event
 anonymous visitors can see. Real events are never touched by the
-demo reset. Migrations run `000`–`054` (next free `055`).
+demo reset. Migrations run `000`–`055` (next free `056`).
 
 ## Local setup
 

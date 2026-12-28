@@ -117,65 +117,102 @@ const GUEST_COLUMNS = [
   "access_request", "created_at",
 ];
 
-async function exportEvent(db: DbAdapter, event: Row): Promise<Row> {
+/** Group rows by their event_id (batched child fetch, lane C). */
+function byEventId(list: Row[]): Map<string, Row[]> {
+  const map = new Map<string, Row[]>();
+  for (const r of list) {
+    const key = r.event_id as string;
+    const rowsFor = map.get(key) ?? [];
+    rowsFor.push(r);
+    map.set(key, rowsFor);
+  }
+  return map;
+}
+
+/**
+ * One statement per child table for ALL owned events (chunked IN),
+ * grouped in code — the old shape issued ~15 queries per event
+ * plus per-venue / per-hall loops against a pool of 2, so export
+ * cost grew linearly with the organizer's history in round-trips.
+ * Output shape and ordering are unchanged (pinned by
+ * tests/account-data-export-erasure.test.ts + recovery6-c budget).
+ */
+async function childrenByEvent(
+  db: DbAdapter, eventIds: string[],
+): Promise<Map<string, Map<string, Row[]>>> {
+  const tables: Array<[string, string]> = [
+    ["guests", `SELECT * FROM guests WHERE event_id IN (%s) ORDER BY event_id, created_at`],
+    ["tables", `SELECT * FROM tables WHERE event_id IN (%s)`],
+    ["seats", `SELECT * FROM seats WHERE event_id IN (%s)`],
+    ["bookings", `SELECT event_id, id, guest_id, seat_id, meal, created_at
+                    FROM bookings WHERE event_id IN (%s)`],
+    ["checkins", `SELECT g.event_id AS event_id, c.guest_id, c.scanned_at,
+                         c.received_at, c.device_label, c.method
+                    FROM checkin_events c JOIN guests g ON g.id = c.guest_id
+                   WHERE g.event_id IN (%s)`],
+    ["rules", `SELECT event_id, id, kind, guest_a_id, guest_b_id, note, created_at
+                 FROM seating_rules WHERE event_id IN (%s)`],
+    ["keepApart", `SELECT event_id, id, guest_a_id, guest_b_id
+                     FROM keep_apart WHERE event_id IN (%s)`],
+    ["holdRequests", `SELECT event_id, id, guest_id, seat_id, status, created_at,
+                             decided_at, decision_reason
+                        FROM seat_hold_requests WHERE event_id IN (%s)`],
+    ["identity", `SELECT event_id, show_on_invitations, display_name,
+                         display_name_ar, mark_mode, created_at, updated_at
+                    FROM event_identity_overrides WHERE event_id IN (%s)`],
+    ["clientLabel", `SELECT event_id, label, updated_at
+                       FROM event_client_labels WHERE event_id IN (%s)`],
+    ["film", `SELECT event_id, film_json, updated_at
+                FROM event_wedding_film WHERE event_id IN (%s)`],
+    ["designRevisions", `SELECT event_id, revision, parent_hash, hash, source,
+                                actor_account_id, idempotency_key, doc_json, created_at
+                           FROM event_design_revisions WHERE event_id IN (%s)
+                          ORDER BY event_id, revision`],
+    ["catering", `SELECT event_id, frozen_at, snapshot_json
+                    FROM event_catering_freeze WHERE event_id IN (%s)`],
+    ["printRuns", `SELECT event_id, version, created_at
+                     FROM event_print_runs WHERE event_id IN (%s)
+                    ORDER BY event_id, version`],
+    ["audit", `SELECT event_id, action, actor, detail, created_at
+                 FROM audit_log WHERE event_id IN (%s)
+                ORDER BY event_id, created_at`],
+  ];
+  const out = new Map<string, Map<string, Row[]>>();
+  for (const [name] of tables) out.set(name, new Map());
+  for (let i = 0; i < eventIds.length; i += 400) {
+    const chunk = eventIds.slice(i, i + 400);
+    const marks = chunk.map(() => "?").join(", ");
+    for (const [name, sql] of tables) {
+      const grouped = byEventId(await all(db, sql.replace("%s", marks), ...chunk));
+      const target = out.get(name)!;
+      for (const [key, list] of grouped) target.set(key, list);
+    }
+  }
+  return out;
+}
+
+function exportEvent(
+  event: Row, children: Map<string, Map<string, Row[]>>,
+): Row {
   const id = event.id as string;
-  const guests = await all(
-    db, `SELECT * FROM guests WHERE event_id = ? ORDER BY created_at`, id,
-  );
-  const tables = await all(db, `SELECT * FROM tables WHERE event_id = ?`, id);
-  const seats = await all(db, `SELECT * FROM seats WHERE event_id = ?`, id);
-  const bookings = await all(
-    db, `SELECT id, guest_id, seat_id, meal, created_at FROM bookings WHERE event_id = ?`, id,
-  );
-  const checkins = await all(
-    db,
-    `SELECT c.guest_id, c.scanned_at, c.received_at, c.device_label, c.method
-     FROM checkin_events c JOIN guests g ON g.id = c.guest_id WHERE g.event_id = ?`,
-    id,
-  );
-  const rules = await all(
-    db, `SELECT id, kind, guest_a_id, guest_b_id, note, created_at FROM seating_rules WHERE event_id = ?`, id,
-  );
-  const keepApart = await all(
-    db, `SELECT id, guest_a_id, guest_b_id FROM keep_apart WHERE event_id = ?`, id,
-  );
-  const holdRequests = await all(
-    db,
-    `SELECT id, guest_id, seat_id, status, created_at, decided_at, decision_reason
-     FROM seat_hold_requests WHERE event_id = ?`, id,
-  );
-  const identity = row<Row>(await db.prepare(
-    `SELECT show_on_invitations, display_name, display_name_ar, mark_mode, created_at, updated_at
-     FROM event_identity_overrides WHERE event_id = ?`,
-  ).get(id));
-  const clientLabel = row<Row>(await db.prepare(
-    `SELECT label, updated_at FROM event_client_labels WHERE event_id = ?`,
-  ).get(id));
-  const film = row<Row>(await db.prepare(
-    `SELECT film_json, updated_at FROM event_wedding_film WHERE event_id = ?`,
-  ).get(id));
-  // InvitationDesign history (migration 048): the owner's own
-  // design versions, documents scrubbed like every JSON blob.
-  const designRevisions = await all(
-    db,
-    `SELECT revision, parent_hash, hash, source, actor_account_id,
-            idempotency_key, doc_json, created_at
-       FROM event_design_revisions WHERE event_id = ? ORDER BY revision`,
-    id,
-  );
-  const catering = row<Row>(await db.prepare(
-    `SELECT frozen_at, snapshot_json FROM event_catering_freeze WHERE event_id = ?`,
-  ).get(id));
-  // Print-run snapshots carry the printed guest list (entry codes
-  // included) — version + date only, never the snapshot.
-  const printRuns = await all(
-    db, `SELECT version, created_at FROM event_print_runs WHERE event_id = ? ORDER BY version`, id,
-  );
-  const audit = await all(
-    db,
-    `SELECT action, actor, detail, created_at FROM audit_log
-     WHERE event_id = ? ORDER BY created_at`, id,
-  );
+  const get = (name: string) => children.get(name)?.get(id) ?? [];
+  const guests = get("guests");
+  const tables = get("tables");
+  const seats = get("seats");
+  const bookings = get("bookings");
+  const checkins = get("checkins");
+  const rules = get("rules");
+  const keepApart = get("keepApart");
+  const holdRequests = get("holdRequests");
+  const identity = get("identity")[0];
+  const clientLabel = get("clientLabel")[0];
+  const film = get("film")[0];
+  const designRevisions = get("designRevisions");
+  const catering = get("catering")[0];
+  const printRuns = get("printRuns");
+  const audit = get("audit");
+  const strip = (list: Row[], columns: string[]) =>
+    list.map((r) => pick(r, columns));
   return {
     ...pick(event, EVENT_COLUMNS),
     mealOptions: exportJsonColumn(event.meal_options),
@@ -183,8 +220,11 @@ async function exportEvent(db: DbAdapter, event: Row): Promise<Row> {
     inviteText: event.invite_text ?? null,
     themeOverride: exportJsonColumn(event.theme_override),
     customQuestions: exportJsonColumn(event.custom_questions),
-    identityOverrides: identity ? pick(identity, Object.keys(identity)) : null,
-    clientLabel: clientLabel ? pick(clientLabel, Object.keys(clientLabel)) : null,
+    identityOverrides: identity ? pick(identity, [
+      "show_on_invitations", "display_name", "display_name_ar",
+      "mark_mode", "created_at", "updated_at",
+    ]) : null,
+    clientLabel: clientLabel ? pick(clientLabel, ["label", "updated_at"]) : null,
     weddingFilm: film
       ? { film: exportJsonColumn(film.film_json), updatedAt: film.updated_at }
       : null,
@@ -198,7 +238,7 @@ async function exportEvent(db: DbAdapter, event: Row): Promise<Row> {
     cateringFreeze: catering
       ? { frozenAt: catering.frozen_at, snapshot: exportJsonColumn(catering.snapshot_json) }
       : null,
-    printRuns: printRuns.map((r) => pick(r, Object.keys(r))),
+    printRuns: strip(printRuns, ["version", "created_at"]),
     guests: guests.map((g) => ({
       ...pick(g, GUEST_COLUMNS),
       answers: exportJsonColumn(g.answers),
@@ -211,12 +251,14 @@ async function exportEvent(db: DbAdapter, event: Row): Promise<Row> {
       "id", "table_id", "label", "status", "held_by_guest_id",
       "hold_expires_at", "booked_by_guest_id",
     ])),
-    bookings: bookings.map((b) => pick(b, Object.keys(b))),
-    checkins: checkins.map((c) => pick(c, Object.keys(c))),
-    seatingRules: rules.map((r) => pick(r, Object.keys(r))),
-    keepApart: keepApart.map((k) => pick(k, Object.keys(k))),
-    seatHoldRequests: holdRequests.map((h) => pick(h, Object.keys(h))),
-    audit: audit.map((a) => pick(a, Object.keys(a))),
+    bookings: strip(bookings, ["id", "guest_id", "seat_id", "meal", "created_at"]),
+    checkins: strip(checkins, ["guest_id", "scanned_at", "received_at", "device_label", "method"]),
+    seatingRules: strip(rules, ["id", "kind", "guest_a_id", "guest_b_id", "note", "created_at"]),
+    keepApart: strip(keepApart, ["id", "guest_a_id", "guest_b_id"]),
+    seatHoldRequests: strip(holdRequests, [
+      "id", "guest_id", "seat_id", "status", "created_at", "decided_at", "decision_reason",
+    ]),
+    audit: strip(audit, ["action", "actor", "detail", "created_at"]),
   };
 }
 
@@ -275,10 +317,13 @@ export async function buildAccountExport(accountId: string): Promise<AccountExpo
     `SELECT * FROM events WHERE owner_account_id = ? ORDER BY created_at`,
     accountId,
   );
+  const children = await childrenByEvent(
+    db, eventRows.map((e) => e.id as string),
+  );
   const events: Row[] = [];
   let guestTotal = 0;
   for (const eventRow of eventRows) {
-    const exported = await exportEvent(db, eventRow);
+    const exported = exportEvent(eventRow, children);
     guestTotal += (exported.guests as Row[]).length;
     events.push(exported);
   }
@@ -286,53 +331,70 @@ export async function buildAccountExport(accountId: string): Promise<AccountExpo
   const venueIds = [...new Set(
     eventRows.map((e) => e.venue_id as string | null).filter(Boolean),
   )] as string[];
-  const venuesUsed: Row[] = [];
-  for (const venueId of venueIds) {
-    const venue = row<Row>(await db.prepare(
-      `SELECT id, name, city, capacity, tagline, is_custom, hall_type
-       FROM venues WHERE id = ?`,
-    ).get(venueId));
-    if (venue) venuesUsed.push(pick(venue, Object.keys(venue)));
-  }
+  const venueRows = venueIds.length ? await all(
+    db,
+    `SELECT id, name, city, capacity, tagline, is_custom, hall_type
+       FROM venues WHERE id IN (${venueIds.map(() => "?").join(", ")})`,
+    ...venueIds,
+  ) : [];
+  const venueById = new Map(venueRows.map((v) => [v.id as string, v]));
+  const venuesUsed: Row[] = venueIds
+    .map((venueId) => venueById.get(venueId))
+    .filter((v): v is Row => Boolean(v))
+    .map((venue) => pick(venue, Object.keys(venue)));
 
   const hallRows = await all(
     db, `SELECT * FROM halls WHERE owner_account_id = ? ORDER BY created_at`, accountId,
   );
-  const halls: Row[] = [];
-  for (const hall of hallRows) {
-    const setups = await all(
-      db, `SELECT id, name, is_default, created_at FROM hall_setups WHERE hall_id = ?`,
-      hall.id,
-    );
-    const setupExports: Row[] = [];
-    for (const setup of setups) {
-      const versions = await all(
-        db,
-        `SELECT version_no, layout_json, features_json, theme_json, capacity, created_at
-         FROM hall_setup_versions WHERE setup_id = ? ORDER BY version_no`,
-        setup.id,
-      );
-      setupExports.push({
-        ...pick(setup, Object.keys(setup)),
-        versions: versions.map((v) => ({
-          versionNo: v.version_no,
-          layout: exportJsonColumn(v.layout_json),
-          features: exportJsonColumn(v.features_json),
-          theme: exportJsonColumn(v.theme_json),
-          capacity: v.capacity,
-          createdAt: v.created_at,
-        })),
-      });
-    }
-    halls.push({
-      ...pick(hall, [
-        "id", "name", "name_ar", "city", "photo_hash", "group_label",
-        "archived", "created_at", "updated_at",
-      ]),
-      defaults: exportJsonColumn(hall.defaults_json),
-      setups: setupExports,
-    });
+  // Batched (lane C): one setups statement + one versions
+  // statement for all halls, grouped in code.
+  const hallIds = hallRows.map((h) => h.id as string);
+  const setupRows = hallIds.length ? await all(
+    db,
+    `SELECT id, hall_id, name, is_default, created_at FROM hall_setups
+      WHERE hall_id IN (${hallIds.map(() => "?").join(", ")})`,
+    ...hallIds,
+  ) : [];
+  const setupIds = setupRows.map((x) => x.id as string);
+  const versionRows = setupIds.length ? await all(
+    db,
+    `SELECT setup_id, version_no, layout_json, features_json, theme_json,
+            capacity, created_at
+       FROM hall_setup_versions
+      WHERE setup_id IN (${setupIds.map(() => "?").join(", ")})
+      ORDER BY setup_id, version_no`,
+    ...setupIds,
+  ) : [];
+  const versionsBySetup = new Map<string, Row[]>();
+  for (const v of versionRows) {
+    const list = versionsBySetup.get(v.setup_id as string) ?? [];
+    list.push(v);
+    versionsBySetup.set(v.setup_id as string, list);
   }
+  const setupsByHall = new Map<string, Row[]>();
+  for (const setup of setupRows) {
+    const list = setupsByHall.get(setup.hall_id as string) ?? [];
+    list.push(setup);
+    setupsByHall.set(setup.hall_id as string, list);
+  }
+  const halls: Row[] = hallRows.map((hall) => ({
+    ...pick(hall, [
+      "id", "name", "name_ar", "city", "photo_hash", "group_label",
+      "archived", "created_at", "updated_at",
+    ]),
+    defaults: exportJsonColumn(hall.defaults_json),
+    setups: (setupsByHall.get(hall.id as string) ?? []).map((setup) => ({
+      ...pick(setup, ["id", "name", "is_default", "created_at"]),
+      versions: (versionsBySetup.get(setup.id as string) ?? []).map((v) => ({
+        versionNo: v.version_no,
+        layout: exportJsonColumn(v.layout_json),
+        features: exportJsonColumn(v.features_json),
+        theme: exportJsonColumn(v.theme_json),
+        capacity: v.capacity,
+        createdAt: v.created_at,
+      })),
+    })),
+  }));
 
   const templateRows = await all(
     db,

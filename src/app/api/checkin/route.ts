@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { checkinBodySchema as eventSchema } from "@/lib/shared/api-schemas/checkin";
 import { checkIn, syncCheckIns, type CheckInEvent } from "@/features/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
-import { doorPinMatches, getEvent } from "@/features/events";
+import { getEvent, upgradeDoorPinIfLegacy, verifyDoorPin } from "@/features/events";
 import { getGuestByEntryCode } from "@/features/guests";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { enforceCheckinRateLimit } from "@/lib/door-credential";
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     // check a PIN against, exactly as before.
     if (data.eventId) {
       const event = await getEvent(data.eventId);
-      if (event?.doorPin && !doorPinMatches(event.doorPin, data.pin)) {
+      if (event?.doorPin && !(await verifyDoorPin(event.doorPin, data.pin))) {
         // X5 PIN-oracle condition: a failed PIN here ALSO spends the
         // S-8 `doorPin` budget (10/min, fail-closed, same scope
         // `door-pin:<eventId>` as the two PIN-gated read endpoints),
@@ -51,6 +51,7 @@ export async function POST(req: NextRequest) {
         if (pinLimited) return pinLimited;
         return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
+      if (event?.doorPin) await upgradeDoorPinIfLegacy(data.eventId, event.doorPin, data.pin);
     }
     // Access slice 1: a draft has no door. Scoped scans gate on
     // their event; unscoped scans resolve the entry code's event

@@ -212,7 +212,7 @@ describe("DF-76 — removing an ARRIVED guest", () => {
     const { guest, seat } = await confirmedGuest(event.id, "Undone Arrival");
     await checkInGuest(event.id, guest.id, "qr");
     await removeGuest(guest.id);
-    expect(await restoreGuest(guest.id)).toBe(true);
+    expect(await restoreGuest(guest.id, event.id)).toBe(true);
     const restored = await getGuestById(guest.id);
     expect(restored?.status).toBe("INVITED");
     expect(restored?.token).toBe(guest.token);

@@ -326,7 +326,22 @@ async function countSampleGuests(eventId: string): Promise<number> {
         .get(eventId),
     );
     return sampleRow?.n ?? 0;
-  } catch {
-    return 0;
+  } catch (err) {
+    // Only the pre-020 missing column reads 0. Any other DB failure
+    // must surface — masking it as "no sample guests" is a silent
+    // failure (REC-6 union, Lane D finding).
+    if (isMissingSampleColumnError(err)) return 0;
+    throw err;
   }
+}
+
+/** True only for the pre-020 schema (no guests.is_sample column):
+ * SQLite "no such column: is_sample", Postgres 42703 /
+ * column "is_sample" does not exist. Exported for its unit pin. */
+export function isMissingSampleColumnError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  if ((err as { code?: unknown }).code === "42703") return true;
+  const msg = err instanceof Error ? err.message : String(err);
+  return /no such column:\s*is_sample/i.test(msg)
+    || /column "?is_sample"? does not exist/i.test(msg);
 }

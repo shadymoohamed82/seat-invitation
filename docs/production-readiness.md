@@ -3,7 +3,7 @@
 One page that says what is actually wired, what is OFF, and what
 only Shady can switch on. Names only for env vars — values live
 in Vercel, never in this repo or chat. Last verified against
-base `36d19ca` (2026-12-17 — historical). Migrations run `000`–`054` (next free `055`; 054 = studio create operation key, publish idempotency). Verified 2026-12-28 (REC-0): remote `main` head `1911fa57fe84`, push CI run 51802393817 literal success + CodeQL success at that head, live `/api/health` reporting the same commit with `db:true`. The scheduled weekly screens job (run 52090184075, 2026-12-27) FAILED at the seed step — root cause: the job sets no `GUEST_TOKEN_PEPPER`, so demo seeding fails closed since migration 052; fix staged with the axe step, blocked on workflow-push permission (see `docs/STATUS.md`). This page is detail; `docs/STATUS.md` is the authoritative status.
+base `36d19ca` (2026-12-17 — historical). Migrations run `000`–`055` (next free `056`; 054 = studio create operation key, publish idempotency; 055 = tombstone event indexes). Verified 2026-12-28 (REC-0): remote `main` head `1911fa57fe84`, push CI run 51802393817 literal success + CodeQL success at that head, live `/api/health` reporting the same commit with `db:true`. The scheduled weekly screens job (run 52090184075, 2026-12-27) FAILED at the seed step — root cause: the job sets no `GUEST_TOKEN_PEPPER`, so demo seeding fails closed since migration 052; fix staged with the axe step, blocked on workflow-push permission (see `docs/STATUS.md`). This page is detail; `docs/STATUS.md` is the authoritative status.
 
 ## Checklist
 

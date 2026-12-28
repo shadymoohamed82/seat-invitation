@@ -166,7 +166,7 @@ export async function undoBulkGuests(
   let updated = 0;
   for (const g of detail.guests) {
     if (detail.action === "remove") {
-      if (await restoreGuest(g.id)) {
+      if (await restoreGuest(g.id, eventId)) {
         // restoreGuest brings back name/group/token; meal rides here
         // so the guest returns exactly as before the bulk removal.
         await db

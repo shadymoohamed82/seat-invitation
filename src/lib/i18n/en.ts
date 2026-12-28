@@ -285,6 +285,7 @@ export const en = {
   doorSimpleWhat: "Guests confirm and arrive — there is nothing for them to show and no door team to brief. If you ever want a door check, turn it on in Settings.",
   doorSimpleSettingsLink: "Door choices in Settings",
   doorArrivedList: "Arrived — {count}",
+  doorHistoryFailed: "Couldn't load who arrived — check the connection and try again.",
   doorGuestDetail: "Guest",
   seatHeldTitle: "That seat is held right now",
   seatHeldWhy:
@@ -3175,6 +3176,7 @@ export const en = {
   teamInviteTitle: "Invite someone",
   teamInviteWhat: "You send the link yourself — nothing is sent automatically. The link works once and expires in 7 days.",
   teamInviteEmail: "Their email (optional)",
+  teamEmailUnverified: "email not verified",
   teamInviteCreate: "Create invite link",
   teamInviteLinkOnce: "Copy this link now and send it yourself. It is shown only once.",
   teamCopy: "Copy link",

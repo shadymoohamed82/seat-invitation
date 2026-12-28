@@ -16,8 +16,8 @@ Production: **https://seat-invitation.vercel.app** (Vercel + Neon Postgres).
   if [ "$VERCEL_ENV" = "production" ]; then npm run db:migrate; fi && npm run build
   ```
 
-  Migrations are versioned SQL files in `migrations/` (000–054, next free
-  055), additive
+  Migrations are versioned SQL files in `migrations/` (000–055, next free
+  056), additive
   only, applied with checksums and an advisory lock. A code rollback never
   needs a data rollback.
 
@@ -89,7 +89,7 @@ the cron secret; unauthenticated calls are rejected.
    before anything else. Point any uptime monitor here.
 
 Current release `3.0.0-beta.1`;
-migrations `000`–`054` (next free `055`) apply additively at deploy.
+migrations `000`–`055` (next free `056`) apply additively at deploy.
 The activated core (`TEAM_WORKSPACES`, `ORGANIZER_ACCOUNT_AUTHORITY`,
 `LINK_LIFETIME_MODE`, `AGENT_TOOLS`, `AGENT_AUTOMATION`,
 `AI_ORG_QUERY_PHRASING`) is default-ON with explicit-off rollback;
@@ -97,8 +97,10 @@ The activated core (`TEAM_WORKSPACES`, `ORGANIZER_ACCOUNT_AUTHORITY`,
 stay off until their readiness chains verify; `PHOTO_OBJECT_STORAGE`
 engages only with complete R2 config. Pricing is deferred (live amounts
 are test amounts, lock OFF, no payment taken); MCP has no exposure; the
-axe gate is manual-local (a local `ci.yml` axe step is unpushed and
-excluded from the final push — not a CI gate). CI also runs a `pg-race` job
+axe gate is manual-local (`npm run test:a11y`, 17/17 EN/AR 390 on
+2026-12-28; no axe step is in `ci.yml` — exact pending diff in
+`docs/ci-workflow-pending.md`, blocked on workflow-push permission —
+not a CI gate). CI also runs a `pg-race` job
 (real PostgreSQL 16 on the runner, throwaway TLS cluster) proving
 the booking races the SQLite suite cannot; the workflow file lands
 by browser upload (agents lack the Workflows permission).

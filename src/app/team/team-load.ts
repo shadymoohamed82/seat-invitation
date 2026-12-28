@@ -10,7 +10,7 @@
 export type Role = "owner" | "admin" | "member" | "viewer";
 export interface Workspace { id: string; name: string; role: Role }
 export interface MyEvent { id: string; name: string; date: string; workspaceId: string | null }
-export interface Member { accountId: string; role: Role; joinedAt: string; isSelf?: boolean; email?: string | null; displayName?: string | null }
+export interface Member { accountId: string; role: Role; joinedAt: string; isSelf?: boolean; email?: string | null; displayName?: string | null; emailVerified?: boolean | null }
 export interface TeamEvent { id: string; name: string; date: string }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -25,6 +25,7 @@ const isMember = (v: unknown): v is Member =>
   isRecord(v) && typeof v.accountId === "string" && isRole(v.role) &&
   typeof v.joinedAt === "string" &&
   (v.email === undefined || v.email === null || typeof v.email === "string") &&
+  (v.emailVerified === undefined || v.emailVerified === null || typeof v.emailVerified === "boolean") &&
   (v.displayName === undefined || v.displayName === null || typeof v.displayName === "string");
 const isTeamEvent = (v: unknown): v is TeamEvent =>
   isRecord(v) && typeof v.id === "string" && typeof v.name === "string";

@@ -490,7 +490,10 @@ describe("migrations: fresh install (SQLite)", () => {
         // 053 adds the guest-import operation key index.
         key === "index idx_guests_import_op" ||
         // 054 adds the studio-create operation key index.
-        key === "index idx_events_studio_op"
+        key === "index idx_events_studio_op" ||
+        // 055 adds tombstone event indexes.
+        key === "index idx_deleted_guests_event" ||
+        key === "index idx_deleted_invites_event"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -835,7 +838,10 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
         // 053 adds the guest-import operation key index.
         key === "index idx_guests_import_op" ||
         // 054 adds the studio-create operation key index.
-        key === "index idx_events_studio_op"
+        key === "index idx_events_studio_op" ||
+        // 055 adds tombstone event indexes.
+        key === "index idx_deleted_guests_event" ||
+        key === "index idx_deleted_invites_event"
         ) {
           parsed.objects.delete(key);
         }
@@ -1088,7 +1094,10 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           // 053's guest-import operation key index.
           name === "idx_guests_import_op" ||
           // 054's studio-create operation key index.
-          name === "idx_events_studio_op"
+          name === "idx_events_studio_op" ||
+          // 055's tombstone event indexes.
+          name === "idx_deleted_guests_event" ||
+          name === "idx_deleted_invites_event"
         ) {
           parsed.indexes.delete(name);
         }

@@ -47,14 +47,14 @@ describe("remove + restore a guest", () => {
     await holdSeat(guest.id, seats[1].id);
     await confirmBooking(guest.id, "Meat", null);
     await removeGuest(guest.id);
-    expect(await restoreGuest(guest.id)).toBe(true);
+    expect(await restoreGuest(guest.id, event.id)).toBe(true);
     const restored = await getGuestById(guest.id);
     expect(restored?.status).toBe("INVITED");
     expect(restored?.token).toBe(guest.token);
     expect(restored?.entryCode).toBe(guest.entryCode);
     // The seats were released by the removal and stay released.
     expect((await listSeats(event.id)).find((s) => s.id === seats[0].id)?.status).toBe("FREE");
-    expect(await restoreGuest(guest.id)).toBe(false);
+    expect(await restoreGuest(guest.id, event.id)).toBe(false);
   });
 
   it("removing a guest who never existed is a no-op, not a crash", async () => {

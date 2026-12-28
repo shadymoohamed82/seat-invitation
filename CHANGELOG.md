@@ -7,6 +7,48 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- REC-6 union (2026-12-28, lanes A–E on base `da2fd4d`): guest-token
+  HIGH stays open with the counts-only `--check` operator gate (A);
+  door PIN salted scrypt with legacy upgrade-on-verify and team
+  bound-email unverified visibility (B); migration 055 tombstone
+  indexes, event-scoped guest undo, batched account export (C);
+  whitespace-only `WEBHOOK_MASTER_KEY` fails closed, walk-in audit
+  carries guest id not name, pending `ci.yml` diff named in
+  `docs/ci-workflow-pending.md` — axe manual-local 17/17, not a CI
+  gate (D); bundle/load honesty with /studio + /events/[id] gated
+  at zero raise (E). Union cross-lane silent failures fixed
+  fail-first: guest change-seat/meal offline tap now surfaces the
+  shared notice EN/AR; finished-event door history shows an error
+  state with retry instead of an empty list; sample-guest count no
+  longer masks a DB error as 0 (only the pre-020 missing column
+  reads 0); README/ARCHITECTURE/DEPLOYMENT/SECURITY ci.yml/axe and
+  webhook claims aligned with `docs/ci-workflow-pending.md`.
+
+- REC-6C database (2026-12-28): migration 055 indexes the
+  tombstone tables by event (`deleted_guests`,
+  `deleted_event_invites`); guest undo no longer loads every
+  tenant's tombstone snapshots — the lookup is event-scoped
+  (both callers pass the event they already proved access to).
+  Account export batches its child tables: one statement per
+  table for all owned events (plus venues/halls), flat query
+  count instead of ~15 per event. Backup drill re-measured
+  locally (58 tables, 1,137 rows, restore+verify 3,918 ms);
+  Neon instant-restore remains undrilled, staging PG proof owed.
+
+- REC-6E performance/bundle/load honesty + accessibility
+  (2026-12-28): k6 night-300 is named a manual scenario with no
+  CI job and no current recorded run (not "the load proof", not
+  300 concurrent); perf-budget doc names the real CI `build` job;
+  /studio (327 kB) and /events/[id] (393 kB) first-load JS are
+  now bundle-budget gated (existing budgets unchanged, zero
+  raise; sample margin thin at 1.0 kB). Axe gate extended to the
+  real door runtime (minted credential link, gate-page scan
+  refused) and the real organizer room (owning-account session,
+  private-gate scan refused), EN+AR 390px; organizer fact line
+  singular fixed EN/AR ("1 person hasn't replied"). Axe remains
+  manual-local, not a CI gate; opening-storm/real-event load
+  proof remains unproven.
+
 - REC-5 AI + automation (2026-12-28): agent propose idempotency
   replays under concurrency instead of conflicting, and crash-stuck
   durable tasks recover instead of sitting undecidable; automation

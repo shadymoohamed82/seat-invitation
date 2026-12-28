@@ -171,6 +171,9 @@ const pending = (outbox?.pending ?? 0) + (outbox?.failed ?? 0);
 const [queuedGuest, setQueuedGuest] = useState<QueuedGuest | null>(null);
 // Finished-event history.
 const [arrivedList, setArrivedList] = useState<DoorGuest[]>([]);
+const [historyError, setHistoryError] = useState(false);
+const [historyRetry, setHistoryRetry] = useState(0);
+const retryHistory = () => setHistoryRetry((n) => n + 1);
 
 const finished =
   eventDate !== null && eventState({ date: eventDate }) === "finished";
@@ -216,7 +219,7 @@ const lastScanRef = useRef<{ code: string; at: number }>({
     setSearched, searchResults, setSearchResults, selected, setSelected,
     manualBusy, setManualBusy, manualArm, setManualArm, searchInputRef,
     outbox, setOutbox, pending, queuedGuest, setQueuedGuest, arrivedList,
-    setArrivedList, finished, jsqrRef, videoRef, canvasRef, streamRef,
+    setArrivedList, historyError, retryHistory, finished, jsqrRef, videoRef, canvasRef, streamRef,
     scanningRef, scanTimerRef, startingCameraRef, lastScanRef,
   } as DoorCtx;
 
@@ -309,12 +312,19 @@ useEffect(() => {
             (g) => g.status === "ARRIVED",
           ),
         );
+        setHistoryError(false);
+      } else {
+        // !ok or malformed — an empty list here would read as
+        // "nobody arrived". Surface it; retry re-runs this effect.
+        setHistoryError(true);
       }
     })
     .catch(() => {
-      // Offline — history stays empty until the next poll.
+      // Offline — same honesty: error state + retry, never a
+      // silently empty history (REC-6 union).
+      setHistoryError(true);
     });
-}, [unlocked, finished, eventId, pin]);
+}, [unlocked, finished, eventId, pin, historyRetry]);
 
 
   Object.assign(ctx, useDoorSubmit(ctx));

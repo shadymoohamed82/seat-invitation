@@ -54,12 +54,12 @@ function resolveChromePath(): string {
  * reviewed act — never a reflex (`npx playwright test --update-snapshots`
  * rewrites them all, so review the diff like code).
  *
- * @playwright/test is NOT in package.json (this round may not touch
- * it): install it --no-save into node_modules to run these locally
- * (`npm install --no-save --legacy-peer-deps @playwright/test@1.49.1`
- * — the version that pairs with the installed chromium-1148 and the
- * repo's playwright-core 1.49.1). The coordinator adds the
- * devDependency when the suite wires into CI.
+ * @playwright/test is a pinned devDependency (package.json), paired
+ * with playwright-core and the installed chromium build; `npm ci`
+ * is the whole setup. The axe spec (tests/visual/axe-a11y.spec.ts,
+ * `npm run test:a11y`) runs through this same config, manual-local
+ * only until the ci.yml step lands (workflow-push permission —
+ * see docs/ci-workflow-pending.md).
  */
 export default defineConfig({
   testDir: "./tests/visual",

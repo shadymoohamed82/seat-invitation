@@ -244,6 +244,12 @@ export function createInviteActions(deps: InviteActionsDeps) {
       setChangeMeal(null);
       await load();
       setStep("card");
+    } catch {
+      // Offline / the request never reached the server — the change
+      // did NOT happen; say so and stay put (selection + meal kept
+      // for the retry), like decline/rejoin. The old try/finally
+      // threw unhandled and showed the guest nothing (REC-6 union).
+      setNotice(noticeForCode(dict, undefined, 0));
     } finally {
       setBusy(false);
     }

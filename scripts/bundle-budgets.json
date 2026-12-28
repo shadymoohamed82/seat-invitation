@@ -1,5 +1,5 @@
 {
-  "comment": "First-load JS budgets (gzip kB, page chunks + root-layout entry chunk; matches `next build` First Load JS within ~1 kB). baselineKb = measured 2026-12-15 on the market3/perf tree production build (/pricing measured 2026-12-22 on the commercial base build: 111.3 kB); budgetKb = baseline + ~10% headroom rounded up to the nearest 5. Raise only deliberately, in the same commit, with the reason stated. See docs/perf-budget.md.",
+  "comment": "First-load JS budgets (gzip kB, page chunks + root-layout entry chunk; matches `next build` First Load JS within ~1 kB). baselineKb = measured 2026-12-15 on the market3/perf tree production build (/pricing measured 2026-12-22 on the commercial base build: 111.3 kB); budgetKb = baseline + ~10% headroom rounded up to the nearest 5. Raise only deliberately, in the same commit, with the reason stated. See docs/perf-budget.md. /studio + /events/[id] measured 2026-12-28 on recovery6 base da2fd4d production build (327.1 / 392.8 kB) and gated REC-6E \u2014 they were the heaviest first-load routes with no budget at all; existing budgets unchanged (zero raise).",
   "routes": [
     {
       "route": "/",
@@ -30,6 +30,18 @@
       "manifestKey": "/pricing/page",
       "baselineKb": 111,
       "budgetKb": 125
+    },
+    {
+      "route": "/studio",
+      "manifestKey": "/studio/page",
+      "baselineKb": 327,
+      "budgetKb": 360
+    },
+    {
+      "route": "/events/[id]",
+      "manifestKey": "/events/[id]/page",
+      "baselineKb": 393,
+      "budgetKb": 435
     }
   ]
 }

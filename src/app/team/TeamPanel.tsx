@@ -248,6 +248,7 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                     <span className="min-w-0 flex-1 truncate" dir="auto">
                       <bdi>{m.displayName || m.email}</bdi>
                       {m.displayName && m.email ? <span className="chrome-ink-2"> · <bdi>{m.email}</bdi></span> : null}
+                      {m.email && m.emailVerified === false ? <span className="chrome-ink-2"> · {dict.teamEmailUnverified}</span> : null}
                     </span>
                   )}
                   {current.role === "owner" && m.role !== "owner" ? (

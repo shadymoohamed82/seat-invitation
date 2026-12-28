@@ -68,7 +68,7 @@ describe("door PIN: never serialised, hashed at rest (P0)", () => {
     const stored = (await getEvent(event.id))!;
     // At rest it is a hash, never the PIN itself.
     expect(stored.doorPin).not.toBe("2468");
-    expect(stored.doorPin).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(stored.doorPin).toMatch(/^scrypt-pin\$v1\$4096\$8\$1\$[0-9a-f]{32}\$[0-9a-f]{64}$/); // recovery6: salted slow hash, stricter than sha256
     const pub = publicEvent(stored);
     expect("doorPin" in pub).toBe(false);
     expect(pub.doorPinSet).toBe(true);

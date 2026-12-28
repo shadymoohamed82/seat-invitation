@@ -111,6 +111,20 @@ export default async function globalSetup() {
   }
   const guests = ((await imported.json()) as { guests: { token: string }[] })
     .guests;
+  // Door runtime needs its credential link (fragment, never query):
+  // mint it as the owning account so axe/screenshots scan the real
+  // door, not the door-link gate. In-memory only, like the rest.
+  const door = await fetch(
+    `${BASE}/api/events/${createdBody.event.id}/door-credential`,
+    { method: "POST", headers: authHeaders },
+  );
+  if (door.status !== 201) {
+    throw new Error(
+      `baseline door credential failed: ${door.status} ${(await door.text()).slice(0, 200)}`,
+    );
+  }
+  const doorBody = (await door.json()) as { doorLink: string };
+  process.env.BASELINE_DOOR_LINK = doorBody.doorLink;
   process.env.BASELINE_EVENT_ID = createdBody.event.id;
   process.env.BASELINE_HOST_SECRET = createdBody.hostSecret;
   process.env.BASELINE_GUEST_TOKEN = guests[0].token;

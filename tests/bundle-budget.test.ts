@@ -159,6 +159,10 @@ describe("bundle budget gate", () => {
       "/door",
       "/templates/sample/[key]",
       "/pricing",
+      // REC-6E: heaviest self-serve + organizer routes, gated at
+      // their measured 2026-12-28 baselines (existing zero raise).
+      "/studio",
+      "/events/[id]",
     ]);
     for (const route of budgets.routes) {
       // Budget must leave real headroom over the recorded baseline…

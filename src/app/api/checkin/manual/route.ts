@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { manualCheckinBodySchema as manualSchema } from "@/lib/shared/api-schemas/checkin";
 import { checkIn, type CheckInEvent } from "@/features/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
-import { doorPinMatches, getEvent } from "@/features/events";
+import { getEvent, upgradeDoorPinIfLegacy, verifyDoorPin } from "@/features/events";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { enforceCheckinRateLimit, requireDoorCredential } from "@/lib/door-credential";
 import { getGuestById } from "@/features/guests";
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
     }
     const credGate = await requireDoorCredential(req, data.eventId, data.doorCredential);
     if (credGate) return credGate;
-    if (event.doorPin && !doorPinMatches(event.doorPin, data.pin)) {
+    if (event.doorPin && !(await verifyDoorPin(event.doorPin, data.pin))) {
       // X5 PIN-oracle condition, same as the scan route: this route
       // also checks the PIN before any guest lookup, so a failed PIN
       // spends the shared S-8 `doorPin` budget (10/min, same scope
@@ -67,6 +67,7 @@ export async function POST(req: NextRequest) {
       if (pinLimited) return pinLimited;
       return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
     }
+    if (event.doorPin) await upgradeDoorPinIfLegacy(data.eventId, event.doorPin, data.pin);
     if (eventState(event) === "finished") {
       return errorResponse(ERROR_CODES.EVENT_FINISHED.message, 409, "EVENT_FINISHED");
     }

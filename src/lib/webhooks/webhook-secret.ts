@@ -25,7 +25,11 @@ export function webhookMasterKey(
   env: Record<string, string | undefined> = process.env,
 ): string | null {
   const value = env[WEBHOOK_MASTER_KEY_ENV];
-  if (!value || value.length < MIN_MASTER_KEY_LENGTH) return null;
+  // A whitespace-only value is not a key: it must fail closed like
+  // an unset one, or `configured` lies and deliveries sign with a
+  // blank key (REC-6 Lane D). A real key is returned verbatim —
+  // trimming it would silently change every derived secret.
+  if (!value || !value.trim() || value.length < MIN_MASTER_KEY_LENGTH) return null;
   return value;
 }
 

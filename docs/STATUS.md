@@ -24,7 +24,7 @@ never deleted.
 | Push CI at head | run 51802393817 literal **success**; CodeQL run 51802393702 success |
 | Scheduled screens CI | run 52090184075 (2026-12-27) literal **failure** — seed step, see Open items |
 | Product / API / MCP | `3.0.0-beta.1` / OpenAPI `2.0.0` / MCP `0.1.0-prep` unexposed (`docs/versioning.md`) |
-| Migrations | `000`–`054`, next free `055` (`migrations/`) |
+| Migrations | `000`–`055`, next free `056` (`migrations/`) |
 | Local `~/workspace/seat-invitation` | NOT a git repo, drifted — never push as-is; workers use pristine remote-head trees |
 
 Live text checks are not visual proof. Verdict is **FIX-closer,
@@ -46,18 +46,25 @@ price/lock/registration, no guest data in AI prompts.
 
 ## Open items (owner + proof; detail in linked docs)
 
-1. **Screens CI seed failure** — weekly job sets no
-   `GUEST_TOKEN_PEPPER`; demo seeding fails closed since
+1. **Screens CI seed failure + axe not CI-wired** — weekly job
+   sets no `GUEST_TOKEN_PEPPER`; demo seeding fails closed since
    migration 052 (reproduced locally; seed passes with a scratch
-   pepper). Fix + axe step staged in the working tree's
-   `ci.yml`; **blocked on workflow-push permission** (browser
+   pepper). The exact pending `ci.yml` changes (scratch pepper for
+   screens + lighthouse, unmasking the lighthouse seed's `|| true`,
+   the `npm run test:a11y` axe step) are written out in
+   `docs/ci-workflow-pending.md`; **none of them are in the tree's
+   `ci.yml` yet — blocked on workflow-push permission** (browser
    upload or workflow-scoped credential). Axe stays manual-local
-   (`npm run test:a11y`, 13/13 EN/AR 390 last run), not a CI gate.
+   (`npm run test:a11y`, 17/17 EN/AR 390 on 2026-12-28 incl.
+   door runtime + organizer room), not a CI gate, and even wired
+   into the screens job it would be weekly/manual, not a per-PR
+   gate.
 2. **Shady eyes/phone PASS** on the live head; stranger-alone and
    real-phone door rehearsals (`docs/stranger-alone-protocol.md`).
 3. **Guest-token HIGH** narrowed, not closed: operator
-   backfill/soak/contract/backup rotation
-   (`docs/adr-guest-credential-derivation.md`).
+   backfill/soak/contract/backup rotation, gated by the
+   counts-only `scripts/backfill-guest-credentials.ts --check`
+   (runbook in `docs/adr-guest-credential-derivation.md`).
 4. **Neon restore drill + opening-storm load proof**
    (`docs/backup-drill.md`); lab numbers are not event proof.
 5. **Domain + email sender** decision (Shady, one question when

@@ -8,8 +8,10 @@
  * accessibility >= 0.90 score gate. A score gate tolerates real
  * violations (0.90 is not zero), desktop misses the phone layout
  * our guests actually use, and Lighthouse cannot scan the guest
- * invitation behind a token. This spec is the zero-violations gate
- * on the core surfaces at 390px, EN + AR. It complements, never
+ * invitation behind a token, the door, or the organizer room.
+ * This spec is the zero-violations gate on the core surfaces
+ * (landing/templates/pricing/studio/guest/door/organizer)
+ * at 390px, EN + AR. It complements, never
  * replaces, the lighthouse job.
  *
  * SCOPE — WCAG 2.0/2.1 A + AA tags only. Deliberately NOT in
@@ -54,6 +56,7 @@ async function scanPage(
   browser: Browser,
   lang: Lang,
   theme: "light" | "dark" = "light",
+  sessionCookieHeader?: string,
 ): Promise<{ page: Page; close: () => Promise<void> }> {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -61,6 +64,19 @@ async function scanPage(
   });
   await context.addCookies([
     { name: "seat-invitation-lang", value: lang, url: BASE },
+    // Organizer room is account-based: ?host= alone lands on the
+    // private gate (proven by screenshot REC-6E), so the owning
+    // account's session cookies from global setup ride along.
+    ...(sessionCookieHeader
+      ? sessionCookieHeader
+          .split(";")
+          .map((part) => part.trim())
+          .filter(Boolean)
+          .map((part) => {
+            const eq = part.indexOf("=");
+            return { name: part.slice(0, eq), value: part.slice(eq + 1), url: BASE };
+          })
+      : []),
   ]);
   if (theme === "dark") {
     await context.addInitScript(() => {
@@ -170,6 +186,55 @@ for (const lang of ["en", "ar"] as const) {
     const { page, close } = await scanPage(browser, lang);
     try {
       await expectNoViolations(page, `${BASE}/invite/${token}`);
+    } finally {
+      await close();
+    }
+  });
+}
+
+// Door + organizer (REC-6E): the night surfaces were the axe gap —
+// landing/studio/guest were gated, the door team and organizer
+// rooms were not. Same baseline event from global setup (scratch
+// DB only, deleted by teardown), same URLs as money-screens.spec.ts.
+for (const lang of ["en", "ar"] as const) {
+  test(`axe door ${lang} 390`, async ({ browser }) => {
+    const doorLink = process.env.BASELINE_DOOR_LINK;
+    if (!doorLink) {
+      throw new Error(
+        "BASELINE_DOOR_LINK missing — global setup did not run; refusing to scan the door-link gate and call it the door.",
+      );
+    }
+    const { page, close } = await scanPage(browser, lang);
+    try {
+      await page.goto(doorLink, { waitUntil: "networkidle", timeout: 30_000 });
+      const body = await page.evaluate(() => document.body.innerText);
+      expect(body).not.toContain("This door needs its door link");
+      expect(body).not.toContain("الباب ده محتاج رابط الباب");
+      await expectNoViolations(page, doorLink);
+    } finally {
+      await close();
+    }
+  });
+
+  test(`axe organizer ${lang} 390`, async ({ browser }) => {
+    const eventId = process.env.BASELINE_EVENT_ID;
+    const hostSecret = process.env.BASELINE_HOST_SECRET;
+    const sessionCookie = process.env.BASELINE_COOKIE;
+    if (!eventId || !hostSecret || !sessionCookie) {
+      throw new Error(
+        "BASELINE_EVENT_ID/BASELINE_HOST_SECRET/BASELINE_COOKIE missing — global setup did not run; refusing to scan a guessed organizer URL.",
+      );
+    }
+    const { page, close } = await scanPage(browser, lang, "light", sessionCookie);
+    try {
+      const url = `${BASE}/events/${eventId}?host=${hostSecret}`;
+      await page.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
+      const body = await page.evaluate(() => document.body.innerText);
+      // Scanning the private gate and calling it the organizer
+      // room would be a false gate — fail loudly instead.
+      expect(body).not.toContain("This dashboard is private");
+      expect(body).not.toContain("دي لوحة المضيف");
+      await expectNoViolations(page, url);
     } finally {
       await close();
     }

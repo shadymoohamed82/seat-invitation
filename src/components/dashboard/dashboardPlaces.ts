@@ -226,9 +226,23 @@ export function homeFactLine(s: HomeFactStats, lang: "en" | "ar"): string {
       : "No guests yet — add your guests or share the invitation link.";
   }
   const parts: string[] = lang === "ar"
-    ? [`${s.confirmed} شخصًا أكّدوا الحضور`, `${s.pending} شخصًا لسه ما ردّوش`]
-    : [`${s.confirmed} people confirmed`, `${s.pending} people haven't replied`];
+    ? [
+        s.confirmed === 1 ? "شخص واحد أكّد الحضور" : `${s.confirmed} شخصًا أكّدوا الحضور`,
+        s.pending === 1 ? "شخص واحد لسه ما ردّش" : `${s.pending} شخصًا لسه ما ردّوش`,
+      ]
+    : [
+        s.confirmed === 1 ? "1 person confirmed" : `${s.confirmed} people confirmed`,
+        s.pending === 1 ? "1 person hasn't replied" : `${s.pending} people haven't replied`,
+      ];
   if (s.arrived > 0)
-    parts.push(lang === "ar" ? `${s.arrived} شخصًا وصلوا` : `${s.arrived} people arrived`);
+    parts.push(
+      lang === "ar"
+        ? s.arrived === 1
+          ? "شخص واحد وصل"
+          : `${s.arrived} شخصًا وصلوا`
+        : s.arrived === 1
+          ? "1 person arrived"
+          : `${s.arrived} people arrived`,
+    );
   return parts.join(" · ");
 }

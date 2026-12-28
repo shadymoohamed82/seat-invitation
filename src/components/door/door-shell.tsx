@@ -20,7 +20,7 @@ export interface DoorBlocks {
 export function doorShell(ctx: DoorCtx, blocks: DoorBlocks) {
   const { eventId, dict, lang, eventName, eventDate, pinSet, isNameList, scanOpen,
     setScanOpen, metaError, metaLoading, pinInput, setPinInput, unlocked, pinError, doorLocked,
-    pinBusy, outbox, arrivedList, finished, sync, tryPin, loadMeta, refreshPending } = ctx;
+    pinBusy, outbox, arrivedList, historyError, retryHistory, finished, sync, tryPin, loadMeta, refreshPending } = ctx;
   const { rushBlock, scanBlock, typeCodeBlock, noticeBlock, resultBlock,
     searchBlock, detailBlock, listBlock } = blocks;
 return (
@@ -256,6 +256,22 @@ return (
         {detailBlock}
         {listBlock}
       </>
+    )}
+
+    {finished && unlocked && historyError && (
+      <div className="mt-6">
+        <p className="text-sm font-semibold" role="alert" style={{ color: "var(--chrome-danger)" }}>
+          {dict.doorHistoryFailed}
+        </p>
+        <button
+          type="button"
+          onClick={retryHistory}
+          className="pill-action mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
+          style={{ borderColor: "var(--gold-hairline-solid)" }}
+        >
+          {dict.tryAgain}
+        </button>
+      </div>
     )}
 
     {/* Finished-event history: who arrived, with entry times. */}

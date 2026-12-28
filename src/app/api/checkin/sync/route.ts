@@ -3,7 +3,7 @@ import { checkinSyncBodySchema as syncSchema } from "@/lib/shared/api-schemas/ch
 import { syncCheckIns } from "@/features/checkin";
 import { recordWalkIn, OperationConflictError } from "@/features/door-rush";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
-import { doorPinMatches, getEvent } from "@/features/events";
+import { getEvent, upgradeDoorPinIfLegacy, verifyDoorPin } from "@/features/events";
 import { getGuestByEntryCode, getGuestById } from "@/features/guests";
 import { isAccessBlocked } from "@/features/access";
 import { requireDoorCredential } from "@/lib/door-credential";
@@ -50,11 +50,12 @@ export async function POST(req: NextRequest) {
       if (!event) continue;
       const credGate = await requireDoorCredential(req, resolvedEventId, e.doorCredential);
       if (credGate) return credGate;
-      if (event?.doorPin && !doorPinMatches(event.doorPin, e.pin)) {
+      if (event?.doorPin && !(await verifyDoorPin(event.doorPin, e.pin))) {
         const pinLimited = await enforceRateLimit(req, "doorPin", `door-pin:${resolvedEventId}`);
         if (pinLimited) return pinLimited;
         return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
+      if (event?.doorPin) await upgradeDoorPinIfLegacy(resolvedEventId, event.doorPin, e.pin);
     }
     // Access slice 1: a draft has no door, so its queued entries
     // can never succeed — reject them permanently (the outbox

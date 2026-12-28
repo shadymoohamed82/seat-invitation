@@ -25,6 +25,8 @@ The gate fails when a route is over its recorded budget in
 | `/door` | 134 kB | 150 kB | Door team on the night, venue Wi-Fi, queue behind them |
 | `/templates/sample/[key]` | 135 kB | 150 kB | Live sample a prospect opens before signing up |
 | `/pricing` | 111 kB (2026-12-22) | 125 kB | The money page — founding amounts, lock-off honesty |
+| `/studio` | 327 kB (2026-12-28) | 360 kB | Invitation studio — heaviest self-serve surface, gated REC-6E (was ungated) |
+| `/events/[id]` | 393 kB (2026-12-28) | 435 kB | Organizer room — heaviest route overall, gated REC-6E (was ungated) |
 
 CSS is measured and reported but not gated (Next reports it
 separately too). A budgeted route missing from the build output —
@@ -42,7 +44,7 @@ Exit 0 = within budget, 1 = over budget / route missing,
 `--next-dir` / `--budgets` to point elsewhere (the test suite uses
 these against fixture builds: `tests/bundle-budget.test.ts`).
 
-CI runs the gate in the `test` job immediately after
+CI runs the gate in the `build` job immediately after
 `npm run build` (`.github/workflows/ci.yml`, step "Bundle budget
 (first-load JS per route)").
 

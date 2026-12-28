@@ -39,8 +39,8 @@ import { getDb, hasAmbientTransaction, row, rows, type DbAdapter } from "@/lib/d
 import { CODE_ALPHABET, entryCodePrefix } from "@/lib/tokens";
 
 export const GUEST_TOKEN_PEPPER_ENV = "GUEST_TOKEN_PEPPER";
-const MIN_PEPPER_LENGTH = 32;
-const DEV_PEPPER = "seat-invitation-dev-only-guest-pepper-do-not-use-in-prod";
+export const MIN_PEPPER_LENGTH = 32;
+export const DEV_PEPPER = "seat-invitation-dev-only-guest-pepper-do-not-use-in-prod";
 
 export interface Pepper {
   id: string;
@@ -77,7 +77,14 @@ export function configuredPeppers(
   if (usable(bare)) byId.set("v1", bare);
   for (const [key, value] of Object.entries(env)) {
     const m = /^GUEST_TOKEN_PEPPER_V(\d+)$/.exec(key);
-    if (m && usable(value)) byId.set(`v${m[1]}`, value);
+    // Bare GUEST_TOKEN_PEPPER IS v1: a conflicting _V1 alias must
+    // never silently replace the pepper existing v1 guests were
+    // minted under (their codes would stop verifying and their
+    // links stop re-displaying). First wins; the readiness check
+    // names the conflict for the operator (REC-6 lane A).
+    if (m && usable(value) && !byId.has(`v${m[1]}`)) {
+      byId.set(`v${m[1]}`, value);
+    }
   }
   const peppers = [...byId.entries()]
     .map(([id, value]) => ({ id, value }))
@@ -111,6 +118,7 @@ export function requireCurrentPepper(): Pepper {
   if (!pepper) throw new GuestCredentialPepperError();
   return pepper;
 }
+
 
 function pepperById(id: string | null | undefined): Pepper | null {
   if (!id) return null;
@@ -443,18 +451,26 @@ export function resolveGuestCredentials(r: Record<string, unknown>): {
 } {
   const legacyToken = (r.token as string | null) ?? null;
   const legacyCode = (r.entry_code as string | null) ?? null;
-  if (legacyToken !== null || legacyCode !== null) {
-    return { token: legacyToken, entryCode: legacyCode };
-  }
   const pepper = pepperById(r.pepper_id as string | null);
   const guestId = r.id as string | undefined;
-  if (!pepper || !guestId) return { token: null, entryCode: null };
+  // Per field (REC-6 lane A): a partial-legacy row (one plaintext
+  // column retained, the other cleared) still recomputes the
+  // cleared side instead of displaying nothing. Derivation only
+  // at version >= 1 — allocation starts at 1, so a version-0
+  // derived display could never match the stored lookup hash;
+  // showing it would hand out a dead link. Fail closed instead.
+  const tokenVersion = Number(r.token_version ?? 0);
+  const codeVersion = Number(r.code_version ?? 0);
   return {
-    token: deriveGuestToken(pepper.value, guestId, Number(r.token_version ?? 1)),
-    entryCode: deriveEntryCode(
-      pepper.value, guestId, Number(r.code_version ?? 1),
-      (r.entry_code_prefix as string | null) ?? "XX",
-    ),
+    token: legacyToken ?? (pepper && guestId && tokenVersion >= 1
+      ? deriveGuestToken(pepper.value, guestId, tokenVersion)
+      : null),
+    entryCode: legacyCode ?? (pepper && guestId && codeVersion >= 1
+      ? deriveEntryCode(
+          pepper.value, guestId, codeVersion,
+          (r.entry_code_prefix as string | null) ?? "XX",
+        )
+      : null),
   };
 }
 
@@ -472,6 +488,7 @@ export async function backfillGuestCredentialHashes(): Promise<{
   entryCodeHashes: number;
   entryCodesSkippedNoPepper: number;
   entryCodeCollisions: number;
+  tokenCollisions: number;
 }> {
   const db = await getDb();
   const legacy = rows<{ id: string; token: string | null; entry_code: string | null;
@@ -487,13 +504,28 @@ export async function backfillGuestCredentialHashes(): Promise<{
   let entryCodeHashes = 0;
   let entryCodesSkippedNoPepper = 0;
   let entryCodeCollisions = 0;
+  let tokenCollisions = 0;
   for (const g of legacy) {
     if (g.token && !g.token_hash) {
-      tokenHashes += (await db.prepare(
-        // Plaintext-unchanged guard: a credential rotated between
-        // SELECT and UPDATE must never receive the old hash.
-        `UPDATE guests SET token_hash = ? WHERE id = ? AND token = ? AND token_hash IS NULL`,
-      ).run(tokenLookupHash(g.token), g.id, g.token)).changes;
+      try {
+        tokenHashes += (await db.prepare(
+          // Plaintext-unchanged guard: a credential rotated between
+          // SELECT and UPDATE must never receive the old hash.
+          `UPDATE guests SET token_hash = ? WHERE id = ? AND token = ? AND token_hash IS NULL`,
+        ).run(tokenLookupHash(g.token), g.id, g.token)).changes;
+      } catch (err) {
+        // Another guest already holds this token's lookup hash
+        // (e.g. minted derived while this guest was tombstoned,
+        // then restored legacy). Count and continue (REC-6 lane
+        // A): one collision must not abort the whole operator
+        // run and lose every count behind it. The script exits
+        // non-zero and readiness keeps the gate shut until the
+        // operator rotates the legacy guest (the token string is
+        // the hash holder's credential, so hash-first lookup
+        // resolves to the holder — never leave this state live).
+        if (!collidedCredential(err)) throw err;
+        tokenCollisions++;
+      }
     }
     if (g.entry_code && !g.entry_code_hash) {
       if (!pepper) {
@@ -510,16 +542,23 @@ export async function backfillGuestCredentialHashes(): Promise<{
         if (clash) {
           entryCodeCollisions++;
         } else {
-          entryCodeHashes += (await db.prepare(
-            `UPDATE guests SET entry_code_hash = ? WHERE id = ? AND entry_code = ? AND entry_code_hash IS NULL`,
-          ).run(entryCodeLookupHash(pepper.value, g.entry_code), g.id, g.entry_code)).changes;
+          try {
+            entryCodeHashes += (await db.prepare(
+              `UPDATE guests SET entry_code_hash = ? WHERE id = ? AND entry_code = ? AND entry_code_hash IS NULL`,
+            ).run(entryCodeLookupHash(pepper.value, g.entry_code), g.id, g.entry_code)).changes;
+          } catch (err) {
+            // Racing writer landed the same hash after the clash
+            // check: same counted-collision contract as tokens.
+            if (!collidedCredential(err)) throw err;
+            entryCodeCollisions++;
+          }
         }
       }
     }
   }
   return {
     tokenHashes, entryCodeHashes, entryCodesSkippedNoPepper,
-    entryCodeCollisions,
+    entryCodeCollisions, tokenCollisions,
   };
 }
 

@@ -61,7 +61,7 @@ export {
   finalizeEventCreation,
 } from "./creation-orchestration";
 export type { CreatedEventCore } from "./creation-orchestration";
-export { getEvent, hashDoorPin, doorPinMatches } from "./event-read";
+export { getEvent, hashDoorPin, hashDoorPinSecure, doorPinMatches, verifyDoorPin, doorPinNeedsUpgrade, upgradeDoorPinIfLegacy } from "./event-read";
 export { deleteEvent, getDeletedEvent, getDeletedEventByToken } from "./delete";
 export type { DeletedEvent } from "./delete";
 export { duplicateEvent } from "./duplicate";
@@ -79,7 +79,7 @@ export {
 } from "./demo-cleanup";
 export { eventVersion, eventVersionIfExists, eventVersionWithRequests, inviteVersionByToken, requestsVersion } from "./live/fingerprints";
 export { listVisibleEvents } from "./listing";
-export { eventStats, mealBookingCounts } from "./stats";
+export { eventStats, isMissingSampleColumnError, mealBookingCounts } from "./stats";
 export type { EventStats } from "./stats";
 export {
   updateEventSettings,

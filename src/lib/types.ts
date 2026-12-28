@@ -337,12 +337,11 @@ export interface Event {
    * the door page works exactly as before. When set, the door page
    * asks for the PIN before any code works.
    *
-   * v2.5.1 (P0 SECURITY): this is NEVER the PIN itself. Since v2.5.1
-   * it is stored as `sha256:<hex>` (see hashDoorPin) — a leaked
-   * database backup must not hand out the door PIN, exactly like the
-   * host secret hash. Rows written before v2.5.1 may still hold the
-   * plaintext PIN; doorPinMatches accepts those until the host next
-   * saves Settings (which re-hashes). This field must NEVER be
+   * SECURITY: newly set PINs are salted scrypt (`scrypt-pin$v1$…`,
+   * see hashDoorPinSecure) — a leaked database must not hand out
+   * the door PIN. Legacy `sha256:<hex>` / pre-v2.5.1 plaintext rows
+   * still verify (verifyDoorPin) and upgrade in place on first
+   * successful door verify. This field must NEVER be
    * serialised to a client — use publicEvent() at every API / RSC
    * boundary. */
   doorPin: string | null;

@@ -263,7 +263,9 @@ export async function admitWalkIn(eventId: string, guestId: string): Promise<Wal
     return { g, outcome: "admitted" as const, enteredAt, replayed: upd.changes !== 1, changed: upd.changes === 1 };
   });
   if (result.changed) {
-    await recordAudit(eventId, "walkin_admitted", "host", `Walk-in admitted: ${result.g.name} (${result.g.party_size})`);
+    // Audit detail carries ids/counts only (audit.ts privacy
+    // contract) — never the guest name, which would outlive erasure.
+    await recordAudit(eventId, "walkin_admitted", "host", `Walk-in admitted: guest:${result.g.id} (${result.g.party_size})`);
   }
   return {
     outcome: result.outcome, guestId: result.g.id, guestName: result.g.name,
@@ -287,7 +289,7 @@ export async function declineWalkIn(eventId: string, guestId: string): Promise<W
     return { g, changed: upd.changes === 1 };
   });
   if (result.changed) {
-    await recordAudit(eventId, "walkin_declined", "host", `Walk-in declined: ${result.g.name} (${result.g.party_size})`);
+    await recordAudit(eventId, "walkin_declined", "host", `Walk-in declined: guest:${result.g.id} (${result.g.party_size})`);
   }
   return { outcome: "closed", guestId: result.g.id, guestName: result.g.name, partySize: result.g.party_size, enteredAt: null, replayed: !result.changed };
 }

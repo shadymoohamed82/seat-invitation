@@ -107,13 +107,19 @@ export async function removeGuest(guestId: string): Promise<void> {
  * (v2.5, B). The guest comes back INVITED with their original token
  * and entry code — their old link works again — but with no seats:
  * the removal released them. Returns false when nothing can be restored. */
-export async function restoreGuest(guestId: string, eventId?: string): Promise<boolean> {
+export async function restoreGuest(guestId: string, eventId: string): Promise<boolean> {
   const db = await getDb();
   // json_extract is SQLite-only; on Postgres the bridge has no such
-  // function, so the lookup scans the (small) tombstone table and
-  // parses the snapshots in code — the same on both stores.
+  // function, so the lookup parses snapshots in code — the same on
+  // both stores. Scoped to THIS event (idx_deleted_guests_event,
+  // migration 055): the old unscoped SELECT loaded every tenant's
+  // tombstone snapshots into memory on each undo. Both callers
+  // (guest route, bulk undo) already proved host access to the
+  // event, so the scope is also the isolation wall.
   const found = rows<Record<string, unknown>>(
-    await db.prepare(`SELECT * FROM deleted_guests`).all(),
+    await db.prepare(
+      `SELECT token, snapshot FROM deleted_guests WHERE event_id = ?`,
+    ).all(eventId),
   ).find((r) => {
     try {
       return (JSON.parse(r.snapshot as string) as { id?: string }).id === guestId;
@@ -132,7 +138,7 @@ export async function restoreGuest(guestId: string, eventId?: string): Promise<b
   // may only restore that event's guests. Without this scope the
   // restore route returned another event's full guest row (token,
   // entry code, phone) to any host — or to anyone via the demo.
-  if (eventId !== undefined && snap.eventId !== eventId) return false;
+  if (snap.eventId !== eventId) return false;
   const event = await getEvent(snap.eventId as string);
   if (!event) return false;
   await withTransaction(async (tx) => {

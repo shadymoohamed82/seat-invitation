@@ -16,6 +16,13 @@ the event's presence, prints timings, deletes everything. It
 **refuses to run when `DATABASE_URL` is set**, so it can never touch
 the live Neon database, and it never puts test data on live.
 
+Re-measured 2026-12-28 (recovery6 lane C, base `da2fd4d`, local
+SQLite scratch, `--guests=1000`): 58 tables, 1,137 rows,
+1,186,969 backup bytes; seed+migrate 3,792 ms, backup 278 ms,
+restore+verify 3,918 ms, checksum verified, 0 mismatches —
+`BACKUP DRILL: PASS`. Local path only; Neon instant-restore
+remains undrilled (runbook below), staging PG proof still owed.
+
 Measured 2026-12-15 (demo-size, 46 tables, 137 rows, 54 KB):
 restore+verify 1,206 ms. Re-measured 2026-12-16 (hardening round 2
 slice B, base `5ffa17e`, local SQLite scratch, machine under

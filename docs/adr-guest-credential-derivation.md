@@ -102,6 +102,50 @@ exposes **legacy** guests' credentials (every guest created before
 this deploy who has not rotated). Derived guests are safe without
 the pepper. This is a narrowing of the HIGH, not its closure.
 
+## Operator sequence (runbook; REC-6 lane A)
+
+Counts-only readiness makes each step provable without printing a
+token, code, hash or pepper value:
+`npx tsx scripts/backfill-guest-credentials.ts --check` (read-only;
+exit 0 only when the phase-2 gate evidence below is complete — it
+never declares the HIGH closed). The bare `GUEST_TOKEN_PEPPER` is
+v1; never also set `GUEST_TOKEN_PEPPER_V1` to a different value
+(the check names that conflict, and bare v1 wins in code).
+
+1. **Pepper set** — `GUEST_TOKEN_PEPPER` (≥32 chars, dedicated,
+   backed up separately from DB backups) in the deployment env.
+   Impact: minting unblocks; existing legacy links/codes unchanged.
+   Verify: `--check` shows `current=v1`, `devPepper=false`, no
+   `unusablePepperEnv`. Stop/rollback: removing it re-blocks
+   minting only; derived token links still open by hash, derived
+   entry codes stop verifying — do not remove once derived guests
+   exist.
+2. **Backfill** — `npx tsx scripts/backfill-guest-credentials.ts`
+   with the production pepper + database in env. Idempotent,
+   plaintext untouched. Impact: lookups go hash-first; no link or
+   code changes. Verify: exit 0 and `--check` shows
+   `missingTokenHashes=0 missingEntryCodeHashes=0`. A counted
+   token/entry-code collision exits non-zero: rotate the legacy
+   guest (organizer revoke) and re-run — never hand-edit hashes.
+3. **Soak** — leave phase 1 live through real events; re-run
+   `--check` before the contract. Verify: gate READY,
+   `derivedPepperMissing=0`, and note `legacyPlaintextGuests`,
+   `tombstonePlaintextKeys`, `tombstoneSnapshotPlaintext` — those
+   counts are what the contract removes, and the size of the
+   legacy re-display decision in step 4.
+4. **Legacy re-display decision (operator/Shady)** — remaining
+   legacy guests either rotate-on-reshare (new link/code, old dies)
+   or accept link-works-but-not-re-displayable after the contract.
+   No code in this lane makes that call.
+5. **Contract migration** (future package, not this lane) — null/
+   drop `guests.token`/`entry_code`, rename tombstone key columns,
+   scrub pre-052 tombstone plaintext, delete plaintext-verify
+   fallbacks. Only after steps 1–4 are proven by `--check` counts.
+6. **Backup rotation** — pre-contract backups still contain legacy
+   plaintext; expire/rotate retention and treat any retained copy
+   as credential-bearing until it ages out. Only after 5 + 6 is
+   the HIGH closed.
+
 ## Phase 2 — contract (named, not done)
 
 After the operator confirms (1) `GUEST_TOKEN_PEPPER` set in

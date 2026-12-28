@@ -1,7 +1,11 @@
 # k6 — S-23, the 300-guest night
 
-`night-300.js` is the load proof for the 300-guest night (open-source
-guide §5.2): 300 guests confirming (hold → confirm) at 60/min, then
+`night-300.js` is the manual load scenario for the 300-guest night
+(open-source guide §5.2) — a scenario, not a recorded proof:
+no CI job runs it and it has no current recorded run (k6 is not
+installed in the team environment; see docs/pg-race-proof.md).
+Its shape is a night at event arrival rates, not 300 concurrent
+requests — never cite it as "300 concurrent" proof. It models: 300 guests confirming (hold → confirm) at 60/min, then
 300 check-ins at the door at 30/min, with the dashboard/guest read
 poll running through the whole night. Arrival-rate executors (the
 open model) throughout; thresholds fail the run (p95 < 500 ms,
@@ -23,9 +27,11 @@ scratch event + 300 guests and deletes the event in `teardown()`.
 
 k6 is the OSS CLI (free, AGPL-3.0) — download the binary from GitHub
 releases into the round TMPDIR. Grafana Cloud k6 (paid) is NOT used.
-Until this scenario lands, the interim S-23 evidence is
+The interim S-23 evidence until a recorded night-300 run exists is
 `scripts/load-test.ts` (`npm run load:test`, fetch-based, booking
-path only, local production build only).
+path only, local production build only) plus `npm run load:poll` —
+small-N / poll-shape smoke, never a substitute for this scenario,
+and none of them is opening-storm or real-event proof.
 
 ## Tuning
 
