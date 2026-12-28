@@ -41,12 +41,10 @@ describe("declutter round 3", () => {
     expect(panel).toContain("journey.previewLabel");
   });
 
-  it("door: work leads, edition mark quiet at the foot", () => {
+  it("door: work leads, no edition mark on the operational tool (P1-F)", () => {
     const door = read("src/features/door/door-picker.tsx");
-    expect(door).toContain("<EditionMark dict={dict} />");
-    expect(door.indexOf("dict.checkinPickEvent")).toBeLessThan(
-      door.indexOf("<EditionMark"),
-    );
+    expect(door).toContain("dict.checkinPickEvent");
+    expect(door).not.toContain("<EditionMark");
   });
 
   it("occasion home: one Needs-you first, no duplicate strips (P3)", () => {

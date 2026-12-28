@@ -33,6 +33,7 @@ import DashboardPlace, { RoomMore, useDashboardPlace, useMountedWhenActive } fro
 import RoomDoors, { PhaseLine } from "./dashboard/RoomDoors";
 import InvitationRoom from "./dashboard/InvitationRoom";
 import GuestManager from "./GuestManager";
+import GuestsSummary from "./guests/GuestsSummary";
 import DoorCredentialPanel from "./dashboard/DoorCredentialPanel";
 import NightVerdict from "./dashboard/NightReadiness";
 import { nightVisible } from "./dashboard/dashboardPlaces";
@@ -192,7 +193,10 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           </RoomMore>
         </DashboardPlace>
 
-        <DashboardPlace {...placeProps("guests")}>
+        {/* P1-D: the reply counts are this room's verdict — the
+            generic purpose line + summary stacked two verdicts. */}
+        <DashboardPlace {...placeProps("guests")}
+          verdict={guests.length > 0 ? <GuestsSummary guests={guests} /> : undefined}>
           {staleLine}
           {guestsVisited && <GuestManager eventId={eventId} isDemo={isDemo} embedded />}
           {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} active={place.active === "guests"} />}

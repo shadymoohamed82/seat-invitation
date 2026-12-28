@@ -29,7 +29,7 @@ export const ar: Dict = {
   // {count} / {taken} are rendered from live data, never hardcoded.
   sampleGuest: "ضيف تجريبي",
   demoSampleCountsNote: "منهم {count} ضيف تجريبي عشان تشوف القاعة وهي بتتملي — الديمو بيتجدد كل يوم.",
-  demoHallLegend: "الدهبي فاضي · النبيتي محجوز — {taken} محجوزين لحد دلوقتي.",
+  demoHallLegend: "{taken} مقعد اتحجزوا لحد دلوقتي.",
   // v1.5 (P1-5): "ما زلنا بانتظار" تعرض أول ٢٠ فقط — نقول ذلك، ونترك
   // للمضيف رؤية الجميع.
   showingOf: "عرض {shown} من {total}", showAll: "عرض الكل",
@@ -227,6 +227,7 @@ export const ar: Dict = {
   conflictWhy:
     "تسجيل الحضور ده اتسجل قبل كده لضيف تاني، فمتحسبش مرة تانية.",
   conflictNext: "سجّل حضور الضيف تاني بمسحة جديدة.",
+  doorQueuedTitle: "مستنية المزامنة",
   doorQueued: "مستنية — هتتزامن لما الإنترنت يرجع",
   doorFinishedTitle: "الفعالية دي خلصت",
   doorFinishedWhy: "الباب اتقفل — العرض ده سجل بس. مينفعش تسجيل حضور بعد كده.",
@@ -2072,6 +2073,7 @@ export const ar: Dict = {
   homeHallsAction: "ضيف قاعتي",
   homeHallNewEvent: "مناسبة جديدة في القاعة دي",
   homeHallSeats: "{count} مقعد",
+  hallCapacity: "بتقعد {count} ضيف",
   homeHallSetups: "{count} إعدادات جاهزة",
   homeHallSetupOne: "إعداد جاهز واحد",
   homeHallPastNights: "{count} ليالي فاتت",
@@ -2098,9 +2100,8 @@ export const ar: Dict = {
   hallSavedWhat: "دلوقتي عايشة في قاعاتي — ابدأ أي ليلة منها بضغطة واحدة.",
   hallGoHomeAction: "روح لقاعاتي",
   hallPhotoAction: "ضيف صورة القاعة",
-  hallPhotoWhat: "اختياري. الصورة بتتحفظ مرة واحدة وبتفضل فاكراها القاعة.",
+  hallPhotoWhat: "صورة اختيارية بتفضل مع القاعة — بنقترح منها خريطة، وانت تراجعها وتصلّحها قبل الحفظ. مفيش حاجة متفبركة.",
   hallReadPhotoAction: "اقرا الصورة",
-  hallVisionWhat: "بنقترح خريطة من الصورة — وانت تراجعها وتصلّحها قبل الحفظ. مفيش حاجة متفبركة.",
   hallOneTapTitle: "مناسبة جديدة في {hall}",
   hallEventNameLabel: "اسم المناسبة أو العميل",
   hallEventDateLabel: "التاريخ والوقت",
@@ -2538,7 +2539,7 @@ export const ar: Dict = {
   guestFilterAnyMeal: "أي وجبة",
   guestFilterAnyTable: "أي طاولة",
   guestFilterAnyGroup: "أي مجموعة",
-  guestFilterShowing: "عرض {shown} من {total}",
+  guestFilterShowing: "عرض {shown} من {total} ضيف",
   guestFilterClear: "امسح الفلاتر",
   guestFilterNoResults: "مفيش ضيوف مطابقين",
   guestFilterNoResultsBody: "محدش مطابق للبحث والفلاتر دي. امسحها عشان تشوف الكل تاني.",

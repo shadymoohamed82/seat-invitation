@@ -7,6 +7,31 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- REC-1 P1-F door one job (2026-12-28): door surface
+  decluttered to one gold action and a verdict hero, picker
+  lazy-loaded; door first-load bundle 148.8 to 144.4 kB gzip,
+  budget unchanged. FIX-closer, not PASS.
+
+- REC-1 P1-E hall calm (2026-12-28): hall surfaces calmed,
+  capacity stated plainly, map first, touch targets 44px.
+  FIX-closer, not PASS.
+
+- REC-1 P1-D organizer rooms (2026-12-28): organizer rooms
+  decluttered to one gold action with a plain verdict first.
+  FIX-closer, not PASS.
+
+- REC-1 P1-C guest worlds (2026-12-28): guest invitation
+  contrast raised, label-in-name fixed, ghost copy grepped
+  out of guest surfaces. FIX-closer, not PASS.
+
+- REC-1 P1-B studio parity + occlusion (2026-12-28): studio
+  phone pill stacks in the teddy column with bottom safe-area
+  (neither teddy nor pill removed), floating guest-test pill
+  appears only after preview scrolls off, sealed preview +
+  names + date inside the 390 fold EN/AR; preview=published
+  feed parity pinned across occasions/designs/looks/langs.
+  Bundle zero raise, axe manual-local 0. FIX-closer, not PASS.
+
 - REC-1 P1-A landing truth + fold (2026-12-28): landing
   title/meta/OG/share now carry the H1 organizer-core promise
   EN/AR («ليلة واحدة، من الدعوة لحد الباب»); hero sub-line

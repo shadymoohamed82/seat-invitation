@@ -62,6 +62,11 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   // Reply-as-guest test (Design42); testRun re-seals on retry.
   const [guestTest, setGuestTest] = useState(false);
   const [testRun, setTestRun] = useState(0);
+  // REC-1 P1-B occlusion: the floating "see it as guests" pill
+  // exists for when the host is down in the steps — while the
+  // preview itself is on screen it only covers the names at
+  // the fold, so it stays away until the preview scrolls off.
+  const [previewInView, setPreviewInView] = useState(true);
   const [showAllLooks, setShowAllLooks] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   // Publish/resume state machine: one draft = one occasion,
@@ -74,6 +79,17 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     setDraft,
     onDiscard: () => setOpenStep("occasion"),
   });
+
+  useEffect(() => {
+    const el = document.getElementById("studio-preview");
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([entry]) => setPreviewInView(entry.isIntersecting),
+      { threshold: 0.15 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [created]);
 
   // Restore the local draft once (claim-on-signup: it waited here).
   useEffect(() => {
@@ -246,14 +262,14 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   const field =
     "mt-2 w-full rounded-xl border bg-white px-4 py-3 text-[var(--ink,#3B2A1E)]";
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-40 pt-6 lg:pb-16">
+    <main data-studio-safe-area className="mx-auto max-w-6xl px-4 pb-40 pt-4 sm:pt-6 lg:pb-16">
       <header className="max-w-2xl">
         <p className="eyebrow eyebrow-gold">{dict.studioGuideEyebrow}</p>
-        <h1 className="font-serif mt-2 text-3xl font-semibold sm:text-4xl">{dict.editorTitle}</h1>
-        <p className="mt-2 text-sm leading-relaxed opacity-80 sm:text-base">{dict.studioGuideWhat}</p>
+        <h1 className="font-serif mt-1 text-[1.65rem] font-semibold leading-tight sm:mt-2 sm:text-4xl">{dict.editorTitle}</h1>
+        <p className="mt-1 text-sm leading-relaxed opacity-80 sm:mt-2 sm:text-base">{dict.studioGuideWhat}</p>
       </header>
 
-      <div className="mt-6 grid items-start gap-8 lg:mt-8 lg:grid-cols-[1fr_380px]">
+      <div className="mt-4 grid items-start gap-8 lg:mt-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-3">
           {/* Transform1: one step open, the rest summary rows.
               Design43: no welcome card — step 1 IS the first
@@ -523,14 +539,18 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
           onRestartTest={() => setTestRun((r) => r + 1)}
           onPreviewTap={handlePreviewTap} />
       </div>
-      {/* Preview always one tap away on a phone (Shape S4). */}
-      <a
-        href="#studio-preview"
-        data-studio-preview-tap
-        className="chrome-card fixed bottom-24 start-4 z-40 inline-flex min-h-11 max-w-[60vw] items-center rounded-full px-4 py-2.5 text-sm font-semibold shadow-xl lg:hidden"
-      >
-        {dict.studioSeeGuestView}
-      </a>
+      {/* Preview always one tap away on a phone (Shape S4) —
+          but only once it has scrolled off (P1-B occlusion:
+          at the fold this pill covered the preview names). */}
+      {!previewInView && (
+        <a
+          href="#studio-preview"
+          data-studio-preview-tap
+          className="chrome-card fixed bottom-24 start-4 z-40 inline-flex min-h-11 max-w-[60vw] items-center rounded-full px-4 py-2.5 text-sm font-semibold shadow-xl lg:hidden"
+        >
+          {dict.studioSeeGuestView}
+        </a>
+      )}
     </main>
   );
 }

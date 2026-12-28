@@ -536,7 +536,7 @@ html.dark {
 }
 [data-palette="birthday"] {
   --world-60: #fff6e9; --world-30: #26332e; --world-10: #0f6b5c;
-  --world-muted: #5f7168; --world-soft: #d9ede4; --world-on-accent: #fff6e9;
+  --world-muted: #54665c; --world-soft: #d9ede4; --world-on-accent: #fff6e9;
 }
 [data-palette="graduation"] {
   --world-60: #f2f4f8; --world-30: #1b2a44; --world-10: #274b73;
@@ -555,7 +555,7 @@ html.dark {
    persona carries it (henna/dinner/halls night + ceremony). */
 [data-palette="katb-kitab"] {
   --world-60: #f7f3ea; --world-30: #26302a; --world-10: #7c6a3a;
-  --world-muted: #5c6b5e; --world-soft: #e6dfc9; --world-on-accent: #f7f3ea;
+  --world-muted: #525f53; --world-soft: #e6dfc9; --world-on-accent: #f7f3ea;
 }
 [data-palette="henna"] {
   --world-60: #4a1220; --world-30: #f7e8d5; --world-10: #d9a441;
@@ -575,7 +575,7 @@ html.dark {
 }
 [data-palette="standing-reception"] {
   --world-60: #f5f2e4; --world-30: #2c382a; --world-10: #755a2b;
-  --world-muted: #5f705c; --world-soft: #e4dfc4; --world-on-accent: #f5f2e4;
+  --world-muted: #4e5e4b; --world-soft: #e4dfc4; --world-on-accent: #f5f2e4;
 }
 [data-palette="halls"] {
   --world-60: #1b1712; --world-30: #f3ead8; --world-10: #c9a227;

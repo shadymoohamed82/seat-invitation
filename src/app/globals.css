@@ -2897,4 +2897,22 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
     bottom: calc(var(--host-bar-h, 56px) + env(safe-area-inset-bottom) + 26px);
   }
 }
+/* REC-1 P1-B (R21): on Studio phones the pill beside the disc
+   stretches across the sealed preview and covers the names at
+   the fold (AR first, EN mirrored). Neither teddy nor pill is
+   removed — the pill stacks in the disc's own column, above
+   him and clear of the wayfinding bar, and the studio main
+   reserves safe-area so preview content scrolls fully clear of
+   the fixed row. A hand-moved teddy (data-side) keeps his
+   label beside him, exactly as before. */
+@media (max-width: 640px) {
+  body:has([data-studio-safe-area]) .ai-icon-hint:not([data-side]) {
+    inset-inline-end: 16px;
+    bottom: calc(98px + env(safe-area-inset-bottom) + var(--ai-icon-size) + 6px);
+    max-width: calc(100vw - 32px);
+  }
+  [data-studio-safe-area] {
+    padding-bottom: calc(11rem + env(safe-area-inset-bottom));
+  }
+}
 

@@ -14,7 +14,7 @@
  * src/lib/checkin-queue.ts, re-exported below for door callers.
  */
 export { default } from "./door-view";
-export { DoorEventPicker } from "./door-picker";
+export { DoorEventPicker } from "./lazy-picker";
 export {
   dismissRejected,
   drainOutbox,

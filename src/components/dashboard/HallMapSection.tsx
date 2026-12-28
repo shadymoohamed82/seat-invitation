@@ -121,7 +121,7 @@ export default function HallMapSection({
         style={{ borderColor: "var(--gold-hairline)" }}>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-bold">{dict.hallMap}</span>
-          <span className="chrome-ink-2 block truncate text-sm">
+          <span className="chrome-ink-2 block text-sm">
             {seats.length > 0
               ? dict.hallRowFact
                   .replace("{tables}", String(tables.length))
@@ -134,25 +134,6 @@ export default function HallMapSection({
       </button>
       {surface.open && (
     <section id="hall-surface" className="card-live mt-2 p-4" data-hall-surface data-hall-room>
-      {/* Custom hall (v2.3, §3.3): the map is editable from
-          Settings. v2.5 (A12): a booked map is no longer frozen —
-          the host may still edit it WITH a warning (booked guests
-          keep their seats when the new map has them), so the entry
-          point stays and the screen says what editing does. */}
-      {/* Seats-taken fact lives once, on the hall row above. */}
-      {venue.isCustom && (
-        <p className="mt-1">
-          <Link
-            href="#settings-map"
-            className="text-sm font-semibold underline"
-          >
-            {dict.editMap}
-          </Link>
-          {layoutLocked && (
-            <span className="mt-1 block text-sm chrome-ink-2">{dict.mapLockedEdit}</span>
-          )}
-        </p>
-      )}
       {/* v2.23 Scope 4: the venue photo is a full-width 16/10 banner
           with the scrim + frosted caption chip — the old 128×80
           thumbnail was too small to read the place from. */}
@@ -190,6 +171,25 @@ export default function HallMapSection({
           chromeInk="#faf6ef"
         />
       </div>
+      {/* Custom hall (v2.3, §3.3): the map is editable from
+          Settings. v2.5 (A12): a booked map is no longer frozen —
+          the host may still edit it WITH a warning (booked guests
+          keep their seats when the new map has them), so the entry
+          point stays and the screen says what editing does. */}
+      {/* Seats-taken fact lives once, on the hall row above. */}
+      {venue.isCustom && (
+        <p className="mt-3">
+          <Link
+            href="#settings-map"
+            className="text-sm font-semibold underline"
+          >
+            {dict.editMap}
+          </Link>
+          {layoutLocked && (
+            <span className="mt-1 block text-sm text-[var(--card-live-ink)]">{dict.mapLockedEdit}</span>
+          )}
+        </p>
+      )}
       {/* Living Demo (D-LD2): the legend line under the map, demo
           only — one line that turns the sparse map into a story of
           filling. The count is the booked seats on this render, so
@@ -197,7 +197,7 @@ export default function HallMapSection({
           tag, no special seat colour, no legend entry for samples:
           booked burgundy is booked burgundy. */}
       {showSampleLegend && (
-        <p className="mt-3 text-sm chrome-ink-2">
+        <p className="mt-3 text-sm text-[var(--card-live-ink)]">
           {dict.demoHallLegend.replace(
             "{taken}",
             String(seats.filter((s) => s.status === "BOOKED").length),
@@ -209,7 +209,7 @@ export default function HallMapSection({
           are gold-tinted now, so the text is always the theme's
           ink on the theme. */}
       {viewTables.some((t) => t.accessible) && (
-        <p className="mt-3 text-sm chrome-ink-2">
+        <p className="mt-3 text-sm text-[var(--card-live-ink)]">
           {dict.accessStepFreeTables}:{" "}
           <span dir="ltr">
             {viewTables.filter((t) => t.accessible).map((t) => t.displayName ?? t.label).join(", ")}

@@ -399,11 +399,13 @@ describe("living demo: copy (D-LD2)", () => {
     expect(
       dicts.ar.demoSampleCountsNote.replace("{count}", "12"),
     ).toBe("منهم 12 ضيف تجريبي عشان تشوف القاعة وهي بتتملي — الديمو بيتجدد كل يوم.");
+    // P1-E: the map legend already names gold/burgundy — the
+    // demo line only counts taken seats, with their unit.
     expect(dicts.en.demoHallLegend.replace("{taken}", "8")).toBe(
-      "Gold is free · Burgundy is taken — 8 taken so far.",
+      "8 seats taken so far.",
     );
     expect(dicts.ar.demoHallLegend.replace("{taken}", "8")).toBe(
-      "الدهبي فاضي · النبيتي محجوز — 8 محجوزين لحد دلوقتي.",
+      "8 مقعد اتحجزوا لحد دلوقتي.",
     );
   });
 

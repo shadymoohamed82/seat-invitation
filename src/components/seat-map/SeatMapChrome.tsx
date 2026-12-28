@@ -52,7 +52,7 @@ export function SeatMapToolbar(props: {
             <button
               type="button"
               onClick={() => setMode("3d")}
-              className="rounded-full border px-4 py-2 text-sm font-bold"
+              className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
               style={{ borderColor: `${theme.gold}88`, color: chromeInk }}
             >
               {dict.view3D}
@@ -65,7 +65,7 @@ export function SeatMapToolbar(props: {
                 const t = tables.find((tb) => tb.label === myTableLabel);
                 if (t) setZoomedTable(t);
               }}
-              className="rounded-full border px-4 py-2 text-sm font-bold"
+              className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
               style={{ borderColor: `${theme.gold}88`, color: chromeInk }}
             >
               {dict.findMyTable}
@@ -75,7 +75,7 @@ export function SeatMapToolbar(props: {
             <button
               type="button"
               onClick={() => setZoomedTable(null)}
-              className="rounded-full border px-4 py-2 text-sm font-bold"
+              className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
               style={{ borderColor: `${theme.gold}88`, color: chromeInk }}
             >
               {dict.showWholeHall}

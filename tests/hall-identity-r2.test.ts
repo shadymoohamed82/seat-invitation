@@ -201,7 +201,7 @@ describe("picker card — identical on every surface", () => {
           const identity = hallIdentity(venue, lang, mode);
           const html = renderToString(
             React.createElement(HallIdentityCard, {
-              venue, lang, mode, guestsLabel: lang === "ar" ? "ضيف" : "guests",
+              venue, lang, mode, capacityLabel: lang === "ar" ? "بتقعد {count} ضيف" : "seats {count} guests",
               tables: [], features: null, selected: false, onSelect: () => {},
             }),
           );

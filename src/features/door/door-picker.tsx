@@ -8,7 +8,6 @@ import { ThemeToggle, SansDigits } from "@/components/ui";
 import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
 import { formatEventDate, formatGuestCount } from "@/lib/i18n-client";
 import { parseDoorLinkInputTarget } from "@/lib/shared/door-route";
-import { EditionMark } from "@/components/design/EditionRibbon";
 
 interface DoorEventChoice {
   id: string;
@@ -202,9 +201,8 @@ return (
         </p>
       )}
     </section>
-    {/* Declutter r3: door is a scoped operational tool — the
-        work leads, the edition mark is quiet at the foot. */}
-    <EditionMark dict={dict} />
+    {/* P1-F: no edition mark — the door is a scoped operational
+        tool, marketing chrome does not ride it. */}
     <p className="mt-8 text-center text-sm opacity-70">
       {dict.doorNoManage}
     </p>

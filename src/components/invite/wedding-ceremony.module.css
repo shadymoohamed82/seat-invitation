@@ -163,7 +163,10 @@
   background: linear-gradient(to bottom, rgba(30,20,12,.08), transparent 38%, var(--ceremony-seal-bg) 96%);
 }
 .foil {
-  color: var(--ceremony-gold);
+  /* Gold stays the wedding 10%, deepened toward ink so the
+     countdown numerals clear large-text AA on ivory (raw foil
+     gold measured 2.37:1 — P1-C axe proof). */
+  color: color-mix(in srgb, var(--ceremony-gold) 78%, #2e2118);
 }
 .sealWax {
   background: var(--ceremony-gold);

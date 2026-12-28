@@ -29,8 +29,7 @@ import ClaimLegacyEvent from "./ClaimLegacyEvent";
 import HomeShared from "./HomeShared";
 import Reveal from "@/components/design/Reveal";
 import HomeBusiness from "./HomeBusiness";
-import { ContextualHint, TeachingEmptyState } from "@/components/help";
-import { EMPTY_COPY } from "@/lib/help-journeys";
+import { ContextualHint } from "@/components/help";
 import HomeSignedOutAnchors from "./HomeSignedOutAnchors";
 import { redirect } from "next/navigation";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
@@ -399,12 +398,10 @@ async function SignedInHome({
         <h2 className="chrome-title text-xl">{business ? dict.homeTitle : dict.homePersonalNav}</h2>
       )}
       {home.upcoming.length === 0 && home.past.length === 0 ? (
-        <TeachingEmptyState
-          title={EMPTY_COPY[lang].occasionsTitle}
-          example={EMPTY_COPY[lang].occasionsExample}
-          action={{ href: "/studio", label: EMPTY_COPY[lang].occasionsAction }}
-          secondary={{ href: "/templates/sample/wedding", label: EMPTY_COPY[lang].occasionsSample }}
-        />
+        /* P1-D: Today above already is the empty verdict + the one
+           gold create (+ quiet sample) — no second teaching card
+           repeating "first occasion" with a second gold CTA. */
+        null
       ) : (
         <HomeDivision
           labels={{

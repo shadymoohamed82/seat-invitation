@@ -123,19 +123,11 @@ export const HELP_JOURNEYS_COPY = {
  */
 export const EMPTY_COPY = {
   en: {
-    occasionsTitle: "Your first occasion starts with two names",
-    occasionsExample:
-      "For example: type your names and watch a real invitation take shape — look around before any account.",
-    occasionsAction: "Start with your names",
     occasionsSample: "See a finished sample first",
     guestsExample:
       "Send your link to one person first — watch their reply arrive here beside their name.",
   },
   ar: {
-    occasionsTitle: "أول مناسبة ليك بتبدأ باسمين",
-    occasionsExample:
-      "مثلا: اكتب أسمائكم وشوف دعوة حقيقية وهي بتتكوّن، واتفرج براحتك قبل أي حساب.",
-    occasionsAction: "ابدأ بأسمائكم",
     occasionsSample: "شوف مثال جاهز الأول",
     guestsExample:
       "ابعت رابطك لشخص واحد الأول، وتابع ردّه وهو بيوصلك هنا جنب اسمه.",

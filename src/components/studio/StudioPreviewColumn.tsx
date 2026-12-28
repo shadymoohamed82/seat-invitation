@@ -38,7 +38,18 @@ export default function StudioPreviewColumn({
   return (
     <div id="studio-preview" className="order-first scroll-mt-6 lg:order-none">
       <div className="lg:sticky lg:top-6">
-        <div className="mb-2 text-center">
+        {/* REC-1 P1-B: the sealed preview is the one distinct
+            element at the fold — it comes first, names visible,
+            and the guest-test choice follows it instead of
+            competing above it (choice diet, Waheed). */}
+        <StudioPreview
+          key={`${draft.occasion}-${testing ? `test-${testRun}` : "edit"}`}
+          draft={draft}
+          sampleName={sampleName}
+          onPreviewTap={onPreviewTap}
+          guestTest={testing}
+        />
+        <div className="mt-3 text-center">
           <button
             type="button"
             aria-pressed={guestTest}
@@ -49,13 +60,6 @@ export default function StudioPreviewColumn({
             {guestTest ? dict.studioGuestTestBack : dict.studioGuestTest}
           </button>
         </div>
-        <StudioPreview
-          key={`${draft.occasion}-${testing ? `test-${testRun}` : "edit"}`}
-          draft={draft}
-          sampleName={sampleName}
-          onPreviewTap={onPreviewTap}
-          guestTest={testing}
-        />
         {testing && <StudioGuestTest onRestart={onRestartTest} />}
       </div>
     </div>

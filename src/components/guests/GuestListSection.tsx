@@ -24,6 +24,7 @@ import type {
 } from "@/lib/shared/guest-filter";
 
 export default function GuestListSection({
+  hideHeading = false,
   guests,
   totalGuests,
   filter,
@@ -64,6 +65,9 @@ export default function GuestListSection({
   revokeNotice,
   revokeFailed,
 }: {
+  /** P1-D: embedded in the Guests room, the room H2 already names
+   * this list — a second "Guests" heading is clutter. */
+  hideHeading?: boolean;
   /** The filtered guests to show; totalGuests is the full count. */
   guests: GuestView[];
   totalGuests: number;
@@ -114,7 +118,7 @@ export default function GuestListSection({
       {/* Guest list */}
       <section className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4" style={{ borderColor: "var(--gold-hairline)" }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold">{dict.guests}</h2>
+          {!hideHeading && <h2 className="text-base font-bold">{dict.guests}</h2>}
           {/* v2.5 (A13): CSV export of the guest list / attendance. */}
           <button
             type="button"

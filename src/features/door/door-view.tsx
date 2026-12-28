@@ -393,6 +393,21 @@ useEffect(() => {
 }, []);
 
 
+// P1-F verdict hierarchy: when a verdict lands (entered / already
+// entered / queued / not admitted) it becomes the distinct element
+// on screen — scroll it into view instead of leaving it below the
+// scan/search stack at arm's length. Layout order is unchanged
+// (scan first); only the eye is taken to the answer. Reduced-motion
+// gets an instant jump, never a smooth ride.
+useEffect(() => {
+  if (!result && !queuedCode && !queuedGuest && !notice) return;
+  const el = document.querySelector("[data-door-result],[data-door-verdict]");
+  if (!el || typeof el.scrollIntoView !== "function") return;
+  const reduced = typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+}, [result, queuedCode, queuedGuest, notice]);
+
   const blocks = { ...doorScanSections(ctx), ...doorGuestSections(ctx) };
   // E11: two gates, two teams — this device declares its hall
   // before scanning; the server refuses the other hall's passes.

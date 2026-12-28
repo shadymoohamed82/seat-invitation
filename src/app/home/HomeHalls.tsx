@@ -7,12 +7,15 @@ import HallOneTap from "./HallOneTap";
 import HomeAssetRow from "./HomeAssetRow";
 
 /**
- * "My halls" on the account home (Design42 S5): one asset row
- * (first hall named on the row) opening the real gallery — each
- * hall card shows photo, capacity, setups and past nights, with
- * its one-tap verb inside the opened row, never gold on the
- * closed home. Empty state teaches and links the standalone
- * builder; never fake cards, never price/lock copy.
+ * "My halls" on the account home (Design42 S5, P1-E calm): one
+ * asset row (first hall named on the row) opening the reusable
+ * places — each hall card shows photo, capacity with its unit,
+ * setups and nights, with its one-tap verb inside the opened
+ * row, never gold on the closed home. The halls lead; "Add my
+ * hall" follows them (empty state: it is the one next step).
+ * Facts once: zero past nights is said by "No nights yet"
+ * alone, never counted and repeated. Never fake cards, never
+ * price/lock copy.
  */
 export default function HomeHalls({
   dict, lang = "en", halls = [],
@@ -29,17 +32,8 @@ export default function HomeHalls({
       title={dict.homeHallsTitle}
       fact={first ? <bdi>{hallIdentity(first, lang).name}</bdi> : dict.homeHallsEmpty}
     >
-      <p>
-        <Link
-          href="/halls/new"
-          className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
-          style={{ borderColor: "var(--gold-hairline-solid)" }}
-        >
-          {dict.homeHallsAction}
-        </Link>
-      </p>
       {halls.length === 0 ? null : (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           {halls.map((hall) => (
             // R2-2: my-halls cards are the same identity card as
             // every picker — one name (language-matched), city,
@@ -56,7 +50,7 @@ export default function HomeHalls({
                 isCustom: true,
               }}
               lang={lang}
-              guestsLabel={dict.guests}
+              capacityLabel={dict.hallCapacity}
               photoUrl={hall.photoUrl}
               footer={
                 <>
@@ -64,10 +58,14 @@ export default function HomeHalls({
                     {hall.setups.length === 1
                       ? dict.homeHallSetupOne
                       : dict.homeHallSetups.replace("{count}", String(hall.setups.length))}
-                    {" · "}
-                    {hall.pastNights === 1
-                      ? dict.homeHallPastNightOne
-                      : dict.homeHallPastNights.replace("{count}", String(hall.pastNights))}
+                    {hall.pastNights > 0 && (
+                      <>
+                        {" · "}
+                        {hall.pastNights === 1
+                          ? dict.homeHallPastNightOne
+                          : dict.homeHallPastNights.replace("{count}", String(hall.pastNights))}
+                      </>
+                    )}
                   </span>
                   <span className="mt-1 block text-sm opacity-70">
                     {hall.nextNight
@@ -85,6 +83,15 @@ export default function HomeHalls({
           ))}
         </div>
       )}
+      <p className={halls.length === 0 ? undefined : "mt-4"}>
+        <Link
+          href="/halls/new"
+          className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
+          style={{ borderColor: "var(--gold-hairline-solid)" }}
+        >
+          {dict.homeHallsAction}
+        </Link>
+      </p>
     </HomeAssetRow>
   );
 }

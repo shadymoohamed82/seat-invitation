@@ -125,10 +125,14 @@ describe("S10 empty states teach by example", () => {
     expect(c).toContain("SeatMascot");
   });
 
-  it("zero occasions on /home teaches with sample + studio action", () => {
+  it("zero occasions on /home: Today teaches, no duplicate card (P1-D)", () => {
     const home = read("src/app/home/page.tsx");
-    expect(home).toContain("<TeachingEmptyState");
-    expect(home).toContain('href: "/studio"');
+    // TodayHero is the empty verdict + one gold create + quiet
+    // sample; a second teaching card repeated both (two golds).
+    expect(home).not.toContain("<TeachingEmptyState");
+    const hero = read("src/app/home/TodayHero.tsx");
+    expect(hero).toContain("/templates/sample/wedding");
+    expect(hero.match(/btn-gold/g)).toHaveLength(1);
     expect(home).not.toContain("{dict.homeNoEventsWhat}</p>");
   });
 
@@ -138,8 +142,8 @@ describe("S10 empty states teach by example", () => {
     expect(EMPTY_COPY.en.guestsExample).toContain("one person first");
     expect(ARABIC.test(EMPTY_COPY.ar.guestsExample)).toBe(true);
     expect(LATIN.test(EMPTY_COPY.ar.guestsExample)).toBe(false);
-    expect(ARABIC.test(EMPTY_COPY.en.occasionsExample)).toBe(false);
-    expect(LATIN.test(EMPTY_COPY.ar.occasionsExample)).toBe(false);
+    expect(ARABIC.test(EMPTY_COPY.en.occasionsSample)).toBe(false);
+    expect(LATIN.test(EMPTY_COPY.ar.occasionsSample)).toBe(false);
   });
 });
 
@@ -149,7 +153,10 @@ describe("S10 ⌘K for returners + first visit", () => {
   it("home reaches studio and help without a palette", () => {
     const home = read("src/app/home/page.tsx");
     expect(home).not.toContain("HomeCommandPalette");
-    expect(home).toContain('href: "/studio"');
+    // P1-D: studio is reached via the Today gold step (and the
+    // signed-out start card), not a duplicate teaching action.
+    expect(read("src/app/home/TodayHero.tsx")).toContain('"/studio"');
+    expect(home).toContain('localizedHref("/studio", lang)');
     expect(home).toContain('localizedHref("/help", lang)');
   });
 

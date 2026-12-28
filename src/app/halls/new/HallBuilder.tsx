@@ -191,7 +191,6 @@ export default function HallBuilder() {
       </label>
       <div className="rounded-2xl border p-4" style={{ borderColor: "var(--gold-hairline)" }}>
         <p className="text-sm opacity-80">{dict.hallPhotoWhat}</p>
-        <p className="mt-1 text-sm opacity-70">{dict.hallVisionWhat}</p>
         <input
           ref={fileRef} type="file" accept={PHOTO_ACCEPT}
           className="hidden"
@@ -253,6 +252,7 @@ export default function HallBuilder() {
                     theme={THEME}
                     features={featuresForLayout(spec, layout)}
                     viewOnly3D
+                    showLegend={false}
                   />
                 </PhotoTwinCompare>
               ) : (
@@ -261,6 +261,7 @@ export default function HallBuilder() {
                   theme={THEME}
                   features={featuresForLayout(spec, layout)}
                   viewOnly3D
+                  showLegend={false}
                 />
               )}
               {photo && !twinConfirmed ? (

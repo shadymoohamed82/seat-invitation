@@ -201,7 +201,7 @@ export default function StepLook({
                 venue={venue}
                 lang={lang}
                 mode={dark ? "dark" : "light"}
-                guestsLabel={dict.guests}
+                capacityLabel={dict.hallCapacity}
                 tables={seatingOff ? undefined : (layouts[venue.id] ?? [])}
                 features={venue.features}
                 selected={venue.id === venueId}

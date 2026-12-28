@@ -138,10 +138,10 @@ describe("/home page wiring", () => {
     expect(page).toContain("dict.tryAgain");
     expect(page).toContain("homeRetryHref");
     // The failure state is decided before any empty-state copy can
-    // render: a failed load never reaches TeachingEmptyState.
+    // render: a failed load never reaches the Today empty verdict.
     expect(page.indexOf("if (!load.ok)")).toBeGreaterThan(-1);
     expect(page.indexOf("if (!load.ok)")).toBeLessThan(
-      page.indexOf("<TeachingEmptyState"),
+      page.indexOf("<TodayHero"),
     );
   });
 

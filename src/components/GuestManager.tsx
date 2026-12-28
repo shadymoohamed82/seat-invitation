@@ -434,6 +434,7 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
   );
   const listSection = (
       <GuestListSection
+        hideHeading={embedded}
         guests={filteredGuests}
         totalGuests={guests.length}
         filter={filter}
@@ -509,7 +510,9 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
             : `Saved: ${savedNotice.invitations} ${savedNotice.invitations === 1 ? "invitation" : "invitations"} · ${formatPartyPeople(savedNotice.people, lang)}. Nobody has been messaged — share the invitation when you're ready.`}
         </p>
       )}
-      <GuestsSummary guests={guests} />
+      {/* P1-D summaryInRoom: embedded, the room verdict IS this
+          summary (Dashboard passes it) — never said twice. */}
+      {!embedded && <GuestsSummary guests={guests} />}
       {guests.length === 0 ? (
         <>
       {importSection}

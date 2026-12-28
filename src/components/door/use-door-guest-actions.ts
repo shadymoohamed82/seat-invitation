@@ -340,6 +340,9 @@ async function manualCheckIn(
       isSample: guest.isSample,
     });
     setResult(null);
+    // P1-F: close the detail — the queued verdict is the state now;
+    // a live gold check-in under it invites a duplicate queue entry.
+    setSelected(null);
   } finally {
     window.clearTimeout(timer);
     if (manualInFlightRef.current === isLatest) {

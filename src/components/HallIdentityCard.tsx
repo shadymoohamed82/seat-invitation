@@ -27,7 +27,7 @@ export default function HallIdentityCard({
   venue,
   lang,
   mode = "light",
-  guestsLabel,
+  capacityLabel,
   tables,
   features,
   selected = false,
@@ -38,7 +38,8 @@ export default function HallIdentityCard({
   venue: HallIdentityInput;
   lang: HallLang;
   mode?: HallMode;
-  guestsLabel: string;
+  /** Capacity template with {count} — "seats 300 guests". */
+  capacityLabel: string;
   tables?: TableWithSeats[];
   features?: HallFeature[] | null;
   selected?: boolean;
@@ -73,17 +74,12 @@ export default function HallIdentityCard({
           />
         </div>
       ) : (
-        <div
-          className="flex h-16 items-end gap-1.5 p-3"
-          style={{ background: theme.bg }}
-          aria-hidden
-        >
+        // P1-E: no photo and no layout = a thin strip in the
+        // hall's own colours, never an empty band pretending
+        // to be the place.
+        <div className="flex h-2.5" data-hall-colour-strip aria-hidden>
           {[theme.gold, theme.burgundy, theme.ink].map((colour) => (
-            <span
-              key={colour}
-              className="block h-3 w-3 rounded-full border"
-              style={{ background: colour, borderColor: `${theme.gold}66` }}
-            />
+            <span key={colour} className="block flex-1" style={{ background: colour }} />
           ))}
         </div>
       )}
@@ -92,11 +88,11 @@ export default function HallIdentityCard({
           <SansDigits text={identity.name} />
         </span>
         <span className="block text-sm" style={{ color: theme.muted }}>
-          {identity.city}
+          {identity.city ? <>{identity.city}</> : null}
           {identity.capacity !== null && (
             <>
-              {" · "}
-              {identity.capacity} {guestsLabel}
+              {identity.city ? " · " : null}
+              {capacityLabel.replace("{count}", String(identity.capacity))}
             </>
           )}
         </span>

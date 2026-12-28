@@ -203,7 +203,7 @@ export default function StepShape({
             venue={roundDefault}
             lang={lang}
             mode={dark ? "dark" : "light"}
-            guestsLabel={dict.guests}
+            capacityLabel={dict.hallCapacity}
             tables={layouts[roundDefault.id] ?? []}
             features={roundDefault.features}
             selected={venueId === roundDefault.id && !customActive}
@@ -239,7 +239,7 @@ export default function StepShape({
             venue={venue}
             lang={lang}
             mode={dark ? "dark" : "light"}
-            guestsLabel={dict.guests}
+            capacityLabel={dict.hallCapacity}
             tables={layouts[venue.id] ?? []}
             features={venue.features}
             selected={venue.id === venueId && !customActive}

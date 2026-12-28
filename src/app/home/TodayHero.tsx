@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatEventDate, type Lang } from "@/lib/i18n";
 import { SansDigits } from "@/components/ui";
 import { TODAY_COPY, type TodayModel } from "./today-model";
+import { EMPTY_COPY } from "@/lib/help-journeys";
 
 /**
  * Shape S5 — the Today hero: the one distinct element on the
@@ -96,6 +97,16 @@ export default function TodayHero({
         >
           {stepLabel}
         </Link>
+        {!next && (
+          /* P1-D: the sample is the quiet second look — the gold
+             create above is the one next step (no second card). */
+          <Link
+            href="/templates/sample/wedding"
+            className="quiet-link inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
+          >
+            {EMPTY_COPY[lang].occasionsSample}
+          </Link>
+        )}
         {next && (
           <Link
             href="/studio"

@@ -31,7 +31,7 @@ export default function RoomDoors({
         <Link key={door.id} href={`#${door.anchor}`} data-room-door={door.id}
           className="flex min-h-14 items-center gap-3 py-3 focus-visible:outline focus-visible:outline-2">
           <span className="text-base font-bold">{dict[door.labelKey]}</span>
-          <span className="chrome-ink-2 min-w-0 flex-1 truncate text-sm">
+          <span className="chrome-ink-2 min-w-0 flex-1 text-sm leading-snug">
             {status[door.id] ?? (
               /* Name the operational strength inside, capability-true:
                  meals only when meals exist; Night is door + team. */

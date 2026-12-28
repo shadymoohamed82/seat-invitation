@@ -45,7 +45,11 @@ const searchBlock = (
           onClick={() => void searchGuests()}
           disabled={searching || !query.trim()}
           aria-busy={searching}
-          className={`btn-gold mt-3 min-h-11 w-full rounded-full px-6 py-3 text-sm font-bold ${searching ? "btn-shimmer" : "disabled:opacity-50"}`}
+          // P1-F one gold step: search is the primary job only in
+          // name-list mode (and yields to an open guest detail);
+          // in QR mode it is the quiet fallback beside the scanner.
+          className={`${isNameList && !selected ? "btn-gold" : "border"} mt-3 min-h-11 w-full rounded-full px-6 py-3 text-sm font-bold ${searching ? "btn-shimmer" : "disabled:opacity-50"}`}
+          style={isNameList && !selected ? undefined : { borderColor: "var(--gold-hairline-solid)" }}
         >
           {searching ? (
             <span className="inline-flex items-center justify-center gap-2">

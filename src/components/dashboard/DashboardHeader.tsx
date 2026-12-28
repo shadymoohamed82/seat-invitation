@@ -56,7 +56,7 @@ export default function DashboardHeader({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-3">
-        <p className="chrome-ink-2 min-w-0 flex-1 truncate text-[13px] leading-relaxed">
+        <p className="chrome-ink-2 min-w-0 flex-1 text-[13px] leading-relaxed">
           {venue ? <>{venueLine(venue, lang)} · </> : null}
           <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
         </p>

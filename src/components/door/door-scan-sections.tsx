@@ -44,7 +44,7 @@ export function doorScanSections(ctx: DoorCtx) {
   const { dict, lang, hasSeating, mealOptions, mealOptionsAr, walkinPolicy, rush,
     setRush, online, syncReport, isNameList, unlocked, progress, code, setCode, busy,
     result, queuedCode, notice, setNotice, cameraOn, cameraError, cameraOpening, hallSections, doorSection,
-    searchInputRef, pending, queuedGuest, finished, videoRef, canvasRef, stopCamera, expected,
+    searchInputRef, pending, queuedGuest, finished, videoRef, canvasRef, stopCamera, expected, selected,
     startCamera, submitCode, recordWalkInAtDoor, accessLabel, partyLine, arrivedParty } = ctx;
 const rushBlock = unlocked && !finished ? (
   <>
@@ -69,7 +69,10 @@ const scanBlock = (
             <button
               type="button"
               onClick={startCamera}
-              className="btn-gold w-full rounded-full px-6 py-4 text-base font-bold"
+              // P1-F one gold step: with a guest detail open, the
+              // detail's check-in is the job — scan goes quiet.
+              className={selected ? "w-full rounded-full border px-6 py-4 text-base font-bold" : "btn-gold w-full rounded-full px-6 py-4 text-base font-bold"}
+              style={selected ? { borderColor: "var(--gold-hairline-solid)" } : undefined}
             >
               {/* D-C2: one label for one action — the same
                   "Scan with camera" as /checkin (dict.scanCamera).
@@ -255,6 +258,11 @@ const resultBlock = (
         {queuedCode ? (
           <>
             <QueuedIcon />
+            {/* P1-F: QUEUED is the verdict word, hero-size first —
+                a name/code first at 24px read as a welcome. */}
+            <p className="mt-2 break-words text-4xl font-extrabold leading-tight [overflow-wrap:anywhere]">
+              {dict.doorQueuedTitle}
+            </p>
             <p className="mt-2 font-serif text-2xl font-semibold" dir="ltr">
               {queuedCode}
             </p>
@@ -265,6 +273,9 @@ const resultBlock = (
         ) : queuedGuest ? (
           <>
             <QueuedIcon />
+            <p className="mt-2 break-words text-4xl font-extrabold leading-tight [overflow-wrap:anywhere]">
+              {dict.doorQueuedTitle}
+            </p>
             <p className="mt-2 font-serif text-2xl font-semibold">
               <SansDigits text={queuedGuest.guestName} />
             </p>
@@ -355,7 +366,7 @@ const resultBlock = (
             {result.tableLabel ? (
               <div className="mt-4 flex items-end justify-center gap-8">
                 <span className="text-center">
-                  <span className={`block text-xs font-bold opacity-75 ${lang === "ar" ? "" : "uppercase tracking-[0.25em]"}`}>
+                  <span className={`block text-xs font-bold ${lang === "ar" ? "" : "uppercase tracking-[0.25em]"}`}>
                     {dict.table}
                   </span>
                   <span
@@ -367,7 +378,7 @@ const resultBlock = (
                 </span>
                 {result.seatLabel && (
                   <span className="text-center">
-                    <span className={`block text-xs font-bold opacity-75 ${lang === "ar" ? "" : "uppercase tracking-[0.25em]"}`}>
+                    <span className={`block text-xs font-bold ${lang === "ar" ? "" : "uppercase tracking-[0.25em]"}`}>
                       {dict.seat}
                     </span>
                     <span

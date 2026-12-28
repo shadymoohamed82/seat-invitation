@@ -62,9 +62,12 @@ export default function StudioPreview({
       data-studio-preview={draft.occasion}
       className="mx-auto w-full max-w-sm"
     >
-      <figcaption className="flex flex-col px-5 py-2 text-center">
+      {/* One calm caption line (P1-B): eyebrow + hint share the
+          row so the sealed names sit fully above the fixed
+          teddy/pill row at the phone fold. */}
+      <figcaption className="flex flex-wrap items-baseline justify-center gap-x-2 px-5 py-1 text-center">
         <span className="eyebrow chrome-ink-2">{dict.editorPreview}</span>
-        <span className="mt-1 text-xs leading-relaxed opacity-70">
+        <span className="text-xs leading-relaxed opacity-70">
           {guestTest
             ? dict.studioGuestTestWhat
             : dict.studioPreviewTapHint}

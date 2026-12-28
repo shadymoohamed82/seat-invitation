@@ -42,7 +42,7 @@ export const en = {
   // rendered from live data, never hardcoded.
   sampleGuest: "Sample guest",
   demoSampleCountsNote: "Includes {count} sample guests so you can see the hall fill — demo resets daily.",
-  demoHallLegend: "Gold is free · Burgundy is taken — {taken} taken so far.",
+  demoHallLegend: "{taken} seats taken so far.",
   // v1.5 (P1-5): "Still waiting" shows only the first 20 — say so, and
   // let the host see them all.
   showingOf: "Showing {shown} of {total}", showAll: "Show all",
@@ -267,6 +267,7 @@ export const en = {
   conflictWhy:
     "This check-in was already recorded for a different guest, so it was not counted again.",
   conflictNext: "Check the guest in again with a fresh scan.",
+  doorQueuedTitle: "Queued",
   doorQueued: "Queued — will sync when Wi-Fi returns",
   doorFinishedTitle: "This event is finished",
   doorFinishedWhy:
@@ -2212,6 +2213,7 @@ export const en = {
   homeHallsAction: "Add my hall",
   homeHallNewEvent: "New event in this hall",
   homeHallSeats: "{count} seats",
+  hallCapacity: "seats {count} guests",
   homeHallSetups: "{count} setups",
   homeHallSetupOne: "1 setup",
   homeHallPastNights: "{count} past nights",
@@ -2238,9 +2240,8 @@ export const en = {
   hallSavedWhat: "It now lives in My halls — start any night from it in one tap.",
   hallGoHomeAction: "Go to My halls",
   hallPhotoAction: "Add a hall photo",
-  hallPhotoWhat: "Optional. The photo is stored once and remembered with the hall.",
+  hallPhotoWhat: "Optional photo, remembered with the hall — we suggest a map from it, you check and fix it before saving. Nothing is faked.",
   hallReadPhotoAction: "Read the photo",
-  hallVisionWhat: "We suggest a map from the photo — you check and fix it before saving. Nothing is faked.",
   hallOneTapTitle: "New event in {hall}",
   hallEventNameLabel: "Event or client name",
   hallEventDateLabel: "Date and time",
@@ -2692,7 +2693,7 @@ export const en = {
   guestFilterAnyMeal: "Any meal",
   guestFilterAnyTable: "Any table",
   guestFilterAnyGroup: "Any group",
-  guestFilterShowing: "Showing {shown} of {total}",
+  guestFilterShowing: "Showing {shown} of {total} guests",
   guestFilterClear: "Clear filters",
   guestFilterNoResults: "No guests match",
   guestFilterNoResultsBody: "Nobody matches this search and these filters. Clear them to see everyone again.",

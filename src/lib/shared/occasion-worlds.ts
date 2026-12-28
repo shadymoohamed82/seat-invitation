@@ -89,7 +89,7 @@ export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
   }),
   "katb-kitab": W({
     key: "katb-kitab", layout: "curtain", typeVoice: "serif", hero: "frame-top",
-    palette: { ground: "#F7F3EA", ink: "#26302A", muted: "#5C6B5E", accent: "#7C6A3A", soft: "#E6DFC9" },
+    palette: { ground: "#F7F3EA", ink: "#26302A", muted: "#525F53", accent: "#7C6A3A", soft: "#E6DFC9" },
     eyebrowKey: "worldKatbKitabEyebrow", inviteKey: "worldKatbKitabInvite",
     dateKey: "worldKatbKitabDate", venueKey: "worldKatbKitabVenue", noteKey: "worldKatbKitabNote",
     programmeKeys: ["worldKatbKitabProg1", "worldKatbKitabProg2", "worldKatbKitabProg3"],
@@ -107,7 +107,7 @@ export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
   }),
   birthday: W({
     key: "birthday", layout: "numeral", typeVoice: "modern", hero: "numeral-back",
-    palette: { ground: "#FFF6E9", ink: "#26332E", muted: "#5F7168", accent: "#0F6B5C", soft: "#D9EDE4" },
+    palette: { ground: "#FFF6E9", ink: "#26332E", muted: "#54665C", accent: "#0F6B5C", soft: "#D9EDE4" },
     eyebrowKey: "worldBirthdayEyebrow", inviteKey: "worldBirthdayInvite",
     dateKey: "worldBirthdayDate", venueKey: "worldBirthdayVenue", noteKey: "worldBirthdayNote",
     programmeKeys: ["worldBirthdayProg1", "worldBirthdayProg2", "worldBirthdayProg3"],
@@ -145,7 +145,7 @@ export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
   }),
   "standing-reception": W({
     key: "standing-reception", layout: "terrace", typeVoice: "serif", hero: "full-bleed",
-    palette: { ground: "#F5F2E4", ink: "#2C382A", muted: "#5F705C", accent: "#755A2B", soft: "#E4DFC4" },
+    palette: { ground: "#F5F2E4", ink: "#2C382A", muted: "#4E5E4B", accent: "#755A2B", soft: "#E4DFC4" },
     eyebrowKey: "worldReceptionEyebrow", inviteKey: "worldReceptionInvite",
     dateKey: "worldReceptionDate", venueKey: "worldReceptionVenue", noteKey: "worldReceptionNote",
     programmeKeys: [], countdownDays: null, sampleAt: "2027-06-20T20:00:00+03:00",

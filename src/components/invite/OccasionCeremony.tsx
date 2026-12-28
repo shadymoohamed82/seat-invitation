@@ -388,7 +388,7 @@ export default function OccasionCeremony({
           data-occasion-sealed={occasion}
           data-part="card"
           onClick={open}
-          aria-label={`${event.name} — ${dateLine}${guestName ? ` — ${dict.ceremonyForGuest.replace("{name}", guestName)}` : ""} — ${tapLabel}`}
+          // No aria-label: accessible name = visible text (label-in-name, P1-C).
           className={`${styles.card} ${CARD_CLASS[occasion]} ${state === "opening" ? styles.opening : ""} w-full ${alignClass}`}
         >
           <CardVeil occasion={occasion} />

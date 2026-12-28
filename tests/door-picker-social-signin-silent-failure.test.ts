@@ -61,10 +61,12 @@ const ar = getDict("ar");
 const fetchMock = vi.fn();
 
 async function flush() {
+  // P1-F: the picker is a lazy chunk behind the barrel, so flushing
+  // must let the dynamic import land (macrotask), not just microtasks.
   await act(async () => {
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    for (let i = 0; i < 50; i++) {
+      await new Promise((r) => setTimeout(r, 0));
+    }
   });
 }
 function render(node: React.ReactNode, lang: "en" | "ar" = "en") {

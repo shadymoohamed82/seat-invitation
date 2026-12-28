@@ -31,9 +31,11 @@ describe("one edition system, every surface", () => {
     expect(tpl).not.toContain("EditionRibbon");
   });
 
-  it("door gets the quiet mark only — no CTA, no mascot", () => {
+  it("door is mark-free operational chrome — no mark, no CTA, no mascot", () => {
+    // P1-F (2026-12-28) deliberate exception: the door is a scoped
+    // operational tool; edition/marketing chrome does not ride it.
     const door = read("src/features/door/door-picker.tsx");
-    expect(door).toContain("<EditionMark dict={dict} />");
+    expect(door).not.toContain("EditionMark");
     expect(door).not.toContain("<EditionRibbon");
     expect(door).not.toContain("SeatMascot");
   });
