@@ -85,11 +85,11 @@ export async function runQueryBranch(args: {
       const provider = shouldShed("org-query", degraded)
         ? null
         : orgQueryPhrasingProvider();
-      if (provider) await countBudgetCall();
       const phrased = await phraseOrganizerAnswer(
         result.answer,
         language,
         provider,
+        countBudgetCall,
       );
       return answerLine(
         phrased.text,

@@ -2367,6 +2367,10 @@ export const ar: Dict = {
   aiWriteTimeoutBody: "خدت وقت أطول من اللازم — مفيش حاجة اتكتبت. جرّب تاني.",
   aiWriteNoKeyBody: "مساعد الكتابة مش متاح دلوقتي. دعوتك لسه بتاعتك وتقدر تكتبها بنفسك.",
   aiWriteOpenWhatsApp: "افتح في واتساب",
+  aiReminderGuestLabel: "الضيف اللي هتفكّره",
+  aiReminderTextLabel: "نص التذكير",
+  aiReminderExactText: "ده بالظبط اللي هيتفتح في واتساب:",
+  aiReminderLoadFailed: "قائمة ضيوفك ما اتحمّلتش هنا. مفيش حاجة اتبعتت.",
   // Assistant panel (aiPanel.*, AR-COPY.md — final under delegation D-AS5).
   aiPanelIconLabel: "المساعد", aiPanelHint: "تايه؟ اسألني",
   aiPanelIconTipHome: "اسأل عن فعالياتك",

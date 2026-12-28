@@ -190,12 +190,29 @@ const COMPANION_PREFIXES = [
   "/halls",
   "/help",
   "/privacy",
+  "/pricing",
   "/agent",
   "/prepared",
+  "/automation",
   "/settings",
   "/home",
   "/events",
   "/team",
+] as const;
+
+/**
+ * Public-face paths that carry a canonical /ar or /en prefix
+ * (middleware rewrites them internally, but usePathname still
+ * sees the prefixed URL). Only these may shed the prefix here —
+ * a prefixed guest/door/app URL is not a real route and must
+ * stay hidden, never inherit companion presence by stripping.
+ */
+const LOCALIZED_COMPANION_PREFIXES = [
+  "/templates",
+  "/solutions",
+  "/help",
+  "/privacy",
+  "/pricing",
 ] as const;
 
 export type MascotSurface = "companion" | "hidden";
@@ -203,7 +220,18 @@ export type MascotSurface = "companion" | "hidden";
 export function mascotSurface(pathname: string | null | undefined): MascotSurface {
   if (!pathname) return "hidden";
   if (pathname === "/") return "companion";
-  const clean = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const trimmed = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const localized = /^\/(?:en|ar)(\/.*)?$/.exec(trimmed);
+  if (localized) {
+    const rest = localized[1] ?? "/";
+    if (rest === "/") return "companion";
+    return LOCALIZED_COMPANION_PREFIXES.some(
+      (prefix) => rest === prefix || rest.startsWith(`${prefix}/`),
+    )
+      ? "companion"
+      : "hidden";
+  }
+  const clean = trimmed;
   // Shape S7: the guest-view sample lives under /events but IS a
   // formal guest surface — the companion never appears on it.
   if (/^\/events\/[^/]+\/guest-view$/.test(clean)) return "hidden";

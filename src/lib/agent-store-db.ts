@@ -327,30 +327,63 @@ export class DbAgentStore implements AgentStore {
   }
 
   /**
-   * Crash recovery: every task a dead process left `running`
-   * becomes `interrupted` — its handler may or may not have
-   * committed, so it is never silently re-run; a human decides,
-   * and the idempotency key still guards a deliberate retry.
-   * Each transition is a conditional UPDATE (status re-checked in
-   * the statement), so two recovering instances cannot both claim
-   * one task; the winner writes the audit row. Returns how many
-   * tasks this call interrupted. Call once at startup, before the
-   * runtime accepts work (wiring lands with the approval API).
+   * Crash recovery: terminalize every state a dead process can
+   * leave undecidable, never silently re-running a handler.
+   * `running`/`approved` (crash between decision claim and the
+   * handler finishing) and `pending_approval` with no approval
+   * row (crash mid-propose) or an already-approved/consumed
+   * approval become `interrupted`; a pending task whose approval
+   * was rejected/expired catches up to that decision. A pending
+   * approval past its window is NOT touched: it stays listed as
+   * expired until the owner decides (decide lands it expired),
+   * exactly as a genuinely waiting approval survives. Without
+   * this the undecidable rows sit forever:
+   * undecidable, listed as pending, and idempotent replay returns
+   * the dead task. Each transition is a conditional UPDATE
+   * (status re-checked in the statement), so two recovering
+   * instances cannot both claim one task; the winner writes the
+   * hash-only audit row. Returns how many tasks this call
+   * terminalized. Call once at startup, before accepting work.
    */
   async recoverInterrupted(nowIso: string): Promise<number> {
     const db = await this.db();
-    const running = rows<Row>(await db.prepare(
-      `SELECT id, tenant_id, tool_name, input_hash FROM agent_tasks
-       WHERE status = 'running' ORDER BY created_at, id`,
+    const candidates = rows<Row>(await db.prepare(
+      `SELECT t.id, t.tenant_id, t.tool_name, t.input_hash, t.status,
+              t.approval_id, a.decision AS approval_decision,
+              a.consumed_at AS approval_consumed_at
+       FROM agent_tasks t
+       LEFT JOIN agent_approvals a
+         ON a.id = t.approval_id AND a.tenant_id = t.tenant_id
+       WHERE t.status IN ('running', 'approved', 'pending_approval')
+       ORDER BY t.created_at, t.id`,
     ).all());
     let recovered = 0;
-    for (const task of running) {
+    for (const task of candidates) {
+      const status = String(task.status);
+      const decision = task.approval_decision === null
+        || task.approval_decision === undefined
+        ? null : String(task.approval_decision);
+      let target: "interrupted" | "rejected" | "expired" | null = null;
+      if (status === "running" || status === "approved") {
+        target = "interrupted";
+      } else if (decision === null || decision === "approved"
+        || task.approval_consumed_at) {
+        target = "interrupted";
+      } else if (decision === "rejected") {
+        target = "rejected";
+      } else if (decision === "expired") {
+        target = "expired";
+      }
+      if (!target) continue; // waiting, or expired-but-listed
       const { changes } = await db.prepare(
         `UPDATE agent_tasks
-         SET status = 'interrupted', error_code = 'INTERRUPTED',
-             updated_at = ?
-         WHERE id = ? AND tenant_id = ? AND status = 'running'`,
-      ).run(nowIso, String(task.id), String(task.tenant_id));
+         SET status = ?, error_code = ?, updated_at = ?
+         WHERE id = ? AND tenant_id = ? AND status = ?`,
+      ).run(
+        target,
+        target === "interrupted" ? "INTERRUPTED" : null,
+        nowIso, String(task.id), String(task.tenant_id), status,
+      );
       if (changes !== 1) continue;
       recovered++;
       await this.appendAudit({
@@ -358,7 +391,10 @@ export class DbAgentStore implements AgentStore {
         tenantId: String(task.tenant_id),
         taskId: String(task.id),
         toolName: String(task.tool_name),
-        action: "task_interrupted",
+        action: target === "interrupted"
+          ? "task_interrupted"
+          : target === "rejected"
+            ? "approval_rejected" : "approval_expired",
         actorId: "system",
         actorKind: "system",
         detail: `hash=${String(task.input_hash).slice(0, 12)}`,

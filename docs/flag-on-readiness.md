@@ -60,9 +60,9 @@ activation round (proposer/approval/analytics routes 404 only on
 explicit off; `docs/agentic-tools.md`), `AGENT_AUTOMATION` is ON
 by default since S5 (worker + action port + organizer surface
 complete; emit is rule-gated so non-users record nothing;
-`docs/agent-automation-events.md`) and `AGENT_MODEL` (deterministic
-planner is the default; the model only proposes, inside a daily
-budget cap). MCP is not a flag at all: exposure is a code constant
+`docs/agent-automation-events.md`) and `AGENT_MODEL` (off; no wired
+model call exists — the deterministic planner is the only planner,
+and `on` alone executes nothing). MCP is not a flag at all: exposure is a code constant
 (`MCP_OAUTH_EXPOSURE_ENABLED = false`), `tools/call` refused, no
 env flip exists. None flips on this page's chain; each has its own
 operating requirements. Since the market flags round the readiness

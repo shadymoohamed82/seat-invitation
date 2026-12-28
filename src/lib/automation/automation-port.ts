@@ -187,6 +187,18 @@ export async function listAutomationInbox(
   ).all(tenantId, Math.max(0, Math.min(limit, 200)))).map(itemFromRow);
 }
 
+/** True open count for this tenant — the bounded inbox list
+ *  must never cap the number the organizer is shown. */
+export async function countAutomationInboxOpen(
+  tenantId: string,
+): Promise<number> {
+  const found = row<{ n: number }>(await (await getDb()).prepare(
+    `SELECT COUNT(*) AS n FROM automation_inbox
+     WHERE tenant_id = ? AND status = 'open'`,
+  ).get(tenantId));
+  return Number(found?.n ?? 0);
+}
+
 /** Human triage of one inbox item; cross-tenant id = not found. */
 export async function setAutomationInboxStatus(
   tenantId: string, itemId: string,

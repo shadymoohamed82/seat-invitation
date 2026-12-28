@@ -1,6 +1,6 @@
 /**
- * Pure view-model for the organizer agent panels (flag AGENT_TOOLS,
- * off by default — the page 404s while off). No fetch, no clock, no
+ * Pure view-model for the organizer agent panels (flag AGENT_TOOLS
+ * deterministic core on by default — the page 404s while explicitly off). No fetch, no clock, no
  * random: the same input always reads the same way, in either
  * language, so tests can pin every line without a DOM.
  *

@@ -153,7 +153,7 @@ const VALIDATORS: Record<string, (input: unknown) => string | null> = {
 /** Arguments that must never appear: credentials, tenant
  *  selectors, and apply/publish/send verbs. */
 const FORBIDDEN_ARGUMENT =
-  /^(host|pin|token|secret|password|passwd|authorization|cookie|csrf|api[-_]?key|access[-_]?token|refresh[-_]?token|door[-_]?credential|session|account[-_]?id|owner[-_]?id|subject|sub|tenant[-_]?id|publish|send|apply|invite[-_]?guests|guests|guest[-_]?list)$/i;
+  /^(host|pin|token|secret|password|passwd|authorization|cookie|csrf|api[-_]?key|access[-_]?token|refresh[-_]?token|door[-_]?credential|door[-_]?pin|guest[-_]?token|guest[-_]?code|host[-_]?secret|entry[-_]?code|session|account[-_]?id|owner[-_]?id|subject|sub|tenant[-_]?id|publish|send|apply|invite[-_]?guests|guests|guest[-_]?list)$/i;
 
 function isObject(v: unknown): v is JsonObject {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -172,7 +172,10 @@ export type McpProposalValidation =
 export function validateMcpProposalArguments(
   toolName: string, args: unknown,
 ): McpProposalValidation {
-  const validate = VALIDATORS[toolName];
+  // hasOwn: "__proto__"/"toString" are unknown tools, never a
+  // prototype lookup that throws or half-validates.
+  const validate = Object.hasOwn(VALIDATORS, toolName)
+    ? VALIDATORS[toolName] : undefined;
   if (!validate) return { ok: false, error: `unknown tool "${toolName}"` };
   if (!isObject(args)) {
     return { ok: false, error: "arguments must be an object" };

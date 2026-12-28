@@ -48,7 +48,7 @@ export const MCP_CREATE_TOOL_NAME = "create_invitation_draft";
 
 /** Arguments that must never appear: credentials and tenant selectors. */
 const FORBIDDEN_ARGUMENT =
-  /^(host|pin|token|secret|password|passwd|authorization|cookie|csrf|api[-_]?key|access[-_]?token|refresh[-_]?token|door[-_]?credential|session|account[-_]?id|owner[-_]?id|subject|sub|tenant[-_]?id|publish|send|invite[-_]?guests|guests)$/i;
+  /^(host|pin|token|secret|password|passwd|authorization|cookie|csrf|api[-_]?key|access[-_]?token|refresh[-_]?token|door[-_]?credential|door[-_]?pin|guest[-_]?token|guest[-_]?code|host[-_]?secret|entry[-_]?code|session|account[-_]?id|owner[-_]?id|subject|sub|tenant[-_]?id|publish|send|invite[-_]?guests|guests)$/i;
 
 interface PersonaDefaults {
   hall: boolean;

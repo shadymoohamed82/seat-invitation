@@ -126,10 +126,11 @@ export class GeminiTextProvider implements TextProvider {
             `The writing model (${GEMINI_MODEL}) is not available right now — write it yourself.`,
           );
         }
-        const detail = await res.text().catch(() => "");
+        // Never echo the provider body: an error detail can embed
+        // prompt/guest data (privacy slice A). Status only.
         throw new AiError(
           "PROVIDER_ERROR",
-          `Writing failed (${res.status}) — ${detail.slice(0, 200) || "the provider refused the request"}. Write it yourself.`,
+          `Writing failed (${res.status}) — the provider refused the request. Write it yourself.`,
         );
       }
       let json: unknown;

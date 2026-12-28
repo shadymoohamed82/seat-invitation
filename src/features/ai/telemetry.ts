@@ -113,7 +113,11 @@ export async function budgetGuardTripped(): Promise<boolean> {
     if (Number(r.window_start) < utcDayStartMs()) return false;
     return Number(r.count) >= aiBudgetGuardThreshold();
   } catch {
-    return false;
+    // Fail closed: an unreadable counter must shed the sheddable
+    // classes (guest Q&A, org-query phrasing, vision) rather than
+    // burn the shared pool blind. Host drafting is never shed
+    // (D-AI2), so drafting only sees the degraded mark.
+    return true;
   }
 }
 

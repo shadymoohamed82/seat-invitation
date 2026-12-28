@@ -1,8 +1,7 @@
 # MCP server — preparation, not exposure
 
-Status: **read manifest + draft-creation write contract + pure
-protocol handler + OAuth resource-server contract only** (base
-`193006d`, brief-given). There is no MCP endpoint, no transport, no
+Status: **read manifest + draft-creation/proposal write contracts +
+pure protocol handler + OAuth resource-server contract only**. There is no MCP endpoint, no transport, no
 published metadata document, and no tool execution in the product
 today — including the create tool below, which is not advertised in
 `tools/list` and whose `tools/call` is refused like every other. Nothing in this slice is reachable by an external agent, and
@@ -22,6 +21,7 @@ allowlist, and impossible to widen by accident.
 | Manifest builder | `src/lib/mcp/manifest.ts` | Turns `docs/openapi.json` + the registry into MCP tool descriptors; throws on any unsafe drift. Also validates tool-call arguments. |
 | Protocol handler | `src/lib/mcp/protocol.ts` | Pure JSON-RPC: `server/discover`, `initialize`, `ping`, `tools/list`. Every `tools/call` is refused (`MCP_EXECUTION_NOT_ENABLED`). |
 | OAuth contract | `src/lib/mcp/oauth.ts` | Pure OAuth 2.1 resource-server prep: RFC 9728 metadata builder, `WWW-Authenticate` challenge, Bearer parsing, non-OAuth credential-carrier rejection, token-claims binding. Exposure gate OFF; nothing served. |
+| Proposal tools | `src/lib/mcp/proposal-tools.ts` | Unadvertised proposal write contracts (design/venue/seating): strict shared-contract validation + idempotency key; `tools/call` refused like every other tool. |
 | Create draft | `src/lib/mcp/create-invitation.ts` | The one write tool contract, `create_invitation_draft`: strict validation, persona-true defaults, mapping onto the AI-creation proposal shape, idempotency replay/conflict semantics. Separate write manifest; never in the read manifest. |
 | CLI | `scripts/mcp-manifest.ts` | `npx tsx scripts/mcp-manifest.ts [--check] [--out file]`. Build-time only; starts nothing. |
 | Tests | `tests/mcp-manifest.test.ts`, `tests/mcp-protocol.test.ts`, `tests/mcp-oauth.test.ts`, `tests/mcp-create-invitation.test.ts` | Pin the allowlist, the rejection gates, the OAuth contract, the draft contract, and the refusal. |

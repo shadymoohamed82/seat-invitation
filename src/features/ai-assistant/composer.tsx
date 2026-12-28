@@ -99,6 +99,12 @@ export function AiReminderComposer({
 
   return (
     <div className="mt-2 rounded-xl border p-3" style={{ borderColor: "var(--gold-hairline-strong)" }}>
+      {guests === null && !failed && (
+        <p className="mt-1 text-sm" role="status">{dict.loading}</p>
+      )}
+      {failed && (
+        <p className="mt-1 text-sm" role="alert">{dict.aiReminderLoadFailed}</p>
+      )}
       {(failed || (guests !== null && guests.length === 0)) && (
         <p className="mt-1 text-sm">
           <a href={`/events/${eventId}/guests`} className="underline">
@@ -109,7 +115,9 @@ export function AiReminderComposer({
       {guests !== null && guests.length > 0 && (
         <>
           <label className="mt-2 block text-xs opacity-70">
+            {dict.aiReminderGuestLabel}
             <select
+              aria-label={dict.aiReminderGuestLabel}
               value={selectedId ?? ""}
               onChange={(e) => setSelectedId(e.target.value)}
               className="mt-1 w-full rounded-lg border bg-transparent px-3 py-2 text-sm"
@@ -126,16 +134,30 @@ export function AiReminderComposer({
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
+            aria-label={dict.aiReminderTextLabel}
             rows={5}
             className="mt-2 w-full rounded-lg border bg-white px-3 py-2 font-serif text-base"
             style={{ borderColor: "var(--gold-hairline-strong)", color: "var(--ticket-ink)" }}
           />
+          {/* Approval honesty: the placeholder above is replaced
+              with this guest's name — show the exact text that
+              will open in WhatsApp before the tap, never a
+              silently substituted version. The host still sends
+              it by hand; nothing is sent from here. */}
+          <p className="mt-3 text-xs opacity-70">{dict.aiReminderExactText}</p>
+          <p
+            data-reminder-exact-text
+            className="mt-1 whitespace-pre-wrap rounded-lg border px-3 py-2 text-sm leading-relaxed"
+            style={{ borderColor: "var(--gold-hairline)" }}
+          >
+            <bdi>{waText}</bdi>
+          </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={openWhatsApp}
               disabled={!selected}
-              className="rounded-full px-4 py-2 text-sm font-bold disabled:opacity-40"
+              className="min-h-11 rounded-full px-4 py-2 text-sm font-bold disabled:opacity-40"
               style={{ background: "var(--whatsapp-green)", color: "var(--ink-on-whatsapp)" }}
             >
               {dict.aiWriteOpenWhatsApp}

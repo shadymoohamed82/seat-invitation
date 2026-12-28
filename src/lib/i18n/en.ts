@@ -2517,6 +2517,10 @@ export const en = {
   aiWriteTimeoutBody: "That took too long — nothing was written. Please try again.",
   aiWriteNoKeyBody: "Writing help isn't available right now. Your invitation is still yours to write.",
   aiWriteOpenWhatsApp: "Open in WhatsApp",
+  aiReminderGuestLabel: "Guest to remind",
+  aiReminderTextLabel: "Reminder text",
+  aiReminderExactText: "Exactly what will open in WhatsApp:",
+  aiReminderLoadFailed: "Your guest list could not be loaded here. Nothing was sent.",
   // Assistant panel (aiPanel.*, AR-COPY.md — final under delegation D-AS5).
   aiPanelIconLabel: "Assistant", aiPanelHint: "Lost? Ask me",
   aiPanelIconTipHome: "Ask about your events",

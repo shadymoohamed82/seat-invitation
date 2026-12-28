@@ -10,7 +10,7 @@ import { formatEventDate, formatEventTime } from "@/lib/i18n-core";
 import {
   applyTemplateBase,
   assembleCreateProposal,
-  buildCreatePrompt,
+  buildSafeCreatePrompt,
   countBudgetCall,
   createChatModel,
   createPresetSkipsSlot,
@@ -248,7 +248,7 @@ export async function runCreationBranch(args: {
   // -- Model extraction (skipped when the message or the chip
   // already filled everything — the refinement).
   if (!skipModel) {
-    const prompt = buildCreatePrompt(
+    const prompt = buildSafeCreatePrompt(
       message,
       slots,
       {

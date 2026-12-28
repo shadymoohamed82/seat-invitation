@@ -137,8 +137,9 @@ export async function ensureDefaultReminderRules(
         createdAt: at, updatedAt: at,
       };
       if (opts.store) {
-        if (await opts.store.getRule(tenantId, def.id)) continue;
-        await opts.store.putRule(rule);
+        // Insert-only, like the SQL path: a concurrent pause of
+        // an existing default can never be overwritten enabled.
+        if (!await opts.store.insertRule(rule)) continue;
       } else {
         const { changes } = await (await getDb()).prepare(
           `INSERT INTO automation_rules (
@@ -294,6 +295,9 @@ export interface ProactiveSweepSummary {
   evaluated: number;
   seeded: number;
   emitted: number;
+  /** Occasions whose evaluation/emit failed this sweep; the
+   *  rest still ran. Never silently folded into success. */
+  failed: number;
 }
 
 /**
@@ -308,7 +312,8 @@ export interface ProactiveSweepSummary {
 export async function sweepProactiveReminders(
   opts: ReminderDefaultsOptions & { tenantId?: string; limit?: number } = {},
 ): Promise<ProactiveSweepSummary> {
-  const summary: ProactiveSweepSummary = { evaluated: 0, seeded: 0, emitted: 0 };
+  const summary: ProactiveSweepSummary =
+    { evaluated: 0, seeded: 0, emitted: 0, failed: 0 };
   if (!agentAutomationEnabled(opts.env)) return summary;
   const now = (opts.now ?? (() => new Date()))();
   const limit = Math.max(0, Math.min(
@@ -339,6 +344,10 @@ export async function sweepProactiveReminders(
     seededTenants.add(opts.tenantId);
   }
   for (const candidate of candidates) {
+    // Poison isolation: one occasion (corrupt row, emit conflict)
+    // must not block every other organizer's reminders or the
+    // dispatch sweep that follows this one in the worker.
+    try {
     if (!seededTenants.has(candidate.owner_account_id)) {
       summary.seeded += (await ensureDefaultReminderRules(
         candidate.owner_account_id, opts)).length;
@@ -359,6 +368,9 @@ export async function sweepProactiveReminders(
         { env: opts.env, store: opts.store, now: opts.now },
       );
       if (result.emitted && !result.replayed) summary.emitted += 1;
+    }
+    } catch {
+      summary.failed += 1;
     }
   }
   return summary;

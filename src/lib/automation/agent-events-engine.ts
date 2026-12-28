@@ -75,12 +75,13 @@ export class AutomationEngine {
       throw new AutomationError("TENANT_MISMATCH", "rule tenant must be the actor tenant");
     }
     const clean = validateRule(input);
-    if (await this.opts.store.getRule(actor.tenantId, clean.id)) {
-      throw new AutomationError("RULE_DUPLICATE", `rule already exists: ${clean.id}`);
-    }
     const at = this.now().toISOString();
     const rule: AutomationRule = { ...clean, createdBy: actor.actorId, createdAt: at, updatedAt: at };
-    await this.opts.store.putRule(rule);
+    // Insert-only: a concurrent create of the same id is a
+    // duplicate, never an overwrite of the winner's rule.
+    if (!await this.opts.store.insertRule(rule)) {
+      throw new AutomationError("RULE_DUPLICATE", `rule already exists: ${clean.id}`);
+    }
     await this.audit(actor, "rule", rule.id, "rule_registered",
       `trigger=${rule.trigger} enabled=${rule.enabled} approval=${ruleRequiresApproval(rule)}`);
     return rule;
@@ -220,10 +221,21 @@ export class AutomationEngine {
         "event_dispatched", `type=${record.type} hash=${record.payloadHash.slice(0, 12)}`);
       dispatched += 1;
     }
+    await this.expireStaleApprovals(batch, tenantId);
     let executed = 0;
     for (const run of await this.opts.store.listDueRuns(
       this.now().toISOString(), batch, tenantId)) {
-      if (await this.execute(run)) executed += 1;
+      try {
+        if (await this.execute(run)) executed += 1;
+      } catch (err) {
+        // Poison isolation, the outbox precedent: one run whose
+        // rule/audit/store read throws backs off (or dead-letters
+        // when attempts run out) and the rest of the batch still
+        // executes. Failure is recorded, never fake success; a
+        // run already claimed/succeeded elsewhere is untouched
+        // because the recording write is CAS from queued/retry.
+        await this.recordRunFailure(run, err).catch(() => {});
+      }
     }
     return { dispatched, executed, held };
   }
@@ -258,7 +270,9 @@ export class AutomationEngine {
         nextAttemptAt: at, idempotencyKey, resultRef: null, errorCode: null,
         createdAt: at, updatedAt: at,
       };
-      await this.opts.store.putRun(run);
+      // Insert-only: a lease-recovered re-evaluation racing the
+      // original worker can never resurrect a decided run.
+      if (!await this.opts.store.insertRun(run)) continue;
       const actor = systemActor(record.tenantId);
       await this.audit(actor, "run", run.id, "run_created",
         `rule=${rule.id} kind=${rule.action.kind} hash=${run.bindingHash.slice(0, 12)}`);
@@ -295,7 +309,7 @@ export class AutomationEngine {
     if (this.now().getTime() > Date.parse(run.approval.expiresAt)) {
       run.approval.decision = "expired";
       run.status = "expired";
-      await this.save(run);
+      await this.transitionOrState(run, ["pending_approval"]);
       await this.audit(actor, "run", run.id, "approval_expired", `hash=${run.bindingHash.slice(0, 12)}`);
       throw new AutomationError("APPROVAL_EXPIRED", "approval window has passed");
     }
@@ -304,7 +318,7 @@ export class AutomationEngine {
     run.approval.decidedAt = this.now().toISOString();
     run.status = approve ? "queued" : "rejected";
     run.nextAttemptAt = this.now().toISOString();
-    await this.save(run);
+    await this.transitionOrState(run, ["pending_approval"]);
     await this.audit(actor, "run", run.id,
       approve ? "approval_approved" : "approval_rejected", `by=${actor.actorId}`);
     return run;
@@ -320,7 +334,8 @@ export class AutomationEngine {
       throw new AutomationError("RUN_STATE", `run is ${run.status}`);
     }
     run.status = "cancelled";
-    await this.save(run);
+    await this.transitionOrState(
+      run, ["queued", "pending_approval", "failed_retry"]);
     await this.audit(actor, "run", run.id, "run_cancelled", `hash=${run.bindingHash.slice(0, 12)}`);
     return run;
   }
@@ -401,9 +416,70 @@ export class AutomationEngine {
     return run;
   }
 
-  private async save(run: AutomationRun): Promise<void> {
+  /**
+   * Human decisions are compare-and-swap from the status the
+   * human saw: a cancel racing execution (or an approve racing
+   * a cancel) loses with RUN_STATE instead of unconditionally
+   * overwriting the winner — a succeeded run is never rewritten
+   * cancelled, and a cancelled run never executes.
+   */
+  private async transitionOrState(
+    run: AutomationRun,
+    expected: readonly AutomationRun["status"][],
+  ): Promise<void> {
     run.updatedAt = this.now().toISOString();
-    await this.opts.store.putRun(run);
+    if (!await this.opts.store.transitionRun(run, expected)) {
+      const current = await this.opts.store.getRun(run.tenantId, run.id);
+      throw new AutomationError(
+        "RUN_STATE", `run is ${current?.status ?? "missing"}`);
+    }
+  }
+
+  /** Approval windows are deadlines: a sweep materializes expiry
+   *  (CAS + audit) so waiting counts never promise a decision
+   *  the organizer can no longer make. */
+  private async expireStaleApprovals(
+    batch: number, tenantId?: string,
+  ): Promise<void> {
+    const stale = await this.opts.store.listExpiredApprovalRuns(
+      this.now().toISOString(), batch, tenantId);
+    for (const run of stale) {
+      if (!run.approval) continue;
+      run.approval.decision = "expired";
+      run.status = "expired";
+      run.updatedAt = this.now().toISOString();
+      if (!await this.opts.store.transitionRun(run, ["pending_approval"])) {
+        continue; // decided concurrently; that decision stands
+      }
+      await this.audit(systemActor(run.tenantId), "run", run.id,
+        "approval_expired", `hash=${run.bindingHash.slice(0, 12)}`);
+    }
+  }
+
+  /** Record an infrastructure failure against a due run. */
+  private async recordRunFailure(
+    run: AutomationRun, err: unknown,
+  ): Promise<void> {
+    const code = err instanceof AutomationError ? err.code : "ACTION_FAILED";
+    // Each failed sweep counts one attempt, so a permanently
+    // poison run dead-letters instead of heading every sweep
+    // forever. (If the claim already persisted, the CAS below
+    // refuses and this increment is never written.)
+    run.attempts += 1;
+    run.errorCode = code;
+    const dead = run.attempts >= run.maxAttempts;
+    run.status = dead ? "dead_letter" : "failed_retry";
+    run.nextAttemptAt = new Date(
+      this.now().getTime() + backoffMs(run.backoffBaseMs, run.attempts),
+    ).toISOString();
+    if (run.approval) run.approval.consumedAt = null;
+    run.updatedAt = this.now().toISOString();
+    if (await this.opts.store.transitionRun(
+      run, ["queued", "failed_retry"])) {
+      await this.audit(systemActor(run.tenantId), "run", run.id,
+        dead ? "execution_dead_letter" : "execution_failed",
+        `attempt=${run.attempts} code=${code} next=${run.nextAttemptAt}`);
+    }
   }
 
   private async execute(run: AutomationRun): Promise<boolean> {
@@ -443,6 +519,18 @@ export class AutomationEngine {
     run.updatedAt = this.now().toISOString();
     if (!await this.opts.store.transitionRun(
       run, ["queued", "failed_retry"])) return false;
+    // Kill-switch recheck after the claim, immediately before
+    // the port: a disable that landed after the first read
+    // still stops the action. (A disable during the port call
+    // itself cannot un-start it; the port dedupes by key.)
+    const recheck = await this.opts.store.getRule(run.tenantId, run.ruleId);
+    if (!recheck?.enabled) {
+      run.status = "cancelled";
+      run.updatedAt = this.now().toISOString();
+      if (!await this.opts.store.transitionRun(run, ["running"])) return false;
+      await this.audit(actor, "run", run.id, "execution_denied", "rule disabled or missing");
+      return false;
+    }
     await this.audit(actor, "run", run.id, "execution_started",
       `attempt=${run.attempts} hash=${run.bindingHash.slice(0, 12)}`);
     try {

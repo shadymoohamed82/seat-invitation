@@ -69,6 +69,32 @@ import {
   type CreateMergeResult,
   type CreatePromptContext,
 } from "@/lib/ai-create-merge";
+import { stripPII } from "@/lib/ai-strip";
+import type { AiLanguage } from "@/lib/ai-types";
+
+/** Minimisation funnel (Recovery5 Lane C): buildCreatePrompt
+ * strips the message, but prior slots + context names reached
+ * the model verbatim. Strip every name-shaped input here. */
+export function buildSafeCreatePrompt(
+  message: string, prior: AiCreateSlots,
+  ctx: CreatePromptContext, language: AiLanguage,
+): string {
+  return buildCreatePrompt(
+    message,
+    {
+      ...prior,
+      name: prior.name ? stripPII(prior.name) : undefined,
+      templateName: prior.templateName ? stripPII(prior.templateName) : undefined,
+    },
+    {
+      ...ctx,
+      venues: ctx.venues.map((v) => ({ ...v, name: stripPII(v.name) })),
+      templateNames: ctx.templateNames.map((n: string) => stripPII(n)),
+      organizerName: ctx.organizerName ? stripPII(ctx.organizerName) : null,
+    },
+    language,
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Proposal assembly + validation (server-side, twice: at `done`

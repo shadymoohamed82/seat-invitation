@@ -209,6 +209,10 @@ export async function phraseOrganizerAnswer(
   answer: PhrasableAnswer,
   lang: AiLanguage,
   provider: TextProvider | null,
+  /** Budget counting hook: invoked only when the model is
+   * actually called, so early fallbacks (PII body, too long,
+   * placeholder collision) never burn the shared budget count. */
+  onModelCall?: () => Promise<void>,
 ): Promise<PhrasedAnswer> {
   const fallback = (reason: PhrasedAnswer["reason"]): PhrasedAnswer => ({
     text: answer.text,
@@ -244,6 +248,7 @@ export async function phraseOrganizerAnswer(
   };
   let candidate: string;
   try {
+    await onModelCall?.();
     const result = await Promise.race([
       // Cost bound sized to the body being reworded: 256 tokens of
       // thinking/headroom + ~1 token per body char (Arabic worst

@@ -8,8 +8,8 @@ import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * GET /api/agent/analytics/[eventId] — counts-only analytics
- * for one event the signed-in account owns (AGENT_TOOLS, off by
- * default: 404 while off, exactly like a route that does not
+ * for one event the signed-in account owns (AGENT_TOOLS deterministic
+ * core on by default: 404 while explicitly off, exactly like a route that does not
  * exist). Tenant = the session account; there is no account-id
  * parameter, and a foreign or missing event answers the same
  * 404. Read preset rate limit, like the approvals list; a safe

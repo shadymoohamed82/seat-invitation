@@ -9,8 +9,8 @@ import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@
 
 /**
  * POST /api/agent/approvals/[taskId] — the account owner approves
- * or rejects one waiting agent request (AGENT_TOOLS, off by
- * default: 404 while off). Session + CSRF, rate-limited on the
+ * or rejects one waiting agent request (AGENT_TOOLS deterministic
+ * core on by default: 404 while explicitly off). Session + CSRF, rate-limited on the
  * strict preset. The body must carry back the binding hash the
  * page displayed, so approval fits that exact input and nothing
  * else; a cross-tenant or unknown task id answers 404. Approve
@@ -56,5 +56,6 @@ export async function POST(
 }
 
 export async function GET() {
-  return errorResponse("Method not allowed", 405, "METHOD_NOT_ALLOWED");
+  return agentDisabledResponse()
+    ?? errorResponse("Method not allowed", 405, "METHOD_NOT_ALLOWED");
 }

@@ -50,6 +50,11 @@ const CREDENTIAL_PARAMETER = new RegExp(
       "access[-_]?token",
       "refresh[-_]?token",
       "door[-_]?credential",
+      "door[-_]?pin",
+      "guest[-_]?token",
+      "guest[-_]?code",
+      "host[-_]?secret",
+      "entry[-_]?code",
       "session",
     ].join("|") +
     ")$",
@@ -232,8 +237,10 @@ function buildInputSchema(
   entry: McpRegistryEntry,
   ref: OperationRef,
 ): JsonObject {
-  if (/\{(token|host|secret|pin)\}/i.test(ref.path)) {
-    fail(entry, `path ${ref.path} carries a credential segment`);
+  for (const segment of ref.path.matchAll(/\{([^}]+)\}/g)) {
+    if (CREDENTIAL_PARAMETER.test(segment[1])) {
+      fail(entry, `path ${ref.path} carries a credential segment`);
+    }
   }
   for (const name of entry.parameters) {
     if (CREDENTIAL_PARAMETER.test(name)) {
@@ -355,7 +362,9 @@ export function validateToolArguments(
     ? tool.inputSchema.properties
     : {};
   for (const key of Object.keys(args)) {
-    if (!(key in properties)) {
+    // hasOwn, never `in`: prototype keys (toString, constructor,
+    // __proto__) are unknown arguments, not inherited-known ones.
+    if (!Object.hasOwn(properties, key)) {
       return { ok: false, error: `unknown argument "${key}"` };
     }
   }
@@ -363,7 +372,7 @@ export function validateToolArguments(
     ? tool.inputSchema.required
     : [];
   for (const key of required) {
-    if (typeof key === "string" && !(key in args)) {
+    if (typeof key === "string" && !Object.hasOwn(args, key)) {
       return { ok: false, error: `missing required argument "${key}"` };
     }
   }

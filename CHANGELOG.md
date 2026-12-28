@@ -7,6 +7,22 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- REC-5 AI + automation (2026-12-28): agent propose idempotency
+  replays under concurrency instead of conflicting, and crash-stuck
+  durable tasks recover instead of sitting undecidable; automation
+  decide/cancel/create are compare-and-swap, poison runs/occasions
+  are isolated with backoff/dead-letter, approval expiry
+  materialises, inbox counts are true; organize-guests no longer
+  sends pasted guest lines to a model (honest unavailable until the
+  owner decision), provider errors never echo prompt data, budget
+  guard fails closed for sheddable classes, create prompts strip
+  name-shaped inputs; MCP/model-execution gates probed OFF with
+  prototype/credential-spelling validator holes closed and
+  disabled routes answering 404-like-absent; the teddy companion
+  appears on localized public pages and the reminder composer shows
+  the exact WhatsApp text before the host sends it by hand. Model
+  execution and MCP exposure remain OFF; nothing auto-sends.
+
 - REC-4A door scan / wrong-hall guidance (2026-12-28): the three
   separated-hall refusals (wrong hall / no hall assigned / door
   device has not chosen its lane) now reach the scan client as

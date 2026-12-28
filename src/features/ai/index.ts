@@ -170,6 +170,7 @@ export {
 } from "@/lib/ai-create-merge";
 export {
   assembleCreateProposal,
+  buildSafeCreatePrompt,
   createPresetFor,
   createPresetSkipsSlot,
   assemblePartialProposal,

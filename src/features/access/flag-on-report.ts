@@ -344,11 +344,11 @@ export function formatFlagOnReport(report: FlagOnReport): string {
         ? report.agent.blockers.includes("AGENT_TOOLS_ON_ACTIVATION_INCOMPLETE")
           ? "ON BUT NOT ACTIVATED (ack/budget/model gate incomplete)"
           : "on and activated"
-        : "manual gate (activation ack + budget cap; docs/flag-on-readiness.md)"),
+        : "explicit rollback or ignored value (deterministic core is on by default; docs/flag-on-readiness.md)"),
     `AGENT_AUTOMATION: ${report.agent.automationEnabled ? "on" : "off"} — manual gate ` +
-      "(needs AGENT_TOOLS for propose_tool runs; no worker route yet)",
-    `AGENT_MODEL: ${report.agent.modelEnabled ? "on" : "off"} — manual gate ` +
-      "(deterministic planner is the default; model only proposes)",
+      "(needs AGENT_TOOLS for propose_tool runs; sweep runs on the organizer surface)",
+    `AGENT_MODEL: ${report.agent.modelEnabled ? "on" : "off"} — ` +
+      "(manual gate: no wired model call — deterministic planner only, on alone executes nothing)",
     ...report.agent.blockers.map((code) => `  blocker ${code}`),
     "MCP: not exposed — code constant, no env flip exists (tools/call refused)",
     ...report.ignoredFlagValues.map(

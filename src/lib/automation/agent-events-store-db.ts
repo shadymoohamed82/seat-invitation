@@ -167,6 +167,23 @@ export class DbAutomationStore implements AutomationStore {
       throw new AutomationError("RULE_INVALID", "rule ownership cannot change");
     }
   }
+  async insertRule(rule: AutomationRule): Promise<boolean> {
+    const db = await this.db();
+    const { changes } = await db.prepare(
+      `INSERT INTO automation_rules (
+         tenant_id, id, name, enabled, trigger_type, conditions_json,
+         action_json, capabilities_json, priority, max_attempts,
+         backoff_base_ms, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(tenant_id, id) DO NOTHING`,
+    ).run(
+      rule.tenantId, rule.id, rule.name, rule.enabled ? 1 : 0, rule.trigger,
+      JSON.stringify(rule.conditions), JSON.stringify(rule.action),
+      JSON.stringify(rule.capabilities), rule.priority, rule.maxAttempts,
+      rule.backoffBaseMs, rule.createdBy, rule.createdAt, rule.updatedAt,
+    );
+    return changes === 1;
+  }
   async getRule(tenantId: string, ruleId: string) {
     const db = await this.db();
     const found = row<Row>(await db.prepare(
@@ -338,6 +355,54 @@ export class DbAutomationStore implements AutomationStore {
       throw new AutomationError(
         "RUN_STATE", "run identity/binding cannot change");
     }
+  }
+  async insertRun(run: AutomationRun): Promise<boolean> {
+    const db = await this.db();
+    try {
+      const { changes } = await db.prepare(
+        `INSERT INTO automation_runs (
+           id, tenant_id, occasion_id, outbox_id, rule_id, event_type,
+           action_json, binding_hash, status, requires_approval,
+           approval_requested_at, approval_expires_at,
+           approval_decided_by, approval_decision, approval_decided_at,
+           approval_consumed_at, attempts, max_attempts,
+           backoff_base_ms, next_attempt_at, idempotency_key,
+           result_ref, error_code, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                 ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO NOTHING`,
+      ).run(
+        run.id, run.tenantId, run.occasionId, run.outboxId, run.ruleId,
+        run.eventType, JSON.stringify(run.action), run.bindingHash,
+        run.status, run.requiresApproval ? 1 : 0,
+        run.approval?.requestedAt ?? null, run.approval?.expiresAt ?? null,
+        run.approval?.decidedBy ?? null, run.approval?.decision ?? null,
+        run.approval?.decidedAt ?? null, run.approval?.consumedAt ?? null,
+        run.attempts, run.maxAttempts, run.backoffBaseMs, run.nextAttemptAt,
+        run.idempotencyKey, run.resultRef, run.errorCode,
+        run.createdAt, run.updatedAt,
+      );
+      return changes === 1;
+    } catch (err) {
+      // UNIQUE(tenant, idempotency_key) anchor: another worker
+      // created this run first; that is a skip, never an overwrite.
+      const message = err instanceof Error ? err.message : String(err);
+      if (/unique|duplicate key/i.test(message)
+        && await this.findRunByIdempotency(run.tenantId, run.idempotencyKey)) {
+        return false;
+      }
+      throw err;
+    }
+  }
+  async listExpiredApprovalRuns(nowIso: string, limit = 100, tenantId?: string) {
+    const db = await this.db();
+    return rows<Row>(await db.prepare(
+      `SELECT * FROM automation_runs
+       WHERE status = 'pending_approval' AND approval_expires_at < ?
+         AND (? IS NULL OR tenant_id = ?)
+       ORDER BY created_at, id LIMIT ?`,
+    ).all(nowIso, tenantId ?? null, tenantId ?? null,
+      Math.max(0, limit))).map(runFromRow);
   }
   async getRun(tenantId: string, runId: string) {
     const db = await this.db();

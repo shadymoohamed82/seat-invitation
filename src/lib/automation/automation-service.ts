@@ -33,8 +33,8 @@ import { AutomationEngine } from "./agent-events-engine";
 import { DbAutomationStore } from "./agent-events-store-db";
 import { runAutomationWorkerOnce } from "./agent-events-worker";
 import {
-  listAutomationInbox, setAutomationInboxStatus,
-  type AutomationInboxItem,
+  countAutomationInboxOpen, listAutomationInbox,
+  setAutomationInboxStatus, type AutomationInboxItem,
 } from "./automation-port";
 import {
   AutomationError, type AutomationActor, type AutomationRule,
@@ -106,6 +106,12 @@ const EMPTY_WEBHOOKS: WebhookOverview = {
   configured: false, endpoints: [], deliveries: [], deadLetters: 0,
 };
 
+/** A run the organizer can still decide: pending and in-window. */
+function isWaitingApproval(run: AutomationRun): boolean {
+  return run.status === "pending_approval" && !!run.approval
+    && Date.parse(run.approval.expiresAt) >= Date.now();
+}
+
 export async function automationOverview(
   accountId: string, deps: WebhookDeps = {},
 ): Promise<AutomationOverview> {
@@ -125,26 +131,38 @@ export async function automationOverview(
   const store = new DbAutomationStore();
   const actor = human(accountId);
   const eng = engine();
-  const [rules, runs, inbox, dead, webhooks] = await Promise.all([
-    store.listRules(accountId),
-    eng.listRuns(actor),
-    listAutomationInbox(accountId),
-    eng.listDeadLetters(actor),
-    webhookOverview(accountId, deps),
-  ]);
+  const [rules, runs, inbox, openInbox, dead, webhooks] =
+    await Promise.all([
+      store.listRules(accountId),
+      eng.listRuns(actor),
+      listAutomationInbox(accountId),
+      countAutomationInboxOpen(accountId),
+      eng.listDeadLetters(actor),
+      webhookOverview(accountId, deps),
+    ]);
+  // Waiting approvals stay reachable however many newer runs
+  // exist: the recent-30 window is for history, never a gate on
+  // a decision only the organizer can make. An approval past
+  // its window is not waiting (the sweep above materializes
+  // expiry; this filter keeps the count honest even if that
+  // best-effort sweep failed).
+  const waiting = runs.filter((r) => isWaitingApproval(r));
   const recentRuns = [...runs]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 30);
+  const shownRuns = [...new Map(
+    [...waiting, ...recentRuns].map((r) => [r.id, r]),
+  ).values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return {
     enabled: true,
     rules: [...rules].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-    runs: recentRuns,
+    runs: shownRuns,
     inbox,
     webhooks,
     counts: {
       enabledRules: rules.filter((r) => r.enabled).length,
-      waitingApproval: runs.filter((r) => r.status === "pending_approval").length,
-      openInbox: inbox.filter((i) => i.status === "open").length,
+      waitingApproval: waiting.length,
+      openInbox,
       deadLetters: dead.outbox.length + dead.runs.length,
     },
   };
@@ -162,13 +180,13 @@ export async function preparedWaitingCounts(
 ): Promise<{ waitingApproval: number; openInbox: number }> {
   if (!automationEnabled()) return { waitingApproval: 0, openInbox: 0 };
   const store = new DbAutomationStore();
-  const [runs, inbox] = await Promise.all([
+  const [runs, openInbox] = await Promise.all([
     store.listRuns(accountId),
-    listAutomationInbox(accountId),
+    countAutomationInboxOpen(accountId),
   ]);
   return {
-    waitingApproval: runs.filter((r) => r.status === "pending_approval").length,
-    openInbox: inbox.filter((i) => i.status === "open").length,
+    waitingApproval: runs.filter((r) => isWaitingApproval(r)).length,
+    openInbox,
   };
 }
 

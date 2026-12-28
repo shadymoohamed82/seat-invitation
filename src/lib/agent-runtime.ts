@@ -109,7 +109,23 @@ export class AgentRuntime {
       approvalId: null, result: null, errorCode: null,
       createdAt: at, updatedAt: at,
     };
-    await this.opts.store.putTask(task);
+    try {
+      await this.opts.store.putTask(task);
+    } catch (err) {
+      // Concurrent propose with the same key: the durable UNIQUE
+      // anchor let exactly one insert win and this caller lost.
+      // Same input is a replay of the winner, never a conflict —
+      // only a different input under the key conflicts.
+      if (!(err instanceof AgentError)
+        || err.code !== "IDEMPOTENCY_CONFLICT") throw err;
+      const winner = await this.opts.store.findByIdempotency(
+        ctx.tenantId, toolName, idempotencyKey,
+      );
+      if (!winner || winner.inputHash !== inputHash) throw err;
+      await this.audit(ctx, winner, "idempotent_replay",
+        `hash=${inputHash.slice(0, 12)}`);
+      return winner;
+    }
     await this.audit(ctx, task, "task_created", `risk=${tool.risk} hash=${inputHash.slice(0, 12)}`);
 
     if (!requiresApproval(tool)) return this.execute(ctx, task);
@@ -208,8 +224,10 @@ export class AgentRuntime {
   }
 
   /**
-   * Startup crash recovery: tasks a dead process left running
-   * become interrupted (never silently re-run). Flag-gated like
+   * Startup crash recovery: tasks a dead process left running,
+   * approved-but-never-ran, or pending with a decided/expired/
+   * missing approval terminalize (never silently re-run); a
+   * genuinely waiting approval survives. Flag-gated like
    * everything else; call once before accepting work.
    */
   async recoverInterrupted(): Promise<number> {

@@ -77,7 +77,7 @@ export const MCP_EXPOSURE = {
 
 export type FlagState = "engaged" | "off" | "ignored";
 
-const OFF_VALUES: ReadonlySet<string> = new Set(["", "off", "0", "false"]);
+const OFF_VALUES: ReadonlySet<string> = new Set(["off", "0", "false"]);
 
 /** Default-off flag: engaged = exact engaging value; off = unset
  *  or an explicit off value; ignored = set to something that
@@ -104,6 +104,12 @@ export function flagState(
         .every((n) => Boolean(env[n]?.trim()))) return "engaged";
     return "off";
   }
+  // A blank value is not a rollback spelling: on a default-on
+  // exact-on flag the behaviour leaf reads it as a typo and
+  // disables the core, so the audit must name it ignored — never
+  // silently "off" while the shipped default vanished. (Account
+  // authority/team returned above: blank engages there.)
+  if (value === "") return flag.defaultOn ? "ignored" : "off";
   if (OFF_VALUES.has(value)) return "off";
   return flag.engaging.includes(value) ? "engaged" : "ignored";
 }

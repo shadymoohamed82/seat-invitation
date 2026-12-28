@@ -11,6 +11,7 @@ import {
   AGENT_INTENTS, AGENT_TOOL_NAMES, agentToolMeta,
   type AgentToolName,
 } from "./agent-catalog";
+import { stripPII } from "./ai-strip";
 
 /** The model allowlist IS the catalog — one source, no copy. */
 export const AGENT_MODEL_ALLOWLIST = AGENT_TOOL_NAMES;
@@ -102,11 +103,16 @@ export function sanitizeModelProposal(
   }
   if (name === "events.rename") {
     const n = (raw as { name?: unknown }).name;
-    if (typeof n !== "string" || !n.trim()) {
+    // A model-invented phone/entry-code must not ride into the
+    // approval/task store inside a rename proposal.
+    const clean = typeof n === "string"
+      ? stripPII(n).replace(/\[removed\]/g, " ").replace(/\s+/g, " ").trim()
+      : "";
+    if (!clean) {
       return { kind: "clarify", question: "new-name" };
     }
     return { kind: "proposal", proposal: {
-      tool: name, input: { eventId, name: n.trim().slice(0, 120) },
+      tool: name, input: { eventId, name: clean.slice(0, 120) },
       source: "model", needsApproval: true } };
   }
   // Approval comes from the catalog, never from the model's say-so:
