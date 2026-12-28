@@ -196,11 +196,15 @@ function renderStepShape(form: NewEventFormState, lang: "en" | "ar" = "en") {
 }
 
 // R2-2: the card carries the hall name, not the shape name.
-function roundCard(container: Element, label = "The Grand Hall"): HTMLButtonElement {
-  const btn = [...container.querySelectorAll("button")].find(
-    (b) => b.getAttribute("aria-label") === label,
+// Recovery2 axe: no aria-label shorter than the visible text —
+// the accessible name is the visible text; find by identity id.
+function roundCard(container: Element): HTMLButtonElement {
+  const btn = container.querySelector(
+    'button[data-hall-identity="grand-hall"]',
   );
   if (!btn) throw new Error("round card not found");
+  expect(btn.textContent).toContain("The Grand Hall");
+  expect(btn.getAttribute("aria-label")).toBeNull();
   return btn as HTMLButtonElement;
 }
 
