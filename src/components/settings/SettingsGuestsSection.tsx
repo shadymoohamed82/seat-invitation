@@ -5,14 +5,17 @@
  * guests pick their seats — the instant/approval dial with its
  * pending-queue disposition. Moved verbatim out of the old door
  * section when settings regrouped under Event/Guests/Door/Access;
- * the form still owns all state and the one save. Hidden without
- * seating, exactly as before (the dial governs seat picks).
+ * the form still owns all state and the one save. The dial governs
+ * shared-link replies as well as seat picks, so it stays reachable
+ * for a confirmation-only general-link event; it hides only when
+ * neither seating nor a general link gives it anything to govern.
  */
 import type { Dispatch, SetStateAction } from "react";
 import { useLang } from "@/components/LanguageProvider";
 
 export default function SettingsGuestsSection({
   seatingNow,
+  generalLink,
   pickMode,
   setPickMode,
   originalPickMode,
@@ -29,6 +32,7 @@ export default function SettingsGuestsSection({
   confirmedCount,
 }: {
   seatingNow: boolean;
+  generalLink: boolean;
   pickMode: "instant" | "approval";
   setPickMode: Dispatch<SetStateAction<"instant" | "approval">>;
   originalPickMode: "instant" | "approval";
@@ -47,18 +51,17 @@ export default function SettingsGuestsSection({
   confirmedCount: number;
 }) {
   const { dict } = useLang();
-  if (!seatingNow) return null;
+  if (!seatingNow && !generalLink) return null;
   return (
         <div className="chrome-card mt-4 space-y-6 p-5">
           {/* v2.8 Wave 2 (control dial, §c.1): one setting, two modes,
               named in plain words. Instant is the default and the
               product as it works today; Approval sends every pick to
               the queue. The helper line says the workload out loud.
-              Phase 3 (M5): hidden without seating — the dial governs
-              seat picks, and there are none to govern. The stored
-              pickMode survives untouched and applies again if seating
-              turns back on. */}
-          {seatingNow && (
+              Recovery2: the dial also governs shared-link replies,
+              so a confirmation-only general-link organizer reaches it
+              here; hidden only with neither seating nor general link. */}
+          {(seatingNow || generalLink) && (
             <div id="settings-pick" className="block">
               <span className="eyebrow chrome-ink-2">{dict.dialTitle}</span>
             <div className="mt-2 space-y-2">

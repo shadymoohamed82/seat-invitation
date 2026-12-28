@@ -135,10 +135,18 @@ export async function loadInvitePayload(
   // sees neither hall until the host assigns them.
   const ownTables = tablesForGuest(await listTablesWithSeats(event.id), event.hallSections, guest.sectionId);
   const ownTableIds = new Set(ownTables.map((t) => t.id));
+  // Waiting approval hides seat/code/QR — in the payload too, not
+  // only on screen: an unapproved general-link guest's entry code
+  // never leaves the server until the host confirms them. (Their
+  // token stays: it is their own link, already in their hands.)
+  const guestView =
+    guest.source === "general" && !guest.approved
+      ? { ...guest, entryCode: null }
+      : guest;
   return {
     kind: "ok",
     payload: {
-      guest,
+      guest: guestView,
       event: { ...publicEvent(event), hallSections: sectionsForGuestPayload(event.hallSections, guest.sectionId) },
       venue: await getVenue(event.venueId),
       tables: ownTables,

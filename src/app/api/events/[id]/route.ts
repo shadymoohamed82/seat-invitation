@@ -30,6 +30,10 @@ import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, jso
 import { sweepExpiredHolds } from "@/features/seating";
 import { gateRedate } from "@/features/access";
 import { isSameEventInstant, settingsDateMovedToPast } from "@/lib/shared/settings-date";
+import {
+  shiftDeadlineForRedate,
+  validateNumbersDeadline,
+} from "@/lib/shared/numbers-deadline";
 import { sectionsForPublic } from "@/lib/shared/hall-sections";
 
 
@@ -209,6 +213,32 @@ export async function PATCH(
         ? { from: current.doorMode, to: body.data.doorMode }
         : null;
     const { confirmMealRemoval: _confirm, numbersDeadline, aiApproved, ...patch } = body.data;
+    // Numbers-deadline lifecycle (D3 + D9, wired Recovery Phase 2
+    // A): an explicit deadline after the (possibly re-dated) event
+    // is refused by name BEFORE any field is written — a refused
+    // save must not half-apply. A re-date with no explicit
+    // deadline shifts the stored deadline by the same delta, so a
+    // postponed night is not left frozen by a deadline in the
+    // past; the explicit deadline in the same save always wins.
+    const effectiveDate = body.data.date ?? current.date;
+    if (numbersDeadline !== undefined) {
+      const verdict = validateNumbersDeadline(numbersDeadline, effectiveDate);
+      if (!verdict.ok) {
+        return errorResponse(
+          "That deadline is after the event itself — pick a time before it.",
+          400,
+          "DEADLINE_AFTER_EVENT",
+        );
+      }
+    }
+    const shiftedDeadline =
+      numbersDeadline === undefined && dateChanged && body.data.date
+        ? shiftDeadlineForRedate(
+            current.numbersDeadline,
+            current.date,
+            body.data.date,
+          )
+        : undefined;
     // v2.7: the audit trail records WHO changed settings (host or
     // deputy), never the credential that proved it.
     const actor = auditActor(auth.caller);
@@ -223,6 +253,15 @@ export async function PATCH(
     let affectedGuests: { guestId: string; guestName: string }[] | undefined;
     if (numbersDeadline !== undefined) {
       const moved = await setNumbersDeadline(id, numbersDeadline, actor);
+      event = moved.event;
+      affectedGuests = moved.affected;
+    } else if (
+      shiftedDeadline !== undefined &&
+      shiftedDeadline !== current.numbersDeadline
+    ) {
+      // The shift is a deadline move like any other: it names the
+      // confirmed guests it freezes, and it is audited as one.
+      const moved = await setNumbersDeadline(id, shiftedDeadline, actor);
       event = moved.event;
       affectedGuests = moved.affected;
     }

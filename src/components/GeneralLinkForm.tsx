@@ -2,8 +2,10 @@
 
 /**
  * General link — the host chose "one general link that spreads".
- * The guest enters their name first; the host sees them in the dashboard
- * and can approve or remove them.
+ * The guest enters their name and replies; replies are confirmed
+ * straight away unless the host opted into confirming each one
+ * first (pick_mode 'approval'), in which case they wait in the
+ * host's approval queue.
  */
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";

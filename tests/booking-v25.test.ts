@@ -87,6 +87,7 @@ describe("unapproved general-link guests (B)", () => {
       date: "2027-03-12T19:00:00",
       venueId: "grand-hall",
       linkMode: "general",
+      pickMode: "approval", // opt-in queue; instant is the default
     });
     await saveGuests(event.id, [{ name: "Host Guest", partySize: 2 }]);
     expect((await eventStats(event.id)).invited).toBe(2);

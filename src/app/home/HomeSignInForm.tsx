@@ -56,6 +56,10 @@ export default function HomeSignInForm({
     action?: string;
   } | null>(null);
   const [freshResetCode, setFreshResetCode] = useState<string | null>(null);
+  // Register created the account but the session write failed:
+  // the code below is still shown once, and the next step is
+  // signing in — never a refresh that pretends to be signed in.
+  const [sessionFailed, setSessionFailed] = useState(false);
 
   function continueOnward() {
     if (nextPath) router.push(nextPath);
@@ -79,6 +83,7 @@ export default function HomeSignInForm({
         resetCode?: unknown;
         account?: unknown;
         code?: string;
+        sessionFailed?: unknown;
       };
       if (!res.ok ||
           (kind === "register" && typeof data.resetCode !== "string") ||
@@ -91,6 +96,7 @@ export default function HomeSignInForm({
       // Registration shows the reset code ONCE — the host saves it
       // before the list appears. Sign-in goes straight to the list.
       if (kind === "register" && typeof data.resetCode === "string") {
+        setSessionFailed(data.sessionFailed === true);
         setFreshResetCode(data.resetCode);
         setPassword("");
         return;
@@ -160,6 +166,11 @@ export default function HomeSignInForm({
         <p className="mt-1 text-sm leading-relaxed opacity-70">
           {dict.accountResetCodeWhat}
         </p>
+        {sessionFailed && (
+          <p className="mt-2 text-sm font-semibold leading-relaxed">
+            {dict.accountCreatedSignInNext}
+          </p>
+        )}
         <p className="mt-3 font-mono text-lg font-bold tracking-widest">
           {freshResetCode}
         </p>
@@ -167,10 +178,22 @@ export default function HomeSignInForm({
           <CopyButton text={freshResetCode} label={dict.copyCode} />
           <button
             type="button"
-            onClick={continueOnward}
+            onClick={() => {
+              if (sessionFailed) {
+                // No session exists: back to sign-in, email kept,
+                // password re-entered by the host.
+                setFreshResetCode(null);
+                setSessionFailed(false);
+                setMode("signin");
+              } else {
+                continueOnward();
+              }
+            }}
             className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
           >
-            {dict.homeResetSavedContinue}
+            {sessionFailed
+              ? dict.homeResetSavedSignIn
+              : dict.homeResetSavedContinue}
           </button>
         </div>
       </section>

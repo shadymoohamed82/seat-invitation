@@ -4,21 +4,29 @@
  * seating (booking), guests (seat-pick-requests) and the events
  * fingerprint all read it, so it lives in shared, never behind a
  * feature barrel (R3: features never import each other).
+ *
+ * Instant reading (Recovery Phase 2 A): every value is read through
+ * venueInstantMs — an offset/Z value is that instant, a no-offset
+ * value is venue wall time (Africa/Cairo). The Settings form stores
+ * the deadline as a UTC instant while the event date stays wall
+ * time; comparing raw Date values mixed the two kinds and let a
+ * deadline hours after the night starts pass as "before".
  */
+import { venueInstantMs } from "./days-to-go";
 
 /** True when the event's numbers deadline has passed. Null deadline = never frozen. */
 export function isNumbersFrozen(event: { numbersDeadline: string | null }): boolean {
   if (!event.numbersDeadline) return false;
-  const t = new Date(event.numbersDeadline).getTime();
-  return !Number.isNaN(t) && Date.now() >= t;
+  const t = venueInstantMs(event.numbersDeadline);
+  return t !== null && Date.now() >= t;
 }
 
 /**
  * RSVP/numbers deadline sanity (lifecycle audit D3). The deadline
  * is the host's reply-freeze moment; a deadline AFTER the event
  * itself can never freeze anything before the night and only
- * confuses guests who are shown it. Pure verdict — the settings
- * write path adopts it (settings slice owns that wiring); null
+ * confuses guests who are shown it. Pure verdict — wired into the
+ * settings PATCH and event creation (Recovery Phase 2 A); null
  * (no deadline) and an unreadable event date fail open, matching
  * isNumbersFrozen.
  */
@@ -31,10 +39,10 @@ export function validateNumbersDeadline(
   eventDate: string,
 ): NumbersDeadlineVerdict {
   if (deadline === null) return { ok: true };
-  const t = new Date(deadline).getTime();
-  if (Number.isNaN(t)) return { ok: false, reason: "invalid" };
-  const eventT = new Date(eventDate).getTime();
-  if (!Number.isNaN(eventT) && t > eventT) {
+  const t = venueInstantMs(deadline);
+  if (t === null) return { ok: false, reason: "invalid" };
+  const eventT = venueInstantMs(eventDate);
+  if (eventT !== null && t > eventT) {
     return { ok: false, reason: "after-event" };
   }
   return { ok: true };
@@ -46,10 +54,12 @@ export function validateNumbersDeadline(
  * keep the same lead time before the new date — otherwise a
  * postponed night keeps a deadline in the past (frozen forever)
  * or a moved-earlier night keeps one after it. Shifts by the
- * exact date delta; null stays null, unreadable input returns
- * the deadline unchanged (fail open, host can re-set it). The
- * settings route adopts this beside gateRedate (settings slice
- * owns that wiring — this leaf is the tested rule).
+ * exact date delta (venue instants, so a DST change between the
+ * two dates keeps the wall-clock lead); null stays null,
+ * unreadable input returns the deadline unchanged (fail open,
+ * host can re-set it). Wired into the settings PATCH beside
+ * gateRedate (Recovery Phase 2 A): an explicit deadline in the
+ * same save always wins over the shift.
  */
 export function shiftDeadlineForRedate(
   deadline: string | null,
@@ -57,10 +67,10 @@ export function shiftDeadlineForRedate(
   newEventDate: string,
 ): string | null {
   if (!deadline) return null;
-  const d = new Date(deadline).getTime();
-  const oldT = new Date(oldEventDate).getTime();
-  const newT = new Date(newEventDate).getTime();
-  if (Number.isNaN(d) || Number.isNaN(oldT) || Number.isNaN(newT)) {
+  const d = venueInstantMs(deadline);
+  const oldT = venueInstantMs(oldEventDate);
+  const newT = venueInstantMs(newEventDate);
+  if (d === null || oldT === null || newT === null) {
     return deadline;
   }
   return new Date(d + (newT - oldT)).toISOString();

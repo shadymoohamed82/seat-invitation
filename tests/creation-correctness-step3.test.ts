@@ -257,6 +257,9 @@ describe("C#10-O3 — check-in counts read in people-units", () => {
       venueId: null,
       linkMode: "general",
       generalOpen: true,
+      // Approval opt-in: instant is the default now, and this
+      // test's subject is the unapproved guest.
+      pickMode: "approval",
     });
     await saveGuests(event.id, [{ name: "Approved party", partySize: 2 }]);
     const walkIn = await registerGeneralGuest(event.id, "Walk in");

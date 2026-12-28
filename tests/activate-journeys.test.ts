@@ -262,6 +262,8 @@ describe("wedding confirmation-only (one link, no hall, no QR)", () => {
     const created = await createEvent(org, {
       name: "Layla and Omar", date: future(90), eventType: "wedding",
       linkMode: "general", doorMode: "name-list", mealOptions: [],
+      // Couple-review opt-in: replies wait for the couple (instant is the default).
+      pickMode: "approval",
       inviteText: "Together with their families",
     });
     const eventId = created.event.id as string;

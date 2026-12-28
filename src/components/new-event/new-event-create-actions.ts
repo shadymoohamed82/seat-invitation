@@ -4,7 +4,7 @@
  * per-render factory; the hook owns all state and hook order.
  * The stepper behaviour is identical — create() is the same body.
  */
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { csrfHeaders } from "@/lib/host-client";
 import { noticeForCode } from "@/lib/error-ui";
 import type { Dict, Lang } from "@/lib/i18n-client";
@@ -52,6 +52,10 @@ export interface NewEventCreateActionsDeps {
   seatingOff: boolean;
   /** Design at creation: effective catalogue design, null off-occasion. */
   designId: WeddingDesignId | null;
+  /** One idempotency operation id per create intent (hook-owned
+   *  ref): minted on the first attempt, kept across retries of
+   *  the same intent, cleared once creation succeeds. */
+  createOperationId: MutableRefObject<string | null>;
 }
 
 export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
@@ -61,6 +65,7 @@ export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
     inviteText, aiApproved, customVenueName, customSeats, customPhoto,
     customTheme, spec, venueId, signedIn, saveToAccount, noHall,
     eventType, templateCarried, setCreated, seatingOff, designId,
+    createOperationId,
   } = deps;
 
   function validate(): boolean {
@@ -75,6 +80,12 @@ export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
 
   async function create() {
     if (!validate()) return;
+    // One operation id per intent: a retry of THIS creation (lost
+    // or malformed response) replays the same occasion through
+    // the Studio idempotency path instead of minting a duplicate.
+    if (!createOperationId.current) {
+      createOperationId.current = crypto.randomUUID();
+    }
     setSaving(true);
     setError(null);
     try {
@@ -102,6 +113,7 @@ export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
           venueId,
           signedIn,
           saveToAccount,
+          operationId: createOperationId.current,
           lang,
           // Phase 3 (M2): the no-hall choice + the preset label ride
           // into the body — buildCreateBody sends neither venueId
@@ -152,6 +164,19 @@ export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
         setError({ ...noticeForCode(dict, code, res.status), code });
         return;
       }
+      if (!data.event || typeof data.event !== "object" ||
+          typeof data.event.id !== "string") {
+        // A 200 without the created event proves nothing — and the
+        // operation id stays, so pressing Create again replays the
+        // same occasion if the server did create it, never a twin.
+        setError({
+          title: dict.errorTitle,
+          reason: dict.errorWhy,
+          action: dict.errorNext,
+        });
+        return;
+      }
+      createOperationId.current = null;
       // Do NOT navigate away yet: the host link is shown here, at the
       // top (v2.4, item 3), and it also lives in the Host access
       // panel on the dashboard (v2.5, A15 — no longer "shown once").

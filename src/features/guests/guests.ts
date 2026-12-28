@@ -3,7 +3,11 @@
  * src/lib/guests.ts; the old path is a legacy re-export shim).
  * Server-only: imports the database. A guest starts INVITED with a
  * private token + unique entry code; general-link guests start
- * source 'general', approved = 0, for the host to approve/remove.
+ * source 'general'. RSVP is instant by default (settled
+ * 2026-12-22): they are approved straight away unless the
+ * organizer opted into the approval queue (pick_mode 'approval'),
+ * in which case approved = 0 waits for the host. A decline never
+ * waits — "can't make it" needs nobody's approval.
  */
 import { getDb, row, rows, withTransaction, nowIso } from "@/lib/db";
 import { newId } from "@/lib/tokens";
@@ -172,12 +176,13 @@ export async function registerGeneralGuest(
     // guest-cap/booking pattern). Flag-off assertGuestCap below
     // takes no lock, so this lock is the cap's only guard today.
     const ev = row<{
-      name: string; link_mode: string; general_open: number; seat_cap: number | null;
+      name: string; link_mode: string; general_open: number;
+      seat_cap: number | null; pick_mode: string | null;
     }>(
       await tx.prepare(
         tx.kind === "pg"
-          ? `SELECT name, link_mode, general_open, seat_cap FROM events WHERE id = ? FOR UPDATE`
-          : `SELECT name, link_mode, general_open, seat_cap FROM events WHERE id = ?`,
+          ? `SELECT name, link_mode, general_open, seat_cap, pick_mode FROM events WHERE id = ? FOR UPDATE`
+          : `SELECT name, link_mode, general_open, seat_cap, pick_mode FROM events WHERE id = ?`,
       ).get(eventId),
     );
     if (!ev) throw new Error("Event not found");
@@ -215,18 +220,27 @@ export async function registerGeneralGuest(
     const cred = await allocateGuestCredentials(tx, {
       guestId: id, eventName: ev.name,
     });
+    // Instant by default, approval only when the organizer opted
+    // in (pick_mode 'approval' — the same dial Studio/Settings
+    // name "Replies: confirmed straight away / you confirm each
+    // one"). Read under the event-row lock above, so a dial flip
+    // racing this registration is judged on one truth. A decline
+    // is always approved: it waits for nobody and never enters
+    // the approval queue.
+    const approved = !attending || ev.pick_mode !== "approval" ? 1 : 0;
     await tx.prepare(
       `INSERT INTO guests (id, event_id, name, party_size, status, mode, source, approved, created_at)
-       VALUES (?, ?, ?, ?, ?, 'choose', 'general', 0, ?)`,
+       VALUES (?, ?, ?, ?, ?, 'choose', 'general', ?, ?)`,
     ).run(id, eventId, name, partySize,
-      attending ? "INVITED" : "DECLINED", nowIso());
+      attending ? "INVITED" : "DECLINED", approved, nowIso());
     await applyGuestCredentials(tx, id, cred);
     if (isHallSectionId(family?.sectionId)) {
       await tx.prepare(`UPDATE guests SET section_id = ? WHERE id = ?`).run(family.sectionId, id);
     }
     // Automation emit (off by default): a declining household is
     // born DECLINED — that registration IS the decline transition.
-    // An attending household is INVITED/unapproved, not confirmed;
+    // An attending household is INVITED (approved straight away
+    // in instant mode, waiting in approval mode), not confirmed;
     // its confirm emits later through confirmBooking.
     if (!attending) await emitGuestRsvpDeclined(eventId, id);
   });

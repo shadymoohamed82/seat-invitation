@@ -196,6 +196,7 @@ describe("slice A — hot-path statement counts (pg dialect)", () => {
       venueId: "grand-hall",
       linkMode: "general",
       generalOpen: true,
+      pickMode: "approval", // subject is the pending walk-in
     });
     eventId = event.id;
     await saveGuests(eventId, [

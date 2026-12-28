@@ -105,3 +105,71 @@ export function daysToGo(
   const days = calendarDaysUntil(eventDate, now);
   return days === null ? null : Math.max(0, days);
 }
+
+/**
+ * Convert a wall-time ISO string (no offset) in `timeZone` to the UTC
+ * instant it names. Pure Intl, no dependency: format the guess in the
+ * zone, measure how far the zone's reading is from the wall time, and
+ * shift by that offset (two passes converge even across DST changes).
+ * Moved here from lib/calendar.ts (Recovery Phase 2 A) so the
+ * numbers-deadline leaf can read venue wall times without importing
+ * the calendar module; calendar re-exports it unchanged.
+ */
+export function wallTimeToUtcIso(isoLocal: string, timeZone: string): string {
+  const m = isoLocal.match(
+    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/,
+  );
+  if (!m) return new Date(isoLocal).toISOString();
+  const [, y, mo, d, h, mi, s] = m;
+  const wallMs = Date.UTC(
+    Number(y),
+    Number(mo) - 1,
+    Number(d),
+    Number(h),
+    Number(mi),
+    Number(s ?? "0"),
+  );
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts = (date: Date) => {
+    const p = Object.fromEntries(
+      fmt.formatToParts(date).map((x) => [x.type, x.value]),
+    ) as Record<string, string>;
+    return Date.UTC(
+      Number(p.year),
+      Number(p.month) - 1,
+      Number(p.day),
+      Number(p.hour),
+      Number(p.minute),
+      Number(p.second),
+    );
+  };
+  let guess = new Date(wallMs - (parts(new Date(wallMs)) - wallMs));
+  guess = new Date(wallMs - (parts(guess) - guess.getTime()));
+  return guess.toISOString();
+}
+
+/**
+ * The instant a stored date-time value names, in ms — one reading
+ * for every comparison: a value carrying an offset/Z is that
+ * instant; a no-offset value is venue wall time (Africa/Cairo),
+ * exactly as the host entered it. Null when unparseable. Comparing
+ * raw `new Date(...)` values instead mixes the two kinds and reads
+ * a wall time in the runtime's zone (UTC on the server).
+ */
+export function venueInstantMs(value: string): number | null {
+  const text = value.trim();
+  const wall = /^(\d{4}-\d{2}-\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?$/.test(text);
+  const ms = wall
+    ? new Date(wallTimeToUtcIso(text, EVENT_TIME_ZONE)).getTime()
+    : new Date(text).getTime();
+  return Number.isNaN(ms) ? null : ms;
+}

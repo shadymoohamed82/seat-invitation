@@ -125,7 +125,7 @@ export default function StepShape({
           hall cards below stay fully pickable afterwards (a preset
           suggests, it never locks the hall in or out). */}
       <div className="mt-8">
-        <p className="eyebrow" style={{ color: roundTheme.gold }}>
+        <p className="eyebrow" style={{ color: deepGold(roundTheme) }}>
           {dict.eventTypeTitle}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -147,7 +147,6 @@ export default function StepShape({
                     ? `0 0 0 2px ${roundTheme.gold}55, 0 12px 30px -12px rgba(59,42,30,.35)`
                     : undefined,
                 }}
-                aria-label={dict[eventTypeNameKey(key)]}
                 aria-pressed={selected}
               >
                 <span className="block font-serif text-xl font-semibold">
@@ -263,7 +262,6 @@ export default function StepShape({
               ? `0 0 0 2px ${roundTheme.gold}55, 0 12px 30px -12px rgba(59,42,30,.35)`
               : undefined,
           }}
-          aria-label={dict.customVenueCard}
         >
           {/* Step 7 (integration round, F P5): the bare ✎ glyph is
               gone — the card is a drawn "blank hall" sketch: a
@@ -336,7 +334,6 @@ export default function StepShape({
                 ? `0 0 0 2px ${roundTheme.gold}55, 0 12px 30px -12px rgba(59,42,30,.35)`
                 : undefined,
           }}
-          aria-label={dict.noHall}
           aria-pressed={noHall && !customActive}
         >
           <div

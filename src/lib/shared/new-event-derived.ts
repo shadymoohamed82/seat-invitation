@@ -167,6 +167,17 @@ export function buildCreateBody(
     venueId: string;
     signedIn: boolean;
     saveToAccount: boolean;
+    /**
+     * Creation idempotency (Recovery Phase 2 A): one operation id
+     * per create intent, riding the Studio's migration-054 replay
+     * (studioOperationId) so a lost/malformed response followed by
+     * "try again" replays the same occasion instead of minting a
+     * duplicate in the account. Sent only when the event is being
+     * saved to the signed-in account — the route refuses an
+     * operation id without an account, and an anonymous body must
+     * never carry one.
+     */
+    operationId?: string | null;
     lang: "en" | "ar";
     /**
      * Phase 3 (M2): "No hall" as a first-class choice — when true
@@ -247,7 +258,10 @@ export function buildCreateBody(
   } else {
     body.venueId = input.venueId;
   }
-  if (input.signedIn && input.saveToAccount) body.saveToAccount = true;
+  if (input.signedIn && input.saveToAccount) {
+    body.saveToAccount = true;
+    if (input.operationId) body.studioOperationId = input.operationId;
+  }
   return body;
 }
 

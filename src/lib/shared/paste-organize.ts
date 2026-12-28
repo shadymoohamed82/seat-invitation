@@ -150,19 +150,7 @@ export function organizePaste(text: string, ctx: OrganizeContext): OrganizedRow[
       group: row.group ?? seg.group,
     })),
   );
-  const existingNames = new Set(ctx.existing.map((g) => fold(g.name)));
-  const existingSkeletons = new Set(
-    ctx.existing.map((g) => nameSkeleton(g.name)).filter(Boolean),
-  );
-  const existingPhones = new Set(
-    ctx.existing.map((g) => phoneKey(g.phone)).filter(Boolean),
-  );
-  const seenNames = new Set<string>();
-  const seenSkeletons = new Set<string>();
-  const seenPhones = new Set<string>();
-
-  return parsed.map((row) => {
-    const flags: PasteFlag[] = [];
+  const withMeals = parsed.map((row) => {
     let group = row.group;
     let meal: string | null = null;
     const hit = matchMeal(group, ctx);
@@ -170,6 +158,34 @@ export function organizePaste(text: string, ctx: OrganizeContext): OrganizedRow[
       meal = hit.meal;
       group = hit.rest;
     }
+    return { ...row, group, meal };
+  });
+  return flagImportedRows(withMeals, ctx.existing);
+}
+
+/**
+ * The ONE duplicate/uncertain flagging for every import door —
+ * paste and Excel file alike (Recovery2 B: the file door skipped
+ * it, so re-importing a spreadsheet silently doubled guests the
+ * paste door would have flagged). Flag only, never merge: the
+ * host judges same-name relatives on the review card.
+ */
+export function flagImportedRows<T extends ParsedGuestRow>(
+  rows: T[],
+  existing: { name: string; phone: string | null }[],
+): (T & { flags: PasteFlag[] })[] {
+  const existingNames = new Set(existing.map((g) => fold(g.name)));
+  const existingSkeletons = new Set(
+    existing.map((g) => nameSkeleton(g.name)).filter(Boolean),
+  );
+  const existingPhones = new Set(
+    existing.map((g) => phoneKey(g.phone)).filter(Boolean),
+  );
+  const seenNames = new Set<string>();
+  const seenSkeletons = new Set<string>();
+  const seenPhones = new Set<string>();
+  return rows.map((row) => {
+    const flags: PasteFlag[] = [];
     const nameKey = row.name ? fold(row.name) : null;
     const skeleton = row.name ? nameSkeleton(row.name) : "";
     const pKey = phoneKey(row.phone);
@@ -191,7 +207,7 @@ export function organizePaste(text: string, ctx: OrganizeContext): OrganizedRow[
       flags.push("duplicate-existing");
     }
     if (!row.name.trim() || row.warning) flags.push("uncertain");
-    return { ...row, group, meal, flags };
+    return { ...row, flags };
   });
 }
 

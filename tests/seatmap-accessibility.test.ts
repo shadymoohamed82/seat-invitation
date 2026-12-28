@@ -122,8 +122,8 @@ describe("seatDotColors — every state reads on every hall (≥3:1)", () => {
     }
   }
 
-  it("deepGold is still gold, not a new colour (70% theme gold)", () => {
-    expect(deepGold(GRAND)).toBe(mixHex(GRAND.gold, GRAND.ink, 0.3));
+  it("deepGold is still gold, not a new colour (45% theme gold)", () => {
+    expect(deepGold(GRAND)).toBe(mixHex(GRAND.gold, GRAND.ink, 0.55));
   });
 });
 

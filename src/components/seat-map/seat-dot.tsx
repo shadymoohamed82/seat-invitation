@@ -22,7 +22,9 @@ import type { SeatView, VenueTheme } from "@/lib/types";
  * light, so the mix lightens instead — still gold, still ≥3:1.
  */
 export function deepGold(theme: VenueTheme): string {
-  return mixHex(theme.gold, theme.ink, 0.3);
+  // 55% ink: small text in deepGold must clear 4.5:1 on light
+  // surfaces too (axe on create, Recovery2) — 30% read ~3.3-4.2.
+  return mixHex(theme.gold, theme.ink, 0.55);
 }
 
 /** HELD-by-other base tone — one definition for the dot and the

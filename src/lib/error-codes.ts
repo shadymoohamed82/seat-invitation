@@ -112,6 +112,10 @@ export const ERROR_CODES = {
   // Door mode (full-team round, Phase 2): the mode-change lock —
   // once the first guest has entered, the door rule is frozen.
   DOOR_MODE_LOCKED: def("DOOR_MODE_LOCKED", 409, "The door has started — the door rule is locked now."),
+  // Numbers deadline (lifecycle D3, wired Recovery Phase 2 A): a
+  // deadline after the event can never freeze anything before the
+  // night — refused by name, nothing in the save is written.
+  DEADLINE_AFTER_EVENT: def("DEADLINE_AFTER_EVENT", 400, "That deadline is after the event itself — pick a time before it."),
   // Phase 3 (M5): the seating toggle refusals. Turning seating OFF
   // while guests hold seats would silently unseat them; turning it
   // ON with no hall has no layout to rebuild from. Both are 409s

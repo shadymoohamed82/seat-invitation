@@ -150,6 +150,7 @@ describe("getOrganizerHome — scoping, ordering, honest counts", () => {
       date: "2027-03-12T19:00:00",
       venueId: "grand-hall",
       linkMode: "general",
+      pickMode: "approval", // the waiting general-link request below
       numbersDeadline: "2027-03-05T19:00:00",
     });
     eventA1Id = evA1.event.id;

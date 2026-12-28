@@ -244,6 +244,12 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                   {/* Slice 6: per-member permissions — the owner
                       sets each member's role; server enforces
                       owner-only, never grants owner. */}
+                  {(m.displayName || m.email) && (
+                    <span className="min-w-0 flex-1 truncate" dir="auto">
+                      <bdi>{m.displayName || m.email}</bdi>
+                      {m.displayName && m.email ? <span className="chrome-ink-2"> · <bdi>{m.email}</bdi></span> : null}
+                    </span>
+                  )}
                   {current.role === "owner" && m.role !== "owner" ? (
                     <select value={m.role} disabled={busy}
                       aria-label={dict.teamMembers}
@@ -360,7 +366,7 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                       <option value="">{dict.teamMembers}</option>
                       {members.filter((m) => m.role !== "owner").map((m) => (
                         <option key={m.accountId} value={m.accountId}>
-                          {roleLabel(m.role)} · {m.joinedAt.slice(0, 10)}
+                          {(m.displayName || m.email || roleLabel(m.role))} · {roleLabel(m.role)} · {m.joinedAt.slice(0, 10)}
                         </option>
                       ))}
                     </select>

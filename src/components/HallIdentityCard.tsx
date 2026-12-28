@@ -134,7 +134,6 @@ export default function HallIdentityCard({
       onClick={onSelect}
       className="card-hover overflow-hidden rounded-2xl border text-start shadow-sm"
       style={style}
-      aria-label={identity.name}
       aria-pressed={selected}
     >
       {body}

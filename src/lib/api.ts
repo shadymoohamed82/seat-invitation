@@ -236,6 +236,9 @@ const KNOWN_PLAIN_ERRORS = new Map<string, KnownPlainError>([
   ["That date could not be read — pick it from the calendar", { code: "VALIDATION_FAILED", status: 400 }],
   ["That date is in the past.", { code: "VALIDATION_FAILED", status: 400 }],
   ["That deadline is not a valid date and time.", { code: "VALIDATION_FAILED", status: 400 }],
+  // Numbers-deadline lifecycle (D3): creation + settings refuse a
+  // deadline after the event by name, never a bare 500.
+  ["That deadline is after the event itself — pick a time before it.", { code: "DEADLINE_AFTER_EVENT", status: 400 }],
   ["That description is too long — at most 500 characters.", { code: "VALIDATION_FAILED", status: 400 }],
   ["pickMode must be instant or approval.", { code: "VALIDATION_FAILED", status: 400 }],
   ["doorMode must be qr or name-list.", { code: "VALIDATION_FAILED", status: 400 }],

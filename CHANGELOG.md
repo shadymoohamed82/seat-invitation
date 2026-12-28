@@ -7,6 +7,18 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- REC-2 organizer/guest (2026-12-28): RSVP instant default now
+  true on the shared link (approval only when the organizer opts
+  in; declines never queue; waiting entry code redacted
+  server-side; dial reachable without seating); closed shared
+  link no longer shareable, Excel import flags duplicates like
+  paste, guest remove/undo honest on failure; numbers deadline
+  validated against the event instant and shifted on re-date;
+  classic creation idempotent; register keeps the reset code if
+  session creation fails; team members identifiable to
+  owner/admin only, stale actor power re-proved in transaction;
+  create-flow axe contrast/name fixes. FIX-closer, not PASS.
+
 - REC-1 P1-F door one job (2026-12-28): door surface
   decluttered to one gold action and a verdict hero, picker
   lazy-loaded; door first-load bundle 148.8 to 144.4 kB gzip,

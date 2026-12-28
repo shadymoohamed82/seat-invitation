@@ -82,12 +82,13 @@ export default function CreationStepper({
               key={String(s)}
               aria-current={current ? "step" : undefined}
               style={{
+                // Inactive labels keep full opacity on the
+                // contrast-safe secondary ink (axe color-contrast).
                 color: current
                   ? accent
                     ? `color-mix(in srgb, ${accent} 55%, var(--chrome-ink))`
                     : "var(--gold-text)"
-                  : undefined,
-                opacity: current ? 1 : 0.6,
+                  : "var(--chrome-ink-2)",
               }}
             >
               {stepTitleFor(s, dict)}

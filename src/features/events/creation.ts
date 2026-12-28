@@ -37,6 +37,7 @@ import { resolveVenueLayout } from "@/lib/shared/venue-layout";
 import { getTableColumns } from "@/lib/migrations";
 import type { DoorMode, Event, HallSection, LinkMode, TableSpec, VenueTheme } from "@/lib/types";
 import { validateHallSections } from "@/lib/shared/hall-sections";
+import { validateNumbersDeadline } from "@/lib/shared/numbers-deadline";
 
 export interface CreateEventInput {
   /** v2.6 (P1-4): the venue-numbers deadline (ISO date-time). */
@@ -205,6 +206,18 @@ async function resolveHallCreation(
 }
 
 async function resolveEventCreation(input: CreateEventInput): Promise<ResolvedEventCreation> {
+  // Numbers-deadline lifecycle (D3): an event is never born with a
+  // deadline after itself — refused before any row is written,
+  // the same verdict the settings PATCH enforces.
+  const deadlineVerdict = validateNumbersDeadline(
+    input.numbersDeadline ?? null,
+    input.date,
+  );
+  if (!deadlineVerdict.ok) {
+    throw new Error(
+      "That deadline is after the event itself — pick a time before it.",
+    );
+  }
   if (input.venueId == null) return resolveNoHallCreation(input);
   return resolveHallCreation(input);
 }

@@ -241,7 +241,7 @@ describe("count agreement + client label (scratch DB)", () => {
     // never in invited/expected (C#10).
     await db
       .prepare(
-        "UPDATE events SET link_mode = 'general', general_open = 1 WHERE id = ?",
+        "UPDATE events SET link_mode = 'general', general_open = 1, pick_mode = 'approval' WHERE id = ?",
       )
       .run(event.id);
     await registerGeneralGuest(event.id, "Unapproved Five");

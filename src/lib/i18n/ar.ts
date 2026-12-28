@@ -467,7 +467,7 @@ export const ar: Dict = {
   privateLinksWhat:
     "كل ضيف له رابط خاص بيه — انسخه وابعته على واتساب.",
   generalLinkWhat:
-    "رابط واحد أي حد يقدر يفتحه — الضيوف بيكتبوا أسماءهم الأول، وبعدين بتوافق عليهم.",
+    "رابط واحد أي حد يقدر يفتحه — الضيوف بيكتبوا أسماءهم ويردّوا. الردود بتتأكد على طول، إلا لو اخترت تأكد كل رد بنفسك الأول.",
   generalLinkOpens: "فتحات الرابط العام: {n}",
   generalLinkOpensWhat:
     "العدّ ده للمتصفحات مش للناس — نفس المتصفح لو فتح الرابط تاني مش بيتحسب تاني. هو بيوضّح الرابط بينتشر ولا لأ، مش عدد الضيوف اللي فتحوه.",
@@ -1411,6 +1411,7 @@ export const ar: Dict = {
   visionTimeout: "قراءة الصورة خدت وقت طويل — اختار شكل القاعة بنفسك.",
   numbersDeadline: "موعد أعداد المكان",
   numbersDeadlineWhy: "بعد التاريخ والوقت ده، خيارات الوجبات وتغييرات مقاعد ووجبات الضيوف بتتجمد — والمطبخ بياخد الأعداد النهائية.",
+  deadlineAfterEventWhy: "الموعد ده بعد المناسبة نفسها — اختار وقت قبلها عشان الأرقام تتجمّد قبل الليلة.",
   // v2.6 UI (final review round) — handover, deputy, recovery.
   handoverTitle: "فعاليتك جاهزة — احفظ دول الأول",
   // P1-8 (Wave 5): shown when the signed-in account's claim failed —
@@ -1453,11 +1454,11 @@ export const ar: Dict = {
   resendYourLink: "رابط دعوتك",
   resendOpenLink: "افتح دعوتي",
   // v2.8 Wave 2 — control dial.
-  dialTitle: "الضيوف يختاروا مقاعدهم إزاي؟",
+  dialTitle: "الردود واختيار المقاعد بيتأكدوا إزاي؟",
   dialInstant: "على طول",
-  dialInstantHelp: "الضيف يختار المقعد ويبقى بتاعه على طول.",
+  dialInstantHelp: "الرد على الرابط المشترك بيتأكد على طول، واختيار المقعد بيبقى بتاع الضيف على طول.",
   dialApproval: "انت بتأكد الأول",
-  dialApprovalHelp: "كل اختيار مقعد بيستنى موافقتك.",
+  dialApprovalHelp: "كل رد على الرابط المشترك وكل اختيار مقعد بيستنى موافقتك.",
   dialWorkload:
     "مع {count} ضيف، توقّع لحد {count} طلب. استخدم الموافقة الجماعية — أو خلّيها فوري واستخدم قواعد الجلوس عشان تفضل متحكّم من غير قائمة انتظار.",
   // مع صفر ضيوف سطر العبء بيبقى سخيف ("توقّع لحد ٠ طلب") — حالة
@@ -2131,6 +2132,8 @@ export const ar: Dict = {
   homeSignInHeading: "أهلًا بيك تاني",
   homeTemplatesSignInAction: "شوف قوالبي",
   homeResetSavedContinue: "حفظته — ورّيني فعالياتي",
+  accountCreatedSignInNext: "حسابك جاهز، بس تسجيل دخولك ما كمّلش. احفظ الكود ده، وبعدين سجّل دخول بالباسورد اللي اخترته.",
+  homeResetSavedSignIn: "حفظته — سجّل دخول",
   // Phase 4, O3 — القوالب على صفحة المضيف.
   homeTemplatesTitle: "قوالبي",
   homeTemplatesWhat:

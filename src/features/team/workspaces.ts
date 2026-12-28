@@ -30,7 +30,14 @@ const now = () => new Date().toISOString();
 const hashToken = (t: string) => crypto.createHash("sha256").update(t, "utf8").digest("hex");
 
 export interface WorkspaceSummary { id: string; name: string; role: WorkspaceRole }
-export interface WorkspaceMember { accountId: string; role: WorkspaceRole; joinedAt: string }
+export interface WorkspaceMember {
+  accountId: string; role: WorkspaceRole; joinedAt: string;
+  /** Identity for those who manage people (owner/admin only);
+   *  null for member/viewer — emails are never harvested by
+   *  observers, and an owner can tell an impostor seat from the
+   *  person they invited before removing/transferring. */
+  email: string | null; displayName: string | null;
+}
 
 async function audit(db: DbAdapter, workspaceId: string, actor: string,
   action: string, target: string | null, eventId: string | null): Promise<void> {
@@ -110,13 +117,23 @@ export async function listMyWorkspaces(accountId: string): Promise<WorkspaceSumm
 
 export async function listMembers(accountId: string, workspaceId: string): Promise<TeamResult<WorkspaceMember[]>> {
   if (!teamWorkspacesEnabled()) return disabled;
-  if (!canWorkspace(await workspaceRole(accountId, workspaceId), "listMembers")) return notFound;
+  const actorRole = await workspaceRole(accountId, workspaceId);
+  if (!canWorkspace(actorRole, "listMembers")) return notFound;
+  const managesPeople = actorRole === "owner" || actorRole === "admin";
   const db = await getDb();
-  const found = rows<{ account_id: string; role: string; joined_at: string }>(await db.prepare(
-    "SELECT account_id, role, joined_at FROM workspace_members WHERE workspace_id = ? ORDER BY joined_at",
+  const found = rows<{ account_id: string; role: string; joined_at: string;
+    email: string | null; display_name: string | null }>(await db.prepare(
+    `SELECT m.account_id, m.role, m.joined_at, a.email, a.display_name
+       FROM workspace_members m
+       LEFT JOIN host_accounts a ON a.id = m.account_id
+      WHERE m.workspace_id = ? ORDER BY m.joined_at`,
   ).all(workspaceId));
   return { ok: true, value: found.filter((r) => isWorkspaceRole(r.role))
-    .map((r) => ({ accountId: r.account_id, role: r.role as WorkspaceRole, joinedAt: r.joined_at })) };
+    .map((r) => ({
+      accountId: r.account_id, role: r.role as WorkspaceRole, joinedAt: r.joined_at,
+      email: managesPeople ? r.email : null,
+      displayName: managesPeople ? r.display_name : null,
+    })) };
 }
 
 export async function removeMember(actorId: string, workspaceId: string, targetId: string): Promise<TeamResult<null>> {
@@ -205,11 +222,11 @@ export async function revokeInvite(actorId: string, workspaceId: string, inviteI
   const actorRole = await workspaceRole(actorId, workspaceId);
   if (!actorRole) return notFound;
   if (!canWorkspace(actorRole, "revokeInvite")) return forbidden;
-  const db = await getDb();
   // Rank discipline (roundperm): an admin may tidy member/viewer
   // invites, but an admin-role invite is the owner's decision —
   // an admin must not silently kill it (nor one they could never
   // have created). Their own creations stay revocable by them.
+  const db = await getDb();
   const invite = row<{ role: string; invited_by_account_id: string }>(await db.prepare(
     `SELECT role, invited_by_account_id FROM workspace_invites
       WHERE id = ? AND workspace_id = ? AND accepted_at IS NULL AND revoked_at IS NULL`,
@@ -219,15 +236,26 @@ export async function revokeInvite(actorId: string, workspaceId: string, inviteI
       && isWorkspaceRole(invite.role) && ROLE_RANK[invite.role] >= ROLE_RANK.admin) {
     return forbidden;
   }
-  const res = await db.prepare(
-    // D5: revoking also drops the bound email immediately — the
-    // invite is dead, the address has no reason to stay.
-    `UPDATE workspace_invites SET revoked_at = ?, bound_email = NULL
-     WHERE id = ? AND workspace_id = ? AND accepted_at IS NULL AND revoked_at IS NULL`,
-  ).run(now(), inviteId, workspaceId);
-  if (res.changes !== 1) return notFound;
-  await audit(db, workspaceId, actorId, "invite_revoked", null, null);
-  return { ok: true, value: null };
+  let revoked: boolean | null = null; // null = stale power, false = already dead
+  await withTransaction(async (tx) => {
+    // Actor power re-read inside the tx (maturity-A sibling): an
+    // admin removed/demoted after the pre-check must not revoke.
+    const actorNow = await roleInTx(tx, actorId, workspaceId);
+    if (!canWorkspace(actorNow, "revokeInvite")) return;
+    if (actorNow === "admin" && invite.invited_by_account_id !== actorId
+        && isWorkspaceRole(invite.role) && ROLE_RANK[invite.role] >= ROLE_RANK.admin) return;
+    const res = await tx.prepare(
+      // D5: revoking also drops the bound email immediately — the
+      // invite is dead, the address has no reason to stay.
+      `UPDATE workspace_invites SET revoked_at = ?, bound_email = NULL
+       WHERE id = ? AND workspace_id = ? AND accepted_at IS NULL AND revoked_at IS NULL`,
+    ).run(now(), inviteId, workspaceId);
+    if (res.changes !== 1) { revoked = false; return; }
+    revoked = true;
+    await audit(tx, workspaceId, actorId, "invite_revoked", null, null);
+  });
+  if (revoked === null) return forbidden;
+  return revoked ? { ok: true, value: null } : notFound;
 }
 
 /** Accept an invite: single-use atomic claim, flat refusal otherwise. */
@@ -263,7 +291,7 @@ export async function acceptInvite(accountId: string, accountEmail: string, toke
   let claimed = false;
   await withTransaction(async (tx) => {
     const res = await tx.prepare(
-      `UPDATE workspace_invites SET accepted_at = ?, accepted_by_account_id = ?
+      `UPDATE workspace_invites SET accepted_at = ?, accepted_by_account_id = ?, bound_email = NULL
        WHERE id = ? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > ?`,
     ).run(now(), accountId, invite.id, now());
     if (res.changes !== 1) return;
@@ -292,12 +320,22 @@ export async function assignEventToWorkspace(accountId: string, eventId: string,
   if (workspaceId !== null && !canWorkspace(await workspaceRole(accountId, workspaceId), "assignEvent")) {
     return notFound;
   }
+  let assigned = false;
   await withTransaction(async (tx) => {
-    await tx.prepare("UPDATE events SET workspace_id = ? WHERE id = ? AND owner_account_id = ?")
-      .run(workspaceId, eventId, accountId);
+    // Both sides re-proved inside the tx: workspace ownership
+    // lost after the pre-check (transfer) must not receive the
+    // event, and a 0-row update must never report success or
+    // write a false audit row.
+    if (workspaceId !== null
+        && !canWorkspace(await roleInTx(tx, accountId, workspaceId), "assignEvent")) return;
+    const res = await tx.prepare(
+      "UPDATE events SET workspace_id = ? WHERE id = ? AND owner_account_id = ?",
+    ).run(workspaceId, eventId, accountId);
+    if (res.changes !== 1) return;
+    assigned = true;
     if (workspaceId) await audit(tx, workspaceId, accountId, "event_assigned", null, eventId);
   });
-  return { ok: true, value: null };
+  return assigned ? { ok: true, value: null } : notFound;
 }
 
 /** Event ids assigned to a workspace — members only. */
@@ -402,6 +440,9 @@ export async function changeMemberRole(actorId: string, workspaceId: string,
   if (targetRole === role) return { ok: true, value: { role } };
   let changed = false;
   await withTransaction(async (tx) => {
+    // Ex-owner (transferred after the pre-check) must not keep
+    // setting roles on stale power.
+    if (!canWorkspace(await roleInTx(tx, actorId, workspaceId), "changeRole")) return;
     const res = await tx.prepare(
       `UPDATE workspace_members SET role = ?
         WHERE workspace_id = ? AND account_id = ? AND role = ?`,
@@ -438,12 +479,18 @@ export async function renameWorkspace(
   if (!canWorkspace(actorRole, "rename")) return forbidden;
   const name = typeof rawName === "string" ? rawName.trim() : "";
   if (!name || name.length > 80) return { ok: false, reason: "invalid" };
+  let renamed = false;
   await withTransaction(async (tx) => {
-    await tx.prepare("UPDATE workspaces SET name = ? WHERE id = ?")
+    if (!canWorkspace(await roleInTx(tx, actorId, workspaceId), "rename")) return;
+    const res = await tx.prepare("UPDATE workspaces SET name = ? WHERE id = ?")
       .run(name, workspaceId);
+    if (res.changes !== 1) return;
+    renamed = true;
     await audit(tx, workspaceId, actorId, "workspace_renamed", null, null);
   });
-  return { ok: true, value: { id: workspaceId, name, role: actorRole } };
+  return renamed
+    ? { ok: true, value: { id: workspaceId, name, role: actorRole } }
+    : forbidden;
 }
 
 /**
@@ -498,7 +545,13 @@ export async function deleteWorkspace(
   const actorRole = await workspaceRole(actorId, workspaceId);
   if (!actorRole) return notFound;
   if (!canWorkspace(actorRole, "delete")) return forbidden;
+  let deleted = false;
   await withTransaction(async (tx) => {
+    // The destructive case of the stale-power class: an owner who
+    // transferred after the pre-check must not delete the new
+    // owner's workspace.
+    if (!canWorkspace(await roleInTx(tx, actorId, workspaceId), "delete")) return;
+    deleted = true;
     await tx.prepare("UPDATE events SET workspace_id = NULL WHERE workspace_id = ?")
       .run(workspaceId);
     await tx.prepare("DELETE FROM workspace_invites WHERE workspace_id = ?")
@@ -509,5 +562,5 @@ export async function deleteWorkspace(
       .run(workspaceId);
     await tx.prepare("DELETE FROM workspaces WHERE id = ?").run(workspaceId);
   });
-  return { ok: true, value: null };
+  return deleted ? { ok: true, value: null } : forbidden;
 }

@@ -14,7 +14,7 @@
  */
 import type { Event, Guest, Venue } from "./types";
 import { venueCity, venueName, type Dict, type Lang } from "./i18n-core";
-import { EVENT_TIME_ZONE } from "./shared/days-to-go";
+import { EVENT_TIME_ZONE, wallTimeToUtcIso } from "./shared/days-to-go";
 import { isSimpleConfirmation } from "./shared/persona-defaults";
 
 /**
@@ -30,59 +30,7 @@ import { isSimpleConfirmation } from "./shared/persona-defaults";
 // Defined once in src/lib/shared/days-to-go.ts (the shared
 // calendar-day count reads the same venue zone); re-exported here
 // so existing calendar imports keep working.
-export { EVENT_TIME_ZONE };
-
-/**
- * Convert a wall-time ISO string (no offset) in `timeZone` to the UTC
- * instant it names. Pure Intl, no dependency: format the guess in the
- * zone, measure how far the zone's reading is from the wall time, and
- * shift by that offset (two passes converge even across DST changes).
- */
-export function wallTimeToUtcIso(isoLocal: string, timeZone: string): string {
-  const m = isoLocal.match(
-    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/,
-  );
-  if (!m) return new Date(isoLocal).toISOString();
-  const [, y, mo, d, h, mi, s] = m;
-  const wallMs = Date.UTC(
-    Number(y),
-    Number(mo) - 1,
-    Number(d),
-    Number(h),
-    Number(mi),
-    Number(s ?? "0"),
-  );
-  const fmt = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  });
-  const parts = (date: Date) => {
-    const p = Object.fromEntries(
-      fmt.formatToParts(date).map((x) => [x.type, x.value]),
-    ) as Record<string, string>;
-    return Date.UTC(
-      Number(p.year),
-      Number(p.month) - 1,
-      Number(p.day),
-      Number(p.hour),
-      Number(p.minute),
-      Number(p.second),
-    );
-  };
-  // First guess: the wall time read as UTC, shifted by the zone offset
-  // at that instant; second pass refines across a DST boundary (the
-  // offset is always measured at the CURRENT guess, against the guess
-  // itself — not against the wall time).
-  let guess = new Date(wallMs - (parts(new Date(wallMs)) - wallMs));
-  guess = new Date(wallMs - (parts(guess) - guess.getTime()));
-  return guess.toISOString();
-}
+export { EVENT_TIME_ZONE, wallTimeToUtcIso };
 
 function icsDate(iso: string): string {
   const d = new Date(iso);

@@ -578,9 +578,11 @@ export default function InviteFlow({ token }: { token: string }) {
 
         {step === "waiting" && (
           <WaitingScreen
-            event={event}
-            venue={venue}
-            guest={guest}
+            event={event} venue={venue} guest={guest}
+            busy={busy} declineArmed={declineArmed} notice={notice}
+            onDecline={decline}
+            onCancelDecline={() => setDeclineArmed(false)}
+            onDismissNotice={() => setNotice(null)}
             token={token}
             theme={theme}
           />

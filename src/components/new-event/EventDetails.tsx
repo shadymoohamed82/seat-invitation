@@ -102,7 +102,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         )}
         {/* v2.5 (A11): the limit sits under the field — a longer
             name used to fail with a generic message. */}
-        <span className="mt-1 block text-xs opacity-60">{dict.nameLimitHint}</span>
+        <span className="mt-1 block text-xs chrome-ink-2">{dict.nameLimitHint}</span>
       </label>
       <label className="block">
         <span className="eyebrow eyebrow-gold">{dict.eventDate}</span>
@@ -221,13 +221,13 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           + {dict.addMeal}
         </button>
         {meals.length >= 6 && (
-          <p className="mt-2 text-xs opacity-60">{dict.mealMax}</p>
+          <p className="mt-2 text-xs chrome-ink-2">{dict.mealMax}</p>
         )}
         {/* Phase 3 (M2): zero meals is a valid choice now — the line
             says what it means (guests just confirm attendance)
             instead of the old "at least one meal is required". */}
         {meals.length === 0 && (
-          <p className="mt-2 text-xs opacity-60">{dict.mealNoneHint}</p>
+          <p className="mt-2 text-xs chrome-ink-2">{dict.mealNoneHint}</p>
         )}
       </div>
       {/* v2.6 (P0-5 + P2-1): how guests get in — the picker
@@ -337,7 +337,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
           style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
         />
-        <span className="mt-1 block text-xs opacity-60">{dict.inviteTextHint}</span>
+        <span className="mt-1 block text-xs chrome-ink-2">{dict.inviteTextHint}</span>
       </label>
       {/* v2.28: this notice renders here ONLY when no step above
           renders it — StepDescribe always shows the error, and
@@ -404,7 +404,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         )}
       </button>
       {(!name.trim() || !date) && (
-        <p className="mt-2 text-center text-xs opacity-60">
+        <p className="mt-2 text-center text-xs chrome-ink-2">
           {dict.createNeedsDetails}
         </p>
       )}

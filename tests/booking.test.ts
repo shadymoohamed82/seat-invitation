@@ -174,7 +174,7 @@ describe("general-link approval gate", () => {
   beforeEach(async () => {
     const event = await makeEvent(`General gate ${Date.now()}-${Math.random()}`);
     eventId = event.id;
-    await updateEventSettings(eventId, { linkMode: "general", generalOpen: true });
+    await updateEventSettings(eventId, { linkMode: "general", generalOpen: true, pickMode: "approval" });
     seatId = (await listSeats(eventId))[0].id;
   });
 

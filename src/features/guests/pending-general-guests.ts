@@ -9,9 +9,10 @@
  *
  * Shape and order are listGuests' exactly (GuestView, group-first
  * bilingual sort, seats, first check-in method) — the route and its
- * viewer redaction cannot tell the difference. The filter has no
- * status check, matching the route's historic behaviour: a general
- * guest who declined before approval still appears, as before.
+ * viewer redaction cannot tell the difference. DECLINED guests are
+ * excluded: a "can't make it" needs no approval and must not sit
+ * in the queue (legacy rows born approved=0 before the
+ * instant-default fix included).
  *
  * SELECT * on the guest rows is deliberate (guest-map precedent):
  * mapGuest derives credentials from token/entry_code/pepper columns
@@ -118,6 +119,7 @@ export async function listPendingGeneralGuests(eventId: string): Promise<GuestVi
         .prepare(
           `SELECT * FROM guests
            WHERE event_id = ? AND source = 'general' AND approved = 0
+             AND status != 'DECLINED'
            ORDER BY created_at`,
         )
         .all(eventId),

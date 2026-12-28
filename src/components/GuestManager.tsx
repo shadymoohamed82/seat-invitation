@@ -27,6 +27,7 @@ import { useGuestBulk } from "@/components/guests/use-guest-bulk";
 import { parseGuestListExcel } from "@/lib/shared/parse-guest-list";
 import {
   buildModelPayload,
+  flagImportedRows,
   mergeAiSuggestions,
   organizePaste,
 } from "@/lib/shared/paste-organize";
@@ -141,11 +142,12 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
     setFileName(file.name);
     try {
       const buffer = await file.arrayBuffer();
-      const parsed = (await parseGuestListExcel(buffer)).map((r) => ({
-        ...r,
-        meal: null,
-        flags: r.warning ? (["uncertain"] as const).slice() : [],
-      }));
+      // Same duplicate flags as the paste door (one flagging):
+      // re-importing a file must warn, never silently double.
+      const parsed = flagImportedRows(
+        await parseGuestListExcel(buffer),
+        guests.map((g) => ({ name: g.name, phone: g.phone })),
+      ).map((r) => ({ ...r, meal: null }));
       setRows(parsed);
       setWarnings(
         parsed
@@ -222,9 +224,13 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
     clearError: () => setError(null), reload: load,
   });
 
+  /** Returns the failure notice, or null on success — callers that
+   * announce a result (removed/undo) must only do so on null. */
   async function guestAction(guestId: string, action: string, extra?: Record<string, unknown>) {
-    setNotice(await runGuestAction(eventId, guestId, action, extra, dict));
+    const failed = await runGuestAction(eventId, guestId, action, extra, dict);
+    setNotice(failed);
     await load();
+    return failed;
   }
 
   // v2.5 (A13): CSV export of the guest list / attendance, host-gated
@@ -260,8 +266,8 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
       return;
     }
     setRemoveArmed(null);
-    await guestAction(guestId, "remove");
-    setRemovedNotice({ id: guestId, name: guestName });
+    const failed = await guestAction(guestId, "remove");
+    if (!failed) setRemovedNotice({ id: guestId, name: guestName });
   }
 
   // ATLAS W2-11: revoke a forwarded link from the row. The server
@@ -301,8 +307,8 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
 
   async function undoRemove() {
     if (!removedNotice) return;
-    await guestAction(removedNotice.id, "restore");
-    setRemovedNotice(null);
+    const failed = await guestAction(removedNotice.id, "restore");
+    if (!failed) setRemovedNotice(null);
   }
 
   // Screen F (Details Wave 2 slice 2): filter bar + bulk selection.

@@ -149,8 +149,10 @@ describe("SettingsForm — seatless render rules (structural pin)", () => {
     expect(src).toContain("mealNoneHint");
     // The numbers deadline hides when neither meals nor seating exist.
     expect(src).toContain("(event.mealOptions.length > 0 || seatingNow) && (");
-    // The pick-mode dial hides without seating.
-    expect(src).toContain("{seatingNow && (");
+    // The pick-mode dial governs shared-link replies too: it shows
+    // with seating OR a general link, hides only with neither.
+    expect(src).toContain("{(seatingNow || generalLink) && (");
+    expect(src).toContain("if (!seatingNow && !generalLink) return null");
     // The venue photo hides without a venue.
     expect(src).toContain("{venue && (");
     // The seating toggle calls its route and names both directions.

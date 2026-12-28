@@ -23,9 +23,9 @@ export const authAiDoorPaths: ZodOpenApiPathsObject = {
     post: op("/api/auth/register", {
       id: "registerAccount", tag: "Auth", security: "public", stub405: true,
       summary: "Create a host account",
-      description: "Accounts are optional — nobody must register to run an event. The response carries the reset code ONCE (no-email password bridge); only its hash is stored. A session is created at once and the session + CSRF cookies are set.",
+      description: "The account is the organizer front door: every event lives in it. The response carries the reset code ONCE (no-email password bridge); only its hash is stored. A session is created at once and the session + CSRF cookies are set; if that session write fails the response still carries account + resetCode with sessionFailed:true and no cookies, so the code is never lost — sign in with the chosen password.",
       body: registerBodySchema, success: 201, errors: [409],
-      response: payload({ account, resetCode: str() }),
+      response: payload({ account, resetCode: str(), sessionFailed: bool().optional() }),
       example: { account: { id: "acc_123", email: "HOST_EMAIL" }, resetCode: "RESET_CODE_SHOWN_ONCE" },
     }),
   },

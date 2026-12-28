@@ -252,6 +252,12 @@ export function noticeForCode(
         reason: dict.seatingOffRefusedWhy,
         action: dict.errorNext,
       };
+    case "DEADLINE_AFTER_EVENT":
+      return {
+        title: dict.numbersDeadline,
+        reason: dict.deadlineAfterEventWhy,
+        action: dict.errorNext,
+      };
     case "SEATING_NEEDS_HALL":
       return {
         title: dict.seatingNeedsHallTitle,

@@ -517,7 +517,7 @@ export const en = {
   privateLinksWhat:
     "Each guest gets their own link — copy it and send it on WhatsApp.",
   generalLinkWhat:
-    "One link anyone can open — guests write their name first, then you approve them.",
+    "One link anyone can open — guests write their name and reply. Replies are confirmed straight away, unless you chose to confirm each one first.",
   // v2.12 (Wave 3, Worker C): the open count, honestly — one count
   // per browser, not per person (see recordGeneralLinkOpen).
   generalLinkOpens: "General link opens: {n}",
@@ -1518,6 +1518,7 @@ export const en = {
   visionTimeout: "Photo reading took too long — pick the hall shape yourself.",
   numbersDeadline: "Venue-numbers deadline",
   numbersDeadlineWhy: "After this date and time, meal options and guest seat and meal changes freeze — the kitchen gets its final numbers.",
+  deadlineAfterEventWhy: "That deadline is after the event itself — pick a time before it, so the numbers freeze before the night.",
   // v2.6 UI (final review round) — handover, deputy, recovery.
   handoverTitle: "Your event is ready — save these first",
   // P1-8 (Wave 5): shown when the signed-in account's claim failed —
@@ -1560,11 +1561,13 @@ export const en = {
   resendYourLink: "Your invitation link",
   resendOpenLink: "Open my invitation",
   // v2.8 Wave 2 — control dial.
-  dialTitle: "How guests pick their seats",
+  dialTitle: "How replies and seat picks are confirmed",
   dialInstant: "Straight away",
-  dialInstantHelp: "Guests pick a seat and it's theirs straight away.",
+  dialInstantHelp:
+    "Replies on the shared link are confirmed straight away, and a seat pick is the guest's straight away.",
   dialApproval: "You confirm first",
-  dialApprovalHelp: "Each seat pick waits for your approval.",
+  dialApprovalHelp:
+    "Each reply on the shared link and each seat pick waits for your approval.",
   dialWorkload:
     "With {count} guests, expect up to {count} requests. Use bulk approve — or keep Instant and use seating rules to keep control without the queue.",
   // At 0 guests the workload line is silly ("expect up to 0
@@ -2272,6 +2275,8 @@ export const en = {
   homeSignInHeading: "Welcome back",
   homeTemplatesSignInAction: "See my templates",
   homeResetSavedContinue: "I've saved it — show my events",
+  accountCreatedSignInNext: "Your account is ready, but signing you in did not finish. Save this code, then sign in with the password you just chose.",
+  homeResetSavedSignIn: "I've saved it — sign in",
   // Phase 4, O3 — templates surfaced on the Organizer Home.
   homeTemplatesTitle: "My templates",
   homeTemplatesWhat:

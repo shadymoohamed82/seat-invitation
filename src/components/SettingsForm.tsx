@@ -521,7 +521,7 @@ export default function SettingsForm({
             )}
           </section>
         )}
-        {!approvalsFailed && <SettingsGuestsSection seatingNow={seatingNow} pickMode={pickMode}
+        {!approvalsFailed && <SettingsGuestsSection seatingNow={seatingNow} generalLink={event.linkMode === "general"} pickMode={pickMode}
           setPickMode={setPickMode} originalPickMode={originalPickMode}
           pendingRequests={pendingRequests} disposition={disposition}
           setDisposition={setDisposition} dispositionMessage={dispositionMessage}

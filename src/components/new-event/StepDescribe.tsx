@@ -236,7 +236,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
           </ol>
         )}
         {!customPhoto && (
-          <p className="mt-2 text-center text-xs opacity-60">{dict.addVenuePhoto}</p>
+          <p className="mt-2 text-center text-xs chrome-ink-2">{dict.addVenuePhoto}</p>
         )}
         {visionError && (
           // F-A (v2.24): the error sits on the themed surface, not
@@ -267,7 +267,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
         {dict.drawMyHall}
       </button>
       {!description.trim() && (
-        <p className="mt-2 text-center text-xs opacity-60">{dict.customVenueDescLabel}</p>
+        <p className="mt-2 text-center text-xs chrome-ink-2">{dict.customVenueDescLabel}</p>
       )}
     </section>
   );

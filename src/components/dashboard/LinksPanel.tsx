@@ -114,6 +114,10 @@ export default function LinksPanel({
       {/* The room's ONE gold action, sticky while the host
           scrolls the editor below. General: the real WhatsApp
           share. Private: down to each guest's own sheet. */}
+      {/* A closed shared link is not shareable: no sticky WhatsApp,
+          no copy sheet below — the host reopens it first, or guests
+          only ever meet the closed screen (Recovery2 B). */}
+      {(!isGeneral || event.generalOpen) && (
       <div data-share-sticky className="sticky top-3 z-20 mt-4">
         {isGeneral ? (
           <a href={generalWhatsAppHref()} target="_blank" rel="noreferrer"
@@ -127,6 +131,7 @@ export default function LinksPanel({
           </a>
         )}
       </div>
+      )}
 
       <section id="links" aria-label={dict.invitationLinks} className="mt-4 scroll-mt-20">
         {waitingCount > 0 && (
@@ -141,9 +146,15 @@ export default function LinksPanel({
         {isGeneral ? (
           <div className="space-y-3">
             <p className="text-sm chrome-ink-2">{dict.generalLinkWhat}</p>
-            {/* Link + Copy + QR + who-it-is-for. WhatsApp lives
-                in the sticky gold above — never duplicated. */}
-            <ShareLinkSheet role="general" url={generalLink} theme={theme} />
+            {event.generalOpen ? (
+              /* Link + Copy + QR + who-it-is-for. WhatsApp lives
+                 in the sticky gold above — never duplicated. */
+              <ShareLinkSheet role="general" url={generalLink} theme={theme} />
+            ) : (
+              <p data-general-link-closed className="text-sm font-semibold">
+                {dict.generalLinkClosed}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex min-h-11 items-center gap-2 text-sm">
                 <input
@@ -211,12 +222,14 @@ export default function LinksPanel({
                 {shown.map((g) => {
                   const link = buildShareLink("guest-private", origin, { token: g.token ?? "" });
                   // A sample row is labelled and surfaces NO invite
-                  // link — no link text, no Copy, no WhatsApp.
-                  if (g.isSample) {
+                  // link — no link text, no Copy, no WhatsApp. A
+                  // guest with no token yet likewise has no link
+                  // to copy: never a bare /invite/ sheet.
+                  if (g.isSample || !g.token) {
                     return (
                       <li key={g.id} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
                         <strong className="block truncate">{g.name}</strong>
-                        <SampleBadge />
+                        {g.isSample && <SampleBadge />}
                       </li>
                     );
                   }

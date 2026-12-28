@@ -100,6 +100,12 @@ export function WaitingScreen({
   guest,
   token,
   theme,
+  busy,
+  declineArmed,
+  notice,
+  onDecline,
+  onCancelDecline,
+  onDismissNotice,
 }: {
   event: Event;
   // Phase 3 (M3): null/undefined for a no-hall event — the venue
@@ -110,6 +116,15 @@ export function WaitingScreen({
   guest: Guest;
   token: string;
   theme: VenueTheme;
+  /** Change of mind while waiting: the same two-tap decline as
+   *  the invitation screen — waiting is never a trap with no way
+   *  to say "can't make it" after all. */
+  busy: boolean;
+  declineArmed: boolean;
+  notice: MapNotice | null;
+  onDecline: () => void;
+  onCancelDecline: () => void;
+  onDismissNotice: () => void;
 }) {
   const { dict } = useLang();
   return (
@@ -133,6 +148,52 @@ export function WaitingScreen({
         />
         {dict.waitingLive}
       </p>
+      {notice && (
+        <ErrorNotice
+          title={notice.title}
+          reason={notice.reason}
+          action={notice.action}
+          onDismiss={onDismissNotice}
+        />
+      )}
+      {declineArmed ? (
+        <div
+          className="mx-auto mt-4 max-w-sm rounded-2xl border p-4 text-center"
+          style={{ borderColor: `${theme.gold}66`, background: theme.surface }}
+        >
+          <p className="text-sm font-semibold">{dict.declineConfirmTitle}</p>
+          <p className="mt-1 text-xs opacity-70">{dict.declineConfirmBody}</p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={onDecline}
+              disabled={busy}
+              className="pill-action min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"
+              style={{ borderColor: theme.burgundy, color: theme.burgundy }}
+            >
+              {dict.declineConfirmYes}
+            </button>
+            <button
+              type="button"
+              onClick={onCancelDecline}
+              className="btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold"
+            >
+              {dict.declineConfirmNo}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-2 text-center">
+          <button
+            type="button"
+            onClick={onDecline}
+            disabled={busy}
+            className="inline-flex min-h-11 items-center px-3 text-sm underline opacity-70"
+          >
+            {dict.cantMakeIt}
+          </button>
+        </p>
+      )}
     </div>
   );
 }

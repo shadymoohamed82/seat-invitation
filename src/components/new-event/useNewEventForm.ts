@@ -315,12 +315,18 @@ export function useNewEventForm(
       setCustomLayout, setDanceFloorFix, setSpecError, setUploading,
       setCustomPhoto, selected, setPhoto,
     });
+  // Creation idempotency (Recovery Phase 2 A): one operation id
+  // per create intent — a retry after a lost response replays the
+  // same occasion server-side instead of duplicating it. The
+  // action mints it on first attempt and clears it on success.
+  const createOperationId = useRef<string | null>(null);
   const { create } = createNewEventCreateActions({
     dict, lang, name, date, meals, customActive, customLayout,
     specError, setError, setSaving, linkMode, pickMode, doorMode, separateHalls,
     inviteText, aiApproved, customVenueName, customSeats, customPhoto,
     customTheme, spec, venueId, signedIn, saveToAccount, noHall,
     eventType, templateCarried, setCreated, seatingOff, designId,
+    createOperationId,
   });
   const { nameDeputy, openGuests, openDashboard } =
     createNewEventHandoverActions({

@@ -49,7 +49,7 @@ describe("C#10 — door refuses unapproved general-link guests", () => {
   beforeEach(async () => {
     const event = await makeEvent(`C10 door ${Date.now()}-${Math.random()}`);
     eventId = event.id;
-    await updateEventSettings(eventId, { linkMode: "general", generalOpen: true });
+    await updateEventSettings(eventId, { linkMode: "general", generalOpen: true, pickMode: "approval" });
   });
 
   it("a seated unapproved guest is refused NOT_APPROVED, by code and by guest id", async () => {
@@ -170,6 +170,7 @@ describe("C#10 — seatless events: the gate, not the let-in, decides for unappr
       venueId: null,
       linkMode: "general",
       generalOpen: true,
+      pickMode: "approval",
     });
     const [invited] = await saveGuests(event.id, [{ name: "Invited Guest", partySize: 2 }]);
     const walkIn = await registerGeneralGuest(event.id, "Walk In");
@@ -217,6 +218,7 @@ describe("C#10 — seatless events: the gate, not the let-in, decides for unappr
       venueId: null,
       linkMode: "general",
       generalOpen: true,
+      pickMode: "approval",
     });
     await saveGuests(event.id, [{ name: "Approved party", partySize: 2 }]);
     const walkIn = await registerGeneralGuest(event.id, "Walk in");
@@ -256,6 +258,7 @@ describe("C#10 follow-up (fix round) — pendingApproval count and list agree", 
       venueId: null,
       linkMode: "general",
       generalOpen: true,
+      pickMode: "approval",
     });
     const walkIn = await registerGeneralGuest(event.id, "Walk In Then Declines");
     expect(walkIn.approved).toBe(false);
@@ -287,6 +290,7 @@ describe("C#10 follow-up (fix round) — pendingApproval count and list agree", 
       venueId: null,
       linkMode: "general",
       generalOpen: true,
+      pickMode: "approval",
     });
     const waiting = await registerGeneralGuest(event.id, "Still Waiting");
     const stats = await eventStats(event.id);

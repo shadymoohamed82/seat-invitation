@@ -25,12 +25,27 @@ export async function POST(req: NextRequest) {
   if (!body.ok) return body.response;
   try {
     const { account, resetCode } = await createAccount(body.data.email, body.data.password);
-    const { token, csrfToken } = await createSession(
-      account.id,
-      body.data.deviceLabel ?? req.headers.get("user-agent")?.slice(0, 120) ?? null,
+    // The account now exists and the reset code exists ONCE, in
+    // this response. If the session write fails, answering a bare
+    // 500 loses the code forever: retrying register says "already
+    // exists" and the only password-recovery bridge is gone. So a
+    // session failure still returns account + resetCode, named
+    // sessionFailed — the form shows the code to save, then asks
+    // the host to sign in with the password they just chose.
+    let session: { token: string; csrfToken: string } | null = null;
+    try {
+      session = await createSession(
+        account.id,
+        body.data.deviceLabel ?? req.headers.get("user-agent")?.slice(0, 120) ?? null,
+      );
+    } catch {
+      session = null;
+    }
+    const res = json(
+      { account, resetCode, ...(session ? {} : { sessionFailed: true }) },
+      201,
     );
-    const res = json({ account, resetCode }, 201);
-    setAuthCookies(res, token, csrfToken);
+    if (session) setAuthCookies(res, session.token, session.csrfToken);
     return res;
   } catch (err) {
     if (err instanceof Error && /already exists/.test(err.message)) {

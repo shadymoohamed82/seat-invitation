@@ -109,9 +109,8 @@ describe("lane A: approvals pending guests are predicate-scoped", () => {
     await setSource(guests[1].id, "general", 0);
     await setSource(guests[2].id, "general", 0);
     await setSource(guests[3].id, "general", 1);
-    // The route's historic filter has no status check — a declined
-    // unapproved general guest is in the queue today and stays in
-    // (no behaviour change beyond the read shape).
+    // Recovery2: a declined guest never sits in the approval
+    // queue, even a legacy unapproved row.
     await setSource(guests[4].id, "general", 0, "DECLINED");
     const [foreign] = await saveGuests(other.id, [{ name: "Foreign Pending", partySize: 1 }]);
     await setSource(foreign.id, "general", 0);
@@ -129,9 +128,9 @@ describe("lane A: approvals pending guests are predicate-scoped", () => {
       "2027-03-12T19:00:00.000Z", "2027-03-12T19:00:00.000Z");
 
     const expected = (await listGuests(event.id))
-      .filter((g) => g.source === "general" && !g.approved);
+      .filter((g) => g.source === "general" && !g.approved && g.status !== "DECLINED");
     expect(expected.map((g) => g.id).sort()).toEqual(
-      [guests[1].id, guests[2].id, guests[4].id].sort(),
+      [guests[1].id, guests[2].id].sort(),
     );
 
     const { result, sqls } = await capturing(() => listPendingGeneralGuests(event.id));

@@ -233,9 +233,17 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
     // A finished night's stored date is past by definition — the
     // host fixing its name or thank-you words must not be blocked
     // by a field they never touched (server enforces the same).
-    const dateMoved = Boolean(
-      date && event && !isSameEventInstant(date, event.date),
-    );
+    const dateMoved = Boolean(date && event && !isSameEventInstant(date, event.date));
+    // Numbers-deadline lifecycle (D3): a moved deadline after the
+    // event is refused in the host's language first; the server
+    // enforces the same verdict before writing. Wall-time compare.
+    const deadlineNotice = { title: dict.numbersDeadline,
+      reason: dict.deadlineAfterEventWhy, action: dict.errorNext };
+    if (deadline && deadline !== originalDeadline && date &&
+        deadline.slice(0, 16) > date.slice(0, 16)) {
+      setNotice(deadlineNotice);
+      return;
+    }
     if (dateMoved && new Date(date).getTime() < Date.now() - 60_000) {
       setNotice({
         title: dict.datePast,
@@ -279,6 +287,10 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
         // Say so plainly (the lock reason, in the host's language)
         // and re-read, so the control shows the locked state; this
         // is NOT the meal-removal 409 below.
+        if ((data as { code?: string }).code === "DEADLINE_AFTER_EVENT") {
+          setNotice(deadlineNotice);
+          return;
+        }
         if (res.status === 409 && (data as { code?: string }).code === "DOOR_MODE_LOCKED") {
           setNotice({
             title: dict.doorModeLocked,
