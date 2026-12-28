@@ -297,6 +297,15 @@ export async function declineWalkIn(eventId: string, guestId: string): Promise<W
  * first stamp stands, so the host's inbox order is honest. The host
  * messages the guest themselves when a seat frees — never automatic.
  */
+/** Joining the waitlist from a state that cannot wait (Recovery4-B3). */
+export class WaitlistNotEligibleError extends Error {
+  readonly code = "CONFLICT";
+  constructor() {
+    super("This guest cannot join the waitlist");
+    this.name = "WaitlistNotEligibleError";
+  }
+}
+
 export async function joinWaitlist(guestId: string): Promise<{ waitlistAt: string }> {
   const db = await getDb();
   const g = row<{ waitlist_at: string | null }>(
@@ -305,9 +314,25 @@ export async function joinWaitlist(guestId: string): Promise<{ waitlistAt: strin
   if (!g) throw new Error("Guest not found");
   if (g.waitlist_at) return { waitlistAt: g.waitlist_at };
   const at = nowIso();
-  await db.prepare(`UPDATE guests SET waitlist_at = ? WHERE id = ? AND waitlist_at IS NULL`).run(at, guestId);
-  const after = row<{ waitlist_at: string }>(
+  // Recovery4-B3: only a guest who can actually wait gets stamped.
+  // A DECLINED or ARRIVED guest, or one who already holds a seat
+  // (tenant-bound booking), joining polluted the host inbox and
+  // the waitlist-names answer. The eligibility lives in the UPDATE
+  // itself, so a decline/arrival/booking landing concurrently
+  // cannot slip a stamp in between the read above and this write.
+  await db.prepare(
+    `UPDATE guests SET waitlist_at = ?
+     WHERE id = ? AND waitlist_at IS NULL
+       AND status NOT IN ('DECLINED', 'ARRIVED')
+       AND NOT EXISTS (
+         SELECT 1 FROM bookings b
+         JOIN seats s ON s.id = b.seat_id AND s.event_id = guests.event_id
+         WHERE b.guest_id = guests.id
+       )`,
+  ).run(at, guestId);
+  const after = row<{ waitlist_at: string | null }>(
     await db.prepare(`SELECT waitlist_at FROM guests WHERE id = ?`).get(guestId),
   );
-  return { waitlistAt: after?.waitlist_at ?? at };
+  if (!after?.waitlist_at) throw new WaitlistNotEligibleError();
+  return { waitlistAt: after.waitlist_at };
 }

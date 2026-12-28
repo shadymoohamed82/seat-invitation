@@ -7,7 +7,17 @@ import type { CheckInMethod } from "@/lib/types";
 
 export type CheckInResult =
   | { ok: true; guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; enteredAt: string; alreadyEntered: boolean; /** Wave 4 Slice 4: a DIFFERENT operation found the guest already inside (second device/scan) — a named duplicate at sync, earliest entry wins. Absent on replay of the same operation. */ duplicateScan?: boolean; /** Living Demo (migration 020): the guest is one of the demo's labelled samples — the result card badges them. */ isSample: boolean }
-  | { ok: false; error: "NOT_FOUND" | "CONFLICT" | "NOT_CONFIRMED" | "NOT_APPROVED" | "WRONG_HALL"; message: string };
+  | { ok: false; error: "NOT_FOUND" | "CONFLICT" | "NOT_CONFIRMED" | "NOT_APPROVED" | "WRONG_HALL"; message: string;
+      /** REC-4A: which separated-hall refusal this is — the three
+       * cases need three different guidances at the gate (guide to
+       * the other hall / ask the host to assign a hall / this device
+       * must choose its lane first). Only on WRONG_HALL. */
+      hallDecision?: "wrong-hall" | "unassigned" | "lane-required";
+      /** REC-4A: on a WRONG_HALL refusal for a guest who already
+       * entered, their ORIGINAL entry time — the anti-passback
+       * signal must not be masked by the hall refusal. No name or
+       * seat rides along: the other hall's card stays private. */
+      enteredAt?: string };
 
 /** Entry-code shape: two letters, four alphanumerics, two alphanumerics
  * ("QW-XR95-PP"). Client AND server use it: a code that cannot match

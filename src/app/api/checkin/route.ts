@@ -92,6 +92,19 @@ export async function POST(req: NextRequest) {
               : result.error === "WRONG_HALL"
                 ? "WRONG_HALL"
                 : "NOT_FOUND";
+      // REC-4A: a separated-hall refusal carries its decision (and
+      // the original entry time when the guest is already inside)
+      // so the door shows the right guidance per case instead of
+      // one collapsed "other hall" notice. Additive optional fields
+      // on the unified { error, code } shape.
+      if (result.error === "WRONG_HALL" && result.hallDecision) {
+        return json({
+          error: result.message,
+          code,
+          hallDecision: result.hallDecision,
+          ...(result.enteredAt ? { enteredAt: result.enteredAt } : {}),
+        }, status);
+      }
       return errorResponse(result.message, status, code);
     }
     return json(result);

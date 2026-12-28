@@ -468,6 +468,8 @@ export const LIMITS = {
    * event (`door-pin:<eventId>`), so guessing through either one
    * spends the same 10/min. */
   doorPin: { limit: 10, windowMs: 60_000, failClosed: true },
+  /** Verified-credential door reads: 300/min/event+identity (~15 NAT polling lanes), memory-first like `read`. */
+  doorRead: { limit: 300, windowMs: 60_000, failClosed: false },
   /** Successful resend-my-link requests, per event (S-9 / P2-2):
    * 10 per minute per event + identity. Fail-closed. This is the
    * second tier — the global authEvent pre-limit still gates the
@@ -517,14 +519,14 @@ export async function isRateLimited(
   failedClosed: boolean;
 }> {
   const { limit, windowMs, failClosed } = LIMITS[preset];
-  // X2: `read` (and now `asset`, same rationale) is memory-first. Every other preset
+  // X2: `read` (and `asset`/`doorRead`, same rationale) is memory-first. Every other preset
   // (booking, checkin, checkinGlobal, auth, authEvent, doorPin,
   // resendEvent, and import) keeps the shared-store path with its
   // fail-closed / fail-open behaviour unchanged.
   const startedAt = performance.now();
   const result = await checkRateLimit(key, limit, windowMs, {
     failClosed,
-    memoryFirst: preset === "read" || preset === "asset",
+    memoryFirst: preset === "read" || preset === "asset" || preset === "doorRead",
   });
   // Slow-check metrics hook: preset label + duration only, never the key.
   recordOperation(`ratelimit.${preset}`, performance.now() - startedAt, {

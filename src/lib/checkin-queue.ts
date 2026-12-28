@@ -19,9 +19,14 @@
  *   code cannot be real — needs the operator/host, never auto-retried
  *   and never deleted until the operator explicitly dismisses it).
  *   `synced` entries are deleted, and only after the server ack.
- * - Drain sends FIFO batches of at most 200 (the sync schema's cap);
- *   a transient failure mid-drain keeps the rest queued, marked
- *   `failed`, and stops — partial success is reported, never hidden.
+ * - Drain sends per-event FIFO batches of at most 200 (the sync
+ *   schema's cap). One failed op never blocks the others: a
+ *   transient refusal, an unmentioned entry, or one event's
+ *   batch-level refusal keeps only those entries queued `failed`
+ *   while later batches/events still drain — partial success is
+ *   reported, never hidden. A hung drain fetch aborts at
+ *   OUTBOX_DRAIN_TIMEOUT_MS so a network flap cannot wedge the
+ *   single-flight drain; entries replay under the same ids.
  * - If localStorage itself refuses the write (quota/private mode),
  *   entries stay in an in-memory mirror for this session and
  *   `outboxState().persistFailed` flags it so the door can warn
@@ -38,6 +43,15 @@ import { newOperationId } from "./operation-id";
 const STORAGE_KEY = "seat-invitation:checkin-outbox";
 /** Warning threshold + sync batch size. NOT a storage cap. */
 export const OUTBOX_WARN_AT = 200;
+/**
+ * Hung-drain ceiling (Recovery4 Card C): a batch of 200 sequential
+ * server check-ins may legitimately take seconds, so this is far
+ * above the single-scan 8s — but a dead connection must not wedge
+ * the single-flight drain forever. On abort the batch stays queued
+ * `failed` under the same operation ids; replay is idempotent even
+ * if the server had in fact processed it.
+ */
+export const OUTBOX_DRAIN_TIMEOUT_MS = 30_000;
 
 export type OutboxEntryState = "pending" | "failed" | "rejected";
 
@@ -385,18 +399,41 @@ async function drainOutboxOnce(secrets?: DrainSecrets): Promise<DrainResult> {
   }
 
   const { summarizeSync } = await import("./shared/door-rush");
+  // Recovery4 Card C — one failed op never blocks the others:
+  // - `attempted` entries are not resent within this drain, so a
+  //   transiently refused (or unmentioned) head entry cannot stop
+  //   later batches from being attempted; it retries next drain.
+  // - Batches are per-event: one event's batch-level refusal
+  //   (400/403 credential/PIN) blocks only that event's remaining
+  //   entries this drain, never another event's. The failure is
+  //   still thrown after every other event was attempted, so the
+  //   caller backs off and partial success is never hidden.
+  // - A transport failure (offline/abort/429/5xx) stops the drain
+  //   at once: the next batch would meet the same dead network or
+  //   exhausted budget, and hammering it helps nobody.
+  const attempted = new Set<string>();
+  const blockedEvents = new Set<string | undefined>();
+  let firstBatchError: unknown = null;
   for (;;) {
-    const sendable = loadOutbox().filter((e) => e.state !== "rejected");
-    if (sendable.length === 0) return result;
-    const batch = sendable.slice(0, OUTBOX_WARN_AT);
+    const sendable = loadOutbox().filter(
+      (e) => e.state !== "rejected" && !attempted.has(e.operationId) && !blockedEvents.has(e.eventId),
+    );
+    if (sendable.length === 0) break;
+    const batch = sendable
+      .filter((e) => e.eventId === sendable[0]!.eventId)
+      .slice(0, OUTBOX_WARN_AT);
+    for (const e of batch) attempted.add(e.operationId);
     let data: {
       accepted: { operationId: string; result?: unknown }[];
       rejected: { operationId: string; reason: string; error?: string; permanent?: boolean }[];
     };
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), OUTBOX_DRAIN_TIMEOUT_MS);
     try {
       const res = await fetch("/api/checkin/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: abort.signal,
         // State/attempts are device bookkeeping — never sent.
         body: JSON.stringify({
           events: batch.map(({ state: _s, attempts: _a, lastError: _l, ...event }) => {
@@ -412,21 +449,45 @@ async function drainOutboxOnce(secrets?: DrainSecrets): Promise<DrainResult> {
           }),
         }),
       });
-      if (!res.ok) throw new Error(`Sync failed: ${res.status}`);
+      if (!res.ok) {
+        // 400/403 refuse THIS event's batch (shape/credential/PIN);
+        // other events still get their attempt below. Anything
+        // else (429/5xx) is the network/server/budget — stop.
+        const err = new Error(`Sync failed: ${res.status}`) as Error & { batchRefusal?: boolean };
+        err.batchRefusal = res.status === 400 || res.status === 403;
+        throw err;
+      }
       data = await res.json();
       // Malformed 200 acks nothing: entries stay queued as
       // failed (catch below), never dropped or double-counted.
-      if (!Array.isArray(data?.accepted) || !Array.isArray(data?.rejected) ||
-          !data.accepted.every((a) => typeof a?.operationId === "string") ||
-          !data.rejected.every((r) => typeof r?.operationId === "string")) {
-        throw new Error("Sync shape");
+      // The ack must name only this batch's operations, each at
+      // most once across accepted+rejected — an op named both
+      // ways (or a foreign op) is not a server confirmation, so
+      // nothing in the batch is deleted on its word.
+      const batchIds = new Set(batch.map((e) => e.operationId));
+      const ackIds = Array.isArray(data?.accepted) && Array.isArray(data?.rejected)
+        ? [...data.accepted, ...data.rejected].map((a) => a?.operationId)
+        : null;
+      if (!ackIds ||
+          !ackIds.every((id) => typeof id === "string" && batchIds.has(id)) ||
+          new Set(ackIds).size !== ackIds.length) {
+        const err = new Error("Sync shape") as Error & { batchRefusal?: boolean };
+        err.batchRefusal = true;
+        throw err;
       }
     } catch (err) {
       markEntries(new Set(batch.map((e) => e.operationId)), (e) => ({
         ...e, state: "failed", attempts: e.attempts + 1,
         lastError: err instanceof Error ? err.message : "Sync failed",
       }));
+      if ((err as { batchRefusal?: boolean })?.batchRefusal) {
+        blockedEvents.add(batch[0]!.eventId);
+        firstBatchError ??= err;
+        continue;
+      }
       throw err;
+    } finally {
+      clearTimeout(timer);
     }
     const summary = summarizeSync(data);
     result.accepted += summary.accepted;
@@ -459,16 +520,20 @@ async function drainOutboxOnce(secrets?: DrainSecrets): Promise<DrainResult> {
           return e;
         }),
     );
-    // A batch the server neither acked nor refused would loop
-    // forever — treat unmentioned entries as failed and stop.
+    // Entries the server neither acked nor refused are failed
+    // (NO_ACK) and retry next drain — `attempted` keeps this
+    // drain moving to the entries behind them instead of
+    // resending or stopping. Same for transient refusals.
     const mentioned = new Set([...acked, ...permanent.keys(), ...transient.keys()]);
-    if (batch.some((e) => !mentioned.has(e.operationId))) {
+    const unmentioned = batch.filter((e) => !mentioned.has(e.operationId));
+    if (unmentioned.length > 0) {
+      result.failed += unmentioned.length;
       markEntries(
-        new Set(batch.filter((e) => !mentioned.has(e.operationId)).map((e) => e.operationId)),
+        new Set(unmentioned.map((e) => e.operationId)),
         (e) => ({ ...e, state: "failed", attempts: e.attempts + 1, lastError: "NO_ACK" }),
       );
-      return result;
     }
-    if (transient.size > 0) return result;
   }
+  if (firstBatchError) throw firstBatchError;
+  return result;
 }

@@ -3,10 +3,11 @@ import { stillOutside } from "@/features/checkin";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
-import { requireDoorCredential } from "@/lib/door-credential";
+import { enforceDoorReadRateLimit, requireDoorCredential } from "@/lib/door-credential";
 
 /**
- * GET /api/checkin/still-outside?event=<id>[&pin=...] — the door's
+ * GET /api/checkin/still-outside?event=<id> — the door's
+ * (door credential + PIN in x-door-credential / x-door-pin headers)
  * "who is still outside" list (name + table + status), from the same
  * data the dashboard has. Read-only. Security A: the door
  * credential is mandatory, PIN or no PIN — the list names real
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
   if (!eventId) {
     return errorResponse("Pick an event first — the door list needs to know which event it is for.", 400);
   }
-  const limited = await enforceRateLimit(req, "read", `still-outside:${eventId}`);
+  const limited = await enforceDoorReadRateLimit(req, eventId, `still-outside:${eventId}`);
   if (limited) return limited;
   try {
     const event = await getEvent(eventId);

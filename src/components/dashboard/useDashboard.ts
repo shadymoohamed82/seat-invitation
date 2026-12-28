@@ -278,7 +278,11 @@ export function useDashboard(eventId: string): DashboardState {
         body: JSON.stringify({ action, guestId }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok || !d.g || typeof d.g !== "object") {
+      // The route returns the flat WalkInResult ({ outcome,
+      // guestId, ... }) — validating a nested object it never sends
+      // made every successful admit/decline read as a failure and
+      // skip the reload (Recovery4-B1).
+      if (!res.ok || (d.outcome !== "admitted" && d.outcome !== "closed") || d.guestId !== guestId) {
         setNotice(noticeForCode(dict, d.code, res.ok ? 0 : res.status));
         return;
       }

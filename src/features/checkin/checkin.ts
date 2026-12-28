@@ -253,6 +253,23 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
       };
     }
 
+    // Recovery4-B2: a DECLINED guest is refused by manual check-in,
+    // as the door UI already promises ("the server refuses them
+    // too, 409 NOT_CONFIRMED", no button shown). The booking gate
+    // below only caught them on a seated event with no booking —
+    // seatless events (and a stale host booking) let a declined
+    // guest in by name and flipped them to ARRIVED. Every method:
+    // a QR scan of a declined guest is the same refusal (REC-4
+    // union un-scoped the manual-only gate). An already-
+    // entered guest keeps their entry-time truth (layer 2 below).
+    if (guest.status === "DECLINED" && !guest.checkedInAt) {
+      return {
+        ok: false,
+        error: "NOT_CONFIRMED",
+        message: "This guest said they are not coming",
+      };
+    }
+
     // E11: two gates, two teams — this gate admits only its hall.
     // Tolerant read: a pre-043 database has no column (one hall).
     let sections = null;
@@ -267,6 +284,15 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
       return {
         ok: false,
         error: "WRONG_HALL",
+        // REC-4A: the decision rides the refusal — collapsing the
+        // three cases into one "other hall" notice sent unassigned
+        // guests away from the host and guests at the right gate
+        // away from a device that simply had not chosen its lane.
+        hallDecision: decision,
+        // Already inside? The original entry time is the
+        // anti-passback signal; a hall refusal must not mask it.
+        // Time only — no name/seat card for the other hall's gate.
+        ...(guest.checkedInAt ? { enteredAt: guest.checkedInAt } : {}),
         message:
           decision === "wrong-hall"
             ? "This invitation is for the other hall — please use that hall's entrance"
@@ -371,12 +397,16 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
         newId(), guest.id, event.operationId, event.scannedAt,
         nowIso(), event.deviceLabel ?? null, method,
       );
+      // REC-4A: same seat labels as replay/duplicate/first entry —
+      // this path answered nulls, so the door team could not guide
+      // a guest who had just entered through the racing writer.
+      const seat = await seatLabels(tx, guest.id, guest.eventId);
       return {
         ok: true,
         guestId: guest.id,
         guestName: guest.name,
-        tableLabel: null,
-        seatLabel: null,
+        tableLabel: seat.tableLabel,
+        seatLabel: seat.seatLabel,
         enteredAt: fresh?.checkedInAt ?? event.scannedAt,
         alreadyEntered: true,
         duplicateScan: true,

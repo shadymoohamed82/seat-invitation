@@ -61,6 +61,23 @@ export const errorResponseSchema = z
       .meta({ description: "410 tombstones only: the event/guest was deleted." }),
     eventName: z.string().optional(),
     guestName: z.string().optional(),
+    // REC-4A (contract 2.1.0, additive): separated-hall check-in
+    // refusals (code WRONG_HALL) name which refusal it is, and
+    // carry the original entry time when the guest already entered.
+    hallDecision: z
+      .enum(["wrong-hall", "unassigned", "lane-required"])
+      .optional()
+      .meta({
+        description:
+          "WRONG_HALL check-in refusals only: wrong-hall = guide to the other hall; unassigned = host must assign a hall; lane-required = this door device must choose its hall first.",
+      }),
+    enteredAt: z
+      .string()
+      .optional()
+      .meta({
+        description:
+          "WRONG_HALL refusals for a guest who already entered: their original entry time (ISO). No name/seat rides along.",
+      }),
   })
   .meta({ id: "ErrorResponse" });
 
@@ -124,7 +141,7 @@ const SECURITY_NOTE: Record<SecurityKind, string> = {
   guestToken:
     "The {token} path parameter IS the guest credential (private invitation link). Treat it as a secret: never log or share it. An unknown token answers 404 INVALID_TOKEN-style errors without revealing whether the event exists.",
   door:
-    "Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN (?pin= / body pin) is an additional factor. Demo door exempt (public sample data).",
+    "Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN is an additional factor: x-door-pin header on door reads (never a query parameter — URLs land in logs), body pin on door writes. Demo door exempt (public sample data).",
   doorScan:
     "QR guest entry, separate from the door credential: the guest entry code in the body IS the credential. A set door PIN for the scoped event is still required.",
   doorOrAccount:

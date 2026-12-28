@@ -180,10 +180,9 @@ export const authAiDoorPaths: ZodOpenApiPathsObject = {
     get: op("/api/checkin/guests", {
       id: "doorGuestLookup", tag: "Door", security: "door",
       summary: "Door guest lookup for one event",
-      description: "Read-only, event-scoped, door-credential mandatory (PIN additional when set). ?q= searches by name; ?guestId= fetches one guest's door detail.",
+      description: "Read-only, event-scoped, door-credential mandatory (PIN additional when set, in the x-door-pin header — never a query parameter). ?q= searches by name; ?guestId= fetches one guest's door detail.",
       query: {
         event: { description: "Event id.", required: true },
-        pin: { description: "Door PIN when the event has one. Placeholder: DOOR_PIN." },
         q: { description: "Name search text (optional)." },
         guestId: { description: "Single guest detail (optional)." },
       },
@@ -196,7 +195,6 @@ export const authAiDoorPaths: ZodOpenApiPathsObject = {
       summary: "Who is still outside (name, table, status)",
       query: {
         event: { description: "Event id.", required: true },
-        pin: { description: "Door PIN when the event has one. Placeholder: DOOR_PIN." },
       },
       response: payload({ eventName: str(), guests: arr() }),
     }),

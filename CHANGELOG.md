@@ -7,6 +7,28 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- REC-4A door scan / wrong-hall guidance (2026-12-28): the three
+  separated-hall refusals (wrong hall / no hall assigned / door
+  device has not chosen its lane) now reach the scan client as
+  three distinct guidances instead of one collapsed "other hall"
+  notice; wrong-hall names the correct hall (EN/AR), an
+  already-entered guest re-scanned at the wrong gate shows their
+  original entry time (anti-passback, no name/seat leak), the
+  first-entry race loser returns real table/seat labels like every
+  other duplicate path, and typed-code variants canonicalise to
+  one form for dedup/POST/queue. OpenAPI contract 2.1.0 (additive
+  `hallDecision`/`enteredAt` on WRONG_HALL refusals).
+
+- REC-4B/C/D door operations (2026-12-28): manual and QR
+  check-in refuse a DECLINED guest on seatless events too;
+  walk-in host decisions no longer read as failure; waitlist
+  joins refuse declined/arrived/seated guests; the offline
+  outbox isolates a poison entry or one event's refusal from
+  other entries/events, times out a hung drain, and never
+  deletes on a malformed ack; verified door reads earn the
+  300/min door tier under venue NAT; OpenAPI documents the
+  door PIN as header-only, never a query parameter.
+
 - REC-3 hall twin + seating (2026-12-28): photo-to-hall counts
   honest (mixed/row/head-table/dance-floor/zone placement named,
   never silently dropped or miscounted), preview = apply incl.

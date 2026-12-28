@@ -110,6 +110,10 @@
             "description": "410 tombstones only: the event/guest was deleted.",
             "type": "boolean"
           },
+          "enteredAt": {
+            "description": "WRONG_HALL refusals for a guest who already entered: their original entry time (ISO). No name/seat rides along.",
+            "type": "string"
+          },
           "error": {
             "description": "English developer-facing text. Never user copy and never matched on by clients — switch on `code`.",
             "example": "Validation failed",
@@ -119,6 +123,15 @@
             "type": "string"
           },
           "guestName": {
+            "type": "string"
+          },
+          "hallDecision": {
+            "description": "WRONG_HALL check-in refusals only: wrong-hall = guide to the other hall; unassigned = host must assign a hall; lane-required = this door device must choose its hall first.",
+            "enum": [
+              "wrong-hall",
+              "unassigned",
+              "lane-required"
+            ],
             "type": "string"
           }
         },
@@ -148,10 +161,10 @@
         "name": "x-door-credential",
         "type": "apiKey"
       },
-      "DoorPinQuery": {
-        "description": "The event's shared door-team PIN (4-8 digits, per event), an additional factor when set. Placeholder: DOOR_PIN.",
-        "in": "query",
-        "name": "pin",
+      "DoorPinHeader": {
+        "description": "The event's shared door-team PIN (4-8 digits, per event), an additional factor when set. Header only on door reads — never a query parameter (URLs land in logs); door writes carry it in the body. Placeholder: DOOR_PIN.",
+        "in": "header",
+        "name": "x-door-pin",
         "type": "apiKey"
       },
       "HostSecretQuery": {
@@ -168,7 +181,7 @@
       "name": "Proprietary — all rights reserved"
     },
     "title": "Seat Invitation API",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "openapi": "3.1.2",
   "paths": {
@@ -2247,7 +2260,7 @@
     },
     "/api/checkin/guests": {
       "get": {
-        "description": "Read-only, event-scoped, door-credential mandatory (PIN additional when set). ?q= searches by name; ?guestId= fetches one guest's door detail. Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN (?pin= / body pin) is an additional factor. Demo door exempt (public sample data).",
+        "description": "Read-only, event-scoped, door-credential mandatory (PIN additional when set, in the x-door-pin header — never a query parameter). ?q= searches by name; ?guestId= fetches one guest's door detail. Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN is an additional factor: x-door-pin header on door reads (never a query parameter — URLs land in logs), body pin on door writes. Demo door exempt (public sample data).",
         "operationId": "doorGuestLookup",
         "parameters": [
           {
@@ -2257,14 +2270,6 @@
             "required": true,
             "schema": {
               "description": "Event id.",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "pin",
-            "schema": {
-              "description": "Door PIN when the event has one. Placeholder: DOOR_PIN.",
               "type": "string"
             }
           },
@@ -2364,7 +2369,7 @@
     },
     "/api/checkin/manual": {
       "post": {
-        "description": "Same idempotent semantics as a scan, including host-confirmed manual entries recorded with their own method. Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN (?pin= / body pin) is an additional factor. Demo door exempt (public sample data).",
+        "description": "Same idempotent semantics as a scan, including host-confirmed manual entries recorded with their own method. Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN is an additional factor: x-door-pin header on door reads (never a query parameter — URLs land in logs), body pin on door writes. Demo door exempt (public sample data).",
         "operationId": "doorManualCheckin",
         "requestBody": {
           "content": {
@@ -2556,7 +2561,7 @@
     },
     "/api/checkin/still-outside": {
       "get": {
-        "description": "Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN (?pin= / body pin) is an additional factor. Demo door exempt (public sample data).",
+        "description": "Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN is an additional factor: x-door-pin header on door reads (never a query parameter — URLs land in logs), body pin on door writes. Demo door exempt (public sample data).",
         "operationId": "doorStillOutside",
         "parameters": [
           {
@@ -2566,14 +2571,6 @@
             "required": true,
             "schema": {
               "description": "Event id.",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "pin",
-            "schema": {
-              "description": "Door PIN when the event has one. Placeholder: DOOR_PIN.",
               "type": "string"
             }
           }
@@ -2657,7 +2654,7 @@
     },
     "/api/checkin/sync": {
       "post": {
-        "description": "Batch-applies offline scans; each entry is accepted or rejected with its reason, never silently dropped. Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN (?pin= / body pin) is an additional factor. Demo door exempt (public sample data).",
+        "description": "Batch-applies offline scans; each entry is accepted or rejected with its reason, never silently dropped. Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN is an additional factor: x-door-pin header on door reads (never a query parameter — URLs land in logs), body pin on door writes. Demo door exempt (public sample data).",
         "operationId": "doorSyncCheckins",
         "requestBody": {
           "content": {
@@ -2866,7 +2863,7 @@
     },
     "/api/checkin/walkin": {
       "post": {
-        "description": "Name + party size. The host's walkinPolicy decides: host-decides records them pending for the exception inbox (counted nowhere), door-admits admits and counts immediately (never overfilling a full seated hall), closed refuses plainly and records nothing. The operation id makes an offline replay idempotent; the PIN rides in the body like the sync outbox. Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN (?pin= / body pin) is an additional factor. Demo door exempt (public sample data).",
+        "description": "Name + party size. The host's walkinPolicy decides: host-decides records them pending for the exception inbox (counted nowhere), door-admits admits and counts immediately (never overfilling a full seated hall), closed refuses plainly and records nothing. The operation id makes an offline replay idempotent; the PIN rides in the body like the sync outbox. Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN is an additional factor: x-door-pin header on door reads (never a query parameter — URLs land in logs), body pin on door writes. Demo door exempt (public sample data).",
         "operationId": "doorWalkin",
         "requestBody": {
           "content": {

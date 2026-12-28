@@ -26,7 +26,8 @@
  *   is counted once, never twice, never lost.
  */
 import { useRef } from "react";
-import { isEntryCodeFormat } from "@/lib/entry-code";
+import { canonicalEntryCode } from "@/lib/entry-code";
+import { formatEventTime } from "@/lib/i18n-client";
 import { queueCheckIn } from "@/lib/checkin-queue";
 import { newOperationId } from "@/lib/operation-id";
 import { doorCredentialHeaders, doorPinHeaders, storedDoorCredential, type DoorGuest, type DoorScanResult } from "@/lib/shared/door-types";
@@ -37,9 +38,10 @@ import type { DoorCtx } from "./door-ctx";
 export const DOOR_SUBMIT_TIMEOUT_MS = DOOR_POST_TIMEOUT_MS;
 
 export function useDoorSubmit(ctx: DoorCtx) {
-  const { eventId, dict, pin, setPin, setUnlocked, setPinError, setCode,
+  const { eventId, dict, lang, pin, setPin, setUnlocked, setPinError, setCode,
     setBusy, setResult, setQueuedCode, setNotice, setCameraError,
-    setQueuedGuest, refreshPending, refreshStillOutside, sync, doorSection } = ctx;
+    setQueuedGuest, refreshPending, refreshStillOutside, sync, doorSection,
+    hallSections } = ctx;
   // D2: refs, not render state — the camera's captured submitCode
   // and this render's submitCode share the same token truth.
   const submitSeqRef = useRef(0);
@@ -106,10 +108,14 @@ async function enrichResult(
  * never a scan.
  */
 async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-code") {
-  const clean = rawCode.trim().toUpperCase();
-  if (!clean) return;
-  if (inFlightRef.current.has(clean)) return; // duplicate decode, any position
-  if (!isEntryCodeFormat(clean)) {
+  if (!rawCode.trim()) return;
+  // REC-4A: one canonical form for dedup, POST and queue — a typed
+  // variant (missing dashes, Arabic-Indic digits, lower case) is
+  // the same code, not a second in-flight scan under a fresh
+  // operation id that buzzes a false already-entered.
+  const clean = canonicalEntryCode(rawCode);
+  if (clean && inFlightRef.current.has(clean)) return; // duplicate decode, any position
+  if (!clean) {
     // The invalid code is the latest action: claim the card so an
     // in-flight result cannot overwrite this notice, and release
     // busy — the superseded scan's finally no longer clears it.
@@ -206,12 +212,46 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
           });
           return;
         }
-        // Separated halls: guide to the other entrance, never
-        // mislabel as no confirmed booking.
+        // Separated halls (REC-4A): three refusals, three
+        // guidances — never collapse them into "other hall", which
+        // sent unassigned guests away from the host and guests at
+        // the right gate away from an unconfigured device. An
+        // already-entered guest's original entry time rides along
+        // (anti-passback), shown under whichever guidance applies.
         if (data.code === "WRONG_HALL") {
-          setNotice({
+          const enteredLine = typeof data.enteredAt === "string" && data.enteredAt
+            ? ` ${dict.alreadyEntered} — ${dict.enteredAt} ${formatEventTime(new Date(data.enteredAt), lang)}.`
+            : "";
+          if (data.hallDecision === "unassigned") {
+            setNotice({
+              title: dict.hallUnassignedTitle,
+              reason: dict.hallUnassignedWhy + enteredLine,
+              action: dict.hallUnassignedNext,
+            });
+            return;
+          }
+          if (data.hallDecision === "lane-required") {
+            setNotice({
+              title: dict.hallLaneTitle,
+              reason: dict.hallLaneWhy + enteredLine,
+              action: dict.hallLaneNext,
+            });
+            return;
+          }
+          // Wrong hall: name the correct hall when this device
+          // knows both labels (names only — the other hall's gate
+          // and note never ride a door payload).
+          const correct = hallSections?.find((s) => s.id !== doorSection);
+          const hallName = correct
+            ? (lang === "ar" ? correct.labelAr : correct.labelEn)
+            : null;
+          setNotice(hallName ? {
             title: dict.wrongHallTitle,
-            reason: dict.wrongHallWhy,
+            reason: dict.wrongHallNamedWhy.replace("{hall}", hallName) + enteredLine,
+            action: dict.wrongHallNamedNext.replace("{hall}", hallName),
+          } : {
+            title: dict.wrongHallTitle,
+            reason: dict.wrongHallWhy + enteredLine,
             action: dict.wrongHallNext,
           });
           return;

@@ -4,11 +4,12 @@ import { doorPinMatches, getEvent } from "@/features/events";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { getGuestByEntryCode, listGuests } from "@/features/guests";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
-import { requireDoorCredential } from "@/lib/door-credential";
+import { enforceDoorReadRateLimit, requireDoorCredential } from "@/lib/door-credential";
 import { searchNamesFolded } from "@/lib/shared/guest-filter";
 
 /**
- * GET /api/checkin/guests?event=<id>[&pin=...][&q=...][&guestId=...]
+ * GET /api/checkin/guests?event=<id>[&q=...][&guestId=...]
+ * (door credential + PIN in x-door-credential / x-door-pin headers)
  * — the door's guest lookup (v2.8 Wave 2, door tool).
  *
  * Read-only, event-scoped. Security A: the door credential
@@ -63,7 +64,7 @@ export async function GET(req: NextRequest) {
       400,
     );
   }
-  const limited = await enforceRateLimit(req, "read", `checkin-guests:${eventId}`);
+  const limited = await enforceDoorReadRateLimit(req, eventId, `checkin-guests:${eventId}`);
   if (limited) return limited;
   try {
     const event = await getEvent(eventId);

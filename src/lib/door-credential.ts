@@ -190,3 +190,29 @@ export async function enforceCheckinRateLimit(
   }
   return null;
 }
+
+/**
+ * Two-tier door-read rate limit (Recovery Phase 4 card D), the read
+ * twin of enforceCheckinRateLimit: a credential that verifies FOR
+ * THIS EVENT earns the `doorRead` tier (300/min — a multi-lane door
+ * polling still-outside every 3 s behind one venue NAT); absent /
+ * wrong / another event's credential stays on the anonymous `read`
+ * tier (120/min) exactly as before, and requireDoorCredential below
+ * still refuses it outright. A headerless request spends no DB
+ * lookup; an over-long candidate is ignored without one. The demo
+ * has no credential issued, so it stays on the anonymous tier
+ * (DF-87 untouched). PIN guessing is unaffected: failed PINs still
+ * spend the fail-closed doorPin budget in the routes.
+ */
+export async function enforceDoorReadRateLimit(
+  req: NextRequest,
+  eventId: string,
+  scope: string,
+): Promise<NextResponse | null> {
+  const candidate = req.headers.get(DOOR_CREDENTIAL_HEADER);
+  const verified = Boolean(
+    candidate && candidate.length <= 200 &&
+    (await verifyDoorCredential(eventId, candidate)),
+  );
+  return enforceRateLimit(req, verified ? "doorRead" : "read", scope);
+}

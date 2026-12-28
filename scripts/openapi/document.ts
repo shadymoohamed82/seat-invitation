@@ -39,7 +39,7 @@ export function buildDocument() {
     openapi: "3.1.1",
     info: {
       title: "Seat Invitation API",
-      version: "2.0.0",
+      version: "2.1.0",
       description: [
         "The invitation that seats itself: every guest picks their seat in seconds,",
         "the host watches the hall fill live, and the door team checks guests in by QR —",
@@ -109,12 +109,12 @@ export function buildDocument() {
           description:
             "Double-submit CSRF token: the si_csrf cookie value, required on mutations whose only credential is the session cookie. Secret/deputy/demo callers never need it.",
         },
-        DoorPinQuery: {
+        DoorPinHeader: {
           type: "apiKey",
-          in: "query",
-          name: "pin",
+          in: "header",
+          name: "x-door-pin",
           description:
-            "The event's shared door-team PIN (4-8 digits, per event), an additional factor when set. Placeholder: DOOR_PIN.",
+            "The event's shared door-team PIN (4-8 digits, per event), an additional factor when set. Header only on door reads — never a query parameter (URLs land in logs); door writes carry it in the body. Placeholder: DOOR_PIN.",
         },
         DoorCredentialHeader: {
           type: "apiKey",
