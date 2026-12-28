@@ -1,24 +1,11 @@
 /**
- * Venue registry — the venues a host can pick from (row 3 (f),
- * feature boundaries).
- *
- * Moved verbatim from src/lib/venues.ts and renamed by job: this
- * module is the DB-backed registry of built-in + custom venues
- * (seed, lookup, custom-venue rows, photos). The old path stays as
- * a legacy re-export shim. No behaviour change in this move.
- *
- * A venue is defined by its LAYOUT (tables, stage, dance floor,
- * entrance) and its THEME (colours/fonts) — not by a photo. The demo
- * venues deliberately have NO photo: the organizer determines what his
- * venue looks like, and the build follows his request. A photo is an
- * OPTIONAL field the organizer provides when setting up the event
- * (see setVenuePhoto + the upload route); when present it is stored
- * locally, resized on upload, and rendered with next/image — never a
- * hardcoded stock photo, never an external link to any real venue.
- *
- * Each venue carries its own theme. The invitation, seat map and entry
- * card take their colours from the venue the host picked — the identity
- * follows the place, it is not fixed.
+ * Venue registry — the venues a host can pick from (row 3 (f)).
+ * DB-backed registry of built-in + custom venues (seed, lookup,
+ * custom rows, photos); src/lib/venues.ts is the legacy shim.
+ * A venue is its LAYOUT + THEME, not a photo: demo venues have
+ * NO photo; an organizer photo is optional, stored locally,
+ * resized on upload — never stock, never an external link.
+ * Each venue carries its own theme; identity follows the place.
  */
 import { createHash } from "node:crypto";
 import { getDb, row, rows, type DbAdapter } from "@/lib/db";
@@ -32,14 +19,9 @@ import { STAGE_FEATURE, ENTRANCE_FEATURE, DANCE_FLOOR_FEATURE } from "@/lib/shar
 import { normalizeLayoutGeometry } from "@/lib/shared/layout-check";
 import type { Venue, VenueTheme } from "@/lib/types";
 
-/**
- * R2-2: name/city/tagline/theme derive from the one hall-identity
- * registry (src/lib/shared/hall-identity.ts) — the seed row, the
- * i18n table and every picker card now read the same record, so a
- * hall cannot be renamed or recoloured on one surface only.
- * Capacity/layout/hallType stay here: they are layout data, not
- * identity. Ids unchanged; retired halls are not seeded.
- */
+/** R2-2: name/city/tagline/theme derive from the hall-identity
+ * registry — one record for seed, i18n and picker cards.
+ * Capacity/layout/hallType stay here. Retired halls not seeded. */
 function seedVenue(
   id: string,
   capacity: number,
@@ -103,30 +85,15 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> &
   seedVenue("banquet-hall", 76, "banquet"),
 ];
 
-/** Canonical identity for built-in rows (R2-2, generalising the
- * v2.23 hall-type rule): the seed inserts with INSERT OR IGNORE,
- * so a database seeded earlier still holds old names/themes (Gala
- * cloned from Metropolitan, Metropolitan black-and-gold, Garden
- * Terrace pale sage). mapVenue prefers the registry record for
- * every non-custom row, so existing databases get the distinct
- * identities without a data migration and one rule everywhere
- * (H3: hall-type rows canonical, other built-ins stored — gone).
- * Custom venues are user data and are never overridden. */
-/**
- * Slice H: seed ONCE per database adapter (per process in
- * production), not on every read. ensureVenues used to run its
- * 11 write statements inside every getVenue/listVenues call —
- * i.e. every invite open, dashboard load and home load paid 11
- * writes (INSERT OR IGNORE + generated-map UPDATEs + cleanups)
- * for rows that already exist, competing for the pg pool (max 2)
- * and the writer queue with real bookings. Built-in venue rows
- * are never deleted (only custom rows are), and the stale-map
- * refresh still runs on the first call after a deploy — the only
- * moment the generator can have changed. Concurrent first calls
- * share one in-flight seed; a failed seed is not cached.
- * (Same WeakSet-per-adapter pattern as db.ts migratedAdapters and
- * rate-limit's countersTableReady, so test adapter swaps re-seed.)
- */
+/** Canonical identity for built-in rows (R2-2): mapVenue prefers
+ * the hall-identity registry record for every non-custom row, so
+ * databases seeded earlier get distinct identities without a
+ * migration. Custom venues are user data, never overridden.
+ * Slice H: seed ONCE per database adapter, not on every read —
+ * ensureVenues used to run 11 writes inside every getVenue/
+ * listVenues call, competing with real bookings. The stale-map
+ * refresh still runs on the first call after a deploy; concurrent
+ * first calls share one seed; a failed seed is not cached. */
 let venuesSeeded = new WeakMap<DbAdapter, Promise<void>>();
 
 export async function ensureVenues(): Promise<void> {
@@ -219,20 +186,10 @@ async function seedVenues(db: DbAdapter): Promise<void> {
       );
     }
   }
-  // Demo venues never carry a hardcoded photo: if an older database
-  // still has one, clear it — BUT only a legacy value, never a host
-  // upload. A host upload is stored by setVenuePhoto() (upload route)
-  // as a data URL (`data:image/...;base64,...`); the old hardcoded
-  // demo photos were legacy `/venues/...` file paths / external URLs
-  // / bare strings, never data URLs. The previous blanket
-  // `SET photo = ''` ran on EVERY getVenue() call — including
-  // setVenuePhoto()'s own read-back — so an upload to grand-hall /
-  // metropolitan-ballroom / garden-terrace was wiped in the same
-  // request that stored it (POST answered 201 with {photo:null}).
-  // The narrowed predicate keeps the one-time cleanup intent for a
-  // database restored from a pre-clear backup while making it
-  // impossible for a read to wipe a host's upload. New rows are
-  // seeded with photo '' above, so nothing here can re-seed a photo.
+  // Demo venues never carry a hardcoded photo: clear legacy
+  // values only — a host upload is a data URL, legacy demo photos
+  // never were. (The old blanket clear ran on every read and
+  // wiped uploads in the request that stored them.)
   await db.prepare(
     `UPDATE venues SET photo = '' WHERE id IN ('grand-hall','metropolitan-ballroom','garden-terrace') AND photo NOT LIKE 'data:image/%'`,
   ).run();
@@ -255,43 +212,20 @@ export async function setVenuePhoto(id: string, photo: string | null): Promise<V
 
 /**
  * S-15 (S2): the venue photo as a cacheable URL, not a data URL.
- *
- * The photo is STORED as a data URL on the venue row (~270 kB) and
- * mapVenue used to hand that whole string to every caller — so the
- * dashboard/invite full payload carried it, and the 3 s poller
- * re-downloaded it on every version-change reload (~250–280 kB gzip
- * per reload). The Venue a caller sees now carries the photo route
- * instead: `/api/venues/<id>/photo?v=<hash>` — a ~60-byte string.
- * The browser fetches the bytes once (the route answers immutable,
- * max-age 1 year) and the payload stays ~79 kB raw.
- *
- * Cache invalidation is the hash: it is the first 16 hex chars of
- * the SHA-256 of the stored data URL, so a changed photo is a
- * different URL and the old one is never re-served stale. A legacy
- * /venues/ file photo is already a URL and passes through unchanged
- * (and DELETE's isLocalFilePhoto check still sees it). Storage is
- * untouched — only the VIEW of the photo changed; getStoredVenuePhoto
- * below still reads the raw data URL for the route to serve.
+ * Stored as a data URL (~270 kB) on the row; callers see
+ * `/api/venues/<id>/photo?v=<hash>` instead, so payloads and the
+ * 3 s poller never re-download it. The hash (first 16 hex of the
+ * SHA-256) is the cache-buster: a changed photo is a new URL.
+ * Legacy /venues/ file photos pass through; storage is untouched
+ * (getStoredVenuePhoto reads the raw value for the route).
  */
-/** Version hash of a stored photo (first 16 hex of its SHA-256) —
- * the cache-buster in the photo URL and the ETag of the photo route.
- * A changed photo is a different hash, so a cached copy can never
- * be served stale under a new URL. */
 export function photoVersionHash(photo: string): string {
   return createHash("sha256").update(photo).digest("hex").slice(0, 16);
 }
 
-/**
- * S-15 (S2) — edge case (Shady's execution bar: no happy path
- * only): a stored photo that is NOT a servable image must never
- * reach the UI as a broken image. Uploads are validated (jpeg/png/
- * webp, 2 MB), so this can only come from a corrupt row — but the
- * read path is the defence in depth, the same principle as
- * mapVenue's layout_json validation below: a corrupt stored photo
- * maps to null and the venue simply shows without a photo (every
- * consumer already guards `venue.photo &&`). The photo route's
- * serving gate uses this same pattern.
- */
+/** S-15 edge case: a stored photo that is not a servable image
+ * maps to null (venue shows without a photo) — defence in depth
+ * on the read path, same pattern as the photo route's gate. */
 export const SERVABLE_PHOTO_DATA_URL =
   /^data:(image\/jpeg|image\/png|image\/webp);base64,(.+)$/;
 
@@ -325,6 +259,55 @@ export async function getStoredVenuePhoto(id: string): Promise<string | null> {
   return (found?.photo as string) || null;
 }
 
+const TABLE_KINDS = ["round", "long", "row", "square", "oval"];
+
+/** REC-3A: one stored table, shape-checked. The old mapVenue only
+ * checked Array.isArray despite claiming validation — a corrupt
+ * row (seats "lots", x 999) reached callers and capacity became
+ * the string "0lots-4". Any invalid entry invalidates the stored
+ * layout as a whole: the venue reads as layout-less (capacity
+ * falls back to the column) instead of drawing broken geometry. */
+function isStoredTable(t: unknown): t is TableSpec {
+  if (typeof t !== "object" || t === null) return false;
+  const s = t as Record<string, unknown>;
+  return (
+    typeof s.label === "string" && s.label.trim() !== "" &&
+    TABLE_KINDS.includes(s.kind as string) &&
+    Number.isFinite(s.x) && (s.x as number) >= 0 && (s.x as number) <= 100 &&
+    Number.isFinite(s.y) && (s.y as number) >= 0 && (s.y as number) <= 100 &&
+    Number.isInteger(s.seats) && (s.seats as number) >= 1 && (s.seats as number) <= 20
+  );
+}
+
+/** A feature rect must be a rect: finite, ordered, inside the hall.
+ * Inverted/out-of-bounds features were stored and drawn as-is
+ * (and an inverted rect can never overlap, so the table-on-stage
+ * gate silently passed). */
+export function isValidFeature(f: unknown): f is HallFeature {
+  if (typeof f !== "object" || f === null) return false;
+  const s = f as Record<string, unknown>;
+  return (
+    typeof s.label === "string" && s.label.trim() !== "" &&
+    Number.isFinite(s.x0) && Number.isFinite(s.x1) &&
+    Number.isFinite(s.y0) && Number.isFinite(s.y1) &&
+    (s.x0 as number) >= 0 && (s.x0 as number) < (s.x1 as number) &&
+    (s.x1 as number) <= 100 &&
+    (s.y0 as number) >= 0 && (s.y0 as number) < (s.y1 as number) &&
+    (s.y1 as number) <= 100
+  );
+}
+
+function parseTheme(raw: unknown): VenueTheme {
+  try {
+    const parsed: unknown = JSON.parse(raw as string);
+    if (typeof parsed === "object" && parsed !== null &&
+        typeof (parsed as VenueTheme).bg === "string") {
+      return parsed as VenueTheme;
+    }
+  } catch { /* corrupt theme falls through to the default */ }
+  return hallRecord("grand-hall")!.themeLight;
+}
+
 /** Map one venues row onto a Venue — layout_json is parsed (and
  * validated) here, so a corrupt stored layout can never reach the
  * booking engine as tables. */
@@ -334,7 +317,9 @@ function mapVenue(r: Record<string, unknown>): Venue {
   if (raw) {
     try {
       const parsed: unknown = JSON.parse(raw);
-      if (Array.isArray(parsed)) layoutJson = parsed as TableSpec[];
+      if (Array.isArray(parsed) && parsed.every(isStoredTable)) {
+        layoutJson = parsed;
+      }
     } catch {
       layoutJson = null;
     }
@@ -344,7 +329,9 @@ function mapVenue(r: Record<string, unknown>): Venue {
   if (rawFeatures) {
     try {
       const parsed: unknown = JSON.parse(rawFeatures);
-      if (Array.isArray(parsed)) features = parsed as import("@/lib/types").HallFeature[];
+      if (Array.isArray(parsed) && parsed.every(isValidFeature)) {
+        features = parsed;
+      }
     } catch {
       features = null;
     }
@@ -364,7 +351,7 @@ function mapVenue(r: Record<string, unknown>): Venue {
     // (see venuePhotoUrl) — the ~270 kB string never rides a payload.
     photo: venuePhotoUrl(r.id as string, (r.photo as string) || null),
     tagline: identity?.taglineEN ?? (r.tagline as string),
-    theme: identity?.themeLight ?? (JSON.parse(r.theme as string) as VenueTheme),
+    theme: identity?.themeLight ?? parseTheme(r.theme),
     layoutJson,
     isCustom,
   };
@@ -441,6 +428,11 @@ export async function createCustomVenue(input: {
   features?: import("@/lib/types").HallFeature[] | null;
 }): Promise<Venue> {
   input = { ...input, layout: normalizeLayoutGeometry(input.layout) };
+  if (input.features && !input.features.every(isValidFeature)) {
+    throw new Error(
+      "This hall cannot be drawn — a stage, screen or dance floor sits outside the hall.",
+    );
+  }
   const problems = validateCustomLayout(
     input.layout,
     input.features !== undefined && input.features !== null
@@ -555,6 +547,12 @@ export async function cloneVenueRow(id: string): Promise<Venue> {
 export async function updateCustomVenueLayout(id: string, layout: TableSpec[]): Promise<Venue> {
   layout = normalizeLayoutGeometry(layout);
   const current = await getVenue(id);
+  // REC-3A: the UPDATE below is custom-only, so a built-in id
+  // changed zero rows and the unchanged venue returned as if the
+  // edit saved. Refuse plainly, like updateVenueLayout does.
+  if (!current?.isCustom) {
+    throw new Error("Only a custom hall's map can be changed.");
+  }
   const storedFeatures =
     current?.features && current.features.length > 0
       ? current.features

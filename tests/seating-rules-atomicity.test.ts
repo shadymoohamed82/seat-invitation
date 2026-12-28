@@ -58,11 +58,18 @@ describe("seating rules atomicity", () => {
     }
     expect(await listSeatingRules(event.id)).toHaveLength(1);
 
+    // REC-3C: a second pair for the keep-apart race — the first
+    // pair now holds must_together, and keep-apart over it is a
+    // RULE_CONFLICT on every write path, not a duplicate race.
+    const [c, d] = await saveGuests(event.id, [
+      { name: "Local Gamma", partySize: 1 },
+      { name: "Local Delta", partySize: 1 },
+    ]);
     const keepResults = await Promise.allSettled(
       Array.from({ length: 8 }, (_, i) =>
         i % 2 === 0
-          ? addKeepApart(event.id, a.id, b.id)
-          : addKeepApart(event.id, b.id, a.id),
+          ? addKeepApart(event.id, c.id, d.id)
+          : addKeepApart(event.id, d.id, c.id),
       ),
     );
     expect(keepResults.filter((r) => r.status === "fulfilled")).toHaveLength(1);

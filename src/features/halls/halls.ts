@@ -400,7 +400,14 @@ export async function addHallSetup(
   ownerAccountId: string, hallId: string,
   input: HallLayoutInput & { name: string },
 ): Promise<HallSetupSummary | null> {
-  if (!(await ownedHallRow(ownerAccountId, hallId))) return null;
+  const owned = await ownedHallRow(ownerAccountId, hallId);
+  if (!owned) return null;
+  // Archived = retired: one-tap creation refuses it, so growing its
+  // setups silently would edit a hall that then answers 404.
+  // Restore (updateHall archived:false) first, then edit.
+  if (owned.archived === 1) {
+    throw new Error("This hall is archived and cannot be edited — restore it first.");
+  }
   checkLayout(input);
   const setupId = newId();
   await withTransaction(async () => {
@@ -426,7 +433,11 @@ export async function addSetupVersion(
   ownerAccountId: string, hallId: string, setupId: string,
   input: HallLayoutInput,
 ): Promise<{ id: string; versionNo: number; capacity: number } | null> {
-  if (!(await ownedHallRow(ownerAccountId, hallId))) return null;
+  const hall = await ownedHallRow(ownerAccountId, hallId);
+  if (!hall) return null;
+  if (hall.archived === 1) {
+    throw new Error("This hall is archived and cannot be edited — restore it first.");
+  }
   checkLayout(input);
   for (let attempt = 0; attempt < 5; attempt++) {
     try {

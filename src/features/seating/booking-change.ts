@@ -172,7 +172,12 @@ export async function changeSeatAndMeal(
     }
     // Re-check eligibility under the lock: a kept-apart guest, a
     // hall move or a new access request could have landed since
-    // the pre-check. Own seats skip the accessible hold-back.
+    // the pre-check. Own seats skip the accessible hold-back —
+    // REC-3C: "own" is read from the in-transaction bookings, not
+    // the stale pre-transaction set, so a concurrent change that
+    // already moved this guest onto the seat is not then refused
+    // its own seat by the hold-back.
+    const ownSeatIdsInTx = new Set(currentInTx.map((c) => c.seat_id));
     for (const ns of newSeats) {
       await assertSeatEligible(tx, {
         eventId: guest.eventId, guestId,
@@ -181,7 +186,7 @@ export async function changeSeatAndMeal(
         tableId: ns.tableId,
         sectionsOn: !!event.hallSections,
         audience: "guest",
-        checkAccessible: !ownSeatIds.has(ns.seatId),
+        checkAccessible: !ownSeatIdsInTx.has(ns.seatId),
       });
     }
     // Free the old seats and delete the old bookings first, then book

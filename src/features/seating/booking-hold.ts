@@ -34,36 +34,15 @@ export async function holdSeat(
   const event = await getEvent(guest.eventId);
   if (!event) throw new BookingError("EVENT_NOT_FOUND", "Event not found");
 
-  // ONE eligibility guard (booking-core): separated hall,
-  // keep-apart and the accessible hold-back — the same rule set
-  // host assign, host swap and guest seat-change now enforce.
-  // The accessible hold-back lifts after the numbers deadline.
-  // Tenant scope (Inventory33): the seat read is scoped to the
-  // guest's own event — the seat-pick/booking-change precedent.
-  // Unscoped, probing another event's seat id answered from that
-  // event's table (WRONG_HALL / ACCESSIBLE_HELD) and, below, its
-  // held state (SEAT_HELD), while a nonexistent id answered
-  // SEAT_UNAVAILABLE: a cross-tenant oracle. A foreign seat now
-  // takes exactly the nonexistent-seat path.
-  const seatRow = row<{ table_id: string }>(
-    await (await getDb())
-      .prepare(`SELECT table_id FROM seats WHERE id = ? AND event_id = ?`)
-      .get(seatId, guest.eventId),
-  );
-  if (seatRow) {
-    await assertSeatEligible(await getDb(), {
-      eventId: guest.eventId,
-      guestId,
-      guestSectionId: guest.sectionId,
-      guestAccessRequest: guest.accessRequest,
-      tableId: seatRow.table_id,
-      sectionsOn: !!event.hallSections,
-      audience: "guest",
-      checkAccessible: !isNumbersFrozen(event),
-    });
-  }
-
-  const expiresAt = holdExpiryIso();
+  // REC-3B: eligibility (separated hall, keep-apart, accessible
+  // hold-back) is checked INSIDE the transaction below, under the
+  // guest lock and a table-row lock — the host-assign precedent.
+  // It used to run only pre-transaction on a stale guest read: two
+  // keep-apart guests holding two seats at one table concurrently
+  // both passed the pre-check (neither saw the other's uncommitted
+  // hold) and both held, and a hall move landing between the
+  // pre-check and the write was never seen.
+  let expiresAt = holdExpiryIso();
   const result = await withTransaction(async (tx) => {
     // P0-2 + P0-3: lock the guest row FIRST and re-check under the
     // lock. Without this, two holds for the same guest on different
@@ -80,11 +59,31 @@ export async function holdSeat(
     // theirs, and the expiry is NOT extended, so a client can never
     // stretch a hold by re-tapping. Checked under the lock, before
     // the party-limit count (which would count this very seat).
-    const own = row<{ status: string; held_by_guest_id: string | null; hold_expires_at: string | null }>(
+    // Tenant scope (Inventory33): scoped to the guest's own event —
+    // a foreign seat takes exactly the nonexistent-seat path, never
+    // an oracle for another event's table or held state. The table
+    // join is bound on both sides (confirm precedent): an own seat
+    // naming a foreign/missing table is unavailable, not holdable
+    // into a state confirm could never book.
+    const own = row<{
+      status: string;
+      held_by_guest_id: string | null;
+      hold_expires_at: string | null;
+      table_id: string;
+      valid_table_id: string | null;
+    }>(
       await tx
-        .prepare(`SELECT status, held_by_guest_id, hold_expires_at FROM seats WHERE id = ? AND event_id = ?`)
+        .prepare(
+          `SELECT s.status, s.held_by_guest_id, s.hold_expires_at, s.table_id,
+                  t.id AS valid_table_id
+           FROM seats s LEFT JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
+           WHERE s.id = ? AND s.event_id = ?`,
+        )
         .get(seatId, locked.eventId),
     );
+    if (own && !own.valid_table_id) {
+      throw new BookingError("SEAT_UNAVAILABLE", "That seat was just taken — please pick another");
+    }
     if (
       own?.status === "HELD" &&
       own.held_by_guest_id === guestId &&
@@ -97,6 +96,38 @@ export async function holdSeat(
       if (!seatRow) throw new BookingError("SEAT_UNAVAILABLE", "Seat not found");
       return seatRow;
     }
+    if (own) {
+      // Serialise holds at one table (Postgres): keep-apart and the
+      // accessible hold-back read other guests' seats at this table,
+      // so two concurrent holds there must not both judge from the
+      // same pre-hold state. Lock order is guest row, then table
+      // row, then the seat write; no other booking path takes a
+      // table lock, so this cannot cycle. SQLite needs nothing —
+      // BEGIN IMMEDIATE already serialises writers. SQLite tests do
+      // not prove this lock; pg-race CI is the Postgres proof.
+      if (tx.kind === "pg") {
+        await tx
+          .prepare(`SELECT id FROM tables WHERE id = ? AND event_id = ? FOR UPDATE`)
+          .get(own.table_id, locked.eventId);
+      }
+      // ONE eligibility guard (booking-core), on locked guest state:
+      // separated hall, keep-apart, accessible hold-back (which
+      // lifts after the numbers deadline).
+      await assertSeatEligible(tx, {
+        eventId: locked.eventId,
+        guestId,
+        guestSectionId: locked.sectionId,
+        guestAccessRequest: locked.accessRequest,
+        tableId: own.table_id,
+        sectionsOn: !!event.hallSections,
+        audience: "guest",
+        checkAccessible: !isNumbersFrozen(event),
+      });
+    }
+    // The 5 minutes run from when the hold is actually taken, not
+    // from request arrival — a wait for the locks above must not
+    // silently shorten (or, past 5 minutes, stillborn) the hold.
+    expiresAt = holdExpiryIso();
     // Party limit: held (unexpired) + booked must stay below party size.
     const counts = row<{ n: number }>(
       await tx

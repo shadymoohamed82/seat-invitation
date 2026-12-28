@@ -151,7 +151,7 @@ export default function HallBuilder() {
     );
   }
   const seats = layout?.reduce((n, t) => n + t.seats, 0) ?? 0;
-  const field = "mt-1 w-full rounded-xl border bg-transparent px-3 py-2";
+  const field = "mt-1 min-h-11 w-full rounded-xl border bg-transparent px-3 py-2";
   return (
     <div className="mt-8 space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -199,14 +199,14 @@ export default function HallBuilder() {
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button" onClick={() => fileRef.current?.click()}
-            className="rounded-full border px-4 py-2 text-sm font-semibold"
+            className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"
           >
             {dict.hallPhotoAction}
           </button>
           {photo ? (
             <button
               type="button" disabled={busy} onClick={() => void onReadPhoto()}
-              className="rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+              className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
             >
               {dict.hallReadPhotoAction}
             </button>
@@ -270,7 +270,7 @@ export default function HallBuilder() {
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   type="button" onClick={() => setEditing(true)}
-                  className="rounded-full border px-4 py-2 text-sm font-semibold"
+                  className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"
                 >
                   {dict.hallEditMapAction}
                 </button>

@@ -354,9 +354,11 @@ export default function Hall3DView({
             ? `${focusedTable.displayName} · ${focusedTable.label}`
             : focusedTable.label}
           {" · "}
-          {dict.capacitySeats.replace("{seats}", String(freeSeatCount(focusedTable)))}
-          {" · "}
+          {/* Free count first: "Available: 3 seats" — the number is
+              free seats only, never the table's size. */}
           {dict.free}
+          {": "}
+          {dict.capacitySeats.replace("{seats}", String(freeSeatCount(focusedTable)))}
         </p>
       )}
 

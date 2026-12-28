@@ -235,8 +235,13 @@ export async function repointBookings(
       ? `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at, event_id) VALUES (?, ?, ?, ?, ?, ?)`
       : `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at) VALUES (?, ?, ?, ?, ?)`,
   );
+  // REC-3C: only a CONFIRMED guest returns to INVITED to pick
+  // again. An ARRIVED guest whose seat disappears is already in
+  // the building — un-seating must not un-arrive them (the
+  // unassignSeat precedent); a DECLINED guest is never resurrected
+  // to INVITED by a map edit either.
   const unseat = tx.prepare(
-    `UPDATE guests SET status = 'INVITED' WHERE id = ?`,
+    `UPDATE guests SET status = 'INVITED' WHERE id = ? AND status = 'CONFIRMED'`,
   );
   const unseated = new Set<string>();
   for (const b of booked) {

@@ -1,45 +1,17 @@
 /**
- * AI-vision "draw from photo" (v2.6, P0-6).
- *
- * A host uploads ONE photo of the hall; a vision model reads the
- * tables from it and returns a structured layout. The integration is
- * PLUGGABLE — one file per provider (see vision-gemini.ts) — and
- * configured by environment key only. The vision output is a
- * SUGGESTION, never a fact:
- *
- * 1. The provider returns a VisionLayout (tables + features + a
- *    confidence per table + what the photo could not show).
- * 2. visionToSpec() turns it into a TableSpec list placed on the
- *    same 100×128 plan every other hall uses.
- * 3. The SAME checkLayout gate every generator passes runs on it —
- *    a failing layout is refused with a clear reason, never a broken
- *    map.
- * 4. The review screen (frontend) shows the photo beside the map,
- *    per-table confidence ("clearly seen" / "partly hidden" /
- *    "guessed from the pattern"), source labels ("from your photo" /
- *    "from your words" / "assumed"), and the "what the photo could
- *    not show" line. Nothing goes live without host confirmation,
- *    and the saved venue row records the source.
- *
- * CREDENTIAL — read this before promising the feature:
- * No vision API key is connected in this environment. The default
- * provider is Gemini 2.5 Flash (Google AI Studio): create a key at
- * https://aistudio.google.com/apikey and set GEMINI_API_KEY on the
- * deployment (Vercel → Project → Settings → Environment Variables).
- * Cost: ~$0.30 input / $2.50 output per 1M tokens; a hall photo is
- * ~258 tokens, so one photo costs well under $0.001 — a fraction of
- * a cent. Google AI Studio also has a free tier. Until the key is
- * set, POST /api/venues/vision answers 503 with exactly this
- * explanation and the description flow beside it — the feature is
- * complete, the credential is the only missing piece.
+ * AI-vision "draw from photo" (v2.6, P0-6). A host uploads ONE
+ * hall photo; a pluggable vision provider returns a VisionLayout
+ * (tables + features + per-table confidence + what the photo
+ * could not show). The output is a SUGGESTION, never a fact:
+ * visionToSpec() places it on the 100x128 plan, the same
+ * checkLayout gate every generator passes runs on it, and the
+ * review screen shows photo beside map with confidence/source
+ * labels. Nothing goes live without host confirmation.
+ * CREDENTIAL: no vision key is connected here; set GEMINI_API_KEY
+ * (Gemini 2.5 Flash, ~$0.001/photo, free tier exists) on the
+ * deployment or POST /api/venues/vision answers 503. Provider
+ * contract lives in shared (@/lib/shared/vision-provider).
  */
-// Seating feature (row 3, feature boundaries): moved verbatim from
-// src/lib/vision.ts — the "draw from photo" engine belongs to
-// seating. Layout generation + venue parsing already live in shared
-// (Builder 2, (e)/(f) — D-3B2-1/D-3B2-2); the layout.ts import stays
-// on the legacy lib path until Builder 3 moves it. The provider
-// contract already lives in shared (@/lib/shared/vision-provider,
-// B1). This file exports ONLY the engine — never the contract.
 import { MAX_LONG_TABLES, validateCustomLayout } from "@/lib/shared/layout-generation";
 import { longTableHeightPct, tableFootprint } from "@/lib/shared/layout-check";
 import type { HallFeature, TableSpec } from "@/lib/types";
@@ -80,30 +52,9 @@ export async function withVisionTimeout<T>(work: Promise<T>, timeoutMs = VISION_
   }
 }
 
-/**
- * Where a vision table lands on the 100×128 plan, by its plain-word
- * position. Nine zones, one table per zone per call — a second table
- * in the same zone steps down one row inside the zone, so a dense
- * photo never stacks two tables on one spot. The grid is coarse on
- * purpose: the host corrects exact spots with the tap editor, and
- * the checkLayout gate refuses anything that overlaps.
- *
- * v2.28 — the old rule stepped a second table in a zone down by a
- * FIXED 12%: a 10-seat long table's footprint is ~21% tall, so two
- * long tables in one zone overlapped by ~10% and the gate refused
- * the whole photo (Shady's hall: "T-01 overlaps T-03 by 10.3% ×
- * 4.7%"). Placement is now footprint-aware: tables are grouped by
- * column (left/centre/right), ordered front-to-back inside it, and
- * stacked from just below the stage with each table's OWN footprint
- * height + a shared-out gap. A column of four 8-seat long tables
- * fits with a 1.7% gap; a column of four 10-seat ones does not fit
- * at all, and the gate refuses it with the reason instead of a
- * squeezed map. The zone words survive only as the ORDER inside a
- * column — a "back-left" table still lands behind a "front-left"
- * one — and the final labels run in reading order (front to back,
- * left to right), so T-01 is the front-left table, not the first
- * table the model happened to list.
- */
+/** Where a vision table lands on the 100x128 plan: three
+ * columns, zone rows anchor y, footprint-aware stacking.
+ * Coarse on purpose — the host corrects spots in the editor. */
 const ZONE_X: Record<VisionTable["position"], number> = {
   "front-left": 24,
   "front-centre": 50,
@@ -203,30 +154,12 @@ export function visionClampWarning(
 }
 
 /**
- * Vision count clamp (full-team round, Phase 2, feature #1) — never
- * suggest more long tables than the hall can hold.
- *
- * The photo can show MORE long tables than the editor/generator
- * allow: Shady's photo has 8 long tables in the room and vision
- * said 10. The 10-table suggestion passes the checkLayout gate —
- * long tables are narrow, so the placer stacks them cleanly — while
- * the editor/generator refuse anything above MAX_LONG_TABLES (8).
- * Without this clamp the host could book guests onto tables that do
- * not exist in the room.
- *
- * The other kinds need no clamp (proven by probe, see
- * tests/vision-count-clamp.test.ts): round/square/oval above their
- * ceilings (30/30/15) are refused by the gate itself ("Table T-16
- * sits outside the hall"), and rows fail closed on overlap — only
- * long tables slip through the gate, so only longs are clamped.
- *
- * Which tables are kept: the clearest first (confidence clear >
- * partial > guessed), VIP tables before non-VIP at the same
- * confidence (a VIP table the model saw is a real table the host
- * cares about), then the model's listing order. The dropped tables
- * are named by position + confidence in the warning — never dropped
- * silently — and the warning points at the editor for a genuinely
- * larger room, instead of pretending 8 is the room.
+ * Vision count clamp: never suggest more long tables than the
+ * hall holds (MAX_LONG_TABLES). Long tables slip through the
+ * overlap gate above the editor ceiling; other kinds are refused
+ * by the gate itself (tests/vision-count-clamp.test.ts). Kept:
+ * clearest first, VIP before non-VIP, then listing order.
+ * Dropped tables are named in the warning, never silent.
  */
 const CONFIDENCE_RANK: Record<VisionConfidence, number> = {
   clear: 0,
@@ -287,6 +220,8 @@ export function visionToSpec(layout: VisionLayout): {
   /** Seat counts the clamping changed, as warning lines for the
    * review screen ("T-03 showed 4 chairs — …"). */
   adjustments: string[];
+  /** Seats of the matched head table, or null (none reported/matched). */
+  headTableSeats: number | null;
 } {
   // Clamp every count first (a 4-seat long table never reaches the
   // placer), then place by column with each table's own footprint.
@@ -310,7 +245,22 @@ export function visionToSpec(layout: VisionLayout): {
     x: number;
     y: number;
     halfH: number;
+    /** x was pulled toward the centre so the table fits the canvas. */
+    centred: boolean;
+    /** The head table the model reported as a feature, matched to
+     * this (horizontal long) table — never invented, never doubled. */
+    headTable: boolean;
   };
+  // REC-3A: a reported head table matches the clearest horizontal
+  // long table (VIP first). Without a match it is warned about
+  // below, not drawn from nothing and not silently dropped.
+  const headCandidate = layout.features.includes("head-table")
+    ? keptTables
+        .filter((t) => t.kind === "long" && t.orientation === "horizontal")
+        .sort((a, b) =>
+          CONFIDENCE_RANK[a.confidence] - CONFIDENCE_RANK[b.confidence] ||
+          Number(b.vip ?? false) - Number(a.vip ?? false))[0]
+    : undefined;
   const byColumn = new Map<number, Placed[]>();
   const changed = new Map<VisionTable, { from: number; seats: number }>();
   for (const vt of keptTables) {
@@ -334,18 +284,35 @@ export function visionToSpec(layout: VisionLayout): {
     // Footprint half-height at the narrowest rendered width (256px,
     // where fixed-px seat dots loom largest) — the stacking pitch
     // is built from this, so a column can never overlap itself.
-    const fp = tableFootprint(probe, 256);
-    const halfH = (fp.y1 - fp.y0) / 2;
+    // Widest footprint across the gate's rendered widths — seat
+    // dots are fixed px with discrete size steps, so the narrowest
+    // width is not always the widest footprint (REC-3A probe:
+    // centred at 256px still hung off at 326px).
+    const fps = [560, 358, 326, 256].map((w) => tableFootprint(probe, w));
+    const halfH = Math.max(...fps.map((f) => (f.y1 - f.y0) / 2));
+    // REC-3A: a side-to-side long table in a side column hung off
+    // the canvas (x 24, half-width ~28) and the gate refused the
+    // whole photo. Pull x into the canvas; the move is reported
+    // per table below. Rows span the hall by definition — their
+    // footprint ignores x, so they are never "centred".
+    const halfW = Math.max(...fps.map((f) => (f.x1 - f.x0) / 2));
+    const fittedX = vt.kind === "row"
+      ? x
+      : Math.min(Math.max(x, halfW + 0.1), 100 - halfW - 0.1);
     const col = byColumn.get(x) ?? [];
-    col.push({ vt, seats, x, y: 0, halfH });
+    col.push({
+      vt, seats, x: fittedX, y: 0, halfH,
+      centred: fittedX !== x, headTable: vt === headCandidate,
+    });
     byColumn.set(x, col);
   }
-  // Stack each column front-to-back. The gap is shared out across
-  // the free band (stage to entrance): a sparse column spreads out,
-  // a full one packs to a 0.5% minimum — and when even that does not
-  // fit, the tables keep their stacked positions and the gate below
-  // refuses the layout with the reason instead of a squeezed map.
+  // Stack each column anchored to the reported zone row
+  // (REC-3A): ideal y = zone band centre, clamped in-span;
+  // forward pass enforces separation, backward pass pulls an
+  // overrun inside. A column that cannot fit keeps stacked
+  // positions and the gate refuses it with the reason.
   const placed: Placed[] = [];
+  const ZONE_Y = [9.5 + 84.5 / 6, 51.75, 94 - 84.5 / 6];
   for (const col of byColumn.values()) {
     const sorted = [...col].sort((a, b) => {
       const ra = ZONE_ROW[a.vt.position];
@@ -355,15 +322,33 @@ export function visionToSpec(layout: VisionLayout): {
     });
     const span = 94 - 9.5;
     const sumH = sorted.reduce((n, p) => n + 2 * p.halfH, 0);
-    const gap =
-      sorted.length > 1
+    if (sumH + 0.5 * (sorted.length - 1) > span) {
+      const gap = sorted.length > 1
         ? Math.max(0.5, (span - sumH) / (sorted.length - 1))
         : 0;
-    let y = 9.5 + sorted[0].halfH;
-    for (let k = 0; k < sorted.length; k++) {
-      sorted[k].y = y;
-      const next = sorted[k + 1];
-      if (next) y += sorted[k].halfH + gap + next.halfH;
+      let y = 9.5 + sorted[0].halfH;
+      for (let k = 0; k < sorted.length; k++) {
+        sorted[k].y = y;
+        const next = sorted[k + 1];
+        if (next) y += sorted[k].halfH + gap + next.halfH;
+      }
+    } else {
+      for (const p of sorted) {
+        p.y = Math.min(
+          Math.max(ZONE_Y[ZONE_ROW[p.vt.position]], 9.5 + p.halfH),
+          94 - p.halfH,
+        );
+      }
+      for (let k = 1; k < sorted.length; k++) {
+        const minY = sorted[k - 1].y + sorted[k - 1].halfH + 0.5 + sorted[k].halfH;
+        if (sorted[k].y < minY) sorted[k].y = minY;
+      }
+      const last = sorted[sorted.length - 1];
+      if (last.y > 94 - last.halfH) last.y = 94 - last.halfH;
+      for (let k = sorted.length - 2; k >= 0; k--) {
+        const maxY = sorted[k + 1].y - sorted[k + 1].halfH - 0.5 - sorted[k].halfH;
+        if (sorted[k].y > maxY) sorted[k].y = maxY;
+      }
     }
     placed.push(...sorted);
   }
@@ -378,12 +363,34 @@ export function visionToSpec(layout: VisionLayout): {
   // warnings below. It renders through the same warnings path on
   // the review screen (see suggestLayoutFromPhoto).
   if (countWarning) adjustments.push(countWarning);
+  if (layout.features.includes("head-table") && !headCandidate) {
+    adjustments.push(
+      "The photo showed a head table, but no side-to-side long table matched it — add it in the editor. Check this one.",
+    );
+  }
+  // Row labels count rows only and stay letters past Z (A…Z, AA,
+  // AB — REC-3A: the old overall-index label ran into "[\\]^").
+  let rowCount = 0;
+  const rowLabel = () => {
+    let n = ++rowCount;
+    let s = "";
+    while (n > 0) {
+      s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  };
   placed.forEach((p, i) => {
     const n = i + 1;
-    const label = p.vt.kind === "row" ? String.fromCharCode(64 + n) : `T-${String(n).padStart(2, "0")}`;
+    const label = p.vt.kind === "row" ? rowLabel() : `T-${String(n).padStart(2, "0")}`;
     const change = changed.get(p.vt);
     if (change) {
       adjustments.push(visionClampWarning(label, p.vt.kind, change.from, change.seats));
+    }
+    if (p.centred) {
+      adjustments.push(
+        `${label} runs side to side, so we moved it toward the centre to fit the hall. Check this one.`,
+      );
     }
     tables.push({
       label,
@@ -392,7 +399,8 @@ export function visionToSpec(layout: VisionLayout): {
       // No clamp: a column that does not fit keeps its stacked
       // positions and the gate below refuses it with the reason.
       y: p.y,
-      vip: p.vt.vip ?? false,
+      vip: p.headTable ? true : (p.vt.vip ?? false),
+      ...(p.headTable ? { displayName: "Head Table" } : {}),
       seats: p.seats,
       // A long table's height follows its seat count — without this
       // the footprint defaults to the 20-seat height and a 12-seat
@@ -409,8 +417,32 @@ export function visionToSpec(layout: VisionLayout): {
   const features: HallFeature[] = [];
   if (layout.features.includes("stage")) features.push({ label: "STAGE", x0: 22, x1: 78, y0: 2, y1: 9 });
   if (layout.features.includes("screen")) features.push({ label: "SCREEN", x0: 35, x1: 65, y0: 2, y1: 5 });
-  if (layout.features.includes("dance-floor")) features.push({ label: "DANCE FLOOR", x0: 37, x1: 63, y0: 35, y1: 65 });
-  return { tables, features, sources, adjustments };
+  if (layout.features.includes("dance-floor")) {
+    // REC-3A: the dance-floor rect is our assumed centre, not a
+    // measured one. When the placed tables cover it, the floor
+    // follows the tables (the updateCustomVenueLayout rule) and
+    // is omitted with a warning — the old gate refused the whole
+    // photo for overlapping a rectangle we invented.
+    const dance: HallFeature = { label: "DANCE FLOOR", x0: 37, x1: 63, y0: 35, y1: 65 };
+    const covered = tables.some((t) =>
+      [560, 358, 326, 256].some((w) => {
+        const fp = tableFootprint(t, w);
+        return fp.x0 < dance.x1 && fp.x1 > dance.x0 && fp.y0 < dance.y1 && fp.y1 > dance.y0;
+      }),
+    );
+    if (covered) {
+      adjustments.push(
+        "The photo showed a dance floor, but the tables cover the middle of the hall, so we left the dance floor out. Check this one.",
+      );
+    } else {
+      features.push(dance);
+    }
+  }
+  const head = placed.find((p) => p.headTable);
+  return {
+    tables, features, sources, adjustments,
+    headTableSeats: head ? head.seats : null,
+  };
 }
 
 export interface VisionSuggestion {
@@ -451,7 +483,8 @@ export async function suggestLayoutFromPhoto(
       "The photo did not show any tables clearly — try a photo taken from the entrance, with the whole room in one shot, or describe the hall instead.",
     );
   }
-  const { tables, features, sources, adjustments } = visionToSpec(layout);
+  const { tables, features, sources, adjustments, headTableSeats } =
+    visionToSpec(layout);
   const gateFeatures: HallFeature[] = [
     { label: "ENTRANCE", x0: 37, x1: 63, y0: 94.5, y1: 98.5 },
     ...features,
@@ -464,9 +497,14 @@ export async function suggestLayoutFromPhoto(
     );
   }
   const rounds = tables.filter((t) => t.kind === "round");
-  const longs = tables.filter((t) => t.kind === "long");
+  // The matched head table is the spec's headTable, not one of the
+  // longTables — counting it in both would redraw it twice.
+  const longs = tables.filter(
+    (t) => t.kind === "long" && t.displayName !== "Head Table",
+  );
   const squares = tables.filter((t) => t.kind === "square");
   const ovals = tables.filter((t) => t.kind === "oval");
+  const rowTables = tables.filter((t) => t.kind === "row");
   const warnings: string[] = [];
   // v2.28: a degenerate read — one or two tables from a hall photo —
   // is warned, not silently served. Shady's photo came back as one
@@ -484,6 +522,25 @@ export async function suggestLayoutFromPhoto(
   }
   for (const a of adjustments) {
     warnings.push(a);
+  }
+  // REC-3A: the spec carries mixed sizes for rounds only
+  // (tableGroups). Mixed long/square/oval sizes homogenise to the
+  // first size in the spec — probed at 76 spec seats vs 56 drawn,
+  // silently. The drawn tables stay exact; the loss is named.
+  const mixedKinds = (
+    [["long", longs], ["square", squares], ["oval", ovals]] as const
+  ).filter(([, list]) => new Set(list.map((t) => t.seats)).size > 1);
+  if (mixedKinds.length > 0) {
+    const drawn = tables.reduce((n, t) => n + t.seats, 0);
+    warnings.push(
+      `Your photo showed mixed ${mixedKinds.map(([k]) => k).join(", ")} table sizes — the map below keeps every table exact (${drawn} seats), but the counts beside it use one size per shape. Check this one.`,
+    );
+  }
+  if (rowTables.length > 0) {
+    const rowSeats = rowTables.reduce((n, t) => n + t.seats, 0);
+    warnings.push(
+      `Your photo showed ${rowTables.length} rows of seats (${rowSeats} seats) — the map below keeps them exact, but the counts beside it do not include rows. Check this one.`,
+    );
   }
   for (const s of sources) {
     if (s.confidence === "partial") {
@@ -516,12 +573,17 @@ export async function suggestLayoutFromPhoto(
         : {}),
       longTables: longs.length,
       seatsPerLong: longs[0]?.seats ?? 20,
+      ...(headTableSeats !== null
+        ? { headTable: true, headTableSeats }
+        : {}),
       squareTables: squares.length,
       seatsPerSquare: squares[0]?.seats ?? 8,
       ovalTables: ovals.length,
       seatsPerOval: ovals[0]?.seats ?? 10,
       vipTables: tables.filter((t) => t.vip).length,
-      danceFloor: layout.features.includes("dance-floor"),
+      // The floor that survived placement, not the one reported:
+      // a covered floor was omitted above and must not redraw.
+      danceFloor: features.some((f) => f.label === "DANCE FLOOR"),
     },
     tables,
     features,

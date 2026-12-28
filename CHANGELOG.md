@@ -7,6 +7,20 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- REC-3 hall twin + seating (2026-12-28): photo-to-hall counts
+  honest (mixed/row/head-table/dance-floor/zone placement named,
+  never silently dropped or miscounted), preview = apply incl.
+  rows, corrupt layout/theme fall back safely; hold/confirm judge
+  expiry at execution, party size never shrinks under booked
+  seats, keep-apart eligibility re-proved in transaction; swap
+  keeps each guest's meal, assign never demotes VIP or leaves a
+  seated guest waitlisted, rule contradictions refused, separated
+  hall obeyed by suggestions; archived halls refuse edits until
+  restored, 3D free-seat readout labelled, 44px hall targets;
+  same-seat/expiry/tenant/swap races proven on real PostgreSQL
+  (CI wiring for the new file still owed — workflow permission).
+  Hall Twin stays stylized-faithful. FIX-closer, not PASS.
+
 - REC-2 organizer/guest (2026-12-28): RSVP instant default now
   true on the shared link (approval only when the organizer opts
   in; declines never queue; waiting entry code redacted

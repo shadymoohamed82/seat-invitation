@@ -1,5 +1,6 @@
 /** Read-only seating suggestions (verbatim from booking.ts). */
 import { getDb, rows, type DbAdapter } from "@/lib/db";
+import { getEvent } from "@/lib/events";
 import { keptApartFrom, mustSitWith, tableViolatesKeepApart } from "./seating-rules";
 import { sweepExpiredHolds } from "./booking-core";
 
@@ -44,6 +45,10 @@ interface SuggestContext {
   suggestedOnTable: Map<string, string[]>;
   usedFree: Map<string, number>;
   suggestions: Suggestion[];
+  /** REC-3C: separated hall (E11) — suggestions obey it like
+   * every seating path; guestId → section id (null = unassigned). */
+  sectionsOn: boolean;
+  guestSection: Map<string, string | null>;
 }
 
 interface Suggestion {
@@ -172,6 +177,17 @@ async function tableFits(
   guestIds: string[],
 ): Promise<boolean> {
   if (remainingSeats(ctx, t) < size) return false;
+  if (ctx.sectionsOn) {
+    // Same rule assertSeatEligible enforces on assign/hold/change:
+    // a guest sits only in their own hall, and an unassigned guest
+    // has no hall to suggest yet (the host assigns one first).
+    // Before, suggestions proposed the other hall and applying
+    // them then refused WRONG_HALL.
+    const tableSection = (t.section_id as string | null) ?? null;
+    for (const gid of guestIds) {
+      if (!tableSection || ctx.guestSection.get(gid) !== tableSection) return false;
+    }
+  }
   for (const gid of guestIds) {
     if (await tableViolatesKeepApart(ctx.eventId, t.id as string, gid)) return false;
   }
@@ -418,6 +434,21 @@ export async function suggestSeating(eventId: string): Promise<{
   const db = await getDb();
   await sweepExpiredHolds(eventId);
   const { unseated, tables, groupTable } = await loadSuggestInputs(db, eventId);
+  // Separated hall only: one extra scoped read of the unseated
+  // guests' sections (the main projection stays lean, and a
+  // pre-043 database with sections off never names the column).
+  const sectionsOn = !!(await getEvent(eventId))?.hallSections;
+  const guestSection = new Map<string, string | null>();
+  if (sectionsOn && unseated.length > 0) {
+    const marks = unseated.map(() => "?").join(",");
+    for (const r of rows<{ id: string; section_id: string | null }>(
+      await db
+        .prepare(`SELECT id, section_id FROM guests WHERE event_id = ? AND id IN (${marks})`)
+        .all(eventId, ...unseated.map((g) => g.id as string)),
+    )) {
+      guestSection.set(r.id, r.section_id ?? null);
+    }
+  }
   const ctx: SuggestContext = {
     db,
     eventId,
@@ -426,6 +457,8 @@ export async function suggestSeating(eventId: string): Promise<{
     suggestedOnTable: new Map(),
     usedFree: new Map(),
     suggestions: [],
+    sectionsOn,
+    guestSection,
   };
   // v2.6 (P1-3): guests already SUGGESTED onto a table this run. The
   // DB check (tableViolatesKeepApart) only sees booked/held seats —

@@ -22,22 +22,30 @@ import {
   type BookedSeatFact,
   type LayoutConsequences,
 } from "@/lib/shared/layout-consequences";
+import { validateCustomLayout } from "@/lib/shared/layout-generation";
+import { normalizeLayoutGeometry } from "@/lib/shared/layout-check";
 import type { TableSpec } from "@/lib/types";
 
 export type { BookedSeatFact, LayoutConsequences };
 
 async function currentLayout(eventId: string): Promise<TableSpec[]> {
   const tables = await listTablesWithSeats(eventId);
-  return tables
-    .filter((t) => t.kind !== "row")
-    .map((t) => ({
-      label: t.label, kind: t.kind as TableSpec["kind"], x: t.x, y: t.y,
-      vip: t.vip, seats: t.seats.length,
-      ...(t.scale !== undefined ? { scale: t.scale } : {}),
-      ...(t.hPct !== undefined ? { hPct: t.hPct } : {}),
-      ...(t.orient !== undefined ? { orient: t.orient } : {}),
-      ...(t.straight ? { straight: true } : {}),
-    }));
+  // REC-3A: rows are tables. Excluding them made the preview
+  // undercount capacity (8 vs a real 48), report an identical
+  // layout's rows as "added", and hand undo a layout with the
+  // rows — and their booked guests — silently gone.
+  // accessible/displayName ride along for the same reason: undo
+  // must restore the exact previous hall, not a plainer one.
+  return normalizeLayoutGeometry(tables.map((t) => ({
+    label: t.label, kind: t.kind as TableSpec["kind"], x: t.x, y: t.y,
+    vip: t.vip, seats: t.seats.length,
+    ...(t.scale !== undefined ? { scale: t.scale } : {}),
+    ...(t.hPct !== undefined ? { hPct: t.hPct } : {}),
+    ...(t.orient !== undefined ? { orient: t.orient } : {}),
+    ...(t.accessible ? { accessible: true } : {}),
+    ...(t.displayName !== undefined ? { displayName: t.displayName } : {}),
+    ...(t.straight ? { straight: true } : {}),
+  })));
 }
 
 async function bookedFacts(eventId: string): Promise<BookedSeatFact[]> {
@@ -75,8 +83,13 @@ export async function previewVenueLayout(
   if (!(await getEvent(eventId))) throw new Error("Event not found");
   const current = await currentLayout(eventId);
   const booked = await bookedFacts(eventId);
+  // Plan against the geometry apply will store (long length
+  // derived from seats), so the preview the host approves is
+  // the edit that happens — a grown table previews grown.
   return {
-    consequences: planLayoutConsequences(current, next, booked),
+    consequences: planLayoutConsequences(
+      current, normalizeLayoutGeometry(next), booked,
+    ),
     currentLayout: current,
   };
 }
@@ -93,6 +106,15 @@ export async function restoreVenueLayout(
   released: BookedSeatFact[],
 ): Promise<{ restored: { guestId: string; guestName: string }[] }> {
   if (!(await getEvent(eventId))) throw new Error("Event not found");
+  // REC-3A: undo is a layout write like any other — it passed
+  // duplicate labels, x=999 and overlapping tables straight to
+  // the rebuild. Same gate as updateVenueLayout, before any row
+  // changes, so a refused undo leaves the hall untouched.
+  layout = normalizeLayoutGeometry(layout);
+  const problems = validateCustomLayout(layout);
+  if (problems.length > 0) {
+    throw new Error(`This hall cannot be drawn — ${problems[0]}`);
+  }
   let restored: { guestId: string; guestName: string }[] = [];
   await withTransaction(async (tx) => {
     const booked = await snapshotBookings(tx, eventId);

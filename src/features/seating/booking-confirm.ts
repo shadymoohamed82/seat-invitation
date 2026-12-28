@@ -39,8 +39,6 @@ export async function confirmBooking(
       "The host hasn't approved this invitation yet",
     );
   }
-  const now = nowIso();
-
   const result = await withTransaction(async (tx) => {
     // P0-3: lock the guest row FIRST and re-check under the lock —
     // the pre-transaction DECLINED check above is stale the moment a
@@ -50,6 +48,11 @@ export async function confirmBooking(
     // path has no conditional UPDATE to save it).
     const locked = await lockGuestRow(tx, guestId);
     assertGuestCanBook(locked);
+    // REC-3B: expiry is judged when the transaction actually runs,
+    // after any wait for the guest-row lock / writer queue — never
+    // at request-arrival time. A hold that expired while this
+    // confirm waited is expired, however fresh it was on arrival.
+    const now = nowIso();
     // Tenant-scoped joins, bound on BOTH sides (seat and table to
     // the locked guest's event): a corrupt or pre-composite-FK row
     // — a foreign seat held/booked by this guest, or an own seat
@@ -159,10 +162,23 @@ export async function confirmBooking(
     }
     // A declared shortfall shrinks the party (A2): the dashboard then
     // counts the smaller party, and the missing seats were never
-    // promised to anyone.
-    if (partyComing !== undefined && partyComing < locked.partySize) {
+    // promised to anyone. REC-3B: the shrink applies ONLY when the
+    // declaration matches the seats actually being booked (seated
+    // event), or is a sane smaller party (seatless event, where
+    // there are no seats to match). A declaration below the held
+    // count used to book every held seat while recording the
+    // smaller party — booked seats and party_size disagreed, and a
+    // re-confirm could shrink the party under already-booked seats.
+    const declaredShrink =
+      partyComing !== undefined &&
+      partyComing >= 1 &&
+      partyComing < locked.partySize &&
+      (seatless || partyComing === heldCount)
+        ? partyComing
+        : undefined;
+    if (declaredShrink !== undefined) {
       await tx.prepare(`UPDATE guests SET party_size = ? WHERE id = ?`).run(
-        partyComing,
+        declaredShrink,
         guestId,
       );
     }
@@ -197,8 +213,7 @@ export async function confirmBooking(
     if (locked.status !== "CONFIRMED" && locked.status !== "ARRIVED") {
       await emitGuestRsvpConfirmed(
         locked.eventId, guestId,
-        partyComing !== undefined && partyComing < locked.partySize
-          ? partyComing : locked.partySize,
+        declaredShrink ?? locked.partySize,
       );
     }
     return { seats };
@@ -255,7 +270,8 @@ export async function declineInvitation(guestId: string): Promise<void> {
  * seating and suggestions, so `opts.vip` is the ONLY path that sets
  * the guest's VIP flag (migration 007). The dashboard's two-tap VIP
  * assign passes { vip: true }; bulk seating and suggestions pass
- * nothing and store is_vip = 0 — an assigned seat is not a VIP seat.
+ * nothing — an assigned seat is not a VIP seat, and assigning never
+ * clears a VIP flag the guest already holds (REC-3C).
  * The flag is set in the same transaction as the booking, so a seat
  * can never be booked without its VIP state, or vice versa.
  *

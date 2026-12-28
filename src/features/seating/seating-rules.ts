@@ -146,6 +146,22 @@ async function insertKeepApartRow(
   return id;
 }
 
+/** Does a graded rule of `kind` already pair these two guests? */
+async function pairRuleExists(
+  tx: DbAdapter,
+  eventId: string,
+  kind: SeatingRuleKind,
+  guestAId: string,
+  guestBId: string,
+): Promise<boolean> {
+  const found = row<{ id: string }>(
+    await tx
+      .prepare(`SELECT id FROM seating_rules WHERE event_id = ? AND kind = ? AND ${PAIR_WHERE}`)
+      .get(eventId, kind, guestAId, guestBId, guestBId, guestAId),
+  );
+  return found !== undefined;
+}
+
 export async function addKeepApart(eventId: string, guestAId: string, guestBId: string): Promise<KeepApartRule> {
   if (guestAId === guestBId) {
     throw new Error("A guest cannot be kept apart from themselves.");
@@ -160,6 +176,17 @@ export async function addKeepApart(eventId: string, guestAId: string, guestBId: 
     if (await keepApartPairExists(tx, eventId, guestAId, guestBId)) {
       throw new Error("Those two guests are already kept apart.");
     }
+    // REC-3C: the contradiction guard must hold on BOTH write
+    // paths — addSeatingRule refused must_apart over must_together,
+    // but this direct keep-apart path created the same contradiction
+    // silently (evaluation then warned forever, suggestions could
+    // never satisfy both).
+    if (await pairRuleExists(tx, eventId, "must_together", guestAId, guestBId)) {
+      throw new BookingError(
+        "RULE_CONFLICT",
+        "Those two guests already have a must together rule — remove it first.",
+      );
+    }
     const id = await insertKeepApartRow(tx, eventId, guestAId, guestBId);
     return { id, eventId, guestAId, guestAName: aName, guestBId, guestBName: bName };
   });
@@ -168,11 +195,23 @@ export async function addKeepApart(eventId: string, guestAId: string, guestBId: 
 export async function removeKeepApart(eventId: string, ruleId: string): Promise<boolean> {
   return withTransaction(async (tx) => {
     await lockEventRow(tx, eventId);
-    return (
-      (await tx
-        .prepare(`DELETE FROM keep_apart WHERE id = ? AND event_id = ?`)
-        .run(ruleId, eventId)).changes > 0
+    const found = row<{ guest_a_id: string; guest_b_id: string }>(
+      await tx
+        .prepare(`SELECT guest_a_id, guest_b_id FROM keep_apart WHERE id = ? AND event_id = ?`)
+        .get(ruleId, eventId),
     );
+    if (!found) return false;
+    const deleted = await tx
+      .prepare(`DELETE FROM keep_apart WHERE id = ? AND event_id = ?`)
+      .run(ruleId, eventId);
+    if (deleted.changes === 0) return false;
+    // REC-3C: mirror removeSeatingRule — a paired must_apart rule
+    // whose enforcement row just went must not stay displayed as
+    // a rule nothing enforces. Removing keep-apart removes the pair.
+    await tx
+      .prepare(`DELETE FROM seating_rules WHERE event_id = ? AND kind = 'must_apart' AND ${PAIR_WHERE}`)
+      .run(eventId, found.guest_a_id, found.guest_b_id, found.guest_b_id, found.guest_a_id);
+    return true;
   });
 }
 
@@ -299,14 +338,7 @@ export async function addSeatingRule(
     // must_together and must_apart are mutually exclusive for a pair.
     if ((kind === "must_together" || kind === "must_apart") && guestBId) {
       const opposite = kind === "must_together" ? "must_apart" : "must_together";
-      const clash = row<{ id: string }>(
-        await tx
-          .prepare(
-            `SELECT id FROM seating_rules WHERE event_id = ? AND kind = ? AND ${PAIR_WHERE}`,
-          )
-          .get(eventId, opposite, guestAId, guestBId, guestBId, guestAId),
-      );
-      if (clash) {
+      if (await pairRuleExists(tx, eventId, opposite, guestAId, guestBId)) {
         // A typed BookingError, not a plain Error: handleError maps it
         // to the registry's RULE_CONFLICT 409 (a plain Error would land
         // as 400 VALIDATION_FAILED). The reason is preserved in the
@@ -314,6 +346,18 @@ export async function addSeatingRule(
         throw new BookingError(
           "RULE_CONFLICT",
           `Those two guests already have a ${opposite.replace("_", " ")} rule — remove it first.`,
+        );
+      }
+      // REC-3C: a keep_apart row added directly (no graded rule)
+      // is the same contradiction for must_together — refuse here
+      // too, or the pair is simultaneously forced together and apart.
+      if (
+        kind === "must_together" &&
+        (await keepApartPairExists(tx, eventId, guestAId, guestBId))
+      ) {
+        throw new BookingError(
+          "RULE_CONFLICT",
+          "Those two guests are kept apart — remove that rule first.",
         );
       }
     }
@@ -423,67 +467,74 @@ export async function evaluateSeatingRules(eventId: string): Promise<RuleWarning
   const rules = await listSeatingRules(eventId);
   if (rules.length === 0) return [];
   const warnings: RuleWarning[] = [];
-  // Where each guest sits (booked seat → table label + row order).
+  // Where each guest sits. REC-3C: a party can be split across
+  // tables (host assigns seat by seat), so a guest maps to EVERY
+  // table they hold a booked seat at, keyed by table id — the old
+  // single-label map kept only the last table, inventing
+  // must_together breaches and missing must_apart ones.
   const tables = await listTablesWithSeats(eventId);
-  const tableOfGuest = new Map<string, string>();
-  const tableOrder = new Map<string, number>();
+  type GuestTable = { id: string; label: string; order: number };
+  const tablesOfGuest = new Map<string, GuestTable[]>();
   tables.forEach((t, i) => {
-    tableOrder.set(t.label, i);
     for (const s of t.seats) {
-      if (s.status === "BOOKED" && s.bookedByGuestId) tableOfGuest.set(s.bookedByGuestId, t.label);
+      if (s.status !== "BOOKED" || !s.bookedByGuestId) continue;
+      const list = tablesOfGuest.get(s.bookedByGuestId) ?? [];
+      if (!list.some((x) => x.id === t.id)) list.push({ id: t.id, label: t.label, order: i });
+      tablesOfGuest.set(s.bookedByGuestId, list);
     }
   });
+  const labels = (list: GuestTable[]) => list.map((t) => t.label).join(", ");
   for (const rule of rules) {
-    const tableA = tableOfGuest.get(rule.guestAId);
+    const tablesA = tablesOfGuest.get(rule.guestAId) ?? [];
     if (rule.kind === "vip_near_stage") {
-      if (!tableA) continue; // unseated yet — nothing to judge
-      const order = tableOrder.get(tableA) ?? 0;
-      // Front = the first two table rows in reading order.
-      if (order >= 2) {
+      if (tablesA.length === 0) continue; // unseated yet — nothing to judge
+      // Front = the first two table rows in reading order. A split
+      // party with any front seat is near the stage.
+      if (tablesA.every((t) => t.order >= 2)) {
         warnings.push({
           ruleId: rule.id,
           kind: rule.kind,
           guestAName: rule.guestAName,
           guestBName: null,
-          message: `${rule.guestAName} is a VIP who should sit near the stage, but is at ${tableA}.`,
+          message: `${rule.guestAName} is a VIP who should sit near the stage, but is at ${labels(tablesA)}.`,
           severity: "soft",
         });
       }
       continue;
     }
     if (!rule.guestBId) continue;
-    const tableB = tableOfGuest.get(rule.guestBId);
-    if (!tableA || !tableB) continue; // one of them unseated — nothing to judge yet
-    if (rule.kind === "must_together" && tableA !== tableB) {
+    const tablesB = tablesOfGuest.get(rule.guestBId) ?? [];
+    if (tablesA.length === 0 || tablesB.length === 0) continue;
+    const shared = tablesA.filter((t) => tablesB.some((x) => x.id === t.id));
+    if (rule.kind === "must_together" && shared.length === 0) {
       warnings.push({
         ruleId: rule.id,
         kind: rule.kind,
         guestAName: rule.guestAName,
         guestBName: rule.guestBName,
-        message: `${rule.guestAName} and ${rule.guestBName} must sit together, but are at ${tableA} and ${tableB}.`,
+        message: `${rule.guestAName} and ${rule.guestBName} must sit together, but are at ${labels(tablesA)} and ${labels(tablesB)}.`,
         severity: "hard",
       });
     }
-    if (rule.kind === "must_apart" && tableA === tableB) {
+    if (rule.kind === "must_apart" && shared.length > 0) {
       warnings.push({
         ruleId: rule.id,
         kind: rule.kind,
         guestAName: rule.guestAName,
         guestBName: rule.guestBName,
-        message: `${rule.guestAName} and ${rule.guestBName} must not share a table, but both sit at ${tableA}.`,
+        message: `${rule.guestAName} and ${rule.guestBName} must not share a table, but both sit at ${labels(shared)}.`,
         severity: "hard",
       });
     }
-    if (rule.kind === "prefer_near" && tableA !== tableB) {
-      const orderA = tableOrder.get(tableA) ?? 0;
-      const orderB = tableOrder.get(tableB) ?? 0;
-      if (Math.abs(orderA - orderB) > 1) {
+    if (rule.kind === "prefer_near" && shared.length === 0) {
+      const near = tablesA.some((a) => tablesB.some((b) => Math.abs(a.order - b.order) <= 1));
+      if (!near) {
         warnings.push({
           ruleId: rule.id,
           kind: rule.kind,
           guestAName: rule.guestAName,
           guestBName: rule.guestBName,
-          message: `${rule.guestAName} and ${rule.guestBName} would rather sit near each other, but are at ${tableA} and ${tableB}.`,
+          message: `${rule.guestAName} and ${rule.guestBName} would rather sit near each other, but are at ${labels(tablesA)} and ${labels(tablesB)}.`,
           severity: "soft",
         });
       }

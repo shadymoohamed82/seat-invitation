@@ -127,18 +127,27 @@ export async function assignSeatToGuest(
     // confirmed (their meal and note stay attached to a confirmed
     // guest); anyone else becomes INVITED with an assigned seat.
     // Same 000-only tolerance as the booking above: guests.is_vip
-    // arrives with migration 007, so on a pre-007 database the
-    // flag is not written at all (007 backfills the default).
-    const hasIsVip = (await getTableColumns(tx, "guests")).includes("is_vip");
-    await tx.prepare(
-      hasIsVip
-        ? `UPDATE guests SET mode = 'assigned', is_vip = ?,
-             status = CASE WHEN status IN ('CONFIRMED', 'ARRIVED') THEN status ELSE 'INVITED' END
-           WHERE id = ?`
-        : `UPDATE guests SET mode = 'assigned',
-             status = CASE WHEN status IN ('CONFIRMED', 'ARRIVED') THEN status ELSE 'INVITED' END
-           WHERE id = ?`,
-    ).run(...(hasIsVip ? [opts?.vip ? 1 : 0, guestId] : [guestId]));
+    // arrives with migration 007 and waitlist_at with 032, so on an
+    // older database those columns are not written at all.
+    // REC-3C: a plain (bulk/suggestion) assign must never DEMOTE a
+    // VIP — opts.vip only ever sets the flag; clearing VIP is not
+    // a side effect of seating someone. And an assigned seat is a
+    // waitlist promotion: waitlist_at clears in the same write, so
+    // host counts never keep a seated guest "still waiting".
+    const guestColumns = await getTableColumns(tx, "guests");
+    const sets = ["mode = 'assigned'"];
+    const params: unknown[] = [];
+    if (guestColumns.includes("is_vip")) {
+      sets.push("is_vip = CASE WHEN ? = 1 THEN 1 ELSE is_vip END");
+      params.push(opts?.vip ? 1 : 0);
+    }
+    if (guestColumns.includes("waitlist_at")) sets.push("waitlist_at = NULL");
+    sets.push(
+      "status = CASE WHEN status IN ('CONFIRMED', 'ARRIVED') THEN status ELSE 'INVITED' END",
+    );
+    await tx
+      .prepare(`UPDATE guests SET ${sets.join(", ")} WHERE id = ?`)
+      .run(...params, guestId);
   });
 }
 
@@ -257,24 +266,24 @@ export async function swapGuestSeats(
     // would read that table as absent and wave the swap through
     // unchecked — so it does not count as a swappable seat and the
     // count check below refuses, moving nothing.
-    const seatsA = rows<{ id: string; table_id: string }>(
-      await tx
-        .prepare(
-          `SELECT s.id, s.table_id FROM seats s
-           JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
-           WHERE s.event_id = ? AND s.booked_by_guest_id = ? AND s.status = 'BOOKED'`,
-        )
-        .all(eventId, guestAId),
-    );
-    const seatsB = rows<{ id: string; table_id: string }>(
-      await tx
-        .prepare(
-          `SELECT s.id, s.table_id FROM seats s
-           JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
-           WHERE s.event_id = ? AND s.booked_by_guest_id = ? AND s.status = 'BOOKED'`,
-        )
-        .all(eventId, guestBId),
-    );
+    // REC-3C: the booking meal travels WITH THE GUEST, not the
+    // seat — read each side's meals here so the writes below can
+    // keep them attached to their owner (before, swapping seats
+    // also swapped meals while guests.meal stayed put, so the
+    // kitchen count and the guest's card disagreed).
+    const readSeats = async (guestId: string) =>
+      rows<{ id: string; table_id: string; meal: string | null }>(
+        await tx
+          .prepare(
+            `SELECT s.id, s.table_id, b.meal FROM seats s
+             JOIN tables t ON t.id = s.table_id AND t.event_id = s.event_id
+             LEFT JOIN bookings b ON b.seat_id = s.id AND b.guest_id = ?
+             WHERE s.event_id = ? AND s.booked_by_guest_id = ? AND s.status = 'BOOKED'`,
+          )
+          .all(guestId, eventId, guestId),
+      );
+    const seatsA = await readSeats(guestAId);
+    const seatsB = await readSeats(guestBId);
     if (seatsA.length === 0 || seatsA.length !== seatsB.length) {
       throw new BookingError(
         "NOT_YOUR_SEAT",
@@ -310,13 +319,13 @@ export async function swapGuestSeats(
       `UPDATE seats SET booked_by_guest_id = ? WHERE id = ? AND event_id = ? AND status = 'BOOKED' AND booked_by_guest_id = ?`,
     );
     const updateBooking = tx.prepare(
-      `UPDATE bookings SET guest_id = ? WHERE seat_id = ? AND guest_id = ?`,
+      `UPDATE bookings SET guest_id = ?, meal = ? WHERE seat_id = ? AND guest_id = ?`,
     );
     for (let i = 0; i < seatsA.length; i++) {
       const c1 = (await updateSeat.run(guestBId, seatsA[i].id, eventId, guestAId)).changes;
-      const c2 = (await updateBooking.run(guestBId, seatsA[i].id, guestAId)).changes;
+      const c2 = (await updateBooking.run(guestBId, seatsB[i].meal, seatsA[i].id, guestAId)).changes;
       const c3 = (await updateSeat.run(guestAId, seatsB[i].id, eventId, guestBId)).changes;
-      const c4 = (await updateBooking.run(guestAId, seatsB[i].id, guestBId)).changes;
+      const c4 = (await updateBooking.run(guestAId, seatsA[i].meal, seatsB[i].id, guestBId)).changes;
       if (c1 === 0 || c2 === 0 || c3 === 0 || c4 === 0) {
         throw new BookingError(
           "NOT_YOUR_SEAT",

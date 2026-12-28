@@ -127,7 +127,7 @@ export default function HallOneTap({
             <input
               value={name} onChange={(e) => setName(e.target.value)}
               maxLength={120}
-              className="mt-1 w-full rounded-xl border bg-transparent px-3 py-2"
+              className="mt-1 min-h-11 w-full rounded-xl border bg-transparent px-3 py-2"
             />
           </label>
           <label className="block text-sm">
@@ -135,7 +135,7 @@ export default function HallOneTap({
             <input
               type="datetime-local" value={date}
               onChange={(e) => void checkConflicts(e.target.value)}
-              className="mt-1 w-full rounded-xl border bg-transparent px-3 py-2"
+              className="mt-1 min-h-11 w-full rounded-xl border bg-transparent px-3 py-2"
             />
           </label>
           {hall.setups.length > 1 ? (
@@ -143,7 +143,7 @@ export default function HallOneTap({
               <span className="font-semibold">{dict.hallSetupLabel}</span>
               <select
                 value={setupId} onChange={(e) => setSetupId(e.target.value)}
-                className="mt-1 w-full rounded-xl border bg-transparent px-3 py-2"
+                className="mt-1 min-h-11 w-full rounded-xl border bg-transparent px-3 py-2"
               >
                 {hall.setups.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -166,7 +166,7 @@ export default function HallOneTap({
             <p role="alert" className="rounded-xl border px-3 py-2 text-sm font-semibold"
               style={{ borderColor: "var(--brand-gold)" }}>
               {dict.hallConflictCheckFailed}{" "}
-              <button type="button" className="underline underline-offset-4"
+              <button type="button" className="inline-flex min-h-11 items-center underline underline-offset-4"
                 onClick={() => void checkConflicts(date)}>
                 {dict.tryAgain}
               </button>
@@ -184,7 +184,7 @@ export default function HallOneTap({
             {conflicts.length > 0 ? (
               <button
                 type="button" onClick={() => void checkConflicts("")}
-                className="rounded-full border px-4 py-2 text-sm font-semibold"
+                className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"
               >
                 {dict.hallChooseAnotherDate}
               </button>
