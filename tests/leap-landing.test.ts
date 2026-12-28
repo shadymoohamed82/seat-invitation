@@ -33,8 +33,8 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     // the beautiful-invitation line (invitation no longer whole identity).
     expect(page).toContain("One night, from the invitation to the door.");
     expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
-    expect(page).toContain("A beautiful invitation your guests open from one link");
-    expect(page).toContain("دعوة جميلة ضيوفك يفتحوها من لينك واحد");
+    expect(page).toContain("Your guests feel the night from the first tap");
+    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة");
     expect(count(page, "data-platform-arc")).toBe(0); // S2 subtraction
   });
 

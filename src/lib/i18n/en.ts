@@ -2,9 +2,9 @@
 
 export const en = {
   brand: "Seat Invitation",
-  // Invitation first: seating is one optional module, never the
-  // headline a confirmation-only wedding meets.
-  tagline: "A beautiful invitation from one link.",
+  // REC-1 P1-A: title/share say the H1 positioning — organizer
+  // core, invitation to door — never the invitation niche alone.
+  tagline: "One night, from the invitation to the door.",
   // Guest counts on the home cards (v1.5 P1-7) — English has one plural.
   guestCountZero: "0 guests", guestCountOne: "1 guest", guestCountTwo: "2 guests", guestCountFew: "{count} guests",
   guestCountMany: "{count} guests", events: "Events", newEvent: "New event",
@@ -653,7 +653,7 @@ export const en = {
   addToCalendarGoogle: "Add to Calendar — Google",
   addToCalendarFile: "Add to Calendar — .ics",
   metaDescription:
-    "A beautiful invitation your guests open from one link — and, only if your night needs it, replies, hall, seats and the door, in Arabic and English.",
+    "For celebrations and the people who run them: a beautiful invitation from one link, and the whole night calmly in hand — only what your occasion needs, in Arabic and English.",
   // Guest-list parser warnings (the parser produces these in English;
   // they are translated at render — see translateKnownMessage).
   warnNoName: "Could not read a name from this line.",

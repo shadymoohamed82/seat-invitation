@@ -7,12 +7,36 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- Finishing accumulation (2026-12-25, local package,
-  NOT pushed; one presence request to Shady after final
-  assembly report, no deletion card). Remote truth
-  unchanged: 8a26f3e, CI #515 literal Success, CodeQL
-  #310 Success, live /ar + /en 200 text-verified (not
-  mobile visual). Includes Design47 backend residuals +
+- REC-1 P1-A landing truth + fold (2026-12-28): landing
+  title/meta/OG/share now carry the H1 organizer-core promise
+  EN/AR («ليلة واحدة، من الدعوة لحد الباب»); hero sub-line
+  emotion-first, feature list deleted; fold ceilings (one gold
+  CTA, one H1, two persona entrances) pinned by
+  `tests/recovery1a-landing-truth.test.ts`. Bundle zero raise;
+  axe manual-local 0 violations EN/AR 390. FIX-closer, not PASS.
+
+- REC-0 Phase 0 state + docs truth (2026-12-28, Product Recovery
+  mandate). Verified: remote `main` = live = `1911fa57fe84`;
+  push CI run 51802393817 literal success, CodeQL success;
+  scheduled screens run 52090184075 (2026-12-27) literal FAILURE
+  at the seed step (no `GUEST_TOKEN_PEPPER` in the job env, demo
+  seeding fails closed since migration 052 — reproduced locally,
+  seed passes with a scratch pepper; workflow fix staged with the
+  axe step, blocked on workflow-push permission, not claimed).
+  Docs reconciled against code: README migration range
+  000–049 → 000–054 (next free 055), ARCHITECTURE backup tables
+  54 → 58, finishing-accumulation entries below corrected from
+  "local, NOT pushed" to pushed truth, new authoritative
+  `docs/STATUS.md` (status + open items, detail linked, history
+  kept). No behaviour, pricing, lock, flag or migration change.
+  Verdict FIX-closer, not PASS: Shady eyes/phone and human proof
+  lines remain open.
+
+- Finishing accumulation (2026-12-25; written as a local
+  package, then PUSHED the same day as `1911fa57fe84` — CI run
+  51802393817 literal success, CodeQL success, live health
+  reporting the same commit; corrected REC-0 2026-12-28, the
+  original local-package wording is superseded). Includes Design47 backend residuals +
   TableResizeHandle lazy cut (below), studio draft
   idempotency implemented (migration 054, account-scoped
   hash only, retry replays same occasion, OpenAPI

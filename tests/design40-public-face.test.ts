@@ -26,8 +26,8 @@ describe("design40 public face: two-face artefact, deletions, one gold", () => {
     expect(page).toContain("مناسبات تُدار بهدوء");
     expect(page).toContain("One night, from the invitation to the door.");
     expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
-    expect(page).toContain("the guests, hall, seats and door behind it");
-    expect(page).toContain("الضيوف والقاعة والمقاعد والباب");
+    expect(page).toContain("Your guests feel the night from the first tap"); // REC-1 P1-A emotion-first lede
+    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة");
     expect(page).toContain("Companies, conferences and halls");
     expect(page).toContain("شركات ومؤتمرات وقاعات");
   });

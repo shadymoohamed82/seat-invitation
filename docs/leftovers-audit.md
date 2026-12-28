@@ -7,7 +7,7 @@ where not superseded here. Classification: **DONE**, **OPEN**,
 **DEFERRED** (parked by a recorded decision, with its trigger),
 **SHADY** (only Shady can do/decide it).
 
-## Follow-up 2026-12-25 — finishing pass (local, NOT pushed; supersedes the follow-up below as current state)
+## Follow-up 2026-12-25 — finishing pass (pushed `1911fa57fe84` 2026-12-25; heading corrected REC-0 2026-12-28 — current status lives in `docs/STATUS.md`, this audit is historical detail)
 
 Remote head `8a26f3e`, CI #515 literal Success (coordinator-provided).
 Finishing lanes 1–4 are done **locally only** until the final push +

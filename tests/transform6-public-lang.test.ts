@@ -77,13 +77,13 @@ describe("transform6 public language URLs", () => {
     expect(langs["x-default"]).toMatch(/\/ar\/templates$/);
   });
 
-  it("meta description leads with the invitation, depth second, pure per language", () => {
-    expect(en.metaDescription.startsWith("A beautiful invitation")).toBe(true);
-    expect(ar.metaDescription.startsWith("دعوة جميلة")).toBe(true);
+  it("meta description leads with organizer core, pure per language (REC-1 P1-A)", () => {
+    expect(en.metaDescription.startsWith("For celebrations and the people who run them")).toBe(true);
+    expect(ar.metaDescription.startsWith("للمناسبات واللي بيديروها")).toBe(true);
     expect(ar.metaDescription).not.toMatch(/[A-Za-z]{4,}/);
-    // Title/tagline too: seating never headlines the invitation.
-    expect(en.tagline.startsWith("A beautiful invitation")).toBe(true);
-    expect(ar.tagline.startsWith("دعوة جميلة")).toBe(true);
+    // Title/tagline too: same promise as the landing H1.
+    expect(en.tagline).toBe("One night, from the invitation to the door.");
+    expect(ar.tagline).toBe("ليلة واحدة، من الدعوة لحد الباب.");
   });
 
   it("middleware rewrites prefixed, redirects unprefixed, never touches guest/door", () => {

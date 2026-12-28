@@ -53,8 +53,10 @@ device draft carries a draftId, the server stores only an account-scoped
 hash of it, and a retry replays the same occasion instead of minting a
 duplicate. A silent-failure sweep (48 files, finishing lanes) made
 load/save failures surface honestly instead of reading as empty or
-saved; it is local work until the final push, its CI and live
-verification.
+saved. That finishing accumulation was pushed 2026-12-25 as
+`1911fa57fe84` (CI run 51802393817 literal success, CodeQL success,
+live `/api/health` reporting the same commit). One authoritative
+status/open-items page: [`docs/STATUS.md`](docs/STATUS.md).
 The Git tag and GitHub Release are created only after final-head CI is
 green and live health reports the same commit.
 
@@ -234,7 +236,7 @@ src/
     templates/      Private template library + 10 occasion starters
     wedding-film/   Couple's one-link film and hall choice
   lib/          Shared infrastructure (db, auth, i18n, shared helpers)
-migrations/     Versioned SQL migrations (000–049), applied at deploy time
+migrations/     Versioned SQL migrations (000–054, next free 055), applied at deploy time
 scripts/        Seed, migrate, backup/restore, concurrency and load proofs
 tests/          Vitest suite
 docs/           Design and decision records

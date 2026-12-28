@@ -3,7 +3,7 @@
 One page that says what is actually wired, what is OFF, and what
 only Shady can switch on. Names only for env vars — values live
 in Vercel, never in this repo or chat. Last verified against
-base `36d19ca` (2026-12-17, agentic8 slice C docs refresh; CI #319 green, head given in brief — that base is historical). Migrations in the tree run `000`–`054` (next free `055`; 054 = studio create operation key, publish idempotency). Remote head at the finishing pass: `8a26f3e`, CI #515 literal Success (coordinator-provided); finishing lanes are local until the final push, so nothing below claims them live.
+base `36d19ca` (2026-12-17 — historical). Migrations run `000`–`054` (next free `055`; 054 = studio create operation key, publish idempotency). Verified 2026-12-28 (REC-0): remote `main` head `1911fa57fe84`, push CI run 51802393817 literal success + CodeQL success at that head, live `/api/health` reporting the same commit with `db:true`. The scheduled weekly screens job (run 52090184075, 2026-12-27) FAILED at the seed step — root cause: the job sets no `GUEST_TOKEN_PEPPER`, so demo seeding fails closed since migration 052; fix staged with the axe step, blocked on workflow-push permission (see `docs/STATUS.md`). This page is detail; `docs/STATUS.md` is the authoritative status.
 
 ## Checklist
 

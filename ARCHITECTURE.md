@@ -38,8 +38,9 @@ device draft carries a draftId, the server stores only an account-scoped
 hash of it, and a retry replays the same occasion instead of minting a
 duplicate. A silent-failure sweep (48 files, finishing lanes) made
 load/save failures surface honestly instead of reading as empty or
-saved; it is local work until the final push, its CI and live
-verification.
+saved; that finishing accumulation was pushed 2026-12-25 as
+`1911fa57fe84` (CI run 51802393817 literal success, live health
+same commit). Authoritative status: `docs/STATUS.md`.
 
 Current reality (live head; flag-off surfaces marked):
 
@@ -432,9 +433,9 @@ honest RTO/RPO in `docs/backup-drill.md`.
 
 ## Backup + restore (procedure)
 
-`npm run db:backup` dumps all 54 product tables (`BACKUP_TABLES` in
-`src/lib/backup.ts`, counted from the array in this tree — every
-table migrations 000–049 create, minus
+`npm run db:backup` dumps all 58 product tables (`BACKUP_TABLES` in
+`src/lib/backup-tables.ts`, counted from the array in this tree — every
+table migrations 000–054 create, minus
 transient rebuild tables and the dropped `rate_limit_hits`) to JSON
 with row counts + a
 SHA-256 checksum; `npm run db:restore` restores into a scratch

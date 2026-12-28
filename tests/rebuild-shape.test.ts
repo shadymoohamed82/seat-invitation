@@ -176,7 +176,7 @@ describe("rebuild shape: adaptive layer", () => {
     // ushers to verify guests, hall + 3D + templates one system.
     // S2 vision copy: invitations + organizing, nothing sent for you.
     expect(page).toContain("One night, from the invitation to the door."); // Design40 category H1
-    expect(page).toContain("A beautiful invitation your guests open from one link"); // lede keeps it
+    expect(page).toContain("Your guests feel the night from the first tap"); // REC-1 P1-A emotion lede
     // Slice-2 person-named entrances superseded the vision
     // sentence: organizing door names companies/conferences/
     // halls in both languages, managed end to end, opt-in.
@@ -184,7 +184,7 @@ describe("rebuild shape: adaptive layer", () => {
     expect(page).toContain("each part only if you switch it on");
     expect(page).toContain("nothing is ever sent for you");
     expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
-    expect(page).toContain("دعوة جميلة ضيوفك يفتحوها من لينك واحد");
+    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة");
     expect(page).toContain("شركات ومؤتمرات وقاعات — مناسبة واحدة تتدبّر من أولها لآخرها");
     const home = read("src/app/home/page.tsx");
     expect(home).toContain("shape-shell shape-home");

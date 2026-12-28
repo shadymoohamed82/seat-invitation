@@ -105,14 +105,15 @@ const loadDemoCard = unstable_cache(
  * invitation studio only. Public AR = warm plain Egyptian
  * (eyebrow «مناسبات تُدار بهدوء» — reversible, Shady's ear);
  * formal register lives only inside the invitation artefact.
- * Tagline/OG metadata deliberately untouched (separate call).
+ * REC-1 P1-A: tagline/meta/OG now carry this same promise;
+ * hero sub-line is emotion-first, feature list deleted.
  */
 const COPY = {
   en: {
     eyebrow: "For celebrations and the people who run them",
     promise: "One night, from the invitation to the door.",
     subline:
-      "A beautiful invitation your guests open from one link — and, when you need them, the guests, hall, seats and door behind it. Only what your night needs.",
+      "Your guests feel the night from the first tap — and you hold it calmly, from the first reply to the last arrival. Only what your night needs.",
     ctaGuest: "Start your occasion",
     sampleLink: "See a sample night",
     faceGuest: "As a guest",
@@ -149,7 +150,7 @@ const COPY = {
     eyebrow: "مناسبات تُدار بهدوء",
     promise: "ليلة واحدة، من الدعوة لحد الباب.",
     subline:
-      "دعوة جميلة ضيوفك يفتحوها من لينك واحد — ووراها، لو احتجت، الضيوف والقاعة والمقاعد والباب. اللي ليلتك محتاجاه بس.",
+      "ضيوفك يحسّوا بالليلة من أول دوسة — وإنت ماسكها بهدوء، من أول رد لآخر وصول. اللي ليلتك محتاجاه بس.",
     ctaGuest: "ابدأ مناسبتك",
     sampleLink: "شوف ليلة تجريبية",
     faceGuest: "كضيف",

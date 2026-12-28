@@ -8,7 +8,7 @@ describe("shape S2 landing subtraction", () => {
   it("one promise, one gold step to the studio, one distinct artefact", () => {
     // Slice 2: headline is the offer, not atmosphere.
     expect(page).toContain("One night, from the invitation to the door."); // Design40 category H1
-    expect(page).toContain("A beautiful invitation your guests open from one link"); // lede
+    expect(page).toContain("Your guests feel the night from the first tap"); // REC-1 P1-A emotion lede
     expect(landing.split("btn-gold").length - 1).toBe(1);
     expect(page).toContain('localizedHref("/studio", lang)');
     expect(landing).toContain("data-landing-primary");
