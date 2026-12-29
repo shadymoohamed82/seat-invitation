@@ -42,8 +42,10 @@ hash of it, and a retry replays the same occasion instead of minting a
 duplicate. A silent-failure sweep (48 files, finishing lanes) made
 load/save failures surface honestly instead of reading as empty or
 saved; that finishing accumulation was pushed 2026-12-25 as
-`1911fa57fe84` (CI run 51802393817 literal success, live health
-same commit). Authoritative status: `docs/STATUS.md`.
+`1911fa57fe84` (historical); REC-1..6 landed live through
+`059f7cfce7be0` (CI #525 literal success, 2026-12-28).
+Authoritative status: `docs/STATUS.md`; ranked beta blockers:
+`docs/beta-readiness.md`.
 
 Current reality (live head; flag-off surfaces marked):
 

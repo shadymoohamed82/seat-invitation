@@ -340,6 +340,7 @@ export const SCRIPT_FILE_CLASSES: Record<string, "entry" | "helper" | "operator"
   "generate-openapi.ts": "entry",
   "load-poll-night.ts": "entry",
   "load-preview-p95.ts": "entry",
+  "load-organizer.ts": "helper",
   "load-target-guard.ts": "helper",
   "load-test.ts": "entry",
   "mcp-manifest.ts": "helper",

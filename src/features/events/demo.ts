@@ -206,6 +206,12 @@ export async function resetDemoEvent(seed?: DemoSeeder): Promise<boolean> {
     // guests (no FK) and are read raw — delete them with the rest
     // of the guest state, or the approval queue shows ghosts.
     await tx.prepare(`DELETE FROM seat_hold_requests WHERE event_id = ?`).run(DEMO_EVENT_ID);
+    // Lane D (REC-7): removed-guest tombstones carry a full
+    // snapshot (visitor name/phone) and seating rules name guest
+    // pairs — "pristine" must purge both, demo-scoped only, or
+    // visitor PII outlives every reset forever.
+    await tx.prepare(`DELETE FROM deleted_guests WHERE event_id = ?`).run(DEMO_EVENT_ID);
+    await tx.prepare(`DELETE FROM seating_rules WHERE event_id = ?`).run(DEMO_EVENT_ID);
     // v2.28 + DF-79: restore the seeded settings (see header) —
     // the values ensureDemoSeeded() creates the demo with, plus the
     // column defaults for everything the seed leaves unset.

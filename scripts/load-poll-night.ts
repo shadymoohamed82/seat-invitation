@@ -28,6 +28,7 @@
  * (default 500, the k6 night-300 threshold).
  */
 import { assertLoopbackLoadTarget } from "./load-target-guard";
+import { registerScratchOrganizer } from "./load-organizer";
 import { summarize } from "./premarketing/plan";
 
 /** Deterministic even spread of first-tick offsets in [0, interval). */
@@ -98,9 +99,10 @@ async function main(): Promise<void> {
       `${seconds}s, ~${intervalMs}ms cadence (expected ~${Math.round((pollers / intervalMs) * 1000)} req/s)`,
   );
 
+  const organizer = await registerScratchOrganizer(base, "poll");
   const created = await fetch(`${base}/api/events`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: organizer.headers,
     body: JSON.stringify({
       name: "Poll Night Load",
       date: "2027-03-12T19:00:00",
@@ -111,24 +113,18 @@ async function main(): Promise<void> {
     console.error(`Create event failed: ${created.status}`);
     process.exit(1);
   }
-  const { event, hostSecret } = (await created.json()) as {
-    event: { id: string };
-    hostSecret: string;
-  };
+  const { event } = (await created.json()) as { event: { id: string } };
   try {
-    const importRes = await fetch(
-      `${base}/api/events/${event.id}/guests?host=${hostSecret}`,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          rows: Array.from({ length: pollers }, (_, i) => ({
-            name: `Poll Guest ${i + 1}`,
-            partySize: 1,
-          })),
-        }),
-      },
-    );
+    const importRes = await fetch(`${base}/api/events/${event.id}/guests`, {
+      method: "POST",
+      headers: organizer.headers,
+      body: JSON.stringify({
+        rows: Array.from({ length: pollers }, (_, i) => ({
+          name: `Poll Guest ${i + 1}`,
+          partySize: 1,
+        })),
+      }),
+    });
     const importBody = (await importRes.json()) as {
       guests?: { token: string }[];
     };
@@ -179,8 +175,9 @@ async function main(): Promise<void> {
     );
     if (!verdict.ok) process.exitCode = 1;
   } finally {
-    const del = await fetch(`${base}/api/events/${event.id}?host=${hostSecret}`, {
+    const del = await fetch(`${base}/api/events/${event.id}`, {
       method: "DELETE",
+      headers: organizer.headers,
     });
     console.log(`Scratch event deleted: ${del.ok}`);
     if (!del.ok) process.exitCode = 1;

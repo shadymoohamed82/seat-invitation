@@ -18,12 +18,13 @@
  * honest number for the bridge's ceiling; a staging run is the
  * follow-up once a staging deployment exists.
  *
- * The test creates its own scratch event + guests through the public
- * API, books seats, then DELETES the event — nothing is left behind
- * in the local database. It needs a host secret, which it reads from
- * the create response (never logged).
+ * The test registers a scratch organizer (account authority is
+ * default-on; anonymous creation is refused), creates its own
+ * scratch event + guests, books seats, then DELETES the event —
+ * nothing is left behind in the local database.
  */
 import { assertLoopbackLoadTarget } from "./load-target-guard";
+import { registerScratchOrganizer } from "./load-organizer";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 // Slice A: the "never live" rule is code, not a comment — a
@@ -72,10 +73,11 @@ function percentile(sorted: number[], p: number): number {
 
 async function main(): Promise<void> {
   console.log(`Load test: ${BASE} — ${USERS} users × ${ROUNDS} rounds (hold → confirm)`);
-  // One scratch event via the public create API.
+  const organizer = await registerScratchOrganizer(BASE, "booking");
+  // One scratch event via the public create API, as the organizer.
   const created = await fetch(`${BASE}/api/events`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: organizer.headers,
     body: JSON.stringify({
       name: "Load Test Dinner",
       date: "2027-03-12T19:00:00",
@@ -86,17 +88,16 @@ async function main(): Promise<void> {
     console.error(`Create event failed: ${created.status} ${(await created.text()).slice(0, 200)}`);
     process.exit(1);
   }
-  const createdBody = (await created.json()) as { event: { id: string }; hostSecret: string };
+  const createdBody = (await created.json()) as { event: { id: string } };
   const eventId = createdBody.event.id;
-  const hostSecret = createdBody.hostSecret;
   console.log(`Scratch event ${eventId} created (deleted at the end).`);
 
   // Import ALL guests in ONE call (the import bucket is 10/min per
   // identity — one call per guest would 429 the test itself).
   const totalGuests = USERS * ROUNDS;
-  const importRes = await fetch(`${BASE}/api/events/${eventId}/guests?host=${hostSecret}`, {
+  const importRes = await fetch(`${BASE}/api/events/${eventId}/guests`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: organizer.headers,
     body: JSON.stringify({
       rows: Array.from({ length: totalGuests }, (_, i) => ({
         name: `Load Guest ${i + 1}`,
@@ -171,7 +172,7 @@ async function main(): Promise<void> {
       }
     }
     // Clean the round's guests so the seats free up for the next round.
-    const guestsRes = await fetch(`${BASE}/api/events/${eventId}?host=${hostSecret}`);
+    const guestsRes = await fetch(`${BASE}/api/events/${eventId}`, { headers: organizer.headers });
     const guestsBody = (await guestsRes.json()) as { guests: { id: string; name: string }[] };
     const roundNames = new Set(
       Array.from({ length: USERS }, (_, i) => `Load Guest ${round * USERS + i + 1}`),
@@ -181,9 +182,9 @@ async function main(): Promise<void> {
       // on this route (it answers 405). A failed removal must fail
       // the run loudly: silently-ignored deletes once made every
       // later round 409 (seats stayed BOOKED).
-      const rm = await fetch(`${BASE}/api/events/${eventId}/guests/${g.id}?host=${hostSecret}`, {
+      const rm = await fetch(`${BASE}/api/events/${eventId}/guests/${g.id}`, {
         method: "PATCH",
-        headers: { "content-type": "application/json" },
+        headers: organizer.headers,
         body: JSON.stringify({ action: "remove" }),
       });
       if (!rm.ok) {
@@ -201,7 +202,7 @@ async function main(): Promise<void> {
   console.log(`Latency ms — p50 ${percentile(latencies, 50).toFixed(0)}, p95 ${percentile(latencies, 95).toFixed(0)}, p99 ${percentile(latencies, 99).toFixed(0)}, max ${latencies[latencies.length - 1]?.toFixed(0)}`);
 
   // Delete the scratch event — nothing is left behind.
-  const del = await fetch(`${BASE}/api/events/${eventId}?host=${hostSecret}`, { method: "DELETE" });
+  const del = await fetch(`${BASE}/api/events/${eventId}`, { method: "DELETE", headers: organizer.headers });
   console.log(`Scratch event deleted: ${del.ok}`);
   if (!del.ok || failed > 0) process.exit(1);
 }

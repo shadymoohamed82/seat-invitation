@@ -7,6 +7,21 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- REC-7C beta readiness + docs truth (2026-12-29, local until
+  union push; base live `059f7cf`, CI #525): STATUS/README/
+  ARCHITECTURE/production-readiness reconciled from the stale
+  2026-12-25 head `1911fa5` to REC-6 live truth, STATUS OpenAPI
+  `2.0.0` corrected to contract `2.1.0`, migrations verified
+  `000`–`055` from disk; new `docs/beta-readiness.md` ranks
+  remaining blockers launch-essential vs deferrable with
+  owner/unblocker/proof (human/operator/Shady items named, not
+  faked). Backup drill re-run scratch PASS (58 tables, 1,137
+  rows, restore+verify 1,560 ms; pg-mem verified, not a PG
+  RTO); Neon restore undrilled, axe not a CI gate, night-300
+  unrecorded, webhook key unverified, R2 no live round-trip,
+  token HIGH open, pricing deferred/lock OFF. Fail-first pin
+  `tests/recovery7c-docs-truth.test.ts`. FIX-closer, not PASS.
+
 - REC-6 union (2026-12-28, lanes A–E on base `da2fd4d`): guest-token
   HIGH stays open with the counts-only `--check` operator gate (A);
   door PIN salted scrypt with legacy upgrade-on-verify and team

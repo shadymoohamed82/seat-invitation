@@ -61,6 +61,11 @@ export async function removeGuest(guestId: string): Promise<void> {
         isVip: (guestRow.is_vip as number | null) === 1,
         phone: guestRow.phone ?? null,
         group: guestRow.group_name ?? null,
+        // Lane D (REC-7): answers (allergies!) + hall section ride
+        // the snapshot — undo used to return a guest with meal/note
+        // dropped at restore and answers/section never captured.
+        answers: guestRow.answers ?? null,
+        sectionId: guestRow.section_id ?? null,
         createdAt: guestRow.created_at,
       });
       await tx.prepare(
@@ -159,8 +164,8 @@ export async function restoreGuest(guestId: string, eventId: string): Promise<bo
       } catch { entryCodeHash = null; }
     }
     await tx.prepare(
-      `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, phone, group_name, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'INVITED', ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, meal, note, answers, mode, source, approved, phone, group_name, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'INVITED', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       snap.id as string,
       snap.eventId as string,
@@ -168,6 +173,9 @@ export async function restoreGuest(guestId: string, eventId: string): Promise<bo
       snap.partySize as number,
       legacyToken,
       legacyCode,
+      (snap.meal as string | null) ?? null,
+      (snap.note as string | null) ?? null,
+      (snap.answers as string | null) ?? null,
       snap.mode as string,
       snap.source as string,
       snap.approved as number,
@@ -194,6 +202,12 @@ export async function restoreGuest(guestId: string, eventId: string): Promise<bo
     // v2.12 (Wave 3, Worker C): restore the VIP flag when the
     // snapshot carries it — separate UPDATE, only when set, so a
     // pre-007 database (no is_vip column) still restores.
+    // Section (043) separate UPDATE like isVip: a pre-043 database
+    // has no section_id column and still restores.
+    if (typeof snap.sectionId === "string" && snap.sectionId) {
+      await tx.prepare(`UPDATE guests SET section_id = ? WHERE id = ?`)
+        .run(snap.sectionId, snap.id as string);
+    }
     if (snap.isVip === true) {
       await tx.prepare(`UPDATE guests SET is_vip = 1 WHERE id = ?`).run(snap.id as string);
     }

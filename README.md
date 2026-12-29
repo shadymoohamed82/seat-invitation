@@ -57,8 +57,10 @@ hash of it, and a retry replays the same occasion instead of minting a
 duplicate. A silent-failure sweep (48 files, finishing lanes) made
 load/save failures surface honestly instead of reading as empty or
 saved. That finishing accumulation was pushed 2026-12-25 as
-`1911fa57fe84` (CI run 51802393817 literal success, CodeQL success,
-live `/api/health` reporting the same commit). One authoritative
+`1911fa57fe84` (historical); Product Recovery REC-1..6 then landed
+live through head `059f7cfce7be0` (CI #525 literal success,
+2026-12-28, EN/AR text-verified, not visual proof). REC-7 docs
+truth (`docs/beta-readiness.md`) is local until its union push. One authoritative
 status/open-items page: [`docs/STATUS.md`](docs/STATUS.md).
 The Git tag and GitHub Release are created only after final-head CI is
 green and live health reports the same commit.

@@ -4,7 +4,7 @@
  * erasure.ts for the isolation / no-credentials / no-auto-delete
  * contracts, and docs/account-data-erasure.md for the decision.
  */
-export { buildAccountExport, type AccountExport } from "./export";
+export { buildAccountExport, scrubJson, type AccountExport } from "./export";
 export {
   executeErasureRequest,
   listOperatorErasureQueue,

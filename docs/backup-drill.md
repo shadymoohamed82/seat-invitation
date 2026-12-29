@@ -16,6 +16,18 @@ the event's presence, prints timings, deletes everything. It
 **refuses to run when `DATABASE_URL` is set**, so it can never touch
 the live Neon database, and it never puts test data on live.
 
+Re-measured 2026-12-29 (REC-7C, base `059f7cf`, local SQLite
+scratch, `--guests=1000`, `DATABASE_URL` unset): 58 tables,
+1,137 rows, 1,186,969 backup bytes (identical size to REC-6 —
+deterministic fixture); seed+migrate 5,243 ms, backup 103 ms,
+restore+verify 1,560 ms, total 6,906 ms, checksum verified,
+0 mismatches — `BACKUP DRILL: PASS`. Same session, pg-mem
+dialect emulator `--guests=1000`: 58 tables, 1,137 rows,
+restore+verify 10,420 ms, verified — emulator CPU, not a
+Postgres RTO. Neon instant-restore remains undrilled
+(runbook below), staging PG proof still owed; neither number
+is a Neon RTO.
+
 Re-measured 2026-12-28 (recovery6 lane C, base `da2fd4d`, local
 SQLite scratch, `--guests=1000`): 58 tables, 1,137 rows,
 1,186,969 backup bytes; seed+migrate 3,792 ms, backup 278 ms,

@@ -45,6 +45,10 @@ const SECRET_KEYS = new Set([
   "doorpin", "doorcredential", "doorcredentialhash", "pin",
   "entrycode", "csrf", "csrfhash", "codehash", "activationcode",
   "publickey", "credentialid", "providersubject", "operationid",
+  // Lane D (REC-7): hash/compound shapes the exact-name set missed.
+  "entrycodehash", "doorpinhash", "webhooksecret", "signingsecret",
+  "hostaccesstoken", "pepperid", "doorcredentialhash", "tokenversion",
+  "codeversion", "entrycodeprefix",
   "walkinoperationid", "sessiontoken", "apikey",
 ]);
 

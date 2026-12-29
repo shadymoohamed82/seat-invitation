@@ -136,6 +136,34 @@ function futureDate(daysAhead = 30) {
 }
 
 export function setup() {
+  // Account authority is default-on: register a scratch organizer
+  // and carry its session cookie + CSRF pair on organizer mutations
+  // (anonymous creation is refused; there is no host secret).
+  const registered = http.post(
+    `${BASE}/api/auth/register`,
+    JSON.stringify({
+      email: `load-k6-${Date.now()}-${Math.floor(Math.random() * 1e9)}@scratch.local`,
+      password: `Scratch-${Math.random().toString(36).slice(2)}-${Date.now()}`,
+    }),
+    { headers: { "Content-Type": "application/json" } },
+  );
+  if (registered.status !== 201) {
+    fail(`setup: register organizer failed: ${registered.status} ${String(registered.body).slice(0, 200)}`);
+  }
+  const setCookies = registered.headers["Set-Cookie"] || "";
+  const cookiePairs = setCookies
+    .split(/,(?=\s*(?:si_session|si_csrf)=)/)
+    .map((c) => c.split(";")[0].trim())
+    .filter((c) => c.includes("="));
+  const csrfPair = cookiePairs.find((c) => c.startsWith("si_csrf="));
+  if (!cookiePairs.some((c) => c.startsWith("si_session=")) || !csrfPair) {
+    fail("setup: register set no session/CSRF cookies");
+  }
+  const organizerHeaders = {
+    "Content-Type": "application/json",
+    Cookie: cookiePairs.join("; "),
+    "x-csrf-token": decodeURIComponent(csrfPair.slice("si_csrf=".length)),
+  };
   // One scratch event on the 300-seat custom hall.
   const created = http.post(
     `${BASE}/api/events`,
@@ -149,14 +177,13 @@ export function setup() {
         features: LAYOUT.features,
       },
     }),
-    { headers: { "Content-Type": "application/json" } },
+    { headers: organizerHeaders },
   );
   if (created.status !== 201) {
     fail(`setup: create event failed: ${created.status} ${created.body.slice(0, 200)}`);
   }
   const createdBody = created.json();
   const eventId = createdBody.event.id;
-  const hostSecret = createdBody.hostSecret;
 
   // ALL guests in ONE import call (the import bucket is 10/min per
   // identity — one call per guest would 429 the setup itself).
@@ -165,9 +192,9 @@ export function setup() {
     partySize: 1,
   }));
   const imported = http.post(
-    `${BASE}/api/events/${eventId}/guests?host=${hostSecret}`,
+    `${BASE}/api/events/${eventId}/guests`,
     JSON.stringify({ rows }),
-    { headers: { "Content-Type": "application/json" } },
+    { headers: organizerHeaders },
   );
   if (imported.status !== 201) {
     fail(`setup: guest import failed: ${imported.status} ${imported.body.slice(0, 200)}`);
@@ -189,7 +216,7 @@ export function setup() {
 
   return {
     eventId,
-    hostSecret,
+    organizerHeaders,
     // One entry per guest: token (hold/confirm) + entry code (door).
     guests: guests.map((g, i) => ({
       token: g.token,
@@ -249,7 +276,7 @@ export default function (data) {
 
 export function teardown(data) {
   if (!data || !data.eventId) return;
-  const res = http.del(`${BASE}/api/events/${data.eventId}?host=${data.hostSecret}`);
+  const res = http.del(`${BASE}/api/events/${data.eventId}`, null, { headers: data.organizerHeaders });
   if (res.status !== 200) {
     console.error(`teardown: DELETE event failed: ${res.status} ${String(res.body).slice(0, 200)} — scratch event ${data.eventId} left in the scratch DB; delete it by hand.`);
   } else {

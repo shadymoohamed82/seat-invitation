@@ -1,4 +1,4 @@
-# Status — the one authoritative page (REC-0, 2026-12-28)
+# Status — the one authoritative page (REC-7C, 2026-12-29)
 
 Seat Invitation is an Event Management & Operations Platform
 (organizer → guest → venue → operations team), self-serve for
@@ -15,15 +15,15 @@ the linked docs; older readiness/audit pages are historical and
 superseded where they disagree with this page. History is kept,
 never deleted.
 
-## Verified state (2026-12-28, REC-0)
+## Verified state (live head 2026-12-28 REC-6; docs reconciled REC-7C 2026-12-29, local/unpushed until union push)
 
 | Thing | Truth |
 | --- | --- |
-| Remote `main` head | `1911fa57fe84` (pushed 2026-12-25) |
-| Live | https://seat-invitation.vercel.app — `/api/health` `{"status":"ok","db":true,"commit":"1911fa57fe84"}` |
-| Push CI at head | run 51802393817 literal **success**; CodeQL run 51802393702 success |
+| Remote `main` head | `059f7cfce7be0` (REC-6, pushed 2026-12-28; REC-7 docs package is local until its union push) |
+| Live | https://seat-invitation.vercel.app at `059f7cf` (board record 2026-12-28: Vercel READY same sha, EN/AR text-verified — not visual/mobile proof; health commit to re-read at next push) |
+| Push CI at head | CI #525 literal **completed/success**; CodeQL #320 success (board record 2026-12-28) |
 | Scheduled screens CI | run 52090184075 (2026-12-27) literal **failure** — seed step, see Open items |
-| Product / API / MCP | `3.0.0-beta.1` / OpenAPI `2.0.0` / MCP `0.1.0-prep` unexposed (`docs/versioning.md`) |
+| Product / API / MCP | `3.0.0-beta.1` / OpenAPI `2.1.0` / MCP `0.1.0-prep` unexposed (`docs/versioning.md`) |
 | Migrations | `000`–`055`, next free `056` (`migrations/`) |
 | Local `~/workspace/seat-invitation` | NOT a git repo, drifted — never push as-is; workers use pristine remote-head trees |
 
@@ -75,12 +75,16 @@ price/lock/registration, no guest data in AI prompts.
    (arms the payment-reference migration), growth first-touch
    consent.
 7. Silent-failure honesty: finishing sweep landed in
-   `1911fa57fe84`; remaining unswept surfaces are a named class,
-   swept per lane with fail-first tests, never assumed clean.
+   `1911fa57fe84` and REC-1..6 lanes kept sweeping per surface;
+   remaining unswept surfaces are a named class, swept per lane
+   with fail-first tests, never assumed clean.
+8. **Beta blockers ranked** launch-essential vs deferrable with
+   owner/unblocker/proof: `docs/beta-readiness.md` (REC-7C).
 
 ## Where detail lives
 
 `README.md` (product + flags), `ARCHITECTURE.md`,
 `SECURITY.md`, `DESIGN.md`, `DEPLOYMENT.md`, `CHANGELOG.md`
 (round history), `docs/versioning.md`, `docs/production-readiness.md`
-(checklist/env), `docs/leftovers-audit.md` (historical audit).
+(checklist/env), `docs/beta-readiness.md` (ranked blockers),
+`docs/leftovers-audit.md` (historical audit).

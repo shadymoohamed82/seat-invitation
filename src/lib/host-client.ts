@@ -68,7 +68,18 @@ function exchangeSecret(eventId: string, secret: string): void {
     body: JSON.stringify({ secret }),
   })
     .then(async (res) => {
-      if (!res.ok) return;
+      if (!res.ok) {
+        // Recovery 7B: a 403 refusal means this secret is retired
+        // (account-owned event) or simply not valid — either way it
+        // can never become authority again. Drop it from the tab so
+        // later loads stop re-firing the doomed exchange (burning
+        // the 5/min authEvent budget) and API calls stop appending
+        // a dead ?host=. Account session, or the private gate, is
+        // the truth from here. Other refusals (429) keep the secret:
+        // it may still be valid once the budget refills.
+        if (res.status === 403) clearHostSecret(eventId);
+        return;
+      }
       const data = await res.json().catch(() => null) as
         { role?: unknown; ok?: unknown } | null;
       // Only a real exchange answer (role minted / ok) may drop

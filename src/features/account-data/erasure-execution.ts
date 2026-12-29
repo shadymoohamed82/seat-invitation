@@ -253,6 +253,14 @@ async function eraseOwnedEvents(
       await tx.prepare(`DELETE FROM ${table} WHERE event_id = ?`).run(ev.id);
     }
     await tx.prepare(`DELETE FROM ai_requests WHERE event_id = ?`).run(ev.id);
+    // Lane D (REC-7): a template saved by a secret/deputy caller
+    // has owner_account_id NULL, so the owner-scoped delete below
+    // never reached it — its snapshot outlived erasure. Source-
+    // scoped, owner-null or this account only.
+    counts.templates += (await tx.prepare(
+      `DELETE FROM event_templates WHERE source_event_id = ?
+         AND (owner_account_id IS NULL OR owner_account_id = ?)`,
+    ).run(ev.id, accountId)).changes;
     // Retained pass: unlink from the dying event, keep the money row.
     await tx.prepare(
       `UPDATE event_passes SET attached_event_id = NULL
@@ -318,7 +326,7 @@ async function eraseAccountData(
   }
   await tx.prepare(
     `DELETE FROM hall_event_keys WHERE owner_account_id = ?`).run(accountId);
-  counts.templates = (await tx.prepare(
+  counts.templates += (await tx.prepare(
     `DELETE FROM event_templates WHERE owner_account_id = ?`).run(accountId)).changes;
   await tx.prepare(
     `DELETE FROM organizer_profiles WHERE account_id = ?`).run(accountId);

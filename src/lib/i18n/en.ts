@@ -609,7 +609,7 @@ export const en = {
   chooseTheme: "Choose the look",
   backToShape: "Back to shape",
   // Seat map, explained in one line (v1.3): what gold and burgundy mean.
-  mapHint: "Tap a gold seat to hold it — gold is free, burgundy is taken.",
+  mapHint: "Tap a table to zoom in, then tap a gold seat to hold it — gold is free, burgundy is taken.",
   // The create button stays disabled until the event has a name and a
   // date — and says so (v1.3).
   createNeedsDetails: "Name the event and pick a date to continue.",
