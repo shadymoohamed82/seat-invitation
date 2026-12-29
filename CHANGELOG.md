@@ -7,8 +7,12 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
-- REC-7C beta readiness + docs truth (2026-12-29, local until
-  union push; base live `059f7cf`, CI #525): STATUS/README/
+- Design29 frontend/UI-UX round (2026-12-30): spatial night-scene
+  hero with real product surfaces, organizer/studio bento + unified
+  verdict/state grammar, guest/hall/door framed states; docs truth
+  refreshed to REC-7 live snapshot; export excluded categories named.
+- REC-7C beta readiness + docs truth (2026-12-29; landed in REC-7
+  head `8b2432bcd400`, CI #526): STATUS/README/
   ARCHITECTURE/production-readiness reconciled from the stale
   2026-12-25 head `1911fa5` to REC-6 live truth, STATUS OpenAPI
   `2.0.0` corrected to contract `2.1.0`, migrations verified

@@ -8,6 +8,7 @@
  */
 import type { RefObject } from "react";
 import { PendingHairline } from "@/components/shared/loading";
+import { StateNotice } from "@/components/shared/room-state";
 import type { Dict } from "@/lib/i18n-client";
 import type { GuestView, VenueTheme } from "@/lib/types";
 import type { SeatingRuleKind } from "@/lib/shared/seating-rule-types";
@@ -157,21 +158,21 @@ export default function SeatingRuleAddForm({
               </p>
             )}
             {addError && (
-              <p className="mt-2 text-sm font-semibold text-red-800" role="alert">
+              <StateNotice tone="danger" className="mt-2">
                 {addError}
                 {addRetryable && (
                   <button
                     type="button"
                     onClick={() => void addRule()}
-                    className="ms-2 underline"
+                    className="ms-2 inline-flex min-h-11 items-center px-2 underline"
                   >
                     {dict.tryAgain}
                   </button>
                 )}
-              </p>
+              </StateNotice>
             )}
             {addDone && (
-              <p className="mt-2 text-sm font-semibold">{addDone}</p>
+              <StateNotice tone="success" className="mt-2">{addDone}</StateNotice>
             )}
             <button
               type="button"

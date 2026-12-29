@@ -157,7 +157,15 @@ export default function ExceptionInbox({
   if (rows.length === 0 && !producer.card) {
     return (
       <section className="mt-4" aria-label={dict.calmInboxTitle} id="exception-inbox">
-        <p className="text-sm chrome-ink-2">{dict.calmInboxEmpty}</p>
+        {/* Empty state with its one next step: the guests room,
+            where replies land — calm, never a dead end. */}
+        <p className="text-sm chrome-ink-2">
+          {dict.calmInboxEmpty}{" "}
+          <a href="#place-guests"
+            className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+            {dict.menuGuests}
+          </a>
+        </p>
       </section>
     );
   }
@@ -207,13 +215,13 @@ export default function ExceptionInbox({
           </summary>
           <ul className="space-y-1 pb-2 ps-1 text-sm">
             {row.names?.slice(0, MAX_NAMES).map((n) => (
-              <li key={n.id} className="flex min-h-9 items-center justify-between gap-2">
+              <li key={n.id} className="flex min-h-11 items-center justify-between gap-2">
                 <span className="truncate">{n.name}</span>
                 {nameAction(n)}
               </li>
             ))}
             {row.details?.slice(0, MAX_NAMES).map((line) => (
-              <li key={line} className="chrome-ink-2 flex min-h-9 items-center">{line}</li>
+              <li key={line} className="chrome-ink-2 flex min-h-11 items-center">{line}</li>
             ))}
             {((row.names?.length ?? 0) > MAX_NAMES || (row.details?.length ?? 0) > MAX_NAMES) && (
               <li>

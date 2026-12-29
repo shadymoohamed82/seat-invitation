@@ -24,7 +24,10 @@ describe("pages audit — no stranded screens, no orphan public pages", () => {
   it("deleted/load-error/guest-closed/gate screens all carry an exit", () => {
     expect(read("src/components/dashboard/DashboardStates.tsx")).toContain('href="/home"');
     const invite = read("src/components/invite/InviteFlowStates.tsx");
-    expect(invite.match(/href="\/" /g)?.length ?? invite.split('href="/"').length - 1).toBeGreaterThanOrEqual(3);
+    // Design29: one shared BrandExit carries the exit for every state.
+    expect(invite).toContain("function BrandExit");
+    expect(invite.split("<BrandExit />").length - 1).toBeGreaterThanOrEqual(3);
+    expect(invite).toContain('href="/"');
     expect(read("src/components/dashboard/HostGate.tsx")).toContain('href="/home"');
   });
   it("operator surface is reachable by the operator only", () => {

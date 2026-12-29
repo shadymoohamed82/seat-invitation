@@ -13,6 +13,7 @@
  */
 import { useLang } from "@/components/LanguageProvider";
 import type { EventPhase } from "@/lib/shared/host-calm";
+import { VerdictLine } from "@/components/shared/room-state";
 
 export type NightState = "ready" | "not-ready" | "during";
 
@@ -116,10 +117,9 @@ export default function NightVerdict({
       : t(phase === "after" ? "everyoneCame" : "everyoneInside");
   return (
     <>
-      <p data-night-verdict data-night-state={r.state}
-        className="mt-1 text-[20px] font-semibold leading-snug">
+      <VerdictLine dataAttrs={{ "data-night-verdict": true, "data-night-state": r.state }}>
         {verdict}
-      </p>
+      </VerdictLine>
       <p data-night-fact className="chrome-ink-2 mt-1 text-sm leading-relaxed">
         {fact}
         {r.blockers.includes("empty-door-list") && (

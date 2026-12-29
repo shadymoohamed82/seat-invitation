@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { DelayedLoading, LoadingRegion, Skeleton, TableConstellation } from "@/components/shared/loading";
+import { DelayedLoading, LoadingRegion, Skeleton } from "@/components/shared/loading";
 import { accessRoleBanner } from "@/lib/shared/share-link";
 
 export function DeletedView({ eventName }: { eventName: string }) {
@@ -56,7 +56,7 @@ export function LoadErrorView({
         <button
           type="button"
           onClick={onRetry}
-          className="pill-action mt-6 rounded-full border px-5 py-2.5 text-sm font-bold"
+          className="pill-action mt-6 min-h-11 rounded-full border px-5 py-2.5 text-sm font-bold"
         >
           {dict.tryAgain}
         </button>
@@ -67,35 +67,36 @@ export function LoadErrorView({
 }
 
 export function DashboardSkeleton() {
-  // R2-5 tier 0+2: nothing for 200 ms, then the shape-true skeleton
-  // with the table constellation; the wait is named for screen
-  // readers (dashboardLoading) and shown once, quietly.
+  // Tier 0+2: nothing for 200 ms, then a skeleton shaped like
+  // the Home room that actually arrives — occasion bar, verdict
+  // line, fact line, Needs-you rows, bento room cards (Guests
+  // wide). The old shape (constellation + four KPI tiles + three
+  // tall cards) described a dashboard deleted rounds ago and
+  // jumped on swap. The wait is named for screen readers.
   const { dict } = useLang();
   return (
     <DelayedLoading>
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
       <LoadingRegion label={dict.dashboardLoading}>
-      <p className="chrome-ink-2 text-center text-sm font-semibold">
-        {dict.nightBeingSet}
-      </p>
-      <TableConstellation className="mx-auto mt-2 max-w-md" />
-      <div className="mt-4 flex items-start justify-between gap-4">
-        <div className="flex-1">
-          <Skeleton className="h-3 w-32 rounded-full" />
-          <Skeleton className="mt-2 h-10 w-3/4 rounded-2xl" />
-          <Skeleton className="mt-2 h-4 w-1/2 rounded-2xl" />
-        </div>
-        <Skeleton className="h-7 w-20 shrink-0 rounded-full" />
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
+        <Skeleton className="h-6 w-3/5 rounded-xl" />
+        <Skeleton className="ms-auto h-11 w-24 shrink-0 rounded-full" />
       </div>
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Skeleton className="h-24 rounded-2xl" />
-        <Skeleton className="h-24 rounded-2xl" />
+      <Skeleton className="mt-8 h-5 w-24 rounded-full" />
+      <Skeleton className="mt-2 h-8 w-4/5 max-w-md rounded-xl" />
+      <Skeleton className="mt-2 h-4 w-3/5 rounded-full" />
+      <Skeleton className="mt-6 h-12 w-full rounded-full" />
+      <div className="mt-8 space-y-3">
+        <Skeleton className="h-4 w-28 rounded-full" />
+        <Skeleton className="h-11 w-full rounded-xl" />
+        <Skeleton className="h-11 w-full rounded-xl" />
+      </div>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <Skeleton className="h-24 rounded-2xl sm:col-span-2" />
         <Skeleton className="h-24 rounded-2xl" />
         <Skeleton className="h-24 rounded-2xl" />
       </div>
-      <Skeleton className="mt-3 h-72 rounded-2xl" />
-      <Skeleton className="mt-6 h-40 rounded-2xl" />
-      <Skeleton className="mt-6 h-40 rounded-2xl" />
       </LoadingRegion>
     </main>
     </DelayedLoading>

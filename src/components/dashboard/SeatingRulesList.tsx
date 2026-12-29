@@ -8,6 +8,7 @@
  * No copy/i18n changes.
  */
 import type { CSSProperties } from "react";
+import { StateNotice } from "@/components/shared/room-state";
 import type { Dict } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
 import type { SeatingRuleKind } from "@/lib/shared/seating-rule-types";
@@ -154,18 +155,18 @@ export default function SeatingRulesList({
             </ul>
           )}
           {removeError && (
-            <p className="mt-2 text-sm font-semibold text-red-800">
+            <StateNotice tone="danger" className="mt-2">
               {removeError}
               {removeRetryable && lastRemoveId && (
                 <button
                   type="button"
                   onClick={() => void removeRule(lastRemoveId as string)}
-                  className="ms-2 underline"
+                  className="ms-2 inline-flex min-h-11 items-center px-2 underline"
                 >
                   {dict.tryAgain}
                 </button>
               )}
-            </p>
+            </StateNotice>
           )}
     </>
   );

@@ -31,6 +31,10 @@ export type TwoFaceCopy = {
   organizerOpen: string;
   organizerTonight: string;
   organizerRows: readonly (readonly [string, string])[];
+  /** Design29 spatial scene labels (visual proof, aria-hidden). */
+  verdict: string;
+  hallLabel: string;
+  doorLabel: string;
 };
 
 type Face = "guest" | "organizer";
@@ -78,19 +82,51 @@ export default function TwoFaceArtefact({
             words (page sr-only prefix). */}
       </div>
 
-      <div data-hero-proof className="relative mx-auto mt-2 w-full max-w-md">
-        <div hidden={organizer} data-face-panel="guest">
+      {/* Design29 — Arch-in-the-Night spatial scene: the sealed
+          invitation stands centre-stage in a framed night, the
+          hall miniature and door ticket float at its sides in
+          perspective, the organizer verdict rests above. Real
+          product surfaces only; side cards are decorative proof
+          (aria-hidden — the faces below carry the meaning), no
+          invented numbers, logos or testimonials. */}
+      <div data-hero-proof data-night-scene className="night-scene">
+        <span aria-hidden="true" className="night-verdict">
+          <svg viewBox="0 0 16 16" className="night-verdict-check"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          {copy.verdict}
+        </span>
+        <span aria-hidden="true" data-surface="hall" className="night-card night-card-hall">
+          <span className="night-card-label">{copy.hallLabel}</span>
+          <svg viewBox="0 0 120 84" className="night-hall-map">
+            <rect x="34" y="4" width="52" height="9" rx="4.5" className="night-hall-stage" />
+            {[[26, 34], [60, 30], [94, 34], [42, 62], [78, 62]].map(([cx, cy]) => (
+              <g key={`${cx}-${cy}`}>
+                <circle cx={cx} cy={cy} r="10" className="night-hall-table" />
+                {[0, 60, 120, 180, 240, 300].map((a) => (
+                  <circle key={a} cx={cx + 14 * Math.cos((a * Math.PI) / 180)} cy={cy + 14 * Math.sin((a * Math.PI) / 180)} r="2.4" className="night-hall-seat" />
+                ))}
+              </g>
+            ))}
+          </svg>
+        </span>
+        <span aria-hidden="true" data-surface="door" className="night-card night-card-door">
+          <span className="night-card-label">{copy.doorLabel}</span>
+          <span className="night-ticket">
+            <span className="night-ticket-code"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
+            <span className="night-ticket-lines"><i /><i /></span>
+          </span>
+        </span>
+        <div hidden={organizer} data-face-panel="guest" className="night-centre">
           {children}
         </div>
-        <div hidden={!organizer} data-face-panel="organizer">
+        <div hidden={!organizer} data-face-panel="organizer" className="night-centre">
           <Link
             href={organizerHref}
             data-organizer-proof
             className="relative flex min-h-[17.5rem] flex-col justify-center overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-6 pb-10 pt-12 text-start sm:px-10"
             style={{
-              background: "var(--chrome-ink)",
-              color: "var(--chrome-bg)",
-              borderColor: "var(--chrome-line-strong)",
+              background: "var(--night-surface)",
+              color: "var(--ivory-on-burgundy)",
+              borderColor: "color-mix(in srgb, var(--brand-gold) 45%, transparent)",
             }}
           >
             <span className="sr-only">{copy.organizerOpen}: </span>
@@ -158,7 +194,7 @@ export default function TwoFaceArtefact({
         <p
           data-sample-caption
           data-demo-explained
-          className="chrome-ink-2 mx-auto mt-3 max-w-md text-center text-xs leading-relaxed"
+          className="night-caption mx-auto mt-4 max-w-md text-center text-xs leading-relaxed"
         >
           {copy.caption}
         </p>

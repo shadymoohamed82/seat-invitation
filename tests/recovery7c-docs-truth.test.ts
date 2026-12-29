@@ -11,11 +11,11 @@ import { describe, expect, it } from "vitest";
 
 const read = (p: string) => readFileSync(p, "utf8");
 
-describe("docs truth at head 059f7cf (REC-7C)", () => {
+describe("docs truth at REC-7 snapshot 8b2432b (Design29)", () => {
   it("STATUS names the live head, CI and contract versions", () => {
     const s = read("docs/STATUS.md");
-    expect(s).toContain("059f7cf");
-    expect(s).toMatch(/CI #525|#525/);
+    expect(s).toContain("8b2432bcd400");
+    expect(s).toMatch(/CI #526|#526/);
     expect(s).toContain("OpenAPI `2.1.0`");
     expect(s).not.toContain("OpenAPI `2.0.0`");
     expect(s).not.toMatch(/Remote `main` head \| `1911fa5/);
@@ -33,7 +33,7 @@ describe("docs truth at head 059f7cf (REC-7C)", () => {
 
   it("README and ARCHITECTURE name the current head, not only 1911fa5", () => {
     for (const f of ["README.md", "ARCHITECTURE.md"]) {
-      expect(read(f), f).toContain("059f7cf");
+      expect(read(f), f).toContain("8b2432b");
     }
   });
 
@@ -51,7 +51,7 @@ describe("docs truth at head 059f7cf (REC-7C)", () => {
     expect(b).toMatch(/launch-essential/i);
     expect(b).toMatch(/deferrable/i);
     for (const needle of [
-      "059f7cf",
+      "8b2432bcd400",
       "Shady",
       "real organizer",
       "door",

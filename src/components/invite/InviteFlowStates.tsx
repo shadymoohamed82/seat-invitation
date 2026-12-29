@@ -9,8 +9,14 @@
  * error, and the loading skeleton (shaped like the invitation — the
  * guest never sees a blank page while their link loads). No behaviour
  * change, no copy change.
+ *
+ * Lane D cohesion (2026-12-29): every state now sits inside the same
+ * arch-framed scene the sealed invitation opens with — one distinct
+ * element (the diamond marker + serif title), one next step, body
+ * text on the verified chrome-ink-2 pair instead of opacity, and
+ * 44px exits. A dead link still looks like this product, calmly.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { INVITE_LOAD_TIMEOUT_MS, ThemeToggle } from "@/components/ui";
 import {
@@ -32,24 +38,73 @@ function Toggles() {
   );
 }
 
+/** The framed scene every guest state shares: arch crown, inset
+ *  hairline ring (spatial depth without decoration), diamond marker
+ *  as the one distinct element, title as the page's h1. */
+function StateFrame({
+  title,
+  children,
+}: {
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <main className="mx-auto max-w-xl px-4 pb-16 pt-6">
+      <Toggles />
+      <section
+        className="card-live mt-6 px-6 pb-10 pt-14 text-center"
+        style={{
+          borderRadius: "10rem 10rem 1.5rem 1.5rem",
+          boxShadow:
+            "inset 0 0 0 1px var(--gold-hairline), 0 18px 44px -28px rgba(59,42,30,0.45)",
+        }}
+      >
+        <p aria-hidden="true" className="text-[10px]" style={{ color: "var(--gold-eyebrow)" }}>
+          ◆
+        </p>
+        <h1 className="font-serif mt-3 text-3xl font-semibold leading-tight">
+          {title}
+        </h1>
+        {children}
+      </section>
+    </main>
+  );
+}
+
+function StateBody({ children }: { children: ReactNode }) {
+  return (
+    <p className="chrome-ink-2 mx-auto mt-4 max-w-sm text-[15px] leading-relaxed">
+      {children}
+    </p>
+  );
+}
+
+function BrandExit() {
+  const { dict } = useLang();
+  return (
+    <p className="mt-6">
+      <Link
+        href="/"
+        className="inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-4"
+      >
+        {dict.brand}
+      </Link>
+    </p>
+  );
+}
+
 /** v2.4 (item 5): the host deleted this event. Plain language, in
  *  the guest's language, with the event name when known — never
  *  "An error occurred". */
 export function DeletedInviteScreen({ eventName }: { eventName: string }) {
   const { dict } = useLang();
   return (
-    <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
-      <Toggles />
-      <p className="font-serif mt-10 text-3xl font-semibold">
-        {dict.eventDeletedTitle}
-      </p>
+    <StateFrame title={dict.eventDeletedTitle}>
       {eventName && (
-        <p className="mt-4 text-sm opacity-80">
-          {dict.eventDeletedWhy.replace("{name}", eventName)}
-        </p>
+        <StateBody>{dict.eventDeletedWhy.replace("{name}", eventName)}</StateBody>
       )}
-      <p className="mt-8"><Link href="/" className="text-sm font-semibold underline underline-offset-4">{dict.brand}</Link></p>
-    </main>
+      <BrandExit />
+    </StateFrame>
   );
 }
 
@@ -60,16 +115,10 @@ export function DeletedInviteScreen({ eventName }: { eventName: string }) {
 export function ClosedInviteScreen() {
   const { dict } = useLang();
   return (
-    <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
-      <Toggles />
-      <p className="font-serif mt-10 text-3xl font-semibold">
-        {dict.lifecycleClosedTitle}
-      </p>
-      <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed opacity-80">
-        {dict.lifecycleClosedBody}
-      </p>
-      <p className="mt-8"><Link href="/" className="text-sm font-semibold underline underline-offset-4">{dict.brand}</Link></p>
-    </main>
+    <StateFrame title={dict.lifecycleClosedTitle}>
+      <StateBody>{dict.lifecycleClosedBody}</StateBody>
+      <BrandExit />
+    </StateFrame>
   );
 }
 
@@ -79,13 +128,9 @@ export function ClosedInviteScreen() {
 export function InvalidLinkScreen() {
   const { dict } = useLang();
   return (
-    <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
-      <Toggles />
-      <p className="font-serif mt-10 text-3xl font-semibold">
-        {dict.invalidLinkTitle}
-      </p>
-      <p className="mt-4 text-sm opacity-80">{dict.invalidLinkWhy}</p>
-      <p className="mt-2 text-sm opacity-80">{dict.invalidLinkNext}</p>
+    <StateFrame title={dict.invalidLinkTitle}>
+      <StateBody>{dict.invalidLinkWhy}</StateBody>
+      <StateBody>{dict.invalidLinkNext}</StateBody>
       {/* R2-4: recovery lives at /invite/recover — one calm page,
           reached from where the problem is. No event context is
           known here (the token did not resolve), so no ?event=
@@ -93,12 +138,12 @@ export function InvalidLinkScreen() {
       <p className="mt-8">
         <Link
           href="/invite/recover"
-          className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold"
+          className="btn-gold inline-flex min-h-12 items-center rounded-full px-6 py-3 text-sm font-bold"
         >
           {dict.landingLostLink}
         </Link>
       </p>
-    </main>
+    </StateFrame>
   );
 }
 
@@ -114,20 +159,16 @@ export function RemovedInviteScreen({
 }) {
   const { dict } = useLang();
   return (
-    <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
-      <Toggles />
-      <p className="font-serif mt-10 text-3xl font-semibold">
-        {dict.guestRemovedTitle}
-      </p>
+    <StateFrame title={dict.guestRemovedTitle}>
       {eventName && guestName && (
-        <p className="mt-4 text-sm opacity-80">
+        <StateBody>
           {dict.guestRemovedWhy
             .replace("{guest}", guestName)
             .replace("{event}", eventName)}
-        </p>
+        </StateBody>
       )}
-    <p className="mt-8"><Link href="/" className="text-sm font-semibold underline underline-offset-4">{dict.brand}</Link></p>
-    </main>
+      <BrandExit />
+    </StateFrame>
   );
 }
 
@@ -149,25 +190,24 @@ export function InviteErrorScreen({
   // the bare one-liner it used to be.
   const { dict } = useLang();
   return (
-    <main className="mx-auto max-w-xl px-4 pt-16 text-center">
-      <p className="font-semibold">{error}</p>
-      <p className="mt-2 text-sm opacity-80">{dict.loadFailedWhy}</p>
-      <p className="mt-1 text-sm font-semibold">{dict.loadFailedNext}</p>
+    <StateFrame title={error}>
+      <StateBody>{dict.loadFailedWhy}</StateBody>
+      <p className="mt-2 text-[15px] font-semibold">{dict.loadFailedNext}</p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="pill-action mt-6 min-h-11 rounded-full border px-5 py-2.5 text-sm font-bold"
+          className="btn-gold mt-6 min-h-12 rounded-full px-6 py-3 text-sm font-bold"
         >
           {dict.tryAgain}
         </button>
       )}
-      <p className="mt-6 text-sm">
-        <Link href="/invite/recover" className="inline-flex min-h-11 items-center font-semibold underline">
+      <p className="mt-4">
+        <Link href="/invite/recover" className="inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-4">
           {dict.landingLostLink}
         </Link>
       </p>
-    </main>
+    </StateFrame>
   );
 }
 
@@ -211,13 +251,22 @@ export function InviteLoadingSkeleton({
         <Skeleton className="h-7 w-7 rounded-full" />
         <Skeleton className="h-7 w-20 rounded-full" />
       </div>
-      <div className="mt-4 flex flex-col items-center">
-        <Skeleton className="mt-6 h-16 w-16 rounded-full" />
-        <Skeleton className="mt-4 h-3 w-40 rounded-full" />
-        <Skeleton className="mt-4 h-14 w-72 rounded-2xl" />
+      {/* The sealed card's own silhouette — arch crown, diamond
+          seal, names, one reply pill — so loading already looks
+          like the invitation it becomes (preview = published). */}
+      <div
+        className="card-live mt-6 flex flex-col items-center px-6 pb-10 pt-14"
+        style={{
+          borderRadius: "10rem 10rem 1.5rem 1.5rem",
+          boxShadow: "inset 0 0 0 1px var(--gold-hairline)",
+        }}
+      >
+        <Skeleton className="h-14 w-14 rotate-45 rounded-2xl" />
+        <Skeleton className="mt-8 h-3 w-40 rounded-full" />
+        <Skeleton className="mt-4 h-14 w-72 max-w-full rounded-2xl" />
         <Skeleton className="mt-6 h-8 w-48 rounded-2xl" />
-        <Skeleton className="mt-4 h-4 w-64 rounded-2xl" />
-        <Skeleton className="mt-8 h-14 w-full rounded-full" />
+        <Skeleton className="mt-4 h-4 w-64 max-w-full rounded-2xl" />
+        <Skeleton className="mt-8 h-12 w-full max-w-xs rounded-full" />
         <TableConstellation className="mt-8 w-full max-w-sm" />
         <p className="chrome-ink-2 mt-4 text-sm font-semibold">{dict.nightBeingSet}</p>
       </div>

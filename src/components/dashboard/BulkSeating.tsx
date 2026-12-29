@@ -18,6 +18,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS } from "@/components/ui";
 import { PendingHairline } from "@/components/shared/loading";
+import { StateNotice, VerdictLine } from "@/components/shared/room-state";
 import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { Suggestion } from "./SuggestionsSection";
 
@@ -382,18 +383,18 @@ export default function BulkSeating({
   return (
     <section aria-label={dict.bulkTitle}>
       {unplaced.length > 0 && (
-        <p data-seat-remaining className="mt-1 text-[20px] font-semibold leading-snug">
+        <VerdictLine dataAttrs={{ "data-seat-remaining": true }}>
           {lang === "ar"
             ? `لسه ${unplaced.reduce((n, g) => n + g.partySize, 0)} شخص من غير مكان`
             : `${unplaced.reduce((n, g) => n + g.partySize, 0)} people still need a place`}
-        </p>
+        </VerdictLine>
       )}
       {unplaced.length === 0 ? (
         <p className="mt-2 text-sm chrome-ink-2">{dict.noUnseated}</p>
       ) : (
         <>
           {rulesFailed && (
-            <p className="mt-3 text-sm font-semibold" role="alert">
+            <StateNotice tone="danger" className="mt-3">
               {dict.rulesLoadFailed}{" "}
               <button
                 type="button"
@@ -403,7 +404,7 @@ export default function BulkSeating({
               >
                 {dict.tryAgain}
               </button>
-            </p>
+            </StateNotice>
           )}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="block">
@@ -461,10 +462,10 @@ export default function BulkSeating({
             </label>
           </div>
           {chosenGroup && chosenTable && !fits && (
-            <p className="mt-2 text-sm font-semibold text-red-800">
+            <StateNotice tone="danger" className="mt-2">
               {dict.partyLimitTitle} —{" "}
               {dict.bulkFreeSeats.replace("{count}", String(freeSeatsOf(chosenTable).length))}
-            </p>
+            </StateNotice>
           )}
           {chosenGroup && chosenTable && fits && chosenVerdict && (
             <div className="mt-2 text-sm">
@@ -485,7 +486,7 @@ export default function BulkSeating({
                   ))}
                 </p>
               ) : (
-                <p className="font-semibold text-red-800">
+                <p className="font-semibold" style={{ color: "var(--chrome-danger)" }}>
                   {chosenVerdict.blockedKind === "apart"
                     ? dict.bulkVerdictBlockedApart
                     : dict.bulkVerdictBlockedTogether}
@@ -499,12 +500,12 @@ export default function BulkSeating({
             </div>
           )}
           {softConfirm && chosenVerdict?.level === "soft" && (
-            <p className="mt-2 text-sm font-semibold" role="alert">
+            <StateNotice tone="accent" className="mt-2">
               {dict.bulkSoftConfirm.replace(
                 "{reason}",
                 chosenVerdict.reasons.map((r) => r.short).join(", "),
               )}
-            </p>
+            </StateNotice>
           )}
           <button
             type="button"
@@ -528,8 +529,8 @@ export default function BulkSeating({
           {seatDisabledReason && (
             <p className="mt-2 text-sm chrome-ink-2">{seatDisabledReason}</p>
           )}
-          {done && <p className="mt-2 text-sm font-semibold">{done}</p>}
-          {refused && <p className="mt-2 text-sm font-semibold text-red-800">{refused}</p>}
+          {done && <StateNotice tone="success" className="mt-2">{done}</StateNotice>}
+          {refused && <StateNotice tone="danger" className="mt-2">{refused}</StateNotice>}
 
           <div className="mt-5 border-t pt-4" style={{ borderColor: `${theme.gold}44` }}>
             <button

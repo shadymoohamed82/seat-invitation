@@ -191,13 +191,20 @@ export default function HallStep({
       {/* v2.4 (item 1): parties of 2+ see the running count, so the
           guest knows to keep tapping until every seat is held. */}
       {!viewOnly && !lookOnly && partySize > 1 && (
-        <p className="mt-2 text-center text-sm font-semibold">
-          {dict.seatsHeldProgress
-            .replace("{held}", String(heldTotal))
-            .replace("{total}", String(partySize))}
-          {seatsLeft > 0
-            ? ` — ${dict.seatsHeldMore.replace("{remaining}", String(seatsLeft))}`
-            : ` — ${dict.seatsHeldDone}`}
+        /* Capacity as one bento chip: count + unit + what's left,
+           tabular so the number never jitters as seats are held. */
+        <p className="mt-3 text-center">
+          <span
+            className="card-live inline-flex min-h-11 items-center px-5 py-2 text-sm font-bold tabular-nums"
+            style={{ borderRadius: 999 }}
+          >
+            {dict.seatsHeldProgress
+              .replace("{held}", String(heldTotal))
+              .replace("{total}", String(partySize))}
+            {seatsLeft > 0
+              ? ` — ${dict.seatsHeldMore.replace("{remaining}", String(seatsLeft))}`
+              : ` — ${dict.seatsHeldDone}`}
+          </span>
         </p>
       )}
       {notice && (
@@ -252,8 +259,17 @@ export default function HallStep({
           </section>
         );
       })()}
-      {/* The map is the hero: one soft shadow lifts it off the page. */}
-      <div className="mt-4 rounded-3xl shadow-xl">
+      {/* The map is the hero, framed like the hall-arrival scene:
+          an inset hairline ring + soft lift, map first and never
+          cropped (no arch over an interactive surface). */}
+      <div
+        className="mt-4 overflow-hidden rounded-[1.75rem] shadow-xl"
+        style={{
+          outline: "1px solid var(--gold-hairline)",
+          outlineOffset: -1,
+          boxShadow: "0 18px 44px -28px rgba(59,42,30,0.45)",
+        }}
+      >
         <SeatMap
           tables={tables}
           theme={theme}

@@ -20,6 +20,7 @@ import {
   type StudioDraft, type StudioOccasion,
 } from "@/lib/shared/studio-draft";
 import StudioStep from "./StudioStep";
+import { StateNotice, roomFieldClass } from "@/components/shared/room-state";
 import StudioPreviewColumn from "./StudioPreviewColumn";
 import { studioStepForPreviewPart } from "./preview-tap";
 import StudioShare from "./StudioShare";
@@ -259,14 +260,13 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     WEDDING_DESIGNS.find((d) => d.id === draft.designId)?.nameKey ??
       "designArchIvory"
   ];
-  const field =
-    "mt-2 w-full rounded-xl border bg-white px-4 py-3 text-[var(--ink,#3B2A1E)]";
+  const field = `mt-2 ${roomFieldClass}`;
   return (
     <main data-studio-safe-area className="mx-auto max-w-6xl px-4 pb-40 pt-4 sm:pt-6 lg:pb-16">
       <header className="max-w-2xl">
         <p className="eyebrow eyebrow-gold">{dict.studioGuideEyebrow}</p>
         <h1 className="font-serif mt-1 text-[1.65rem] font-semibold leading-tight sm:mt-2 sm:text-4xl">{dict.editorTitle}</h1>
-        <p className="mt-1 text-sm leading-relaxed opacity-80 sm:mt-2 sm:text-base">{dict.studioGuideWhat}</p>
+        <p className="chrome-ink-2 mt-1 text-sm leading-relaxed sm:mt-2 sm:text-base">{dict.studioGuideWhat}</p>
       </header>
 
       <div className="mt-4 grid items-start gap-8 lg:mt-8 lg:grid-cols-[1fr_380px]">
@@ -284,7 +284,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
               <StudioWorldPicker value={draft.occasion} hostName={draft.name}
                 date={draft.date} label={dict.studioGuideStepOccasion}
                 onPick={pickOccasion} />
-              <p className="mt-3 text-sm leading-relaxed opacity-75">{dict.studioWorldKeeps}</p>
+              <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.studioWorldKeeps}</p>
             </div>
           </StudioStep>
 
@@ -301,7 +301,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                 placeholder={dict[occasionDef.sampleNameKey]}
                 className={field}
               />
-              <span className="mt-1 block text-xs opacity-60">{dict.nameLimitHint}</span>
+              <span className="chrome-ink-2 mt-1 block text-xs">{dict.nameLimitHint}</span>
             </label>
             {draft.name.trim() === "" && (
               <button type="button"
@@ -373,7 +373,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                 maxLength={200}
                 className={field}
               />
-              <span className="mt-1 block text-xs opacity-60">{dict.editorMapPlaceWhat}</span>
+              <span className="chrome-ink-2 mt-1 block text-xs">{dict.editorMapPlaceWhat}</span>
             </label>
             <label className="block">
               <span className="eyebrow">{dict.inviteText}</span>
@@ -385,7 +385,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                 maxLength={4000}
                 className={field}
               />
-              <span className="mt-1 block text-xs opacity-60">{dict.inviteTextHint}</span>
+              <span className="chrome-ink-2 mt-1 block text-xs">{dict.inviteTextHint}</span>
             </label>
             <div>
               <span className="eyebrow">{dict.editorCoverPhoto}</span>
@@ -420,7 +420,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
             <details data-studio-programme-details className="pt-2">
               <summary className="eyebrow flex min-h-11 cursor-pointer items-center">{dict.filmProgramme}</summary>
               <div className="space-y-4 pt-2">
-            <p className="text-xs opacity-70">{dict.filmProgrammeWhat}</p>
+            <p className="chrome-ink-2 text-xs">{dict.filmProgrammeWhat}</p>
             {draft.program.map((row, i) => (
               <div key={i} className="flex gap-2">
                 <input
@@ -434,7 +434,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                       ),
                     })
                   }
-                  className="rounded-xl border bg-white px-3 py-2"
+                  className="min-h-11 rounded-xl border border-[var(--chrome-line)] bg-[var(--chrome-surface)] px-3 py-2 text-[var(--chrome-ink)]"
                 />
                 <input
                   value={row.label}
@@ -447,7 +447,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                       ),
                     })
                   }
-                  className="min-w-0 flex-1 rounded-xl border bg-white px-3 py-2"
+                  className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--chrome-line)] bg-[var(--chrome-surface)] px-3 py-2 text-[var(--chrome-ink)]"
                 />
                 <button
                   type="button"
@@ -480,9 +480,9 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                 return (
                   <li
                     key={id}
-                    className="flex items-center justify-between gap-3 rounded-xl border px-4 py-3"
+                    className="chrome-card flex items-center justify-between gap-3 px-4 py-3"
                   >
-                    <span className={hidden ? "opacity-50" : "font-semibold"}>
+                    <span className={hidden ? "chrome-ink-2" : "font-semibold"}>
                       {dict[labelKey]}
                     </span>
                     <button
@@ -523,9 +523,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
           <CreateProfessional lang={lang} />
 
           {error && (
-            <p role="alert" className="rounded-xl border p-3 text-sm font-bold">
-              {error}
-            </p>
+            <StateNotice tone="danger">{error}</StateNotice>
           )}
           <StudioPublishAction draft={draft} signedIn={signedIn} busy={busy}
             signInHref={plan.action === "signin" ? plan.href : null}

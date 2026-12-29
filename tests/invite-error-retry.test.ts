@@ -101,7 +101,7 @@ describe("B-INVITE error-screen retry wiring", () => {
     };
     const { root, container } = renderInviteFlow();
     try {
-      const button = container.querySelector("button");
+      const button = [...container.querySelectorAll("button")].find((b) => b.textContent === "Try again");
       expect(button).not.toBeNull();
       expect(button!.textContent).toBe("Try again");
       act(() => {

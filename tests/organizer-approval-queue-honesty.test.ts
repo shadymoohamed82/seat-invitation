@@ -38,7 +38,9 @@ describe("approval queue surfaces failure in the organizer's language", () => {
     // Lane C: the failure is named specifically (queue retained),
     // not the generic dict.error.
     expect(queue).toContain("setActionError(dict.queueActionFailed)");
-    expect(queue).toContain('role="alert"');
+    // Design29: one shared StateNotice owns the alert role.
+    expect(queue).toContain('<StateNotice tone="danger"');
+    expect(read("src/components/shared/room-state.tsx")).toContain('role={tone === "danger" ? "alert" : "status"}');
     // The old silent shapes are gone.
     expect(queue).not.toContain("else declined++");
   });
@@ -51,7 +53,7 @@ describe("approval queue surfaces failure in the organizer's language", () => {
     const titleAt = queue.indexOf("dict.queueTitle");
     const emptyAt = queue.indexOf("requests.length === 0");
     const resultAt = queue.indexOf("{result &&");
-    const alertAt = queue.indexOf('role="alert"');
+    const alertAt = queue.indexOf('<StateNotice tone="danger"');
     expect(titleAt).toBeGreaterThan(-1);
     expect(resultAt).toBeGreaterThan(titleAt);
     expect(resultAt).toBeLessThan(emptyAt);

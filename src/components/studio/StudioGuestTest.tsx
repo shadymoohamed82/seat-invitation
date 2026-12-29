@@ -14,6 +14,7 @@
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { guestTestReply, GUEST_TEST_IDLE, type GuestTestAction } from "./guest-test";
+import { roomFieldClass } from "@/components/shared/room-state";
 
 export default function StudioGuestTest({
   onRestart,
@@ -31,10 +32,10 @@ export default function StudioGuestTest({
       id="studio-guest-test-reply"
       aria-label={dict.studioGuestTest}
       data-studio-guest-test={state.phase}
-      className="mx-auto mt-4 w-full max-w-sm scroll-mt-6 rounded-3xl border border-dashed p-5"
+      className="chrome-card mx-auto mt-4 w-full max-w-sm scroll-mt-6 border-dashed p-5"
     >
       <p className="eyebrow eyebrow-gold">{dict.studioGuestTest}</p>
-      <p className="mt-1 text-sm leading-relaxed opacity-80">
+      <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">
         {dict.studioGuestTestWhat}
       </p>
 
@@ -47,7 +48,7 @@ export default function StudioGuestTest({
               onChange={(e) => act({ type: "name", name: e.target.value })}
               maxLength={120}
               autoComplete="off"
-              className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-[var(--ink,#3B2A1E)]"
+              className={`mt-2 ${roomFieldClass}`}
             />
           </label>
           <div className="mt-4 flex flex-wrap gap-3">

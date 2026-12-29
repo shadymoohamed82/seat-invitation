@@ -14,6 +14,7 @@ import { CopyButton } from "@/components/ui";
 import { sharePlan, type StudioDraft, type StudioOccasion } from "@/lib/shared/studio-draft";
 import { studioConfirmFrame } from "./confirm-frame";
 import StudioShareCard from "./StudioShareCard";
+import { StateNotice } from "@/components/shared/room-state";
 
 export default function StudioShare({
   occasion,
@@ -55,7 +56,7 @@ export default function StudioShare({
     backgroundColor: frame.accent, color: frame.onAccent,
   } as const;
   const alert = !filmSaved && (
-    <div role="alert" className="mt-4 rounded-xl border p-3 text-sm font-bold">
+    <StateNotice tone="danger" className="mt-4">
       <p>{dict.errorTitle} {dict.errorNext}</p>
       <button
         type="button"
@@ -65,7 +66,7 @@ export default function StudioShare({
       >
         {retryBusy ? dict.createEventSaving : dict.tryAgain}
       </button>
-    </div>
+    </StateNotice>
   );
   if (!share) {
     return (
@@ -73,7 +74,7 @@ export default function StudioShare({
         <h1 className="font-serif text-3xl font-semibold">
           {dict.sharePrivateHandoverTitle}
         </h1>
-        <p className="mt-2 opacity-80">{dict.sharePrivateHandoverWhat}</p>
+        <p className="chrome-ink-2 mt-2 leading-relaxed">{dict.sharePrivateHandoverWhat}</p>
         {alert}
         {/* Design43: the exact card each guest's own link shows
             when the organizer sends it themselves — the guest's
@@ -103,14 +104,14 @@ export default function StudioShare({
   return (
     <main className="mx-auto max-w-2xl px-4 pb-16 pt-10">
       <h1 className="font-serif text-3xl font-semibold">{dict.shareGeneralLabel}</h1>
-      <p className="mt-2 opacity-80">{dict.shareGeneralOpens}</p>
+      <p className="chrome-ink-2 mt-2 leading-relaxed">{dict.shareGeneralOpens}</p>
       {alert}
       {/* Design42: the exact WhatsApp card guests see when the
           host sends this link themselves — no auto-send. */}
       <div className="mt-6">
         <StudioShareCard name={name} sampleName={name} date={date} occasion={occasion} />
       </div>
-      <div className="mt-6 flex items-center gap-2 rounded-xl border px-3 py-2">
+      <div className="chrome-card mt-6 flex items-center gap-2 px-3 py-2">
         <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
           {share.guestLink}
         </code>

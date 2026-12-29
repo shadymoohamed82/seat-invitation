@@ -301,6 +301,7 @@ const EXCLUDED = [
   "Events this account does not own (legacy secret-link nights, the demo, other hosts).",
   "Other workspace members' identities; only your own memberships and invites you sent.",
   "AI request telemetry rows; per-event usage counts only.",
+  "Automation rules/runs, webhook endpoints/deliveries, agent tasks/approvals and support-access records — operational records, not exported in this file (named here so the gap is explicit, never silent).",
 ];
 
 export async function buildAccountExport(accountId: string): Promise<AccountExport> {

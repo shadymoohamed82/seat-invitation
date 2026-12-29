@@ -35,8 +35,8 @@ export default function StudioStep({
         data-studio-step-summary={id}
         aria-expanded={open}
         onClick={onOpen}
-        className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-start ${
-          open ? "border-[var(--gold,#C9A227)]" : "opacity-90"
+        className={`chrome-card flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-start ${
+          open ? "border-[var(--chrome-accent-solid)]" : ""
         }`}
       >
         <span className="eyebrow eyebrow-gold shrink-0">
@@ -45,7 +45,7 @@ export default function StudioStep({
         <span className="min-w-0 text-end text-sm font-semibold">
           {summary}
         </span>
-        <span aria-hidden className="shrink-0 opacity-60">
+        <span aria-hidden className="chrome-ink-2 shrink-0 font-bold">
           {open ? "−" : "+"}
         </span>
       </button>

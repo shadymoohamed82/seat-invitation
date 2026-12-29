@@ -21,6 +21,7 @@ import {
   resolveSettingsAnchor, roomForSettingsHash, type SettingsRoomId,
 } from "@/components/settings/settingsGroups";
 import { scrollToAnchorWhenReady } from "@/components/settings/anchorScroll";
+import { VerdictLine } from "@/components/shared/room-state";
 import {
   DASHBOARD_PLACES,
   placeForHash,
@@ -170,9 +171,9 @@ export default function DashboardPlace({
         )}
       </div>
       {verdict ?? (
-        <p className="mt-1 text-[20px] font-semibold leading-snug">
+        <VerdictLine>
           {lang === "ar" ? def.purposeAr : def.purposeEn}
-        </p>
+        </VerdictLine>
       )}
       <div className="host-group-body">{children}</div>
     </section>

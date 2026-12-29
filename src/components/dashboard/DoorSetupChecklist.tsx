@@ -49,7 +49,7 @@ export default function DoorSetupChecklist({
         <p className="mt-1 text-sm leading-relaxed">{dict.doorSimpleWhat}</p>
         <a
           href="#settings-door"
-          className="mt-3 inline-block text-sm font-semibold underline"
+          className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline"
           style={{ color: "var(--chrome-accent-strong)" }}
         >
           {dict.doorSimpleSettingsLink}
@@ -105,7 +105,7 @@ export default function DoorSetupChecklist({
               {step.href && step.linkText && (
                 <a
                   href={step.href}
-                  className="ms-2 font-semibold underline"
+                  className="ms-2 inline-flex min-h-11 items-center px-1 font-semibold underline"
                   style={{ color: "var(--chrome-accent-strong)" }}
                 >
                   {step.linkText}

@@ -55,7 +55,7 @@ export default function NightReport({ event, guests, theme }: {
       )}
       <button type="button" aria-live="polite"
         onClick={() => { void copyTextHonestly(summary).then((ok) => setCopyState(ok ? "copied" : "failed")); }}
-        className="mt-4 rounded-full px-4 py-2 text-sm font-bold"
+        className="mt-4 inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-bold"
         style={{ background: theme.gold, color: "var(--ink-on-gold)" }}>
         {copyState === "copied" ? dict.hnCopied
           : copyState === "failed" ? dict.copyFailed : dict.hnCopyReport}

@@ -1,12 +1,12 @@
 # Beta readiness — ranked blockers (REC-7C, 2026-12-29)
 
-Base: live head `059f7cfce7be0`, CI #525 literal
-completed/success, CodeQL #320 success, Vercel READY same sha,
-EN/AR text-verified (board record 2026-12-28). Product
-`3.0.0-beta.1`, OpenAPI `2.1.0`, MCP `0.1.0-prep` unexposed,
-migrations `000`–`055` (next `056`). This doc + the REC-7C
-docs reconciliation are **local/unpushed** until the union
-push; nothing here upgrades a local claim to live. Verdict
+REC-7 snapshot: live head `8b2432bcd400`, CI #526 literal
+completed/success, CodeQL #321 success, Vercel READY same sha,
+EN/AR text-verified, /api/health commit verified (2026-12-29).
+Product `3.0.0-beta.1`, OpenAPI `2.1.0`, MCP `0.1.0-prep`
+unexposed, migrations `000`–`055` (next `056`). Current
+head/CI/live truth lives on the project board, the CI run
+record and /api/health; this page dates its snapshot. Verdict
 **FIX-closer, not PASS** until the human lines below close.
 Authoritative status: `docs/STATUS.md`.
 

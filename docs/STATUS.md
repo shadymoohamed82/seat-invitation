@@ -15,13 +15,13 @@ the linked docs; older readiness/audit pages are historical and
 superseded where they disagree with this page. History is kept,
 never deleted.
 
-## Verified state (live head 2026-12-28 REC-6; docs reconciled REC-7C 2026-12-29, local/unpushed until union push)
+## Verified state (REC-7 live 2026-12-29; current head/CI/live truth lives on the project board, the CI run record and /api/health — this page dates its snapshot)
 
 | Thing | Truth |
 | --- | --- |
-| Remote `main` head | `059f7cfce7be0` (REC-6, pushed 2026-12-28; REC-7 docs package is local until its union push) |
-| Live | https://seat-invitation.vercel.app at `059f7cf` (board record 2026-12-28: Vercel READY same sha, EN/AR text-verified — not visual/mobile proof; health commit to re-read at next push) |
-| Push CI at head | CI #525 literal **completed/success**; CodeQL #320 success (board record 2026-12-28) |
+| Remote `main` head | `8b2432bcd400` at the REC-7 snapshot (2026-12-29); later heads supersede — board/CI/health are current truth |
+| Live | https://seat-invitation.vercel.app — REC-7 snapshot `8b2432bcd400`: Vercel READY same sha, EN/AR text-verified, /api/health commit verified 2026-12-29 (not visual/mobile proof) |
+| Push CI at head | CI #526 literal **completed/success**; CodeQL #321 success (REC-7 snapshot 2026-12-29) |
 | Scheduled screens CI | run 52090184075 (2026-12-27) literal **failure** — seed step, see Open items |
 | Product / API / MCP | `3.0.0-beta.1` / OpenAPI `2.1.0` / MCP `0.1.0-prep` unexposed (`docs/versioning.md`) |
 | Migrations | `000`–`055`, next free `056` (`migrations/`) |

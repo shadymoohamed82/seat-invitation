@@ -128,6 +128,7 @@ const COPY = {
       ["Door & team", "QR entry code or name list — your team on it"],
     ],
     sealInitials: "L · O",
+    verdict: "Tonight, handled calmly",
     artefactLine: "Tap the seal",
     pricing: "Pricing",
     entrancesTitle: "Which one sounds like you?",
@@ -165,6 +166,7 @@ const COPY = {
       ["الباب والفريق", "رمز دخول أو قائمة أسماء — وفريقك عليه"],
     ],
     sealInitials: "ل · ع",
+    verdict: "الليلة ماشية بهدوء",
     artefactLine: "دوس على الختم",
     pricing: "الأسعار",
     entrancesTitle: "إنت مين فيهم؟",
@@ -247,9 +249,9 @@ export default async function Home() {
 
       {/* Category in three lines, one gold step, one artefact
           with two faces. Emotion first: the guest face leads. */}
-      <section data-landing-hero className="shape-hero mx-auto max-w-3xl text-center" style={{ marginBlockStart: "1.25rem" }}>
+      <section data-landing-hero className="shape-hero mx-auto max-w-6xl text-center" style={{ marginBlockStart: "1.25rem" }}>
         <p data-landing-eyebrow className="eyebrow eyebrow-gold" style={{ letterSpacing: lang === "ar" ? 0 : "0.14em" }}>{copy.eyebrow}</p>
-        <h1 className="display-promise mx-auto mt-2 max-w-xl" style={{ fontSize: "clamp(2.3rem, 10vw, 4.6rem)" }}>{copy.promise}</h1>
+        <h1 className="display-promise mx-auto mt-2 max-w-4xl" style={{ fontSize: "clamp(2.7rem, 11vw, 5.1rem)" }}>{copy.promise}</h1>
         <p className="lede mx-auto mt-3 max-w-xl" style={{ lineHeight: 1.55 }}>{copy.subline}</p>
         <TwoFaceArtefact
           copy={{
@@ -262,6 +264,9 @@ export default async function Home() {
             organizerOpen: copy.organizerOpen,
             organizerTonight: copy.organizerTonight,
             organizerRows: copy.organizerRows,
+            verdict: copy.verdict,
+            hallLabel: copy.organizerRows[1][0],
+            doorLabel: copy.organizerRows[2][0],
           }}
           ctaGuestHref={localizedHref("/studio", lang)}
           ctaOrganizerHref={localizedHref("/home", lang)}
@@ -299,8 +304,9 @@ export default async function Home() {
           already offers both faces. */}
       <section data-entrances aria-label={copy.entrancesTitle} className="shape-doors">
         <h2 className="section-title text-center">{copy.entrancesTitle}</h2>
-        <div className="mt-7 grid gap-4 sm:grid-cols-2 sm:gap-5">
-          <Link href={localizedHref("/templates", lang)} data-entrance="invitations" data-palette="wedding" className="chrome-card group flex h-full flex-col p-6 text-start sm:p-8" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
+        <div className="mt-7 grid gap-4 sm:grid-cols-5 sm:gap-5">
+          <Link href={localizedHref("/templates", lang)} data-entrance="invitations" data-palette="wedding" className="chrome-card door-bento group flex h-full flex-col p-6 text-start sm:col-span-3 sm:p-8" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
+            <span aria-hidden="true" className="door-visual door-visual-arches"><i /><i /><i /></span>
             <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
             <h3 className="mt-4 text-xl font-bold leading-snug">{copy.invitations}</h3>
             <span className="mt-2 block text-sm leading-relaxed" style={{ color: "var(--world-muted)" }}>{copy.invitationsWhat}</span>
@@ -309,7 +315,8 @@ export default async function Home() {
               <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
             </span>
           </Link>
-          <div data-entrance="organizing" data-palette="organizer" className="chrome-card flex h-full flex-col p-6 text-start sm:p-8">
+          <div data-entrance="organizing" data-palette="organizer" className="chrome-card door-bento flex h-full flex-col p-6 text-start sm:col-span-2 sm:p-8">
+            <span aria-hidden="true" className="door-visual door-visual-rows"><i /><i /><i /></span>
             <LayoutDashboard className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
             <h3 className="mt-4 text-xl font-bold leading-snug">{copy.organizing}</h3>
             <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingWhat}</span>

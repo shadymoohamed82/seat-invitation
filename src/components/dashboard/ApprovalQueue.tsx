@@ -26,6 +26,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { LoadFailedNotice } from "@/components/ui";
+import { StateNotice } from "@/components/shared/room-state";
 import { withHost, hostFetch } from "@/lib/host-client"
 import { formatEventDateTime } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
@@ -276,17 +277,12 @@ export default function ApprovalQueue({
       className="mt-6 border-t pt-4"
       style={{ borderColor: "var(--gold-hairline)" }}
     >
-      <h2 className="text-base font-bold">
-        {dict.queueTitle}
-        {requests.length > 0 && (
-          <span className="tabular-nums"> · {requests.length}</span>
-        )}
-      </h2>
-      {result && <p className="mt-2 text-sm font-semibold" role="status">{result}</p>}
+      {/* No bare counter: Needs-you already counts these people
+          with their unit; the rows below are the list itself. */}
+      <h2 className="text-base font-bold">{dict.queueTitle}</h2>
+      {result && <StateNotice tone="success" className="mt-2">{result}</StateNotice>}
       {actionError && (
-        <p className="mt-2 text-sm font-semibold" role="alert" style={{ color: "var(--chrome-danger)" }}>
-          {actionError}
-        </p>
+        <StateNotice tone="danger" className="mt-2">{actionError}</StateNotice>
       )}
       {loadFailed && (
         <LoadFailedNotice onRetry={() => void load()} retryBusy={loadBusy} />

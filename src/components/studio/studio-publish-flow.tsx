@@ -30,6 +30,7 @@ import {
   type StudioDraft, type StudioPublishState,
 } from "@/lib/shared/studio-draft";
 import { saveStudioFilmAndDesign } from "./studio-publish-save";
+import { StateNotice } from "@/components/shared/room-state";
 
 export interface StudioCreated {
   eventId: string;
@@ -251,21 +252,21 @@ export function StudioResumeNotices({
   return (
     <div className="mx-auto max-w-2xl space-y-3 px-4 pt-8">
       {created.mismatch && (
-        <div role="alert" className="rounded-xl border p-3 text-sm font-bold">
+        <StateNotice tone="danger">
           <p>{dict.studioResumeMismatch}</p>
           {discardButton}
-        </div>
+        </StateNotice>
       )}
       {created.designAlreadySaved && (
-        <p role="status" className="rounded-xl border p-3 text-sm font-bold">
+        <StateNotice tone="success">
           {dict.studioDesignAlreadySaved}
-        </p>
+        </StateNotice>
       )}
       {created.refused && (
-        <div role="alert" className="rounded-xl border p-3 text-sm font-bold">
+        <StateNotice tone="danger">
           <p>{dict.studioResumeRefused}</p>
           {discardButton}
-        </div>
+        </StateNotice>
       )}
     </div>
   );

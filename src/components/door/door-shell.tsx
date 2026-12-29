@@ -140,7 +140,9 @@ return (
 
 
 
-    {outbox && (outbox.rejected > 0 || outbox.failed > 0 || outbox.persistFailed || outbox.overCapacity) && (
+    {/* Lane D: pending-only is a state too — the door team sees
+        "N waiting to sync" while offline, not only after a failure. */}
+    {outbox && (outbox.pending > 0 || outbox.rejected > 0 || outbox.failed > 0 || outbox.persistFailed || outbox.overCapacity) && (
       <section
         className="mt-4 rounded-2xl border-2 p-4"
         // Pinned colours: this is an operational warning and must

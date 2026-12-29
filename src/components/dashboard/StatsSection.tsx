@@ -12,6 +12,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { calendarDaysUntil } from "@/lib/shared/days-to-go";
+import { VerdictLine } from "@/components/shared/room-state";
 
 export interface DashboardStats {
   invited: number;
@@ -93,11 +94,11 @@ export function NightHeadlineLine({
     : null;
   if (!headline) return <>{fallback}</>;
   return (
-    <p data-night-headline className="mt-1 text-[20px] font-semibold leading-snug">
+    <VerdictLine dataAttrs={{ "data-night-headline": true }}>
       {headline.key === "nightBeginsIn"
         ? dict.nightBeginsIn.replace("{days}", String(headline.days))
         : dict[headline.key]}
-    </p>
+    </VerdictLine>
   );
 }
 

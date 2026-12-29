@@ -33,7 +33,7 @@ export function StudioConfirmBlock({
         {dict.studioConfirmTitle}
       </p>
       <p className="mt-1 text-sm leading-relaxed">{dict[frame.nextKey]}</p>
-      <p className="mt-1 text-sm leading-relaxed opacity-80">
+      <p className="mt-1 text-sm leading-relaxed">
         {dict[frame.secondKey]}
       </p>
     </div>
@@ -60,7 +60,7 @@ export function StudioPublishAction({
         className="inline-flex min-h-11 items-center rounded-full px-6 py-3 font-semibold">
         {dict.accountSaveToAccount}
       </Link>
-      <p className="text-sm opacity-75">{dict.accountSaveToAccountWhat}</p>
+      <p className="chrome-ink-2 text-sm">{dict.accountSaveToAccountWhat}</p>
     </div>
   ) : (
     <button type="button" disabled={busy} style={primary}

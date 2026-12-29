@@ -172,7 +172,7 @@ export function ProducerRow({ producer }: { producer: ProducerSuggestion }) {
         </a>
       )}
       <button type="button" aria-label={d.producerSnooze} title={d.producerSnooze}
-        className="pill-action shrink-0 rounded-full border px-2 py-1 text-sm chrome-ink-2"
+        className="pill-action min-h-11 min-w-11 shrink-0 rounded-full border px-2 py-1 text-sm chrome-ink-2"
         onClick={producer.snooze}>
         ×
       </button>

@@ -193,12 +193,19 @@ const noticeBlock = (
       <section
         data-door-verdict="not-admitted"
         role="alert"
-        className="mt-6 rounded-3xl p-6 text-center"
-        style={{ backgroundColor: "var(--chrome-danger-bg)", color: "var(--chrome-danger)" }}
+        className="mt-6 rounded-[2rem] p-6 text-center"
+        style={{
+          backgroundColor: "var(--chrome-danger-bg)",
+          color: "var(--chrome-danger)",
+          boxShadow: "inset 0 0 0 2px var(--chrome-danger)",
+        }}
       >
-        <p className="break-words text-3xl font-extrabold leading-tight [overflow-wrap:anywhere]">{notice.title}</p>
-        {notice.reason && <p className="mt-2 text-base font-semibold">{notice.reason}</p>}
-        {notice.action && <p className="mt-1 text-sm">{notice.action}</p>}
+        {/* Verdict first, huge — same hero size as QUEUED and
+            ALREADY ENTERED, so a refusal reads at arm's length
+            before any reason line. */}
+        <p className="break-words text-4xl font-extrabold leading-tight [overflow-wrap:anywhere]">{notice.title}</p>
+        {notice.reason && <p className="mt-3 text-lg font-bold">{notice.reason}</p>}
+        {notice.action && <p className="mt-1 text-base font-semibold">{notice.action}</p>}
         <button
           type="button"
           onClick={() => {
@@ -243,7 +250,7 @@ const resultBlock = (
         reads it at arm's length in a loud, dark hall. */}
     {(result || queuedCode || queuedGuest) && (
       <section
-        className="rise sticky top-2 z-10 mt-6 rounded-3xl p-6 text-center"
+        className="rise sticky top-2 z-10 mt-6 rounded-[2rem] p-6 text-center shadow-[inset_0_0_0_1px_var(--gold-hairline)]"
         data-door-result={
           queuedCode || queuedGuest ? "queued" : result?.alreadyEntered ? "already-entered" : "entered"
         }

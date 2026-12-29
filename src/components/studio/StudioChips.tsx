@@ -23,7 +23,7 @@ export default function StudioChips({
 }) {
   const { dict } = useLang();
   const chipClass =
-    "inline-flex min-h-11 items-center rounded-full border px-4 py-2.5 text-sm";
+    "inline-flex min-h-11 items-center rounded-full border border-[var(--chrome-line)] bg-[var(--chrome-surface)] px-4 py-2.5 text-sm";
   return (
     <div>
       <p className="text-sm font-semibold">{dict.defaultChipsTitle}</p>
@@ -55,7 +55,7 @@ export default function StudioChips({
             ) : (
               <span
                 data-studio-chip={chip.id}
-                className={`${chipClass} opacity-80`}
+                className={`${chipClass} chrome-ink-2`}
               >
                 {dict[chip.labelKey]}
               </span>
@@ -63,7 +63,7 @@ export default function StudioChips({
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-sm opacity-75">{dict.studioChipsNote}</p>
+      <p className="chrome-ink-2 mt-2 text-sm">{dict.studioChipsNote}</p>
     </div>
   );
 }

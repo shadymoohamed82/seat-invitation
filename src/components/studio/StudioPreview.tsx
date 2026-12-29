@@ -67,7 +67,7 @@ export default function StudioPreview({
           teddy/pill row at the phone fold. */}
       <figcaption className="flex flex-wrap items-baseline justify-center gap-x-2 px-5 py-1 text-center">
         <span className="eyebrow chrome-ink-2">{dict.editorPreview}</span>
-        <span className="text-xs leading-relaxed opacity-70">
+        <span className="chrome-ink-2 text-xs leading-relaxed">
           {guestTest
             ? dict.studioGuestTestWhat
             : dict.studioPreviewTapHint}

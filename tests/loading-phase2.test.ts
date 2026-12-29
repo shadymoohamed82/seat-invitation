@@ -533,7 +533,7 @@ describe.skipIf(!HAS_JSDOM)("L-12(b)(c) toggles (jsdom)", () => {
       expect(
         container!.querySelector('[aria-busy="true"]'),
       ).toBeNull();
-      expect(container!.querySelector("button")).toBeNull();
+      expect([...container!.querySelectorAll("button")].some((b) => b.textContent?.includes("Try again"))).toBe(false);
     });
 
     it("the retry button calls onRetry when wired", async () => {
@@ -544,7 +544,7 @@ describe.skipIf(!HAS_JSDOM)("L-12(b)(c) toggles (jsdom)", () => {
       await act(async () => {
         vi.advanceTimersByTime(10000);
       });
-      const button = container!.querySelector("button")!;
+      const button = [...container!.querySelectorAll("button")].find((b) => b.textContent?.includes("Try again"))!;
       expect(button.textContent).toContain("Try again");
       await act(async () => {
         button.click();

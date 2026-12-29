@@ -190,9 +190,21 @@ export default function RouteSkeleton({
             aria-busy="true"
           >
             <Header bar={false} />
-            <Stats />
-            <ListCard className="mt-6" />
-            <ListCard className="mt-6" n={2} />
+            {/* Home room shape: verdict + fact, one gold action,
+                Needs-you rows, bento room cards — not the deleted
+                KPI tiles (DashboardSkeleton carries the same). */}
+            <B className="mt-3 h-4 w-3/5 max-w-md rounded-full" />
+            <B className="mt-6 h-12 w-full rounded-full" />
+            <div className="mt-8 space-y-3">
+              <B className="h-4 w-28 rounded-full" />
+              <B className="h-11 w-full rounded-xl" />
+              <B className="h-11 w-full rounded-xl" />
+            </div>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <B className="h-24 rounded-2xl sm:col-span-2" />
+              <B className="h-24 rounded-2xl" />
+              <B className="h-24 rounded-2xl" />
+            </div>
           </main>
         </>
       );

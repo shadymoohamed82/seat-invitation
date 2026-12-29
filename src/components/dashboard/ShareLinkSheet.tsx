@@ -20,6 +20,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton } from "@/components/ui";
+import { StateNotice } from "@/components/shared/room-state";
 import {
   maskShareLink,
   shareLinkCopyKeys,
@@ -156,17 +157,17 @@ export default function ShareLinkSheet({
       </div>
 
       {qrOpen && qrFailed && !qrUrl && (
-        <p className="mt-3 text-sm font-semibold" role="alert">
+        <StateNotice tone="danger" className="mt-3">
           {dict.errorWhy}{" "}
           <button
             type="button"
             onClick={() => setQrAttempt((n) => n + 1)}
             disabled={qrBusy}
-            className="underline disabled:opacity-50"
+            className="inline-flex min-h-11 items-center px-2 underline disabled:opacity-50"
           >
             {dict.tryAgain}
           </button>
-        </p>
+        </StateNotice>
       )}
 
       {qrOpen && qrUrl && (

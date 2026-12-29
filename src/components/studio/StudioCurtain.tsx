@@ -41,16 +41,16 @@ export function CreateDesignsLink({ lang }: { lang: Lang }) {
 
 export function CreateProfessional({ lang }: { lang: Lang }) {
   return (
-    <details data-create-professional className="rounded-2xl border p-4">
+    <details data-create-professional className="chrome-card p-4">
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">
         {COPY[lang].proTitle}
       </summary>
-      <p className="mt-2 text-sm leading-relaxed opacity-80">
+      <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">
         {COPY[lang].proWhat}
       </p>
       <Link
         href={localizedHref("/events/new", lang)}
-        className="mt-3 inline-flex min-h-11 items-center rounded-full border px-4 py-2.5 text-sm font-semibold"
+        className="mt-3 inline-flex min-h-11 items-center rounded-full border border-[var(--chrome-line)] px-4 py-2.5 text-sm font-semibold"
       >
         {COPY[lang].proAction}
       </Link>
