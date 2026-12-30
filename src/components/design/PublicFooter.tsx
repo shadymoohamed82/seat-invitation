@@ -11,21 +11,27 @@ import { localizedHref } from "@/lib/shared/public-lang";
  * utilities stay on the landing footer only (never entrances).
  */
 const COPY = {
-  en: { pricing: "Pricing", solutions: "Solutions" },
-  ar: { pricing: "الأسعار", solutions: "الحلول" },
+  en: { pricing: "Pricing", solutions: "Solutions", footerNav: "Footer" },
+  ar: { pricing: "الأسعار", solutions: "الحلول", footerNav: "روابط أساسية" },
 } as const;
 
-export default function PublicFooter({ dict, lang }: { dict: Dict; lang: Lang }) {
+export default function PublicFooter({
+  dict, lang, currentPath,
+}: {
+  dict: Dict; lang: Lang;
+  /** e.g. "/templates": that link is marked current, not silent. */
+  currentPath?: string;
+}) {
   const copy = COPY[lang];
   const link = "quiet-link inline-flex min-h-11 items-center font-semibold";
   return (
     <footer data-public-footer className="hairline-rule mt-16 pt-8">
-      <nav aria-label={dict.menuMore} className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <Link href={localizedHref("/templates", lang)} className={link}>{dict.galleryTitle}</Link>
-        <Link href={localizedHref("/pricing", lang)} className={link}>{copy.pricing}</Link>
-        <Link href={localizedHref("/solutions", lang)} className={link}>{copy.solutions}</Link>
-        <Link href={localizedHref("/help", lang)} className={link}>{dict.trustFooterHelp}</Link>
-        <Link href={localizedHref("/privacy", lang)} className={link}>{dict.trustFooterPrivacy}</Link>
+      <nav aria-label={copy.footerNav} className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <Link href={localizedHref("/templates", lang)} className={link} aria-current={currentPath === "/templates" ? "page" : undefined}>{dict.galleryTitle}</Link>
+        <Link href={localizedHref("/pricing", lang)} className={link} aria-current={currentPath === "/pricing" ? "page" : undefined}>{copy.pricing}</Link>
+        <Link href={localizedHref("/solutions", lang)} className={link} aria-current={currentPath === "/solutions" ? "page" : undefined}>{copy.solutions}</Link>
+        <Link href={localizedHref("/help", lang)} className={link} aria-current={currentPath === "/help" ? "page" : undefined}>{dict.trustFooterHelp}</Link>
+        <Link href={localizedHref("/privacy", lang)} className={link} aria-current={currentPath === "/privacy" ? "page" : undefined}>{dict.trustFooterPrivacy}</Link>
         <Link href={localizedHref("/home", lang)} className={link}>{dict.landingHostSignIn}</Link>
       </nav>
       <p className="chrome-ink-2 mt-4 text-xs font-semibold">{dict.tagline}</p>

@@ -246,7 +246,7 @@ export default function InviteScreen({
       <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
         {dict.cordiallyInvited}
       </p>
-      <h1 className="font-script mt-6 break-words text-6xl leading-tight [overflow-wrap:anywhere]" style={{ color: theme.ink }}>
+      <h1 className="font-script mt-6 break-words text-6xl leading-[1.35] [overflow-wrap:anywhere]" style={{ color: theme.ink }}>
         <SansDigits text={event.name} />
       </h1>
       <div className="divider-diamond mx-auto mt-6 max-w-xs">
@@ -449,9 +449,9 @@ export default function InviteScreen({
           </p>
         </div>
       )}
-      {/* B-INVITE: the gold CTA — the ONE place gold fills a button,
-          only on the guest invitation's primary action (echoes the
-          existing .btn-shimmer exception on the confirm button). */}
+      {/* Identity34: sticky reply — never buried, and the action
+          is the platform lime on every occasion (gold is the
+          wedding seal accent only). Repaint lives in globals .night-cta-gold. */}
       {lifecycleNotice && (
         <LifecycleNotice notice={lifecycleNotice} accent={theme.gold} surface={theme.surface} />
       )}

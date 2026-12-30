@@ -131,7 +131,7 @@ export default function WeddingSealedEnvelope({
         </span>
       )}
       <span
-        className={`${styles.tapPill} eyebrow relative mt-6 rounded-full px-7 py-3`}
+        className={`${styles.tapPill} relative mt-6 max-w-full rounded-full px-7 py-3 text-center font-extrabold`}
       >
         {dict.filmTapToOpen}
       </span>

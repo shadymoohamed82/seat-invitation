@@ -5,6 +5,14 @@ import ArchMark from "./ArchMark";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
+/** Landmark names name the job, not a destination (Identity34):
+    header nav, footer nav and breadcrumbs must be tellable apart
+    in a screen-reader landmark list. Local copy, EN/AR purity. */
+const NAV_COPY = {
+  en: { explore: "Explore" },
+  ar: { explore: "استكشف" },
+} as const;
+
 /**
  * Detail30 Lane A — the ONE public header (landing, templates,
  * pricing, solutions worlds). Before: three near-identical
@@ -28,7 +36,7 @@ export default function PublicHeader({
   brandHome?: boolean;
   /** Design32: worlds nav on the celebration scene only —
    * other public pages keep the quiet brand/sign-in top. */
-  nav?: readonly { href: string; label: string }[];
+  nav?: readonly { href: string; label: string; current?: boolean }[];
 }) {
   const brand = (
     <>
@@ -37,7 +45,7 @@ export default function PublicHeader({
     </>
   );
   return (
-    <header data-public-header className="flex items-center justify-between gap-3">
+    <header data-public-header className="flex flex-wrap items-center justify-between gap-3">
       {brandHome ? (
         <Link
           href={localizedHref("/", lang)}
@@ -49,9 +57,16 @@ export default function PublicHeader({
         <p className="flex min-h-11 min-w-0 items-center gap-2 font-bold">{brand}</p>
       )}
       {nav ? (
-        <nav aria-label={dict.menuMore} className="scene-nav hidden items-center md:flex">
+        <nav aria-label={NAV_COPY[lang].explore} className="scene-nav">
           {nav.map((item) => (
-            <Link key={item.href} href={item.href}>{item.label}</Link>
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={item.current ? "page" : undefined}
+              className={item.current ? "is-current" : undefined}
+            >
+              {item.label}
+            </Link>
           ))}
         </nav>
       ) : null}

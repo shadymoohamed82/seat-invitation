@@ -70,9 +70,9 @@ export default async function TemplateSamplePage({
           sign-in, theme, language) — never the signed-in spine. */}
       <PublicHeader dict={dict} lang={lang} />
       <p className="eyebrow eyebrow-gold mt-8 text-center">{dict.samplePreviewTitle} · {dict[entry.nameKey]}</p>
-      <h1 className="display-promise mt-3 text-center" style={{ fontSize: "clamp(2.2rem,6vw,3.6rem)" }}>{dict[def.nameKey]}</h1>
+      <h1 className="display-promise display-page mt-3 text-center">{dict[def.nameKey]}</h1>
       <p className="chrome-ink-2 mx-auto mt-3 max-w-xl text-center leading-relaxed">{dict[entry.whoKey]}</p>
-      <p className="mx-auto mt-6 max-w-xl text-center font-serif text-xl font-semibold leading-relaxed">
+      <p className="mx-auto mt-6 max-w-xl text-center text-xl font-bold leading-relaxed">
         {journey.ritual}
       </p>
       <p className="chrome-ink-2 mx-auto mt-3 max-w-md text-center text-sm leading-relaxed">
@@ -94,7 +94,7 @@ export default async function TemplateSamplePage({
           {journey.steps.map((step, i) => (
             <li key={step.title} className="rounded-2xl border border-[var(--line)] px-4 py-4">
               <span aria-hidden="true" className="font-bold text-[var(--foil)]" dir="ltr">{i + 1}</span>
-              <span className="mt-1 block font-serif text-base font-semibold">{step.title}</span>
+              <span className="mt-1 block text-base font-extrabold tracking-tight">{step.title}</span>
               <span className="chrome-ink-2 mt-1 block leading-relaxed">{step.what}</span>
             </li>
           ))}
@@ -111,7 +111,7 @@ export default async function TemplateSamplePage({
       {/* Market weirdness (2026-12-17): a sample is a buying
           decision surface — help and privacy stay one quiet tap
           away, as on the gallery. */}
-      <PublicFooter dict={dict} lang={lang} />
+      <PublicFooter dict={dict} lang={lang} currentPath="/templates" />
     </main>
   );
 }

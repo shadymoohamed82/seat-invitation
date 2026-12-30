@@ -165,7 +165,7 @@ export default function ConfirmStep({
       <p className="eyebrow text-center" style={{ color: eyebrowGold(theme) }}>
         {dict.almostThere}
       </p>
-      <h2 className="font-serif mt-2 text-center text-3xl font-semibold">
+      <h2 className="font-extrabold tracking-tight mt-2 text-center text-3xl">
         {hasSeating ? dict.confirmYourSeat : dict.confirmAttendance}
       </h2>
       <p data-addressee dir="auto" className="mt-2 break-words text-center font-serif text-lg font-semibold [overflow-wrap:anywhere]">
@@ -284,7 +284,7 @@ export default function ConfirmStep({
             and the button below is never meal-gated. */}
         {hasMeals && (
           <>
-            <h3 className="mt-6 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
+            <h3 className="mt-6 font-extrabold tracking-tight text-xl">{dict.chooseYourMeal}</h3>
             <div className="mt-4 grid grid-cols-2 gap-4" role="group" aria-label={dict.chooseYourMeal} aria-describedby={hasMeals && !meal ? "meal-required-hint" : undefined}>
               {event.mealOptions.map((m) => (
                 // Step 8 (F P9a): the meal picker ceremony — the plate
@@ -328,7 +328,7 @@ export default function ConfirmStep({
             for years, never shown to the guest until now. */}
         {event.customQuestions.length > 0 && (
           <div className="mt-6">
-            <h3 className="font-serif text-xl font-semibold">{dict.hostQuestionsTitle}</h3>
+            <h3 className="font-extrabold tracking-tight text-xl">{dict.hostQuestionsTitle}</h3>
             {event.customQuestions.map((q) => (
               <label key={q} className="mt-4 block">
                 <span className="text-sm font-semibold">{q}</span>

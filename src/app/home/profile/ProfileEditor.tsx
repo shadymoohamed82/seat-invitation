@@ -327,7 +327,7 @@ export default function ProfileEditor({
             type="button"
             onClick={() => void save()}
             disabled={busy || logoBusy}
-            className="btn-gold rounded-full px-4 py-2 text-sm font-bold tracking-wide"
+            className="btn-gold rounded-full px-4 py-2 text-sm font-bold"
           >
             {busy ? dict.profileSaving : dict.profileSave}
           </button>
@@ -392,7 +392,7 @@ export default function ProfileEditor({
           type="button"
           onClick={() => void save()}
           disabled={busy || logoBusy}
-          className="btn-gold rounded-full px-6 py-3 text-sm font-bold tracking-wide"
+          className="btn-gold rounded-full px-6 py-3 text-sm font-bold"
         >
           {busy ? dict.profileSaving : dict.profileSave}
         </button>

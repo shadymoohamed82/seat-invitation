@@ -156,7 +156,7 @@ const typeCodeBlock = (
             {busy ? dict.pendingCheckingIn : dict.doorGo}
           </button>
           {!busy && !code.trim() && (
-            <p className="mt-2 text-center text-sm opacity-70">
+            <p className="mt-2 text-center text-sm chrome-ink-2">
               {dict.enterCodeFirst}
             </p>
           )}

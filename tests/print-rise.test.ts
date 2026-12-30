@@ -73,7 +73,7 @@ describe("D1 — print media neutralizes the .rise entrance animation", () => {
       stripped.indexOf(".rise {"),
       stripped.indexOf("}", stripped.indexOf(".rise {")) + 1,
     );
-    expect(base).toContain("animation: rise 0.5s ease both;");
+    expect(base).toContain("animation: rise var(--motion-enter) var(--ease-enter) both;");
   });
 
   it("the prefers-reduced-motion precedent still neutralizes .rise", () => {

@@ -34,6 +34,8 @@ export default function StudioStep({
         type="button"
         data-studio-step-summary={id}
         aria-expanded={open}
+        aria-controls={`${anchor}-panel`}
+        aria-current={open ? "step" : undefined}
         onClick={onOpen}
         className={`chrome-card flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-start ${
           open ? "border-[var(--chrome-accent-solid)]" : ""
@@ -49,7 +51,7 @@ export default function StudioStep({
           {open ? "−" : "+"}
         </span>
       </button>
-      {open && <div className="core-enter space-y-4 pt-4">{children}</div>}
+      {open && <div id={`${anchor}-panel`} role="region" aria-label={title} className="core-enter space-y-4 pt-4">{children}</div>}
     </section>
   );
 }

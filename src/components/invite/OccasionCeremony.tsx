@@ -361,15 +361,13 @@ export default function OccasionCeremony({
     const tapPill = (
       <span
         className="inline-flex min-h-12 items-center rounded-full border px-7 py-3 text-[15px] font-extrabold"
-        style={palette
-          ? { color: accentText, borderColor: `${palette.accent}99` }
-          : { background: config.accentText, borderColor: config.accentText, color: config.onAccentText }}
+        style={{ background: "var(--vivid)", borderColor: "var(--vivid-deep)", color: "var(--vivid-ink)" }}
       >
         {tapLabel}
       </span>
     );
     const dateWords = (
-      <span className="font-serif text-base font-semibold">
+      <span className="text-base font-extrabold">
         <bdi>{dateLine}</bdi>
       </span>
     );
@@ -457,30 +455,9 @@ export default function OccasionCeremony({
               {event.inviteText}
             </p>
           )}
-          {hero && (
-            <figure data-part="photo" className="mt-7 overflow-hidden rounded-2xl"
-              {...(onPreviewTap ? { onClick: () => onPreviewTap("photo"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditPhoto,
-                onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPreviewTap("photo"); } } } : {})}>
-              <Image
-                src={hero.src}
-                alt={hero.caption || event.name}
-                width={720}
-                height={540}
-                unoptimized={hero.src.startsWith("data:")}
-                className="aspect-[4/3] w-full object-cover"
-                style={{ objectPosition: focalObjectPosition(hero) }}
-              />
-              {hero.caption && (
-                <figcaption className="mt-3 font-serif text-sm italic" style={{ color: muted }}>
-                  {hero.caption}
-                </figcaption>
-              )}
-            </figure>
-          )}
-
           {/* Date: each world sets it in its own furniture. */}
           <div className={occasion === "birthday" ? `${styles.tier} mt-9 px-4 pb-2 pt-5` : "mt-9"}>
-            <p className={`font-serif text-xl font-semibold ${occasion === "graduation" ? styles.dateStamp : ""}`}>
+            <p className={`text-xl font-extrabold leading-snug text-balance ${occasion === "graduation" ? styles.dateStamp : ""}`}>
               <bdi>{dateLine}</bdi>
             </p>
             <p className="mt-1 text-sm font-semibold" style={{ color: accentText }}>
@@ -544,15 +521,35 @@ export default function OccasionCeremony({
             />
           )}
           {replyHref && lifecycle.repliesOpen && (
-            // Slice C: one filled accent action (AA ink); host
-            // design palette keeps outline — fill unproven.
+            // Identity34: the one lime action on every occasion;
+            // the occasion accent stays on ritual furniture only.
             <a href={replyHref} data-reply-verb
               className={`${motion.pressable} pill-action mt-8 inline-flex min-h-14 items-center rounded-full border px-9 py-3.5 text-base font-extrabold`}
-              style={palette ? { borderColor: `${palette.accent}99`, color: accentText }
-                : { background: config.accentText, borderColor: config.accentText, color: config.onAccentText }}
+              style={{ background: "var(--vivid)", borderColor: "var(--vivid-deep)", color: "var(--vivid-ink)" }}
             >
               {dict.invitationReplyVerb}
             </a>
+          )}
+          {/* Photo after date/countdown/reply (Identity34). */}
+          {hero && (
+            <figure data-part="photo" className="mt-7 overflow-hidden rounded-2xl"
+              {...(onPreviewTap ? { onClick: () => onPreviewTap("photo"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditPhoto,
+                onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPreviewTap("photo"); } } } : {})}>
+              <Image
+                src={hero.src}
+                alt={hero.caption || event.name}
+                width={720}
+                height={540}
+                unoptimized={hero.src.startsWith("data:")}
+                className="aspect-[4/3] w-full object-cover"
+                style={{ objectPosition: focalObjectPosition(hero) }}
+              />
+              {hero.caption && (
+                <figcaption className="mt-3 font-serif text-sm italic" style={{ color: muted }}>
+                  {hero.caption}
+                </figcaption>
+              )}
+            </figure>
           )}
         </div>
         {occasion === "henna" && <div aria-hidden className={styles.patternBand} />}

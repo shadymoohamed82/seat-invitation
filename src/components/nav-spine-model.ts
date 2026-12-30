@@ -37,7 +37,8 @@ export interface SpineDestination {
 export type SpineLabelKey =
   | "today" | "occasionsPersonal" | "occasionsBusiness" | "create"
   | "places" | "more" | "halls" | "team" | "myTemplates" | "assistant"
-  | "prepared" | "integrations" | "help" | "profile" | "privacy";
+  | "prepared" | "integrations" | "help" | "profile" | "privacy"
+  | "primaryNav" | "breadcrumbNav";
 
 export const SPINE_COPY: Record<Lang, Record<SpineLabelKey, string>> = {
   en: {
@@ -56,6 +57,8 @@ export const SPINE_COPY: Record<Lang, Record<SpineLabelKey, string>> = {
     help: "Help",
     profile: "Your profile",
     privacy: "Privacy",
+    primaryNav: "Main",
+    breadcrumbNav: "Breadcrumb",
   },
   ar: {
     today: "اليوم",
@@ -73,6 +76,8 @@ export const SPINE_COPY: Record<Lang, Record<SpineLabelKey, string>> = {
     help: "المساعدة",
     profile: "ملفك الشخصي",
     privacy: "الخصوصية",
+    primaryNav: "التنقل الرئيسي",
+    breadcrumbNav: "مسار التنقل",
   },
 };
 

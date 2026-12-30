@@ -289,7 +289,8 @@
 /* Tap pill: one line, one verb, a sheen that crosses on
    hover — foil catching light, never a bouncing button. */
 .tapPill {
-  position: relative; overflow: hidden; white-space: nowrap;
+  position: relative; overflow: hidden; white-space: normal;
+  text-wrap: balance; justify-content: center;
   min-height: 3rem; display: inline-flex; align-items: center;
   letter-spacing: 0.08em;
 }
@@ -372,7 +373,7 @@
   .envelope:hover, .envelope:active { transform: none; }
 }
 /* Specificity: .eyebrow tracking (0.28em) must not burst the pill. */
-.envelope .tapPill { letter-spacing: 0.08em; font-size: clamp(0.75rem, 3.4vw, 0.82rem); padding-inline: 1.3rem; max-inline-size: 100%; }
+.envelope .tapPill { letter-spacing: 0.02em; font-size: clamp(0.85rem, 3.8vw, 0.95rem); padding-inline: 1.6rem; max-inline-size: 100%; }
 :global(html[dir="rtl"]) .envelope .tapPill { letter-spacing: 0; }
 .eyebrowRow :global(.eyebrow) { letter-spacing: 0.22em; }
 :global(html[dir="rtl"]) .eyebrowRow :global(.eyebrow) { letter-spacing: 0; }
@@ -460,14 +461,15 @@
 }
 
 /* The one verb, filled and unmissable — sealed tap and open
-   reply share it. Dark ink on gold (AA measured earlier);
-   Arabic never letter-spaced. */
+   reply share it. Identity34 (board 05): the action is the
+   platform lime on every occasion; gold stays the wedding
+   seal/ritual accent only. Arabic never letter-spaced. */
 .envelope .tapPill,
 .replyVerb {
-  background: var(--ceremony-gold);
-  color: #2a1d13;
+  background: var(--vivid);
+  color: var(--vivid-ink);
   font-weight: 800;
-  box-shadow: 0 14px 30px -12px rgba(90, 64, 16, 0.65);
+  box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--vivid-deep) 65%, transparent);
 }
 .envelope .tapPill {
   min-height: 3.25rem;
@@ -532,3 +534,13 @@
     inset 0 -4px 8px rgba(70, 48, 8, 0.35);
   color: #2a1d13;
 }
+
+/* Identity34 typography: Arabic facts get line-height air,
+   tracking stays zero (blanket guard + explicit here). */
+:global(html[dir="rtl"]) .dateBold { line-height: 1.6; letter-spacing: 0; }
+:global(html[dir="rtl"]) .venueLine { line-height: 1.7; letter-spacing: 0; }
+:global(html[dir="rtl"]) .tapPill,
+:global(html[dir="rtl"]) .replyVerb { line-height: 1.5; }
+:global(html[dir="rtl"]) .paper :global(.italic),
+:global(html[dir="rtl"]) .envelope :global(.italic),
+:global(html[dir="rtl"]) .sectionFrame :global(.italic) { font-style: normal; }

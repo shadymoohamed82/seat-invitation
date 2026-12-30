@@ -65,7 +65,7 @@ const searchBlock = (
             the button is disabled for an empty search, never
             while it is busy searching. */}
         {!searching && !query.trim() && (
-          <p className="mt-2 text-sm opacity-80">{dict.doorSearchNeed}</p>
+          <p className="mt-2 text-sm chrome-ink-2">{dict.doorSearchNeed}</p>
         )}
         {searched && !searching && searchResults.length === 0 && (
           <p className="mt-3 text-sm font-semibold">
@@ -108,7 +108,7 @@ const searchBlock = (
                     )}
                   </span>
                   {seatLine && (
-                    <span className="mt-1 block text-sm opacity-75">
+                    <span className="mt-1 block text-sm chrome-ink-2">
                       <bdi>{seatLine}</bdi>
                     </span>
                   )}
@@ -184,7 +184,7 @@ const detailBlock = (
           <p className="mt-2 text-lg"><bdi>{selectedSeat}</bdi></p>
         )}
         {partyLine(selected) && (
-          <p className="mt-1 text-sm opacity-70">
+          <p className="mt-1 text-sm chrome-ink-2">
             {partyLine(selected)}
           </p>
         )}
@@ -327,7 +327,7 @@ const listBlock = (
         </div>
         {showStillOutside &&
           (sortedOutside.length === 0 ? (
-            <p className="mt-2 text-sm opacity-70">
+            <p className="mt-2 text-sm chrome-ink-2">
               {dict.stillOutsideEmpty}
             </p>
           ) : (

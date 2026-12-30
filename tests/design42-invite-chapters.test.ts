@@ -81,18 +81,18 @@ describe("Slice C — chapters are composition data, distinct per world", () => 
     expect(sections).not.toContain("opacity-0");
   });
 
-  it("wedding chapters name themselves; reply is the one filled gold action", () => {
+  it("wedding chapters name themselves; reply is the one filled lime action", () => {
     for (const id of ["programme", "location", "gallery"]) {
       expect(wedding).toContain(`data-chapter="${id}"`);
     }
-    // Design32: the one filled gold action is now the bold
-    // replyVerb pill (filled gold, dark ink) — same intent.
+    // Identity34: the one filled action is the lime replyVerb
+    // pill on every occasion; gold is the wedding seal only.
     expect(wedding).toMatch(/styles\.replyVerb[\s\S]{0,220}\{dict\.invitationReplyVerb\}/);
   });
 
-  it("occasion reply verb is filled world accent, 44px, AA on-accent per world", () => {
+  it("occasion reply verb is filled lime, 44px; accent pairs stay AA for ritual text", () => {
     expect(occasion).toContain("data-reply-verb");
-    expect(occasion).toMatch(/background: config\.accentText/);
+    expect(occasion).toMatch(/background: "var\(--vivid\)"/);
     expect(occasion).toContain("min-h-11");
     for (const key of ["engagement", "birthday", "graduation"] as const) {
       const cfg = occasionCeremonyConfig(key);

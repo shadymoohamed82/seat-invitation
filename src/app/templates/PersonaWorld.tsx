@@ -72,7 +72,7 @@ export default function PersonaWorld({
       <p className="world-panel-motif" aria-hidden="true">
         <WorldMotif layout={world.layout} className="mx-auto h-9 w-32" />
       </p>
-      <p className="mt-5 text-center font-serif text-2xl font-semibold">
+      <p className="mt-5 text-center text-2xl font-extrabold tracking-tight">
         {journey.who}
       </p>
       <p className="world-panel-what mx-auto mt-2 max-w-xl text-center leading-relaxed">
@@ -92,7 +92,7 @@ export default function PersonaWorld({
               {String(i + 1).padStart(2, "0")}
             </span>
             <span>
-              <span className="block font-serif text-xl font-semibold">
+              <span className="block text-xl font-extrabold tracking-tight">
                 {row.title}
               </span>
               <span className="world-panel-what mt-1 block text-[0.9375rem] leading-relaxed">

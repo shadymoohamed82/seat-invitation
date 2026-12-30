@@ -45,7 +45,7 @@ export default async function NewHallPage() {
           className="mt-8 rounded-2xl border p-5"
           style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         >
-          <p className="text-sm leading-relaxed opacity-80">
+          <p className="chrome-ink-2 text-sm leading-relaxed">
             {dict.homeTemplatesSignInWhat}
           </p>
           <Link

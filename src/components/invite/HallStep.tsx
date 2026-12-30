@@ -158,7 +158,7 @@ export default function HallStep({
       {/* v1.5 (P1-6): the "The real place" eyebrow is gone — it claimed
           a photo that was not there. When the organizer provides a
           venue photo, its thumbnail below already says "The place". */}
-      <h2 className="font-serif mt-2 text-center text-3xl font-semibold">
+      <h2 className="font-extrabold tracking-tight mt-2 text-center text-3xl">
         {viewOnly || lookOnly ? dict.hallViewTitle : dict.pickYourSeat}
       </h2>
       {/* One line saying what gold and burgundy mean — a first-time
@@ -224,7 +224,7 @@ export default function HallStep({
         const seatById = new Map(tables.flatMap((t) => t.seats.map((s) => [s.id, s])));
         return (
           <section className="card-live mt-4 p-4" aria-label={full ? dict.rushFullTitle : dict.rushRecoveryTitle}>
-            <h3 className="font-serif text-xl font-semibold">
+            <h3 className="font-extrabold tracking-tight text-xl">
               {full ? dict.rushFullTitle : dict.rushRecoveryTitle}
             </h3>
             <p className="mt-1 text-sm opacity-80">

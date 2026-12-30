@@ -113,7 +113,7 @@ return (
       <h2 className="text-xl font-extrabold tracking-tight">
         {dict.checkinPickEvent}
       </h2>
-      <p className="mt-1 text-sm opacity-80">{dict.doorBareWhy}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.doorBareWhy}</p>
       <label className="mt-4 block">
         <span className="text-sm font-semibold">
           {dict.doorBareLinkLabel}
@@ -173,7 +173,7 @@ return (
           <h3 className="mt-5 text-lg font-extrabold tracking-tight">
             {dict.doorBareOwnEvents}
           </h3>
-          <p className="mt-1 text-sm opacity-70">{dict.doorBareOwnEventsWhat}</p>
+          <p className="mt-1 text-sm chrome-ink-2">{dict.doorBareOwnEventsWhat}</p>
           <ul className="mt-2 space-y-2">
             {events.map((ev) => (
               <li key={ev.id}>
@@ -185,7 +185,7 @@ return (
                   <span className="block break-words text-lg font-extrabold tracking-tight [overflow-wrap:anywhere]">
                     <SansDigits text={ev.name} />
                   </span>
-                  <span className="mt-1 block text-sm opacity-70">
+                  <span className="mt-1 block text-sm chrome-ink-2">
                     <bdi>{formatEventDate(new Date(ev.date), lang)}</bdi>
                     {" · "}
                     {formatGuestCount(ev.guestCount, lang)}
@@ -206,7 +206,7 @@ return (
     </section>
     {/* P1-F: no edition mark — the door is a scoped operational
         tool, marketing chrome does not ride it. */}
-    <p className="mt-8 text-center text-sm opacity-70">
+    <p className="mt-8 text-center text-sm chrome-ink-2">
       {dict.doorNoManage}
     </p>
     {/* R2-6: a guest at the door who lost their link recovers it

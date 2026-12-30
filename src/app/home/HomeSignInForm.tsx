@@ -173,7 +173,7 @@ export default function HomeSignInForm({
             {dict.accountCreatedSignInNext}
           </p>
         )}
-        <p className="mt-3 font-mono text-lg font-bold tracking-widest">
+        <p className="mt-3 font-mono text-lg font-boldst">
           {freshResetCode}
         </p>
         <div className="mt-3 flex flex-wrap gap-3">
@@ -191,7 +191,7 @@ export default function HomeSignInForm({
                 continueOnward();
               }
             }}
-            className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+            className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
           >
             {sessionFailed
               ? dict.homeResetSavedSignIn
@@ -314,7 +314,7 @@ export default function HomeSignInForm({
                 !resetCodeInput.trim() ||
                 newPassword.length < 12
               }
-              className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+              className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
             >
               {dict.accountReset}
             </button>
@@ -331,7 +331,7 @@ export default function HomeSignInForm({
             <button
               type="submit"
               disabled={busy || !email.trim() || !password || (mode === "create" && password.length < 12)}
-              className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+              className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
             >
               {mode === "signin" ? dict.accountSignIn : dict.accountCreate}
             </button>

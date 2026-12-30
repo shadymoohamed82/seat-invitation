@@ -144,7 +144,7 @@ export default async function TemplatesGalleryPage({
         <WorldMotif layout={hallsWorld.layout} className="mx-auto h-8 w-28" />
       </p>
       {persona === null && (
-        <h3 className="mt-3 text-center font-serif text-2xl font-semibold">
+        <h3 className="mt-3 text-center text-2xl font-extrabold tracking-tight">
           {dict.personaHallsTitle}
         </h3>
       )}

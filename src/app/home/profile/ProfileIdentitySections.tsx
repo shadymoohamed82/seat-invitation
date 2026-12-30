@@ -163,7 +163,7 @@ export default function ProfileIdentitySections({
           <div className="flex flex-wrap gap-2">
             <label
               htmlFor="profile-logo-file"
-              className="btn-gold inline-block cursor-pointer rounded-full px-4 py-2 text-sm font-bold tracking-wide"
+              className="btn-gold inline-block cursor-pointer rounded-full px-4 py-2 text-sm font-bold"
             >
               {logoBusy ? dict.profileSaving : dict.profileLogoChoose}
             </label>

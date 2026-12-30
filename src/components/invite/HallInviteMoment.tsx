@@ -182,7 +182,7 @@ export default function HallInviteMoment({
       <p className="eyebrow" style={{ color: gold }}>
         {dict.hallMomentEyebrow}
       </p>
-      <h2 className="mt-3 break-words font-serif text-3xl font-semibold">
+      <h2 className="mt-3 break-words font-extrabold tracking-tight text-3xl">
         <bdi>{venueName(venue, lang)}</bdi>
       </h2>
       {venueCity(venue, lang) && (

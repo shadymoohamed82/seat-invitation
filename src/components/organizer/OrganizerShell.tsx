@@ -18,7 +18,10 @@
  * request; Waheed: emotion first, one distinct element, one
  * next step, choice diet): eyebrow, bold title, one plain
  * subline, one vivid next step, cloud cards sized by
- * importance, quiet secondaries, this one footer.
+ * importance, quiet secondaries, this one footer — rendered
+ * through shared/page-intro.tsx, never hand-rolled per page.
+ * Empty teaches, no-results explains the filter, errors say
+ * what happened + how to fix (shared/state-notice.tsx).
  *
  * Server-safe. Copy is the caller's (dictionary brand/tagline,
  * EN/AR purity); no strings live here.

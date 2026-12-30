@@ -19,7 +19,7 @@ export type RouteSkeletonVariant =
   | "report" | "templates" | "hall-new" | "trust"
   | "event-new" | "profile" | "team" | "operator" | "sample" | "docs"
   | "pricing" | "studio" | "prepared" | "integrations"
-  | "events" | "invite" | "door";
+  | "events" | "invite" | "door" | "recover" | "open" | "guest-view";
 
 const B = ({ className = "" }: { className?: string }) => (
   <div aria-hidden="true" className={`skeleton ${className}`} />
@@ -362,7 +362,10 @@ export default function RouteSkeleton({
     case "sample":
       return (
         <main className="mx-auto max-w-3xl px-5 pb-20 pt-6" aria-busy="true">
-          <div className="mx-auto max-w-md">
+          <PublicHeaderSkeleton />
+          <B className="mx-auto mt-8 h-3 w-40 rounded-full" />
+          <B className="mx-auto mt-3 h-11 w-3/5 max-w-sm rounded-2xl" />
+          <div className="mx-auto mt-10 max-w-md">
             <B className="h-[32rem] w-full rounded-[2rem]" />
             <B className="mx-auto mt-6 h-12 w-56 rounded-full" />
           </div>
@@ -437,10 +440,48 @@ export default function RouteSkeleton({
           <ListCard className="mt-4" n={5} />
         </main>
       );
+    // Identity34: the three rendered routes that had no own
+    // loading (generic arch flash). Shapes copy the real shells:
+    // recover = toggles + centred form card; open = organizer
+    // header + funnel card; guest-view = sealed invitation.
+    case "recover":
+      return (
+        <main className="mx-auto max-w-xl px-4 pb-16 pt-6" aria-busy="true">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <B className="h-3 w-28 rounded-full" />
+              <B className="mt-2 h-10 w-56 max-w-[60vw] rounded-2xl" />
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <B className="h-11 w-11 rounded-full" />
+              <B className="h-11 w-20 rounded-full" />
+            </div>
+          </div>
+          <FormCard className="mt-8" fields={2} />
+        </main>
+      );
+    case "open":
+      return (
+        <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
+          <Header deep />
+          <FormCard className="mt-8" fields={3} />
+          <ListCard className="mt-6" n={2} />
+        </main>
+      );
+    case "guest-view":
+      return (
+        <main className="mx-auto max-w-md px-5 pb-20 pt-10" aria-busy="true">
+          <B className="h-[30rem] w-full rounded-[2rem]" />
+          <B className="mx-auto mt-6 h-12 w-56 rounded-full" />
+        </main>
+      );
     case "trust":
       return (
-        <main className="mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8" aria-busy="true">
-          <B className="h-3 w-28 rounded-full" />
+        <main className="mx-auto max-w-3xl px-5 pb-24 pt-6 sm:px-8" aria-busy="true">
+          {/* Identity34: TrustShell renders the public header —
+              the skeleton must too, or arrival jumps. */}
+          <PublicHeaderSkeleton />
+          <B className="mt-10 h-3 w-28 rounded-full" />
           <B className="mt-3 h-11 w-2/3 max-w-md rounded-2xl" />
           <B className="mt-3 h-4 w-4/5 rounded-full" />
           <div className="mt-10 space-y-8">

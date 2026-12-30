@@ -74,7 +74,7 @@ return (
         meta resolves, so first paint stays the honest loading
         state above. */}
     {eventName && !metaLoading && !unlocked && (
-      <p className="mt-3 text-sm opacity-80">
+      <p className="mt-3 text-sm chrome-ink-2">
         {isNameList ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat}
       </p>
     )}
@@ -84,7 +84,7 @@ return (
     {eventName && doorLocked && !unlocked && (
       <section className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4" style={{ borderColor: "var(--chrome-line)" }} aria-label={dict.doorLinkGateTitle}>
         <h2 className="text-xl font-extrabold tracking-tight">{dict.doorLinkGateTitle}</h2>
-        <p className="mt-1 text-sm opacity-70">{dict.doorLinkGateWhy}</p>
+        <p className="mt-1 text-sm chrome-ink-2">{dict.doorLinkGateWhy}</p>
         {/* Ready-A: a locked gate still owes one next step — paste
             the full door link the host sent (credential included). */}
         <p className="mt-3 text-sm">
@@ -103,7 +103,7 @@ return (
         <h2 className="text-xl font-extrabold tracking-tight">
           {dict.doorPinGateTitle}
         </h2>
-        <p className="mt-1 text-sm opacity-70">{dict.doorPinGateWhy}</p>
+        <p className="mt-1 text-sm chrome-ink-2">{dict.doorPinGateWhy}</p>
         <label className="mt-3 block">
           <span className="text-sm font-semibold">{dict.doorPinLabel}</span>
           <input
@@ -322,7 +322,7 @@ return (
       </section>
     )}
 
-    <p className="mt-8 text-center text-sm opacity-70">
+    <p className="mt-8 text-center text-sm chrome-ink-2">
       {dict.doorNoManage}
     </p>
     {/* R2-6: a guest at the door who lost their link recovers it

@@ -82,7 +82,7 @@ describe("seat hold warning + detail polish", () => {
   });
   it("tap pill text at least 12px", () => {
     const css = read("src/components/invite/wedding-ceremony.module.css");
-    expect(css).toContain("clamp(0.75rem, 3.4vw, 0.82rem)");
+    expect(css).toContain("clamp(0.85rem, 3.8vw, 0.95rem)"); // Identity34: larger, still >=12px
   });
   it("guest note lives outside the access disclosure", () => {
     const confirm = read("src/components/invite/ConfirmStep.tsx");

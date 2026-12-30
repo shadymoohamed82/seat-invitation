@@ -372,7 +372,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             </div>
           </div>
           <section className="rise mt-6 text-center">
-            <h1 className="font-script mt-6 break-words text-6xl leading-tight [overflow-wrap:anywhere]"><SansDigits text={event.name} /></h1>
+            <h1 className="font-script mt-6 break-words text-6xl leading-[1.35] [overflow-wrap:anywhere]"><SansDigits text={event.name} /></h1>
             <p className="mt-2 text-sm opacity-80">
               <bdi>{dateStr}</bdi>{venue ? <> · <bdi>{venueName(venue, lang)}</bdi></> : null}
             </p>
@@ -470,7 +470,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                   {dict.ceremonyForGuest.replace("{name}", name.trim())}
                 </p>
               )}
-              <p className="mt-2 font-serif text-2xl font-semibold">{dict.filmDeclinedThanks}</p>
+              <p className="mt-2 text-2xl font-extrabold tracking-tight">{dict.filmDeclinedThanks}</p>
             </div>
           ) : filmPhase === "save-the-date" || filmPhase === "thank-you" ? null : !repliesOpen ? (
             lifecycleNotice ? (
@@ -485,7 +485,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               </h2>
             )}
             <label className="block">
-              <span className="font-serif text-xl font-semibold">{dict.registerName}</span>
+              <span className="text-xl font-extrabold tracking-tight">{dict.registerName}</span>
               <span className="mt-1 block text-[13px] opacity-80">{dict.registerHint}</span>
               <input
                 id="rsvp-name"

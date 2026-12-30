@@ -150,7 +150,7 @@ export default async function OrganizerHomePage({
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <Link
                 href={localizedHref("/studio", lang)}
-                className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+                className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
               >
                 {dict.studioGuideEyebrow}
               </Link>

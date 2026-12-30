@@ -46,7 +46,7 @@ describe("pages audit — no stranded screens, no orphan public pages", () => {
     // footer, never the signed-in spine or a copied nav.
     const sample = read("src/app/templates/sample/[key]/page.tsx");
     expect(sample).toContain("<PublicHeader dict={dict} lang={lang} />");
-    expect(sample).toContain("<PublicFooter dict={dict} lang={lang} />");
+    expect(sample).toContain('<PublicFooter dict={dict} lang={lang} currentPath="/templates" />'); // Identity34 union wiring
     expect(sample).not.toContain("HostHeader");
     expect(read("src/components/design/PublicHeader.tsx")).toContain("data-public-header");
     expect(read("src/components/design/PublicFooter.tsx")).toContain("data-public-footer");

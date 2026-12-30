@@ -479,7 +479,7 @@ html.dark .card-hover:hover {
 
 /* Entrance — one soft rise per screen, never a bounce. */
 .rise {
-  animation: rise 0.5s ease both;
+  animation: rise var(--motion-enter) var(--ease-enter) both;
 }
 /* L-12(b): the theme-toggle icons cross-fade 200 ms, opacity only,
  * on the L-12 curve. (c): the language toggle's chrome fades the
@@ -1277,21 +1277,20 @@ html[dir="rtl"] .host-interior h1.font-serif { line-height: 1.3; }
 /* B-INVITE + B-TICKET — the seal draws itself (SVG stroke-dashoffset,
  * 600 ms, once) and the monogram fades in after it. */
 
-/* B-INVITE — the gold CTA. The ONE place gold fills a button, only on
- * the guest invitation's primary action (echoes the existing
- * .btn-shimmer exception on the confirm button). The fill, the hover
- * and the glow all read --brand-gold, so an organizer brand accent
- * (O5, D5 as revised) takes gold's place here too when the invite
- * flow scopes the token to it — the fallbacks keep the default
- * exactly as it was. */
+/* Identity34 union: the guest invitation's primary action is the
+ * platform lime on every occasion (gold is the wedding seal accent
+ * only). Repainted here in globals — the one owner of this class —
+ * instead of an inline style in InviteScreen, so hover/focus/
+ * disabled states stay in one place. Class name kept (tests and
+ * the size/focus rules below pin it); rename is its own round. */
 .night-cta-gold {
-  background: var(--brand-gold);
-  color: var(--night);
-  border: 1px solid var(--brand-gold-light);
-  box-shadow: 0 0 26px color-mix(in srgb, var(--brand-gold) 45%, transparent);
+  background: var(--vivid);
+  color: var(--vivid-ink);
+  border: 1px solid var(--vivid-deep);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--vivid) 45%, transparent);
 }
 .night-cta-gold:hover:not(:disabled) {
-  background: var(--brand-gold-light);
+  background: var(--vivid-hover);
 }
 
 /* B-INVITE — the small bouncing chevron inviting scroll to the next
@@ -1833,17 +1832,17 @@ html[dir="rtl"] .attendance-fill { transform-origin: right; }
     from { opacity: 0; transform: scale(1.025) translateY(10px); }
     to { opacity: 1; transform: none; }
   }
-  .core-enter { animation: core-rise var(--ds-dur) var(--ds-ease) backwards; }
-  .core-hero-in { animation: core-hero-settle 900ms var(--ds-ease) backwards; }
+  .core-enter { animation: core-rise var(--motion-enter) var(--ease-enter) backwards; }
+  .core-hero-in { animation: core-hero-settle 560ms var(--ease-enter) backwards; }
   /* Staggered entrances: backwards fill only, so after the
      entrance the element's own hover/press transform wins. */
-  .core-stagger > * { animation: core-rise 560ms var(--ds-ease) backwards; }
-  .core-stagger > *:nth-child(2) { animation-delay: 70ms; }
-  .core-stagger > *:nth-child(3) { animation-delay: 140ms; }
-  .core-stagger > *:nth-child(4) { animation-delay: 210ms; }
-  .core-stagger > *:nth-child(5) { animation-delay: 280ms; }
-  .core-stagger > *:nth-child(6) { animation-delay: 350ms; }
-  .attendance-fill { transition: transform 500ms var(--ds-ease); }
+  .core-stagger > * { animation: core-rise var(--ds-dur-med) var(--ease-enter) backwards; }
+  .core-stagger > *:nth-child(2) { animation-delay: calc(var(--motion-stagger) * 1); }
+  .core-stagger > *:nth-child(3) { animation-delay: calc(var(--motion-stagger) * 2); }
+  .core-stagger > *:nth-child(4) { animation-delay: calc(var(--motion-stagger) * 3); }
+  .core-stagger > *:nth-child(5) { animation-delay: calc(var(--motion-stagger) * 4); }
+  .core-stagger > *:nth-child(6) { animation-delay: calc(var(--motion-stagger) * 5); }
+  .attendance-fill { transition: transform var(--ds-dur-med) var(--ease-enter); }
   /* Press tactility: the control answers, then settles. */
   .core-motion .btn-gold,
   .core-motion .chrome-btn-secondary,
@@ -3220,7 +3219,7 @@ html[dir="rtl"] .bento-tile .bento-title { letter-spacing: 0; line-height: 1.3; 
 .celebration .door-bento h3 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 850; letter-spacing: -0.02em; }
 html[dir="rtl"] .celebration .door-bento h3 { letter-spacing: 0; }
 @media (max-width: 767px) {
-  .scene-nav { display: none; }
+  .scene-nav { order: 3; }
   .night-centre { inline-size: min(17.5rem, 62%); }
   .night-card { inline-size: 6.4rem; padding: 0.65rem; }
   .night-card-hall { inset-inline-start: -0.4rem; inset-block-start: 15%; }
@@ -3246,3 +3245,132 @@ html[dir="rtl"] .celebration .door-bento h3 { letter-spacing: 0; }
   .scene-panel [data-landing-primary] { transition: none; }
   .scene-panel [data-landing-primary]:hover { transform: none; }
 }
+
+/* Identity34: one page-title scale for pricing/sample (was the
+   same inline clamp copied in two files, drifting from the
+   templates/solutions display-promise scale). */
+.display-page { font-size: clamp(2.2rem, 6vw, 3.6rem); }
+
+/* Identity34: .btn-primary is the true name for new code; it
+   shares the exact --cta-* treatment above. Renaming .btn-gold
+   wholesale is not F15-safe (295 hits, tests pin the class), so
+   both names live until a dedicated rename round. */
+.btn-primary {
+  border-radius: var(--radius-pill);
+  font-weight: 800;
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  border: 1px solid var(--cta-border);
+  box-shadow: var(--cta-shadow);
+  min-height: var(--cta-min-h);
+}
+.btn-primary:hover:not(:disabled) { background: var(--cta-bg-hover); color: var(--cta-ink); box-shadow: var(--cta-shadow-hover); }
+.btn-primary:active:not(:disabled) { background: var(--cta-bg-active); color: var(--cta-ink); transform: translateY(1px); }
+
+/* ===== Identity34 Lane B — navigation & transitions grammar =====
+   One grammar everywhere: named landmarks, 44px crumbs that
+   shorten to the parent on phones (NN/g), menus that open from
+   their trigger and say where you are, press answers the finger
+   in 120ms, route change is a 280ms opacity settle (never a
+   transform that re-anchors fixed bars), reduced motion keeps
+   the information and drops the movement. Tokens only. */
+html { scroll-padding-top: 1rem; }
+.route-enter { animation: route-enter var(--motion-enter) var(--ease-enter) backwards; }
+@keyframes route-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .route-enter { animation: none; } }
+
+/* Breadcrumbs: real tap targets, one line, parent-only on phones. */
+.wayfinding-crumbs a {
+  display: inline-flex; align-items: center; min-height: 44px;
+  padding-inline: 0.25rem; border-radius: 8px;
+}
+.wayfinding-crumbs [aria-current="page"] {
+  display: inline-flex; align-items: center; min-height: 44px;
+  max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .wayfinding-crumbs[data-has-parent="true"] .wayfinding-crumb-root,
+  .wayfinding-crumbs[data-has-parent="true"] .wayfinding-sep-root { display: none; }
+  .wayfinding-crumbs { margin-top: 0.25rem; }
+}
+
+/* Spine menus: grow from the trigger, chevron turns, current
+   item is marked by weight + dot, never colour alone. */
+.spine-chevron { transition: transform var(--motion-micro) var(--ease-standard); }
+.spine-chevron[data-open="true"] { transform: rotate(180deg); }
+.spine-menu { transform-origin: top inline-start; animation: spine-menu-in var(--motion-exit) var(--ease-enter) backwards; }
+@keyframes spine-menu-in {
+  from { opacity: 0; transform: translateY(calc(-1 * var(--motion-shift-sm))); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 640px) {
+  .spine-menu { transform-origin: bottom inline-start; }
+  @keyframes spine-menu-in {
+    from { opacity: 0; transform: translateY(var(--motion-shift-sm)); }
+    to { opacity: 1; transform: none; }
+  }
+}
+.spine-menu-item[aria-current="page"] { font-weight: 800; background: var(--chrome-bg); }
+.spine-menu-item:active { transform: scale(0.99); }
+@media (prefers-reduced-motion: reduce) {
+  .spine-menu { animation: none; }
+  .spine-chevron { transition: none; }
+  .spine-menu-item:active { transform: none; }
+}
+
+/* Press tactility for every nav destination (120ms, transform
+   only); hover lift stays desktop-only via existing rules. */
+.wayfinding-link:active, .wayfinding-brand:active,
+.scene-nav a:active, [data-public-footer] a:active,
+.back-link:active { transform: scale(0.98); }
+.wayfinding-link, .wayfinding-brand, .scene-nav a,
+[data-public-footer] a, .back-link {
+  transition: transform var(--motion-micro) var(--ease-standard),
+    background-color var(--motion-exit) ease, color var(--motion-exit) ease;
+}
+.back-link-chevron { transition: transform var(--motion-micro) var(--ease-standard); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .back-link:hover .back-link-chevron { transform: translateX(calc(-1 * var(--motion-shift-sm))); }
+  [dir="rtl"] .back-link:hover .back-link-chevron { transform: scaleX(-1) translateX(calc(-1 * var(--motion-shift-sm))); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wayfinding-link:active, .wayfinding-brand:active, .scene-nav a:active,
+  [data-public-footer] a:active, .back-link:active { transform: none; }
+  .back-link-chevron { transition: none; }
+}
+
+/* Public worlds nav: reachable on phones as one scrollable row
+   under the brand row (choice diet kept, no hamburger hiding
+   five destinations), current page underlined + weighted. */
+.scene-nav { display: flex; align-items: center; gap: 0.25rem; }
+.scene-nav a.is-current { font-weight: 900; text-decoration: underline; text-underline-offset: 5px; }
+@media (max-width: 767px) {
+  .scene-nav {
+    flex-basis: 100%; overflow-x: auto; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch; padding-bottom: 0.25rem;
+  }
+  .scene-nav::-webkit-scrollbar { display: none; }
+  .scene-nav a { white-space: nowrap; }
+}
+
+/* Dashboard "More" disclosure joins the menu grammar. */
+.dashboard-more-chevron { transition: transform var(--motion-micro) var(--ease-standard); }
+.dashboard-more[open] .dashboard-more-chevron { transform: rotate(180deg); }
+.dashboard-more-panel { animation: spine-menu-in var(--motion-exit) var(--ease-enter) backwards; transform-origin: top inline-end; }
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-more-chevron { transition: none; }
+  .dashboard-more-panel { animation: none; }
+}
+
+/* Footer current link: marked, still a link (NN/g: no dead
+   self-link pretending to go somewhere new is avoided by the
+   aria-current + weight, the destination is this page). */
+[data-public-footer] a[aria-current="page"] {
+  font-weight: 900; color: var(--chrome-ink);
+  text-decoration: underline; text-underline-offset: 5px;
+}
+
+/* The open spine menu must cover the resting teddy (z 60):
+   the mobile bottom bar's stacking context sits at z 40, so
+   the menu's own z 70 never escaped it. Bar+menu = 65. */
+@media (max-width: 640px) { .wayfinding-links { z-index: 65; } }

@@ -185,7 +185,7 @@ describe("canonical host — production domain, never the deployment host", () =
 describe("semantic/a11y safe fixes", () => {
   it("footer nav landmarks are labelled in both languages' copy", () => {
     expect(read("src/app/page.tsx")).toContain("<nav aria-label={dict.menuMore}");
-    expect(read("src/components/trust/TrustChrome.tsx")).toContain("<nav aria-label={dict.menuMore}");
+    expect(read("src/components/trust/TrustChrome.tsx")).toContain("<nav aria-label={footer.footerNav}");
     expect(getDict("en").menuMore).toBeTruthy();
     expect(getDict("ar").menuMore).toBeTruthy();
   });

@@ -28,9 +28,9 @@ export function BackLink({
       href={href}
       onClick={onClick}
       data-back-link
-      className={`quiet-link inline-flex min-h-11 items-center gap-1 text-sm font-semibold ${className}`}
+      className={`back-link quiet-link inline-flex min-h-11 items-center gap-1 text-sm font-semibold ${className}`}
     >
-      <span aria-hidden="true" className="inline-block rtl:-scale-x-100">
+      <span aria-hidden="true" className="back-link-chevron inline-block rtl:-scale-x-100">
         ‹
       </span>
       {label}

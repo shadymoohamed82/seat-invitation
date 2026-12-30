@@ -57,7 +57,7 @@ export function DeclinedScreen({
       <p dir="auto" className="break-words text-sm font-bold [overflow-wrap:anywhere]" style={{ color: eyebrowGold(theme) }}>
         {event.name}
       </p>
-      <h2 className="font-serif mt-4 text-4xl font-semibold">{dict.declinedTitle}</h2>
+      <h2 className="font-extrabold tracking-tight mt-4 text-4xl">{dict.declinedTitle}</h2>
       {guestName && (
         <p data-addressee dir="auto" className="mt-3 break-words font-serif text-xl font-semibold [overflow-wrap:anywhere]">
           {dict.ceremonyForGuest.replace("{name}", guestName)}

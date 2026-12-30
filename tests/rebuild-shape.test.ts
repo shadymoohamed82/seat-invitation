@@ -133,7 +133,10 @@ describe("rebuild shape: adaptive layer", () => {
     );
     // Detail30 door arrow: physical nudge only with its RTL mirror.
     expect(bare).toContain('html[dir="rtl"] .door-bento:hover .door-arrow');
-    expect(bare.split("translateX").length - 1).toBe(2);
+    // Identity34 back-link chevron nudge + its RTL mirror join the
+    // door-arrow pair: every physical nudge carries its mirror.
+    expect(bare).toContain('[dir="rtl"] .back-link:hover .back-link-chevron');
+    expect(bare.split("translateX").length - 1).toBe(4);
     for (const logical of ["margin-inline", "padding-inline", "inline-size", "min-block-size"]) {
       expect(bare, logical).toContain(logical);
     }

@@ -150,7 +150,7 @@ export function SolutionFooter({
           </Link>
         </p>
       </nav>
-      <PublicFooter dict={dict} lang={lang} />
+      <PublicFooter dict={dict} lang={lang} currentPath="/solutions" />
     </footer>
   );
 }

@@ -93,7 +93,7 @@ export default function TodayHero({
         <Link
           href={stepHref}
           data-today-next-step={step.kind}
-          className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+          className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
         >
           {stepLabel}
         </Link>

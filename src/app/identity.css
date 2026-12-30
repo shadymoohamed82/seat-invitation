@@ -533,8 +533,8 @@ body::before {
    a foil tick, tabular figures wherever a number is compared,
    and a measured lede. Arabic: no tracking, taller leading
    (existing RTL rules reaffirmed, never weakened). */
-.display-promise { font-optical-sizing: auto; font-weight: 500; }
-.section-title { font-optical-sizing: auto; font-weight: 500; }
+.display-promise { font-optical-sizing: auto; font-weight: 800; } /* Identity34: bold display everywhere; 500 read thin off-landing */
+.section-title { font-optical-sizing: auto; font-weight: 800; }
 .eyebrow { font-size: 0.6875rem; }
 .lede { text-wrap: pretty; }
 .host-interior h1, .host-interior h2, .host-interior h3 {

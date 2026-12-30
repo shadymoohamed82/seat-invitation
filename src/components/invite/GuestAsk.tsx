@@ -81,7 +81,7 @@ export default function GuestAsk({
       className="mx-auto mt-6 max-w-md rounded-3xl border p-4 text-start"
       style={{ borderColor: `${theme.gold}66`, background: theme.surface }}>
       <div className="flex items-start justify-between gap-2">
-        <h2 className="font-serif text-lg font-semibold">{d.askTitle}</h2>
+        <h2 className="font-extrabold tracking-tight text-lg">{d.askTitle}</h2>
         <button type="button" onClick={() => setOpen(false)} aria-expanded={true}
           aria-label={dict.cancel}
           className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border text-sm font-semibold">

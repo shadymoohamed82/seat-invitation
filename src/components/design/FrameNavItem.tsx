@@ -21,7 +21,7 @@
  * No copy of its own — labels arrive from the caller's dictionary,
  * so EN/AR purity cannot break here. Guest/door never mount this.
  */
-import type { CSSProperties, MouseEventHandler, ReactNode, Ref } from "react";
+import type { CSSProperties, KeyboardEventHandler, MouseEventHandler, ReactNode, Ref } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
@@ -55,6 +55,8 @@ export default function FrameNavItem({
   buttonRef,
   ariaHaspopup,
   ariaExpanded,
+  ariaControls,
+  onKeyDown,
 }: {
   variant: FrameNavVariant;
   /** Anchor (#…), route, or omitted for a button (bar More). */
@@ -79,6 +81,8 @@ export default function FrameNavItem({
   buttonRef?: Ref<HTMLButtonElement>;
   ariaHaspopup?: "dialog" | "menu";
   ariaExpanded?: boolean;
+  ariaControls?: string;
+  onKeyDown?: KeyboardEventHandler;
 }) {
   // Gold material (demo setup pill) replaces the pill material —
   // still exactly one gold, still the 44px floor below.
@@ -126,6 +130,8 @@ export default function FrameNavItem({
     className: cls,
     style,
     onClick,
+    onKeyDown,
+    "aria-controls": ariaControls,
     "aria-current": active ? (variant === "wayfinding" ? "page" : "true") : undefined,
   } as const;
   if (!href) {

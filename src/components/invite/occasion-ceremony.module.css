@@ -366,3 +366,7 @@ html[dir="rtl"] .nameEngagement { letter-spacing: 0; }
 .nameModern { font-size: clamp(3.1rem, 14.5vw, 4.3rem); }
 .nameEngagement { font-size: clamp(3.2rem, 15vw, 4.2rem); }
 .nameGraduation { font-size: clamp(2.5rem, 11.5vw, 3.3rem); }
+
+/* Identity34: Arabic has no italic — never synthesize a slant
+   on Amiri/Cairo inside the ceremony card. */
+html[dir="rtl"] .card :global(.italic) { font-style: normal; }

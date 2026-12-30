@@ -16,8 +16,8 @@ import PublicHeader from "@/components/design/PublicHeader";
 import { localizedHref } from "@/lib/shared/public-lang";
 
 const FOOTER_COPY = {
-  en: { systemMap: "System map", checklist: "I want to…", version: "Version" },
-  ar: { systemMap: "خريطة المنصة", checklist: "عايز…", version: "الإصدار" },
+  en: { systemMap: "System map", checklist: "I want to…", version: "Version", footerNav: "Footer" },
+  ar: { systemMap: "خريطة المنصة", checklist: "عايز…", version: "الإصدار", footerNav: "روابط أساسية" },
 } as const;
 
 export function TrustShell({
@@ -49,7 +49,7 @@ export function TrustShell({
       <div className="mt-10 space-y-8">{children}</div>
       <TrustContact dict={dict} />
       <footer className="hairline-rule mt-16 pt-8">
-        <nav aria-label={dict.menuMore} className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <nav aria-label={footer.footerNav} className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
           {currentPath !== "/privacy" && (
             <Link href={localizedHref("/privacy", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
           )}

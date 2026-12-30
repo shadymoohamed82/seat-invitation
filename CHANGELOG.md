@@ -7,6 +7,22 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Identity34 one-identity deepening (2026-12-30): navigation
+  grammar everywhere (named landmarks, 44px breadcrumbs that
+  shorten to the parent on phones, spine menus with keyboard +
+  aria-current, public worlds nav reachable on phones, footer
+  current-page marking wired at its callers, 280ms route settle
+  with focus move, PageIntro/state grammar); invitations speak
+  the one identity (lime action on every occasion — repaint
+  owned by globals `.night-cta-gold`, gold seal-only; names/
+  date/place/countdown/reply before hero photo; working-step
+  headings in the one sans voice; Arabic zero-tracking with
+  line-height air); surfaces unified (bold display scale
+  everywhere, one page-title class, `.btn-primary` alias,
+  opacity-as-ink replaced by chrome tokens, shaped loading
+  skeletons for recover/open/guest-view). Deferred gates
+  untouched. FIX-closer pending Shady eyes/phone.
+
 - Identity33 whole-platform identity (2026-12-30): one
   celebration system on every page — cloud/sky light and deep-
   night dark, vivid pill primary, Montserrat/Cairo display+UI,

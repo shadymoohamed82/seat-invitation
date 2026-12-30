@@ -13,10 +13,15 @@
  */
 import type { ReactNode } from "react";
 
-export type StateVariant = "empty" | "error" | "success" | "info";
+/** empty = nothing here yet (teach + first action);
+    no-results = a filter/search hid things (say why +
+    how to widen).
+    Never use one for the other — the remedy differs. */
+export type StateVariant = "empty" | "no-results" | "error" | "success" | "info";
 
 const MARK: Record<StateVariant, string> = {
   empty: "○",
+  "no-results": "⌕",
   error: "!",
   success: "✓",
   info: "i",

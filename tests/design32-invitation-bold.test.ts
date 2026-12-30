@@ -67,7 +67,7 @@ describe("design32 bold invitation", () => {
   it("one filled reply verb; sealed tap pill filled too", () => {
     expect(wedding).toContain("styles.replyVerb");
     expect(masthead).toContain("styles.replyVerb");
-    expect(css).toMatch(/\.envelope \.tapPill,\s*\.replyVerb \{[^}]*background: var\(--ceremony-gold\);[^}]*color: #2a1d13;/s);
+    expect(css).toMatch(/\.envelope \.tapPill,\s*\.replyVerb \{[^}]*background: var\(--vivid\);[^}]*color: var\(--vivid-ink\);/s); // Identity34: lime action, gold seal-only
     expect(css).toMatch(/html\[dir="rtl"\]\) \.replyVerb \{ letter-spacing: 0; \}/);
     expect(occasion).toContain("min-h-14");
   });

@@ -8,6 +8,7 @@
  * room below carries the emotion line and the one next step.
  * Demo keeps its one quiet setup link inside More.
  */
+import { useEffect, useRef } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, SansDigits } from "@/components/ui";
 import Link from "next/link";
@@ -36,6 +37,29 @@ export default function DashboardHeader({
   hubShown?: boolean;
 }) {
   const { dict, lang } = useLang();
+  const moreRef = useRef<HTMLDetailsElement>(null);
+  // A disclosure menu closes like every other menu here:
+  // Escape (focus back to "More") and outside tap. Native
+  // <details> alone left it hanging over the room.
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && el.open) {
+        el.open = false;
+        el.querySelector("summary")?.focus();
+      }
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (el.open && !el.contains(e.target as Node)) el.open = false;
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, []);
   const quiet =
     "quiet-link inline-flex min-h-11 items-center px-1 text-sm font-semibold";
   return (
@@ -58,14 +82,14 @@ export default function DashboardHeader({
           {venue ? <>{venueLine(venue, lang)} · </> : null}
           <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
         </p>
-        <details className="relative shrink-0">
+        <details ref={moreRef} className="dashboard-more relative shrink-0">
           <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold [&::-webkit-details-marker]:hidden">
             {MORE[lang].more}
-            <span aria-hidden="true" className="ms-1">⌄</span>
+            <span aria-hidden="true" className="dashboard-more-chevron ms-1 inline-block">⌄</span>
           </summary>
           <nav
             aria-label={MORE[lang].more}
-            className="chrome-card absolute end-0 z-30 flex w-52 flex-col p-2"
+            className="dashboard-more-panel chrome-card absolute end-0 z-30 flex w-52 flex-col p-2"
           >
             <Link href={settingsHref} id="settings-link" className={quiet}>
               {dict.eventSettings}

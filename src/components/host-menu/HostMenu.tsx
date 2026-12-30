@@ -132,7 +132,7 @@ export default function HostMenu({
       </nav>
 
       <nav aria-label={dict.menuLabel}
-        className="host-menu-bar fixed inset-x-0 bottom-0 z-50 flex border-t border-[color-mix(in_srgb,var(--vivid)_35%,transparent)] bg-[var(--scene-deep)] print:hidden lg:hidden">
+        className="host-menu-bar fixed inset-x-0 bottom-0 z-50 flex border-t pb-[env(safe-area-inset-bottom)] border-[color-mix(in_srgb,var(--vivid)_35%,transparent)] bg-[var(--scene-deep)] print:hidden lg:hidden">
         {visibleDestinations("bar", caps).map(barItem)}
       </nav>
     </>

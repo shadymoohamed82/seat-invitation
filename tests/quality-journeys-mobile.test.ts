@@ -87,7 +87,7 @@ describe("journey 2 — guest: invitation, RSVP, confirmation", () => {
   it("confirmation card: long event/venue names wrap at 390px", () => {
     const card = read("src/components/invite/EntryCard.tsx");
     expect(card).toContain(
-      'className="font-script mt-3 break-words text-3xl leading-tight [overflow-wrap:anywhere]"',
+      'className="font-script mt-3 break-words text-3xl leading-snug [overflow-wrap:anywhere]"' // Identity34 Arabic line-height air,
     );
   });
 });

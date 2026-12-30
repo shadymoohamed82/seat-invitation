@@ -143,7 +143,7 @@ export default function HallBuilder() {
     return (
       <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
         <h2 className="chrome-title text-2xl">{dict.hallSavedTitle}</h2>
-        <p className="mt-1 text-sm opacity-80">{dict.hallSavedWhat}</p>
+        <p className="mt-1 text-sm chrome-ink-2">{dict.hallSavedWhat}</p>
         <Link href="/home" className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold">
           {dict.hallGoHomeAction}
         </Link>
@@ -190,7 +190,7 @@ export default function HallBuilder() {
         />
       </label>
       <div className="rounded-2xl border p-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
-        <p className="text-sm opacity-80">{dict.hallPhotoWhat}</p>
+        <p className="text-sm chrome-ink-2">{dict.hallPhotoWhat}</p>
         <input
           ref={fileRef} type="file" accept={PHOTO_ACCEPT}
           className="hidden"
@@ -227,7 +227,7 @@ export default function HallBuilder() {
       {layout && spec ? (
         <section aria-label={dict.checkMapTitle} className="rounded-2xl border p-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
           <h2 className="chrome-title text-2xl">{dict.checkMapTitle}</h2>
-          <p className="mt-1 text-sm opacity-80">
+          <p className="mt-1 text-sm chrome-ink-2">
             {dict.hallCheckMapWhat}{" "}
             {dict.homeHallSeats.replace("{count}", String(seats))}
           </p>

@@ -371,25 +371,7 @@ export default function WeddingCeremony({
             {event.inviteText}
           </p>
         ))}
-        {hero && (
-          <figure data-part="photo" {...tap("photo", dict.designEditPhoto)} className={`relative mx-auto mt-8 max-w-[19rem] p-2 ${onPreviewTap ? "cursor-pointer" : ""}`} style={recomposed && composition.layout !== "night-arch" ? undefined : { border: `1px solid ${theme.gold}66`, borderRadius: "999px 999px 16px 16px" }}>
-            <Image
-              src={hero.src}
-              alt={hero.caption || event.name}
-              width={720}
-              height={900}
-              unoptimized={hero.src.startsWith("data:")}
-              className={`${styles.archPhoto} aspect-[4/5] w-full object-cover`}
-              style={{ objectPosition: focalObjectPosition(hero) }}
-            />
-            {hero.caption && (
-              <figcaption className="mt-3 font-serif text-sm italic" style={{ color: theme.muted }}>
-                {hero.caption}
-              </figcaption>
-            )}
-          </figure>
-        )}
-        {/* Proposal hierarchy: bold date + time, venue beneath —
+          {/* Proposal hierarchy: bold date + time, venue beneath —
             details in clear UI voice, names still largest. */}
         <div data-part="date-block" {...tap("countdown", dict.designEditCountdown)} className={`mt-9 ${onPreviewTap ? "cursor-pointer" : ""}`}>
           <p className={styles.dateBold}>
@@ -435,6 +417,27 @@ export default function WeddingCeremony({
         <p data-part="closing" className="mt-8 font-serif text-[15px] italic" style={{ color: theme.muted }}>
           {dict.ceremonyClosingWarmth}
         </p>
+        {/* Photo after the facts + reply: names, date, place,
+            countdown and the reply verb are never buried under
+            imagery (Identity34 hierarchy, board 05). */}
+        {hero && (
+          <figure data-part="photo" {...tap("photo", dict.designEditPhoto)} className={`relative mx-auto mt-8 max-w-[19rem] p-2 ${onPreviewTap ? "cursor-pointer" : ""}`} style={recomposed && composition.layout !== "night-arch" ? undefined : { border: `1px solid ${theme.gold}66`, borderRadius: "999px 999px 16px 16px" }}>
+            <Image
+              src={hero.src}
+              alt={hero.caption || event.name}
+              width={720}
+              height={900}
+              unoptimized={hero.src.startsWith("data:")}
+              className={`${styles.archPhoto} aspect-[4/5] w-full object-cover`}
+              style={{ objectPosition: focalObjectPosition(hero) }}
+            />
+            {hero.caption && (
+              <figcaption className="mt-3 font-serif text-sm italic" style={{ color: theme.muted }}>
+                {hero.caption}
+              </figcaption>
+            )}
+          </figure>
+        )}
       </div>
 
       {sections.includes("programme") && (

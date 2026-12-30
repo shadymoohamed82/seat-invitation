@@ -142,7 +142,7 @@ export default function EventCard({
           <Link
             href={publishHref}
             data-publish-draft
-            className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+            className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold"
           >
             {dict.draftOpenButton}
           </Link>

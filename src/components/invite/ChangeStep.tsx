@@ -65,7 +65,7 @@ export default function ChangeStep({
           </p>
         )}
         {event.mealOptions.length > 0 && (<>
-        <h3 className="mt-4 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
+        <h3 className="mt-4 font-extrabold tracking-tight text-xl">{dict.chooseYourMeal}</h3>
         <div className="mt-4 grid grid-cols-2 gap-4">
           {event.mealOptions.map((m) => (
             <button

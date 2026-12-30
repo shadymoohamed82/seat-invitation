@@ -107,7 +107,7 @@ export function WalkInLane({
           className="inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-4">
           {dict.rushWalkIn}
         </button>
-        <p className="text-sm opacity-70">{dict.rushWalkInClosed}</p>
+        <p className="text-sm chrome-ink-2">{dict.rushWalkInClosed}</p>
       </section>
     );
   }

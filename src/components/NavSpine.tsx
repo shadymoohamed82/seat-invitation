@@ -13,8 +13,18 @@
  * destination is lit with aria-current, never colour alone.
  * Persona words follow the variant; a couple's spine has no
  * Places & people ghost tab. Guest/door never mount this.
+ *
+ * Identity34 navigation grammar (researched, study-not-copy):
+ * landmarks are named for their job — Main vs Breadcrumb, never
+ * a destination word (NN/g: breadcrumbs supplement, hierarchy
+ * not history; on phones the trail shortens to the parent).
+ * Menus are keyboard-complete (WAI-ARIA menu pattern adapted
+ * to links): ArrowDown opens to the first item, arrows/Home/
+ * End move, Escape closes and returns focus to the trigger,
+ * Tab closes and moves on. The current menu item carries
+ * aria-current, so "where am I" survives inside a menu too.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -52,6 +62,7 @@ function useHash(): string {
 
 function SpineMenu({
   destination, label, itemLabel, active, vividNext, open, onToggle, onClose,
+  currentHref,
 }: {
   destination: SpineDestination;
   label: string;
@@ -63,24 +74,70 @@ function SpineMenu({
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
+  /** pathname+hash, so the item you are on says so in the menu. */
+  currentHref: string;
 }) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
+  const menuId = `spine-menu-${destination.id}`;
+
+  const focusItem = (index: number) => {
+    const items = menuRef.current?.querySelectorAll<HTMLElement>("[role='menuitem']");
+    if (!items?.length) return;
+    items[Math.max(0, Math.min(index, items.length - 1))]?.focus();
+  };
+  const closeAndRefocus = () => {
+    onClose();
+    triggerRef.current?.focus();
+  };
+  const onTriggerKey = (e: KeyboardEvent) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) onToggle();
+      // The menu mounts this render; focus after it exists.
+      requestAnimationFrame(() =>
+        focusItem(e.key === "ArrowDown" ? 0 : Number.MAX_SAFE_INTEGER));
+    } else if (e.key === "Escape" && open) {
+      closeAndRefocus();
+    }
+  };
+  const onMenuKey = (e: KeyboardEvent) => {
+    const items = [...(menuRef.current?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    if (e.key === "Escape") { e.preventDefault(); closeAndRefocus(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); focusItem(at + 1 >= items.length ? 0 : at + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); focusItem(at - 1 < 0 ? items.length - 1 : at - 1); }
+    else if (e.key === "Home") { e.preventDefault(); focusItem(0); }
+    else if (e.key === "End") { e.preventDefault(); focusItem(items.length - 1); }
+    else if (e.key === "Tab") onClose();
+  };
+
   return (
     <div className="spine-menu-wrap">
       <FrameNavItem
         variant="wayfinding"
-        label={<>{label}<ChevronDown aria-hidden="true" size={14} className="spine-chevron" /></>}
+        label={<>{label}<ChevronDown aria-hidden="true" size={14} className="spine-chevron" data-open={open || undefined} /></>}
         Icon={ICONS[destination.id]}
         active={active}
         next={vividNext}
         onClick={onToggle}
+        onKeyDown={onTriggerKey}
+        buttonRef={triggerRef}
         ariaHaspopup="menu"
         ariaExpanded={open}
+        ariaControls={menuId}
       />
       {open && (
-        <ul className="spine-menu" role="menu" aria-label={label}>
+        <ul ref={menuRef} id={menuId} className="spine-menu" role="menu" aria-label={label} onKeyDown={onMenuKey}>
           {destination.menu?.map((item) => (
             <li key={item.id} role="none">
-              <Link role="menuitem" href={item.href} className="spine-menu-item" onClick={onClose}>
+              <Link
+                role="menuitem"
+                href={item.href}
+                className="spine-menu-item"
+                aria-current={item.href === currentHref ? "page" : undefined}
+                onClick={onClose}
+              >
                 {itemLabel(item.labelKey)}
               </Link>
             </li>
@@ -115,21 +172,16 @@ export default function NavSpine({
   useEffect(() => { setOpenId(null); }, [pathname]);
   useEffect(() => {
     if (!openId) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpenId(null); };
     const onPointer = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpenId(null);
     };
-    document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointer);
-    };
+    return () => document.removeEventListener("pointerdown", onPointer);
   }, [openId]);
 
   return (
     <div className="wayfinding" ref={rootRef}>
-      <nav aria-label={copy.today} className="wayfinding-bar">
+      <nav aria-label={copy.primaryNav} className="wayfinding-bar">
         <Link href={localizedHref("/", lang)} className="wayfinding-brand" aria-label={dict.brand}>
           <ArchMark />
           <span>{dict.brand}</span>
@@ -147,6 +199,7 @@ export default function NavSpine({
                   open={openId === d.id}
                   onToggle={() => setOpenId(openId === d.id ? null : d.id)}
                   onClose={() => setOpenId(null)}
+                  currentHref={`${pathname}${hash}`}
                 />
               ) : (
                 <FrameNavItem
@@ -167,12 +220,12 @@ export default function NavSpine({
         </div>
       </nav>
       {deep && title && (
-        <nav aria-label={copy.today} className="wayfinding-crumbs">
+        <nav aria-label={copy.breadcrumbNav} className="wayfinding-crumbs" data-has-parent={parent ? "true" : undefined}>
           <ol>
-            <li><Link href="/home">{parent ? copy.occasionsBusiness : copy.today}</Link></li>
+            <li className="wayfinding-crumb-root"><Link href="/home">{parent ? copy.occasionsBusiness : copy.today}</Link></li>
             {parent && (
               <>
-                <li aria-hidden="true" className="wayfinding-sep">›</li>
+                <li aria-hidden="true" className="wayfinding-sep wayfinding-sep-root">›</li>
                 <li className="wayfinding-crumb-parent"><Link href={parent.href}><bdi>{parent.label}</bdi></Link></li>
               </>
             )}

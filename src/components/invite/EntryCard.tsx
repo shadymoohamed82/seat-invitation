@@ -279,11 +279,11 @@ export default function EntryCard({
           {awaitingApproval ? dict.waitingApprovalTitle : dict.youAreIn}
         </p>
         {awaitingApproval ? (
-          <h2 className="mt-2 font-serif text-3xl font-semibold leading-tight">
+          <h2 className="mt-2 font-extrabold tracking-tight text-3xl leading-snug">
             {dict.waitingApprovalWhy}
           </h2>
         ) : (
-          <h2 className="font-script mt-2 text-6xl leading-tight">{dict.seeYouThere}</h2>
+          <h2 className="font-script mt-2 text-6xl leading-[1.35]">{dict.seeYouThere}</h2>
         )}
       </div>
       <div
@@ -296,7 +296,7 @@ export default function EntryCard({
         }}
       >
         {/* (1) Event identity — name + date + time + venue (seal removed, Shady 2026-12-13). */}
-        <p className="font-script mt-3 break-words text-3xl leading-tight [overflow-wrap:anywhere]">
+        <p className="font-script mt-3 break-words text-3xl leading-snug [overflow-wrap:anywhere]">
           <SansDigits text={event.name} />
         </p>
         <p className="mt-2 text-sm opacity-70">

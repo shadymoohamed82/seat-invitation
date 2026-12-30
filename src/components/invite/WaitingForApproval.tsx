@@ -34,7 +34,7 @@ export default function WaitingForApproval({
       <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
         {dict.waitingTitle}
       </p>
-      <h2 className="font-serif mt-2 text-3xl font-semibold">
+      <h2 className="font-extrabold tracking-tight mt-2 text-3xl">
         {dict.waitingSeat
           .replace("{table}", request.tableLabel)
           .replace("{seat}", request.seatLabel)}

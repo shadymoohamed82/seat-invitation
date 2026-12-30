@@ -111,7 +111,7 @@ export default async function PricingPage() {
       {/* Same public header as landing/templates: brand home,
           sign-in, language — never a dead-end top. */}
       <PublicHeader dict={getDict(lang)} lang={lang} />
-      <h1 className="display-promise mt-8" style={{ fontSize: "clamp(2.2rem,6vw,3.6rem)" }}>{copy.title}</h1>
+      <h1 className="display-promise display-page mt-8">{copy.title}</h1>
       <p className="chrome-ink-2 mt-2 max-w-xl leading-relaxed">{copy.subline}</p>
       {/* Honesty banner, said once: free to build, founding
           amounts, lock off, no payment yet — never repeated

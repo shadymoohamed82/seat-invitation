@@ -106,7 +106,12 @@ describe("gold eyebrow — AA on every real background", () => {
 
   it("the chrome eyebrow uses the token class, never an inline gold hex", () => {
     const host = read("src/components/HostHeader.tsx");
-    expect(host).toContain('className="eyebrow eyebrow-gold"');
+    // Identity34: eyebrow rendering moved to the PageIntro owner;
+    // the token-class pin follows it, HostHeader still passes it.
+    expect(host).toContain("<PageIntro eyebrow={eyebrow}");
+    expect(read("src/components/shared/page-intro.tsx")).toContain(
+      'className="eyebrow eyebrow-gold"',
+    );
     expect(host).not.toContain("#C9A227");
     const dash = read("src/components/dashboard/DashboardHeader.tsx");
     // Transform2: the masthead's repeated room eyebrow is deleted
