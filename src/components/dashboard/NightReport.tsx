@@ -36,7 +36,7 @@ export default function NightReport({ event, guests, theme }: {
   ].join("\n");
   return (
     <section id="night-report" className="card-admin mt-6 p-4">
-      <h2 className="font-serif text-2xl font-semibold">{dict.hnReportTitle}</h2>
+      <h2 className="chrome-title text-2xl">{dict.hnReportTitle}</h2>
       <p className="mt-1 text-sm chrome-ink-2">{dict.hnReportWhat}</p>
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {rows.map(([k, v]) => (
@@ -61,7 +61,7 @@ export default function NightReport({ event, guests, theme }: {
         {copyState === "copied" ? dict.hnCopied
           : copyState === "failed" ? dict.copyFailed : dict.hnCopyReport}
       </button>
-      <h3 className="mt-5 font-serif text-lg font-semibold">{dict.hnNoShow} — {formatPartyPeople(r.noShows.length, lang)}</h3>
+      <h3 className="mt-5 chrome-title text-lg">{dict.hnNoShow} — {formatPartyPeople(r.noShows.length, lang)}</h3>
       {r.noShows.length === 0 ? <p className="mt-1 text-sm chrome-ink-2">{dict.hnNoShowsNone}</p> : (
         <ul className="mt-2 space-y-2">
           {r.noShows.map((g) => {

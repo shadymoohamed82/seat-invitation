@@ -6,6 +6,7 @@ import { resolveReportAccess } from "@/lib/report-access";
 import { DEMO_EVENT_ID, eventStats, getEvent } from "@/features/events";
 import { countsReport } from "@/lib/shared/persona-front-door";
 import HostHeader from "@/components/HostHeader";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 import ReportPrintButton from "./ReportPrintButton";
 import { BackLink } from "@/components/shared/back-link";
 import { CalmExit } from "@/app/_frame/CalmExit";
@@ -90,7 +91,7 @@ export default async function EventReportPage({
   ];
 
   return (
-    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
       <BackLink href={`/events/${id}`} label={dict.reportBackToEvent} />
       <HostHeader
         eyebrow={dict.brand}
@@ -103,14 +104,14 @@ export default async function EventReportPage({
           {dict.demoSampleCountsNote.replace("{count}", String(report.invited))}
         </p>
       )}
-      <p className="mt-6 font-serif text-2xl font-semibold">
+      <p className="mt-6 chrome-title text-2xl">
         <bdi>{event.name}</bdi>
       </p>
       {access.teamRole && (
         <p className="mt-2">
           <span
             className="inline-block rounded-full border px-3 py-1 text-xs font-bold tracking-wide"
-            style={{ borderColor: "var(--gold-hairline-solid)" }}
+            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
           >
             {access.teamRole === "owner"
               ? dict.teamRoleOwner
@@ -125,7 +126,7 @@ export default async function EventReportPage({
 
       <section
         className="mt-4 rounded-3xl border p-5 shadow-sm"
-        style={{ borderColor: "var(--gold-hairline-strong)" }}
+        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         aria-label={dict.reportTitle}
       >
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -134,7 +135,7 @@ export default async function EventReportPage({
               <dt className="chrome-ink-2 text-xs font-bold uppercase tracking-wide">
                 {label}
               </dt>
-              <dd className="mt-1 text-4xl font-bold" style={{ color: "var(--gold-text)" }}>
+              <dd className="mt-1 text-4xl font-bold" style={{ color: "var(--vivid-deep)" }}>
                 {value}
               </dd>
             </div>
@@ -143,13 +144,13 @@ export default async function EventReportPage({
             <dt className="chrome-ink-2 text-xs font-bold uppercase tracking-wide">
               {dict.reportAttendance}
             </dt>
-            <dd className="mt-1 text-4xl font-bold" style={{ color: "var(--gold-text)" }}>
+            <dd className="mt-1 text-4xl font-bold" style={{ color: "var(--vivid-deep)" }}>
               {report.attendancePct}%
             </dd>
           </div>
         </dl>
 
-        <h2 className="mt-6 font-serif text-xl font-semibold">
+        <h2 className="mt-6 chrome-title text-xl">
           {dict.reportMeals}
         </h2>
         {Object.keys(report.meals).length === 0 ? (
@@ -173,11 +174,11 @@ export default async function EventReportPage({
         <Link
           href={`/events/${id}`}
           className="pill-action rounded-full border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: "var(--gold-hairline-solid)" }}
+          style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         >
           {dict.reportBackToEvent}
         </Link>
       </div>
-    </main>
+    </main></OrganizerShell>
   );
 }

@@ -396,7 +396,7 @@ export default function Hall3DView({
               onClick={b.go}
               className="min-h-[44px] rounded-full border px-4 py-2 text-sm font-bold"
               style={active
-                ? { borderColor: theme.gold, background: theme.gold, color: theme.ink }
+                ? { borderColor: "var(--vivid)", background: "var(--vivid)", color: "var(--vivid-ink)" }
                 : { borderColor: `${theme.gold}88`, color: theme.ink }}
             >
               {b.label}

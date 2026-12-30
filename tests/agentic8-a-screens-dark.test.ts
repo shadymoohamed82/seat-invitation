@@ -8,8 +8,9 @@
  *     the bg-black/10 chip gets a visible dark ground.
  *  2. Report stat numerals + home client-label chip hardcoded the
  *     light gold #8A6D1B as text — 3.39–3.77:1 on dark grounds
- *     (and a raw hex in a component). They now use --gold-text,
- *     the verified pair that re-derives per theme.
+ *     (and a raw hex in a component). Identity33: they now use
+ *     --vivid-deep, the vivid action's text pair re-derived per
+ *     theme (AA on cloud/white light, on night dark).
  *  3. verify:screens DARK=1 set localStorage but never asserted
  *     the dark class actually applied — a silent light render
  *     would have passed as a "dark" screenshot. The harness now
@@ -37,15 +38,21 @@ describe("agentic8-a dark matrix defects", () => {
     );
   });
 
-  it("report numerals and client-label chip use --gold-text, no raw light gold", () => {
+  it("report numerals and client-label chip use --vivid-deep, no raw light gold", () => {
     for (const f of [
       "src/app/events/[id]/report/page.tsx",
       "src/app/home/ClientLabelEditor.tsx",
     ]) {
       const src = read(f);
       expect(src).not.toContain('color: "#8A6D1B"');
-      expect(src).toContain('color: "var(--gold-text)"');
+      expect(src).not.toContain('color: "var(--gold-text)"');
+      expect(src).toContain('color: "var(--vivid-deep)"');
     }
+    // The pair itself, both themes: light deep-lime on white
+    // cloud surface, dark lifted lime on the night surface.
+    const tokens = read("src/app/tokens.css");
+    expect(tokens).toContain("--vivid-deep: #3f6212");
+    expect(tokens).toContain("--vivid-deep: #a3d635");
     // Creation stepper current-step label: measured 3.77:1 in the
     // dark matrix (gold-deep on the night ground). Final-A: gold
     // is wedding-only — a non-wedding occasion label is its world
@@ -91,7 +98,13 @@ describe("agentic8-a dark matrix defects", () => {
   it("global-error honours the stored dark theme (no light flash)", () => {
     const src = read("src/app/global-error.tsx");
     expect(src).toContain('localStorage.getItem("theme")');
-    expect(src).toContain('dark ? "#171310" : "#faf6ef"');
+    // Identity33 cloud/night, vivid action — never the old warm
+    // ivory ground or the evergreen night.
+    expect(src).toContain('dark ? "#0b1740" : "#eef6ff"');
+    expect(src).toContain('"#c8f542"');
+    expect(src).not.toContain("#171310");
+    expect(src).not.toContain("#faf6ef");
+    expect(src).not.toContain("#0d231a");
   });
 
   it("verify:screens asserts theme and direction on every cell", () => {

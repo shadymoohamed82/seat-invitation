@@ -26,6 +26,7 @@ import {
   TableConstellation,
 } from "@/components/shared/loading";
 import Link from "next/link";
+import identity from "@/components/identity33/identity.module.css";
 
 function Toggles() {
   return (
@@ -49,7 +50,7 @@ function StateFrame({
   children?: ReactNode;
 }) {
   return (
-    <main className="mx-auto max-w-xl px-4 pb-16 pt-6">
+    <main className={`mx-auto max-w-xl px-4 pb-16 pt-6 ${identity.scope}`}>
       <Toggles />
       <section
         className="card-live mt-6 px-6 pb-10 pt-14 text-center"
@@ -59,10 +60,10 @@ function StateFrame({
             "inset 0 0 0 1px var(--gold-hairline), 0 18px 44px -28px rgba(59,42,30,0.45)",
         }}
       >
-        <p aria-hidden="true" className="text-[10px]" style={{ color: "var(--gold-eyebrow)" }}>
+        <p aria-hidden="true" className="text-[10px]" style={{ color: "var(--vivid-deep)" }}>
           ◆
         </p>
-        <h1 className="font-serif mt-3 text-3xl font-semibold leading-tight">
+        <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight">
           {title}
         </h1>
         {children}
@@ -245,7 +246,7 @@ export function InviteLoadingSkeleton({
   }
   return (
     <DelayedLoading>
-    <main className="mx-auto max-w-xl px-4 pb-16 pt-6">
+    <main className={`mx-auto max-w-xl px-4 pb-16 pt-6 ${identity.scope}`}>
       <LoadingRegion label={dict.nightBeingSet}>
       <div className="flex justify-end gap-2">
         <Skeleton className="h-7 w-7 rounded-full" />

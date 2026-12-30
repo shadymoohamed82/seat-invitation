@@ -245,7 +245,7 @@ export default function ExceptionInbox({
         <span aria-hidden className="bg-gold-solid h-2 w-2 rounded-full" />
         {dict.calmInboxTitle}
       </h3>
-      <ul className="mt-1 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
+      <ul className="mt-1 divide-y" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
         {producer.card && <ProducerRow producer={producer} />}
         {visible.map((row, i) => renderRow(row, i === 0 && !producer.card))}
         {hidden > 0 && (

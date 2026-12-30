@@ -275,7 +275,7 @@ export default function ApprovalQueue({
     <section
       id="seat-requests"
       className="mt-6 border-t pt-4"
-      style={{ borderColor: "var(--gold-hairline)" }}
+      style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
     >
       {/* No bare counter: Needs-you already counts these people
           with their unit; the rows below are the list itself. */}
@@ -300,7 +300,7 @@ export default function ApprovalQueue({
               type="button"
               onClick={() => bulk("approve-clean")}
               disabled={busy || cleanCount === 0}
-              className="btn-gold rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50"
+              className="btn-gold rounded-full px-4 py-2 text-sm font-bold"
             >
               {dict.queueApproveClean.replace("{count}", String(cleanCount))}
             </button>

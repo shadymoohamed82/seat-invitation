@@ -21,8 +21,8 @@ describe("favicon.ico", () => {
     expect(fs.existsSync(file)).toBe(true);
     const buf = fs.readFileSync(file);
     expect([...buf.subarray(0, 4)]).toEqual([0x00, 0x00, 0x01, 0x00]);
-    // ICO directory count (bytes 4-5, little-endian): 16/32/48.
-    expect(buf.readUInt16LE(4)).toBe(3);
+    // ICO directory count (bytes 4-5, little-endian): 16/32/48/64.
+    expect(buf.readUInt16LE(4)).toBe(4);
     expect(buf.length).toBeGreaterThan(1000);
   });
 

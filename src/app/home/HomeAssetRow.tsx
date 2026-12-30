@@ -30,7 +30,7 @@ export default function HomeAssetRow({
       id={id}
       data-home-asset={asset}
       className="group scroll-mt-8 border-t"
-      style={{ borderColor: "var(--gold-hairline)" }}
+      style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
     >
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">

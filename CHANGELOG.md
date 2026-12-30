@@ -7,6 +7,15 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Identity33 whole-platform identity (2026-12-30): one
+  celebration system on every page — cloud/sky light and deep-
+  night dark, vivid pill primary, Montserrat/Cairo display+UI,
+  one public/organizer/guest/door chrome, named back, states,
+  loading/error/docs/OG/favicon in the same identity; occasion
+  accent and ritual vary inside the system only. Content
+  hierarchy/tone researched (NN/g, GOV.UK, Carbon) and applied
+  per journey. FIX-closer pending Shady eyes/phone.
+
 - Design32 celebration round (2026-12-30): bold immersive
   public scene in light/dark with floating product surfaces,
   larger invitation names/seal, named BackLink navigation and

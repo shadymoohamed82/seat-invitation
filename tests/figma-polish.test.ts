@@ -1,9 +1,11 @@
 /**
  * Figma-polish round (base 7bf413d) — final polish + journey audit.
- * Pins: warm ivory/night chrome (no grey/white), gold-as-text
- * migration, bilingual error boundaries, viewport theme-color,
- * and the identity polish layer. Constants: flags untouched,
- * no automatic sending, guest/door no price/lock/jargon.
+ * Pins superseded by Identity33 (approved boards 2026-12-30):
+ * cloud light / deep-night dark chrome, vivid lime the one
+ * action, gold-as-text migration inside invitation worlds,
+ * bilingual error boundaries, viewport theme-color, one card
+ * radius. Constants: flags untouched, no automatic sending,
+ * guest/door no price/lock/jargon.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,26 +15,40 @@ import { contrastRatio } from "@/lib/types";
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
-describe("figma polish — chrome joins the Arch-in-the-Night identity", () => {
-  it("light chrome is ivory paper + ivory card, never grey/white", () => {
-    expect(CHROME_LIGHT.bg).toBe("#FAF6EF");
-    expect(CHROME_LIGHT.surface).toBe("#FFFDF8");
-    expect(CHROME_LIGHT.ink).toBe("#2A1D13");
-    expect(CHROME_LIGHT.ink3).toBe("#7A6748");
+describe("figma polish — chrome joins the one Identity33 system", () => {
+  it("light chrome is cloud ground + white cloud surface, deep-sky ink", () => {
+    expect(CHROME_LIGHT.bg).toBe("#EEF6FF");
+    expect(CHROME_LIGHT.surface).toBe("#FFFFFF");
+    expect(CHROME_LIGHT.ink).toBe("#06263F");
+    expect(CHROME_LIGHT.ink3).toBe("#47657C");
+    expect(CHROME_LIGHT.accentSolid).toBe("#C8F542");
+    expect(CHROME_LIGHT.onAccent).toBe("#0A1A05");
+    expect(contrastRatio(CHROME_LIGHT.ink, CHROME_LIGHT.bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(CHROME_LIGHT.ink3, CHROME_LIGHT.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(CHROME_LIGHT.ink3, CHROME_LIGHT.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(CHROME_LIGHT.onAccent, CHROME_LIGHT.accentSolid)).toBeGreaterThanOrEqual(4.5);
   });
-  it("dark chrome is the warm night scale, ivory ink", () => {
-    expect(CHROME_DARK.bg).toBe("#171310");
-    expect(CHROME_DARK.surface).toBe("#241D16");
-    expect(CHROME_DARK.ink).toBe("#F5EEDD");
+  it("dark chrome is the deep-night scale, cloud ink, vivid action", () => {
+    expect(CHROME_DARK.bg).toBe("#0B1740");
+    expect(CHROME_DARK.surface).toBe("#101D42");
+    expect(CHROME_DARK.ink).toBe("#EEF3FF");
+    expect(CHROME_DARK.ink3).toBe("#A9BDE6");
+    expect(CHROME_DARK.accentSolid).toBe("#C8F542");
+    expect(CHROME_DARK.onAccent).toBe("#0A1A05");
+    expect(contrastRatio(CHROME_DARK.ink, CHROME_DARK.bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(CHROME_DARK.ink3, CHROME_DARK.overlay)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(CHROME_DARK.accent, CHROME_DARK.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(CHROME_DARK.onAccent, CHROME_DARK.accentSolid)).toBeGreaterThanOrEqual(4.5);
   });
-  it("tokens.css mirrors the warm chrome in both modes (S9)", () => {
+  it("tokens.css mirrors the cloud/night chrome in both modes (S9)", () => {
     const css = read("src/app/tokens.css");
-    expect(css).toContain("--chrome-bg: #faf6ef");
-    expect(css).toContain("--chrome-bg: #171310");
-    expect(css).not.toContain("--chrome-bg: #faf9f7");
-    expect(css).not.toContain("--chrome-surface: #ffffff");
+    expect(css).toContain("--chrome-bg: #eef6ff");
+    expect(css).toContain("--chrome-bg: #0b1740");
+    expect(css).toContain("--chrome-surface: #ffffff");
+    expect(css).toContain("--chrome-surface: #101d42");
+    expect(css).toContain("--chrome-accent-solid: #c8f542");
+    expect(css).not.toContain("--chrome-bg: #faf6ef");
+    expect(css).not.toContain("--chrome-bg: #171310");
   });
 });
 
@@ -91,20 +107,33 @@ describe("figma polish — no guest/door dead end on error", () => {
     expect(err).toContain("dict.errorTitle");
     expect(err).toContain("dict.tryAgain");
     expect(err).toContain("var(--arch-radius)");
-    expect(err).toContain("var(--evergreen-12)");
+    // Identity33 cloud/night card, what + remedy, vivid retry —
+    // no evergreen/xmas third identity on the error surface.
+    expect(err).toContain("var(--chrome-surface)");
+    expect(err).toContain("var(--chrome-ink)");
+    expect(err).toContain("dict.errorWhy");
+    expect(err).toContain("dict.errorNext");
+    expect(err).toContain("btn-gold");
+    expect(err).not.toContain("evergreen");
+    expect(err).not.toContain("xmas");
     expect(err.replace(/\/\*[\s\S]*?\*\//g, "").toLowerCase()).not.toMatch(/price|subscription|lock/);
   });
   it("global error carries its own document and one language only", () => {
     const err = read("src/app/global-error.tsx");
     expect(err).toContain("seat-invitation-lang=ar");
     expect(err).toContain('dir={lang === "ar" ? "rtl" : "ltr"}');
-    expect(err).toContain("#0d231a");
+    expect(err).toContain('dark ? "#0b1740" : "#eef6ff"');
+    expect(err).toContain('"#c8f542"');
+    expect(err).not.toContain("#0d231a");
+    expect(err).not.toContain("#153222");
   });
-  it("browser chrome theme-color follows ivory / evergreen night", () => {
+  it("browser chrome theme-color follows cloud / deep night", () => {
     const layout = read("src/app/layout.tsx");
     expect(layout).toContain("export const viewport");
-    expect(layout).toContain('"#faf6ef"');
-    expect(layout).toContain('"#0d231a"');
+    expect(layout).toContain('"#eef6ff"');
+    expect(layout).toContain('"#0b1740"');
+    expect(layout).not.toContain("#faf6ef");
+    expect(layout).not.toContain("#0d231a");
     expect(layout).toContain('viewportFit: "cover"');
   });
 });
@@ -117,9 +146,12 @@ describe("figma polish — identity layer consistency", () => {
     expect(identity).toContain("--figma-radius-arch: var(--arch-radius)");
   });
   it("one card radius, 44px primary target", () => {
-    // S9: one card radius = --card-radius (16px, was figma alias);
-    // 44px primary = --cta-min-h on the single .btn-gold site.
-    expect(identity).toContain("--card-radius: 16px");
+    // Identity33: one card radius = --card-radius 26px; the
+    // Figma alias resolves through it (one source, no second
+    // radius). 44px primary = --cta-min-h on .btn-gold.
+    expect(identity).toContain("--card-radius: 26px");
+    expect(identity).toContain("--figma-radius-card: var(--card-radius)");
+    expect(identity).not.toContain("--card-radius: 16px");
     expect(identity).toContain("border-radius: var(--card-radius)");
     expect(identity).toContain("--cta-min-h: 2.75rem");
     expect(identity).toContain("min-height: var(--cta-min-h)");

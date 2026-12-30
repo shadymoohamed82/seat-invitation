@@ -5,7 +5,7 @@
  * whole document, so it carries its own html/body and inline styles
  * (no stylesheet can be trusted at this point) and reads the language
  * cookie directly, rendering ONE language only. Same arch, same
- * evergreen night, same two ways out as error.tsx.
+ * cloud/night identity, same two ways out as error.tsx.
  */
 import { useEffect, useState } from "react";
 
@@ -60,7 +60,7 @@ export default function GlobalError({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: dark ? "#171310" : "#faf6ef",
+          background: dark ? "#0b1740" : "#eef6ff",
           fontFamily: "system-ui, sans-serif",
           padding: "1rem",
           boxSizing: "border-box",
@@ -73,9 +73,9 @@ export default function GlobalError({
             width: "100%",
             textAlign: "center",
             padding: "3rem 1.5rem",
-            background: "linear-gradient(160deg, #153222, #0d231a)",
-            color: "#f7efdc",
-            border: "1px solid rgb(201 162 39 / 0.55)",
+            background: dark ? "#101d42" : "#ffffff",
+            color: dark ? "#eef3ff" : "#06263f",
+            border: dark ? "1px solid #263a75" : "1px solid #d4e2f2",
             borderRadius: "999px 999px 24px 24px",
             boxSizing: "border-box",
           }}
@@ -87,7 +87,7 @@ export default function GlobalError({
               fontWeight: 600,
               letterSpacing: lang === "ar" ? 0 : "0.28em",
               textTransform: "uppercase",
-              color: "#e7c873",
+              color: dark ? "#c8f542" : "#084a7a",
             }}
           >
             {copy.brand}
@@ -95,7 +95,7 @@ export default function GlobalError({
           <h1 style={{ margin: "1rem 0 0", fontSize: "2.25rem", lineHeight: 1.15 }}>
             {copy.title}
           </h1>
-          <p style={{ margin: "1rem auto 0", maxWidth: "24rem", fontSize: "0.875rem", lineHeight: 1.7, opacity: 0.85 }}>
+          <p style={{ margin: "1rem auto 0", maxWidth: "24rem", fontSize: "0.875rem", lineHeight: 1.7, opacity: 0.92 }}>
             {copy.body}
           </p>
           <div style={{ marginTop: "2rem", display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
@@ -106,9 +106,9 @@ export default function GlobalError({
                 minHeight: "2.75rem",
                 padding: "0.75rem 1.5rem",
                 borderRadius: "999px",
-                border: "1px solid #c9a227",
-                background: "#2a1d13",
-                color: "#f5eedd",
+                border: "1px solid #3f6212",
+                background: "#c8f542",
+                color: "#0a1a05",
                 fontSize: "0.875rem",
                 fontWeight: 700,
                 cursor: "pointer",
@@ -124,8 +124,8 @@ export default function GlobalError({
                 minHeight: "2.75rem",
                 padding: "0.75rem 1.5rem",
                 borderRadius: "999px",
-                border: "1px solid rgb(201 162 39 / 0.55)",
-                color: "#f7efdc",
+                border: dark ? "1px solid #3d57a3" : "1px solid #a9c3de",
+                color: dark ? "#eef3ff" : "#06263f",
                 fontSize: "0.875rem",
                 fontWeight: 700,
                 textDecoration: "none",

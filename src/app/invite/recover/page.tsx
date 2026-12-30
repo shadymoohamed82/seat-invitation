@@ -5,6 +5,7 @@ import Link from "next/link";
 import ResendLink, { type RecoverPath } from "@/components/ResendLink";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
+import identity from "@/components/identity33/identity.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -43,11 +44,11 @@ export default async function RecoverPage({
       : undefined;
 
   return (
-    <main className="rise mx-auto max-w-xl px-4 pb-16 pt-6">
+    <main className={`rise mx-auto max-w-xl px-4 pb-16 pt-6 ${identity.scope}`}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="eyebrow eyebrow-gold">{dict.brand}</p>
-          <h1 className="font-serif mt-2 text-4xl font-semibold leading-tight">
+          <h1 className="mt-2 text-4xl font-extrabold leading-tight tracking-tight">
             {dict.recoverTitle}
           </h1>
         </div>

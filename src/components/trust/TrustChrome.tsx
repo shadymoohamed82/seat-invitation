@@ -12,8 +12,7 @@ import type { ReactNode } from "react";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { APP_VERSION } from "@/lib/version";
 import { hasSupportContact, supportContact } from "@/lib/shared/support-contact";
-import ArchMark from "@/components/design/ArchMark";
-import { LanguageToggle } from "@/components/LanguageProvider";
+import PublicHeader from "@/components/design/PublicHeader";
 import { localizedHref } from "@/lib/shared/public-lang";
 
 const FOOTER_COPY = {
@@ -44,19 +43,8 @@ export function TrustShell({
           help/privacy is not inside an account (templates
           precedent). Brand home + sign-in + language, then the
           one plain title. */}
-      <header data-public-header className="flex items-center justify-between gap-3">
-        <Link href={localizedHref("/", lang)} className="flex min-h-11 min-w-0 items-center gap-2 font-bold">
-          <ArchMark className="h-7 w-7 shrink-0" />
-          <span className="truncate">{dict.brand}</span>
-        </Link>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <Link href={localizedHref("/home", lang)} className="inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-bold" style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
-            {dict.landingHostSignIn}
-          </Link>
-          <LanguageToggle />
-        </div>
-      </header>
-      <h1 className="chrome-title mt-8 text-4xl leading-tight">{title}</h1>
+      <PublicHeader dict={dict} lang={lang} />
+      <h1 className="display-promise mt-8 leading-tight" style={{ fontSize: "clamp(2.2rem,6vw,3.6rem)" }}>{title}</h1>
       <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{what}</p>
       <div className="mt-10 space-y-8">{children}</div>
       <TrustContact dict={dict} />

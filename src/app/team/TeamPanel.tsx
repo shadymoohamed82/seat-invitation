@@ -215,7 +215,7 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
         <h2 className="chrome-title text-2xl">{dict.teamYourTeams}</h2>
         {workspaces.length === 0 ? (
           teamsLoaded && !loadFailed ? (
-            <p className="mt-2 text-sm leading-relaxed chrome-ink-2">{dict.teamEmpty}</p>
+            <p data-team-empty className="chrome-card mt-3 p-5 text-sm font-semibold leading-relaxed">{dict.teamEmpty}</p>
           ) : null
         ) : (
           <div className="mt-3 flex flex-wrap gap-2">

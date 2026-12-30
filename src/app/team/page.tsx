@@ -6,6 +6,7 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import { teamWorkspacesEnabled } from "@/lib/shared/team-mode";
 import HostHeader from "@/components/HostHeader";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 import TeamPanel from "./TeamPanel";
 import { signInHref } from "@/lib/shared/self-serve-journey";
 
@@ -36,7 +37,7 @@ export default async function TeamPage({
   const session = await verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
   const { invite } = await searchParams;
   return (
-    <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <HostHeader eyebrow={dict.brand} title={dict.teamTitle} subline={dict.teamWhat} spineVariant="business" />
       {!session ? (
         <p className="mt-8 text-sm leading-relaxed chrome-ink-2">
@@ -46,6 +47,6 @@ export default async function TeamPage({
       ) : (
         <TeamPanel dict={dict} inviteToken={invite ?? null} />
       )}
-    </main>
+    </main></OrganizerShell>
   );
 }

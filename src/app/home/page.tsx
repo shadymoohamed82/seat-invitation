@@ -12,6 +12,7 @@ import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 import { listVenues } from "@/features/seating";
 import { toTablePreviews } from "@/lib/shared/table-preview";
 import HostHeader from "@/components/HostHeader";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import EventCard from "./EventCard";
 import HomeNeedsYou from "./HomeNeedsYou";
@@ -118,10 +119,10 @@ export default async function OrganizerHomePage({
   const params = await searchParams;
   if (!sessionLoad.ok) {
     return (
-      <main className="room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4">
+      <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4">
         <HostHeader eyebrow={dict.brand} title={dict.homeTitle} slim />
         <HomeLoadFailed dict={dict} retryHref={homeRetryHref(params.view)} />
-      </main>
+      </main></OrganizerShell>
     );
   }
   const session = sessionLoad.data;
@@ -129,7 +130,7 @@ export default async function OrganizerHomePage({
   if (session && nextPath) redirect(nextPath);
 
   return (
-    <main className="room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4">
       {!session ? (
         <>
           <HostHeader
@@ -144,7 +145,7 @@ export default async function OrganizerHomePage({
               the two divisions, named by their own headings;
               the palette returns signed-in, over own events. */}
           <section id="start" className="chrome-card home-anchor shape-home-start scroll-mt-8" aria-label={dict.newEvent}>
-            <h2 className="font-serif text-2xl font-semibold">{dict.homeSignedOutCeremony}</h2>
+            <h2 className="chrome-title text-2xl">{dict.homeSignedOutCeremony}</h2>
             <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.homeStarterWhat}</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <Link
@@ -197,7 +198,7 @@ export default async function OrganizerHomePage({
       ) : (
         <SignedInHome accountId={session.account.id} requestedView={params.view} />
       )}
-    </main>
+    </main></OrganizerShell>
   );
 }
 

@@ -10,6 +10,7 @@ import { dismissRejected } from "@/lib/checkin-queue";
 import SampleBadge from "@/components/SampleBadge";
 import { recoverHref } from "@/lib/shared/share-link";
 import type { DoorCtx } from "./door-ctx";
+import identity from "@/components/identity33/identity.module.css";
 
 export interface DoorBlocks {
   rushBlock: ReactNode; scanBlock: ReactNode; typeCodeBlock: ReactNode;
@@ -24,10 +25,10 @@ export function doorShell(ctx: DoorCtx, blocks: DoorBlocks) {
   const { rushBlock, scanBlock, typeCodeBlock, noticeBlock, resultBlock,
     searchBlock, detailBlock, listBlock } = blocks;
 return (
-  <main className="door-screen mx-auto max-w-xl px-4 pb-16 pt-4">
+  <main className={`door-screen mx-auto max-w-xl px-4 pb-16 pt-4 ${identity.scope}`}>
     <header className="flex min-h-12 items-center gap-2">
       <div className="min-w-0 flex-1">
-        <h1 className="break-words text-xl font-semibold leading-tight [overflow-wrap:anywhere]">
+        <h1 className="break-words text-xl font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere]">
           {eventName ? <SansDigits text={eventName} /> : dict.doorCheckIn}
         </h1>
         {eventDate && (
@@ -58,7 +59,7 @@ return (
           type="button"
           onClick={() => void loadMeta()}
           className="pill-action mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
-          style={{ borderColor: "var(--gold-hairline-solid)" }}
+          style={{ borderColor: "var(--chrome-line-strong)" }}
         >
           {dict.tryAgain}
         </button>
@@ -81,8 +82,8 @@ return (
     {/* Security A: no door credential on this device — the event
         link alone cannot open the door. */}
     {eventName && doorLocked && !unlocked && (
-      <section className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4" style={{ borderColor: "var(--gold-hairline)" }} aria-label={dict.doorLinkGateTitle}>
-        <h2 className="font-serif text-xl font-semibold">{dict.doorLinkGateTitle}</h2>
+      <section className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4" style={{ borderColor: "var(--chrome-line)" }} aria-label={dict.doorLinkGateTitle}>
+        <h2 className="text-xl font-extrabold tracking-tight">{dict.doorLinkGateTitle}</h2>
         <p className="mt-1 text-sm opacity-70">{dict.doorLinkGateWhy}</p>
         {/* Ready-A: a locked gate still owes one next step — paste
             the full door link the host sent (credential included). */}
@@ -96,10 +97,10 @@ return (
     {eventName && pinSet && !unlocked && (
       <section
         className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
-        style={{ borderColor: "var(--gold-hairline)" }}
+        style={{ borderColor: "var(--chrome-line)" }}
         aria-label={dict.doorPinGateTitle}
       >
-        <h2 className="font-serif text-xl font-semibold">
+        <h2 className="text-xl font-extrabold tracking-tight">
           {dict.doorPinGateTitle}
         </h2>
         <p className="mt-1 text-sm opacity-70">{dict.doorPinGateWhy}</p>
@@ -121,7 +122,7 @@ return (
             inputMode="numeric"
             autoComplete="off"
             className="mt-2 w-full rounded-xl border bg-[var(--chrome-surface)] px-4 py-3 text-center font-mono text-xl tracking-[0.2em]"
-            style={{ borderColor: "var(--gold-hairline-strong)" }}
+            style={{ borderColor: "var(--chrome-line-strong)" }}
           />
         </label>
         {pinError && (
@@ -212,7 +213,7 @@ return (
     )}
 
     {finished && unlocked && (
-      <p className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline)" }}>
+      <p className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4 text-sm font-semibold" style={{ borderColor: "var(--chrome-line)" }}>
         {dict.doorFinishedTitle} — {dict.doorFinishedWhy}
       </p>
     )}
@@ -236,7 +237,7 @@ return (
             type="button"
             onClick={() => setScanOpen(true)}
             className="mt-6 w-full rounded-full border px-6 py-3.5 text-sm font-bold"
-            style={{ borderColor: "var(--gold-hairline-solid)" }}
+            style={{ borderColor: "var(--chrome-line-strong)" }}
           >
             {dict.doorScanInstead}
           </button>
@@ -271,7 +272,7 @@ return (
           type="button"
           onClick={retryHistory}
           className="pill-action mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
-          style={{ borderColor: "var(--gold-hairline-solid)" }}
+          style={{ borderColor: "var(--chrome-line-strong)" }}
         >
           {dict.tryAgain}
         </button>
@@ -282,9 +283,9 @@ return (
     {finished && unlocked && arrivedList.length > 0 && (
       <section
         className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
-        style={{ borderColor: "var(--gold-hairline)" }}
+        style={{ borderColor: "var(--chrome-line)" }}
       >
-        <h2 className="font-serif text-xl font-semibold">
+        <h2 className="text-xl font-extrabold tracking-tight">
           {dict.doorArrivedList.replace(
             "{count}",
             formatGuestCount(

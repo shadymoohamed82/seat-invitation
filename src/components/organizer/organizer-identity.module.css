@@ -1,0 +1,192 @@
+/* Identity33 Lane B — ONE organizer identity.
+   The Design32 approved scene (day sky / deep night, one vivid
+   accent, bold sans display, cloud surfaces, vivid pill primary)
+   carried into every organizer surface through this single
+   scoped layer. Existing tokens only (--scene-* / --vivid* /
+   --chrome-* from tokens.css, untouched by this lane): light =
+   sky over cloud, dark = night over deep cloud, same grammar.
+   Content distribution (NN/g empty-state + GOV.UK error +
+   progressive-disclosure research, Waheed): eyebrow → bold
+   title → one plain subline → ONE vivid next step → cloud
+   cards in importance order → quiet secondaries → one footer.
+   `.shell.shell` doubling is deliberate: legacy unlayered rules
+   (.host-interior button.rounded-full{12px}, gold CTA vars)
+   otherwise square/re-gold the pill; the token/global lane
+   should delete those layers, then the doubling can go.
+   Guest/door/public never mount the shell, so their worlds
+   (seal gold, paper, night door) are untouched. */
+
+.shell {
+  --org-cloud: color-mix(in srgb, var(--chrome-surface) 80%, var(--scene-sky-horizon));
+  --org-cloud-soft: color-mix(in srgb, var(--chrome-surface) 62%, var(--scene-sky-horizon));
+  --org-line: color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line));
+  --org-shadow: 0 22px 44px -26px color-mix(in srgb, var(--scene-deep) 55%, transparent);
+  min-height: 100dvh;
+  color: var(--chrome-ink);
+  background:
+    radial-gradient(80% 42% at 50% -6%, var(--scene-glow), transparent 68%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--scene-sky-mid) 34%, var(--chrome-bg)),
+      color-mix(in srgb, var(--scene-sky-horizon) 58%, var(--chrome-bg)) 340px,
+      color-mix(in srgb, var(--scene-sky-horizon) 32%, var(--chrome-bg)) 720px);
+}
+.shell ::selection { background: var(--vivid); color: var(--vivid-ink); }
+
+/* One footer grammar: brand — tagline, quiet cloud pill. */
+.footer {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem;
+  inline-size: fit-content; max-inline-size: calc(100% - 2rem);
+  margin: 3.5rem auto 0; padding: .65rem 1.1rem;
+  border: 1px solid var(--org-line); border-radius: 999px;
+  background: var(--org-cloud); box-shadow: var(--org-shadow);
+  font-size: .82rem; color: var(--chrome-ink-2);
+}
+.footer strong { color: var(--chrome-ink); font-weight: 850; letter-spacing: -.01em; }
+.footer i { inline-size: .5rem; block-size: .5rem; border-radius: 999px; background: var(--vivid); flex: none; }
+
+/* Bold sans display: organizer titles speak like the scene
+   promise (Inter/Plex, tight EN, zero tracking AR) — serif
+   stays inside the invitation artefact/preview only. */
+.shell.shell :global(.chrome-title) {
+  font-family: var(--font-ui-en); font-weight: 850; letter-spacing: -.025em; line-height: 1.12;
+}
+:global(html[dir="rtl"]) .shell.shell :global(.chrome-title) {
+  font-family: var(--font-ui-ar); letter-spacing: 0; line-height: 1.3; font-weight: 700;
+}
+.shell.shell :global(.eyebrow-gold) { color: var(--vivid-deep); font-weight: 800; }
+:global(html.dark) .shell.shell :global(.eyebrow-gold) { color: var(--vivid); }
+
+/* The ONE primary: vivid pill everywhere (btn-gold is the
+   existing one-primary contract class; fill is vivid here,
+   exactly as .scene-panel [data-landing-primary]). */
+.shell.shell :global(.btn-gold) {
+  background: var(--vivid); color: var(--vivid-ink);
+  border: 1px solid color-mix(in srgb, var(--vivid-ink) 22%, transparent);
+  border-radius: 999px; min-height: 2.75rem; font-weight: 800;
+  box-shadow: 0 16px 34px -14px color-mix(in srgb, var(--vivid) 75%, transparent);
+}
+.shell.shell :global(.btn-gold:hover:not(:disabled)) { background: var(--vivid-hover); color: var(--vivid-ink); border-color: color-mix(in srgb, var(--vivid-ink) 30%, transparent); }
+.shell.shell :global(.btn-gold:active:not(:disabled)) { transform: translateY(1px); }
+.shell.shell :global(.btn-gold:disabled) {
+  background: color-mix(in srgb, var(--vivid) 38%, var(--org-cloud));
+  color: var(--vivid-ink); box-shadow: none; cursor: not-allowed;
+}
+.shell.shell :global(.btn-gold:focus-visible),
+.shell.shell :global(.chrome-btn-secondary:focus-visible),
+.shell.shell :global(.pill-action:focus-visible),
+.shell.shell :global([data-back-link]:focus-visible) {
+  outline: 3px solid var(--scene-blue); outline-offset: 3px;
+}
+
+/* Quiet secondaries: cloud pills, never competing vivid. */
+.shell.shell :global(.chrome-btn-secondary),
+.shell.shell :global(.pill-action),
+.shell.shell :global(.host-action-pill) {
+  background: var(--org-cloud); color: var(--chrome-ink);
+  border: 1px solid var(--org-line); border-radius: 999px; min-height: 2.75rem;
+  font-weight: 700; box-shadow: none;
+}
+.shell.shell :global(.chrome-btn-secondary:hover:not(:disabled)),
+.shell.shell :global(.pill-action:hover:not(:disabled)),
+.shell.shell :global(.host-action-pill:hover) {
+  border-color: var(--vivid-deep); color: var(--chrome-ink); background: var(--org-cloud-soft);
+}
+.shell.shell :global(.chrome-btn-secondary[aria-pressed="true"]) {
+  background: var(--scene-deep); color: var(--scene-deep-ink); border-color: var(--scene-deep);
+}
+
+/* Cloud surfaces: cards float on sky/night, bento radius. */
+.shell.shell :global(.chrome-card),
+.shell.shell :global(.card-admin) {
+  background: var(--org-cloud); color: var(--chrome-ink);
+  border: 1px solid var(--org-line); border-radius: 1.5rem; box-shadow: var(--org-shadow);
+}
+.shell.shell :global(.chrome-bg) { background: transparent; }
+.shell.shell :global(.chrome-surface),
+.shell.shell :global(.chrome-raised) { background: var(--org-cloud); }
+.shell.shell :global(.chrome-input) {
+  background: var(--org-cloud); border-color: var(--org-line); border-radius: 999px;
+}
+.shell.shell :global(textarea.chrome-input) { border-radius: 1.25rem; }
+.shell.shell :global(.chrome-input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--vivid) 65%, transparent); outline-offset: 1px;
+  border-color: var(--vivid-deep);
+}
+
+/* One nav grammar: cloud pill bar, deep active, vivid next. */
+.shell.shell :global(.wayfinding-bar) {
+  background: var(--org-cloud); border-color: var(--org-line); box-shadow: var(--org-shadow);
+}
+.shell.shell :global(.wayfinding-brand svg) { color: var(--vivid-deep); }
+:global(html.dark) .shell.shell :global(.wayfinding-brand svg) { color: var(--vivid); }
+.shell.shell :global(.wayfinding-link.is-active) {
+  background: var(--scene-deep); color: var(--scene-deep-ink); box-shadow: none;
+}
+.shell.shell :global(.wayfinding-link.is-active::after) { background: var(--vivid); }
+.shell.shell :global(.wayfinding-link.is-next) {
+  background: var(--vivid); color: var(--vivid-ink); box-shadow: none; font-weight: 800;
+}
+.shell.shell :global(.wayfinding-link.is-next svg) { color: var(--vivid-ink); }
+.shell.shell :global(.spine-menu) {
+  background: var(--org-cloud); border: 1px solid var(--org-line);
+  border-radius: 1.25rem; box-shadow: var(--org-shadow);
+}
+.shell.shell :global(.spine-menu-item:hover),
+.shell.shell :global(.spine-menu-item:focus-visible) { background: var(--org-cloud-soft); }
+.shell.shell :global(.anchor-nav-link.is-active) {
+  background: var(--scene-deep); color: var(--scene-deep-ink); box-shadow: none;
+}
+.shell.shell :global(.anchor-nav-link.is-active::after) { background: var(--vivid); }
+
+/* Segmented tabs/chips: deep selected, vivid dot — never
+   underline-only, never colour alone (aria-selected/pressed). */
+.shell.shell :global([role="tab"][aria-selected="true"]) {
+  background: var(--scene-deep); color: var(--scene-deep-ink); text-decoration: none;
+}
+.shell.shell :global([role="tablist"]) { background: var(--org-cloud); border-color: var(--org-line); }
+
+/* One back grammar: named destination in a cloud pill. */
+.shell.shell :global([data-back-link]) {
+  background: var(--org-cloud); border: 1px solid var(--org-line);
+  border-radius: 999px; padding-inline: .95rem; margin-block: .6rem;
+  color: var(--chrome-ink); text-decoration: none; box-shadow: var(--org-shadow);
+}
+.shell.shell :global([data-back-link]:hover) { border-color: var(--vivid-deep); }
+
+/* One state grammar: empty/error/success/info = cloud card,
+   icon+word (never colour alone), vivid/deep mark, one path.
+   Empty teaches + offers the path; error says what + fix —
+   copy stays caller/dictionary-owned (GOV.UK/NN/g). */
+.shell.shell :global(.state-notice) {
+  background: var(--org-cloud); border: 1px solid var(--org-line);
+  border-radius: 1.5rem; box-shadow: var(--org-shadow); color: var(--chrome-ink);
+}
+.shell.shell :global(.state-notice-mark) {
+  background: var(--vivid); color: var(--vivid-ink); border-radius: 999px; font-weight: 850;
+}
+.shell.shell :global(.state-notice-error .state-notice-mark) {
+  background: var(--chrome-danger); color: var(--chrome-on-danger);
+}
+.shell.shell :global(.loading-arch-card) {
+  background: var(--org-cloud); border-color: var(--org-line); border-radius: 1.5rem;
+}
+.shell.shell :global(.loading-arch-mark) { color: var(--vivid-deep); }
+:global(html.dark) .shell.shell :global(.loading-arch-mark) { color: var(--vivid); }
+.shell.shell :global(.loading-skel) { background: var(--org-cloud-soft); }
+
+/* Dashboard rail/bottom bar join the night scene: deep ground,
+   vivid active (HostMenu classes edited to scene tokens; these
+   cover FrameNavItem active/next + badges inside the shell). */
+.shell.shell :global(.host-menu-bar) { background: var(--scene-deep); border-top-color: color-mix(in srgb, var(--vivid) 35%, transparent); }
+.shell.shell :global(.host-rail-item-on) { background: color-mix(in srgb, var(--vivid) 18%, transparent); box-shadow: inset 0 0 0 1px var(--vivid); }
+.shell.shell :global(.bg-gold-solid) { background: var(--vivid); color: var(--vivid-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .shell.shell :global(.btn-gold) { transition: none; }
+  .shell.shell :global(.btn-gold:active:not(:disabled)) { transform: none; }
+}
+@media print {
+  .shell { background: none; min-height: auto; }
+  .footer { display: none; }
+  .shell.shell :global(.btn-gold) { box-shadow: none; }
+}

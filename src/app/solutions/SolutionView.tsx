@@ -19,6 +19,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { Dict, Lang } from "@/lib/i18n";
 import PublicHeader from "@/components/design/PublicHeader";
+import PublicFooter from "@/components/design/PublicFooter";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
 import Reveal from "@/components/design/Reveal";
@@ -149,6 +150,7 @@ export function SolutionFooter({
           </Link>
         </p>
       </nav>
+      <PublicFooter dict={dict} lang={lang} />
     </footer>
   );
 }

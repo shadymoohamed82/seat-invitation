@@ -432,7 +432,7 @@ export default function TemplatePicker({
 
   return (
     <section className="mt-6 rounded-2xl border p-4" aria-label={dict.templatesPickTitle}>
-      <h2 className="font-serif text-2xl font-semibold">{dict.templatesPickTitle}</h2>
+      <h2 className="chrome-title text-2xl">{dict.templatesPickTitle}</h2>
       <p className="mt-1 text-sm opacity-70">{dict.templatesPickHint}</p>
 
       {/* Step 5 (D3): the starter templates — everyone, including

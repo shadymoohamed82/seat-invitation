@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { DelayedLoading, LoadingRegion, Skeleton } from "@/components/shared/loading";
 import { accessRoleBanner } from "@/lib/shared/share-link";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 
 export function DeletedView({ eventName }: { eventName: string }) {
   const { dict } = useLang();
@@ -17,7 +18,7 @@ export function DeletedView({ eventName }: { eventName: string }) {
   // with the event name when known, instead of a bare error.
   return (
     <main className="mx-auto max-w-3xl px-4 pt-16 text-center">
-      <p className="font-serif text-3xl font-semibold">
+      <p className="chrome-title text-3xl">
         {dict.eventDeletedTitle}
       </p>
       {eventName && (
@@ -74,8 +75,12 @@ export function DashboardSkeleton() {
   // tall cards) described a dashboard deleted rounds ago and
   // jumped on swap. The wait is named for screen readers.
   const { dict } = useLang();
+  // Shell inside the delay: tier 0 renders NOTHING (no empty
+  // shell div, no theme-derived output); after 200 ms the
+  // skeleton arrives inside the one organizer identity.
   return (
     <DelayedLoading>
+    <OrganizerShell>
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
       <LoadingRegion label={dict.dashboardLoading}>
       <div className="flex items-center gap-3">
@@ -99,6 +104,7 @@ export function DashboardSkeleton() {
       </div>
       </LoadingRegion>
     </main>
+    </OrganizerShell>
     </DelayedLoading>
   );
 }

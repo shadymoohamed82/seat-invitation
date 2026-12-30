@@ -65,7 +65,7 @@ export default function HomeBusiness({
           calendar.map((month) => (
             <div key={month.monthKey} className="mt-4">
               <h3 className="eyebrow eyebrow-gold"><bdi>{monthName(month.monthKey)}</bdi></h3>
-              <ul className="mt-1 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
+              <ul className="mt-1 divide-y" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
                 {month.items.map((event) => (
                   <li key={event.id}>
                     <Link href={`/events/${event.id}`} className="flex min-h-11 items-center gap-4 py-2">
@@ -103,7 +103,7 @@ export default function HomeBusiness({
         fact={clients[0] ? <bdi>{clients[0].label}</bdi> : dict.homeClientsEmpty}>
         <p className="chrome-ink-2 text-sm leading-relaxed">{dict.homeClientsWhat}</p>
         {clients.length === 0 ? null : (
-          <ul className="mt-1 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
+          <ul className="mt-1 divide-y" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
             {clients.map((client) => (
               <li key={client.label} className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
                 <span className="text-sm font-bold"><bdi>{client.label}</bdi></span>
@@ -143,7 +143,7 @@ export default function HomeBusiness({
         fact={repeat[0] ? <bdi>{repeat[0].name}</bdi> : dict.homeRepeatEmpty}>
         <p className="chrome-ink-2 text-sm leading-relaxed">{dict.homeRepeatWhat}</p>
         {repeat.length === 0 ? null : (
-          <ul className="mt-1 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
+          <ul className="mt-1 divide-y" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
             {repeat.map((event) => (
               <li key={event.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1">
                 <span className="min-w-0 text-sm">

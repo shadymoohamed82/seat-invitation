@@ -22,20 +22,15 @@ const layout = read("src/app/layout.tsx");
 const design = read("DESIGN.md");
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-describe("fonts: Inter + IBM Plex Sans Arabic via next/font (spec §4.1)", () => {
+describe("fonts: Montserrat + Cairo via next/font (Identity33 boards)", () => {
   it("fonts.ts declares both faces, swap, subsets, CSS variables", () => {
     expect(existsSync(join(root, "src/app/fonts.ts"))).toBe(true);
     const fonts = read("src/app/fonts.ts");
     expect(fonts).toContain('from "next/font/google"');
-    expect(fonts).toMatch(/Inter\(\{[^}]*variable:\s*"--font-inter"/s);
-    expect(fonts).toMatch(/Inter\(\{[^}]*subsets:\s*\["latin"\]/s);
-    expect(fonts).toMatch(
-      /IBM_Plex_Sans_Arabic\(\{[^}]*variable:\s*"--font-plex-arabic"/s,
-    );
-    expect(fonts).toMatch(
-      /IBM_Plex_Sans_Arabic\(\{[^}]*weight:\s*\["400",\s*"600",\s*"700"\]/s,
-    );
-    expect(fonts).toMatch(/IBM_Plex_Sans_Arabic\(\{[^}]*subsets:\s*\["arabic"\]/s);
+    expect(fonts).toMatch(/Montserrat\(\{[^}]*variable:\s*"--font-montserrat"/s);
+    expect(fonts).toMatch(/Montserrat\(\{[^}]*subsets:\s*\["latin"\]/s);
+    expect(fonts).toMatch(/Cairo\(\{[^}]*variable:\s*"--font-cairo"/s);
+    expect(fonts).toMatch(/Cairo\(\{[^}]*subsets:\s*\["arabic",\s*"latin"\]/s);
     expect(fonts.match(/display:\s*"swap"/g)).toHaveLength(2);
     // No runtime font CDN anywhere in the wiring.
     for (const src of [fonts, layout, globals, tokens]) {
@@ -45,15 +40,13 @@ describe("fonts: Inter + IBM Plex Sans Arabic via next/font (spec §4.1)", () =>
   });
 
   it("layout applies both font variables on <html>", () => {
-    expect(layout).toContain("inter.variable");
-    expect(layout).toContain("plexArabic.variable");
+    expect(layout).toContain("montserrat.variable");
+    expect(layout).toContain("cairo.variable");
   });
 
-  it("tokens wire UI stacks to the loaded faces; Montserrat is gone", () => {
-    expect(strip(tokens)).toMatch(/--font-sans:\s*var\(--font-inter\)/);
-    expect(strip(tokens)).toMatch(/--font-arabic-ui:\s*var\(--font-plex-arabic\)/);
-    expect(strip(globals)).not.toContain("@fontsource/montserrat");
-    expect(strip(tokens) + strip(globals)).not.toContain('"Montserrat"');
+  it("tokens wire UI stacks to the loaded faces", () => {
+    expect(strip(tokens)).toMatch(/--font-sans:\s*var\(--font-montserrat\)/);
+    expect(strip(tokens)).toMatch(/--font-arabic-ui:\s*var\(--font-cairo\)/);
     // Display voices unchanged (no new display downloads).
     expect(strip(tokens)).toContain('--font-serif: "Cormorant Garamond"');
     expect(strip(tokens)).toContain('--font-script: "Great Vibes"');
@@ -63,14 +56,14 @@ describe("fonts: Inter + IBM Plex Sans Arabic via next/font (spec §4.1)", () =>
 
   it("per-world display tokens name each voice without new files", () => {
     const clean = strip(tokens);
-    expect(clean).toMatch(/--font-display-en:\s*var\(--font-serif\)/);
-    expect(clean).toMatch(/--font-display-ar:\s*var\(--font-arabic\)/);
-    expect(clean).toMatch(/--font-display-birthday-ar:\s*"Cairo"/);
+    expect(clean).toMatch(/--font-display-en:\s*var\(--font-sans\)/);
+    expect(clean).toMatch(/--font-display-ar:\s*var\(--font-arabic-ui\)/);
+    expect(clean).toMatch(/--font-display-birthday-ar:\s*var\(--font-arabic-ui\)/);
     expect(clean).toMatch(/--font-ui-en:\s*var\(--font-sans\)/);
     expect(clean).toMatch(/--font-ui-ar:\s*var\(--font-arabic-ui\)/);
   });
 
-  it("RTL body + chrome consume the Plex stack, not Cairo", () => {
+  it("RTL body + chrome consume the Cairo stack", () => {
     const clean = strip(globals);
     expect(clean).toMatch(
       /html\[dir="rtl"\] body \{\s*font-family: var\(--font-arabic-ui\)/,

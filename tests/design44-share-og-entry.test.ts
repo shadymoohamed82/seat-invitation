@@ -56,7 +56,7 @@ describe("1 · occasion-true OG image, one builder", () => {
       expect(card.image).toBe(image);
       expect(card.motif).toBe(motif);
       expect(card.accent).toBe(OCCASION_WORLDS[occasion].palette.accent);
-      expect(card.ground).toBe(OCCASION_WORLDS[occasion].palette.ground);
+      expect(card.ground).toBe("#0B1740"); // Identity33: one night field, occasion accent inside it
       images.add(card.image);
       const svg = ogCardSvg(occasion);
       expect(svg).toContain(`data-motif="${motif}"`);

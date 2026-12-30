@@ -290,7 +290,7 @@ export default function EntryCard({
         className="entry-ticket mx-auto mt-6 max-w-sm border-2 px-6 pb-6 pt-10"
         style={{
           borderColor: `${theme.gold}66`,
-          color: "#2A1D13",
+          color: "var(--ticket-ink)",
           borderRadius: "999px 999px 24px 24px",
           boxShadow: `inset 0 0 0 1px ${theme.gold}38, 0 24px 48px -24px rgba(59,42,30,.45)`,
         }}
@@ -405,7 +405,7 @@ export default function EntryCard({
                 type="button"
                 onClick={onFindMyTable}
                 className="pill-action mt-3 inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
-                style={{ borderColor: `${theme.gold}88`, color: "#2A1D13" }}
+                style={{ borderColor: `${theme.gold}88`, color: "var(--ticket-ink)" }}
               >
                 {dict.findMyTable}
               </button>

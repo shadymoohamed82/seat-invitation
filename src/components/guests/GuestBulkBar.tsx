@@ -69,7 +69,7 @@ export default function GuestBulkBar({
 
   const pill =
     "min-h-11 rounded-full border px-4 py-2 font-semibold disabled:opacity-40";
-  const hairline = { borderColor: "var(--gold-hairline-solid)" };
+  const hairline = { borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" };
 
   // Transform3: bulk is a selection tool — with nothing selected
   // it is one quiet line, not a card competing with the list.

@@ -87,7 +87,7 @@ export default function HomeHalls({
         <Link
           href="/halls/new"
           className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
-          style={{ borderColor: "var(--gold-hairline-solid)" }}
+          style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         >
           {dict.homeHallsAction}
         </Link>

@@ -200,7 +200,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
       {vision && (
         // F-A (v2.24): themed surface ⇒ themed ink (see StepLook).
         <div className="rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
-          <h2 className="font-serif text-xl font-semibold">{dict.visionTitle}</h2>
+          <h2 className="chrome-title text-xl">{dict.visionTitle}</h2>
           <p className="mt-2 text-sm font-semibold">
             {dict.visionTablesFound.replace("{count}", String(vision.sources.length))}
           </p>
@@ -452,7 +452,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
         type="button"
         onClick={() => setStep(2)}
         disabled={!customLayout || specError}
-        className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+        className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
       >
         {dict.looksRight}
       </button>

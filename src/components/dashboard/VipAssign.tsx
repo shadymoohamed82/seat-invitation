@@ -100,7 +100,7 @@ export default function VipAssign({
                   type="button"
                   onClick={onConfirm}
                   disabled={busy}
-                  className="btn-gold rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50"
+                  className="btn-gold rounded-full px-4 py-2 text-sm font-bold"
                 >
                   {dict.vipConfirmAssign}
                 </button>

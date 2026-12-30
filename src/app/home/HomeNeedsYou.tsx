@@ -29,7 +29,7 @@ export default function HomeNeedsYou({
       {items.length === 0 ? (
         <p className="chrome-ink-2 mt-1 text-sm">{dict.needsNone}</p>
       ) : (
-        <ul className="mt-1 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
+        <ul className="mt-1 divide-y" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
           {shown.map((item, i) => (
             // Static per render; two items for one event can share
             // an href, so the index is the stable key.

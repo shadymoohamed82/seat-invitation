@@ -196,7 +196,7 @@ export default function AccountDataPanel() {
             value={exportPassword}
             onChange={(e) => setExportPassword(e.target.value)}
             className={inputClass}
-            style={{ borderColor: "var(--gold-hairline-solid)" }}
+            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
           />
         </label>
         {!exportPassword && busy === null && (
@@ -211,7 +211,7 @@ export default function AccountDataPanel() {
           disabled={!exportPassword || busy !== null}
           onClick={() => void download()}
           className={buttonClass}
-          style={{ borderColor: "var(--gold-hairline-solid)" }}
+          style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         >
           {dict.accountDataExportButton}
         </button>
@@ -234,7 +234,7 @@ export default function AccountDataPanel() {
               disabled={busy !== null}
               onClick={() => void cancel()}
               className={buttonClass}
-              style={{ borderColor: "var(--gold-hairline-solid)" }}
+              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
             >
               {dict.accountDataCancelButton}
             </button>
@@ -269,7 +269,7 @@ export default function AccountDataPanel() {
                 value={erasurePassword}
                 onChange={(e) => setErasurePassword(e.target.value)}
                 className={inputClass}
-                style={{ borderColor: "var(--gold-hairline-solid)" }}
+                style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               />
             </label>
             <label className="mt-3 flex items-start gap-2 text-sm">
@@ -293,7 +293,7 @@ export default function AccountDataPanel() {
               disabled={!erasurePassword || !confirmed || busy !== null}
               onClick={() => void request()}
               className={buttonClass}
-              style={{ borderColor: "var(--gold-hairline-solid)" }}
+              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
             >
               {dict.accountDataRequestButton}
             </button>
@@ -304,7 +304,7 @@ export default function AccountDataPanel() {
             disabled={previewBusy}
             onClick={() => void loadPreview()}
             className={buttonClass}
-            style={{ borderColor: "var(--gold-hairline-solid)" }}
+            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
           >
             {dict.accountDataPreviewButton}
           </button>

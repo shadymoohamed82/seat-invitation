@@ -47,6 +47,8 @@ function EventPanel({
   emptyLabel,
   searching,
   noResultsLabel,
+  clearLabel,
+  onClear,
   active,
 }: {
   tab: HomeTab;
@@ -54,6 +56,8 @@ function EventPanel({
   emptyLabel: string;
   searching: boolean;
   noResultsLabel: string;
+  clearLabel: string;
+  onClear: () => void;
   active: boolean;
 }) {
   return (
@@ -65,9 +69,18 @@ function EventPanel({
       className="mt-6"
     >
       {items.length === 0 ? (
-        <p className="text-sm chrome-ink-2">
-          {searching ? noResultsLabel : emptyLabel}
-        </p>
+        /* Carbon/NN/g: first-use empty teaches; no-results is a
+           different state and carries its way out (clear). */
+        <div data-home-empty={searching ? "no-results" : "first-use"} className="chrome-card p-5">
+          <p className="text-sm font-semibold leading-relaxed">
+            {searching ? noResultsLabel : emptyLabel}
+          </p>
+          {searching && (
+            <button type="button" onClick={onClear} className="chrome-btn-secondary mt-3 px-4 py-2 text-sm">
+              {clearLabel}
+            </button>
+          )}
+        </div>
       ) : (
         <div className="space-y-4">
           {items.map((item) => (
@@ -213,6 +226,8 @@ export default function HomeDivision({
         emptyLabel={labels.noUpcoming}
         searching={searching}
         noResultsLabel={labels.noResults}
+        clearLabel={labels.clear}
+        onClear={() => { setQuery(""); setLabelFilter(null); }}
         active={tab === "upcoming"}
       />
 
@@ -225,6 +240,8 @@ export default function HomeDivision({
         emptyLabel={labels.noFinished}
         searching={searching}
         noResultsLabel={labels.noResults}
+        clearLabel={labels.clear}
+        onClear={() => { setQuery(""); setLabelFilter(null); }}
         active={tab === "finished"}
       />
     </>

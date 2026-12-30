@@ -6,6 +6,7 @@ import { automationEnabled } from "@/lib/automation/automation-service";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import HostHeader from "@/components/HostHeader";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 import { signInHref } from "@/lib/shared/self-serve-journey";
 import { PREPARED_COPY } from "@/app/prepared/prepared-copy";
 import IntegrationsClient from "./IntegrationsClient";
@@ -38,7 +39,7 @@ export default async function IntegrationsPage() {
   const session = await verifySessionToken(
     cookieStore.get(SESSION_COOKIE)?.value);
   return (
-    <main className="room-interior rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8 pb-16">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="room-interior rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8 pb-16">
       <HostHeader
         eyebrow={copy.developerCorner}
         title={copy.settingsTitle}
@@ -57,6 +58,6 @@ export default async function IntegrationsPage() {
       ) : (
         <IntegrationsClient dict={dict} lang={lang} />
       )}
-    </main>
+    </main></OrganizerShell>
   );
 }

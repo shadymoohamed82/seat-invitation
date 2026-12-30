@@ -76,7 +76,7 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
   ];
   const hasRows = queue.length > 0 || waitingApproval.length > 0;
   return (
-    <section id="non-responders" className="mt-6 border-t pt-4" style={{ borderColor: "var(--gold-hairline)" }}>
+    <section id="non-responders" className="mt-6 border-t pt-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
       {hasRows ? (
         <>
       <h2 className="text-base font-bold">{dict.hnQueueTitle}</h2>

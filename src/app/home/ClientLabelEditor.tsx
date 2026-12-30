@@ -73,7 +73,7 @@ export default function ClientLabelEditor({
         {label && (
           <span
             className="rounded-full border px-3 py-1 text-xs font-bold"
-            style={{ borderColor: "var(--gold-hairline-solid)", color: "var(--gold-text)" }}
+            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))", color: "var(--vivid-deep)" }}
           >
             <bdi>{label}</bdi>
           </span>
@@ -107,13 +107,13 @@ export default function ClientLabelEditor({
           onChange={(e) => setDraft(e.target.value)}
           placeholder={dict.homeClientLabelPlaceholder}
           className="min-h-11 flex-1 rounded-full border px-4 py-2 text-sm"
-          style={{ borderColor: "var(--gold-hairline-strong)" }}
+          style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         />
         <button
           type="button"
           disabled={busy}
           onClick={() => save(draft)}
-          className="btn-gold min-h-11 rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50"
+          className="btn-gold min-h-11 rounded-full px-4 py-2 text-sm font-bold"
         >
           {dict.homeClientLabelSave}
         </button>
@@ -123,7 +123,7 @@ export default function ClientLabelEditor({
             disabled={busy}
             onClick={() => save(null)}
             className="min-h-11 rounded-full border px-4 py-2 text-sm font-bold disabled:opacity-50"
-            style={{ borderColor: "var(--gold-hairline-strong)" }}
+            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
           >
             {dict.homeClientLabelClear}
           </button>

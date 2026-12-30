@@ -63,7 +63,7 @@ function SecondarySelect({
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
         className="min-h-11 max-w-44 rounded-full border bg-transparent px-3 py-2 text-sm"
-        style={{ borderColor: "var(--gold-hairline-solid)" }}
+        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
       >
         <option value="">{anyLabel}</option>
         {options.map((option) => (
@@ -111,7 +111,7 @@ export default function GuestFilterBar({
   const chipStyle = (selected: boolean) =>
     selected
       ? { background: "var(--chrome-accent-solid)", color: "var(--ink-on-gold)", borderColor: "var(--chrome-accent-solid)" }
-      : { borderColor: "var(--gold-hairline-solid)" };
+      : { borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" };
   const hasSecondary =
     options.meals !== null || options.tables !== null || options.groups !== null;
 
@@ -120,7 +120,7 @@ export default function GuestFilterBar({
       className="sticky top-0 z-20 -mx-5 mt-4 border-y px-5 py-3"
       style={{
         background: "var(--neutral-1)",
-        borderColor: "var(--gold-hairline)",
+        borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))",
       }}
     >
       <div className="relative">
@@ -131,7 +131,7 @@ export default function GuestFilterBar({
           placeholder={dict.guestFilterSearch}
           aria-label={dict.guestFilterSearch}
           className="min-h-11 w-full rounded-full border bg-transparent py-2 pe-11 ps-4 text-sm"
-          style={{ borderColor: "var(--gold-hairline-solid)" }}
+          style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         />
         {filter.query !== "" && (
           <button
@@ -235,7 +235,7 @@ export default function GuestFilterBar({
               });
             }}
             className="min-h-11 rounded-full border px-4 py-2 font-semibold"
-            style={{ borderColor: "var(--gold-hairline-solid)" }}
+            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
           >
             {dict.guestFilterClear}
           </button>

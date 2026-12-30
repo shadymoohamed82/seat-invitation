@@ -74,7 +74,7 @@ export default function IdentityPreview({
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-serif text-xl font-semibold">{dict.profilePreviewTitle}</h3>
+        <h3 className="chrome-title text-xl">{dict.profilePreviewTitle}</h3>
         <div
           className="flex shrink-0 overflow-hidden rounded-full border text-sm font-bold"
           style={{ borderColor: "#C9A22788" }}

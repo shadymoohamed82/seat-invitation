@@ -149,7 +149,7 @@ export default function StepShape({
                 }}
                 aria-pressed={selected}
               >
-                <span className="block font-serif text-xl font-semibold">
+                <span className="block chrome-title text-xl">
                   {dict[eventTypeNameKey(key)]}
                 </span>
                 <span className="mt-1 block text-sm opacity-70">
@@ -304,7 +304,7 @@ export default function StepShape({
             </span>
           </div>
           <span className="block p-4">
-            <span className="block font-serif text-2xl font-semibold">
+            <span className="block chrome-title text-2xl">
               {dict.customVenueCard}
             </span>
             <span
@@ -347,7 +347,7 @@ export default function StepShape({
             />
           </div>
           <span className="block p-4">
-            <span className="block font-serif text-2xl font-semibold">
+            <span className="block chrome-title text-2xl">
               {dict.noHall}
             </span>
             <span
@@ -365,7 +365,7 @@ export default function StepShape({
           style={{ borderColor: roundTheme.gold, background: roundTheme.surface, color: roundTheme.ink }}
           aria-label={dict.noHall}
         >
-          <span className="block font-serif text-2xl font-semibold">{dict.noHall}</span>
+          <span className="block chrome-title text-2xl">{dict.noHall}</span>
           <span className="mt-1 block text-sm" style={{ color: deepGold(roundTheme) }}>
             {dict.noHallChosen}
           </span>

@@ -12,7 +12,9 @@ const count = (s: string, needle: string) => s.split(needle).length - 1;
  * one two-face artefact (guest seal default / organizer
  * operations), one gold CTA whose words+destination follow the
  * face (/studio is invitation-only, so organizer face starts at
- * /home — never two gold), deletions named: theme from top bar,
+ * /home — never two gold), deletions named: theme from footer
+ * (Identity33 supersedes: theme's one placement is the public
+ * header, on every public page),
  * in-flow mascot, sample badge, how-it-works section, journey
  * grid, demo door links, gold door icons.
  */
@@ -85,11 +87,17 @@ describe("design40 public face: two-face artefact, deletions, one gold", () => {
     expect(page.indexOf("data-nothing-sent")).toBeLessThan(page.indexOf("<footer"));
   });
 
-  it("theme toggle in footer only; doors equal with organizer reuse line", () => {
-    const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
+  it("theme toggle in the public header only; doors equal with organizer reuse line", () => {
+    // Identity33 (approved boards): theme has ONE placement —
+    // the public header. Landing mounts it (brand is identity,
+    // not a self-link), the page/footer carry no second toggle.
+    const header = read("src/components/design/PublicHeader.tsx");
     const footer = page.slice(page.indexOf("<footer"));
-    expect(header).not.toContain("<ThemeToggle");
-    expect(footer).toContain("<ThemeToggle");
+    expect(page).toContain("<PublicHeader");
+    expect(page).toContain("brandHome={false}");
+    expect(count(header, "<ThemeToggle")).toBe(1);
+    expect(page).not.toContain("<ThemeToggle");
+    expect(footer).not.toContain("<ThemeToggle");
     expect(count(page, "data-entrance=")).toBe(2);
     expect(page).toContain("Your team, halls and settings come with you to every night.");
     expect(page).toContain("فريقك وقاعاتك وإعداداتك بييجوا معاك كل ليلة.");

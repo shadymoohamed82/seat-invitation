@@ -3,6 +3,7 @@ import type { Dict, Lang } from "@/lib/i18n-core";
 import { localizedHref } from "@/lib/shared/public-lang";
 import ArchMark from "./ArchMark";
 import { LanguageToggle } from "@/components/LanguageProvider";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
 /**
  * Detail30 Lane A — the ONE public header (landing, templates,
@@ -10,9 +11,10 @@ import { LanguageToggle } from "@/components/LanguageProvider";
  * copies plus a host masthead with orphaned absolute toggles on
  * solutions, so a stranger crossing pages met three different
  * tops and solutions had no brand-home or sign-in at all.
- * Brand home + sign-in + language, 44px targets, nothing else:
- * theme stays a footer utility, guest/door stay footer
- * utilities — never entrances (choice diet).
+ * Brand home + sign-in + language + theme, 44px targets:
+ * theme has ONE placement (this header) on every public page,
+ * so light/dark is always reachable; guest/door stay landing
+ * footer utilities — never entrances (choice diet).
  */
 export default function PublicHeader({
   dict,
@@ -61,6 +63,7 @@ export default function PublicHeader({
         >
           {dict.landingHostSignIn}
         </Link>
+        <ThemeToggle />
         <LanguageToggle />
       </div>
     </header>

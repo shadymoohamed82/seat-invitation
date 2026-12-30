@@ -71,7 +71,7 @@ export default function StudioShare({
   if (!share) {
     return (
       <main className="room-interior mx-auto max-w-2xl px-4 pb-16 pt-10">
-        <h1 className="font-serif text-3xl font-semibold">
+        <h1 className="chrome-title text-3xl">
           {dict.sharePrivateHandoverTitle}
         </h1>
         <p className="chrome-ink-2 mt-2 leading-relaxed">{dict.sharePrivateHandoverWhat}</p>
@@ -103,7 +103,7 @@ export default function StudioShare({
   }
   return (
     <main className="room-interior mx-auto max-w-2xl px-4 pb-16 pt-10">
-      <h1 className="font-serif text-3xl font-semibold">{dict.shareGeneralLabel}</h1>
+      <h1 className="chrome-title text-3xl">{dict.shareGeneralLabel}</h1>
       <p className="chrome-ink-2 mt-2 leading-relaxed">{dict.shareGeneralOpens}</p>
       {alert}
       {/* Design42: the exact WhatsApp card guests see when the

@@ -63,7 +63,7 @@ const scanBlock = (
       <>
         <section
           className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
-          style={{ borderColor: "var(--gold-hairline)" }}
+          style={{ borderColor: "var(--chrome-line)" }}
         >
           {!cameraOn ? (
             <button
@@ -72,7 +72,7 @@ const scanBlock = (
               // P1-F one gold step: with a guest detail open, the
               // detail's check-in is the job — scan goes quiet.
               className={selected ? "w-full rounded-full border px-6 py-4 text-base font-bold" : "btn-gold w-full rounded-full px-6 py-4 text-base font-bold"}
-              style={selected ? { borderColor: "var(--gold-hairline-solid)" } : undefined}
+              style={selected ? { borderColor: "var(--chrome-line-strong)" } : undefined}
             >
               {/* D-C2: one label for one action — the same
                   "Scan with camera" as /checkin (dict.scanCamera).
@@ -97,7 +97,7 @@ const scanBlock = (
                 type="button"
                 onClick={stopCamera}
                 className="pill-action mt-3 min-h-11 w-full rounded-full border px-6 py-2.5 text-sm font-semibold"
-                style={{ borderColor: "var(--gold-hairline-solid)" }}
+                style={{ borderColor: "var(--chrome-line-strong)" }}
               >
                 {dict.stopCamera}
               </button>
@@ -127,7 +127,7 @@ const typeCodeBlock = (
         </summary>
         <section
           className="mt-2 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
-          style={{ borderColor: "var(--gold-hairline)" }}
+          style={{ borderColor: "var(--chrome-line)" }}
         >
           <label className="block">
             <span className="sr-only">
@@ -144,7 +144,7 @@ const typeCodeBlock = (
               autoCapitalize="characters"
               autoComplete="off"
               className="mt-2 w-full rounded-xl border bg-[var(--chrome-surface)] px-4 py-4 text-center font-mono text-xl tracking-[0.2em]"
-              style={{ borderColor: "var(--gold-hairline-strong)" }}
+              style={{ borderColor: "var(--chrome-line-strong)" }}
             />
           </label>
           <button
@@ -250,7 +250,7 @@ const resultBlock = (
         reads it at arm's length in a loud, dark hall. */}
     {(result || queuedCode || queuedGuest) && (
       <section
-        className="rise sticky top-2 z-10 mt-6 rounded-[2rem] p-6 text-center shadow-[inset_0_0_0_1px_var(--gold-hairline)]"
+        className="rise sticky top-2 z-10 mt-6 rounded-[2rem] p-6 text-center shadow-[inset_0_0_0_1px_var(--chrome-line)]"
         data-door-result={
           queuedCode || queuedGuest ? "queued" : result?.alreadyEntered ? "already-entered" : "entered"
         }

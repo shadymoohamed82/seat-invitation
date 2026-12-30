@@ -52,7 +52,7 @@ export default function CreatedPanel({
           <p className="eyebrow" style={{ color: pageTheme.gold }}>
             {dict.createEvent}
           </p>
-          <h1 className="font-serif mt-2 break-words text-4xl font-semibold [overflow-wrap:anywhere]">
+          <h1 className="chrome-title mt-2 break-words text-4xl [overflow-wrap:anywhere]">
             <SansDigits text={created.eventName} />
           </h1>
         </div>
@@ -66,7 +66,7 @@ export default function CreatedPanel({
           a deputy, send yourself a test guest link. The recovery code
           is shown ONCE here, like the host link. */}
       <div className="mt-6 space-y-4">
-        <h2 className="font-serif text-2xl font-semibold">{dict.handoverTitle}</h2>
+        <h2 className="chrome-title text-2xl">{dict.handoverTitle}</h2>
         {created.claimFailed && (
           <p
             data-testid="created-claim-warning"

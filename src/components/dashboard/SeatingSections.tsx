@@ -37,7 +37,7 @@ function ToolRow({
   children: ReactNode;
 }) {
   return (
-    <div className="border-t" style={{ borderColor: "var(--gold-hairline)" }}>
+    <div className="border-t" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
       <button type="button" data-seating-tool={id} aria-expanded={open}
         aria-controls={`seating-tool-${id}`} onClick={onToggle}
         className="flex min-h-14 w-full items-center gap-3 py-3 text-start focus-visible:outline focus-visible:outline-2">
@@ -81,7 +81,7 @@ export default function SeatingSections({
 
   if (!d.seating) {
     return (
-      <section className="border-t py-4" style={{ borderColor: "var(--gold-hairline)" }}>
+      <section className="border-t py-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
         <h2 className="text-base font-bold">
           {dict.vip} — {dict.assignSeat}
         </h2>

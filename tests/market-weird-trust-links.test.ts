@@ -37,7 +37,9 @@ describe("trust doors where a stranger decides", () => {
       "src/app/templates/page.tsx",
       "src/app/templates/sample/[key]/page.tsx",
     ]) {
-      const src = read(p);
+      // Identity33: the sample delegates to the ONE PublicFooter,
+      // which carries the same help/privacy doors.
+      const src = read(p) + (p.includes("sample") ? read("src/components/design/PublicFooter.tsx") : "");
       expect(src, p).toContain('localizedHref("/help", lang)');
       expect(src, p).toContain('localizedHref("/privacy", lang)');
       expect(src, p).toContain("trustFooterHelp");

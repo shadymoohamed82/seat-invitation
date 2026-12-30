@@ -3,7 +3,6 @@ import { unstable_cache } from "next/cache";
 import { DEMO_EVENT_ID, listVisibleEvents } from "@/features/events";
 import { listVenues } from "@/features/seating";
 import { SansDigits } from "@/components/ui";
-import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import PublicHeader from "@/components/design/PublicHeader";
 import TwoFaceArtefact from "@/components/design/TwoFaceArtefact";
 import { cookies } from "next/headers";
@@ -281,9 +280,9 @@ export default async function Home() {
           night in dark — header, huge type, arch portal with
           floating surfaces, bento proof, all in one panel. */}
       <div className="scene-panel">
-      {/* Top bar: identity + sign-in + language only. Strangers
-          don't theme-shop — the theme toggle lives in the footer.
-          Guest/door are footer utilities, not entrances. */}
+      {/* Top bar: identity + worlds + sign-in + theme + language
+          (one placement everywhere). Guest/door are footer
+          utilities, not entrances. */}
       <PublicHeader
         dict={dict}
         lang={lang}
@@ -454,9 +453,6 @@ export default async function Home() {
               <span>{dict.trustFooterPrivacy}</span>
             </Link>
           </nav>
-          <span className="ms-auto">
-            <ThemeToggle />
-          </span>
         </div>
       </footer>
     </main>

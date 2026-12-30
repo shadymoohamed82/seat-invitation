@@ -36,6 +36,7 @@ import Link from "next/link";
 import { recoverHref } from "@/lib/shared/share-link";
 import { guestLifecycleView } from "@/lib/shared/guest-lifecycle";
 import LifecycleNotice from "@/components/invite/LifecycleNotice";
+import identity from "@/components/identity33/identity.module.css";
 
 export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   const { lang, dict } = useLang();
@@ -236,15 +237,17 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     // v2.4 (item 5): the host deleted this event — plain language,
     // with the event name when known.
     return (
-      <main className="mx-auto max-w-xl px-4 pt-16 text-center">
-        <p className="font-serif text-3xl font-semibold">
+      <main className={`mx-auto max-w-xl px-4 pb-16 pt-6 text-center ${identity.scope}`}>
+        <div className="flex justify-end"><div className="flex items-center gap-2"><ThemeToggle /><LanguageToggle /></div></div>
+        <p className="mt-10 text-3xl font-extrabold tracking-tight">
           {dict.eventDeletedTitle}
         </p>
         {deleted.eventName && (
-          <p className="mt-4 text-sm opacity-80">
+          <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed opacity-80">
             {dict.eventDeletedWhy.replace("{name}", deleted.eventName)}
           </p>
         )}
+        <p className="mt-8"><Link href="/" className="inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-4">{dict.brand}</Link></p>
       </main>
     );
   }
@@ -252,14 +255,14 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     // The server closed this view itself — calm closed words, in
     // the guest's language, with a way to switch it.
     return (
-      <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
+      <main className={`mx-auto max-w-xl px-4 pb-16 pt-6 text-center ${identity.scope}`}>
         <div className="flex justify-end">
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <LanguageToggle />
           </div>
         </div>
-        <p className="font-serif mt-10 text-3xl font-semibold">
+        <p className="mt-10 text-3xl font-extrabold tracking-tight">
           {dict.lifecycleClosedTitle}
         </p>
         <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed opacity-80">
@@ -270,20 +273,21 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   }
   if (error && !event) {
     return (
-      <main className="mx-auto max-w-xl px-4 pt-16 text-center">
-        <ErrorNotice
+      <main className={`mx-auto max-w-xl px-4 pb-16 pt-6 text-center ${identity.scope}`}>
+        <div className="flex justify-end"><div className="flex items-center gap-2"><ThemeToggle /><LanguageToggle /></div></div>
+        <div className="mt-10 text-start"><ErrorNotice
           title={error.title}
           reason={error.reason}
           action={error.action}
           onDismiss={() => setError(null)}
-        />
+        /></div>
       </main>
     );
   }
   if (!event) {
     // Skeleton, shaped like the name form — no blank page.
     return (
-      <main className="mx-auto max-w-xl px-4 pt-16" aria-busy="true">
+      <main className={`mx-auto max-w-xl px-4 pt-16 ${identity.scope}`} aria-busy="true">
         <div className="flex flex-col items-center">
           <Skeleton className="h-14 w-72 rounded-2xl" />
           <Skeleton className="mt-4 h-4 w-56 rounded-2xl" />
@@ -335,7 +339,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     ? occasionCeremonyConfig(event.eventType)
     : null;
   const replyAccent = replyComp && replyCfg ? replyCfg.accentText : null;
-  const replyOnAccent = replyCfg?.onAccentText ?? "#FFFFFF";
+  
   const acceptLabel = replyComp ? dict[replyComp.reply.acceptKey] : dict.filmComing;
   const declineLabel = replyComp ? dict[replyComp.reply.declineKey] : dict.filmCantCome;
   const replyMarker = replyComp
@@ -354,8 +358,8 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   if (!generalOpen) {
     return (
       <main
-        className="min-h-screen"
-        style={{ background: theme?.bg ?? (dark ? "#171310" : "#FAF6EF"), color: theme?.ink ?? (dark ? "#F5EEDD" : "#3B2A1E") }}
+        className={`min-h-screen ${identity.scope}`}
+        style={{ background: theme?.bg ?? "var(--chrome-bg)", color: theme?.ink ?? "var(--chrome-ink)" }}
       >
         <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
           {/* v1.5 (P1-3): this branch rendered TWO theme toggles — a
@@ -394,8 +398,8 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
 
   return (
     <main
-      className="min-h-screen"
-      style={{ background: theme?.bg ?? (dark ? "#171310" : "#FAF6EF"), color: theme?.ink ?? (dark ? "#F5EEDD" : "#3B2A1E") }}
+      className={`min-h-screen ${identity.scope}`}
+      style={{ background: theme?.bg ?? "var(--chrome-bg)", color: theme?.ink ?? "var(--chrome-ink)" }}
     >
       <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
         <div className="flex justify-end">
@@ -457,7 +461,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           {openingClosed ? null : declinedDone ? (
             <div className="mx-auto mt-8 max-w-sm" data-reply-success>
               <svg aria-hidden viewBox="0 0 52 52" className={`${ceremonyStyles.checkDraw} mx-auto mb-4 h-14 w-14`}
-                fill="none" stroke={replyAccent ?? theme?.gold ?? "#8A651F"} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                fill="none" stroke={replyAccent ?? theme?.gold ?? "var(--brand-gold-deep)"} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="26" cy="26" r="24" />
                 <path d="M15 27l7.5 7.5L37 19" />
               </svg>
@@ -473,7 +477,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               <LifecycleNotice notice={lifecycleNotice} accent={theme?.gold} surface={theme?.surface} />
             ) : null
           ) : (
-          <div id="rsvp" data-chapter="reply" data-chapter-frame={replyComp?.chapterFrame ?? "plain"} className="mx-auto mt-10 max-w-sm scroll-mt-6 rounded-2xl border p-5 text-start shadow-sm" style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: replyAccent ? `${replyAccent}55` : `${theme?.gold ?? "#C9A227"}44`, ...(replyComp ? { "--occ-accent": replyAccent ?? theme?.gold ?? "#8A651F" } as React.CSSProperties : {}) }}>
+          <div id="rsvp" data-chapter="reply" data-chapter-frame={replyComp?.chapterFrame ?? "plain"} className="mx-auto mt-10 max-w-sm scroll-mt-6 rounded-2xl border p-5 text-start shadow-sm" style={{ background: theme?.surface ?? "var(--chrome-surface)", borderColor: replyAccent ? `${replyAccent}55` : theme?.gold ? `${theme.gold}44` : "var(--gold-hairline)", ...(replyComp ? { "--occ-accent": replyAccent ?? theme?.gold ?? "var(--brand-gold-deep)" } as React.CSSProperties : {}) }}>
             {replyComp && (
               <h2 className="eyebrow mb-4" style={{ color: !dark && replyAccent ? replyAccent : undefined }}>
                 <span aria-hidden className={`${ceremonyStyles.chapterMarker} ${replyMarker}`} />
@@ -495,11 +499,11 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                   if (e.key === "Enter") register();
                 }}
                 className="mt-3 w-full rounded-xl border px-4 py-3 text-base"
-                style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}66` }}
+                style={{ background: theme?.surface ?? "var(--chrome-surface)", borderColor: theme?.gold ? `${theme.gold}66` : "var(--gold-hairline-strong)" }}
               />
             </label>
             {nameError && (
-              <p id="rsvp-name-error" role="alert" className="mt-2 text-sm font-semibold" style={{ color: "var(--chrome-danger, #B3261E)" }}>
+              <p id="rsvp-name-error" role="alert" className="mt-2 text-sm font-semibold" style={{ color: "var(--chrome-danger)" }}>
                 {dict.nameRequired} — {dict.nameRequiredWhy}
               </p>
             )}
@@ -510,7 +514,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                   {event.hallSections.map((s) => (
                     <button key={s.id} type="button" onClick={() => setSectionId(s.id)} aria-pressed={sectionId === s.id}
                       className={sectionId === s.id ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"}
-                      style={sectionId === s.id ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>
+                      style={sectionId === s.id ? undefined : { borderColor: theme?.gold ? `${theme.gold}66` : "var(--gold-hairline-strong)" }}>
                       {lang === "ar" ? s.labelAr : s.labelEn}
                     </button>
                   ))}
@@ -519,16 +523,16 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             )}
             <div className="mt-4">
               <div className="flex gap-2">
-                <button type="button" onClick={() => setAttending(true)} aria-pressed={attending === true} className={attending === true && !replyAccent ? "btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"} style={attending === true && replyAccent ? { background: replyAccent, borderColor: replyAccent, color: replyOnAccent } : attending === true ? undefined : { borderColor: replyAccent ? `${replyAccent}66` : `${theme?.gold ?? "#C9A227"}66` }}>{acceptLabel}</button>
-                <button type="button" onClick={() => setAttending(false)} aria-pressed={attending === false} className={attending === false && !replyAccent ? "btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"} style={attending === false && replyAccent ? { background: replyAccent, borderColor: replyAccent, color: replyOnAccent } : attending === false ? undefined : { borderColor: replyAccent ? `${replyAccent}66` : `${theme?.gold ?? "#C9A227"}66` }}>{declineLabel}</button>
+                <button type="button" onClick={() => setAttending(true)} aria-pressed={attending === true} className={attending === true ? "btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"} style={attending === true ? undefined : { borderColor: replyAccent ? `${replyAccent}66` : theme?.gold ? `${theme.gold}66` : "var(--gold-hairline-strong)" }}>{acceptLabel}</button>
+                <button type="button" onClick={() => setAttending(false)} aria-pressed={attending === false} className={attending === false ? "btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"} style={attending === false ? undefined : { borderColor: replyAccent ? `${replyAccent}66` : theme?.gold ? `${theme.gold}66` : "var(--gold-hairline-strong)" }}>{declineLabel}</button>
               </div>
               {attending === true && (
                 <div className="mt-4">
                   <span className="text-sm font-semibold">{dict.filmHowMany}</span>
                   <div className="mt-2 flex items-center gap-3">
-                  <button type="button" aria-label={dict.stepperFewer} onClick={() => setPartySize(Math.max(1, partySize - 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>−</button>
+                  <button type="button" aria-label={dict.stepperFewer} onClick={() => setPartySize(Math.max(1, partySize - 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: theme?.gold ? `${theme.gold}66` : "var(--gold-hairline-strong)" }}>−</button>
                   <span className="min-w-8 text-center text-2xl font-bold">{partySize.toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</span>
-                  <button type="button" aria-label={dict.stepperMore} onClick={() => setPartySize(Math.min(20, partySize + 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>+</button>
+                  <button type="button" aria-label={dict.stepperMore} onClick={() => setPartySize(Math.min(20, partySize + 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: theme?.gold ? `${theme.gold}66` : "var(--gold-hairline-strong)" }}>+</button>
                 </div>
                   {/* Plain-words echo (agentic6 A): the bare number left a
                     solo guest unsure whether 1 meant just them or them
@@ -538,15 +542,15 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               )}
             </div>
             {alreadyReplied && (
-              <div className="mt-4 rounded-2xl border p-4 text-center" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>
+              <div className="mt-4 rounded-2xl border p-4 text-center" style={{ borderColor: theme?.gold ? `${theme.gold}66` : "var(--gold-hairline-strong)" }}>
                 <p className="text-sm font-bold">{dict.alreadyRepliedTitle}</p>
                 <p className="mt-1 text-sm opacity-80">{dict.alreadyRepliedWhy}</p>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => { setAlreadyReplied(false); void register(true); }}
-                  className="pill-action mt-3 min-h-11 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
-                  style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}
+                  className="pill-action mt-3 min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"
+                  style={{ borderColor: theme?.gold ? `${theme.gold}66` : "var(--gold-hairline-strong)" }}
                 >
                   {dict.alreadyRepliedDistinct}
                 </button>
@@ -564,8 +568,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               type="button"
               onClick={() => void register()}
               disabled={busy || !name.trim() || attending === null || (!!event.hallSections && attending === true && !sectionId)}
-              className={replyAccent ? "mt-4 min-h-12 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50" : "btn-gold mt-4 min-h-12 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"}
-              style={replyAccent ? { background: replyAccent, color: replyOnAccent } : undefined}
+              className="btn-gold mt-4 min-h-12 w-full rounded-full px-6 py-3.5 text-sm font-bold"
             >
               {busy ? dict.pendingRegistering : filmPhase === "invitation" ? dict.filmReplyButton : dict.registerButton}
             </button>

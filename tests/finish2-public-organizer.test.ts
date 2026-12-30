@@ -40,7 +40,12 @@ describe("finish2 pricing + trust public headers", () => {
   it("help/privacy shell: no signed-in spine for strangers, 44px footer, no self links", () => {
     const chrome = read("src/components/trust/TrustChrome.tsx");
     expect(chrome).not.toContain("HostHeader");
-    expect(chrome).toContain("data-public-header");
+    // Identity33: the one PublicHeader, theme in the header.
+    expect(chrome).toContain("<PublicHeader dict={dict} lang={lang} />");
+    const header = read("src/components/design/PublicHeader.tsx");
+    expect(header).toContain("data-public-header");
+    expect(header).toContain("<ThemeToggle />");
+    expect(chrome).not.toContain("<ThemeToggle");
     expect(chrome).toContain('currentPath !== "/help"');
     expect(chrome).not.toContain('className="quiet-link font-semibold"');
   });

@@ -4,6 +4,7 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import NavSpine from "@/components/NavSpine";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 import StudioClient from "@/components/studio/StudioClient";
 import { BackLink } from "@/components/shared/back-link";
 import { isStudioOccasion } from "@/lib/shared/studio-draft";
@@ -55,11 +56,13 @@ export default async function StudioPage({
       {/* Shape S1: the Studio joins the nav spine — it was an
           orphan reachable by one quiet link. Create is lit here;
           the spine owns the theme/language toggles. */}
+      <OrganizerShell>
       <div className="mx-auto max-w-6xl px-4 pt-4">
         <NavSpine title={dict.editorTitle} />
         <BackLink href="/home" label={dict.menuMyEvents} />
       </div>
       <StudioClient signedIn={session !== null} initialOccasion={initialOccasion} />
+      </OrganizerShell>
     </>
   );
 }

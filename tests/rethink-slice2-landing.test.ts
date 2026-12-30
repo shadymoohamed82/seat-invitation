@@ -9,9 +9,10 @@ const footer = page.slice(page.indexOf("<footer"));
  * Rethink slice 2 — landing clarity (Shady approved 2026-12-20).
  * Five-second contract: the offer is the headline (invitation from
  * one link + guests/hall/seats/door when needed, one account);
- * top bar is identity + sign-in + theme + language only; guest and
- * door are explained quiet footer utilities, never public entrances;
- * two doors named by person, each in its own palette, one gold step.
+ * top bar is identity + sign-in + theme + language only (Identity33:
+ * theme's one placement is this header); guest and door are
+ * explained quiet footer utilities, never public entrances;
+ * two doors named by person, each in its own palette, one vivid step.
  */
 describe("rethink slice2 landing clarity", () => {
   it("headline is the offer, EN and AR, not atmosphere", () => {
@@ -25,12 +26,15 @@ describe("rethink slice2 landing clarity", () => {
     expect(page).not.toContain("مناسبتك كلها، في مكان واحد هادي.");
   });
 
-  it("top bar: identity + visible sign-in + language only; theme in footer (Design40)", () => {
+  it("top bar: identity + visible sign-in + theme + language only (Identity33)", () => {
     expect(header).toContain("dict.brand");
     expect(header).toContain("dict.landingHostSignIn");
     expect(header).toContain('localizedHref("/home", lang)');
-    expect(header).not.toContain("<ThemeToggle"); // strangers don't theme-shop
-    expect(footer).toContain("<ThemeToggle");
+    // One placement everywhere: exactly one toggle, in the
+    // header; the landing page and its footer carry none.
+    expect(header.split("<ThemeToggle").length - 1).toBe(1);
+    expect(page).not.toContain("<ThemeToggle");
+    expect(footer).not.toContain("<ThemeToggle");
     expect(header).toContain("<LanguageToggle");
     expect(header).not.toContain("/invite/recover");
     expect(header).not.toContain('href="/door"');

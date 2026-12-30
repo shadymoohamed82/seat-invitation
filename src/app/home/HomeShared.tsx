@@ -24,12 +24,12 @@ export default function HomeShared({
     : role === "member" ? dict.teamRoleMember
     : dict.teamRoleViewer;
   return (
-    <section className="mt-8 border-t pt-4" style={{ borderColor: "var(--gold-hairline)" }} aria-label={dict.homeSharedTitle}>
+    <section className="mt-8 border-t pt-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }} aria-label={dict.homeSharedTitle}>
       <h2 className="text-base font-bold">{dict.homeSharedTitle}</h2>
       <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">
         {dict.homeSharedWhat}
       </p>
-      <ul className="mt-2 divide-y" style={{ borderColor: "var(--gold-hairline)" }}>
+      <ul className="mt-2 divide-y" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
         {shared.map((e) => (
           <li
             key={e.id}

@@ -236,7 +236,7 @@ export default function HomeTemplates({
             <li
               key={t.id}
               className="rounded-2xl border p-4"
-              style={{ borderColor: "var(--gold-hairline)" }}
+              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
             >
               {layout && (
                 <div
@@ -257,7 +257,7 @@ export default function HomeTemplates({
                 <Link
                   href={useHref}
                   className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
-                  style={{ borderColor: "var(--gold-hairline-solid)" }}
+                  style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                 >
                   {dict.templatesUse}
                 </Link>

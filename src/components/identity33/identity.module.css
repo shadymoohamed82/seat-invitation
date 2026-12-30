@@ -1,0 +1,158 @@
+/* Identity33 Lane C — one identity on guest / hall / door /
+   mascot / AI surfaces. The Design32 celebration identity
+   (vivid primary, bold type, gold only inside the paper)
+   extends here without touching tokens/globals (other lanes):
+   this scope is applied at each owned surface root and
+   re-points the shared primary contract (.btn-gold = the one
+   next step) at the vivid tokens. Occasion accent/ritual
+   stays inside the system — seal, chapter marker, eyebrow
+   hairline, hall/seat venue palette — never the primary fill.
+   Contrast: --vivid-ink on --vivid 12.6:1 (tokens.css);
+   --vivid-deep is the text-safe vivid on light grounds,
+   --vivid itself on dark. RTL: Arabic tracking stays 0. */
+.scope {
+  --id33-primary: var(--vivid);
+  --id33-primary-hover: var(--vivid-hover);
+  --id33-on-primary: var(--vivid-ink);
+  --id33-primary-text: var(--vivid-deep);
+  --id33-ring: color-mix(in srgb, var(--vivid) 55%, transparent);
+}
+:global(html.dark) .scope {
+  --id33-primary-text: var(--vivid);
+}
+
+/* The one next step: vivid pill, everywhere in scope. */
+.scope :global(.btn-gold),
+.scope :global(.world-cta) {
+  background: var(--id33-primary);
+  color: var(--id33-on-primary);
+  border: 1px solid color-mix(in srgb, var(--vivid-ink) 28%, transparent);
+  box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--vivid) 85%, transparent);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.scope :global(.btn-gold:hover:not(:disabled)),
+.scope :global(.world-cta:hover) {
+  background: var(--id33-primary-hover);
+  color: var(--id33-on-primary);
+  filter: none;
+}
+.scope :global(.btn-gold:active:not(:disabled)) {
+  background: var(--id33-primary);
+  color: var(--id33-on-primary);
+}
+.scope :global(.btn-gold:disabled) {
+  box-shadow: none;
+  opacity: 0.65;
+}
+.scope :global(.btn-gold:focus-visible),
+.scope :global(.world-cta:focus-visible) {
+  outline: 3px solid var(--id33-primary-text);
+  outline-offset: 3px;
+}
+:global(html[dir="rtl"]) .scope :global(.btn-gold),
+:global(html[dir="rtl"]) .scope :global(.world-cta) {
+  letter-spacing: 0;
+}
+
+/* Platform headings: bold, tight; ceremony names (serif/script
+   voices) keep their ritual type inside the system. */
+.scope :global(h1:not(.font-serif):not(.font-script)),
+.scope :global(h2:not(.font-serif):not(.font-script)) {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+:global(html[dir="rtl"]) .scope :global(h1),
+:global(html[dir="rtl"]) .scope :global(h2) {
+  letter-spacing: 0;
+}
+/* Eyebrows read in the identity accent, not gold. */
+.scope :global(.eyebrow-gold),
+.scope :global(.chrome-accent-strong) {
+  color: var(--id33-primary-text);
+}
+
+/* Journey progress: filled segments are the vivid step. */
+.scope :global(.night-progress i.on) {
+  background: var(--id33-primary);
+}
+.scope :global(.night-progress i.half) {
+  background: linear-gradient(
+    90deg,
+    var(--id33-primary) 50%,
+    var(--night-track, var(--chrome-line)) 50%
+  );
+}
+:global(html[dir="rtl"]) .scope :global(.night-progress i.half) {
+  background: linear-gradient(
+    270deg,
+    var(--id33-primary) 50%,
+    var(--night-track, var(--chrome-line)) 50%
+  );
+}
+
+/* Fields: vivid focus ring (outline, so inline venue borders
+   never fight it); error state keeps the danger grammar. */
+.scope :global(input:focus-visible),
+.scope :global(textarea:focus-visible),
+.scope :global(select:focus-visible) {
+  outline: 3px solid var(--id33-ring);
+  outline-offset: 1px;
+}
+.scope :global(input[aria-invalid="true"]:focus-visible) {
+  outline-color: color-mix(in srgb, var(--chrome-danger) 45%, transparent);
+}
+
+/* Small identity touches: selection, quiet-link underline,
+   assistant suggestion dot. */
+.scope ::selection {
+  background: var(--id33-primary);
+  color: var(--id33-on-primary);
+}
+.scope :global(a) {
+  text-decoration-color: color-mix(in srgb, var(--id33-primary-text) 65%, transparent);
+}
+.scope :global(.ai-icon-dot) {
+  background: var(--id33-primary);
+}
+.scope :global(.ai-icon:focus-visible) {
+  outline: 3px solid var(--id33-primary-text);
+  outline-offset: 3px;
+}
+
+/* Motion: one grammar — transform/opacity, motion tokens,
+   still under reduced motion. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .scope :global(.btn-gold),
+  .scope :global(.world-cta) {
+    transition:
+      transform var(--motion-micro) var(--ease-standard),
+      background-color var(--motion-micro) var(--ease-standard),
+      box-shadow var(--motion-micro) var(--ease-standard);
+  }
+  .scope :global(.btn-gold:hover:not(:disabled)),
+  .scope :global(.world-cta:hover) {
+    transform: translateY(-1px);
+  }
+  .scope :global(.btn-gold:active:not(:disabled)) {
+    transform: translateY(0) scale(0.99);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scope :global(.btn-gold),
+  .scope :global(.world-cta) {
+    transition: none;
+  }
+  .scope :global(.btn-gold:hover:not(:disabled)),
+  .scope :global(.world-cta:hover),
+  .scope :global(.btn-gold:active:not(:disabled)) {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .scope :global(.btn-gold),
+  .scope :global(.world-cta) {
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+}

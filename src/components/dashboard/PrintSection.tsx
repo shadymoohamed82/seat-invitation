@@ -250,7 +250,7 @@ export default function PrintSection({
     <section
       className="card-admin mt-6 p-4"
     >
-      <h2 className="font-serif text-2xl font-semibold">
+      <h2 className="chrome-title text-2xl">
         {hasSeating ? dict.printTitle : dict.printCatererTitle}
       </h2>
       <p className="mt-1 text-sm chrome-ink-2">
@@ -272,7 +272,7 @@ export default function PrintSection({
           disabled button reads as broken). */}
       {hasSeating && (
         <>
-          <h3 className="font-serif mt-6 text-xl font-semibold">{dict.placeCardsTitle}</h3>
+          <h3 className="chrome-title mt-6 text-xl">{dict.placeCardsTitle}</h3>
       <p className="mt-1 text-sm chrome-ink-2">{dict.placeCardsWhat}</p>
       <p className="mt-2 text-sm font-semibold">
         {dict.placeCardsCount.replace("{count}", String(cards.length))}
@@ -341,7 +341,7 @@ export default function PrintSection({
 
       {hasSeating && (
         <>
-          <h3 className="font-serif mt-6 text-xl font-semibold">{dict.calmPrintPack}</h3>
+          <h3 className="chrome-title mt-6 text-xl">{dict.calmPrintPack}</h3>
           <p className="mt-1 text-sm chrome-ink-2">{dict.calmPrintPackWhat}</p>
           {calmError === "load" && onCalmRetry && (
             <LoadFailedNotice onRetry={onCalmRetry} />

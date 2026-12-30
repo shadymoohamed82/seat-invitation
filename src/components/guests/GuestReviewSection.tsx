@@ -62,7 +62,7 @@ export default function GuestReviewSection({
     <>
       {/* Review */}
       {rows.length > 0 && (
-        <section className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-5" style={{ borderColor: "var(--gold-hairline)" }}>
+        <section className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-5" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
           {/* v2.4 (item 7): counts ride in a sans span — in the serif
               heading, "(0)" read as "(o)". */}
           <h2 className="text-base font-bold">{dict.reviewTitle}</h2>
@@ -91,7 +91,7 @@ export default function GuestReviewSection({
                 disabled={tidyWorking}
                 aria-busy={tidyWorking}
                 className="pill-action rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
-                style={{ borderColor: "var(--gold-hairline-solid)" }}
+                style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               >
                 {tidyWorking
                   ? dict.pasteTidyWorking
@@ -128,7 +128,7 @@ export default function GuestReviewSection({
                     onChange={(e) => updateRow(i, { name: e.target.value })}
                     dir="auto"
                     className="min-w-0 flex-1 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5"
-                    style={{ borderColor: "var(--gold-hairline-strong)" }}
+                    style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                   />
                   <input
                     type="number"
@@ -137,7 +137,7 @@ export default function GuestReviewSection({
                     value={row.partySize}
                     onChange={(e) => updateRow(i, { partySize: Number(e.target.value) || 1 })}
                     className="w-16 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5 text-center"
-                    style={{ borderColor: "var(--gold-hairline-strong)" }}
+                    style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     aria-label={dict.partySize}
                   />
                   {/* v2.5 (A13/B): phone + group are editable on the
@@ -148,7 +148,7 @@ export default function GuestReviewSection({
                     placeholder={dict.phoneLabel}
                     dir="ltr"
                     className="w-32 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5"
-                    style={{ borderColor: "var(--gold-hairline-strong)" }}
+                    style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     aria-label={dict.phoneLabel}
                   />
                   <input
@@ -157,7 +157,7 @@ export default function GuestReviewSection({
                     placeholder={dict.groupLabel}
                     dir="auto"
                     className="w-24 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5"
-                    style={{ borderColor: "var(--gold-hairline-strong)" }}
+                    style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     aria-label={dict.groupLabel}
                   />
                   {mealOptions.length > 0 && (
@@ -165,7 +165,7 @@ export default function GuestReviewSection({
                       value={row.meal ?? ""}
                       onChange={(e) => updateRow(i, { meal: e.target.value || null })}
                       className="rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5"
-                      style={{ borderColor: "var(--gold-hairline-strong)" }}
+                      style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                       aria-label={dict.pasteMealNone}
                     >
                       <option value="">{dict.pasteMealNone}</option>

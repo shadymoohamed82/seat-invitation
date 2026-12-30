@@ -8,9 +8,9 @@ import { EMPTY_COPY } from "@/lib/help-journeys";
  * Shape S5 — the Today hero: the one distinct element on the
  * signed-in home. Tonight/next occasion is the hero (emotion
  * before features: whose night, how full, what needs you), one
- * gold next step from the ranked model, prepared-and-waiting
+ * vivid next step from the ranked model, prepared-and-waiting
  * named only when something truly waits. 60-30-10: calm chrome
- * ground, occasion ink, gold on the step (and tonight) only.
+ * ground, occasion ink, vivid on the step (and tonight) only.
  * Catalogue, halls and business tools live below occasions in
  * their rooms — never in this first screen.
  */
@@ -57,7 +57,7 @@ export default function TodayHero({
       </p>
       {next ? (
         <>
-          <h2 className="font-serif mt-2 break-words text-3xl font-semibold leading-tight [overflow-wrap:anywhere]">
+          <h2 className="chrome-title mt-2 break-words text-3xl leading-tight [overflow-wrap:anywhere] sm:text-4xl">
             <SansDigits text={next.name} />
           </h2>
           <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">
@@ -80,7 +80,7 @@ export default function TodayHero({
         </>
       ) : (
         <>
-          <h2 className="font-serif mt-2 text-3xl font-semibold leading-tight">
+          <h2 className="chrome-title mt-2 text-3xl leading-tight sm:text-4xl">
             {copy.emptyTitle}
           </h2>
           <p className="chrome-ink-2 mt-1 max-w-xl text-sm leading-relaxed">
@@ -98,7 +98,7 @@ export default function TodayHero({
           {stepLabel}
         </Link>
         {!next && (
-          /* P1-D: the sample is the quiet second look — the gold
+          /* P1-D: the sample is the quiet second look — the vivid
              create above is the one next step (no second card). */
           <Link
             href="/templates/sample/wedding"

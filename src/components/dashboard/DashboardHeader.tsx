@@ -45,7 +45,7 @@ export default function DashboardHeader({
           never a lone arrow. */}
       <BackLink href="/home" label={dict.menuMyEvents} />
       <div className="flex min-h-12 items-center gap-2">
-        <h1 className="min-w-0 flex-1 truncate text-xl font-semibold leading-tight" title={demoEventName(event.id, event.name, lang)}>
+        <h1 className="chrome-title min-w-0 flex-1 truncate text-2xl leading-tight" title={demoEventName(event.id, event.name, lang)}>
           <SansDigits text={demoEventName(event.id, event.name, lang)} />
         </h1>
         <div className="flex shrink-0 items-center gap-1">

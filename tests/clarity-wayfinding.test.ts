@@ -16,10 +16,16 @@ describe("clarity wayfinding frame", () => {
   it("trust uses the public header (stranger, not signed-in spine), duplicate uses the frame, templates has no duplicate nav", () => {
     const trust = read("src/components/trust/TrustChrome.tsx");
     expect(trust).not.toContain("<HostHeader");
-    expect(trust).toContain("data-public-header");
-    expect(trust).toContain('href={localizedHref("/", lang)}');
-    expect(trust).toContain('href={localizedHref("/home", lang)}');
-    expect(trust).toContain("<LanguageToggle />");
+    // Identity33: trust mounts the ONE PublicHeader; the header
+    // itself carries the marker, both localized exits, theme
+    // (one placement) and language.
+    expect(trust).toContain("<PublicHeader dict={dict} lang={lang} />");
+    const header = read("src/components/design/PublicHeader.tsx");
+    expect(header).toContain("data-public-header");
+    expect(header).toContain('href={localizedHref("/", lang)}');
+    expect(header).toContain('href={localizedHref("/home", lang)}');
+    expect(header).toContain("<ThemeToggle />");
+    expect(header).toContain("<LanguageToggle />");
     expect(read("src/components/DuplicateForm.tsx")).toContain("<HostHeader");
     expect(read("src/app/templates/page.tsx")).not.toContain("<OrganizerNav");
   });

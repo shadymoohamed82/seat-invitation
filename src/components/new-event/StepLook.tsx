@@ -101,7 +101,7 @@ export default function StepLook({
             color: noHallTheme.ink,
           }}
         >
-          <p className="font-serif text-2xl font-semibold">{dict.noHall}</p>
+          <p className="chrome-title text-2xl">{dict.noHall}</p>
           <p className="mt-1 text-sm opacity-70">{dict.noHallThemeNote}</p>
           <p className="mt-2 text-sm opacity-70">{dict.noHallLine}</p>
         </div>
@@ -117,7 +117,7 @@ export default function StepLook({
             color: selectedIdentity!.theme.ink,
           }}
         >
-          <p className="font-serif text-2xl font-semibold">
+          <p className="chrome-title text-2xl">
             <SansDigits text={selectedIdentity!.name} />
           </p>
           <p className="mt-1 text-sm opacity-70">{selectedIdentity!.identityLine}</p>
@@ -184,7 +184,7 @@ export default function StepLook({
                   </div>
                 )}
                 <span className="block p-4">
-                  <span className="block font-serif text-2xl font-semibold">
+                  <span className="block chrome-title text-2xl">
                     <SansDigits text={lang === "ar" ? look.nameAR : look.nameEN} />
                   </span>
                 </span>

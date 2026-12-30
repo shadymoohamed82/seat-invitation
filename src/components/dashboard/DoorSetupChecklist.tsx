@@ -45,7 +45,7 @@ export default function DoorSetupChecklist({
   if (simpleConfirmation) {
     return (
       <section className="card-admin p-4" aria-label={dict.doorSimpleTitle}>
-        <h2 className="font-serif text-xl font-semibold">{dict.doorSimpleTitle}</h2>
+        <h2 className="chrome-title text-xl">{dict.doorSimpleTitle}</h2>
         <p className="mt-1 text-sm leading-relaxed">{dict.doorSimpleWhat}</p>
         <a
           href="#settings-door"

@@ -194,7 +194,7 @@ export default function RouteSkeleton({
           {/* Rail placeholder (lg): same night column HostMenu fills. */}
           <div
             aria-hidden="true"
-            className="fixed inset-y-0 start-0 z-50 hidden w-64 border-e border-[var(--gold-hairline-strong)] bg-[var(--night)] px-3 py-5 lg:block"
+            className="fixed inset-y-0 start-0 z-50 hidden w-64 border-e border-[color-mix(in_srgb,var(--vivid)_35%,transparent)] bg-[var(--scene-deep)] px-3 py-5 lg:block"
           >
             {/* ArchMark + event name, mirroring the rail brand row. */}
             <div className="flex min-h-11 items-center gap-2 px-3">
@@ -210,7 +210,7 @@ export default function RouteSkeleton({
             aria-busy="true"
           >
             <Header bar={false} />
-            {/* Home room shape: verdict + fact, one gold action,
+            {/* Home room shape: verdict + fact, one vivid action,
                 Needs-you rows, bento room cards — not the deleted
                 KPI tiles (DashboardSkeleton carries the same). */}
             <B className="mt-3 h-4 w-3/5 max-w-md rounded-full" />

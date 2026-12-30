@@ -75,7 +75,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
       // F-A (v2.24): themed surface ⇒ themed ink (see StepLook).
       style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}
     >
-      <h2 className="font-serif text-xl font-semibold">{dict.eventDetailsTitle}</h2>
+      <h2 className="chrome-title text-xl">{dict.eventDetailsTitle}</h2>
       <label className="block">
         <span className="eyebrow eyebrow-gold">{dict.eventName}</span>
         <input

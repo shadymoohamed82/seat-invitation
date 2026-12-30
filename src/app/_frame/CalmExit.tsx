@@ -10,7 +10,7 @@
  *
  * Now every server route that can tell "this event is not here"
  * renders this one shape: brand eyebrow, plain title, one honest
- * sentence, and exactly ONE gold next step whose label names the
+ * sentence, and exactly ONE vivid next step whose label names the
  * destination (Waheed: one distinct element, one next step, choice
  * diet). Copy is reused dictionary keys only — no new keys, EN/AR
  * purity untouched, and a guest exit never mentions price or lock.
@@ -29,6 +29,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n";
 import { DEMO_EVENT_ID, getDeletedEvent, getEvent } from "@/features/events";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 
 export function CalmExit({
   eyebrow,
@@ -36,6 +37,7 @@ export function CalmExit({
   why,
   href,
   action,
+  organizer = false,
 }: {
   eyebrow: ReactNode;
   title: string;
@@ -43,6 +45,9 @@ export function CalmExit({
   /** The one next step. Its label must name the destination. */
   href: string;
   action: string;
+  /** Organizer exits join the one identity (bold sans, vivid
+      pill via shell); the guest exit keeps its own world. */
+  organizer?: boolean;
 }) {
   return (
     <main className="rise mx-auto max-w-xl px-4 pb-16 pt-16 text-center">
@@ -51,7 +56,7 @@ export function CalmExit({
       ) : (
         eyebrow
       )}
-      <h1 className="font-serif mt-4 text-4xl font-semibold leading-tight">
+      <h1 className={organizer ? "chrome-title mt-4 text-4xl leading-tight sm:text-5xl" : "font-serif mt-4 text-4xl font-semibold leading-tight"}>
         {title}
       </h1>
       <p className="chrome-ink-2 mt-4 text-sm leading-relaxed">{why}</p>
@@ -70,13 +75,13 @@ export function CalmExit({
 /** Host unknown-event exit: one labelled way back to My events. */
 export function UnknownEventExit({ dict }: { dict: Dict }) {
   return (
-    <CalmExit
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><CalmExit organizer
       eyebrow={dict.brand}
       title={dict.notFoundTitle}
       why={dict.notFoundWhy}
       href="/home"
       action={dict.navOrganizerHome}
-    />
+    /></OrganizerShell>
   );
 }
 
@@ -89,13 +94,13 @@ export function DeletedEventExit({
   eventName: string;
 }) {
   return (
-    <CalmExit
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><CalmExit organizer
       eyebrow={dict.brand}
       title={dict.eventDeletedTitle}
       why={dict.eventDeletedWhy.replace("{name}", eventName)}
       href="/home"
       action={dict.navOrganizerHome}
-    />
+    /></OrganizerShell>
   );
 }
 

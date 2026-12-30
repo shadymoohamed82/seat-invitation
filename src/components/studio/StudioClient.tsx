@@ -271,7 +271,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     <main data-studio-safe-area className="room-interior mx-auto max-w-6xl px-4 pb-40 pt-4 sm:pt-6 lg:pb-16">
       <header className="max-w-2xl">
         <p className="eyebrow eyebrow-gold">{dict.studioGuideEyebrow}</p>
-        <h1 className="font-serif mt-1 text-[1.65rem] font-semibold leading-tight sm:mt-2 sm:text-4xl">{dict.editorTitle}</h1>
+        <h1 className="chrome-title mt-1 text-3xl leading-tight sm:mt-2 sm:text-5xl">{dict.editorTitle}</h1>
         <p className="chrome-ink-2 mt-1 text-sm leading-relaxed sm:mt-2 sm:text-base">{dict.studioGuideWhat}</p>
         {restoredDraft && (
           <p role="status" className="core-enter mt-2 text-sm font-semibold">{dict.studioRestoredDraft}</p>

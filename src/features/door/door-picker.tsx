@@ -8,6 +8,7 @@ import { ThemeToggle, SansDigits } from "@/components/ui";
 import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
 import { formatEventDate, formatGuestCount } from "@/lib/i18n-client";
 import { parseDoorLinkInputTarget } from "@/lib/shared/door-route";
+import identity from "@/components/identity33/identity.module.css";
 
 interface DoorEventChoice {
   id: string;
@@ -89,13 +90,13 @@ function openPastedLink() {
 }
 
 return (
-  <main className="mx-auto max-w-xl px-4 pb-16 pt-8">
+  <main className={`mx-auto max-w-xl px-4 pb-16 pt-8 ${identity.scope}`}>
     <header className="flex items-start justify-between gap-4">
       <div>
         <p className="eyebrow eyebrow-gold">
           {dict.doorTitle}
         </p>
-        <h1 className="font-serif mt-2 break-words text-4xl font-semibold [overflow-wrap:anywhere]">
+        <h1 className="mt-2 break-words text-4xl font-extrabold tracking-tight [overflow-wrap:anywhere]">
           {dict.doorCheckIn}
         </h1>
       </div>
@@ -106,10 +107,10 @@ return (
     </header>
     <section
       className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
-      style={{ borderColor: "var(--gold-hairline)" }}
+      style={{ borderColor: "var(--chrome-line)" }}
       aria-label={dict.checkinPickEvent}
     >
-      <h2 className="font-serif text-xl font-semibold">
+      <h2 className="text-xl font-extrabold tracking-tight">
         {dict.checkinPickEvent}
       </h2>
       <p className="mt-1 text-sm opacity-80">{dict.doorBareWhy}</p>
@@ -131,7 +132,7 @@ return (
           aria-invalid={linkInvalid || undefined}
           aria-describedby={linkInvalid ? "door-bare-invalid" : undefined}
           className="mt-2 w-full rounded-xl border bg-[var(--chrome-surface)] px-4 py-3 text-base"
-          style={{ borderColor: "var(--gold-hairline-strong)" }}
+          style={{ borderColor: "var(--chrome-line-strong)" }}
         />
       </label>
       {linkInvalid && (
@@ -154,14 +155,14 @@ return (
       )}
       {eventsError && (
         <div className="mt-4">
-          <p className="text-sm font-semibold text-red-800" role="alert">
+          <p className="text-sm font-semibold" style={{ color: "var(--chrome-danger)" }} role="alert">
             {dict.checkinEventsFailed}
           </p>
           <button
             type="button"
             onClick={() => void loadEvents()}
             className="pill-action mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
-            style={{ borderColor: "var(--gold-hairline-solid)" }}
+            style={{ borderColor: "var(--chrome-line-strong)" }}
           >
             {dict.tryAgain}
           </button>
@@ -169,7 +170,7 @@ return (
       )}
       {!eventsLoading && !eventsError && events.length > 0 && (
         <>
-          <h3 className="mt-5 font-serif text-lg font-semibold">
+          <h3 className="mt-5 text-lg font-extrabold tracking-tight">
             {dict.doorBareOwnEvents}
           </h3>
           <p className="mt-1 text-sm opacity-70">{dict.doorBareOwnEventsWhat}</p>
@@ -179,9 +180,9 @@ return (
                 <a
                   href={`/events/${encodeURIComponent(ev.id)}/settings#settings-door-link`}
                   className="block w-full rounded-2xl border bg-[var(--chrome-surface)] p-4 shadow-sm"
-                  style={{ borderColor: "var(--gold-hairline-strong)" }}
+                  style={{ borderColor: "var(--chrome-line-strong)" }}
                 >
-                  <span className="block break-words font-serif text-lg font-semibold [overflow-wrap:anywhere]">
+                  <span className="block break-words text-lg font-extrabold tracking-tight [overflow-wrap:anywhere]">
                     <SansDigits text={ev.name} />
                   </span>
                   <span className="mt-1 block text-sm opacity-70">

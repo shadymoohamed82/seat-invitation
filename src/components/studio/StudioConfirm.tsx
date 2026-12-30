@@ -29,7 +29,7 @@ export function StudioConfirmBlock({
         style={{ color: frame.accent }}>
         {occasionName}
       </p>
-      <p className="mt-1 font-serif text-lg font-semibold">
+      <p className="mt-1 chrome-title text-lg">
         {dict.studioConfirmTitle}
       </p>
       <p className="mt-1 text-sm leading-relaxed">{dict[frame.nextKey]}</p>

@@ -56,11 +56,11 @@ export default function ProfileIdentitySections({
           vanish. */}
       <div
         className="rounded-3xl border p-5"
-        style={{ borderColor: "var(--gold-hairline-strong)", background: "var(--night)", color: "var(--brand-paper)" }}
+        style={{ borderColor: "color-mix(in srgb, var(--vivid) 35%, transparent)", background: "var(--scene-deep)", color: "var(--scene-deep-ink)" }}
       >
       {/* Identity — who hosts. */}
       <section aria-label={dict.profileIdentityTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.profileIdentityTitle}</h2>
+        <h2 className="chrome-title text-2xl">{dict.profileIdentityTitle}</h2>
         <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
           {dict.profileIdentityWhat}
         </p>
@@ -140,7 +140,7 @@ export default function ProfileIdentitySections({
 
       {/* Logo. */}
       <section className="mt-10" aria-label={dict.profileLogoTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.profileLogoTitle}</h2>
+        <h2 className="chrome-title text-2xl">{dict.profileLogoTitle}</h2>
         <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{dict.profileLogoWhat}</p>
         <div className="mt-4 flex items-center gap-4">
           {draft.logo ? (
@@ -149,13 +149,13 @@ export default function ProfileIdentitySections({
               src={draft.logo}
               alt=""
               className="h-20 w-20 shrink-0 rounded-full border object-contain"
-              style={{ borderColor: "var(--gold-hairline-solid)" }}
+              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
             />
           ) : (
             <span
               aria-hidden="true"
               className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border font-serif text-3xl font-semibold"
-              style={{ borderColor: "var(--gold-hairline-solid)", color: "var(--chrome-accent-strong)" }}
+              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))", color: "var(--chrome-accent-strong)" }}
             >
               {monogram ?? "·"}
             </span>
@@ -180,7 +180,7 @@ export default function ProfileIdentitySections({
                 type="button"
                 onClick={() => set("logo", null)}
                 className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
-                style={{ borderColor: "var(--gold-hairline-solid)" }}
+                style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               >
                 {dict.profileLogoRemove}
               </button>
@@ -196,7 +196,7 @@ export default function ProfileIdentitySections({
 
       {/* Contact. */}
       <section className="mt-10" aria-label={dict.profileContactTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.profileContactTitle}</h2>
+        <h2 className="chrome-title text-2xl">{dict.profileContactTitle}</h2>
         <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
           {dict.profileContactWhat}
         </p>
@@ -243,7 +243,7 @@ export default function ProfileIdentitySections({
 
       {/* Brand colour — one accent only (D5, revised). */}
       <section className="mt-10" aria-label={dict.profileColourTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.profileColourTitle}</h2>
+        <h2 className="chrome-title text-2xl">{dict.profileColourTitle}</h2>
         <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
           {dict.profileColourWhat}
         </p>
@@ -258,7 +258,7 @@ export default function ProfileIdentitySections({
             value={draft.accent ?? "var(--brand-gold)"}
             onChange={(e) => set("accent", e.target.value.toUpperCase())}
             className="h-12 w-16 shrink-0 cursor-pointer rounded-xl border bg-transparent p-1"
-            style={{ borderColor: "var(--gold-hairline)" }}
+            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
           />
           <input
             type="text"
@@ -283,7 +283,7 @@ export default function ProfileIdentitySections({
               type="button"
               onClick={() => set("accent", null)}
               className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
-              style={{ borderColor: "var(--gold-hairline-solid)" }}
+              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
             >
               {dict.profileColourNone}
             </button>
@@ -308,7 +308,7 @@ export default function ProfileIdentitySections({
           zone the other — the fields inside each zone keep their
           order. */}
       <section className="mt-10" aria-label={dict.profileShowTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.profileShowTitle}</h2>
+        <h2 className="chrome-title text-2xl">{dict.profileShowTitle}</h2>
         <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{dict.profileShowWhat}</p>
         <label className="mt-3 flex items-start gap-2 text-sm font-semibold">
           <input

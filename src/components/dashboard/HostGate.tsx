@@ -176,7 +176,7 @@ export default function HostGate({
           <p className="eyebrow eyebrow-gold">
             {dict.hostAccess}
           </p>
-          <h1 className="font-serif mt-2 text-4xl font-semibold">{dict.hostGateTitle}</h1>
+          <h1 className="chrome-title mt-2 text-4xl">{dict.hostGateTitle}</h1>
           <p className="mt-2 text-sm chrome-ink-2">
             {eventName} — {dict.hostGateWhy}
           </p>
@@ -190,7 +190,7 @@ export default function HostGate({
 
       {createdLink ? (
         <div className="mt-6 rounded-2xl border bg-[var(--chrome-surface)] p-5" style={{ borderColor: "var(--chrome-accent-solid)" }}>
-          <h2 className="font-serif text-xl font-semibold">{dict.hostLink}</h2>
+          <h2 className="chrome-title text-xl">{dict.hostLink}</h2>
           <p className="mt-1 text-sm chrome-ink-2">{dict.hostGateCreated}</p>
           <p className="mt-2 text-sm chrome-ink-2">{dict.hostAccessWhat}</p>
           <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[var(--chrome-bg)] px-3 py-2">
@@ -216,7 +216,7 @@ export default function HostGate({
             in; the old management link is labelled recovery in a
             disclosure below, never the headline instruction. */}
         <section className="chrome-card mt-6 p-5" data-host-gate-signin>
-          <h2 className="font-serif text-xl font-semibold">{dict.accountSignIn}</h2>
+          <h2 className="chrome-title text-xl">{dict.accountSignIn}</h2>
           <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{dict.hostGateSignInWhat}</p>
           <Link href="/home"
             className="btn-gold mt-4 inline-flex min-h-11 items-center rounded-full px-6 py-3 text-sm font-bold">
@@ -224,7 +224,7 @@ export default function HostGate({
           </Link>
         </section>
         <details className="mt-4 rounded-2xl border p-5" data-host-gate-legacy
-          style={{ borderColor: "var(--gold-hairline)" }} open={invalidLink || undefined}>
+          style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }} open={invalidLink || undefined}>
           <summary className="min-h-11 cursor-pointer text-sm font-bold">{dict.hostGateLegacyTitle}</summary>
           <p className="mt-2 text-sm leading-relaxed chrome-ink-2">{dict.hostGateLegacyWhat}</p>
         <div className="mt-4 space-y-4">
@@ -236,7 +236,7 @@ export default function HostGate({
               placeholder={dict.hostGatePlaceholder} autoComplete="off" spellCheck={false} aria-invalid={error ? true : undefined}
               dir="ltr"
               className="mt-2 w-full rounded-xl border bg-[var(--chrome-surface)] px-4 py-3 text-sm"
-              style={{ borderColor: "var(--gold-hairline-strong)" }}
+              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
             />
           </label>
           {/* v2.2: a visitor without the link must know WHERE it comes
@@ -308,7 +308,7 @@ export default function HostGate({
                   dir="ltr"
                   autoComplete="off"
                   className="min-w-0 flex-1 rounded-xl border bg-[var(--chrome-surface)] px-4 py-3 text-center font-mono text-sm tracking-[0.15em]"
-                  style={{ borderColor: "var(--gold-hairline-strong)" }}
+                  style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                 />
                 <button
                   type="button"
@@ -316,7 +316,7 @@ export default function HostGate({
                   disabled={busy || !recoveryCode.trim()}
                   aria-busy={busyAction === "recover"}
                   className={`pill-action rounded-full border px-4 py-3 text-sm font-semibold ${busyAction === "recover" ? "btn-shimmer" : "disabled:opacity-50"}`}
-                  style={{ borderColor: "var(--gold-hairline-solid)" }}
+                  style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                 >
                   {busyAction === "recover" ? (
                     <span className="inline-flex items-center gap-2">
@@ -339,7 +339,7 @@ export default function HostGate({
                 disabled={busy}
                 aria-busy={busyAction === "create"}
                 className={`pill-action mt-2 rounded-full border px-5 py-2.5 text-sm font-semibold ${busyAction === "create" ? "btn-shimmer" : "disabled:opacity-50"}`}
-                style={{ borderColor: "var(--gold-hairline-solid)" }}
+                style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               >
                 {busyAction === "create" ? (
                   <span className="inline-flex items-center gap-2">

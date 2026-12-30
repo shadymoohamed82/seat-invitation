@@ -106,10 +106,16 @@ describe("no dead ends: recover, docs, landing re-verified", () => {
     expect(ar.notFoundBack).not.toMatch(/[A-Za-z]/);
   });
   it("/docs exit present in the reader's language", () => {
+    // Identity33: the exit is the ONE public header (brand home
+    // + labelled sign-in, both localized), never a docs-only copy.
     const page = read("src/app/docs/page.tsx");
-    expect(page).toContain('localizedHref("/", lang)');
-    expect(page).toContain('localizedHref("/home", lang)');
-    expect(page).toContain("dict.navOrganizerHome");
+    expect(page).toContain("<PublicHeader dict={dict} lang={lang} />");
+    const header = read("src/components/design/PublicHeader.tsx");
+    expect(header).toContain('href={localizedHref("/", lang)}');
+    expect(header).toContain('href={localizedHref("/home", lang)}');
+    expect(header).toContain("dict.landingHostSignIn");
+    expect(header).toContain("<ThemeToggle />");
+    expect(header).toContain("<LanguageToggle />");
   });
   it("landing still has exactly one gold CTA path", () => {
     const page = read("src/app/page.tsx");

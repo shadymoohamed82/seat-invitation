@@ -82,7 +82,7 @@ export function TemplateManageActions({
   const outlineClass = "rounded-full border px-4 py-2 text-sm font-bold";
   const primaryClass = primaryStyle
     ? "rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50"
-    : "btn-gold rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50";
+    : "btn-gold rounded-full px-4 py-2 text-sm font-bold";
 
   if (renaming) {
     return (

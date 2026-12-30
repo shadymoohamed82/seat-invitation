@@ -163,10 +163,10 @@ export default function OperatorClient({
   }
 
   const card = "mt-6 rounded-2xl border p-5";
-  const cardStyle = { borderColor: "var(--gold-hairline)" };
+  const cardStyle = { borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" };
   const label = "block text-sm font-semibold";
   const field = "mt-1 w-full rounded-xl border px-3 py-2.5 text-base";
-  const goldBtn = "btn-gold rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50";
+  const goldBtn = "btn-gold rounded-full px-5 py-2.5 text-sm font-bold";
   const plainBtn = "pill-action rounded-full border px-3 py-1.5 text-xs font-bold disabled:opacity-50";
 
   return (
@@ -175,7 +175,7 @@ export default function OperatorClient({
       {done ? <p role="status" className="mt-6 text-sm font-semibold">{done}</p> : null}
 
       <section className={card} style={cardStyle} aria-label={dict.operatorStepUpTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.operatorStepUpTitle}</h2>
+        <h2 className="chrome-title text-2xl">{dict.operatorStepUpTitle}</h2>
         <p className="mt-1 text-sm chrome-ink-2">{dict.operatorStepUpBody}</p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <div className="min-w-56 flex-1">
@@ -194,7 +194,7 @@ export default function OperatorClient({
       <OperatorRecovery />
 
       <section className={card} style={cardStyle} aria-label={dict.operatorGrantTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.operatorGrantTitle}</h2>
+        <h2 className="chrome-title text-2xl">{dict.operatorGrantTitle}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <label className={label} htmlFor="op-target">{dict.operatorTargetLabel}</label>
@@ -259,7 +259,7 @@ export default function OperatorClient({
 
       {funnelEnabled ? (
       <section id="operator-activation" className={card} style={cardStyle} aria-label={dict.operatorActivationTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.operatorActivationTitle}</h2>
+        <h2 className="chrome-title text-2xl">{dict.operatorActivationTitle}</h2>
         <p className="mt-1 text-sm chrome-ink-2">{dict.operatorActivationBody}</p>
         <h3 className="mt-5 text-sm font-bold uppercase tracking-widest">
           {dict.operatorActivationQueueTitle}
@@ -324,7 +324,7 @@ export default function OperatorClient({
       ) : null}
 
       <section className={card} style={cardStyle} aria-label={dict.operatorLedgerTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.operatorLedgerTitle}</h2>
+        <h2 className="chrome-title text-2xl">{dict.operatorLedgerTitle}</h2>
         <div className="mt-4">
           <label className={label} htmlFor="op-move">{dict.operatorMoveTargetLabel}</label>
           <input id="op-move" className={field} value={moveTarget}
@@ -363,14 +363,14 @@ export default function OperatorClient({
       </section>
 
       <section className={card} style={cardStyle} aria-label={dict.operatorAuditTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.operatorAuditTitle}</h2>
+        <h2 className="chrome-title text-2xl">{dict.operatorAuditTitle}</h2>
         {entries.length === 0 ? (
           <p className="mt-4 text-sm chrome-ink-2">{dict.operatorEmptyAudit}</p>
         ) : (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-start text-sm">
               <thead>
-                <tr className="border-b" style={{ borderColor: "var(--gold-hairline)" }}>
+                <tr className="border-b" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
                   <th className="py-2 pe-3 text-start">{dict.operatorColWhen}</th>
                   <th className="py-2 pe-3 text-start">{dict.operatorColAction}</th>
                   <th className="py-2 text-start">{dict.operatorColReason}</th>

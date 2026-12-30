@@ -8,8 +8,10 @@ import { getBuiltinTemplate, builtinTemplateId } from "@/features/templates";
 import { sampleForKey, sampleSteps } from "@/lib/shared/template-sample";
 import { parseWeddingDesignParam } from "@/lib/shared/wedding-design";
 import SamplePreview from "@/components/templates/SamplePreview";
+import identity from "@/components/identity33/identity.module.css";
 import { worldEntry, worldStartHref } from "@/lib/shared/world-entry";
-import HostHeader from "@/components/HostHeader";
+import PublicHeader from "@/components/design/PublicHeader";
+import PublicFooter from "@/components/design/PublicFooter";
 import { worldJourney } from "@/lib/shared/world-journey";
 
 export const dynamic = "force-dynamic";
@@ -63,14 +65,13 @@ export default async function TemplateSamplePage({
   const journey = worldJourney(def.key, lang);
 
   return (
-    <main className="rise mx-auto max-w-3xl px-5 pb-20 pt-6">
-      <HostHeader
-        display
-        wayfinding
-        eyebrow={`${dict.samplePreviewTitle} · ${dict[entry.nameKey]}`}
-        title={dict[def.nameKey]}
-        subline={dict[entry.whoKey]}
-      />
+    <main className={`rise mx-auto max-w-3xl px-5 pb-20 pt-6 ${identity.scope}`}>
+      {/* Public buying surface: the ONE public header (brand,
+          sign-in, theme, language) — never the signed-in spine. */}
+      <PublicHeader dict={dict} lang={lang} />
+      <p className="eyebrow eyebrow-gold mt-8 text-center">{dict.samplePreviewTitle} · {dict[entry.nameKey]}</p>
+      <h1 className="display-promise mt-3 text-center" style={{ fontSize: "clamp(2.2rem,6vw,3.6rem)" }}>{dict[def.nameKey]}</h1>
+      <p className="chrome-ink-2 mx-auto mt-3 max-w-xl text-center leading-relaxed">{dict[entry.whoKey]}</p>
       <p className="mx-auto mt-6 max-w-xl text-center font-serif text-xl font-semibold leading-relaxed">
         {journey.ritual}
       </p>
@@ -110,12 +111,7 @@ export default async function TemplateSamplePage({
       {/* Market weirdness (2026-12-17): a sample is a buying
           decision surface — help and privacy stay one quiet tap
           away, as on the gallery. */}
-      <footer className="mt-6 text-center text-sm">
-        <nav aria-label={dict.menuMore} className="flex flex-wrap justify-center gap-x-5 gap-y-2">
-          <Link href={localizedHref("/help", lang)} className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
-          <Link href={localizedHref("/privacy", lang)} className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
-        </nav>
-      </footer>
+      <PublicFooter dict={dict} lang={lang} />
     </main>
   );
 }

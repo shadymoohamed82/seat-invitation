@@ -20,52 +20,62 @@ function contrast(fg: string, bg: string): number {
 /**
  * Rebuild slice B — exterior shape system + adaptivity.
  * Known defect pinned shut: the landing primary rendered dark
- * with a gold edge. It is now FILLED gold in both themes, every
- * state AA, exactly one per landing surface. The shape layer is
+ * with a gold edge. Identity33 supersedes the fill: FILLED
+ * vivid lime in both themes (btn-gold class name kept for
+ * call-site stability), every state AA, exactly one per
+ * landing surface; gold stays the couple's seal. The shape layer is
  * adaptive (clamp scale + container queries with media fallback),
  * logical-properties only (RTL mirrors free), arch radius family,
  * measured 60-30-10 world grounds, reduced-motion still.
  */
-describe("rebuild shape: filled-gold primary, one per surface", () => {
+describe("rebuild shape: filled-vivid primary, one per surface", () => {
   const globals = read("src/app/globals.css");
   const tokens = read("src/app/tokens.css"); // S9
   const btn = globals.slice(globals.indexOf("\n.btn-gold {"), globals.indexOf(".btn-gold:hover"));
 
-  it("light: ink-on-gold on filled brand gold, AA computed", () => {
+  it("light: vivid-ink on filled vivid lime, AA computed", () => {
     expect(btn).toContain("background: var(--cta-bg)");
-    expect(tokens).toContain("--cta-bg: var(--brand-gold)");
+    expect(tokens).toContain("--cta-bg: var(--vivid)");
+    expect(tokens).not.toContain("--cta-bg: var(--brand-gold)");
     expect(btn).toContain("color: var(--cta-ink)");
-    expect(tokens).toContain("--cta-ink: var(--ink-on-gold)");
+    expect(tokens).toContain("--cta-ink: var(--vivid-ink)");
     expect(btn).not.toContain("background: var(--brand-ink)");
     expect(btn).not.toContain("var(--brand-ivory)");
-    // Named pair --ink-on-gold #2a1d13 on --brand-gold #c9a227.
-    expect(tokens).toContain("--ink-on-gold: #2a1d13");
-    expect(tokens).toContain("--brand-gold: #c9a227");
-    expect(contrast("#2a1d13", "#c9a227")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#2a1d13", "#c9a227")).toBeCloseTo(6.76, 1);
+    // Named pair --vivid-ink #0a1a05 on --vivid #c8f542.
+    expect(tokens).toContain("--vivid: #c8f542");
+    expect(tokens).toContain("--vivid-ink: #0a1a05");
+    expect(contrast("#0a1a05", "#c8f542")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("#0a1a05", "#c8f542")).toBeCloseTo(14.3, 1);
   });
 
-  it("hover and active stay filled gold and AA", () => {
+  it("hover and active stay filled vivid and AA", () => {
     const hover = globals.slice(globals.indexOf(".btn-gold:hover"), globals.indexOf(".btn-gold:active"));
     expect(hover).toContain("background: var(--cta-bg-hover)");
-    expect(tokens).toContain("--cta-bg-hover: var(--brand-gold-light)");
-    expect(contrast("#2a1d13", "#d9b84a")).toBeGreaterThanOrEqual(4.5);
+    expect(tokens).toContain("--cta-bg-hover: var(--vivid-hover)");
+    expect(tokens).not.toContain("--cta-bg-hover: var(--brand-gold-light)");
+    expect(tokens).toContain("--vivid-hover: #d9ff70");
+    expect(contrast("#0a1a05", "#d9ff70")).toBeGreaterThanOrEqual(4.5);
     const active = globals.slice(globals.indexOf(".btn-gold:active"), globals.indexOf(".photo-scrim"));
     expect(active).toContain("background: var(--cta-bg-active)");
-    expect(tokens).toContain("--cta-bg-active: var(--gold-deep)");
-    expect(contrast("#2a1d13", "#b08d3c")).toBeGreaterThanOrEqual(4.5);
+    expect(tokens).toContain("--cta-bg-active: var(--vivid)");
+    expect(tokens).not.toContain("--cta-bg-active: var(--gold-deep)");
+    expect(contrast("#0a1a05", "#c8f542")).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("dark: filled gold from the dark scale, never a dark slab", () => {
-    // S9: dark CTA re-draws via Tier 3 tokens in tokens.css.
-    expect(tokens).toContain("--cta-bg: var(--gold-9)");
+  it("dark: same filled vivid, never a dark slab or gold fill", () => {
+    // Tier 3 CTA tokens resolve to vivid in BOTH themes (light
+    // :root + html.dark), so the one action never changes hue.
+    expect(count(tokens, "--cta-bg: var(--vivid)")).toBeGreaterThanOrEqual(2);
+    expect(count(tokens, "--cta-bg-hover: var(--vivid-hover)")).toBeGreaterThanOrEqual(2);
+    expect(tokens).not.toContain("--cta-bg: var(--gold-9)");
     expect(tokens).not.toContain("--cta-bg: var(--neutral-9)");
-    // Dark --gold-9 #cfaf42 with the same ink anchor.
-    expect(contrast("#2a1d13", "#cfaf42")).toBeGreaterThanOrEqual(4.5);
-    expect(tokens).toContain("--cta-bg-hover: var(--gold-10)");
+    expect(tokens).not.toContain("--cta-bg-hover: var(--gold-10)");
+    // Vivid on the night surface and its ink pair, both AA.
+    expect(contrast("#c8f542", "#101d42")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("#0a1a05", "#c8f542")).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("exactly one gold primary on the landing, in the hero", () => {
+  it("exactly one vivid primary on the landing, in the hero", () => {
     const page = read("src/app/page.tsx");
     const landing = page + read("src/components/design/TwoFaceArtefact.tsx"); // Design40 CTA in artefact
     expect(count(landing, "btn-gold")).toBe(1);

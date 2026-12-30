@@ -20,6 +20,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LanguageProvider";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 import HostHeader from "@/components/HostHeader";
 import { CopyButton, ErrorNotice, PendingSpinner, SansDigits, startWaitTimeout, SAVE_TIMEOUT_MS } from "@/components/ui";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
@@ -186,7 +187,7 @@ export default function DuplicateForm({
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <HostHeader eyebrow={dict.duplicateEvent} title={dict.duplicateTitle} subline={dict.duplicateWhat} parent={{ href: `/events/${event.id}`, label: event.name }} />
 
       {/* What the copy takes — a read-only summary, so the host reviews
@@ -195,7 +196,7 @@ export default function DuplicateForm({
         className="chrome-card mt-8 rounded-2xl p-5"
       >
         <h2 className="eyebrow eyebrow-gold">{dict.duplicateCopies}</h2>
-        <p className="font-serif mt-2 break-words text-2xl font-semibold">
+        <p className="chrome-title mt-2 break-words text-2xl">
           <SansDigits text={event.name} />
         </p>
         <p className="mt-1 break-words text-sm opacity-70">
@@ -305,7 +306,7 @@ export default function DuplicateForm({
                 {dict.dismiss}
               </button>
             </div>
-            <p className="mt-1 font-serif text-base leading-relaxed">{aiInviteText}</p>
+            <p className="mt-1 chrome-title text-base leading-relaxed">{aiInviteText}</p>
           </div>
         )}
         {error && (
@@ -322,7 +323,7 @@ export default function DuplicateForm({
           <div
             className="chrome-card rounded-2xl p-5"
           >
-            <h2 className="font-serif text-xl font-semibold">{dict.hostLink}</h2>
+            <h2 className="chrome-title text-xl">{dict.hostLink}</h2>
             <p className="mt-1 text-sm opacity-80">{dict.duplicateCreated}</p>
             <p className="mt-2 text-sm opacity-80">{dict.hostAccessWhat}</p>
             <div className="chrome-input mt-3 flex items-center gap-2 rounded-xl px-3 py-2">
@@ -370,6 +371,6 @@ export default function DuplicateForm({
       {hasHostSecret === false && !created && !isDemo && (
         <p className="mt-4 text-center text-xs opacity-60">{dict.hostGateWhy}</p>
       )}
-    </main>
+    </main></OrganizerShell>
   );
 }

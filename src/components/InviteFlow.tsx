@@ -51,6 +51,7 @@ import { isHallViewOnly } from "@/lib/shared/persona-defaults";
 import { deriveGuestJourney, frameIndexForStep } from "@/lib/shared/guest-journey";
 
 import { storySegments } from "./invite/story-progress";
+import identity from "@/components/identity33/identity.module.css";
 export { storySegments, storyStepIndex, type StorySegment } from "./invite/story-progress";
 
 export default function InviteFlow({ token }: { token: string }) {
@@ -190,7 +191,7 @@ export default function InviteFlow({ token }: { token: string }) {
 
   return (
     <main
-      className="min-h-screen"
+      className={`min-h-screen ${identity.scope}`}
       style={{
         background: theme.bg,
         color: theme.ink,
@@ -239,7 +240,6 @@ export default function InviteFlow({ token }: { token: string }) {
                 .replace("{total}", String(journey.frames.length))}
               style={
                 {
-                  "--night-gold": theme.gold,
                   "--night-track": `${theme.ink}33`,
                 } as React.CSSProperties
               }

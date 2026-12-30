@@ -60,7 +60,7 @@ export default function HostMenu({
     const label = badgeLabel(needs[place]);
     if (!label) return undefined;
     return (
-      <span className="bg-gold-solid absolute -top-1.5 end-0 inline-flex min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold leading-5">
+      <span className="absolute bg-[var(--vivid)] text-[var(--vivid-ink)] -top-1.5 end-0 inline-flex min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold leading-5">
         <span aria-hidden>{label}</span>
         <span className="sr-only">
           {formatNeedsCount(needs[place], dict.dashGroupNeedsOne, dict.dashGroupNeeds)}
@@ -71,7 +71,7 @@ export default function HostMenu({
 
   const itemClass = (active: boolean) =>
     `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${
-      active ? "text-[var(--brand-gold-light)]" : "text-[var(--brand-ivory)] opacity-75"
+      active ? "text-[var(--vivid)]" : "text-[var(--scene-deep-muted)]"
     }`;
 
   const barItem = (d: HostMenuDestination) => (
@@ -111,28 +111,28 @@ export default function HostMenu({
   return (
     <>
       <nav aria-label={dict.menuLabel}
-        className="fixed inset-y-0 start-0 z-50 hidden w-64 flex-col border-e border-[var(--gold-hairline-strong)] bg-[var(--night)] px-3 py-5 print:hidden lg:flex">
-        <p className="flex min-h-11 items-center gap-2 px-3 text-[var(--brand-ivory)]">
+        className="fixed inset-y-0 start-0 z-50 hidden w-64 flex-col border-e border-[color-mix(in_srgb,var(--vivid)_35%,transparent)] bg-[var(--scene-deep)] px-3 py-5 print:hidden lg:flex">
+        <p className="flex min-h-11 items-center gap-2 px-3 text-[var(--scene-deep-ink)]">
           <ArchMark />
           <span className="flex min-w-0 flex-col">
-            <span className="font-serif truncate text-lg font-semibold">{eventName}</span>
-            <span className="text-xs font-semibold uppercase tracking-wide opacity-70">{dict.menuLabel}</span>
+            <span className="chrome-title truncate text-lg">{eventName}</span>
+            <span className="text-xs font-semibold font-semibold text-[var(--scene-deep-muted)]">{dict.menuLabel}</span>
           </span>
         </p>
         {/* Simplify1: no command palette — the rail list below is
             the one way to every destination it used to repeat. */}
         <div className="mt-5 flex flex-col gap-1">
           {railPlaces.map(railItem)}
-          <div aria-hidden="true" className="my-2 border-t border-[var(--gold-hairline)]" />
+          <div aria-hidden="true" className="my-2 border-t border-[color-mix(in_srgb,var(--vivid)_25%,transparent)]" />
           {railActions.map(railItem)}
         </div>
-        <div className="mt-auto border-t border-[var(--gold-hairline)] pt-3">
+        <div className="mt-auto border-t border-[color-mix(in_srgb,var(--vivid)_25%,transparent)] pt-3">
           {railItem(myEvents)}
         </div>
       </nav>
 
       <nav aria-label={dict.menuLabel}
-        className="host-menu-bar fixed inset-x-0 bottom-0 z-50 flex border-t border-[var(--gold-hairline-strong)] bg-[var(--night)] print:hidden lg:hidden">
+        className="host-menu-bar fixed inset-x-0 bottom-0 z-50 flex border-t border-[color-mix(in_srgb,var(--vivid)_35%,transparent)] bg-[var(--scene-deep)] print:hidden lg:hidden">
         {visibleDestinations("bar", caps).map(barItem)}
       </nav>
     </>

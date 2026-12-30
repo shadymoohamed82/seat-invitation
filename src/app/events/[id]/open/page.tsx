@@ -7,6 +7,7 @@ import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import { DEMO_EVENT_ID, getEvent } from "@/features/events";
 import { getActivationState } from "@/features/access";
 import HostHeader from "@/components/HostHeader";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 import OpenEventClient from "./OpenEventClient";
 import {
   DeletedEventExit,
@@ -61,7 +62,7 @@ export default async function OpenEventPage({
     : null;
 
   return (
-    <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8 pb-16">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8 pb-16">
       <HostHeader
         eyebrow={dict.brand}
         title={dict.draftOpenButton}
@@ -79,6 +80,6 @@ export default async function OpenEventPage({
         demoHref={`/events/${DEMO_EVENT_ID}`}
         eventType={event.eventType}
       />
-    </main>
+    </main></OrganizerShell>
   );
 }

@@ -36,6 +36,7 @@ import type { Dict } from "@/lib/i18n-core";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import dynamic from "next/dynamic";
 import { DelayedLoading, Skeleton } from "@/components/shared/loading";
+import identity from "@/components/identity33/identity.module.css";
 // Lazy: the occasion ceremony (motifs/sections/motion) must not
 // ride the sample route's first load for every persona.
 // ssr:false is load-bearing for the CSP (ci318-b): with SSR on,
@@ -301,7 +302,7 @@ export default function SamplePreview({
   ));
 
   return (
-    <div className="mx-auto w-full max-w-[390px]">
+    <div className={`mx-auto w-full max-w-[390px] ${identity.scope}`}>
       <div
         data-sample-preview={def.key}
         className="chrome-surface overflow-hidden rounded-[2.5rem] border shadow-xl"
@@ -315,7 +316,7 @@ export default function SamplePreview({
           {steps.map((s, i) => (
             <li key={s} aria-current={i === at ? "step" : undefined}
               className="h-2 w-2 rounded-full"
-              style={{ background: i <= at ? "var(--chrome-accent-solid)" : "var(--chrome-line-strong)" }} />
+              style={{ background: i <= at ? "var(--vivid)" : "var(--chrome-line-strong)" }} />
           ))}
         </ol>
         <p className="chrome-ink-2 mt-2 text-center text-xs font-semibold">{dict[STEP_LABEL[step]]}</p>

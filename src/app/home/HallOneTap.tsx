@@ -103,8 +103,8 @@ export default function HallOneTap({
   }
   const hallName = hallDisplayName(hall, lang);
   return (
-    <div className="mt-3 rounded-xl border p-4" style={{ borderColor: "var(--gold-hairline-strong)" }}>
-      <h3 className="font-serif text-lg font-semibold">
+    <div className="mt-3 rounded-xl border p-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
+      <h3 className="chrome-title text-lg">
         {dict.hallOneTapTitle.replace("{hall}", hallName)}
       </h3>
       {created ? (
@@ -177,7 +177,7 @@ export default function HallOneTap({
             <button
               type="button" disabled={busy || !name.trim() || !date} aria-busy={busy}
               onClick={() => void create()}
-              className="btn-gold rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50"
+              className="btn-gold rounded-full px-4 py-2 text-sm font-bold"
             >
               {conflicts.length > 0 ? dict.hallCreateAnywayAction : dict.hallCreateEventAction}
             </button>

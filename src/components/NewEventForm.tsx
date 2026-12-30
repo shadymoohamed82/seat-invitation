@@ -2,34 +2,22 @@
 
 /**
  * New event — pick a venue, name the event, set the date.
- *
- * The venue card shows the venue's LAYOUT (a miniature twin map drawn
- * from the same layout data the booking engine uses) — the host sees
- * what he is choosing: tables, stage, dance floor, entrance. There is
- * deliberately no venue photo here: the organizer determines what his
- * venue looks like, and the build follows his request.
- *
- * A photo is OPTIONAL: the organizer can add one photo of his venue
- * (resized on his device before upload, served via next/image). When a
- * venue has no photo, everything still works — the layout is the venue.
- *
- * Custom venue (v2.3): Step 1 gains a third card, "My own hall".
- * The host describes the place in his own words (Step 2a) — the
- * parser fills a structured form — checks the generated map side by
- * side with the photo (Step 2b), corrects small things with tap
- * controls, then picks a look (Step 3) and creates the event. The
- * custom venue is created WITH the event (one POST) — a host who
- * abandons the flow at 2b has created nothing. Custom halls from
- * earlier events are NOT listed here (v2.4, item 4): they are hidden
- * from the picker and reachable only through Duplicate, until host
- * accounts exist.
- *
- * Wave 6 P2 split: this file owns ONLY composition. All state and
- * actions live in new-event/useNewEventForm.ts, the pure
- * derivations in lib/shared/new-event-presets.ts + new-event-derived.ts, and each step in its
- * own file under new-event/ (StepShape, StepDescribe, StepReview,
- * StepLook, VenuePhotoSection, EventDetails, CreatedPanel,
- * CreationStepper, formFields). No copy, class, endpoint, or behaviour change.
+ * The venue card shows the venue's LAYOUT (a miniature twin map
+ * from the same data the booking engine uses), never a photo:
+ * the organizer determines what his venue looks like. One photo
+ * is OPTIONAL (resized on-device, next/image); no photo still
+ * works — the layout is the venue.
+ * Custom venue (v2.3): "My own hall" — describe it (Step 2a,
+ * parser fills the form), check the generated map beside the
+ * photo (2b), correct by tap, pick a look (Step 3), create.
+ * The custom venue is created WITH the event (one POST), so
+ * abandoning at 2b creates nothing. Custom halls from earlier
+ * events are hidden from the picker (v2.4), reachable only
+ * through Duplicate.
+ * Wave 6 P2 split: this file owns ONLY composition. State and
+ * actions live in new-event/useNewEventForm.ts, derivations in
+ * lib/shared/new-event-presets.ts + new-event-derived.ts, each
+ * step in its own new-event/ file. No behaviour change here.
  */
 import type { TableWithSeats, Venue } from "@/lib/types";
 import CreatedPanel from "./new-event/CreatedPanel";
@@ -44,6 +32,7 @@ import StepShape from "./new-event/StepShape";
 import TemplatePicker from "./TemplatePicker";
 import { useNewEventForm } from "./new-event/useNewEventForm";
 import type { OrganizerEventDefaults } from "@/lib/shared/new-event-presets";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 import HostHeader from "@/components/HostHeader";
 import VenuePhotoSection from "./new-event/VenuePhotoSection";
 
@@ -56,28 +45,19 @@ export default function NewEventForm({
   demoDuplicateHref,
   persona, focusStarterKey, publishFunnelEnabled = false,
 }: {
-  /** Declutter: the persona door this arrival came through, if
-   * any — focus survives the tap; null = deliberate all view. */
+  /** Persona door this arrival came through; null = all view. */
   persona?: string | null;
   focusStarterKey?: string | null;
   venues: Venue[];
-  /** One layout preview per venue — the venue changes the SHAPE, so
-   * each card shows its own map (v1.2). Custom venues draw their
-   * stored generated map (v2.3). */
+  /** Layout preview per venue; custom venues draw their stored map. */
   layouts: Record<string, TableWithSeats[]>;
   signedIn: boolean;
-  /** Step 2 (integration round): the signed-in organizer's saved
-   * defaults, resolved server-side by /events/new — the form's
-   * initial state (useNewEventForm). Absent = no defaults, today's
-   * behaviour exactly. */
+  /** Organizer's saved defaults, resolved server-side by
+   * /events/new as the form's initial state. Absent = none. */
   defaults?: OrganizerEventDefaults;
-  /**
-   * Step 5 (integration round, D4): the public demo's dashboard
-   * and duplicate URLs, resolved server-side by /events/new.
-   * They feed the anonymous "see a finished dinner first" card
-   * (DemoStartCard); absent = no card. Signed-in hosts never
-   * see the card — they already know the product.
-   */
+  /** Public demo dashboard/duplicate URLs (server-resolved) for
+   * the anonymous DemoStartCard; absent = no card, and signed-in
+   * hosts never see it. */
   demoHref?: string;
   demoDuplicateHref?: string;
   /** Publish entry on the created panel, funnel flag on only. */
@@ -86,18 +66,14 @@ export default function NewEventForm({
   const form = useNewEventForm(venues, defaults);
   const { dict, step, stepTitle, stepEyebrow, customActive, created, noHall } = form;
 
-  // v2.4 (item 3): after creation the page IS the success panel —
-  // the host link sits at the TOP, visible without scrolling on a
-  // phone. It used to render at the bottom of the long form, below
-  // the fold, where Shady lost it. (v2.5, A15: the link also lives
-  // in the Host access panel on the dashboard — it is retrievable,
-  // not "shown once".)
+  // After creation the page IS the success panel — host link at
+  // the TOP, no phone scroll (it also lives in Host access).
   if (created) {
-    return <CreatedPanel form={form} publishFunnelEnabled={publishFunnelEnabled} />;
+    return (<OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><CreatedPanel form={form} publishFunnelEnabled={publishFunnelEnabled} /></OrganizerShell>);
   }
 
   return (
-    <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <HostHeader eyebrow={stepEyebrow} title={stepTitle} subline={dict.venueNote} />
 
       <ExitCreation dict={dict} signedIn={signedIn} draftRestored={form.draftRestored} onDiscardDraft={form.discardDraft} />
@@ -105,9 +81,8 @@ export default function NewEventForm({
       {/* Visual stepper — own file (composer line cap). */}
       <CreationStepper step={step} stepTitle={stepTitle} dict={dict} customActive={customActive} eventType={form.eventType} />
 
-      {/* Template library (Variant 2): start from a saved setup —
-          the hall, meals and settings fill in (one-time copy, see
-          templateSnapshotFill); the host still edits everything. */}
+      {/* Template library: start from a saved setup (one-time
+          copy); the host still edits everything. */}
       <TemplatePicker
         focusStarterKey={focusStarterKey ?? null}
         onSelect={form.applyTemplate}
@@ -132,12 +107,11 @@ export default function NewEventForm({
         <StepLook form={form} layouts={layouts} />
       )}
 
-      {/* Optional venue photo — organizer-provided only. Built-in flow:
-          uploads to the selected venue. Custom flow: the photo lives in
-          Step 2a instead, so this section hides; no-hall events (M2) have no venue to attach a photo to. */}
+      {/* Optional venue photo (built-in flow only; custom flow
+          carries it in Step 2a, no-hall has nothing to attach). */}
       {!customActive && !noHall && <VenuePhotoSection form={form} />}
 
       <EventDetails form={form} />
-    </main>
+    </main></OrganizerShell>
   );
 }

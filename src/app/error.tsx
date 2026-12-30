@@ -4,8 +4,9 @@
  * Route error boundary (Figma-polish round) — before this, a runtime
  * error fell to Next.js's default English page: a dead end for a
  * guest or door phone, and a language-purity breach in Arabic. Now
- * every surface fails inside the identity: an arch-topped evergreen
- * card, what happened in the active language, one retry, one way
+ * every surface fails inside the one identity: an arch-topped
+ * cloud/night card, what happened + the remedy in the active
+ * language (NN/g: plain, blameless, constructive), one retry, one way
  * home. No price, no lock, no jargon — the guest rules hold here too.
  */
 import Link from "next/link";
@@ -24,21 +25,20 @@ export default function ErrorPage({
         role="alert"
         className="w-full px-6 py-12 text-center"
         style={{
-          background:
-            "linear-gradient(160deg, var(--evergreen-10), var(--evergreen-12))",
-          color: "var(--xmas-ink)",
-          border: "1px solid var(--foil-hairline)",
+          background: "var(--chrome-surface)",
+          color: "var(--chrome-ink)",
+          border: "1px solid var(--chrome-line)",
           borderRadius: "var(--arch-radius)",
           boxShadow: "var(--identity-shadow)",
         }}
       >
-        <p className="eyebrow" style={{ color: "var(--foil-3)" }}>
+        <p className="eyebrow eyebrow-gold">
           {dict.brand}
         </p>
-        <h1 className="font-serif mt-4 text-4xl font-semibold leading-tight">
+        <h1 className="chrome-title mt-4 text-4xl leading-tight">
           {dict.errorTitle}
         </h1>
-        <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed opacity-85">
+        <p className="chrome-ink-2 mx-auto mt-4 max-w-sm text-sm leading-relaxed">
           {dict.errorWhy} {dict.errorNext}
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -53,8 +53,8 @@ export default function ErrorPage({
             href="/"
             className="inline-flex min-h-11 items-center rounded-full px-6 py-3 text-sm font-bold tracking-wide"
             style={{
-              border: "1px solid var(--foil-hairline)",
-              color: "var(--xmas-ink)",
+              border: "1px solid var(--chrome-line-strong)",
+              color: "var(--chrome-ink)",
             }}
           >
             {dict.notFoundBack}

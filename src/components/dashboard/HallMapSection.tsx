@@ -118,7 +118,7 @@ export default function HallMapSection({
       <button type="button" data-hall-row aria-expanded={surface.open}
         aria-controls="hall-surface" onClick={() => toggleHall(eventId)}
         className="flex min-h-14 w-full items-center gap-3 border-t py-3 text-start focus-visible:outline focus-visible:outline-2"
-        style={{ borderColor: "var(--gold-hairline)" }}>
+        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-bold">{dict.hallMap}</span>
           <span className="chrome-ink-2 block text-sm">

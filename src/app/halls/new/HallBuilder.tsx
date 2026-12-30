@@ -141,8 +141,8 @@ export default function HallBuilder() {
 
   if (saved) {
     return (
-      <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "var(--gold-hairline)" }}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.hallSavedTitle}</h2>
+      <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
+        <h2 className="chrome-title text-2xl">{dict.hallSavedTitle}</h2>
         <p className="mt-1 text-sm opacity-80">{dict.hallSavedWhat}</p>
         <Link href="/home" className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold">
           {dict.hallGoHomeAction}
@@ -189,7 +189,7 @@ export default function HallBuilder() {
           className={field}
         />
       </label>
-      <div className="rounded-2xl border p-4" style={{ borderColor: "var(--gold-hairline)" }}>
+      <div className="rounded-2xl border p-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
         <p className="text-sm opacity-80">{dict.hallPhotoWhat}</p>
         <input
           ref={fileRef} type="file" accept={PHOTO_ACCEPT}
@@ -219,14 +219,14 @@ export default function HallBuilder() {
       </div>
       <button
         type="button" onClick={onDraw} disabled={!description.trim()}
-        className="btn-gold rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50"
+        className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
       >
         {dict.hallDrawAction}
       </button>
       {error ? <p role="alert" className="text-sm font-semibold">{error}</p> : null}
       {layout && spec ? (
-        <section aria-label={dict.checkMapTitle} className="rounded-2xl border p-4" style={{ borderColor: "var(--gold-hairline-strong)" }}>
-          <h2 className="font-serif text-2xl font-semibold">{dict.checkMapTitle}</h2>
+        <section aria-label={dict.checkMapTitle} className="rounded-2xl border p-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
+          <h2 className="chrome-title text-2xl">{dict.checkMapTitle}</h2>
           <p className="mt-1 text-sm opacity-80">
             {dict.hallCheckMapWhat}{" "}
             {dict.homeHallSeats.replace("{count}", String(seats))}
@@ -277,7 +277,7 @@ export default function HallBuilder() {
                 <button
                   type="button" disabled={busy || !name.trim() || (!!photo && !twinConfirmed)}
                   onClick={() => void onSave()}
-                  className="btn-gold rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50"
+                  className="btn-gold rounded-full px-5 py-2 text-sm font-bold"
                 >
                   {dict.hallSaveAction}
                 </button>

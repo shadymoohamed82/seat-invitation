@@ -151,7 +151,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
           type="button"
           onClick={onReadPhoto}
           disabled={!customPhoto || visionBusy}
-          className="btn-gold mt-3 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50"
+          className="btn-gold mt-3 w-full rounded-full px-5 py-3 text-sm font-bold"
         >
           {visionBusy ? dict.visionReading : dict.visionReadPhoto}
         </button>
@@ -262,7 +262,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
         type="button"
         onClick={onDrawMyHall}
         disabled={!description.trim()}
-        className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+        className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
       >
         {dict.drawMyHall}
       </button>

@@ -11,7 +11,6 @@ import {
   type PersonaId,
 } from "@/lib/shared/persona-front-door";
 import PublicHeader from "@/components/design/PublicHeader";
-import { ThemeToggle } from "@/components/ui";
 import PersonaWorld from "./PersonaWorld";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import TemplateLiveCard from "@/components/templates/TemplateLiveCard";
@@ -228,7 +227,6 @@ export default async function TemplatesGalleryPage({
           )}
           <Link href={localizedHref("/help", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
           <Link href={localizedHref("/privacy", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
-          <ThemeToggle />
         </p>
       </nav>
     </main>

@@ -55,7 +55,7 @@ async function main(): Promise<void> {
   // so width/height here set its rendered size on the 1200x630 canvas.
   const scaled = svg.replace("<svg ", '<svg width="360" height="360" ');
   const jobs: { out: string; html: string }[] = [
-    { out: "og-seal.png", html: pageHtml(scaled, "#14100D") },
+    { out: "og-seal.png", html: pageHtml(scaled, "#0B1740") },
     ...(["wedding", "engagement", "birthday", "graduation"] as OgOccasion[]).map(
       (occasion) => ({
         out: `og-${occasion}.png`,

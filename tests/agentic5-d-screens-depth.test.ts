@@ -31,13 +31,18 @@ describe("agentic5-d screens depth: invitation/door/editor/dashboard", () => {
     expect(slice).not.toMatch(/\.night-cta-gold \{[^}]*background/);
   });
 
-  it("door: named hook, loud progress, 56px gold step and guest rows", () => {
+  it("door: named hook, loud progress, 56px vivid step and guest rows", () => {
     // Cohesion compact door header: pt-4 + min-h-12 header keeps
     // the scan above the fold on a phone; the named door-screen
     // hook and measure are unchanged from the pt-8 era.
     const shell = read("src/components/door/door-shell.tsx");
+    // Identity33: the door mounts the one identity scope on the
+    // same named hook + measure — scope added, hook never lost.
     expect(shell).toContain(
-      'className="door-screen mx-auto max-w-xl px-4 pb-16 pt-4"',
+      "className={`door-screen mx-auto max-w-xl px-4 pb-16 pt-4 ${identity.scope}`}",
+    );
+    expect(shell).toContain(
+      'import identity from "@/components/identity33/identity.module.css"',
     );
     expect(shell).toContain('className="flex min-h-12 items-center gap-2"');
     expect(slice).toMatch(/\.door-screen > section\.card-live:not\(\.sticky\) p\.font-serif \{[^}]*clamp\(2rem, 7vw, 2\.6rem\)/);

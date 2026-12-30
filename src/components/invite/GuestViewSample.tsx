@@ -21,6 +21,7 @@ import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ErrorNotice, Skeleton, ThemeToggle } from "@/components/ui";
+import identity from "@/components/identity33/identity.module.css";
 import { effectiveTheme } from "@/lib/types";
 import type { Event, Venue } from "@/lib/types";
 import { venueName } from "@/lib/i18n-client";
@@ -99,7 +100,7 @@ export default function GuestViewSample({ eventId, embedded = false }: { eventId
   const occasion = isOccasionCeremony(event.eventType);
 
   return (
-    <main data-guest-view-sample className={embedded ? "" : "min-h-screen"}
+    <main data-guest-view-sample className={`${embedded ? "" : "min-h-screen"} ${identity.scope}`}
       style={{ background: theme.bg, color: theme.ink }}>
       <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
         {!embedded && (<div className="flex items-center justify-between gap-2">

@@ -27,7 +27,7 @@ export default function DemoStartCard({
       className="mt-6 rounded-2xl border p-4"
       aria-label={dict.demoSeeFirstTitle}
     >
-      <h2 className="font-serif text-2xl font-semibold">{dict.demoSeeFirstTitle}</h2>
+      <h2 className="chrome-title text-2xl">{dict.demoSeeFirstTitle}</h2>
       <p className="mt-1 text-sm opacity-70">{dict.demoSeeFirstWhat}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Link

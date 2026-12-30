@@ -1169,3 +1169,49 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
 .scene-panel a:focus-visible, .scene-panel button:focus-visible {
   outline: 3px solid var(--scene-ink); outline-offset: 3px;
 }
+
+/* ===== Identity33 Lane A — one identity, public foundation =====
+   Same arch / lime / sky-night / Montserrat-Cairo / voice on
+   every surface. Content hierarchy: one h1, front-loaded
+   headings, one vivid next step, quiet secondary; errors say
+   what happened + remedy; empty/loading shaped like content. */
+::selection { background: var(--vivid); color: var(--vivid-ink); }
+:focus-visible { outline: 3px solid var(--chrome-focus); outline-offset: 2px; }
+[data-public-header] { color: var(--chrome-ink); }
+.public-header-brand, [data-public-header] > p { font-weight: 900; letter-spacing: -0.02em; }
+html[dir="rtl"] .public-header-brand { letter-spacing: 0; }
+.public-header-signin {
+  background: var(--chrome-surface); color: var(--chrome-ink);
+  border-color: var(--chrome-line-strong);
+}
+.scene-panel .public-header-signin {
+  background: var(--scene-surface); color: var(--scene-surface-ink);
+  border-color: transparent;
+}
+[data-public-footer] { color: var(--chrome-ink-2); }
+.loading-arch-card {
+  border-radius: var(--arch-radius);
+  background: var(--chrome-surface);
+  box-shadow: var(--identity-shadow);
+}
+.loading-arch-mark { color: var(--chrome-ink); }
+.skeleton { background: var(--chrome-raised); border-radius: 18px; }
+.eyebrow { font-weight: 800; }
+.chrome-card { border-radius: var(--card-radius); }
+input, select, textarea { border-radius: 18px; }
+@media (max-width: 560px) {
+  [data-public-header] { flex-wrap: nowrap; }
+  [data-public-header] .public-header-brand,
+  [data-public-header] > p { font-size: 0.95rem; min-width: 0; }
+  .public-header-signin { padding-inline: 0.8rem; font-size: 0.8rem; }
+}
+@media (max-width: 560px) {
+  [data-public-header] { gap: 0.4rem; }
+  [data-public-header] .public-header-brand,
+  [data-public-header] > p { font-size: 0.82rem; gap: 0.35rem; }
+  [data-public-header] svg { width: 1.35rem; height: 1.35rem; }
+  .public-header-signin { padding-inline: 0.6rem; font-size: 0.75rem; }
+  [data-public-header] > div { gap: 0.3rem; }
+  [data-public-header] > div > button { padding-inline: 0.55rem; }
+  [data-public-header] > div > button[aria-label] { letter-spacing: 0.04em; }
+}

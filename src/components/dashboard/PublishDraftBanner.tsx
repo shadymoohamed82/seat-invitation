@@ -22,7 +22,7 @@ export default function PublishDraftBanner({ href }: { href: string }) {
       aria-label={dict.draftOpenButton}
     >
       <p className="eyebrow">{dict.openEventDraftBadge}</p>
-      <h2 className="mt-2 font-serif text-2xl font-semibold">
+      <h2 className="mt-2 chrome-title text-2xl">
         {dict.openEventTitle}
       </h2>
       <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">

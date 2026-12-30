@@ -64,7 +64,7 @@ export default function HostHeader({
     return (
       <header>
         <NavSpine variant={spineVariant} title={title} parent={parent} />
-        <h1 className="chrome-title chrome-ink mt-4 text-[20px] font-semibold leading-snug">{title}</h1>
+        <h1 className="chrome-title chrome-ink mt-4 text-2xl leading-tight sm:text-3xl">{title}</h1>
         {subline && <p className="chrome-ink-2 mt-1 text-[13px] leading-relaxed">{subline}</p>}
       </header>
     );
@@ -74,7 +74,7 @@ export default function HostHeader({
       <NavSpine variant={spineVariant} title={title} parent={parent} />
       <div className="mt-8">
         <p className="eyebrow eyebrow-gold">{eyebrow}</p>
-        <h1 className="chrome-title chrome-ink mt-2 text-4xl leading-tight">{title}</h1>
+        <h1 className="chrome-title chrome-ink mt-2 text-4xl leading-[1.05] sm:text-5xl">{title}</h1>
         {subline && (
           <p className="chrome-ink-2 mt-2 max-w-md text-sm leading-relaxed">{subline}</p>
         )}

@@ -11,6 +11,7 @@ import {
 import { listOperatorErasureQueue } from "@/features/account-data";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import HostHeader from "@/components/HostHeader";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 import OperatorClient from "./OperatorClient";
 import OperatorErasureSupport from "./OperatorErasureSupport";
 
@@ -38,27 +39,27 @@ export default async function OperatorPage() {
   const operator = session ? await isOperatorAccount(session.account.id) : false;
 
   return (
-    <main className="room-interior mx-auto max-w-5xl px-4 ai-icon-safe-area pt-8 pb-16">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="room-interior mx-auto max-w-5xl px-4 ai-icon-safe-area pt-8 pb-16">
       <HostHeader
         eyebrow={dict.brand}
         title={dict.operatorTitle}
         subline={dict.operatorSubtitle}
       />
       {!session ? (
-        <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "var(--gold-hairline)" }}>
+        <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
           <p className="text-base">{dict.operatorSignedOut}</p>
           <Link href="/home" className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold">
             {dict.homeTitle}
           </Link>
         </section>
       ) : !operator ? (
-        <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "var(--gold-hairline)" }}>
+        <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
           <p className="text-base">{dict.operatorNotOperator}</p>
         </section>
       ) : (
         <OperatorSurface accountId={session.account.id} dict={dict} />
       )}
-    </main>
+    </main></OrganizerShell>
   );
 }
 
@@ -125,16 +126,16 @@ function OverviewSection({ overview: o, dict, funnelEnabled }: {
     [dict.operatorOverviewSessions, String(o.security.activeSessions)],
   ];
   return (
-    <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "var(--gold-hairline)" }}
+    <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
       aria-label={dict.operatorOverviewTitle}>
-      <h2 className="font-serif text-2xl font-semibold">{dict.operatorAttentionTitle}</h2>
+      <h2 className="chrome-title text-2xl">{dict.operatorAttentionTitle}</h2>
       {attention.length === 0 ? (
         <p className="mt-3 text-sm chrome-ink-2">{dict.operatorAttentionEmpty}</p>
       ) : (
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {attention.map((item) => (
             <li key={item.key} className="flex items-center justify-between gap-4 rounded-xl border px-4 py-3"
-              style={{ borderColor: "var(--gold-hairline-solid)" }}
+              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               {...(item.key === "storageAlert" ? { role: "alert" } : {})}>
               {item.href ? (
                 <a href={item.href} className="inline-flex min-h-11 items-center text-sm font-semibold underline">
@@ -156,7 +157,7 @@ function OverviewSection({ overview: o, dict, funnelEnabled }: {
           {dict.operatorOverviewTitle}
           <span aria-hidden="true" className="ms-2">⌄</span>
         </summary>
-      <h2 className="mt-4 font-serif text-xl font-semibold">{dict.operatorFunnelTitle}</h2>
+      <h2 className="mt-4 chrome-title text-xl">{dict.operatorFunnelTitle}</h2>
       <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-5">
         {([
           [dict.operatorFunnelSignups, o.funnel30d.signups],

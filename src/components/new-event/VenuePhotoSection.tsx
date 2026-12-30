@@ -23,7 +23,7 @@ export default function VenuePhotoSection({ form }: { form: NewEventFormState })
       // F-A (v2.24): themed surface ⇒ themed ink (see StepLook).
       style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}
     >
-      <h2 className="font-serif text-xl font-semibold">{dict.thePlace}</h2>
+      <h2 className="chrome-title text-xl">{dict.thePlace}</h2>
       <p className="mt-1 text-sm opacity-70">
         {dict.venuePhotoHint}
       </p>

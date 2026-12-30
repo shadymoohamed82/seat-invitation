@@ -19,7 +19,7 @@ function InvitationLookCard({label,theme,selected,onSelect,lookId}:{label:string
           not a hall map: the look must not read as another hall. */}
       <div className="px-4 py-5 text-center" style={{background:theme.bg}}>
         <span aria-hidden className="mx-auto block h-px w-10" style={{background:theme.gold}} />
-        <span className="font-serif mt-2 block text-lg font-semibold">{label}</span>
+        <span className="chrome-title mt-2 block text-lg">{label}</span>
         <span aria-hidden className="mt-2 flex justify-center gap-1.5">
           <span className="h-2 w-2 rounded-full" style={{background:theme.gold}} />
           <span className="h-2 w-2 rounded-full" style={{background:theme.burgundy}} />

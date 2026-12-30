@@ -110,14 +110,14 @@ export default function OperatorErasureSupport({
   }
 
   const inputCls = "mt-1 w-full rounded-xl border px-3 py-2 text-sm";
-  const inputStyle = { borderColor: "var(--gold-hairline)", background: "transparent" };
+  const inputStyle = { borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))", background: "transparent" };
   const btnCls = "rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50";
 
   return (
     <>
       <section id="operator-erasure" className="mt-8 rounded-2xl border p-5"
-        style={{ borderColor: "var(--gold-hairline)" }} aria-label={dict.operatorErasureTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.operatorErasureTitle}</h2>
+        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }} aria-label={dict.operatorErasureTitle}>
+        <h2 className="chrome-title text-2xl">{dict.operatorErasureTitle}</h2>
         <p className="mt-1 text-sm chrome-ink-2">{dict.operatorErasureBody}</p>
         <label className="mt-4 block text-sm">
           {dict.operatorReasonLabel}
@@ -174,8 +174,8 @@ export default function OperatorErasureSupport({
       </section>
 
       <section id="operator-support" className="mt-8 rounded-2xl border p-5"
-        style={{ borderColor: "var(--gold-hairline)" }} aria-label={dict.operatorSupportTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.operatorSupportTitle}</h2>
+        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }} aria-label={dict.operatorSupportTitle}>
+        <h2 className="chrome-title text-2xl">{dict.operatorSupportTitle}</h2>
         <p className="mt-1 text-sm chrome-ink-2">{dict.operatorSupportBody}</p>
         <label className="mt-4 block text-sm">
           {dict.operatorSupportEventLabel}

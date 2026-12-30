@@ -75,7 +75,7 @@ export default function AssumptionChips({
   const fieldInk = dark ? undefined : "#3B2A1E";
   return (
     <div>
-      <h2 className="font-serif text-xl font-semibold">{dict.assumptionChipsTitle}</h2>
+      <h2 className="chrome-title text-xl">{dict.assumptionChipsTitle}</h2>
       <p className="mt-1 text-sm opacity-70">{dict.assumptionChipsHint}</p>
       <ul className="mt-3 flex flex-wrap gap-2" aria-label={dict.assumptionChipsTitle}>
         {chips.map((chip) => {

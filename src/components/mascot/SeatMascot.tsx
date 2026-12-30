@@ -253,7 +253,7 @@ export default function SeatMascot({
         {/* Star pin — the Arch-in-the-Night star, his one signature */}
         <path
           d="M132 162 l2.2 4.6 5 .7 -3.6 3.5 .9 5 -4.5 -2.4 -4.5 2.4 .9 -5 -3.6 -3.5 5 -.7 Z"
-          fill={GOLD_LIGHT}
+          fill="var(--vivid)"
         />
         <Arms state={state} />
         <Prop state={state} />

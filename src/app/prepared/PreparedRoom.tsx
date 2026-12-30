@@ -173,7 +173,7 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
           />
         )}
         {automationWaitingEmpty && (
-          <p className="text-sm leading-relaxed chrome-ink-2">
+          <p data-prepared-empty className="chrome-card p-5 text-sm font-semibold leading-relaxed">
             {dict.automationInboxEmpty}
           </p>
         )}

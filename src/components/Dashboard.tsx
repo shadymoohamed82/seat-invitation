@@ -38,6 +38,7 @@ import DoorCredentialPanel from "./dashboard/DoorCredentialPanel";
 import NightVerdict from "./dashboard/NightReadiness";
 import { nightVisible } from "./dashboard/dashboardPlaces";
 import HostMenu from "./host-menu/HostMenu";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 import { RoomSettings, OptionalNightSettings } from "./dashboard/RoomSettings";
 import {
   homeFactLine, placeNeedCounts, placeNextSteps, type DashboardPlaceId, type PlaceCaps,
@@ -71,15 +72,15 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   const guestsVisited = useMountedWhenActive(place.active === "guests");
   const calm = useHostCalm(eventId);
 
-  if (d.deleted) return <DeletedView eventName={d.deleted.eventName} />;
-  if (d.error && !d.data) return <LoadErrorView error={d.error} onRetry={() => void d.load()} />;
+  if (d.deleted) return <OrganizerShell><DeletedView eventName={d.deleted.eventName} /></OrganizerShell>;
+  if (d.error && !d.data) return <OrganizerShell><LoadErrorView error={d.error} onRetry={() => void d.load()} /></OrganizerShell>;
   if (!d.data) return <DashboardSkeleton />;
 
   if (!d.data.host) {
     return (
-      <HostGate eventId={eventId} hasHostSecret={d.data.hasHostSecret}
+      <OrganizerShell><HostGate eventId={eventId} hasHostSecret={d.data.hasHostSecret}
         invalidLink={getHostSecret(eventId) !== null}
-        eventName={d.data.event.name} onUnlock={() => d.load()} />
+        eventName={d.data.event.name} onUnlock={() => d.load()} /></OrganizerShell>
     );
   }
 
@@ -114,7 +115,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   const homePrimary = nextSteps.home!;
 
   return (
-    <>
+    <OrganizerShell>
     {/* Menu outside <main>: fixed bar/rail vs page flow. First paint never washes out — no whole-page opacity entrance. */}
     <HostMenu eventName={event.name} settingsHref={d.settingsHref}
       duplicateHref={d.duplicateHref} needs={needs} caps={caps}
@@ -256,6 +257,6 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         )}
       </div>
     </main>
-    </>
+    </OrganizerShell>
   );
 }

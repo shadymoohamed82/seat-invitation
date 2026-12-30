@@ -306,7 +306,7 @@ export default function DesignDirectionsPanel({
       <div className="flex items-start gap-3">
         <SeatMascot state="welcome" size={44} className="shrink-0" />
         <div>
-          <h3 className="font-serif text-xl font-semibold">
+          <h3 className="chrome-title text-xl">
             {dict.designDirectionsTitle}
           </h3>
           <p className="mt-1 max-w-xl text-sm chrome-ink-3">
@@ -443,7 +443,7 @@ export default function DesignDirectionsPanel({
                 "{name}", selected.proposal.name[lang],
               )}
             >
-              <p className="font-serif text-lg font-semibold">
+              <p className="chrome-title text-lg">
                 {dict.designConfirmTitle.replace(
                   "{name}", selected.proposal.name[lang],
                 )}

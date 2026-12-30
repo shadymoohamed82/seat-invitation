@@ -33,6 +33,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { subscribeAiPanelPreviewFacts, type AiPanelPreviewFacts } from "@/lib/ai-panel-bridge";
 import { useAiAssistant } from "@/lib/ai-panel-context";
 import { AiPanelExchange } from "@/lib/ai-panel-exchange";
+import identity from "@/components/identity33/identity.module.css";
 import { aiPanelChipKeys } from "@/lib/shared/ai-journey";
 import type {
   AiCreateProposal,
@@ -247,7 +248,7 @@ export function AiPanel({
       <div className="ai-panel-backdrop" onClick={ai.closePanel} aria-hidden="true" />
       <div
         ref={panelRef}
-        className="ai-panel"
+        className={`ai-panel ${identity.scope}`}
         role="dialog"
         aria-label={panelTitle}
         onKeyDown={onKeyDown}
@@ -267,8 +268,8 @@ export function AiPanel({
         />
         <div className="flex items-start justify-between gap-3 px-4 pt-3">
           <div className="min-w-0">
-            <p className="eyebrow" style={{ color: "var(--brand-gold-light)" }}>{creationEyebrow}</p>
-            <h2 className="mt-1 font-serif text-xl leading-tight">{panelTitle}</h2>
+            <p className="eyebrow" style={{ color: "var(--vivid)" }}>{creationEyebrow}</p>
+            <h2 className="mt-1 text-xl font-extrabold leading-tight tracking-tight">{panelTitle}</h2>
             <p className="mt-0.5 text-xs opacity-60">{creationScopeLine}</p>
             {producerNeeds > 0 && !activeCreation && (
               <p className="mt-1 text-xs font-semibold" style={{ color: "var(--brand-gold-light)" }}>

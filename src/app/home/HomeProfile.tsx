@@ -60,7 +60,7 @@ export default function HomeProfile({
       <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{what}</p>
       <div
         className="mt-3 border-t pt-4"
-        style={{ borderColor: "var(--gold-hairline)" }}
+        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
       >
         {!profile ? (
           <>
@@ -71,7 +71,7 @@ export default function HomeProfile({
             <div className="mt-3">
               <Link
                 href="/home/profile"
-                className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-solid)" }}
+                className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               >
                 {dict.profileSetUp}
               </Link>
@@ -87,13 +87,13 @@ export default function HomeProfile({
                 src={profile.logo}
                 alt=""
                 className="h-14 w-14 shrink-0 rounded-full border object-contain"
-                style={{ borderColor: "var(--gold-hairline-solid)" }}
+                style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               />
             ) : (
               <span
                 aria-hidden="true"
                 className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border text-xl font-bold"
-                style={{ borderColor: "var(--gold-hairline-solid)", color: "var(--chrome-accent-strong)" }}
+                style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))", color: "var(--chrome-accent-strong)" }}
               >
                 {monogram ?? "·"}
               </span>
@@ -114,7 +114,7 @@ export default function HomeProfile({
                     className="inline-block h-3.5 w-3.5 rounded-full border"
                     style={{
                       backgroundColor: profile.colours.accent,
-                      borderColor: "var(--gold-hairline-solid)",
+                      borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))",
                     }}
                   />
                 )}
@@ -125,7 +125,7 @@ export default function HomeProfile({
               <div className="mt-3">
                 <Link
                   href="/home/profile"
-                  className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-solid)" }}
+                  className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                 >
                   {dict.profileEdit}
                 </Link>
@@ -138,7 +138,7 @@ export default function HomeProfile({
           2026-12-21, access lock NOT flipped): free to build,
           exact amount confirmed before manual payment — no
           no fake payment page, nothing locks occasions today. */}
-      <div data-plan-state className="mt-4 rounded-2xl border p-4" style={{ borderColor: "var(--gold-hairline)" }}>
+      <div data-plan-state className="mt-4 rounded-2xl border p-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
         <p className="font-bold">{lang === "ar" ? "خطتك" : "Your plan"}</p>
         <p className="mt-0.5 text-sm leading-relaxed chrome-ink-2">
           {lang === "ar"

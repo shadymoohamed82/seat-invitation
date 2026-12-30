@@ -312,7 +312,7 @@ export default function ProfileEditor({
         <div
           className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3"
           role="status"
-          style={{ borderColor: "var(--gold-hairline-solid)" }}
+          style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         >
           {/* The text needs a readable minimum width: with plain
               flex-1 + min-w-0 it shrank to one word per line at
@@ -327,7 +327,7 @@ export default function ProfileEditor({
             type="button"
             onClick={() => void save()}
             disabled={busy || logoBusy}
-            className="btn-gold rounded-full px-4 py-2 text-sm font-bold tracking-wide disabled:opacity-50"
+            className="btn-gold rounded-full px-4 py-2 text-sm font-bold tracking-wide"
           >
             {busy ? dict.profileSaving : dict.profileSave}
           </button>
@@ -345,7 +345,7 @@ export default function ProfileEditor({
               setNotice(null);
             }}
             className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
-            style={{ borderColor: "var(--gold-hairline-solid)" }}
+            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
           >
             {dict.profileDiscardChanges}
           </button>
@@ -392,7 +392,7 @@ export default function ProfileEditor({
           type="button"
           onClick={() => void save()}
           disabled={busy || logoBusy}
-          className="btn-gold rounded-full px-6 py-3 text-sm font-bold tracking-wide disabled:opacity-50"
+          className="btn-gold rounded-full px-6 py-3 text-sm font-bold tracking-wide"
         >
           {busy ? dict.profileSaving : dict.profileSave}
         </button>

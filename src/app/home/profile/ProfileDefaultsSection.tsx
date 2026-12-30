@@ -38,11 +38,11 @@ export default function ProfileDefaultsSection({
           order, same validation; only the grouping moved. */}
       <div
         className="chrome-card mt-8 rounded-3xl p-5"
-        style={{ borderColor: "var(--gold-hairline)" }}
+        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
       >
       {/* Event defaults — visibly separate from branding. */}
       <section aria-label={dict.profileDefaultsTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.profileDefaultsTitle}</h2>
+        <h2 className="chrome-title text-2xl">{dict.profileDefaultsTitle}</h2>
         <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
           {dict.profileDefaultsWhat}
         </p>
@@ -56,7 +56,7 @@ export default function ProfileDefaultsSection({
               value={draft.defaultVenueId}
               onChange={(e) => set("defaultVenueId", e.target.value)}
               className={inputClass}
-              style={{ borderColor: "var(--gold-hairline)" }}
+              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
             >
               <option value="">{dict.profileDefaultVenueNone}</option>
               {venues.map((v) => (
@@ -92,7 +92,7 @@ export default function ProfileDefaultsSection({
                       maxLength={40}
                       autoComplete="off"
                       className="block w-full rounded-xl border px-3 py-2 text-sm"
-                      style={{ borderColor: "var(--gold-hairline)" }}
+                      style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -117,7 +117,7 @@ export default function ProfileDefaultsSection({
                       dir="rtl"
                       lang="ar"
                       className="block w-full rounded-xl border px-3 py-2 text-sm"
-                      style={{ borderColor: "var(--gold-hairline)" }}
+                      style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     />
                   </div>
                   <button
@@ -135,7 +135,7 @@ export default function ProfileDefaultsSection({
                       )
                     }
                     className="pill-action shrink-0 rounded-full border px-3 py-2 text-sm font-semibold disabled:opacity-40"
-                    style={{ borderColor: "var(--gold-hairline-solid)" }}
+                    style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                   >
                     {dict.remove}
                   </button>
@@ -147,7 +147,7 @@ export default function ProfileDefaultsSection({
               disabled={draft.meals.length >= MAX_MEALS}
               onClick={() => set("meals", [...draft.meals, { en: "", ar: "" }])}
               className="pill-action mt-3 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-40"
-              style={{ borderColor: "var(--gold-hairline-solid)" }}
+              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
             >
               {dict.profileDefaultMealsAdd}
             </button>
@@ -166,7 +166,7 @@ export default function ProfileDefaultsSection({
                 type="button"
                 onClick={clearMealsDefault}
                 className="pill-action mt-3 ms-2 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
-                style={{ borderColor: "var(--gold-hairline-solid)" }}
+                style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               >
                 {dict.profileDefaultMealsClear}
               </button>

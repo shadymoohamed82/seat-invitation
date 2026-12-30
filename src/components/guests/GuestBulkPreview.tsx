@@ -97,16 +97,16 @@ export function GuestBulkPreview({
             : dict.guestBulkPreviewTitle.replace("{n}", n)
         }
         className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border bg-[var(--neutral-1)] p-5 text-start shadow-xl"
-        style={{ borderColor: "var(--gold-hairline-solid)" }}
+        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="font-serif text-xl font-semibold">
+        <h3 className="chrome-title text-xl">
           {preview.count === 1
             ? dict.guestBulkPreviewTitleOne
             : dict.guestBulkPreviewTitle.replace("{n}", n)}
         </h3>
         <p className="mt-2 text-sm font-semibold">{heading}</p>
-        <ul className="mt-3 divide-y" style={{ borderColor: "var(--gold-hairline-solid)" }}>
+        <ul className="mt-3 divide-y" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
           {preview.rows.map((row) => (
             <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
               <span className="font-semibold">{row.name}</span>
@@ -143,7 +143,7 @@ export function GuestBulkPreview({
             onClick={onConfirm}
             className="pill-action min-h-11 rounded-full border px-5 py-2 font-bold disabled:opacity-40"
             style={{
-              borderColor: change.action === "remove" ? "var(--chrome-danger-hairline)" : "var(--gold-hairline-solid)",
+              borderColor: change.action === "remove" ? "var(--chrome-danger-hairline)" : "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))",
               color: change.action === "remove" ? "var(--chrome-danger)" : undefined,
             }}
           >
@@ -154,7 +154,7 @@ export function GuestBulkPreview({
             disabled={working}
             onClick={onCancel}
             className="pill-action min-h-11 rounded-full border px-5 py-2 font-semibold disabled:opacity-40"
-            style={{ borderColor: "var(--gold-hairline-solid)" }}
+            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
           >
             {dict.cancel}
           </button>
@@ -217,7 +217,7 @@ export function GuestBulkHistory({
                 disabled={working}
                 onClick={() => onUndo(e.auditId)}
                 className="min-h-11 rounded-full border px-4 py-2 font-semibold disabled:opacity-40"
-                style={{ borderColor: "var(--gold-hairline-solid)" }}
+                style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               >
                 {dict.guestBulkUndo}
               </button>

@@ -124,10 +124,10 @@ describe("visual system: motion tokens (spec §7)", () => {
 
 describe("visual system: radius / elevation / touch discipline (spec §5)", () => {
   it("closed radius + elevation + touch token set", () => {
-    expect(token("--radius-control")).toBe("8px");
-    expect(token("--radius-guest-control")).toBe("12px");
-    expect(token("--radius-surface")).toBe("12px");
-    expect(token("--radius-sheet")).toBe("16px");
+    expect(token("--radius-control")).toBe("18px"); // Identity33 pill/soft controls
+    expect(token("--radius-guest-control")).toBe("18px");
+    expect(token("--radius-surface")).toBe("26px"); // board radius 26-36
+    expect(token("--radius-sheet")).toBe("32px");
     expect(token("--elev-0")).toBe("none");
     expect(token("--elev-1")).toBe("none");
     expect(token("--elev-2")).toContain("0 8px 24px");

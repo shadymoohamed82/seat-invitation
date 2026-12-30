@@ -35,14 +35,21 @@ describe("pages audit — no stranded screens, no orphan public pages", () => {
     expect(home).toContain("isOperatorAccount(accountId)");
     expect(home).toContain('href="/operator"');
   });
-  it("docs is linked, titled, and sample carries wayfinding", () => {
+  it("docs is linked, titled, and sample carries the public frame", () => {
     // Lane C (Eleven22): help links preserve the visitor's language —
     // the docs exit is localized, never a bare "/docs" that drops it.
     const help = read("src/app/help/page.tsx");
     expect(help).toContain('href: localizedHref("/docs", lang)');
     expect(help).not.toContain('href: "/docs"');
     expect(read("src/app/docs/layout.tsx")).toContain("generateMetadata");
-    expect(read("src/app/templates/sample/[key]/page.tsx")).toContain("wayfinding");
+    // Identity33: sample wayfinding = the one public header +
+    // footer, never the signed-in spine or a copied nav.
+    const sample = read("src/app/templates/sample/[key]/page.tsx");
+    expect(sample).toContain("<PublicHeader dict={dict} lang={lang} />");
+    expect(sample).toContain("<PublicFooter dict={dict} lang={lang} />");
+    expect(sample).not.toContain("HostHeader");
+    expect(read("src/components/design/PublicHeader.tsx")).toContain("data-public-header");
+    expect(read("src/components/design/PublicFooter.tsx")).toContain("data-public-footer");
   });
   it("demo report badges its sample counts", () => {
     expect(read("src/app/events/[id]/report/page.tsx")).toContain("demoSampleCountsNote");

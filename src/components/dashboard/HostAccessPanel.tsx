@@ -232,7 +232,7 @@ export default function HostAccessPanel({
     <section
       className="card-admin mt-6 p-4"
     >
-      <h2 className="font-serif text-2xl font-semibold">{dict.hostAccess}</h2>
+      <h2 className="chrome-title text-2xl">{dict.hostAccess}</h2>
       {/* v2.6 (P2-5): the mental model in one glance — the LINK can
           be re-opened any time; the SECRET inside it must never be
           forwarded. The secret itself is never shown on this page. */}
@@ -278,7 +278,7 @@ export default function HostAccessPanel({
         className="mt-4 border-t pt-4"
         style={{ borderColor: `${theme.gold}44` }}
       >
-        <h3 className="font-serif text-xl font-semibold">{dict.deputyTitle}</h3>
+        <h3 className="chrome-title text-xl">{dict.deputyTitle}</h3>
         <p className="mt-1 text-sm chrome-ink-2">{dict.deputySecretWhy}</p>
         {deputySaved ? (
           <div className="mt-3">
@@ -364,7 +364,7 @@ export default function HostAccessPanel({
           className="mt-4 border-t pt-4"
           style={{ borderColor: `${theme.gold}44` }}
         >
-          <h3 className="font-serif text-xl font-semibold">{dict.demoReset}</h3>
+          <h3 className="chrome-title text-xl">{dict.demoReset}</h3>
           <p className="mt-1 text-sm chrome-ink-2">{dict.demoResetWhat}</p>
           <button
             type="button"

@@ -41,7 +41,7 @@ const config: Config = {
         // One script for names + one serif for wording (best practice:
         // max 2–3 fonts, letterspaced caps for headings).
         script: ["var(--font-script)", "cursive"],
-        serif: ["var(--font-serif)", "Georgia", "serif"],
+        serif: ["var(--font-display-en)", "system-ui", "sans-serif"],
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         arabic: ["var(--font-arabic)", "serif"],
       },

@@ -60,6 +60,7 @@ import {
   type MascotPx,
 } from "@/lib/mascot-companion";
 
+import identity from "@/components/identity33/identity.module.css";
 export type { AiIconState } from "@/lib/ai-panel-types";
 
 const HINT_SEEN_KEY = "ai-teddy-hint-seen";
@@ -332,7 +333,7 @@ export function AiAssistantIcon({
       <button
         ref={iconRef}
         type="button"
-        className="ai-icon"
+        className={`ai-icon ${identity.scope}`}
         data-state={state}
         data-offline={offline ? "true" : undefined}
         data-bottom-bar={!pos && hasBottomBar ? "true" : undefined}

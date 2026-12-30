@@ -31,11 +31,11 @@ export default function WeddingExtras({
   ];
   return (
     <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: `${gold}55` }}>
-      <h3 className="font-serif text-lg font-semibold">{dict.weddingExtrasTitle}</h3>
+      <h3 className="chrome-title text-lg">{dict.weddingExtrasTitle}</h3>
       <p className="mt-2 text-sm opacity-80">{dict.weddingApprovalNote}</p>
       <p className="mt-2 text-sm opacity-80">{dict.weddingNameListNote}</p>
       <div className="mt-3">
-        <p className="font-serif text-base italic">“{dict.weddingFamilyWording}”</p>
+        <p className="chrome-title text-base italic">“{dict.weddingFamilyWording}”</p>
         <p className="mt-1 text-xs opacity-70">{dict.weddingFamilyHint}</p>
         <button
           type="button"

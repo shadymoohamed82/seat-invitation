@@ -7,7 +7,6 @@ import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 import { FOUNDING_AMOUNTS } from "@/lib/shared/pricing";
 import { RefundTerms } from "@/components/trust/RefundTerms";
 import PublicHeader from "@/components/design/PublicHeader";
-import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
 /**
  * Pricing (shape approved 2026-12-21, founding amounts
@@ -112,7 +111,7 @@ export default async function PricingPage() {
       {/* Same public header as landing/templates: brand home,
           sign-in, language — never a dead-end top. */}
       <PublicHeader dict={getDict(lang)} lang={lang} />
-      <h1 className="chrome-title mt-8 text-4xl">{copy.title}</h1>
+      <h1 className="display-promise mt-8" style={{ fontSize: "clamp(2.2rem,6vw,3.6rem)" }}>{copy.title}</h1>
       <p className="chrome-ink-2 mt-2 max-w-xl leading-relaxed">{copy.subline}</p>
       {/* Honesty banner, said once: free to build, founding
           amounts, lock off, no payment yet — never repeated
@@ -137,7 +136,7 @@ export default async function PricingPage() {
             key={amount.id}
             data-pricing-amount={amount.id}
             className={`chrome-card p-5 sm:p-6 ${amount.headline ? "pricing-headline" : ""}`}
-            style={amount.headline ? { borderColor: "var(--brand-gold)" } : undefined}
+            style={amount.headline ? { borderColor: "var(--vivid-deep)", borderWidth: 2 } : undefined}
             aria-label={coupleCopy[amount.id as "entry" | "complete"][0]}
           >
             <h2 className="chrome-title text-2xl">{coupleCopy[amount.id as "entry" | "complete"][0]}</h2>
@@ -213,7 +212,6 @@ export default async function PricingPage() {
           <Link href={localizedHref("/privacy", lang)} className="landing-footer-link">
             <span>{getDict(lang).trustFooterPrivacy}</span>
           </Link>
-          <span className="ms-auto"><ThemeToggle /></span>
         </nav>
       </footer>
     </main>

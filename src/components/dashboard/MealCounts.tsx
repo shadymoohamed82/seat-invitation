@@ -35,7 +35,7 @@ export default function MealCounts({
     <section
       id="meals"
       className="mt-6 border-t pt-4"
-      style={{ borderColor: "var(--gold-hairline)" }}
+      style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
     >
       <p data-meals-line className="text-sm leading-relaxed">
         <strong>{dict.mealOptions}:</strong>{" "}

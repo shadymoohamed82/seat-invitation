@@ -6,7 +6,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { AiAssistant } from "@/features/ai-assistant";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { siteBase } from "@/lib/shared/site-url";
-import { inter, plexArabic } from "./fonts";
+import { cairo, montserrat } from "./fonts";
 import { publicShareMetadata, serializeJsonLd, structuredData } from "@/lib/shared/seo";
 // S-A: three CSS layers only — tokens / base+components / identity.
 import "./tokens.css";
@@ -36,8 +36,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// Browser chrome joins the identity: ivory paper in light, the
-// evergreen night in dark (Arch-in-the-Night tokens, identity.css).
+// Browser chrome joins the one identity: celebration cloud in
+// light, deep night in dark (approved boards 2026-12-30).
 // viewportFit cover lets the door/invitation use the full phone
 // screen; safe-area padding is already handled per surface.
 export const viewport: Viewport = {
@@ -45,8 +45,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf6ef" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d231a" },
+    { media: "(prefers-color-scheme: light)", color: "#eef6ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1740" },
   ],
 };
 
@@ -69,7 +69,7 @@ export default async function RootLayout({
     <html
       lang={lang}
       dir={dirOf(lang)}
-      className={`${inter.variable} ${plexArabic.variable}`}
+      className={`${montserrat.variable} ${cairo.variable}`}
       suppressHydrationWarning
     >
       <body>

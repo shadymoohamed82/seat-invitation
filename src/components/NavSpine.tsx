@@ -7,7 +7,7 @@
  * professional setup are quiet disclosures inside Create.
  *
  * Waheed, visible: one distinct element — Create carries the
- * single gold ring (the next step) and yields it only when
+ * single vivid pill (the next step) and yields it only when
  * Create itself is where you are; choice diet — five places,
  * menus of three-to-five named rooms; where-am-I — the active
  * destination is lit with aria-current, never colour alone.
@@ -51,15 +51,15 @@ function useHash(): string {
 }
 
 function SpineMenu({
-  destination, label, itemLabel, active, goldNext, open, onToggle, onClose,
+  destination, label, itemLabel, active, vividNext, open, onToggle, onClose,
 }: {
   destination: SpineDestination;
   label: string;
   itemLabel: (key: SpineDestination["labelKey"]) => string;
   active: boolean;
-  /** Single-gold next step; yields inside one event, where that
+  /** Single vivid next step; yields inside one event, where that
       event's work — never "create another" — is the next step. */
-  goldNext: boolean;
+  vividNext: boolean;
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
@@ -71,7 +71,7 @@ function SpineMenu({
         label={<>{label}<ChevronDown aria-hidden="true" size={14} className="spine-chevron" /></>}
         Icon={ICONS[destination.id]}
         active={active}
-        next={goldNext}
+        next={vividNext}
         onClick={onToggle}
         ariaHaspopup="menu"
         ariaExpanded={open}
@@ -143,7 +143,7 @@ export default function NavSpine({
                   label={copy[d.labelKey]}
                   itemLabel={(key) => copy[key]}
                   active={active === d.id}
-                  goldNext={d.id === "create" && active !== "create" && !insideEvent}
+                  vividNext={d.id === "create" && active !== "create" && !insideEvent}
                   open={openId === d.id}
                   onToggle={() => setOpenId(openId === d.id ? null : d.id)}
                   onClose={() => setOpenId(null)}

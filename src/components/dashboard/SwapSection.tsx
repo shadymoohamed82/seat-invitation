@@ -89,7 +89,7 @@ export default function SwapSection({
           type="button"
           onClick={onSwap}
           disabled={busy || !swapA || !swapB}
-          className="btn-gold shrink-0 rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50"
+          className="btn-gold shrink-0 rounded-full px-5 py-2.5 text-sm font-bold"
         >
           {dict.swapSeats}
         </button>

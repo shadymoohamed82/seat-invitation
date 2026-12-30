@@ -116,7 +116,7 @@ export default function GuestListSection({
   return (
     <>
       {/* Guest list */}
-      <section className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4" style={{ borderColor: "var(--gold-hairline)" }}>
+      <section className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           {!hideHeading && <h2 className="text-base font-bold">{dict.guests}</h2>}
           {/* v2.5 (A13): CSV export of the guest list / attendance. */}
@@ -125,7 +125,7 @@ export default function GuestListSection({
             onClick={onDownloadCsv}
             disabled={totalGuests === 0}
             className="pill-action rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-40"
-            style={{ borderColor: "var(--gold-hairline-solid)" }}
+            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
           >
             {dict.csvExport}
           </button>
@@ -235,7 +235,7 @@ export default function GuestListSection({
             <span>{dict.guests}</span>
             <span>{dict.guestStatusHeading}</span>
           </div>
-          <ul data-guest-list className="mt-3 space-y-2 lg:mt-0 lg:space-y-0 lg:divide-y lg:divide-[var(--gold-hairline)]">
+          <ul data-guest-list className="mt-3 space-y-2 lg:mt-0 lg:space-y-0 lg:divide-y lg:divide-[color-mix(in_srgb,var(--scene-blue)_22%,var(--chrome-line))]">
             {guests.map((g) => (
               <li key={g.id} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm lg:rounded-none lg:bg-transparent lg:px-3 lg:py-2.5">
                 <div className="flex items-center justify-between gap-2">
@@ -257,7 +257,7 @@ export default function GuestListSection({
                         phrase is unbreakable; the name wraps. */}
                     <span className="whitespace-nowrap chrome-ink-2"> · {countSeats(g.partySize, lang)}</span>
                     {g.group && (
-                      <span className="ms-2 rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: "var(--gold-hairline-strong)" }}>
+                      <span className="ms-2 rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
                         {g.group}
                       </span>
                     )}
@@ -278,7 +278,7 @@ export default function GuestListSection({
                     {g.status === "ARRIVED" && g.checkinMethod && (
                       <span
                         className="rounded-full border px-2 py-0.5 text-xs font-semibold"
-                        style={{ borderColor: "var(--gold-hairline-strong)" }}
+                        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                       >
                         {g.checkinMethod === "qr"
                           ? dict.doorMethodQr
@@ -345,7 +345,7 @@ export default function GuestListSection({
                           if (e.key === "Enter") (e.target as HTMLInputElement).blur();
                         }}
                         className="w-44 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1 text-xs"
-                        style={{ borderColor: "var(--gold-hairline-strong)" }}
+                        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                       />
                     </label>
                   )}
@@ -362,7 +362,7 @@ export default function GuestListSection({
                       type="tel" inputMode="tel" autoComplete="tel" placeholder={dict.phonePlaceholder}
                       dir="ltr"
                       className="w-40 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1 text-xs"
-                      style={{ borderColor: "var(--gold-hairline-strong)" }}
+                      style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     />
                   </label>
                 </div>
@@ -400,7 +400,7 @@ export default function GuestListSection({
                       type="button"
                       onClick={() => onSetRevokeArmed(g.id)}
                       className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-                      style={{ borderColor: "var(--gold-hairline-solid)" }}
+                      style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     >
                       {dict.guestRevokeLink}
                     </button>
@@ -422,7 +422,7 @@ export default function GuestListSection({
                         type="button"
                         onClick={() => onSetRemoveArmed(null)}
                         className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-                        style={{ borderColor: "var(--gold-hairline-solid)" }}
+                        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                       >
                         {dict.cancel}
                       </button>
@@ -432,7 +432,7 @@ export default function GuestListSection({
                       type="button"
                       onClick={() => onRemoveGuest(g.id, g.name)}
                       className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-                      style={{ borderColor: "var(--gold-hairline-solid)" }}
+                      style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     >
                       {dict.remove}
                     </button>
@@ -458,7 +458,7 @@ export default function GuestListSection({
                         disabled={revokeWorking}
                         onClick={() => onSetRevokeArmed(null)}
                         className="rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
-                        style={{ borderColor: "var(--gold-hairline-solid)" }}
+                        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                       >
                         {dict.cancel}
                       </button>

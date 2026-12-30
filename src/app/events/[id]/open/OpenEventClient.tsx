@@ -137,11 +137,11 @@ export default function OpenEventClient(props: OpenEventProps) {
   }
 
   const card = "mt-6 rounded-2xl border p-5";
-  const cardStyle = { borderColor: "var(--gold-hairline)" };
+  const cardStyle = { borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" };
   const label = "block text-sm font-semibold";
   const field = "mt-1 min-h-12 w-full rounded-xl border px-3 py-2.5 text-base";
   const goldBtn =
-    "btn-gold inline-block min-h-12 rounded-full px-6 py-3 text-sm font-bold disabled:opacity-50";
+    "btn-gold inline-block min-h-12 rounded-full px-6 py-3 text-sm font-bold";
   const quietLink =
     "inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4";
   const dateLabel = new Date(props.eventDate).toLocaleDateString(
@@ -154,7 +154,7 @@ export default function OpenEventClient(props: OpenEventProps) {
       <p className="chrome-ink-2 text-xs font-bold uppercase tracking-widest">
         {opened ? dict.openEventDoneTitle : dict.openEventDraftBadge}
       </p>
-      <p className="mt-2 font-serif text-3xl font-semibold">{props.eventName}</p>
+      <p className="mt-2 chrome-title text-3xl">{props.eventName}</p>
       <p className="chrome-ink-2 mt-1 text-sm">{dateLabel}</p>
     </section>
   );
@@ -164,7 +164,7 @@ export default function OpenEventClient(props: OpenEventProps) {
       <div>
         {miniature}
         <section className={card} style={cardStyle}>
-          <h2 className="font-serif text-2xl font-semibold">{dict.openEventDoneTitle}</h2>
+          <h2 className="chrome-title text-2xl">{dict.openEventDoneTitle}</h2>
           <p className="mt-2 text-base">{dict.openEventDoneBody}</p>
           <EditAnytimeNote dict={dict} eventType={props.eventType} />
           <Link href={`/events/${props.eventId}`} className={`${goldBtn} mt-5`}>
@@ -183,7 +183,7 @@ export default function OpenEventClient(props: OpenEventProps) {
           <p className="chrome-ink-2 text-xs font-bold uppercase tracking-widest">
             {dict.registerWallEyebrow}
           </p>
-          <h2 className="mt-2 font-serif text-2xl font-semibold">{dict.registerWallTitle}</h2>
+          <h2 className="mt-2 chrome-title text-2xl">{dict.registerWallTitle}</h2>
           <p className="mt-2 text-base">{dict.registerWallBody}</p>
           {notice ? <div className="mt-4"><ErrorNotice {...notice} /></div> : null}
           {resetCode ? (
@@ -254,7 +254,7 @@ export default function OpenEventClient(props: OpenEventProps) {
         <p className="chrome-ink-2 text-xs font-bold uppercase tracking-widest">
           {dict.openEventEyebrow}
         </p>
-        <h2 className="mt-2 font-serif text-2xl font-semibold">{dict.openEventTitle}</h2>
+        <h2 className="mt-2 chrome-title text-2xl">{dict.openEventTitle}</h2>
         <ul className="mt-3 list-disc space-y-1 ps-5 text-base">
           <li>{dict.openEventLineLinks}</li>
           <li>{dict.openEventLineSend}</li>
@@ -264,7 +264,7 @@ export default function OpenEventClient(props: OpenEventProps) {
       </section>
 
       <section className={card} style={cardStyle} aria-label={dict.pricePreviewTitle}>
-        <h3 className="font-serif text-xl font-semibold">{dict.pricePreviewTitle}</h3>
+        <h3 className="chrome-title text-xl">{dict.pricePreviewTitle}</h3>
         <p className="mt-2 text-base">
           {props.fittingCap
             ? fill(dict.pricePreviewFit, { guests: props.billableGuests, cap: props.fittingCap })
@@ -275,12 +275,12 @@ export default function OpenEventClient(props: OpenEventProps) {
             <div key={band.id}
               className="rounded-2xl border p-4"
               style={{
-                borderColor: band.headline ? "var(--brand-gold)" : "var(--gold-hairline)",
+                borderColor: band.headline ? "var(--brand-gold)" : "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))",
               }}>
               <p className="text-sm font-semibold">
                 {band.id === "complete" ? dict.priceFoundingComplete : dict.priceFoundingEntry}
               </p>
-              <p className="mt-1 font-serif text-2xl font-semibold" dir="ltr">
+              <p className="mt-1 chrome-title text-2xl" dir="ltr">
                 {fill(dict.pricePreviewAmount, {
                   amount: band.amountEgp.toLocaleString("en-US"),
                 })}
@@ -293,7 +293,7 @@ export default function OpenEventClient(props: OpenEventProps) {
       </section>
 
       <section className={card} style={cardStyle} aria-label={dict.activationTitle}>
-        <h3 className="font-serif text-xl font-semibold">{dict.activationTitle}</h3>
+        <h3 className="chrome-title text-xl">{dict.activationTitle}</h3>
         <ol className="mt-3 list-decimal space-y-1 ps-5 text-base">
           <li>{dict.activationStepPay}</li>
           <li>{dict.activationStepConfirm}</li>
@@ -302,13 +302,13 @@ export default function OpenEventClient(props: OpenEventProps) {
 
         {awaiting && !showCode ? (
           <div className="mt-5" role="status">
-            <p className="font-serif text-lg font-semibold">{dict.activationAwaitingTitle}</p>
+            <p className="chrome-title text-lg">{dict.activationAwaitingTitle}</p>
             <p className="mt-1 text-base">{dict.activationAwaitingBody}</p>
           </div>
         ) : null}
         {props.state === "code_issued" && !awaiting ? (
           <div className="mt-5" role="status">
-            <p className="font-serif text-lg font-semibold">{dict.activationCodeIssuedTitle}</p>
+            <p className="chrome-title text-lg">{dict.activationCodeIssuedTitle}</p>
             <p className="mt-1 text-base">{dict.activationCodeIssuedBody}</p>
           </div>
         ) : null}
@@ -337,7 +337,7 @@ export default function OpenEventClient(props: OpenEventProps) {
           </div>
         ) : null}
 
-        <div className="mt-6 border-t pt-5" style={{ borderColor: "var(--gold-hairline)" }}>
+        <div className="mt-6 border-t pt-5" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
           {!showCode ? (
             <button type="button" className={quietLink} onClick={() => setShowCode(true)}>
               {dict.activationHaveCode}

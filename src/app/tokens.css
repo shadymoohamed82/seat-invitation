@@ -110,11 +110,11 @@
    * and dark mode, only the label is dark ink (8.25:1). */
   --whatsapp-green: #25d366;
   --ink-on-whatsapp: #2a1d13;
-  --night: #171310;
+  --night: #0b1740;
   /* Translucent ivory track on the always-dark live card (dashboard
    * attendance / door progress) — same in both themes by design. */
   --live-track: rgb(245 238 221 / 0.22);
-  --night-surface: #241d16;
+  --night-surface: #101d42;
   /* Gold hairline borders — the three alpha borders used across the
    * product, in one place. Decorative, never a text pair (see
    * design-tokens.ts: hairlines are ~1.2–2.3:1 on cream by design). */
@@ -133,20 +133,20 @@
      one shape in both languages. */
   --font-serif: "Cormorant Garamond", "Times New Roman", serif;
   --font-script: "Great Vibes", cursive;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-montserrat), system-ui, sans-serif;
   --font-arabic: "Amiri", serif;
-  --font-arabic-ui: var(--font-plex-arabic), var(--font-inter), system-ui, sans-serif;
+  --font-arabic-ui: var(--font-cairo), var(--font-montserrat), system-ui, sans-serif;
   --font-ui-en: var(--font-sans);
   --font-ui-ar: var(--font-arabic-ui);
-  --font-display-en: var(--font-serif);
-  --font-display-ar: var(--font-arabic);
-  --font-display-birthday-ar: "Cairo", var(--font-plex-arabic), sans-serif;
+  --font-display-en: var(--font-sans);
+  --font-display-ar: var(--font-arabic-ui);
+  --font-display-birthday-ar: var(--font-arabic-ui);
   /* Chrome roles (R2-1): calm constant host chrome; see design-tokens CHROME_*. */
-  --chrome-bg: #faf6ef; --chrome-surface: #fffdf8; --chrome-raised: #fffdf8; --chrome-overlay: #fffdf8;
-  --chrome-ink: #2a1d13; --chrome-ink-2: #6b543f; --chrome-ink-3: #7a6748;
-  --chrome-line: #e7dcc8; --chrome-line-strong: #d8cbb2;
-  --chrome-accent: #8a6d1b; --chrome-accent-strong: #6e5613; --chrome-accent-solid: #c9a227;
-  --chrome-on-accent: #2a1d13; --chrome-focus: #6e5613;
+  --chrome-bg: #eef6ff; --chrome-surface: #ffffff; --chrome-raised: #f4f8ff; --chrome-overlay: #ffffff;
+  --chrome-ink: #06263f; --chrome-ink-2: #33566e; --chrome-ink-3: #47657c;
+  --chrome-line: #d4e2f2; --chrome-line-strong: #a9c3de;
+  --chrome-accent: #0b5a94; --chrome-accent-strong: #084a7a; --chrome-accent-solid: #c8f542;
+  --chrome-on-accent: #0a1a05; --chrome-focus: #0b5a94;
   --chrome-danger: #b3261e; --chrome-danger-hairline: #b3261e88; --chrome-danger-bg: #fdf0f0; --chrome-on-danger: #fff8ec;
   --chrome-success: #1f6b4a; --chrome-success-bg: #eaf5ef;
   --chrome-warning: #92400e; --chrome-warning-bg: #fff7e6;
@@ -200,11 +200,11 @@ html.dark {
   --danger: #fca5a5;
   --danger-bg: rgb(239 68 68 / 0.12);
   --amber-text: #fcd34d;
-  --chrome-bg: #171310; --chrome-surface: #241d16; --chrome-raised: #2e251b; --chrome-overlay: #372c1c;
-  --chrome-ink: #f5eedd; --chrome-ink-2: #c9bfa9; --chrome-ink-3: #a89c86;
-  --chrome-line: #372c1c; --chrome-line-strong: #4a3d2c;
-  --chrome-accent: #d9b84a; --chrome-accent-strong: #e7c873; --chrome-accent-solid: #c9a227;
-  --chrome-on-accent: #2a1d13; --chrome-focus: #d9b84a;
+  --chrome-bg: #0b1740; --chrome-surface: #101d42; --chrome-raised: #16265a; --chrome-overlay: #1d3170;
+  --chrome-ink: #eef3ff; --chrome-ink-2: #c3d2f2; --chrome-ink-3: #a9bde6;
+  --chrome-line: #263a75; --chrome-line-strong: #3d57a3;
+  --chrome-accent: #c8f542; --chrome-accent-strong: #d9ff70; --chrome-accent-solid: #c8f542;
+  --chrome-on-accent: #0a1a05; --chrome-focus: #c8f542;
   --chrome-danger: #fca5a5; --chrome-danger-hairline: #fca5a588; --chrome-danger-bg: #2a1715; --chrome-on-danger: #2a1d13;
   --chrome-success: #6ee7a8; --chrome-success-bg: #14261c;
   --chrome-warning: #fcd34d; --chrome-warning-bg: #2a2110;
@@ -380,7 +380,7 @@ html.dark {
   --figma-foil: var(--foil-2);
   --figma-foil-text: var(--chrome-accent-strong);
   --figma-ink: var(--chrome-ink);
-  --figma-radius-card: 16px;
+  --figma-radius-card: var(--card-radius);
   --figma-radius-arch: var(--arch-radius);
   --figma-radius-pill: 999px;
 }
@@ -451,18 +451,18 @@ html.dark {
   --card-bg: var(--chrome-surface);
   --card-ink: var(--chrome-ink);
   --card-border: var(--chrome-line);
-  --card-radius: 16px;
+  --card-radius: 26px;
   --card-shadow: none;
   --card-live-bg: var(--night);
   --card-live-ink: var(--brand-paper);
   --card-live-border: var(--gold-hairline-strong);
   --card-live-shadow: inset 0 1px 0 rgb(245 238 221 / 0.12),
     0 18px 40px -18px rgb(0 0 0 / 0.55);
-  --cta-bg: var(--brand-gold);
-  --cta-bg-hover: var(--brand-gold-light);
-  --cta-bg-active: var(--gold-deep);
-  --cta-ink: var(--ink-on-gold);
-  --cta-border: var(--brand-gold-deep);
+  --cta-bg: var(--vivid);
+  --cta-bg-hover: var(--vivid-hover);
+  --cta-bg-active: var(--vivid);
+  --cta-ink: var(--vivid-ink);
+  --cta-border: var(--vivid-deep);
   --cta-radius: 999px;
   --cta-min-h: 2.75rem;
   --cta-shadow: inset 0 0 0 1px var(--foil-hairline-soft),
@@ -476,8 +476,8 @@ html.dark {
   --xmas-ground-deep-dark: #06140d;
   --preview-ink: #111111;
   --event-tonight-bg: #1a1a1a;
-  --scalar-bg-3: #2e251b;
-  --scalar-ink-2: #b9a888;
+  --scalar-bg-3: #16265a;
+  --scalar-ink-2: #c3d2f2;
   /* Fixed anchors behind tailwind.config colours (theme-fixed,
      like the hex they replace; dark overrides stay in layers). */
   --paper-deep: #f3ede0;
@@ -489,12 +489,12 @@ html.dark {
   --burgundy-deep: #521220;
 }
 html.dark {
-  --cta-bg: var(--gold-9);
-  --cta-bg-hover: var(--gold-10);
-  --cta-border: var(--gold-10);
+  --cta-bg: var(--vivid);
+  --cta-bg-hover: var(--vivid-hover);
+  --cta-border: var(--vivid);
   --cta-shadow: inset 0 0 0 1px var(--foil-hairline-soft),
     0 2px 10px rgb(0 0 0 / 0.4);
-  --cta-bg-active: var(--gold-9);
+  --cta-bg-active: var(--vivid);
   --cta-shadow-hover: var(--cta-shadow);
 }
 
@@ -683,10 +683,10 @@ html.dark {
      light), E2 floating, E3 modal over --scrim. One
      separation method per element — border OR shadow OR
      background shift, never two. No glass, no blur panels. */
-  --radius-control: 8px;
-  --radius-guest-control: 12px;
-  --radius-surface: 12px;
-  --radius-sheet: 16px;
+  --radius-control: 18px;
+  --radius-guest-control: 18px;
+  --radius-surface: 26px;
+  --radius-sheet: 32px;
   --radius-pill: 999px;
   --elev-0: none;
   --elev-1: none;
@@ -793,25 +793,25 @@ html.dark {
   --scene-sky-mid: #63bdf8;
   --scene-sky-horizon: #e3f4ff;
   --scene-glow: rgb(255 255 255 / 0.55);
-  --scene-ink: #06283d;
+  --scene-ink: #06263f;
   --scene-muted: #1d4258;
   --scene-eyebrow: #06283d;
   --scene-surface: #ffffff;
-  --scene-surface-ink: #06283d;
+  --scene-surface-ink: #06263f;
   --scene-surface-muted: #4a657a;
-  --scene-deep: #0a2a4a;
+  --scene-deep: #0b1740;
   --scene-deep-ink: #ffffff;
   --scene-deep-muted: #c3d9ec;
   --scene-blue: #0b6fc4;
   --scene-blue-ink: #ffffff;
   --scene-door: #142b10;
   --scene-door-ink: #eef7e4;
-  --vivid: #c6f24e;
-  --vivid-hover: #d4f970;
-  --vivid-ink: #14240a;
+  --vivid: #c8f542;
+  --vivid-hover: #d9ff70;
+  --vivid-ink: #0a1a05;
   --vivid-deep: #3f6212;
   --scene-seat-open: #bfe3fd;
-  --scene-seat-taken: #c6f24e;
+  --scene-seat-taken: #c8f542;
   --scene-seat-warm: #f5c04e;
   --scene-arch-line: rgb(255 255 255 / 0.85);
   --scene-arch-glow: rgb(255 255 255 / 0.45);
@@ -824,12 +824,12 @@ html.dark {
   --scene-sky-top: #04081f;
   --scene-sky-mid: #0a1440;
   --scene-sky-horizon: #16235c;
-  --scene-glow: rgb(198 242 78 / 0.16);
+  --scene-glow: rgb(200 245 66 / 0.16);
   --scene-ink: #f4f7ff;
   --scene-muted: #b9c4e6;
-  --scene-eyebrow: #c6f24e;
+  --scene-eyebrow: #c8f542;
   --scene-surface: #ffffff;
-  --scene-surface-ink: #06283d;
+  --scene-surface-ink: #06263f;
   --scene-surface-muted: #4a657a;
   --scene-deep: #0d1b3e;
   --scene-deep-ink: #f4f7ff;
@@ -838,12 +838,30 @@ html.dark {
   --scene-blue-ink: #ffffff;
   --scene-door: #12260f;
   --scene-door-ink: #eef7e4;
-  --vivid: #c6f24e;
-  --vivid-hover: #d4f970;
-  --vivid-ink: #14240a;
+  --vivid: #c8f542;
+  --vivid-hover: #d9ff70;
+  --vivid-ink: #0a1a05;
   --vivid-deep: #a3d635;
-  --scene-arch-line: rgb(198 242 78 / 0.75);
-  --scene-arch-glow: rgb(198 242 78 / 0.28);
+  --scene-arch-line: rgb(200 245 66 / 0.75);
+  --scene-arch-glow: rgb(200 245 66 / 0.28);
   --scene-shadow: 0 34px 70px -28px rgb(0 0 0 / 0.8);
   --scene-card-shadow: 0 30px 55px -18px rgb(0 0 0 / 0.75);
+}
+
+/* Identity33 Lane A — ONE identity (approved boards 2026-12-30):
+   celebration sky by day / deep night by dark, cloud surfaces,
+   vivid lime #C8F542 the one action everywhere (btn-gold class
+   name kept for call-site stability, treatment is the vivid
+   pill), Montserrat EN / Cairo AR, gold only the couple's seal.
+   Chrome/CTA/scene tokens above carry it; occasion accent lives
+   inside this system, never a second palette family. */
+:root {
+  --identity-sky: #0b7fe0;
+  --identity-night: #0b1740;
+  --identity-cloud: #eef6ff;
+  --identity-action: var(--vivid);
+  --identity-field: linear-gradient(180deg, var(--scene-sky-horizon), var(--chrome-bg) 46%);
+}
+html.dark {
+  --identity-field: linear-gradient(180deg, var(--scene-sky-mid), var(--chrome-bg) 52%);
 }

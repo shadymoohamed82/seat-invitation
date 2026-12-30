@@ -34,7 +34,7 @@ export default function InvitationRoom({
   return (
     <div className="mt-4" data-invitation-room>
       <div className="relative mx-auto w-full max-w-[390px]">
-        <div className="max-h-[min(42dvh,360px)] overflow-hidden rounded-[2rem] border border-[var(--gold-hairline-strong)] shadow-lg">
+        <div className="max-h-[min(42dvh,360px)] overflow-hidden rounded-[2rem] border border-[color-mix(in_srgb,var(--scene-blue)_22%,var(--chrome-line))] shadow-lg">
           <GuestViewSample eventId={eventId} embedded />
         </div>
         {/* Fade into the room ground: the preview continues in
@@ -46,7 +46,7 @@ export default function InvitationRoom({
         {HUB_COPY.guestViewWhy[lang]}
       </p>
       {children}
-      <div className="chrome-border mt-6 divide-y border-t" style={{ borderColor: "var(--gold-hairline)" }}>
+      <div className="chrome-border mt-6 divide-y border-t" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
         {/* Edit lands on the editor's first field inside this
             room's More disclosure (hash opens it) — not the film
             section, not a settings page that no longer exists. */}

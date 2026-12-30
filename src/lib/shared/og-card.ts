@@ -62,10 +62,10 @@ export function ogCardForOccasion(
       occasion: null,
       motif: "seal",
       image: "/og-seal.png",
-      ground: "#14100D",
-      accent: "#C9A227",
-      soft: "#26201A",
-      ink: "#F3EAD8",
+      ground: "#0B1740",
+      accent: "#C8F542",
+      soft: "#101D42",
+      ink: "#EEF3FF",
     };
   }
   const { palette } = OCCASION_WORLDS[eventType];
@@ -73,10 +73,12 @@ export function ogCardForOccasion(
     occasion: eventType,
     motif: MOTIFS[eventType],
     image: `/og-${eventType}.png`,
-    ground: palette.ground,
+    // One identity field (deep night) for every share card; the
+    // occasion accent lives inside it, never a second ground.
+    ground: "#0B1740",
     accent: palette.accent,
-    soft: palette.soft,
-    ink: palette.ink,
+    soft: "#101D42",
+    ink: "#EEF3FF",
   };
 }
 
@@ -147,8 +149,8 @@ export function ogCardSvg(eventType: string | null | undefined): string {
     `<rect width="1200" height="630" fill="${card.ground}"/>`,
     `<rect x="36" y="36" width="1128" height="558" fill="none" stroke="${card.accent}" stroke-width="2" opacity="0.4"/>`,
     motifSvg(card),
-    // Brand diamond, small at the foot — continuity with the seal.
-    `<rect x="590" y="566" width="20" height="20" transform="rotate(45 600 576)" fill="${card.accent}"/>`,
+    // Vivid seat-dot at the foot — the one action colour, every card.
+    `<circle cx="600" cy="576" r="11" fill="#C8F542"/>`,
     `</svg>`,
   ].join("");
 }

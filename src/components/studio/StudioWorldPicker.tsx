@@ -119,9 +119,9 @@ function WorldObject({
 
 const NAME_CLASS: Record<StudioOccasion, string> = {
   wedding: "font-script text-[22px] leading-tight",
-  engagement: "font-serif text-lg italic leading-snug",
+  engagement: "chrome-title text-lg italic leading-snug",
   birthday: "text-lg font-extrabold leading-snug tracking-tight",
-  graduation: "font-serif text-base font-bold uppercase leading-snug tracking-wide",
+  graduation: "chrome-title text-base font-bold uppercase leading-snug tracking-wide",
 };
 
 function WorldCard({

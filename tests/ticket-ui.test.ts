@@ -135,7 +135,17 @@ describe("EntryCard hero order (rendered to string)", () => {
   it("stays paper-white with dark ink in both themes (.entry-ticket rule)", async () => {
     const { html } = await renderCard();
     expect(html).toContain("entry-ticket");
-    expect(html).toContain("#2A1D13");
+    // Explicit paper-ink token inline AND in the rule — the
+    // card never inherits theme ink onto white paper.
+    expect(html).toContain("color:var(--ticket-ink)");
+    const { readFileSync } = await import("node:fs");
+    const globals = readFileSync("src/app/globals.css", "utf8");
+    const tokens = readFileSync("src/app/tokens.css", "utf8");
+    expect(globals).toMatch(
+      /\.entry-ticket \{[^}]*background: var\(--ticket-bg\);[^}]*color: var\(--ticket-ink\);/,
+    );
+    expect(tokens).toContain("--ticket-bg: #ffffff");
+    expect(tokens).toContain("--ticket-ink: #2a1d13");
   });
 
   it("shows 'Find my table' only when the prop is passed", async () => {

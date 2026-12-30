@@ -108,15 +108,15 @@ export default function OperatorRecovery() {
   }
 
   const card = "mt-6 rounded-2xl border p-5";
-  const cardStyle = { borderColor: "var(--gold-hairline)" };
+  const cardStyle = { borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" };
   const label = "block text-sm font-semibold";
   const field = "mt-1 w-full rounded-xl border px-3 py-2.5 text-base";
-  const goldBtn = "btn-gold rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50";
+  const goldBtn = "btn-gold rounded-full px-5 py-2.5 text-sm font-bold";
   const plainBtn = "pill-action rounded-full border px-3 py-1.5 text-xs font-bold disabled:opacity-50";
 
   return (
     <section className={card} style={cardStyle} aria-label={dict.operatorRecoveryTitle}>
-      <h2 className="font-serif text-2xl font-semibold">{dict.operatorRecoveryTitle}</h2>
+      <h2 className="chrome-title text-2xl">{dict.operatorRecoveryTitle}</h2>
       <p className="mt-1 text-sm chrome-ink-2">{dict.operatorRecoveryBody}</p>
       <p className="mt-2 text-sm chrome-ink-2">{dict.operatorRecoveryStepUpHint}</p>
 
@@ -182,7 +182,7 @@ export default function OperatorRecovery() {
           </div>
 
           {armed ? (
-            <div className="mt-5 rounded-xl border p-4" style={{ borderColor: "var(--gold-hairline-solid)" }}
+            <div className="mt-5 rounded-xl border p-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               role="alertdialog" aria-label={dict.operatorRecoveryConfirmTitle}>
               <p className="text-sm font-bold">{dict.operatorRecoveryConfirmTitle}</p>
               <p className="mt-1 text-sm chrome-ink-2">{dict.operatorRecoveryConfirmBody}</p>

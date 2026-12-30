@@ -160,9 +160,9 @@ export default function HomeSignInForm({
       <section
         id="signin"
         className="home-anchor mt-8 scroll-mt-8 rounded-2xl border p-5"
-        style={{ borderColor: "var(--gold-hairline)" }}
+        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
       >
-        <h2 className="font-serif text-2xl font-semibold">
+        <h2 className="chrome-title text-2xl">
           {dict.accountResetCode}
         </h2>
         <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
@@ -206,7 +206,7 @@ export default function HomeSignInForm({
     <section
       id="signin"
       className="home-anchor mt-8 scroll-mt-8 rounded-2xl border p-5"
-      style={{ borderColor: "var(--gold-hairline)" }}
+      style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
     >
      <form
       onSubmit={(e) => {
@@ -215,7 +215,7 @@ export default function HomeSignInForm({
         else void doAuth(mode === "signin" ? "login" : "register");
       }}
      >
-      <h2 className="font-serif text-2xl font-semibold">
+      <h2 className="chrome-title text-2xl">
         {mode === "signin"
           ? dict.homeSignInHeading
           : mode === "create"
@@ -238,7 +238,7 @@ export default function HomeSignInForm({
             autoComplete="email"
             inputMode="email"
             className="block w-full rounded-xl border px-3 py-3 text-base font-normal"
-            style={{ borderColor: "var(--gold-hairline-solid)" }}
+            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
           />
         </RoomField>
         {mode === "reset" ? (
@@ -252,7 +252,7 @@ export default function HomeSignInForm({
                 autoComplete="off"
                 dir="ltr"
                 className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
-                style={{ borderColor: "var(--gold-hairline-solid)" }}
+                style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               />
             </label>
             <label className="block text-sm font-semibold">
@@ -264,7 +264,7 @@ export default function HomeSignInForm({
                 autoComplete="new-password"
                 placeholder={dict.accountPasswordPlaceholder}
                 className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
-                style={{ borderColor: "var(--gold-hairline-solid)" }}
+                style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               />
             </label>
             <p className="text-sm chrome-ink-2">{dict.accountResetCodeWhat}</p>
@@ -282,7 +282,7 @@ export default function HomeSignInForm({
               }
               placeholder={mode === "create" ? dict.accountPasswordPlaceholder : undefined}
               className="mt-1 block min-w-0 flex-1 rounded-xl border px-3 py-3 text-base font-normal"
-              style={{ borderColor: "var(--gold-hairline-solid)" }}
+              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
             />
             <PasswordToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)}
               showLabel={dict.passwordShow} hideLabel={dict.passwordHide} />
@@ -314,7 +314,7 @@ export default function HomeSignInForm({
                 !resetCodeInput.trim() ||
                 newPassword.length < 12
               }
-              className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide disabled:opacity-50"
+              className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
             >
               {dict.accountReset}
             </button>
@@ -331,7 +331,7 @@ export default function HomeSignInForm({
             <button
               type="submit"
               disabled={busy || !email.trim() || !password || (mode === "create" && password.length < 12)}
-              className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide disabled:opacity-50"
+              className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
             >
               {mode === "signin" ? dict.accountSignIn : dict.accountCreate}
             </button>

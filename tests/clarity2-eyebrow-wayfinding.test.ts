@@ -41,9 +41,21 @@ describe("clarity2 eyebrow + wayfinding", () => {
   });
 
   it("/docs has a labelled exit home in the reader's language", () => {
+    // Identity33: exit = the one PublicHeader (brand home +
+    // sign-in in the reader's language); Scalar follows the
+    // reader's theme through chrome tokens, no raw hex, no
+    // forced-dark third-party identity.
     const src = read("src/app/docs/page.tsx");
-    expect(src).toContain('localizedHref("/home", lang)');
-    expect(src).toContain("dict.navOrganizerHome");
+    expect(src).toContain("<PublicHeader dict={dict} lang={lang} />");
+    const header = read("src/components/design/PublicHeader.tsx");
+    expect(header).toContain('href={localizedHref("/", lang)}');
+    expect(header).toContain('href={localizedHref("/home", lang)}');
+    expect(header).toContain("dict.landingHostSignIn");
     expect(src).toContain("hideTestRequestButton: true");
+    expect(src).toContain("resolvedTheme");
+    expect(src).not.toContain('forceDarkModeState: "dark"');
+    expect(src).toContain("--scalar-background-1: var(--chrome-bg)");
+    expect(src).toContain("--scalar-color-accent: var(--chrome-accent)");
+    expect(src).not.toMatch(/#[0-9a-fA-F]{6,8}\b/);
   });
 });

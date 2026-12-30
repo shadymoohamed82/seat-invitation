@@ -90,7 +90,7 @@ export default function WeddingSealedEnvelope({
       </span>
       <span aria-hidden data-part="seal" className={`${styles.seal} relative z-10 -mt-9`}>
         <span className={`${styles.sealRing} ${styles.sealWax}`} />
-        <span className={`${styles.sealInitials} relative font-serif text-xl font-bold`} style={{ color: "#2A1D13" }}>
+        <span className={`${styles.sealInitials} relative font-serif text-xl font-bold`} style={{ color: "var(--ink-on-gold)" }}>
           {sealInitials(eventName)}
         </span>
         <span aria-hidden className={styles.sealStud} />

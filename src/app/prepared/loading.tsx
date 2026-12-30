@@ -1,6 +1,7 @@
 /** Shaped route skeleton — see RouteSkeleton. */
 import RouteSkeleton from "@/components/shared/RouteSkeleton";
+import OrganizerShell from "@/components/organizer/OrganizerShell";
 
 export default function Loading() {
-  return <RouteSkeleton variant="prepared" />;
+  return <OrganizerShell><RouteSkeleton variant="prepared" /></OrganizerShell>;
 }

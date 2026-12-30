@@ -66,10 +66,10 @@ export default function EventCard({
         : dict.homeChipUpcoming;
   const chipStyle =
     event.state === "tonight"
-      ? { background: "var(--event-tonight-bg)", color: "var(--brand-paper)", borderColor: "var(--brand-gold)" }
+      ? { background: "var(--vivid)", color: "var(--vivid-ink)", borderColor: "var(--vivid)" }
       : event.state === "finished"
-        ? { borderColor: "var(--gold-hairline)", color: "var(--chrome-ink-2)" }
-        : { borderColor: "var(--gold-hairline-solid)" };
+        ? { borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))", color: "var(--chrome-ink-2)" }
+        : { borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" };
   void venueMaps;
   const date = new Date(event.date);
   const locale = lang === "ar" ? "ar-EG" : "en-US";
@@ -85,11 +85,11 @@ export default function EventCard({
     <article
       className="rounded-2xl border p-5"
       style={{
-        borderColor: event.state === "tonight" ? "var(--brand-gold)" : "var(--gold-hairline)",
+        borderColor: event.state === "tonight" ? "var(--vivid)" : "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))",
       }}
     >
       <div className="flex items-start justify-between gap-3">
-        <h3 className="min-w-0 break-words text-xl font-semibold leading-tight [overflow-wrap:anywhere]">
+        <h3 className="chrome-title min-w-0 break-words text-xl leading-tight [overflow-wrap:anywhere]">
           <SansDigits text={event.name} />
         </h3>
         <span
@@ -152,7 +152,7 @@ export default function EventCard({
         <Link
           href={`/events/${event.id}`}
           className="pill-action rounded-full border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: "var(--gold-hairline-solid)" }}
+          style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         >
           {dict.homeOpen}
         </Link>

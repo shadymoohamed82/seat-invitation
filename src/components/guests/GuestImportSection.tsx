@@ -46,7 +46,7 @@ export default function GuestImportSection({
   return (
     <>
       {/* Import */}
-      <section className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-5" style={{ borderColor: "var(--gold-hairline)" }}>
+      <section className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-5" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
         <h2 className="text-base font-bold">{dict.pasteList}</h2>
         {notice && (
           <ErrorNotice
@@ -90,7 +90,7 @@ export default function GuestImportSection({
             dir="auto"
             placeholder={dict.pastePlaceholder}
             className="mt-2 w-full rounded-xl border bg-[var(--chrome-surface)] px-4 py-3"
-            style={{ borderColor: "var(--gold-hairline-strong)" }}
+            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
           />
         </label>
         <div className="mt-3 flex flex-wrap gap-2">
