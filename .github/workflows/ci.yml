@@ -160,6 +160,15 @@ jobs:
           # mirrors the same official image. It runs as uid 999; the key must be
           # readable by it and by nobody else on the runner.
           sudo chown 999:999 server.key server.crt
+          # Registry pulls flake on shared runners (CI #527: docker run
+          # exit 125 before any test ran). Pull with bounded retry so a
+          # transient registry/daemon failure does not red the whole run;
+          # a real pull failure still fails after the last attempt.
+          for attempt in 1 2 3; do
+            if docker pull public.ecr.aws/docker/library/postgres:16; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep $((attempt * 10))
+          done
           docker run -d --name pgrace -p 5432:5432 \
             -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=pgrace \
             -v "$RUNNER_TEMP/pgcerts/server.crt:/etc/postgresql/server.crt:ro" \
