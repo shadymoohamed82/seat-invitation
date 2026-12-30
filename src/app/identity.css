@@ -1161,3 +1161,11 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
 .field-error-mark { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; width:1.25rem; height:1.25rem; border-radius:999px; background:var(--chrome-danger); color:var(--chrome-on-danger); font-size:.75rem; font-weight:700; }
 .field-error-link { color:inherit; text-decoration:underline; text-underline-offset:2px; }
 .meta-text { font-size:.8125rem; line-height:1.5; color:var(--chrome-ink-2); }
+
+/* Design32 celebration scene identity touches: vivid selection
+   + focus inside the panel only; the rest of the platform keeps
+   its settled gold focus grammar. */
+.scene-panel ::selection { background: var(--vivid); color: var(--vivid-ink); }
+.scene-panel a:focus-visible, .scene-panel button:focus-visible {
+  outline: 3px solid var(--scene-ink); outline-offset: 3px;
+}

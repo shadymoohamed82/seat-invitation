@@ -6,7 +6,7 @@ const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8")
 const count = (s: string, needle: string) => s.split(needle).length - 1;
 
 /**
- * Design29 Lane B — Arch-in-the-Night spatial hero. Real product
+ * Design32 Lane A — bold celebration scene (supersedes Design29). Real product
  * surfaces in a framed night scene (sealed invitation centre,
  * hall miniature + door ticket floating in perspective, organizer
  * verdict above), persona doors as calm bento. No invented
@@ -17,7 +17,7 @@ describe("design29 public face: spatial night scene, honest proof", () => {
   const page = read("src/app/page.tsx");
   const artefact = read("src/components/design/TwoFaceArtefact.tsx");
   const css = read("src/app/globals.css");
-  const scene = css.slice(css.indexOf("Design29 Lane B"));
+  const scene = css.slice(css.indexOf("Design32 Lane A"));
 
   it("scene carries the four real surfaces, side cards decorative", () => {
     expect(count(artefact, "data-night-scene")).toBe(1);
@@ -45,14 +45,14 @@ describe("design29 public face: spatial night scene, honest proof", () => {
   it("one gold CTA, perspective arc mirrors under RTL, motion safe", () => {
     expect(count(page + artefact, "btn-gold")).toBe(1);
     expect(scene).toContain("perspective: 1100px");
-    expect(scene).toContain("rotateY(19deg)");
+    expect(scene).toContain("rotateY(16deg)");
     expect(scene).toContain('[dir="rtl"] .night-card-hall');
     expect(scene).toContain("prefers-reduced-motion: reduce");
     expect(scene).toContain("animation: none");
     // Tokens only in the new scene CSS — no invented hex palette.
     expect(scene).not.toMatch(/#[0-9a-fA-F]{6}/);
-    expect(scene).toContain("var(--night)");
-    expect(scene).toContain("var(--brand-gold)");
+    expect(scene).toContain("var(--scene-sky-top)");
+    expect(scene).toContain("var(--vivid)");
   });
 
   it("persona doors: bento visuals decorative, worlds separated", () => {

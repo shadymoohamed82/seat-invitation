@@ -141,7 +141,7 @@ export default function SeatingRuleAddForm({
                         setPickedIds(pickedIds.filter((id) => id !== g.id))
                       }
                       aria-label={`${dict.rulesRemove} ${g.name}`}
-                      className="ms-1 font-bold"
+                      className="ms-1 inline-flex min-h-11 min-w-11 items-center justify-center font-bold"
                     >
                       ×
                     </button>
@@ -179,7 +179,7 @@ export default function SeatingRuleAddForm({
               onClick={() => void addRule()}
               disabled={busy || pickedIds.length === 0}
               aria-busy={busy}
-              className="relative mt-3 overflow-hidden rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
+              className="relative mt-3 inline-flex min-h-11 items-center justify-center overflow-hidden rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
               style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
             >
               {dict.rulesAdd}

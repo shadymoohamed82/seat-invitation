@@ -20,6 +20,8 @@ import { formatEventTime, venueLine, venueName } from "@/lib/i18n-client";
 import { isConfirmationOccasion } from "@/lib/shared/persona-defaults";
 import { eyebrowGold, type Event, type Venue, type VenueTheme } from "@/lib/types";
 import { FilmCountdown } from "@/components/wedding-film/WeddingFilmSection";
+import { sealInitials } from "@/components/wedding-film/film-sections";
+import styles from "./wedding-ceremony.module.css";
 
 export default function InvitationMasthead({
   event,
@@ -70,11 +72,19 @@ export default function InvitationMasthead({
         boxShadow: "0 18px 44px -28px rgba(59,42,30,.45)",
       }}
     >
-      <p className="eyebrow" style={{ color: gold }}>
+      {!professional && (
+        <span aria-hidden data-part="hero-seal" className={`${styles.heroSeal} relative`}
+          style={{ "--ceremony-gold": theme.gold } as React.CSSProperties}>
+          <span className={`${styles.sealInitials} font-serif text-lg font-bold`}>
+            {sealInitials(event.name)}
+          </span>
+        </span>
+      )}
+      <p className={`eyebrow ${professional ? "" : "mt-6"}`} style={{ color: gold }}>
         {professional ?? dict.cordiallyInvited}
       </p>
       <h1 dir="auto"
-        className={`${professional ? "world-name-modern" : "font-script text-6xl leading-tight"} mt-5 break-words [overflow-wrap:anywhere]`}
+        className={`${professional ? "world-name-modern" : `${styles.names} font-script`} mt-5 break-words [overflow-wrap:anywhere]`}
         style={{ color: theme.ink }}
       >
         <SansDigits text={event.name} />
@@ -97,30 +107,33 @@ export default function InvitationMasthead({
       )}
       {/* Date as masthead numeral; every run bidi-isolated so the
           Arabic order reads weekday, day, month — never garbled. */}
-      <div className="mt-8 flex items-center justify-center gap-4">
-        <span className="text-6xl font-bold leading-none" style={{ color: gold }}>
-          {dayNumeral}
-        </span>
-        <span className={`text-start text-[11px] font-semibold leading-relaxed opacity-80 ${lang === "ar" ? "" : "uppercase tracking-wide"}`}>
-          <span className="block"><bdi>{monthYear}</bdi></span>
-          <span className="block">
-            <bdi>{weekday}</bdi> — <span dir="ltr">{timeStr}</span>
-          </span>
-          {venue && (
-            <span className="block"><bdi>{venueLine(venue, lang)}</bdi></span>
-          )}
-        </span>
+      <div className="mt-9">
+        <p className={styles.dateBold}>
+          <bdi>{weekday}</bdi>
+          {" · "}
+          <bdi>{dayNumeral} {monthYear}</bdi>
+          {" · "}
+          <span dir="ltr">{timeStr}</span>
+        </p>
+        {venue && (
+          <p className={`${styles.venueLine} mt-1`} style={{ color: theme.muted }}>
+            <bdi>{venueLine(venue, lang)}</bdi>
+          </p>
+        )}
       </div>
       {isConfirmationOccasion(event.eventType) && (
-        <FilmCountdown eventDate={event.date} theme={theme} />
+        <div className={styles.countdownTiles}
+          style={{ "--ceremony-gold": theme.gold } as React.CSSProperties}>
+          <FilmCountdown eventDate={event.date} theme={theme} />
+        </div>
       )}
       {/* One verb on this screen: the eye lands on the names,
           follows the arch down to the date, and is handed to
           the reply — no competing choices in between. */}
       <a
         href="#rsvp"
-        className={`pill-action mt-9 inline-flex min-h-11 items-center rounded-full border px-6 py-3 text-sm font-bold ${lang === "ar" ? "" : "tracking-wide"}`}
-        style={{ borderColor: `${theme.gold}99`, color: gold }}
+        className={`pill-action ${styles.replyVerb} mt-9 inline-flex items-center justify-center rounded-full`}
+        style={{ "--ceremony-gold": theme.gold } as React.CSSProperties}
       >
         {dict.invitationReplyVerb}
       </a>

@@ -37,7 +37,7 @@ export default function ProfileDefaultsSection({
           language — on the current cream card. Same fields, same
           order, same validation; only the grouping moved. */}
       <div
-        className="mt-8 rounded-3xl border bg-white/60 p-5"
+        className="chrome-card mt-8 rounded-3xl p-5"
         style={{ borderColor: "var(--gold-hairline)" }}
       >
       {/* Event defaults — visibly separate from branding. */}
@@ -134,7 +134,7 @@ export default function ProfileDefaultsSection({
                         draft.meals.filter((_, j) => j !== i),
                       )
                     }
-                    className="shrink-0 rounded-full border px-3 py-2 text-sm font-semibold disabled:opacity-40"
+                    className="pill-action shrink-0 rounded-full border px-3 py-2 text-sm font-semibold disabled:opacity-40"
                     style={{ borderColor: "var(--gold-hairline-solid)" }}
                   >
                     {dict.remove}
@@ -146,7 +146,7 @@ export default function ProfileDefaultsSection({
               type="button"
               disabled={draft.meals.length >= MAX_MEALS}
               onClick={() => set("meals", [...draft.meals, { en: "", ar: "" }])}
-              className="mt-3 inline-block rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-40"
+              className="pill-action mt-3 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-40"
               style={{ borderColor: "var(--gold-hairline-solid)" }}
             >
               {dict.profileDefaultMealsAdd}

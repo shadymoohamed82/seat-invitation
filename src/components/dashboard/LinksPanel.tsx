@@ -250,7 +250,7 @@ export default function LinksPanel({
             )}
             {guests.length > shown.length && (
               <p className="text-sm">
-                <a href="#place-guests" className="font-semibold underline underline-offset-4">
+                <a href="#place-guests" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
                   {dict.shareMoreGuests.replace("{count}", String(guests.length - shown.length))}
                 </a>
               </p>

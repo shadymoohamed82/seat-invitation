@@ -53,7 +53,8 @@ export default function WaitingForApproval({
         <button
           type="button"
           onClick={onBackToMap}
-          className="mt-4 flex min-h-11 w-full items-center justify-center text-sm underline opacity-70"
+          className="pill-action mx-auto mt-4 flex min-h-11 items-center justify-center rounded-full border px-5 py-2.5 text-sm font-bold"
+          style={{ borderColor: `${theme.gold}99`, color: eyebrowGold(theme) }}
         >
           {dict.waitingBackToMap}
         </button>

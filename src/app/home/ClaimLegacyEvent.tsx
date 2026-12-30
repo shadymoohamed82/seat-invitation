@@ -102,6 +102,9 @@ export default function ClaimLegacyEvent({ dict }: { dict: Dict }) {
           {dict.homeClaimAction}
         </button>
       </div>
+      {!busy && !link.trim() && (
+        <p className="chrome-ink-2 mt-2 text-sm">{dict.enterHostLinkFirst}</p>
+      )}
       {notice && claimedId && (
         <p className="mt-3 text-sm font-semibold" role="status">
           {notice}{" "}

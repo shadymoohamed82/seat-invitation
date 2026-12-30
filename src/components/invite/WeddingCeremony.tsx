@@ -55,6 +55,7 @@ import styles from "./wedding-ceremony.module.css";
 import WeddingSealedEnvelope from "./WeddingSealedEnvelope";
 import { useSealedHeadingFocus } from "./use-sealed-heading-focus";
 import { CeremonyDetails, CeremonyStory } from "./WeddingCeremonyDetails";
+import { sealInitials } from "@/components/wedding-film/film-sections";
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
 
 export interface WeddingCeremonyRich {
@@ -306,7 +307,14 @@ export default function WeddingCeremony({
         }}
       >
         {winter && <span aria-hidden className={`${styles.candleGlow} ${styles.heroGlow}`} />}
-        <p data-part="eyebrow" className="eyebrow relative" style={{ color: gold }}>
+        <span aria-hidden className={`${styles.sparkles} absolute inset-x-0 top-0 h-56`} />
+        {/* The seal, kept: sealed→open continuity crowning the names. */}
+        <span aria-hidden data-part="hero-seal" className={`${styles.heroSeal} relative`}>
+          <span className={`${styles.sealInitials} font-serif text-lg font-bold`}>
+            {sealInitials(event.name)}
+          </span>
+        </span>
+        <p data-part="eyebrow" className="eyebrow relative mt-6" style={{ color: gold }}>
           {dict.cordiallyInvited}
         </p>
         {rich?.families && (onPreviewTap ? (
@@ -381,29 +389,25 @@ export default function WeddingCeremony({
             )}
           </figure>
         )}
-        <div data-part="date-block" {...tap("countdown", dict.designEditCountdown)} className={`mt-8 flex items-center justify-center gap-4 ${onPreviewTap ? "cursor-pointer" : ""}`}>
-          <span className={`${styles.foil} text-7xl font-light leading-none tracking-tight`}>
-            {date.toLocaleDateString(locale, { day: "numeric" })}
-          </span>
-          <span className={`text-start text-[11px] font-semibold leading-relaxed opacity-80 ${lang === "ar" ? "" : "uppercase tracking-wide"}`}>
-            <span className="block">
-              <bdi>{date.toLocaleDateString(locale, { month: "long", year: "numeric" })}</bdi>
-            </span>
-            <span className="block">
-              <bdi>{date.toLocaleDateString(locale, { weekday: "long" })}</bdi>
-              {" — "}
-              <span dir="ltr">{formatEventTime(date, lang)}</span>
-            </span>
-            {venue && (
-              <span className="block">
-                <bdi>{venueLine(venue, lang)}</bdi>
-              </span>
-            )}
-          </span>
+        {/* Proposal hierarchy: bold date + time, venue beneath —
+            details in clear UI voice, names still largest. */}
+        <div data-part="date-block" {...tap("countdown", dict.designEditCountdown)} className={`mt-9 ${onPreviewTap ? "cursor-pointer" : ""}`}>
+          <p className={styles.dateBold}>
+            <bdi>{date.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}</bdi>
+            {" · "}
+            <span dir="ltr">{formatEventTime(date, lang)}</span>
+          </p>
+          {venue && (
+            <p className={`${styles.venueLine} mt-1`} style={{ color: theme.muted }}>
+              <bdi>{venueLine(venue, lang)}</bdi>
+            </p>
+          )}
         </div>
         {sections.includes("countdown") && (
           <div {...tap("countdown", dict.designEditCountdown)} className={onPreviewTap ? "cursor-pointer" : undefined}>
-            <FilmCountdown eventDate={event.date} theme={theme} />
+            <div className={styles.countdownTiles}>
+              <FilmCountdown eventDate={event.date} theme={theme} />
+            </div>
             {calendar && (
               <p className="mt-6">
                 <a
@@ -423,7 +427,7 @@ export default function WeddingCeremony({
           <a
             href={replyHref}
             data-reply-verb
-            className={`${motion.pressable} btn-gold mt-9 inline-flex min-h-12 items-center rounded-full px-7 py-3 text-sm font-bold tracking-wide`}
+            className={`${motion.pressable} ${styles.replyVerb} mt-9 inline-flex items-center justify-center rounded-full`}
           >
             {dict.invitationReplyVerb}
           </a>

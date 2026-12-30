@@ -30,7 +30,10 @@ describe("clarity wayfinding frame", () => {
     const gm = read("src/components/GuestManager.tsx");
     expect(gm).not.toContain("rtl:-scale-x-100");
     expect(gm).not.toContain("backToDashboard");
-    expect(read("src/components/dashboard/DashboardHeader.tsx")).toContain("rtl:-scale-x-100");
+    // Design32 Lane C: the occasion back is the shared named
+    // BackLink («‹ My events»); its chevron flips in RTL there.
+    expect(read("src/components/dashboard/DashboardHeader.tsx")).toContain("BackLink");
+    expect(read("src/components/shared/back-link.tsx")).toContain("rtl:-scale-x-100");
     // Detail30: ThemeToggle extracted to a leaf (pricing bundle);
     // the 44px toggle lives there, ui.tsx only re-exports it.
     expect(read("src/components/shared/ThemeToggle.tsx")).toContain("h-11 w-11");

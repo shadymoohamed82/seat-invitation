@@ -344,7 +344,7 @@ export default function ProfileEditor({
               setLogoError(null);
               setNotice(null);
             }}
-            className="inline-block rounded-full border px-4 py-2 text-sm font-semibold"
+            className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {dict.profileDiscardChanges}

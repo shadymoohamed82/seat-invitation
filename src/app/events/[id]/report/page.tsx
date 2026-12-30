@@ -7,6 +7,7 @@ import { DEMO_EVENT_ID, eventStats, getEvent } from "@/features/events";
 import { countsReport } from "@/lib/shared/persona-front-door";
 import HostHeader from "@/components/HostHeader";
 import ReportPrintButton from "./ReportPrintButton";
+import { BackLink } from "@/components/shared/back-link";
 import { CalmExit } from "@/app/_frame/CalmExit";
 
 export const dynamic = "force-dynamic";
@@ -90,10 +91,12 @@ export default async function EventReportPage({
 
   return (
     <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+      <BackLink href={`/events/${id}`} label={dict.reportBackToEvent} />
       <HostHeader
         eyebrow={dict.brand}
         title={dict.reportTitle}
         subline={dict.reportWhat}
+        parent={{ href: `/events/${id}`, label: event.name }}
       />
       {id === DEMO_EVENT_ID && (
         <p className="mt-6 text-sm chrome-ink-2" role="note">
@@ -128,7 +131,7 @@ export default async function EventReportPage({
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           {rows.map(([label, value]) => (
             <div key={label}>
-              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">
+              <dt className="chrome-ink-2 text-xs font-bold uppercase tracking-wide">
                 {label}
               </dt>
               <dd className="mt-1 text-4xl font-bold" style={{ color: "var(--gold-text)" }}>
@@ -137,7 +140,7 @@ export default async function EventReportPage({
             </div>
           ))}
           <div>
-            <dt className="text-xs font-bold uppercase tracking-wide opacity-70">
+            <dt className="chrome-ink-2 text-xs font-bold uppercase tracking-wide">
               {dict.reportAttendance}
             </dt>
             <dd className="mt-1 text-4xl font-bold" style={{ color: "var(--gold-text)" }}>
@@ -150,7 +153,7 @@ export default async function EventReportPage({
           {dict.reportMeals}
         </h2>
         {Object.keys(report.meals).length === 0 ? (
-          <p className="mt-1 text-sm opacity-70">{dict.reportNoMeals}</p>
+          <p className="chrome-ink-2 mt-1 text-sm">{dict.reportNoMeals}</p>
         ) : (
           <ul className="mt-2 space-y-1 text-sm">
             {Object.entries(report.meals).map(([name, count]) => (
@@ -169,7 +172,7 @@ export default async function EventReportPage({
         <ReportPrintButton label={dict.reportPrint} />
         <Link
           href={`/events/${id}`}
-          className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
+          className="pill-action rounded-full border px-5 py-3 text-sm font-semibold"
           style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {dict.reportBackToEvent}

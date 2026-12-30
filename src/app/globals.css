@@ -2949,99 +2949,6 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 }
 
 
-/* ---- Design29 Lane B: Arch-in-the-Night spatial hero ----------
-   Framed night scene (60 night ground inside the frame, 30 ivory
-   product surfaces, 10 gold on verdict check / seal / the one CTA
-   above). CSS/SVG only, existing tokens, no new deps. Side cards
-   are decorative proof in perspective; centre stays readable and
-   tappable. RTL mirrors the arc (logical insets + flipped tilt). */
-.shape-shell [data-hero-proof].night-scene { max-inline-size: 72rem; }
-.night-scene {
-  position: relative; overflow: hidden; isolation: isolate;
-  margin: 1.75rem auto 0; inline-size: 100%;
-  padding: clamp(3.4rem, 8vw, 4.6rem) clamp(0.75rem, 4vw, 3rem) clamp(1.4rem, 4vw, 2.2rem);
-  border-radius: clamp(1.6rem, 6vw, 2.6rem);
-  border: 1px solid color-mix(in srgb, var(--brand-gold) 38%, transparent);
-  background:
-    radial-gradient(58% 42% at 50% 0%, color-mix(in srgb, var(--brand-gold) 26%, transparent), transparent 70%),
-    radial-gradient(90% 60% at 50% 115%, color-mix(in srgb, var(--brand-gold) 14%, transparent), transparent 65%),
-    linear-gradient(180deg, var(--night-surface), var(--night) 62%);
-  box-shadow: 0 34px 70px -28px color-mix(in srgb, var(--brand-ink) 55%, transparent);
-  perspective: 1100px;
-}
-/* The arch, drawn in light behind the invitation. */
-.night-scene::before {
-  content: ""; position: absolute; z-index: 0; pointer-events: none;
-  inline-size: min(30rem, 86%); aspect-ratio: 0.78;
-  inset-block-start: 7%; inset-inline-start: 50%; translate: -50% 0;
-  border: 1px solid color-mix(in srgb, var(--brand-gold) 45%, transparent);
-  border-radius: 999px 999px 1.4rem 1.4rem;
-  box-shadow: 0 0 0 14px color-mix(in srgb, var(--brand-gold) 6%, transparent),
-    0 0 90px color-mix(in srgb, var(--brand-gold) 22%, transparent) inset;
-}
-[dir="rtl"] .night-scene::before { translate: 50% 0; }
-/* Perspective floor the surfaces stand on. */
-.night-scene::after {
-  content: ""; position: absolute; z-index: 0; pointer-events: none;
-  inset-inline: -12%; inset-block-end: -16%; block-size: 46%;
-  background: radial-gradient(52% 90% at 50% 0%, color-mix(in srgb, var(--brand-gold) 20%, transparent), transparent 72%);
-  transform: rotateX(62deg); transform-origin: top;
-}
-.night-centre { position: relative; z-index: 2; inline-size: min(25rem, 74%); margin-inline: auto; }
-.night-centre .proof-frame { box-shadow: 0 30px 55px -18px color-mix(in srgb, var(--brand-ink) 65%, transparent); }
-.night-verdict {
-  position: absolute; z-index: 3; inset-block-start: 1rem; inset-inline-start: 50%;
-  translate: -50% 0; display: inline-flex; align-items: center; gap: 0.45rem;
-  min-block-size: 2.25rem; padding-inline: 0.95rem; border-radius: 999px;
-  background: color-mix(in srgb, var(--ivory-on-burgundy) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--brand-gold) 42%, transparent);
-  color: var(--ivory-on-burgundy); font-size: 0.82rem; font-weight: 700; white-space: nowrap;
-}
-[dir="rtl"] .night-verdict { translate: 50% 0; }
-.night-verdict-check { inline-size: 1rem; block-size: 1rem; color: var(--brand-gold-light); flex: none; }
-.night-card {
-  position: absolute; z-index: 1; display: block;
-  inline-size: clamp(7.6rem, 24vw, 13.5rem);
-  padding: 0.8rem 0.85rem 0.9rem; border-radius: 1.05rem;
-  background: var(--ticket-bg); color: var(--ticket-ink);
-  border: 1px solid color-mix(in srgb, var(--brand-gold) 34%, transparent);
-  box-shadow: 0 26px 44px -16px color-mix(in srgb, var(--brand-ink) 60%, transparent);
-}
-.night-card-label { display: block; font-size: 0.72rem; font-weight: 800; line-height: 1.35; }
-.night-card-hall { inset-inline-start: clamp(-1.6rem, 2vw, 2.6rem); inset-block-start: 27%; transform: rotateY(19deg) rotate(-2deg); }
-.night-card-door { inset-inline-end: clamp(-1.6rem, 2vw, 2.6rem); inset-block-start: 34%; transform: rotateY(-19deg) rotate(2deg); }
-[dir="rtl"] .night-card-hall { transform: rotateY(-19deg) rotate(2deg); }
-[dir="rtl"] .night-card-door { transform: rotateY(19deg) rotate(-2deg); }
-.night-hall-map { inline-size: 100%; block-size: auto; margin-block-start: 0.45rem; }
-.night-hall-stage { fill: color-mix(in srgb, var(--brand-gold) 55%, var(--ticket-bg)); }
-.night-hall-table { fill: none; stroke: var(--brand-gold-deep); stroke-width: 1.6; }
-.night-hall-seat { fill: color-mix(in srgb, var(--brand-gold-deep) 62%, var(--ticket-bg)); }
-.night-ticket { display: flex; gap: 0.7rem; align-items: center; margin-block-start: 0.6rem; padding-block-start: 0.65rem; border-block-start: 1.5px dashed color-mix(in srgb, var(--brand-gold-deep) 55%, transparent); }
-.night-ticket-code { display: grid; grid-template-columns: repeat(3, 0.42rem); gap: 0.22rem; flex: none; }
-.night-ticket-code i { inline-size: 0.42rem; block-size: 0.42rem; border-radius: 0.1rem; background: var(--ticket-ink); }
-.night-ticket-code i:nth-child(2n) { background: var(--brand-gold); }
-.night-ticket-lines { display: grid; gap: 0.4rem; flex: 1; }
-.night-ticket-lines i { block-size: 0.42rem; border-radius: 999px; background: color-mix(in srgb, var(--ticket-ink) 24%, transparent); }
-.night-ticket-lines i:last-child { inline-size: 62%; }
-.night-scene [data-face-switch] { margin-block-start: 1.15rem; }
-.night-caption { position: relative; z-index: 2; color: color-mix(in srgb, var(--ivory-on-burgundy) 86%, transparent); }
-@media (max-width: 767px) {
-  .night-scene { padding-inline: 0.4rem; }
-  .night-centre { inline-size: min(19rem, 64%); }
-  .night-card { inline-size: 6.9rem; padding: 0.6rem; }
-  .night-card-hall { inset-inline-start: 0.35rem; inset-block-start: 24%; }
-  .night-card-door { inset-inline-end: 0.35rem; inset-block-start: 40%; }
-  .night-card-label { font-size: 0.64rem; max-inline-size: 3.4rem; }
-  .night-card-door .night-card-label { margin-inline-start: auto; text-align: end; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .night-card-hall { animation: night-float 7s ease-in-out infinite alternate; }
-  .night-card-door { animation: night-float 8.5s ease-in-out infinite alternate-reverse; }
-  @keyframes night-float { from { translate: 0 -5px; } to { translate: 0 6px; } }
-}
-@media (prefers-reduced-motion: reduce) {
-  .night-card-hall, .night-card-door { animation: none; }
-}
 /* Persona doors as calm bento: one visual per world, no clutter. */
 .door-bento { position: relative; overflow: hidden; }
 .door-visual { display: flex; align-items: flex-end; gap: 0.55rem; block-size: 4.6rem; margin-block-end: 1.1rem; }
@@ -3084,20 +2991,6 @@ html[dir="rtl"] .tracking-wide { letter-spacing: 0; }
 html[dir="rtl"] .door-visual-rows i {
   background: linear-gradient(-90deg, var(--brand-gold) 0 0.8rem, color-mix(in srgb, currentColor 18%, transparent) 0.8rem);
 }
-/* Mobile night scene: side cards were clipped by the frame and
-   their labels squeezed to 3.4rem. Smaller cards, full label,
-   centre keeps the stage; verdict may wrap, never clip. */
-.night-verdict { max-inline-size: calc(100% - 1.5rem); white-space: normal; text-align: center; }
-@media (max-width: 767px) {
-  .night-centre { inline-size: min(18.5rem, 68%); }
-  .night-card { inline-size: 5.6rem; padding: 0.55rem; }
-  .night-card-hall { inset-inline-start: 0.55rem; inset-block-start: 13%; }
-  .night-card-door { inset-inline-end: 0.55rem; inset-block-start: 67%; }
-  /* Labels hide on phones: the centre arch would clip them
-     mid-word (broken detail). Cards stay as visual proof;
-     words live in the switch + organizer rows. */
-  .night-card-label { display: none; }
-}
 /* Face swap: the incoming face settles (transform/opacity only,
    from visible — never a blank first paint). */
 @media (prefers-reduced-motion: no-preference) {
@@ -3133,4 +3026,217 @@ html[dir="rtl"] .door-visual-rows i {
 @media (prefers-reduced-motion: reduce) {
   .template-start { transition: none; }
   .template-start:hover, .template-start:active { transform: none; }
+}
+
+/* ---- Design32 Lane A: bold celebration landing ----------------
+   Approved proposal 2026-12-30 (vivid spatial, translated to
+   celebrations): immersive day-sky / deep-night scene panel,
+   huge bold+thin display type, sealed invitation in a glowing
+   arch portal, floating real product surfaces (hall map, door
+   ticket, RSVP + seat chips) in depth, one vivid accent, bento
+   proof where tile size = hierarchy. Waheed: emotion first
+   (the invitation centre-stage), one distinct element (arch
+   portal), one next step (vivid CTA), choice diet (header nav
+   + one CTA + face switch). Persona worlds stay separated
+   below the panel; gold lives only on the seal inside the
+   paper. Tokens: --scene-* / --vivid* in tokens.css (landing
+   scope only). Motion transform/opacity, still under
+   reduced-motion; RTL mirrors via logical properties. */
+.celebration { max-inline-size: 88rem; padding-inline: clamp(0.6rem, 2vw, 1.5rem); }
+.scene-panel {
+  position: relative; overflow: hidden; isolation: isolate;
+  border-radius: var(--scene-radius-panel);
+  padding: clamp(1.1rem, 3.5vw, 2.5rem) clamp(1rem, 4vw, 3.5rem) clamp(1.5rem, 4vw, 3rem);
+  color: var(--scene-ink);
+  background:
+    radial-gradient(72% 46% at 50% -8%, var(--scene-glow), transparent 68%),
+    radial-gradient(90% 55% at 50% 118%, var(--scene-glow), transparent 65%),
+    linear-gradient(180deg, var(--scene-sky-top), var(--scene-sky-mid) 52%, var(--scene-sky-horizon));
+  box-shadow: var(--scene-shadow);
+}
+/* Header on the scene: identity + worlds nav + sign-in + language. */
+.scene-panel [data-public-header] { color: var(--scene-ink); }
+.scene-panel .public-header-brand { font-size: 1.12rem; letter-spacing: -0.01em; }
+html[dir="rtl"] .scene-panel .public-header-brand { letter-spacing: 0; }
+.scene-panel .public-header-brand svg { color: var(--vivid-deep); }
+html.dark .scene-panel .public-header-brand svg { color: var(--vivid); }
+.scene-nav a {
+  display: inline-flex; align-items: center; min-block-size: 44px;
+  padding-inline: 0.8rem; border-radius: 999px;
+  font-size: 0.92rem; font-weight: 700; color: var(--scene-ink);
+}
+.scene-nav a:hover { opacity: 1; background: color-mix(in srgb, var(--scene-surface) 32%, transparent); }
+.scene-panel .public-header-signin { border-color: color-mix(in srgb, var(--scene-ink) 45%, transparent); color: var(--scene-ink); }
+.scene-panel .public-header-signin:hover { background: color-mix(in srgb, var(--scene-surface) 32%, transparent); }
+.scene-panel [data-public-header] button { color: var(--scene-ink); }
+/* Huge display type: bold line + thin line, one promise. */
+.scene-panel [data-landing-hero] { margin-block-start: clamp(2.2rem, 6vw, 4.5rem); }
+.scene-panel [data-landing-eyebrow] {
+  color: var(--scene-eyebrow); font-weight: 800; font-size: 0.8rem;
+}
+.scene-panel .display-promise {
+  font-family: var(--font-ui-en); color: var(--scene-ink);
+  font-size: var(--scene-display); line-height: 0.98;
+  letter-spacing: -0.035em; max-inline-size: none;
+}
+html[dir="rtl"] .scene-panel .display-promise {
+  font-family: var(--font-ui-ar); letter-spacing: 0; line-height: 1.18;
+  font-size: clamp(2.9rem, 1.9rem + 6.5vw, 6.2rem);
+}
+.promise-bold { display: block; font-weight: 850; }
+.promise-thin { display: block; font-weight: 300; color: color-mix(in srgb, var(--scene-ink) 78%, transparent); }
+html[dir="rtl"] .promise-bold { font-weight: 700; }
+html[dir="rtl"] .promise-thin { font-weight: 400; }
+.scene-panel .lede { color: var(--scene-muted); font-weight: 550; max-inline-size: 42rem; }
+/* The one next step: vivid pill (btn-gold class = the one
+   primary contract; fill is the scene accent here). */
+.scene-panel [data-landing-primary] {
+  background: var(--vivid); color: var(--vivid-ink);
+  border: 1px solid color-mix(in srgb, var(--vivid-ink) 22%, transparent);
+  box-shadow: 0 18px 38px -14px color-mix(in srgb, var(--vivid) 75%, transparent);
+  font-weight: 800;
+}
+.scene-panel [data-landing-primary]:hover { background: var(--vivid-hover); opacity: 1; }
+.scene-panel [data-landing-primary]:focus-visible { outline: 3px solid var(--scene-ink); outline-offset: 3px; }
+/* Floating surfaces in depth around the arch portal. */
+.night-scene {
+  position: relative; isolation: isolate; inline-size: 100%;
+  max-inline-size: 72rem; margin: clamp(1.6rem, 4vw, 2.8rem) auto 0;
+  padding-block-start: 2.9rem; perspective: 1100px;
+}
+.shape-shell .night-scene { max-inline-size: 72rem; }
+.night-centre { position: relative; z-index: 2; inline-size: min(24rem, 72%); margin-inline: auto; }
+/* Arch portal: glowing outline larger than the paper. */
+.night-centre::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset: -1.1rem -1.1rem -0.6rem;
+  border: 2px solid var(--scene-arch-line);
+  border-radius: 999px 999px 1.6rem 1.6rem;
+  box-shadow: 0 0 70px var(--scene-arch-glow), inset 0 0 60px var(--scene-arch-glow);
+}
+.night-centre .proof-frame { box-shadow: var(--scene-card-shadow); border-radius: 999px 999px 1.1rem 1.1rem; }
+.night-verdict {
+  position: absolute; z-index: 3; inset-block-start: 0; inset-inline-start: 50%;
+  translate: -50% 0; display: inline-flex; align-items: center; gap: 0.45rem;
+  min-block-size: 2.25rem; padding-inline: 0.95rem; border-radius: 999px;
+  max-inline-size: calc(100% - 1.5rem); text-align: center;
+  background: color-mix(in srgb, var(--scene-deep) 88%, transparent);
+  color: var(--scene-deep-ink); font-size: 0.82rem; font-weight: 750;
+}
+[dir="rtl"] .night-verdict { translate: 50% 0; }
+.night-verdict-check { inline-size: 1rem; block-size: 1rem; color: var(--vivid); flex: none; }
+.night-card, .scene-chip {
+  position: absolute; z-index: 1; display: block;
+  border-radius: 1.15rem; box-shadow: var(--scene-card-shadow);
+}
+.night-card { inline-size: clamp(8rem, 24vw, 14rem); padding: 0.95rem 1rem 1.05rem; }
+.night-card-label { display: block; font-size: 0.72rem; font-weight: 850; letter-spacing: 0.08em; }
+html[dir="rtl"] .night-card-label { letter-spacing: 0; font-size: 0.82rem; }
+.night-card-hall {
+  inset-inline-start: clamp(0rem, 3vw, 3rem); inset-block-start: 30%;
+  background: var(--scene-surface); color: var(--scene-surface-ink);
+  transform: rotateY(16deg) rotate(-2.5deg);
+}
+.night-card-door {
+  inset-inline-end: clamp(0rem, 3vw, 3rem); inset-block-start: 26%;
+  background: var(--scene-door); color: var(--scene-door-ink);
+  transform: rotateY(-16deg) rotate(2.5deg);
+}
+[dir="rtl"] .night-card-hall { transform: rotateY(-16deg) rotate(2.5deg); }
+[dir="rtl"] .night-card-door { transform: rotateY(16deg) rotate(-2.5deg); }
+.night-hall-map { inline-size: 100%; block-size: auto; margin-block-start: 0.6rem; }
+.night-seat { stroke: var(--scene-blue); stroke-width: 1.6; }
+.night-seat-open { fill: var(--scene-seat-open); }
+.night-seat-taken { fill: var(--scene-seat-taken); }
+.night-seat-warm { fill: var(--scene-seat-warm); }
+.night-card-sub { display: block; margin-block-start: 0.55rem; font-size: 0.78rem; font-weight: 600; color: var(--scene-surface-muted); }
+.night-ticket-code { display: grid; grid-template-columns: repeat(4, 0.62rem); gap: 0.3rem; margin-block-start: 0.7rem; }
+.night-ticket-code i { inline-size: 0.62rem; block-size: 0.62rem; border-radius: 0.12rem; background: var(--scene-door-ink); }
+.night-ticket-code i:nth-child(2n) { background: var(--vivid); }
+.night-card-door .night-card-sub { color: var(--scene-deep-muted); }
+/* RSVP + seat chips overlapping the side surfaces. */
+.scene-chip { padding: 0.8rem 1rem; inline-size: clamp(8.5rem, 22vw, 12.5rem); }
+.scene-chip strong { display: block; font-size: clamp(1.25rem, 3vw, 1.7rem); font-weight: 850; line-height: 1.05; letter-spacing: -0.02em; }
+html[dir="rtl"] .scene-chip strong { letter-spacing: 0; }
+.scene-chip span { display: block; margin-block-start: 0.2rem; font-size: 0.78rem; font-weight: 600; }
+.scene-chip-rsvp {
+  inset-inline-start: clamp(4rem, 16vw, 13rem); inset-block-end: 16%;
+  background: var(--vivid); color: var(--vivid-ink); transform: rotate(-2deg); z-index: 3;
+}
+.scene-chip-seat {
+  inset-inline-end: clamp(4rem, 16vw, 13rem); inset-block-end: 10%;
+  background: var(--scene-surface); color: var(--scene-surface-ink); transform: rotate(2deg); z-index: 3;
+}
+.scene-chip-seat span { color: var(--scene-surface-muted); }
+.night-scene [data-face-switch] {
+  position: relative; z-index: 4; margin-block-start: 1.6rem;
+  background: var(--scene-surface); border: 1px solid color-mix(in srgb, var(--scene-ink) 18%, transparent);
+  box-shadow: var(--scene-card-shadow);
+}
+.night-scene [data-face-switch] button { color: var(--scene-surface-muted); }
+.night-scene [data-face-switch] button[aria-pressed="true"] { background: var(--scene-deep); color: var(--scene-deep-ink); }
+.night-caption { position: relative; z-index: 2; color: var(--scene-muted); font-weight: 600; }
+/* Countdown chips inside the sample paper (decorative sample). */
+.sample-countdown { display: flex; justify-content: center; gap: 0.5rem; margin-block-start: 1rem; }
+.sample-countdown i {
+  font-style: normal; min-inline-size: 3.4rem; padding: 0.45rem 0.3rem;
+  border-radius: 0.8rem; background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.sample-countdown b { display: block; font-size: 1.15rem; font-weight: 800; line-height: 1.1; }
+.sample-countdown small { display: block; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; opacity: 0.75; }
+html[dir="rtl"] .sample-countdown small { letter-spacing: 0; }
+/* Bento proof: tile size = hierarchy (2-3 sizes only). */
+.scene-bento { position: relative; z-index: 2; margin-block-start: clamp(2rem, 5vw, 3.2rem); }
+.bento-tile { border-radius: 1.5rem; padding: clamp(1.25rem, 3vw, 2rem); text-align: start; }
+.bento-tile .bento-title { color: inherit; margin-block-start: 0; font-size: clamp(1.3rem, 2.6vw, 1.8rem); font-weight: 850; line-height: 1.12; letter-spacing: -0.02em; }
+html[dir="rtl"] .bento-tile .bento-title { letter-spacing: 0; line-height: 1.3; }
+.bento-tile p { margin-block-start: 0.5rem; font-size: 0.94rem; line-height: 1.6; font-weight: 550; }
+.bento-big { display: block; font-size: clamp(3rem, 7vw, 4.6rem); font-weight: 900; line-height: 0.95; letter-spacing: -0.04em; }
+.bento-vivid { background: var(--vivid); color: var(--vivid-ink); }
+.bento-deep { background: var(--scene-deep); color: var(--scene-deep-ink); }
+.bento-deep p { color: var(--scene-deep-muted); }
+.bento-paper { background: var(--scene-surface); color: var(--scene-surface-ink); }
+.bento-paper p { color: var(--scene-surface-muted); }
+.bento-blue {
+  background: linear-gradient(120deg, var(--scene-blue), var(--scene-sky-mid));
+  color: var(--scene-blue-ink); position: relative; overflow: hidden;
+}
+.bento-blue::after {
+  content: ""; position: absolute; pointer-events: none;
+  inline-size: 16rem; aspect-ratio: 1; border-radius: 50%;
+  inset-inline-end: -5rem; inset-block-end: -11.5rem;
+  border: 2px solid var(--vivid);
+}
+.bento-blue p { color: var(--scene-deep-muted); max-inline-size: 26rem; }
+/* Persona doors below the panel: bigger, calmer, own worlds. */
+.celebration .shape-doors { margin-block-start: clamp(3rem, 7vw, 5rem); }
+.celebration .door-bento { border-radius: 1.75rem; }
+.celebration .door-bento h3 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 850; letter-spacing: -0.02em; }
+html[dir="rtl"] .celebration .door-bento h3 { letter-spacing: 0; }
+@media (max-width: 767px) {
+  .scene-nav { display: none; }
+  .night-centre { inline-size: min(17.5rem, 62%); }
+  .night-card { inline-size: 6.4rem; padding: 0.65rem; }
+  .night-card-hall { inset-inline-start: -0.4rem; inset-block-start: 15%; }
+  .night-card-door { inset-inline-end: -0.4rem; inset-block-start: 11%; }
+  .scene-panel .public-header-brand { font-size: 1rem; }
+  .scene-panel .public-header-signin { padding-inline: 0.8rem; }
+  .night-card-label, .night-card-sub { display: none; }
+  .scene-chip { inline-size: 8.2rem; padding: 0.65rem 0.8rem; }
+  .scene-chip-rsvp { inset-inline-start: 0.2rem; inset-block-end: 17%; }
+  .scene-chip-seat { display: none; }
+  .shape-shell .night-scene { max-inline-size: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .night-card-hall { animation: scene-float 7s ease-in-out infinite alternate; }
+  .night-card-door { animation: scene-float 8.5s ease-in-out infinite alternate-reverse; }
+  .scene-chip-rsvp { animation: scene-float 6s ease-in-out infinite alternate-reverse; }
+  @keyframes scene-float { from { translate: 0 -5px; } to { translate: 0 6px; } }
+  .scene-panel [data-landing-primary] { transition: transform var(--motion-quick) ease, background-color var(--motion-quick) ease; }
+  .scene-panel [data-landing-primary]:hover { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night-card-hall, .night-card-door, .scene-chip-rsvp { animation: none; }
+  .scene-panel [data-landing-primary] { transition: none; }
+  .scene-panel [data-landing-primary]:hover { transform: none; }
 }

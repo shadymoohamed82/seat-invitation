@@ -86,7 +86,7 @@ function WorldObject({
           >
             <span
               className="absolute -top-2.5 left-1/2 block h-2 w-1.5 -translate-x-1/2 rounded-full"
-              style={{ background: "#D9A441" }}
+              style={{ background: "var(--brand-gold)" }}
             />
           </span>
         ))}

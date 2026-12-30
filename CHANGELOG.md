@@ -7,6 +7,12 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Design32 celebration round (2026-12-30): bold immersive
+  public scene in light/dark with floating product surfaces,
+  larger invitation names/seal, named BackLink navigation and
+  44px targets across organizer/studio. Landing hall copy makes
+  no photo/Vision claim. FIX-closer pending Shady eyes/phone.
+
 - CI #530 fix (2026-12-30): pg-race bounded docker-pull retry
   landed and passed; the door-picker silent-failure tests no
   longer race the lazy picker chunk with a fixed flush — they

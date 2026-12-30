@@ -518,7 +518,7 @@ export default function BulkSeating({
               chosenVerdict?.level === "blocked"
             }
             aria-busy={busy}
-            className="relative mt-3 overflow-hidden rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
+            className="relative mt-3 inline-flex min-h-11 items-center justify-center overflow-hidden rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
             style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
           >
             {softConfirm && chosenVerdict?.level === "soft"
@@ -539,7 +539,7 @@ export default function BulkSeating({
                 onRefreshSuggestions();
                 setShowPlan(true);
               }}
-              className="rounded-full border px-4 py-2.5 text-sm font-semibold"
+              className="pill-action rounded-full border px-4 py-2.5 text-sm font-semibold"
               style={{ borderColor: `${theme.gold}88` }}
             >
               {dict.bulkAutoSeat}
@@ -560,7 +560,7 @@ export default function BulkSeating({
                         <button
                           type="button"
                           onClick={() => list.forEach((s) => onApplySuggestion(s))}
-                          className="ms-3 rounded-full px-3 py-1.5 text-xs font-bold"
+                          className="ms-3 inline-flex min-h-11 items-center rounded-full px-3 py-1.5 text-xs font-bold"
                           style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
                         >
                           {dict.bulkApplyGroup}

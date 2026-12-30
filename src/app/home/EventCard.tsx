@@ -151,7 +151,7 @@ export default function EventCard({
             Open stays a clear bordered step; the rest quiet. */}
         <Link
           href={`/events/${event.id}`}
-          className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
+          className="pill-action rounded-full border px-5 py-3 text-sm font-semibold"
           style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {dict.homeOpen}

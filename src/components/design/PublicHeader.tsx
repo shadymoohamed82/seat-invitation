@@ -18,11 +18,15 @@ export default function PublicHeader({
   dict,
   lang,
   brandHome = true,
+  nav,
 }: {
   dict: Dict;
   lang: Lang;
   /** Landing is home: brand is identity, not a self-link. */
   brandHome?: boolean;
+  /** Design32: worlds nav on the celebration scene only —
+   * other public pages keep the quiet brand/sign-in top. */
+  nav?: readonly { href: string; label: string }[];
 }) {
   const brand = (
     <>
@@ -42,6 +46,13 @@ export default function PublicHeader({
       ) : (
         <p className="flex min-h-11 min-w-0 items-center gap-2 font-bold">{brand}</p>
       )}
+      {nav ? (
+        <nav aria-label={dict.menuMore} className="scene-nav hidden items-center md:flex">
+          {nav.map((item) => (
+            <Link key={item.href} href={item.href}>{item.label}</Link>
+          ))}
+        </nav>
+      ) : null}
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <Link
           href={localizedHref("/home", lang)}

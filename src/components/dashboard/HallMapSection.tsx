@@ -168,7 +168,7 @@ export default function HallMapSection({
           // .card-live surface, so the chrome (3D pill, legend) uses
           // the card's ivory ink, not the venue theme's ink — a light
           // venue theme's dark ink is unreadable on the dark card.
-          chromeInk="#faf6ef"
+          chromeInk="var(--card-live-ink)"
         />
       </div>
       {/* Custom hall (v2.3, §3.3): the map is editable from
@@ -181,7 +181,7 @@ export default function HallMapSection({
         <p className="mt-3">
           <Link
             href="#settings-map"
-            className="text-sm font-semibold underline"
+            className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
           >
             {dict.editMap}
           </Link>

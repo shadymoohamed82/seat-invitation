@@ -46,7 +46,7 @@ export default function WeddingSealedEnvelope({
   onOpen: () => void;
 }) {
   return (
-  <div className={`${pattern.root} mx-auto w-full max-w-md`} style={vars} data-layout={layout ?? undefined} data-design={designId ?? undefined} data-seal={seal ?? undefined} data-motif={motif ?? undefined}>
+  <div className={`${pattern.root} ${styles.archGlow} mx-auto w-full max-w-md`} style={vars} data-layout={layout ?? undefined} data-design={designId ?? undefined} data-seal={seal ?? undefined} data-motif={motif ?? undefined}>
     {musicSrc && <audio ref={audioRef} src={musicSrc} preload="none" loop />}
     <button
       type="button"
@@ -83,13 +83,14 @@ export default function WeddingSealedEnvelope({
             </svg>
           </span>
         )}
+        <span aria-hidden className={`${styles.sparkles} absolute inset-0`} />
         <span className={`${styles.veil} absolute inset-0`} />
         {winter && <span aria-hidden className={`${styles.winterSnow} absolute inset-0`} />}
         {winter && <span aria-hidden className={`${styles.candleGlow} absolute inset-0`} />}
       </span>
       <span aria-hidden data-part="seal" className={`${styles.seal} relative z-10 -mt-9`}>
         <span className={`${styles.sealRing} ${styles.sealWax}`} />
-        <span className={`${styles.sealInitials} relative font-serif text-lg font-bold`} style={{ color: "#2A1D13" }}>
+        <span className={`${styles.sealInitials} relative font-serif text-xl font-bold`} style={{ color: "#2A1D13" }}>
           {sealInitials(eventName)}
         </span>
         <span aria-hidden className={styles.sealStud} />
@@ -111,7 +112,7 @@ export default function WeddingSealedEnvelope({
         <span data-part="divider-glyph" className="text-[9px]">◆</span>
         <span className="h-px w-12" style={{ background: `linear-gradient(to left, transparent, ${theme.gold})` }} />
       </span>
-      <span className={`${styles.dateLine} relative mt-4 text-[13px] font-semibold`} style={{ color: theme.muted }}>
+      <span className={`${styles.dateLine} relative mt-4 text-[15px] font-bold`}>
         <bdi>
           {date.toLocaleDateString(locale, {
             weekday: "long",

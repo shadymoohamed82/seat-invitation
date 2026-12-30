@@ -44,7 +44,7 @@ export default function StudioShareCard({
     <figure aria-label={dict.studioShareCardTitle} data-studio-share-card>
       <figcaption>
         <span className="eyebrow">{dict.studioShareCardTitle}</span>
-        <span className="mt-1 block text-sm leading-relaxed opacity-75">
+        <span className="chrome-ink-2 mt-1 block text-sm leading-relaxed">
           {linkMode === "private"
             ? dict.studioShareCardPrivateWhat
             : dict.studioShareCardWhat}
@@ -68,7 +68,7 @@ export default function StudioShareCard({
           <p className="mt-0.5 text-sm leading-relaxed opacity-70" dir="auto">
             {card.description ?? dict.studioShareCardDateHint}
           </p>
-          <p className="mt-1 text-xs opacity-50" dir="ltr">
+          <p className="mt-1 text-xs opacity-70" dir="ltr">
             {card.brand}
           </p>
         </div>

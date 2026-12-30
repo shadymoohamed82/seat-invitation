@@ -142,7 +142,8 @@ export default function OpenEventClient(props: OpenEventProps) {
   const field = "mt-1 min-h-12 w-full rounded-xl border px-3 py-2.5 text-base";
   const goldBtn =
     "btn-gold inline-block min-h-12 rounded-full px-6 py-3 text-sm font-bold disabled:opacity-50";
-  const quietLink = "text-sm font-semibold underline underline-offset-4";
+  const quietLink =
+    "inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4";
   const dateLabel = new Date(props.eventDate).toLocaleDateString(
     lang === "ar" ? "ar-EG" : "en-GB",
     { day: "numeric", month: "long", year: "numeric" },
@@ -150,11 +151,11 @@ export default function OpenEventClient(props: OpenEventProps) {
 
   const miniature = (
     <section className={card} style={cardStyle} aria-label={props.eventName}>
-      <p className="text-xs font-bold uppercase tracking-widest opacity-70">
+      <p className="chrome-ink-2 text-xs font-bold uppercase tracking-widest">
         {opened ? dict.openEventDoneTitle : dict.openEventDraftBadge}
       </p>
       <p className="mt-2 font-serif text-3xl font-semibold">{props.eventName}</p>
-      <p className="mt-1 text-sm opacity-70">{dateLabel}</p>
+      <p className="chrome-ink-2 mt-1 text-sm">{dateLabel}</p>
     </section>
   );
 
@@ -179,7 +180,7 @@ export default function OpenEventClient(props: OpenEventProps) {
       <div>
         {miniature}
         <section className={card} style={cardStyle} aria-label={dict.registerWallEyebrow}>
-          <p className="text-xs font-bold uppercase tracking-widest opacity-70">
+          <p className="chrome-ink-2 text-xs font-bold uppercase tracking-widest">
             {dict.registerWallEyebrow}
           </p>
           <h2 className="mt-2 font-serif text-2xl font-semibold">{dict.registerWallTitle}</h2>
@@ -188,7 +189,7 @@ export default function OpenEventClient(props: OpenEventProps) {
           {resetCode ? (
             <div className="mt-5">
               <p className={label}>{dict.accountResetCode}</p>
-              <p className="mt-1 text-sm opacity-70">{dict.accountResetCodeWhat}</p>
+              <p className="chrome-ink-2 mt-1 text-sm">{dict.accountResetCodeWhat}</p>
               <p className="mt-3 font-mono text-lg font-bold" dir="ltr">{resetCode}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <CopyButton text={resetCode} label={dict.accountResetCode} />
@@ -215,7 +216,7 @@ export default function OpenEventClient(props: OpenEventProps) {
                 onClick={doAuth}>
                 {mode === "create" ? dict.registerWallCreate : dict.registerWallSignIn}
               </button>
-              <p className="text-sm opacity-70">{dict.registerWallGuests}</p>
+              <p className="chrome-ink-2 text-sm">{dict.registerWallGuests}</p>
               <div className="flex flex-wrap gap-5">
                 <button type="button" className={quietLink}
                   onClick={() => setMode(mode === "create" ? "signin" : "create")}>
@@ -250,7 +251,7 @@ export default function OpenEventClient(props: OpenEventProps) {
       {notice ? <div className="mt-6"><ErrorNotice {...notice} /></div> : null}
 
       <section className={card} style={cardStyle} aria-label={dict.openEventTitle}>
-        <p className="text-xs font-bold uppercase tracking-widest opacity-70">
+        <p className="chrome-ink-2 text-xs font-bold uppercase tracking-widest">
           {dict.openEventEyebrow}
         </p>
         <h2 className="mt-2 font-serif text-2xl font-semibold">{dict.openEventTitle}</h2>
@@ -288,7 +289,7 @@ export default function OpenEventClient(props: OpenEventProps) {
           ))}
         </div>
         <p className="mt-3 text-sm">{dict.priceFoundingOrganizer}</p>
-        <p className="mt-3 text-sm opacity-70">{dict.pricePreviewExact}</p>
+        <p className="chrome-ink-2 mt-3 text-sm">{dict.pricePreviewExact}</p>
       </section>
 
       <section className={card} style={cardStyle} aria-label={dict.activationTitle}>
@@ -327,7 +328,7 @@ export default function OpenEventClient(props: OpenEventProps) {
               <label className={label} htmlFor="open-note">{dict.activationNoteLabel}</label>
               <input id="open-note" className={field} value={note}
                 onChange={(e) => setNote(e.target.value)} />
-              <p className="mt-1 text-sm opacity-70">{dict.activationNoteHint}</p>
+              <p className="chrome-ink-2 mt-1 text-sm">{dict.activationNoteHint}</p>
             </div>
             <button type="button" className={goldBtn} disabled={busy}
               onClick={requestConfirmation}>
@@ -358,7 +359,7 @@ export default function OpenEventClient(props: OpenEventProps) {
         </div>
       </section>
 
-      <p className="mt-6 text-sm opacity-70">{dict.openEventSaved}</p>
+      <p className="chrome-ink-2 mt-6 text-sm">{dict.openEventSaved}</p>
       <Link href={`/events/${props.eventId}`} className={`${quietLink} mt-2 inline-block`}>
         {dict.openEventNotYet}
       </Link>

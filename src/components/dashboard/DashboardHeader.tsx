@@ -13,6 +13,7 @@ import { ThemeToggle, SansDigits } from "@/components/ui";
 import Link from "next/link";
 import { demoEventName, formatEventDateTime, venueLine } from "@/lib/i18n-client";
 import type { Event, Venue, VenueTheme } from "@/lib/types";
+import { BackLink } from "@/components/shared/back-link";
 
 const MORE = {
   en: { more: "More" },
@@ -39,14 +40,11 @@ export default function DashboardHeader({
     "quiet-link inline-flex min-h-11 items-center px-1 text-sm font-semibold";
   return (
     <header className="core-motion core-enter">
+      {/* Named back (Design32): «‹ My events» in words above the
+          occasion name — where-am-I reads My events › occasion,
+          never a lone arrow. */}
+      <BackLink href="/home" label={dict.menuMyEvents} />
       <div className="flex min-h-12 items-center gap-2">
-        <Link
-          href="/home"
-          aria-label={dict.menuMyEvents}
-          className="chrome-ink-2 inline-flex h-11 w-11 shrink-0 items-center justify-center text-lg font-semibold"
-        >
-          <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span>
-        </Link>
         <h1 className="min-w-0 flex-1 truncate text-xl font-semibold leading-tight" title={demoEventName(event.id, event.name, lang)}>
           <SansDigits text={demoEventName(event.id, event.name, lang)} />
         </h1>

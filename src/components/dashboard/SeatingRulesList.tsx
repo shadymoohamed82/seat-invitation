@@ -74,7 +74,7 @@ export default function SeatingRulesList({
                         <button
                           type="button"
                           onClick={() => changeRule(rule)}
-                          className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                          className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
                           style={{ borderColor: `${theme.gold}88` }}
                         >
                           {dict.rulesChange}
@@ -82,7 +82,7 @@ export default function SeatingRulesList({
                         <button
                           type="button"
                           onClick={scrollToSwap}
-                          className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                          className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
                           style={{ borderColor: `${theme.gold}88` }}
                         >
                           {dict.rulesMoveGuest}
@@ -94,7 +94,7 @@ export default function SeatingRulesList({
                               ? void removeRule(rule.id)
                               : setConfirmRemoveId(rule.id)
                           }
-                          className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                          className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
                           style={{ borderColor: `${theme.gold}88` }}
                         >
                           {confirmRemoveId === rule.id
@@ -124,7 +124,7 @@ export default function SeatingRulesList({
                   className="flex flex-wrap items-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm"
                 >
                   <span
-                    className="rounded-full px-2.5 py-1 text-xs font-bold"
+                    className="inline-flex min-h-11 items-center rounded-full px-2.5 py-1 text-xs font-bold"
                     style={chipStyle(rule.kind)}
                   >
                     {chipLabel(dict, rule.kind)}
@@ -142,7 +142,7 @@ export default function SeatingRulesList({
                         ? void removeRule(rule.id)
                         : setConfirmRemoveId(rule.id)
                     }
-                    className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                    className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
                     style={{ borderColor: `${theme.gold}88` }}
                     aria-label={dict.rulesRemove}
                   >

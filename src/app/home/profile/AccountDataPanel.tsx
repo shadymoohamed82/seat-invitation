@@ -24,7 +24,7 @@ interface Preview {
 type Notice = { title: string; reason?: string; action?: string };
 
 export default function AccountDataPanel() {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [exportPassword, setExportPassword] = useState("");
   const [erasurePassword, setErasurePassword] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -199,6 +199,13 @@ export default function AccountDataPanel() {
             style={{ borderColor: "var(--gold-hairline-solid)" }}
           />
         </label>
+        {!exportPassword && busy === null && (
+          <p className="chrome-ink-2 mt-2 text-sm">
+            {lang === "ar"
+              ? "اكتب كلمة السر عشان تكمل."
+              : "Enter your password to continue."}
+          </p>
+        )}
         <button
           type="button"
           disabled={!exportPassword || busy !== null}
@@ -274,6 +281,13 @@ export default function AccountDataPanel() {
               />
               <span>{dict.accountDataConfirmLabel}</span>
             </label>
+            {(!erasurePassword || !confirmed) && busy === null && (
+              <p className="chrome-ink-2 mt-2 text-sm">
+                {lang === "ar"
+                  ? "اكتب كلمة السر وعلّم على التأكيد عشان تكمل."
+                  : "Enter your password and tick the confirmation to continue."}
+              </p>
+            )}
             <button
               type="button"
               disabled={!erasurePassword || !confirmed || busy !== null}

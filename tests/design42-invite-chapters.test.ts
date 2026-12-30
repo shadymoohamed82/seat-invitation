@@ -85,7 +85,9 @@ describe("Slice C — chapters are composition data, distinct per world", () => 
     for (const id of ["programme", "location", "gallery"]) {
       expect(wedding).toContain(`data-chapter="${id}"`);
     }
-    expect(wedding).toMatch(/btn-gold[\s\S]{0,220}\{dict\.invitationReplyVerb\}/);
+    // Design32: the one filled gold action is now the bold
+    // replyVerb pill (filled gold, dark ink) — same intent.
+    expect(wedding).toMatch(/styles\.replyVerb[\s\S]{0,220}\{dict\.invitationReplyVerb\}/);
   });
 
   it("occasion reply verb is filled world accent, 44px, AA on-accent per world", () => {

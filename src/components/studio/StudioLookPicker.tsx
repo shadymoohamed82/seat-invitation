@@ -46,7 +46,7 @@ function WorldMotif({ world, accent, variant }: { world: StudioLookWorld; accent
           <span key={i} className="absolute bottom-1.5 block w-1 rounded-t-full"
             style={{ insetInlineStart: `${16 + i * 22}px`, height: i === 1 ? 18 : 13, background: accent }}>
             <span className="absolute -top-2 left-1/2 block h-1.5 w-1 -translate-x-1/2 rounded-full"
-              style={{ background: "#D9A441" }} />
+              style={{ background: "var(--brand-gold)" }} />
           </span>
         ))}
         <span className="absolute inset-x-0 bottom-0 block h-1.5 rounded-t-md"

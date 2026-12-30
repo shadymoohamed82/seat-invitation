@@ -5,6 +5,7 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import NavSpine from "@/components/NavSpine";
 import StudioClient from "@/components/studio/StudioClient";
+import { BackLink } from "@/components/shared/back-link";
 import { isStudioOccasion } from "@/lib/shared/studio-draft";
 import { alternatesFor } from "@/lib/shared/seo";
 
@@ -56,6 +57,7 @@ export default async function StudioPage({
           the spine owns the theme/language toggles. */}
       <div className="mx-auto max-w-6xl px-4 pt-4">
         <NavSpine title={dict.editorTitle} />
+        <BackLink href="/home" label={dict.menuMyEvents} />
       </div>
       <StudioClient signedIn={session !== null} initialOccasion={initialOccasion} />
     </>

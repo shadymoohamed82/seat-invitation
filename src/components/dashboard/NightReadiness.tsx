@@ -126,7 +126,7 @@ export default function NightVerdict({
           <>
             {" "}
             <a href="#place-guests"
-              className="quiet-link font-semibold underline underline-offset-4">
+              className="quiet-link inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
               {dict.menuGuests}
             </a>
           </>

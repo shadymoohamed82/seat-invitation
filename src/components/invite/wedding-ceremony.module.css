@@ -386,3 +386,149 @@
 [data-seal="square"] .sealRing::after {
   border-radius: 0.25rem;
 }
+
+/* ============================================================
+   Design32 bold invitation (approved proposal 04, 2026-12-30):
+   the sealed arch is a celebration object, not a form — round
+   gold medallion seal (the design's own "round" seal, finally
+   round), names the largest thing on the card in one
+   calligraphic voice per language (Great Vibes EN / Amiri 700
+   AR, never letter-spaced), a gold sparkle field in the cover,
+   an arch halo lifting the card off the scene, and ONE filled
+   reply verb. Light/dark ride the theme tokens (surface/ink/
+   gold re-derive per mode); no new colour is invented here —
+   the proposal's lime CTA waits on the token lane, gold is
+   the wedding accent until then. Motion unchanged: one-shot,
+   reduced-motion still.
+   ============================================================ */
+
+/* Names largest: proposal scale, card-relative so long names
+   still never burst the arch. */
+.names {
+  font-size: clamp(3.7rem, 17.5vw, 5.1rem);
+  line-height: 1.04;
+}
+:global(html[dir="rtl"]) .names {
+  font-family: "Amiri", serif;
+  font-weight: 700;
+  font-size: clamp(3.2rem, 15vw, 4.5rem);
+  line-height: 1.38;
+  letter-spacing: 0;
+}
+
+/* Round gold medallion seal with one light source; the square
+   design variant keeps its squared ring (rule above), initials
+   embossed at reading size. */
+.seal { width: 5rem; height: 5rem; }
+.sealRing {
+  transform: none;
+  border-radius: 50%;
+}
+.sealRing::after { inset: 6px; border-radius: 50%; }
+.sealWax {
+  /* Flat brass (cohesion22 material rule): the medallion reads
+     through ring, emboss and shadow, flat brass. */
+  background: var(--ceremony-gold);
+  box-shadow:
+    0 18px 34px -10px rgba(90, 64, 16, 0.6),
+    inset 0 1px 0 rgba(255, 248, 225, 0.6),
+    inset 0 -5px 10px rgba(70, 48, 8, 0.35);
+}
+.sealWax::before { inset: 10px; border-radius: 50%; }
+.sealStud { display: none; }
+[data-seal="square"] .sealWax::before { border-radius: 0.4rem; }
+
+/* Celebration sparkle field: still gold points in the cover
+   crown, denser near the arch — atmosphere, never confetti
+   rain, and it never sits over the names. */
+.sparkles {
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--ceremony-gold) 85%, white) 1.6px, transparent 2.4px),
+    radial-gradient(circle, color-mix(in srgb, var(--ceremony-gold) 65%, transparent) 1.2px, transparent 2px),
+    radial-gradient(circle, color-mix(in srgb, var(--ceremony-gold) 45%, transparent) 1px, transparent 1.7px);
+  background-size: 92px 110px, 64px 84px, 44px 58px;
+  background-position: 14px 10px, 38px 30px, 8px 44px;
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
+  mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
+}
+
+/* Arch halo: the card floats in its scene (proposal portal
+   glow) in both modes, derived from the ceremony gold. */
+.archGlow {
+  filter: drop-shadow(0 22px 38px color-mix(in srgb, var(--ceremony-gold) 34%, transparent));
+}
+
+/* The one verb, filled and unmissable — sealed tap and open
+   reply share it. Dark ink on gold (AA measured earlier);
+   Arabic never letter-spaced. */
+.envelope .tapPill,
+.replyVerb {
+  background: var(--ceremony-gold);
+  color: #2a1d13;
+  font-weight: 800;
+  box-shadow: 0 14px 30px -12px rgba(90, 64, 16, 0.65);
+}
+.envelope .tapPill {
+  min-height: 3.25rem;
+  padding-inline: 2rem;
+  font-size: clamp(0.85rem, 3.8vw, 0.95rem);
+}
+.replyVerb {
+  min-height: 3.5rem;
+  padding-inline: 2.4rem;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}
+:global(html[dir="rtl"]) .replyVerb { letter-spacing: 0; }
+
+/* Open hero date hierarchy (proposal): bold date + time line,
+   venue beneath in clear UI voice — details read at arm's
+   length, names stay the largest. */
+.dateBold {
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+.venueLine {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+/* Countdown as celebration tiles (proposal): each unit a soft
+   gold-tinted tile, numeral bold. Wraps FilmCountdown without
+   touching its logic or ticking. */
+.countdownTiles > div { gap: 0.7rem; margin-top: 2rem; }
+.countdownTiles > div > span {
+  min-width: 4.6rem;
+  padding: 0.85rem 0.5rem 0.7rem;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ceremony-gold) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ceremony-gold) 30%, transparent);
+}
+.countdownTiles > div > span > span:first-child {
+  font-weight: 800;
+  font-size: 1.9rem;
+}
+
+/* Open hero seal medallion: the opened invitation keeps its
+   seal, smaller, crowning the names — sealed→open continuity. */
+.heroSeal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  margin-inline: auto;
+  border-radius: 50%;
+  /* Flat brass (cohesion22 material rule): the medallion reads
+     through ring, emboss and shadow, flat brass. */
+  background: var(--ceremony-gold);
+  box-shadow:
+    0 14px 28px -10px rgba(90, 64, 16, 0.6),
+    inset 0 0 0 1px rgba(255, 248, 225, 0.5),
+    inset 0 -4px 8px rgba(70, 48, 8, 0.35);
+  color: #2a1d13;
+}

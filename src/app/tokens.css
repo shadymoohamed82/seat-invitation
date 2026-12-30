@@ -772,3 +772,78 @@ html.dark {
     --ds-dur-med: 120ms;
   }
 }
+
+/* ============================================================
+   Design32 — bold celebration scene (approved proposal
+   2026-12-30). Scoped semantic tokens for the public landing
+   ONLY: chrome/gold/world tokens are untouched, so organizer,
+   guest and door surfaces keep their settled palettes. Light
+   = day sky, dark = deep night, same system. One vivid accent
+   (lime) carries the one next step + measured proof highlights;
+   gold stays inside the invitation artefact (seal only).
+   Measured pairs (WCAG AA): light ink #06283d on sky-top
+   #1293ec 4.65:1, on sky-mid #63bdf8 7.4:1; muted #1d4258 on
+   sky-mid 5.15:1; vivid-ink #14240a on vivid #c6f24e 12.6:1;
+   white on blue tile #0b6fc4 5.14:1; white on deep tile
+   #0a2a4a 14.55:1. Dark ink #f4f7ff on night #050a24 18.2:1,
+   muted #b9c4e6 on night 11.25:1, vivid on night 15.1:1.
+   ============================================================ */
+:root {
+  --scene-sky-top: #1293ec;
+  --scene-sky-mid: #63bdf8;
+  --scene-sky-horizon: #e3f4ff;
+  --scene-glow: rgb(255 255 255 / 0.55);
+  --scene-ink: #06283d;
+  --scene-muted: #1d4258;
+  --scene-eyebrow: #06283d;
+  --scene-surface: #ffffff;
+  --scene-surface-ink: #06283d;
+  --scene-surface-muted: #4a657a;
+  --scene-deep: #0a2a4a;
+  --scene-deep-ink: #ffffff;
+  --scene-deep-muted: #c3d9ec;
+  --scene-blue: #0b6fc4;
+  --scene-blue-ink: #ffffff;
+  --scene-door: #142b10;
+  --scene-door-ink: #eef7e4;
+  --vivid: #c6f24e;
+  --vivid-hover: #d4f970;
+  --vivid-ink: #14240a;
+  --vivid-deep: #3f6212;
+  --scene-seat-open: #bfe3fd;
+  --scene-seat-taken: #c6f24e;
+  --scene-seat-warm: #f5c04e;
+  --scene-arch-line: rgb(255 255 255 / 0.85);
+  --scene-arch-glow: rgb(255 255 255 / 0.45);
+  --scene-shadow: 0 34px 70px -28px rgb(4 47 82 / 0.55);
+  --scene-card-shadow: 0 30px 55px -18px rgb(4 47 82 / 0.5);
+  --scene-display: clamp(3.1rem, 2rem + 7.5vw, 7rem);
+  --scene-radius-panel: clamp(1.75rem, 4vw, 2.75rem);
+}
+html.dark {
+  --scene-sky-top: #04081f;
+  --scene-sky-mid: #0a1440;
+  --scene-sky-horizon: #16235c;
+  --scene-glow: rgb(198 242 78 / 0.16);
+  --scene-ink: #f4f7ff;
+  --scene-muted: #b9c4e6;
+  --scene-eyebrow: #c6f24e;
+  --scene-surface: #ffffff;
+  --scene-surface-ink: #06283d;
+  --scene-surface-muted: #4a657a;
+  --scene-deep: #0d1b3e;
+  --scene-deep-ink: #f4f7ff;
+  --scene-deep-muted: #aebadd;
+  --scene-blue: #0b6fc4;
+  --scene-blue-ink: #ffffff;
+  --scene-door: #12260f;
+  --scene-door-ink: #eef7e4;
+  --vivid: #c6f24e;
+  --vivid-hover: #d4f970;
+  --vivid-ink: #14240a;
+  --vivid-deep: #a3d635;
+  --scene-arch-line: rgb(198 242 78 / 0.75);
+  --scene-arch-glow: rgb(198 242 78 / 0.28);
+  --scene-shadow: 0 34px 70px -28px rgb(0 0 0 / 0.8);
+  --scene-card-shadow: 0 30px 55px -18px rgb(0 0 0 / 0.75);
+}

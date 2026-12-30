@@ -14,7 +14,7 @@
  * is just the link doing what links do.
  */
 import { useState } from "react";
-import Link from "next/link";
+import { BackLink } from "@/components/shared/back-link";
 import { useLang } from "@/components/LanguageProvider";
 import type { OrganizerProfile } from "@/features/organizer";
 import ProfileEditor, { type ProfileVenueOption } from "./ProfileEditor";
@@ -33,18 +33,15 @@ export default function SignedInProfile({
   return (
     <div className="mt-8">
       <div className="mb-8">
-        <Link
+        <BackLink
           href="/home"
+          label={dict.profileBackHome}
           onClick={(e) => {
             if (dirty && !window.confirm(dict.profileUnsavedLeave)) {
               e.preventDefault();
             }
           }}
-          className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: "var(--gold-hairline-solid)" }}
-        >
-          {dict.profileBackHome}
-        </Link>
+        />
       </div>
       <ProfileEditor initial={initial} venues={venues} onDirtyChange={setDirty} />
       <AccountDataPanel />

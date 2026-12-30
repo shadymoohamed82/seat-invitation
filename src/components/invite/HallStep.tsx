@@ -403,7 +403,8 @@ export default function HallStep({
       <button
         type="button"
         onClick={onBack}
-        className="mt-2 flex min-h-11 w-full items-center justify-center text-sm underline opacity-70"
+        className="pill-action mx-auto mt-3 flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-5 py-2.5 text-sm font-bold"
+        style={{ borderColor: `${theme.gold}99`, color: theme.ink }}
       >
         <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {lookOnly ? dict.backToYourCard : dict.backToInvitation}
       </button>

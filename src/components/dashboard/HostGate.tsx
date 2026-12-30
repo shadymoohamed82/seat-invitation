@@ -180,7 +180,7 @@ export default function HostGate({
           <p className="mt-2 text-sm chrome-ink-2">
             {eventName} — {dict.hostGateWhy}
           </p>
-          <p className="mt-3"><Link href="/home" className="text-sm font-semibold underline underline-offset-4">{dict.navOrganizerHome}</Link></p>
+          <p className="mt-3"><Link href="/home" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">{dict.navOrganizerHome}</Link></p>
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />

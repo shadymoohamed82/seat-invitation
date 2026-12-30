@@ -332,3 +332,37 @@ html[dir="rtl"] .nameScript {
   .closedVeil, .ribbonCross { transition: none; }
   .opening .ribbonCross { transform: none; opacity: 0; }
 }
+
+/* Design32 bold invitation: occasion names largest in one
+   calligraphic voice per language (Amiri 700 AR, never
+   letter-spaced), countdown units as soft tiles, card lifted
+   by an accent halo in light and dark (palette tokens
+   re-derive per mode; no new colour invented). */
+.card {
+  box-shadow:
+    0 22px 44px -24px color-mix(in srgb, var(--occ-accent) 45%, transparent),
+    0 18px 44px -28px rgba(59, 42, 30, 0.45);
+}
+.countCell {
+  min-width: 4.4rem;
+  padding: 0.8rem 0.5rem 0.65rem;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--occ-accent) 12%, transparent);
+}
+html[dir="rtl"] .nameSerif,
+html[dir="rtl"] .nameDisplay,
+html[dir="rtl"] .nameScript {
+  font-family: "Amiri", serif;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+/* Engagement Arabic stays light by design (its own world,
+   visibly lighter than the wedding's ceremonial Amiri). */
+html[dir="rtl"] .nameEngagement { letter-spacing: 0; }
+/* Names largest on every occasion card. */
+.nameScript { font-size: clamp(3.3rem, 15.5vw, 4.2rem); }
+.nameSerif { font-size: clamp(2.9rem, 13.5vw, 3.6rem); }
+.nameDisplay { font-size: clamp(3rem, 14vw, 3.8rem); }
+.nameModern { font-size: clamp(3.1rem, 14.5vw, 4.3rem); }
+.nameEngagement { font-size: clamp(3.2rem, 15vw, 4.2rem); }
+.nameGraduation { font-size: clamp(2.5rem, 11.5vw, 3.3rem); }

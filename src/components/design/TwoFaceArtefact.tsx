@@ -31,10 +31,16 @@ export type TwoFaceCopy = {
   organizerOpen: string;
   organizerTonight: string;
   organizerRows: readonly (readonly [string, string])[];
-  /** Design29 spatial scene labels (visual proof, aria-hidden). */
+  /** Design32 celebration scene labels (visual proof, aria-hidden). */
   verdict: string;
   hallLabel: string;
+  hallSub: string;
   doorLabel: string;
+  doorSub: string;
+  rsvpChip: string;
+  rsvpSub: string;
+  seatChip: string;
+  seatSub: string;
 };
 
 type Face = "guest" | "organizer";
@@ -65,7 +71,7 @@ export default function TwoFaceArtefact({
 
   return (
     <div data-two-face>
-      {/* One gold step; its words and destination follow the face. */}
+      {/* One vivid step; its words and destination follow the face. */}
       <div className="mt-5 flex flex-col items-center">
         <Link
           href={organizer ? ctaOrganizerHref : ctaGuestHref}
@@ -82,13 +88,13 @@ export default function TwoFaceArtefact({
             words (page sr-only prefix). */}
       </div>
 
-      {/* Design29 — Arch-in-the-Night spatial scene: the sealed
-          invitation stands centre-stage in a framed night, the
-          hall miniature and door ticket float at its sides in
-          perspective, the organizer verdict rests above. Real
-          product surfaces only; side cards are decorative proof
-          (aria-hidden — the faces below carry the meaning), no
-          invented numbers, logos or testimonials. */}
+      {/* Design32 — bold celebration scene: the sealed invitation
+          stands centre-stage in a glowing arch portal, hall map
+          and door ticket float tilted in depth, RSVP and seat
+          chips overlap them. Real product surfaces only; side
+          cards/chips are decorative proof (aria-hidden — the
+          faces below carry the meaning), sample numbers are
+          labelled by the caption, no invented clients/proof. */}
       <div data-hero-proof data-night-scene className="night-scene">
         <span aria-hidden="true" className="night-verdict">
           <svg viewBox="0 0 16 16" className="night-verdict-check"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -96,24 +102,36 @@ export default function TwoFaceArtefact({
         </span>
         <span aria-hidden="true" data-surface="hall" className="night-card night-card-hall">
           <span className="night-card-label">{copy.hallLabel}</span>
-          <svg viewBox="0 0 120 84" className="night-hall-map">
-            <rect x="34" y="4" width="52" height="9" rx="4.5" className="night-hall-stage" />
-            {[[26, 34], [60, 30], [94, 34], [42, 62], [78, 62]].map(([cx, cy]) => (
-              <g key={`${cx}-${cy}`}>
-                <circle cx={cx} cy={cy} r="10" className="night-hall-table" />
-                {[0, 60, 120, 180, 240, 300].map((a) => (
-                  <circle key={a} cx={cx + 14 * Math.cos((a * Math.PI) / 180)} cy={cy + 14 * Math.sin((a * Math.PI) / 180)} r="2.4" className="night-hall-seat" />
-                ))}
-              </g>
-            ))}
+          <svg viewBox="0 0 120 96" className="night-hall-map">
+            {[0, 1, 2, 3].map((row) =>
+              [0, 1, 2, 3, 4].map((col) => {
+                const kind = (row * 5 + col) % 4;
+                return (
+                  <circle
+                    key={`${row}-${col}`}
+                    cx={14 + col * 23}
+                    cy={14 + row * 23}
+                    r="8.5"
+                    className={`night-seat ${kind === 0 ? "night-seat-taken" : kind === 2 ? "night-seat-warm" : "night-seat-open"}`}
+                  />
+                );
+              }),
+            )}
           </svg>
+          <span className="night-card-sub">{copy.hallSub}</span>
         </span>
         <span aria-hidden="true" data-surface="door" className="night-card night-card-door">
           <span className="night-card-label">{copy.doorLabel}</span>
-          <span className="night-ticket">
-            <span className="night-ticket-code"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
-            <span className="night-ticket-lines"><i /><i /></span>
-          </span>
+          <span className="night-ticket-code"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
+          <span className="night-card-sub">{copy.doorSub}</span>
+        </span>
+        <span aria-hidden="true" data-surface="rsvp" className="scene-chip scene-chip-rsvp">
+          <strong>{copy.rsvpChip}</strong>
+          <span>{copy.rsvpSub}</span>
+        </span>
+        <span aria-hidden="true" data-surface="seat" className="scene-chip scene-chip-seat">
+          <strong>{copy.seatChip}</strong>
+          <span>{copy.seatSub}</span>
         </span>
         <div hidden={organizer} data-face-panel="guest" className="night-centre face-panel-in" key={organizer ? "g-off" : "guest"}>
           {children}
@@ -124,9 +142,9 @@ export default function TwoFaceArtefact({
             data-organizer-proof
             className="relative flex min-h-[17.5rem] flex-col justify-center overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-6 pb-10 pt-12 text-start sm:px-10"
             style={{
-              background: "var(--night-surface)",
-              color: "var(--ivory-on-burgundy)",
-              borderColor: "color-mix(in srgb, var(--brand-gold) 45%, transparent)",
+              background: "var(--scene-deep)",
+              color: "var(--scene-deep-ink)",
+              borderColor: "color-mix(in srgb, var(--vivid) 55%, transparent)",
             }}
           >
             <span className="sr-only">{copy.organizerOpen}: </span>
@@ -153,8 +171,7 @@ export default function TwoFaceArtefact({
           role="group"
           aria-label={copy.switchLabel}
           data-face-switch
-          className="relative z-10 mx-auto -mt-6 flex w-fit rounded-full border p-1 shadow-sm"
-          style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line-strong)" }}
+          className="relative z-10 mx-auto flex w-fit rounded-full p-1"
           onKeyDown={(e) => {
             if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
               e.preventDefault();
@@ -178,11 +195,6 @@ export default function TwoFaceArtefact({
                 aria-pressed={selected}
                 onClick={() => pick(f)}
                 className="min-h-11 rounded-full px-5 text-sm font-bold motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-                style={
-                  selected
-                    ? { background: "var(--chrome-ink)", color: "var(--chrome-bg)" }
-                    : { color: "var(--chrome-ink-2)" }
-                }
               >
                 {f === "guest" ? copy.faceGuest : copy.faceOrganizer}
               </button>

@@ -24,6 +24,28 @@ screens → before/after his eyes judge). The design-lead record
 below (base `71e86ed`) is kept as history; where it conflicts with
 this header, the header and the code win.
 
+**Design32 bold celebration landing (2026-12-30, approved
+proposal `design-bold-proposal-20261230`):** the public landing
+is one immersive scene panel — day sky in light, deep night in
+dark, same `--scene-*` semantic tokens (landing scope only;
+chrome/gold/world tokens untouched) — with huge bold+thin
+display type (Inter/Plex Arabic, Arabic tracking 0), the sealed
+sample invitation centre-stage in a glowing arch portal, hall
+map / door ticket / RSVP + seat chips floating tilted in depth
+(decorative, aria-hidden; sample numbers labelled sample), one
+vivid lime accent (`--vivid`) carrying the one primary step and
+measured proof highlights, and bento proof where tile size =
+hierarchy (84 confirmed sample / hall-from-photo / sealed by
+the couple / first-link-to-last-guest / 0 automatic sends).
+Gold lives only on the seal inside the paper. Header on the
+scene carries worlds nav; persona doors stay below the panel in
+their own worlds. Measured AA pairs are recorded beside the
+tokens in `tokens.css` and gated by
+`tests/design32-celebration-landing.test.ts`. The timid
+Design29 framed-night scene rules and Detail30 mobile scene
+overrides were deleted, replaced by the one Design32 section at
+the end of `globals.css`.
+
 **Token tiers + three layers (S-A, 2026-12-20):** exactly three
 CSS layers — `src/app/tokens.css` (single token source, imported
 first: Tier 1 primitives 12-step scales/foil/brand anchors owned

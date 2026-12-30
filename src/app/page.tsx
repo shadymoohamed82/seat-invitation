@@ -119,6 +119,27 @@ const COPY = {
   en: {
     eyebrow: "For celebrations and the people who run them",
     promise: "One night, from the invitation to the door.",
+    promiseBold: "One night,",
+    promiseThin: "from invitation to door.",
+    hallSub: "Every seat in its place",
+    doorSub: "Entry by code, even offline",
+    rsvpChip: "84 replied",
+    rsvpSub: "of 120 · sample night",
+    seatChip: "Seats set",
+    seatSub: "Every guest knows their place before they arrive",
+    sampleWhen: "Saturday · June 14",
+    sampleVenue: "The Grand Nile Hall",
+    countdown: [["42", "days"], ["08", "hrs"], ["15", "min"]],
+    bentoLabel: "The night, handled",
+    bentoReplies: "guests confirmed",
+    bentoRepliesSub: "Sample night — replies land beside a name, the moment they happen.",
+    bentoHall: "Your hall, seat by seat",
+    bentoHallSub: "Tables, aisles and every seat on one clear map.",
+    bentoSeal: "Sealed by the couple",
+    bentoSealSub: "One tap on the seal and the invitation opens.",
+    bentoLink: "From first link to last guest",
+    bentoLinkSub: "Organizer, venue and door team — one shared night, each part only if you switch it on.",
+    bentoZero: "automatic sends",
     subline:
       "Your guests feel the night from the first tap — and you hold it calmly, from the first reply to the last arrival. Only what your night needs.",
     ctaGuest: "Start your occasion",
@@ -158,6 +179,27 @@ const COPY = {
   ar: {
     eyebrow: "مناسبات تُدار بهدوء",
     promise: "ليلة واحدة، من الدعوة لحد الباب.",
+    promiseBold: "ليلة واحدة،",
+    promiseThin: "من الدعوة لحد الباب.",
+    hallSub: "كل مقعد في مكانه",
+    doorSub: "دخول بالرمز، حتى من غير نت",
+    rsvpChip: "84 ردّوا",
+    rsvpSub: "من 120 · ليلة تجريبية",
+    seatChip: "المقاعد جاهزة",
+    seatSub: "مكان كل ضيف معروف قبل ما يوصل",
+    sampleWhen: "السبت · 14 يونيو",
+    sampleVenue: "قاعة النيل الكبرى",
+    countdown: [["42", "يوم"], ["08", "ساعة"], ["15", "دقيقة"]],
+    bentoLabel: "الليلة متدبّرة",
+    bentoReplies: "ضيف أكّدوا حضورهم",
+    bentoRepliesSub: "ليلة تجريبية — الردود بتوصل جنب اسم صاحبها لحظة ما تحصل.",
+    bentoHall: "قاعتك، مقعد مقعد",
+    bentoHallSub: "الترابيزات والممرات وكل مقعد على خريطة واحدة واضحة.",
+    bentoSeal: "دعوة بختم العروسين",
+    bentoSealSub: "الضيف يدوس الختم، الدعوة تفتح قدامه.",
+    bentoLink: "من أول لينك لآخر ضيف",
+    bentoLinkSub: "منظّم وقاعة وفريق باب — كلهم على نفس الليلة، وكل جزء بس لو شغّلته.",
+    bentoZero: "إرسال تلقائي",
     subline:
       "ضيوفك يحسّوا بالليلة من أول دوسة — وإنت ماسكها بهدوء، من أول رد لآخر وصول. اللي ليلتك محتاجاه بس.",
     ctaGuest: "ابدأ مناسبتك",
@@ -234,18 +276,33 @@ export default async function Home() {
   const proofTheme = demoVenue?.theme ?? HALL_IDENTITIES[0].themeLight;
 
   return (
-    <main className="ds-hero core-motion shape-shell pb-24 pt-5">
+    <main className="ds-hero core-motion shape-shell celebration pb-24 pt-3 sm:pt-5">
+      {/* Design32 bold celebration scene: day sky in light, deep
+          night in dark — header, huge type, arch portal with
+          floating surfaces, bento proof, all in one panel. */}
+      <div className="scene-panel">
       {/* Top bar: identity + sign-in + language only. Strangers
           don't theme-shop — the theme toggle lives in the footer.
           Guest/door are footer utilities, not entrances. */}
-      <PublicHeader dict={dict} lang={lang} brandHome={false} />
+      <PublicHeader
+        dict={dict}
+        lang={lang}
+        brandHome={false}
+        nav={[
+          ...WORLDS[lang].map((w) => ({ href: localizedHref(w.href, lang), label: w.label })),
+          { href: localizedHref("/pricing", lang), label: copy.pricing },
+        ]}
+      />
 
       {/* Category in three lines, one gold step, one artefact
           with two faces. Emotion first: the guest face leads. */}
       <section data-landing-hero className="shape-hero mx-auto max-w-6xl text-center" style={{ marginBlockStart: "1.25rem" }}>
-        <p data-landing-eyebrow className="eyebrow eyebrow-gold" style={{ letterSpacing: lang === "ar" ? 0 : "0.14em" }}>{copy.eyebrow}</p>
-        <h1 className="display-promise mx-auto mt-2 max-w-4xl" style={{ fontSize: "clamp(2.7rem, 11vw, 5.1rem)" }}>{copy.promise}</h1>
-        <p className="lede mx-auto mt-3 max-w-xl" style={{ lineHeight: 1.55 }}>{copy.subline}</p>
+        <p data-landing-eyebrow className="eyebrow" style={{ letterSpacing: lang === "ar" ? 0 : "0.22em" }}>{copy.eyebrow}</p>
+        <h1 className="display-promise mx-auto mt-3">
+          <span className="promise-bold">{copy.promiseBold}</span>
+          <span className="promise-thin">{copy.promiseThin}</span>
+        </h1>
+        <p className="lede mx-auto mt-4" style={{ lineHeight: 1.6 }}>{copy.subline}</p>
         <TwoFaceArtefact
           copy={{
             ctaGuest: copy.ctaGuest,
@@ -259,7 +316,13 @@ export default async function Home() {
             organizerRows: copy.organizerRows,
             verdict: copy.verdict,
             hallLabel: copy.organizerRows[1][0],
+            hallSub: copy.hallSub,
             doorLabel: copy.organizerRows[2][0],
+            doorSub: copy.doorSub,
+            rsvpChip: copy.rsvpChip,
+            rsvpSub: copy.rsvpSub,
+            seatChip: copy.seatChip,
+            seatSub: copy.seatSub,
           }}
           ctaGuestHref={localizedHref("/studio", lang)}
           ctaOrganizerHref={localizedHref("/home", lang)}
@@ -285,12 +348,50 @@ export default async function Home() {
                 <span data-hero-seal aria-hidden="true" className="mx-auto mt-4 flex h-14 w-14 items-center justify-center rounded-full border text-base font-bold shadow-sm" style={{ borderColor: proofTheme.goldDeep, color: proofTheme.burgundy, background: proofTheme.bg }}>
                   {copy.sealInitials}
                 </span>
-                <p className="mt-3 text-sm font-semibold" style={{ color: proofTheme.burgundy }}>{copy.artefactLine}</p>
+                <p className="mt-4 text-sm font-bold tracking-wide" style={{ color: proofTheme.burgundy }}>{copy.sampleWhen}</p>
+                <p className="mt-1 text-sm" style={{ color: proofTheme.muted }}>{copy.sampleVenue}</p>
+                <span aria-hidden="true" className="sample-countdown">
+                  {copy.countdown.map(([value, unit]) => (
+                    <i key={unit}><b>{value}</b><small>{unit}</small></i>
+                  ))}
+                </span>
+                <p className="mt-4 text-sm font-semibold" style={{ color: proofTheme.burgundy }}>{copy.artefactLine}</p>
               </div>
             </Link>
           </section>
         </TwoFaceArtefact>
       </section>
+
+      {/* Bento proof: tile size = hierarchy. Sample numbers are
+          labelled sample; zero automatic sends is the trust tile
+          (the old standalone sentence lives here, once). */}
+      <section data-bento-proof aria-label={copy.bentoLabel} className="scene-bento">
+        <div className="grid gap-4 sm:grid-cols-6">
+          <div className="bento-tile bento-vivid sm:col-span-3">
+            <span className="bento-big">84</span>
+            <p className="bento-title">{copy.bentoReplies}</p>
+            <p>{copy.bentoRepliesSub}</p>
+          </div>
+          <div className="bento-tile bento-deep sm:col-span-3">
+            <p className="bento-title">{copy.bentoHall}</p>
+            <p>{copy.bentoHallSub}</p>
+          </div>
+          <div className="bento-tile bento-paper sm:col-span-2">
+            <p className="bento-title">{copy.bentoSeal}</p>
+            <p>{copy.bentoSealSub}</p>
+          </div>
+          <div className="bento-tile bento-blue sm:col-span-2">
+            <p className="bento-title">{copy.bentoLink}</p>
+            <p>{copy.bentoLinkSub}</p>
+          </div>
+          <div className="bento-tile bento-deep sm:col-span-2">
+            <span className="bento-big">0</span>
+            <p className="bento-title">{copy.bentoZero}</p>
+            <p data-nothing-sent>{copy.nothingSent}</p>
+          </div>
+        </div>
+      </section>
+      </div>
 
       {/* Second screen: two persona doors, equal weight, each in
           its own world. No demo links here — the artefact above
@@ -319,12 +420,6 @@ export default async function Home() {
           </Link>
         </div>
       </section>
-
-      {/* The one sentence the deleted how-it-works section
-          earned: nothing is ever sent for you. Said once. */}
-      <p data-nothing-sent className="chrome-ink-2 mx-auto mt-14 max-w-3xl text-center text-sm font-semibold leading-relaxed">
-        {copy.nothingSent}
-      </p>
 
       <footer className="hairline-rule mx-auto mt-8 max-w-3xl pt-8">
         {/* Quiet utilities, explained by who/when: a guest who lost

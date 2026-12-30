@@ -108,7 +108,7 @@ export default function VipAssign({
                   type="button"
                   onClick={onCancel}
                   disabled={busy}
-                  className="rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                  className="pill-action rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
                   style={{ borderColor: `${theme.gold}88` }}
                 >
                   {dict.vipCancelSelection}

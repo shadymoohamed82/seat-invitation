@@ -61,7 +61,7 @@ export function LoadErrorView({
           {dict.tryAgain}
         </button>
       )}
-      <p className="mt-6"><Link href="/home" className="text-sm font-semibold underline underline-offset-4">{dict.navOrganizerHome}</Link></p>
+      <p className="mt-6"><Link href="/home" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">{dict.navOrganizerHome}</Link></p>
     </main>
   );
 }

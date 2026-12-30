@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
@@ -9,6 +8,7 @@ import HostHeader from "@/components/HostHeader";
 import HomeSignInForm from "../HomeSignInForm";
 import { authBetterEnabled } from "@/lib/shared/auth-better-mode";
 import SignedInProfile from "./SignedInProfile";
+import { BackLink } from "@/components/shared/back-link";
 
 export const dynamic = "force-dynamic";
 
@@ -60,13 +60,7 @@ export default async function OrganizerProfilePage() {
         <>
           <HomeSignInForm socialSignInEnabled={authBetterEnabled()} />
           <div className="mt-8">
-            <Link
-              href="/home"
-              className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
-              style={{ borderColor: "var(--gold-hairline-solid)" }}
-            >
-              {dict.profileBackHome}
-            </Link>
+            <BackLink href="/home" label={dict.profileBackHome} />
           </div>
         </>
       ) : (

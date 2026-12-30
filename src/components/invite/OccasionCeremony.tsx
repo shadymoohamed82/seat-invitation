@@ -360,8 +360,10 @@ export default function OccasionCeremony({
     const tapLabel = dict[worldComposition(occasion)?.tapVerbKey ?? "filmTapToOpen"];
     const tapPill = (
       <span
-        className="eyebrow rounded-full border px-5 py-2.5"
-        style={{ color: accentText, borderColor: `${palette?.accent ?? world.palette.accent}99` }}
+        className="inline-flex min-h-12 items-center rounded-full border px-7 py-3 text-[15px] font-extrabold"
+        style={palette
+          ? { color: accentText, borderColor: `${palette.accent}99` }
+          : { background: config.accentText, borderColor: config.accentText, color: config.onAccentText }}
       >
         {tapLabel}
       </span>
@@ -506,7 +508,7 @@ export default function OccasionCeremony({
                 { value: parts.minutes, label: dict.filmCountdownMinutes },
               ].map((unit) => (
                 <span key={unit.label} className={`${styles.countCell} ${countShape} flex flex-col items-center`}>
-                  <span className="text-3xl font-light tabular-nums leading-none">
+                  <span className="text-[1.9rem] font-extrabold tabular-nums leading-none">
                     {unit.value.toLocaleString(locale, { minimumIntegerDigits: 2, useGrouping: false })}
                   </span>
                   <span className="eyebrow mt-1.5" style={{ color: accentText }}>{unit.label}</span>
@@ -545,7 +547,7 @@ export default function OccasionCeremony({
             // Slice C: one filled accent action (AA ink); host
             // design palette keeps outline — fill unproven.
             <a href={replyHref} data-reply-verb
-              className={`${motion.pressable} pill-action mt-8 inline-flex min-h-11 items-center rounded-full border px-6 py-3 text-sm font-bold`}
+              className={`${motion.pressable} pill-action mt-8 inline-flex min-h-14 items-center rounded-full border px-9 py-3.5 text-base font-extrabold`}
               style={palette ? { borderColor: `${palette.accent}99`, color: accentText }
                 : { background: config.accentText, borderColor: config.accentText, color: config.onAccentText }}
             >
