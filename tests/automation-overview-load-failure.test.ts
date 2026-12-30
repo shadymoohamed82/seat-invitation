@@ -211,7 +211,12 @@ describe("POST success + reload failure never loses the secret", () => {
       // failure is named without ever advising a page reload.
       expect(container.textContent).toContain(SECRET);
       expect(container.textContent).toContain(ENDPOINT_URL);
-      expect(container.textContent).toContain(getDict("en").error);
+      // Detail30 (Lane E S2-6): action failures speak the
+      // what/why/next triple, never the generic dict.error.
+      expect(container.textContent).toContain(getDict("en").errorTitle);
+      expect(container.textContent).toContain(getDict("en").loadFailedWhy);
+      expect(container.textContent).toContain(getDict("en").tryAgain);
+      expect(container.textContent).not.toContain(getDict("en").error);
       expect(container.textContent)
         .not.toContain(getDict("en").automationError);
       // Busy cleared: the rotate action is usable again.

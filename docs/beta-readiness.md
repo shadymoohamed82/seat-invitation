@@ -1,12 +1,9 @@
-# Beta readiness — ranked blockers (REC-7C, 2026-12-29)
+# Beta readiness — ranked blockers
 
-REC-7 snapshot: live head `8b2432bcd400`, CI #526 literal
-completed/success, CodeQL #321 success, Vercel READY same sha,
-EN/AR text-verified, /api/health commit verified (2026-12-29).
-Product `3.0.0-beta.1`, OpenAPI `2.1.0`, MCP `0.1.0-prep`
-unexposed, migrations `000`–`055` (next `056`). Current
-head/CI/live truth lives on the project board, the CI run
-record and /api/health; this page dates its snapshot. Verdict
+The current head is whatever the project board records at the last push, proven by final-head CI literal success + `/api/health` reporting the same commit — never copied into docs where it goes stale.
+Product `3.0.0-beta.1`, OpenAPI `2.1.0`, MCP `0.1.0-prep` unexposed,
+migrations `000`–`055` (next `056`). Nothing here upgrades an
+unpushed claim to live. Verdict
 **FIX-closer, not PASS** until the human lines below close.
 Authoritative status: `docs/STATUS.md`.
 

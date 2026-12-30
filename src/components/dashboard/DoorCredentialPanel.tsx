@@ -153,9 +153,9 @@ export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
       )}
       <div id="night-pin">
         <span className="eyebrow chrome-ink-2">{dict.doorPinLabel}</span>
-        <span className="chrome-ink-3 mt-1 block text-xs">{dict.doorPinHint}</span>
+        <span className="chrome-ink-2 mt-1 block text-sm">{dict.doorPinHint}</span>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <input value={pin} inputMode="numeric" dir="ltr"
+          <input value={pin} inputMode="numeric" dir="ltr" autoComplete="off" aria-label={dict.doorPinLabel}
             onChange={(e) => { setSaved(false); setPin(e.target.value.replace(/\D/g, "").slice(0, 8)); }}
             placeholder={dict.doorPinPlaceholder}
             className="w-40 rounded-xl border px-3 py-2 text-sm"

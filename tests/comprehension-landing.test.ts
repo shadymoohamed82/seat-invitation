@@ -41,8 +41,12 @@ describe("landing comprehension: what, who, next, returning", () => {
     expect(count(landing, "btn-gold")).toBe(1); // Design40: one gold, hero CTA in artefact component
     // Slice 2: returning organizer signs in from the top bar;
     // guest/door utilities live explained in the footer.
-    expect(page).toContain("data-organizing-step");
-    expect(page).toContain("data-landing-signin");
+    // Detail30: one PublicHeader owns brand+sign-in+language.
+    const header = read("src/components/design/PublicHeader.tsx");
+    expect(page).toContain("<PublicHeader");
+    expect(header).toContain("data-public-signin");
+    expect(header).toContain("dict.landingHostSignIn");
+    expect(page).toContain('data-entrance="organizing"');
     expect(at("data-utility-guest")).toBeGreaterThan(at("data-entrances"));
     expect(page).toContain("Start organizing");
   });
@@ -87,7 +91,8 @@ describe("landing comprehension: what, who, next, returning", () => {
     expect(page.slice(page.indexOf("<footer"))).toContain("data-utility-guest");
     expect(page.slice(page.indexOf("<footer"))).toContain("data-utility-door");
     expect(page.slice(page.indexOf("<footer"))).not.toContain("dict.landingHostSignIn");
-    expect(page).toContain("dict.landingHostSignIn");
+    expect(page).not.toContain("dict.landingHostSignIn"); // Detail30: header component only
+    expect(read("src/components/design/PublicHeader.tsx")).toContain("dict.landingHostSignIn");
     expect(page).not.toContain('href="/solutions"');
     expect(page).toContain("/solutions/weddings");
   });

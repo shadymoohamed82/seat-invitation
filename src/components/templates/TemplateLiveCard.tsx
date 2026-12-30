@@ -128,8 +128,11 @@ export default function TemplateLiveCard({
             sizes="(max-width:719px) calc(100vw - 76px), (max-width:1023px) calc(50vw - 56px), 445px"
           />
           {world?.layout === "numeral" && <span className="world-numeral" dir="ltr">30</span>}
-          <span data-sample-badge className="absolute bottom-3 start-3 rounded-full border bg-[var(--chrome-surface)] px-2.5 py-1 text-[11px] font-bold" style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
+          <span data-sample-badge className="absolute bottom-3 start-3 rounded-full border bg-[var(--chrome-surface)] px-2.5 py-1 text-xs font-bold" style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
             {lang === "ar" ? "نموذج" : "Sample"}
+          </span>
+          <span aria-hidden="true" className="world-preview-open absolute bottom-3 end-3 rounded-full px-2.5 py-1 text-xs font-bold">
+            {journey?.previewLabel ?? dict.gallerySeeSample}
           </span>
         </span>
         <span className="block px-5 pb-6 pt-4 text-center">
@@ -154,10 +157,11 @@ export default function TemplateLiveCard({
         <Link
           href={startHref}
           data-world-action="start"
-          className="inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-bold"
-          style={world ? { borderColor: world.palette.accent, color: world.palette.ink } : undefined}
+          className="template-start inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-bold"
+          style={world ? { borderColor: world.palette.accent } : undefined}
         >
           {dict.galleryStartWith}
+          <span className="sr-only">: {starterName}</span>
         </Link>
       </div>
     </article>

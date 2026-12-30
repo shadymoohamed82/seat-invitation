@@ -61,7 +61,7 @@ export default function ProfileIdentitySections({
       {/* Identity — who hosts. */}
       <section aria-label={dict.profileIdentityTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.profileIdentityTitle}</h2>
-        <p className="mt-1 text-sm leading-relaxed opacity-70">
+        <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
           {dict.profileIdentityWhat}
         </p>
         <div className="mt-4 space-y-4">
@@ -75,7 +75,7 @@ export default function ProfileIdentitySections({
               value={draft.displayName}
               onChange={(e) => set("displayName", e.target.value)}
               maxLength={120}
-              autoComplete="off"
+              autoComplete="name"
               className={inputClass}
               style={darkFieldStyle}
             />
@@ -97,7 +97,7 @@ export default function ProfileIdentitySections({
               style={darkFieldStyle}
             />
             {nameFallback && (
-              <p className="mt-1 text-sm opacity-70">{nameFallback}</p>
+              <p className="mt-1 text-sm chrome-ink-2">{nameFallback}</p>
             )}
           </div>
           <div>
@@ -110,7 +110,7 @@ export default function ProfileIdentitySections({
               value={draft.organizationName}
               onChange={(e) => set("organizationName", e.target.value)}
               maxLength={120}
-              autoComplete="off"
+              autoComplete="organization"
               className={inputClass}
               style={darkFieldStyle}
             />
@@ -132,7 +132,7 @@ export default function ProfileIdentitySections({
               style={darkFieldStyle}
             />
             {orgFallback && (
-              <p className="mt-1 text-sm opacity-70">{orgFallback}</p>
+              <p className="mt-1 text-sm chrome-ink-2">{orgFallback}</p>
             )}
           </div>
         </div>
@@ -141,7 +141,7 @@ export default function ProfileIdentitySections({
       {/* Logo. */}
       <section className="mt-10" aria-label={dict.profileLogoTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.profileLogoTitle}</h2>
-        <p className="mt-1 text-sm leading-relaxed opacity-70">{dict.profileLogoWhat}</p>
+        <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{dict.profileLogoWhat}</p>
         <div className="mt-4 flex items-center gap-4">
           {draft.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -197,13 +197,13 @@ export default function ProfileIdentitySections({
       {/* Contact. */}
       <section className="mt-10" aria-label={dict.profileContactTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.profileContactTitle}</h2>
-        <p className="mt-1 text-sm leading-relaxed opacity-70">
+        <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
           {dict.profileContactWhat}
         </p>
         {draft.legacyContact &&
           !draft.contactWhatsapp &&
           !draft.contactEmail && (
-            <p className="mt-2 text-sm opacity-70">
+            <p className="mt-2 text-sm chrome-ink-2">
               {dict.profileContactLegacy.replace("{contact}", draft.legacyContact)}
             </p>
           )}
@@ -214,11 +214,10 @@ export default function ProfileIdentitySections({
             </label>
             <input
               id="profile-contact-wa"
-              type="text"
-              value={draft.contactWhatsapp}
+              type="tel" inputMode="tel" value={draft.contactWhatsapp}
               onChange={(e) => set("contactWhatsapp", e.target.value)}
               maxLength={120}
-              autoComplete="off"
+              autoComplete="tel"
               dir="ltr"
               className={inputClass}
               style={darkFieldStyle}
@@ -230,11 +229,10 @@ export default function ProfileIdentitySections({
             </label>
             <input
               id="profile-contact-email"
-              type="text"
-              value={draft.contactEmail}
+              type="email" inputMode="email" value={draft.contactEmail}
               onChange={(e) => set("contactEmail", e.target.value)}
               maxLength={120}
-              autoComplete="off"
+              autoComplete="email"
               dir="ltr"
               className={inputClass}
               style={darkFieldStyle}
@@ -246,7 +244,7 @@ export default function ProfileIdentitySections({
       {/* Brand colour — one accent only (D5, revised). */}
       <section className="mt-10" aria-label={dict.profileColourTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.profileColourTitle}</h2>
-        <p className="mt-1 text-sm leading-relaxed opacity-70">
+        <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
           {dict.profileColourWhat}
         </p>
         {/* Step 7: the identity card is narrower than the old full-width
@@ -292,7 +290,7 @@ export default function ProfileIdentitySections({
           )}
         </div>
         {accentRatio !== null && (
-          <p className="mt-2 text-sm opacity-70">
+          <p className="mt-2 text-sm chrome-ink-2">
             {dict.profileColourContrast.replace("{ratio}", String(accentRatio))}
             {accentRatio < ACCENT_MIN_CONTRAST_ON_BLACK && (
               <>
@@ -311,7 +309,7 @@ export default function ProfileIdentitySections({
           order. */}
       <section className="mt-10" aria-label={dict.profileShowTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.profileShowTitle}</h2>
-        <p className="mt-1 text-sm leading-relaxed opacity-70">{dict.profileShowWhat}</p>
+        <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{dict.profileShowWhat}</p>
         <label className="mt-3 flex items-start gap-2 text-sm font-semibold">
           <input
             type="checkbox"

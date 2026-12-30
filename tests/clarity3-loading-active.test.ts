@@ -30,15 +30,22 @@ describe("clarity3 slice C — per-route loading skeletons", () => {
     }
   });
 
-  it("guest/door surfaces get no organizer skeleton (persona-true)", () => {
+  it("guest/door surfaces get their own shape, never the organizer skeleton (persona-true)", () => {
+    // Detail30: guest = sealed arch card, door = scan card + rows.
+    // Copy-free, aria-busy, no RouteSkeleton/wayfinding bleed.
     for (const file of [
-      "src/app/invite/loading.tsx",
       "src/app/invite/[token]/loading.tsx",
+      "src/app/invite/general/[eventId]/loading.tsx",
       "src/app/door/loading.tsx",
-      "src/app/checkin/loading.tsx",
     ]) {
-      expect(exists(file), file).toBe(false);
+      expect(exists(file), file).toBe(true);
+      const src = read(file);
+      expect(src, file).not.toContain("RouteSkeleton");
+      expect(src, file).not.toContain("data-skeleton-wayfinding");
+      expect(src, file).toContain('aria-busy="true"');
+      expect(src, file).not.toContain("dict.");
     }
+    expect(exists("src/app/checkin/loading.tsx")).toBe(false); // 308 to /door
   });
 
   it("skeleton is content-shaped, aria-busy, copy-free, reduced-motion still", () => {

@@ -7,14 +7,25 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Detail30 annoyance round (2026-12-30): guest music no longer
+  autoplays on the envelope tap (explicit play pill, EN/AR),
+  inline field errors with focus + 16px fields + autocomplete,
+  account-first HostGate, one PublicHeader, whole-card persona
+  doors, content-shaped loading routes (pricing/studio/prepared/
+  integrations/door/invite), seat-hold countdown announced,
+  transition tokens with reduced-motion collapse, one
+  `StateNotice`/`field-error` grammar; status docs stop pinning a
+  copied head — current head lives on the project board +
+  final-head CI + `/api/health`; `docs/workflow.md` added with the
+  annoyance checklist. FIX-closer, not PASS.
 - Design29 frontend/UI-UX round (2026-12-30): spatial night-scene
   hero with real product surfaces, organizer/studio bento + unified
   verdict/state grammar, guest/hall/door framed states; docs truth
   refreshed to REC-7 live snapshot; export excluded categories named.
-- REC-7C beta readiness + docs truth (2026-12-29; landed in REC-7
-  head `8b2432bcd400`, CI #526): STATUS/README/
+- REC-7C beta readiness + docs truth (2026-12-29; landed live in
+  the REC-7 union): STATUS/README/
   ARCHITECTURE/production-readiness reconciled from the stale
-  2026-12-25 head `1911fa5` to REC-6 live truth, STATUS OpenAPI
+  2026-12-25 head `1911fa5`, STATUS OpenAPI
   `2.0.0` corrected to contract `2.1.0`, migrations verified
   `000`–`055` from disk; new `docs/beta-readiness.md` ranks
   remaining blockers launch-essential vs deferrable with

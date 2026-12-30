@@ -252,7 +252,7 @@ describe("one next step, own world, internal linking", () => {
     expect(view).toContain("aria-label={labels.otherWorlds}");
     expect(view).toContain("<h2");
     expect(view).toContain("<h3");
-    expect(view).not.toContain("<h1"); // HostHeader display owns the one h1
+    expect(view.split("<h1").length - 1).toBe(1); // Detail30: public masthead owns the one h1
     const index = read("src/app/solutions/page.tsx");
     expect(index).not.toContain("btn-gold"); // choosing a world is the step
     expect(index).toContain("<main");

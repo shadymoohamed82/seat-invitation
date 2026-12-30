@@ -1,4 +1,4 @@
-# Status — the one authoritative page (REC-7C, 2026-12-29)
+# Status — the one authoritative page
 
 Seat Invitation is an Event Management & Operations Platform
 (organizer → guest → venue → operations team), self-serve for
@@ -15,13 +15,17 @@ the linked docs; older readiness/audit pages are historical and
 superseded where they disagree with this page. History is kept,
 never deleted.
 
-## Verified state (REC-7 live 2026-12-29; current head/CI/live truth lives on the project board, the CI run record and /api/health — this page dates its snapshot)
+## Verified state — how to read it (never a copied head)
+
+The current head is whatever the project board records at the last push, proven by final-head CI literal success + `/api/health` reporting the same commit — never copied into docs where it goes stale. The project board (`project-board.md`, coordinator-owned)
+records each push with its commit, final-head CI literal result and
+live verification; this page carries only what does not rot.
 
 | Thing | Truth |
 | --- | --- |
-| Remote `main` head | `8b2432bcd400` at the REC-7 snapshot (2026-12-29); later heads supersede — board/CI/health are current truth |
-| Live | https://seat-invitation.vercel.app — REC-7 snapshot `8b2432bcd400`: Vercel READY same sha, EN/AR text-verified, /api/health commit verified 2026-12-29 (not visual/mobile proof) |
-| Push CI at head | CI #526 literal **completed/success**; CodeQL #321 success (REC-7 snapshot 2026-12-29) |
+| Remote `main` / live head | Read from the project board + `/api/health` (same commit) at the moment you need it |
+| Live | https://seat-invitation.vercel.app (EN/AR text-verified at each recorded push — not visual/mobile proof) |
+| Push CI at head | final-head CI literal result recorded on the project board per push |
 | Scheduled screens CI | run 52090184075 (2026-12-27) literal **failure** — seed step, see Open items |
 | Product / API / MCP | `3.0.0-beta.1` / OpenAPI `2.1.0` / MCP `0.1.0-prep` unexposed (`docs/versioning.md`) |
 | Migrations | `000`–`055`, next free `056` (`migrations/`) |

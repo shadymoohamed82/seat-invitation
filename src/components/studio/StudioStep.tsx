@@ -42,14 +42,14 @@ export default function StudioStep({
         <span className="eyebrow eyebrow-gold shrink-0">
           {number} · {title}
         </span>
-        <span className="min-w-0 text-end text-sm font-semibold">
+        <span className="min-w-0 break-words text-end text-sm font-semibold">
           {summary}
         </span>
         <span aria-hidden className="chrome-ink-2 shrink-0 font-bold">
           {open ? "−" : "+"}
         </span>
       </button>
-      {open && <div className="space-y-4 pt-4">{children}</div>}
+      {open && <div className="core-enter space-y-4 pt-4">{children}</div>}
     </section>
   );
 }

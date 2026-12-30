@@ -16,6 +16,7 @@
  * placement is unchanged (D-5-5, not inverted).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { scrollBehavior } from "@/components/shared/room-state";
 import { useLang } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { LoadFailedNotice, PendingSpinner, Skeleton } from "@/components/ui";
@@ -99,7 +100,7 @@ export default function SettingsForm({
       if (kind !== "invitation" && kind !== "thank-you") return false;
       const el = document.querySelector<HTMLElement>("#settings-invite");
       if (!el) return false;
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
       el.querySelector<HTMLInputElement>("input, textarea")?.focus({ preventScroll: true });
       return true;
     });

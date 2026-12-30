@@ -81,7 +81,7 @@ export default function ClientLabelEditor({
         <button
           type="button"
           onClick={() => { setFailed(false); setEditing(true); }}
-          className="inline-flex min-h-11 items-center text-xs font-bold underline underline-offset-4 opacity-75"
+          className="inline-flex min-h-11 items-center text-xs font-bold underline underline-offset-4 chrome-ink-2"
         >
           {label ? dict.homeClientLabelEdit : dict.homeClientLabel}
         </button>
@@ -94,7 +94,7 @@ export default function ClientLabelEditor({
       <label className="text-xs font-bold" htmlFor={`client-label-${eventId}`}>
         {dict.homeClientLabel}
       </label>
-      <p className="mt-1 text-xs leading-relaxed opacity-70">
+      <p className="mt-1 text-xs leading-relaxed chrome-ink-2">
         {dict.homeClientLabelWhat}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">

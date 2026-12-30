@@ -121,7 +121,9 @@ describe("rebuild shape: adaptive layer", () => {
     expect(bare).not.toMatch(
       /\b(margin|padding|border|inset)-(left|right)\b|\b(left|right)\s*:|text-align:\s*(left|right)/,
     );
-    expect(bare).not.toContain("translateX");
+    // Detail30 door arrow: physical nudge only with its RTL mirror.
+    expect(bare).toContain('html[dir="rtl"] .door-bento:hover .door-arrow');
+    expect(bare.split("translateX").length - 1).toBe(2);
     for (const logical of ["margin-inline", "padding-inline", "inline-size", "min-block-size"]) {
       expect(bare, logical).toContain(logical);
     }

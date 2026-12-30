@@ -57,7 +57,7 @@ export default function HomeProfile({
   return (
     <section aria-label={title}>
       <h2 className="text-base font-bold">{title}</h2>
-      <p className="mt-1 text-sm leading-relaxed opacity-70">{what}</p>
+      <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{what}</p>
       <div
         className="mt-3 border-t pt-4"
         style={{ borderColor: "var(--gold-hairline)" }}
@@ -65,7 +65,7 @@ export default function HomeProfile({
         {!profile ? (
           <>
             <p className="font-bold">{dict.profileEmpty}</p>
-            <p className="mt-0.5 text-sm leading-relaxed opacity-70">
+            <p className="mt-0.5 text-sm leading-relaxed chrome-ink-2">
               {dict.profileEmptyWhat}
             </p>
             <div className="mt-3">
@@ -99,15 +99,15 @@ export default function HomeProfile({
               </span>
             )}
             <div className="min-w-0">
-              <p className="truncate font-bold">
+              <p className="truncate font-bold" title={name?.value ?? undefined}>
                 <bdi>{name?.value ?? dict.profileNoName}</bdi>
               </p>
               {org?.value && (
-                <p className="mt-0.5 truncate text-sm opacity-70">
+                <p className="mt-0.5 truncate text-sm chrome-ink-2" title={org.value}>
                   <bdi>{org.value}</bdi>
                 </p>
               )}
-              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm opacity-70">
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm chrome-ink-2">
                 {profile.colours && (
                   <span
                     aria-hidden="true"
@@ -140,7 +140,7 @@ export default function HomeProfile({
           no fake payment page, nothing locks occasions today. */}
       <div data-plan-state className="mt-4 rounded-2xl border p-4" style={{ borderColor: "var(--gold-hairline)" }}>
         <p className="font-bold">{lang === "ar" ? "خطتك" : "Your plan"}</p>
-        <p className="mt-0.5 text-sm leading-relaxed opacity-70">
+        <p className="mt-0.5 text-sm leading-relaxed chrome-ink-2">
           {lang === "ar"
             ? "البناء والمعاينة مجانًا، ومناسباتك مش مقفولة عليك. مبالغ التأسيس بالجنيه في صفحة الأسعار، وبتتأكد معاك قبل أي دفع يدوي — وانت اللي تقرر."
             : "Building and previewing are free, and nothing locks your occasions. The EGP founding amounts are on the pricing page, confirmed with you before any manual payment — and the choice stays yours."}

@@ -68,7 +68,7 @@ export default function EventCard({
     event.state === "tonight"
       ? { background: "var(--event-tonight-bg)", color: "var(--brand-paper)", borderColor: "var(--brand-gold)" }
       : event.state === "finished"
-        ? { borderColor: "var(--gold-hairline)", opacity: 0.65 }
+        ? { borderColor: "var(--gold-hairline)", color: "var(--chrome-ink-2)" }
         : { borderColor: "var(--gold-hairline-solid)" };
   void venueMaps;
   const date = new Date(event.date);

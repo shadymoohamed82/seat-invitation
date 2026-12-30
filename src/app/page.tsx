@@ -2,16 +2,16 @@ import Link from "next/link";
 import { unstable_cache } from "next/cache";
 import { DEMO_EVENT_ID, listVisibleEvents } from "@/features/events";
 import { listVenues } from "@/features/seating";
-import { SansDigits, ThemeToggle } from "@/components/ui";
-import { LanguageToggle } from "@/components/LanguageProvider";
-import ArchMark from "@/components/design/ArchMark";
+import { SansDigits } from "@/components/ui";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import PublicHeader from "@/components/design/PublicHeader";
 import TwoFaceArtefact from "@/components/design/TwoFaceArtefact";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { alternatesFor } from "@/lib/shared/seo";
 import { localizedHref } from "@/lib/shared/public-lang";
 import { HALL_IDENTITIES } from "@/lib/shared/hall-identity";
-import { ArrowRight, CalendarHeart, CircleHelp, LayoutDashboard, Link2, ScanLine, ShieldCheck } from "lucide-react";
+import { ArrowRight, CircleHelp, Link2, ScanLine, ShieldCheck } from "lucide-react";
 
 // Transform5: no force-dynamic. The landing stays dynamic via
 // the language cookie + per-request CSP nonce (root layout),
@@ -50,6 +50,10 @@ type DemoCard = {
  */
 const loadDemoCard = unstable_cache(
   async (): Promise<DemoCard> => {
+    // Detail30: the sample is static and leads on its own — a
+    // demo-DB hiccup must never take the whole front door down
+    // with it (error page for every stranger). Fail soft.
+    try {
     const [events, venues] = await Promise.all([
       listVisibleEvents(null),
       listVenues(),
@@ -77,6 +81,9 @@ const loadDemoCard = unstable_cache(
           }
         : null,
     };
+    } catch {
+      return null;
+    }
   },
   ["landing-demo"],
   { revalidate: 300, tags: ["landing-demo"] },
@@ -131,6 +138,7 @@ const COPY = {
     verdict: "Tonight, handled calmly",
     artefactLine: "Tap the seal",
     pricing: "Pricing",
+    worldsLabel: "Occasions and organizers",
     entrancesTitle: "Which one sounds like you?",
     invitations: "I'm celebrating",
     invitationsWhat:
@@ -169,6 +177,7 @@ const COPY = {
     verdict: "الليلة ماشية بهدوء",
     artefactLine: "دوس على الختم",
     pricing: "الأسعار",
+    worldsLabel: "المناسبات والمنظّمون",
     entrancesTitle: "إنت مين فيهم؟",
     invitations: "أنا بحتفل",
     invitationsWhat:
@@ -229,23 +238,7 @@ export default async function Home() {
       {/* Top bar: identity + sign-in + language only. Strangers
           don't theme-shop — the theme toggle lives in the footer.
           Guest/door are footer utilities, not entrances. */}
-      <header className="flex items-center justify-between gap-3">
-        <p className="flex min-w-0 items-center gap-2 font-bold">
-          <ArchMark className="h-7 w-7 shrink-0" />
-          <span className="truncate">{dict.brand}</span>
-        </p>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <Link
-            href={localizedHref("/home", lang)}
-            data-landing-signin
-            className="inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-bold"
-            style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}
-          >
-            {dict.landingHostSignIn}
-          </Link>
-          <LanguageToggle />
-        </div>
-      </header>
+      <PublicHeader dict={dict} lang={lang} brandHome={false} />
 
       {/* Category in three lines, one gold step, one artefact
           with two faces. Emotion first: the guest face leads. */}
@@ -307,27 +300,23 @@ export default async function Home() {
         <div className="mt-7 grid gap-4 sm:grid-cols-5 sm:gap-5">
           <Link href={localizedHref("/templates", lang)} data-entrance="invitations" data-palette="wedding" className="chrome-card door-bento group flex h-full flex-col p-6 text-start sm:col-span-3 sm:p-8" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
             <span aria-hidden="true" className="door-visual door-visual-arches"><i /><i /><i /></span>
-            <CalendarHeart className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
             <h3 className="mt-4 text-xl font-bold leading-snug">{copy.invitations}</h3>
             <span className="mt-2 block text-sm leading-relaxed" style={{ color: "var(--world-muted)" }}>{copy.invitationsWhat}</span>
-            <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-bold">
+            <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-4 text-sm font-bold">
               <span>{copy.invitationsStep}</span>
               <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
             </span>
           </Link>
-          <div data-entrance="organizing" data-palette="organizer" className="chrome-card door-bento flex h-full flex-col p-6 text-start sm:col-span-2 sm:p-8">
+          <Link href={localizedHref("/home", lang)} data-entrance="organizing" data-palette="organizer" className="chrome-card door-bento group flex h-full flex-col p-6 text-start sm:col-span-2 sm:p-8">
             <span aria-hidden="true" className="door-visual door-visual-rows"><i /><i /><i /></span>
-            <LayoutDashboard className="h-8 w-8" strokeWidth={1.6} aria-hidden="true" />
             <h3 className="mt-4 text-xl font-bold leading-snug">{copy.organizing}</h3>
             <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingWhat}</span>
             <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingReuse}</span>
-            <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-4">
-              <Link href={localizedHref("/home", lang)} data-organizing-step className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold">
-                <span>{copy.organizingStep}</span>
-                <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
-              </Link>
+            <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-4 text-sm font-bold">
+              <span>{copy.organizingStep}</span>
+              <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
             </span>
-          </div>
+          </Link>
         </div>
       </section>
 
@@ -352,7 +341,7 @@ export default async function Home() {
           </Link>
         </nav>
         <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <nav aria-label={copy.entrancesTitle} className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
+          <nav aria-label={copy.worldsLabel} className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
             {WORLDS[lang].map((world) => (
               <Link key={world.href} href={localizedHref(world.href, lang)} className="landing-footer-link">
                 <span>{world.label}</span>

@@ -15,7 +15,7 @@
  * screen keeps it visible, names it as possibly behind, and
  * offers the same in-place retry — stale is never shown as
  * fresh. dict.automationError ("Reload and try again") never
- * renders here; action failures use the generic dict.error.
+ * renders here; action failures use the what/why/next error triple.
  *
  * One own-events load, one occasion selection: this room is
  * the single owner and passes both down, so Watching's
@@ -122,7 +122,7 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
       {agentOn && ownedError && (
         <ErrorNotice
           title={owned && owned.length > 0
-            ? dict.error : dict.loadFailedTitle}
+            ? dict.errorTitle : dict.loadFailedTitle}
           reason={dict.loadFailedWhy}
           onRetry={() => void loadOwned()} retryBusy={ownedBusy}
         />
@@ -135,12 +135,12 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
       )}
       {automationOn && data !== null && error && !stale && (
         <p className="mt-6 text-sm font-semibold" role="alert">
-          {dict.error}
+          {`${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`}
         </p>
       )}
       {automationOn && stale && (
         <ErrorNotice
-          title={dict.error} reason={dict.loadFailedWhy}
+          title={dict.errorTitle} reason={dict.loadFailedWhy}
           onRetry={retry} retryBusy={retryBusy}
         />
       )}

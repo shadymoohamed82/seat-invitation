@@ -179,7 +179,7 @@ export const ar: Dict = {
   unknownCodeNext: "راجع الكود على بطاقة الضيف وحاول تاني.",
   errorTitle: "حصلت مشكلة",
   errorWhy: "مقدرناش نكمّل اللي طلبته.",
-  errorNext: "حاول تاني — ولو اتكررت، حدّث الصفحة.",
+  errorNext: "حاول تاني — مفيش حاجة اتغيرت ولا اتبعتت. ولو اتكررت، حدّث الصفحة.",
   // فشل التحميل (v2.23): صفحة متحملتش مش معناها "مفيش حاجة اتحفظت" —
   // مكنش فيه حاجة بتتحفظ أصلاً. السبب هو اللي المنتج شايفه (الخادم
   // مش قادرين نوصله).
@@ -422,9 +422,12 @@ export const ar: Dict = {
   demoClaim: "خد رابط إدارة للعرض ده",
   demoClaimWhat:
     "خد رابط إدارة لو عايز واحد محفوظ للفعالية دي — وهو كمان بيفتح زر إعادة تعيين العرض اللي تحت.",
-  hostGateTitle: "دي لوحة المضيف",
+  hostGateTitle: "المناسبة دي خاصة",
   hostGateWhy:
-    "رابط الإدارة بس هو اللي بيفتح الصفحة دي. الصق رابط الإدارة أو السر تحت — أو اعمل رابط إدارة لو الفعالية دي لسه ملهاش رابط.",
+    "الحساب صاحب المناسبة دي بس — أو حد من فريقه دعاه — يقدر يفتح الصفحة دي. سجّل دخول بالحساب ده وهتدخل على طول.",
+  hostGateSignInWhat: "سجّل دخول بالحساب صاحب المناسبة. مناسباتك مستنياك هناك، كلها في مكان واحد.",
+  hostGateLegacyTitle: "معاك رابط إدارة قديم؟ استرجع بيه",
+  hostGateLegacyWhat: "المناسبات اللي من قبل الحسابات كانت بتتفتح برابط إدارة. لو لسه معاك الرابط ده — أو كود الاسترجاع بتاعه — استخدمه هنا مرة واحدة، وبعدين احفظ المناسبة في حسابك عشان ما تحتاجش الرابط تاني أبداً.",
   // v2.5 (A15): جملة "يُعرض مرة واحدة" حُذفت — رابط الإدارة يبقى
   // متاحاً في قسم وصول المضيف داخل اللوحة، فالنص يقول أين يوجد
   // بدلاً من التحذير بأنه سيختفي.
@@ -446,6 +449,9 @@ export const ar: Dict = {
   accountEmail: "البريد الإلكتروني",
   accountPassword: "كلمة المرور",
   accountPasswordPlaceholder: "١٢ حرفاً على الأقل",
+  passwordShow: "إظهار كلمة السر",
+  passwordHide: "إخفاء كلمة السر",
+  opensWhatsApp: "(بيفتح واتساب في تبويب جديد)",
   accountSignIn: "تسجيل الدخول",
   accountCreate: "اعمل حساب",
   accountNeedAccount: "لسه معندكش حساب؟ اعمل واحد — بياخد دقيقة.",
@@ -1071,7 +1077,7 @@ export const ar: Dict = {
   operatorSourceLabel: "المصدر",
   operatorSourceRefLabel: "مرجع الطلب (اختياري)",
   operatorReasonLabel: "السبب (بيتكتب في سجل التدقيق)",
-  operatorGrantButton: "امنح التصريح",
+  operatorEnterTargetFirst: "اكتب معرّف الحساب عشان تكمل.", operatorGrantButton: "امنح التصريح",
   operatorLedgerTitle: "السجل — مين دفع",
   operatorAuditTitle: "سجل التدقيق",
   operatorSearchLabel: "دوّر على حسابات أو فعاليات",
@@ -2113,7 +2119,7 @@ export const ar: Dict = {
   hallPhotoWhat: "صورة اختيارية بتفضل مع القاعة — بنقترح منها خريطة، وانت تراجعها وتصلّحها قبل الحفظ. مفيش حاجة متفبركة.",
   hallReadPhotoAction: "اقرا الصورة",
   hallOneTapTitle: "مناسبة جديدة في {hall}",
-  hallEventNameLabel: "اسم المناسبة أو العميل",
+  hallEnterNameDateFirst: "اكتب اسم وتاريخ عشان تكمل.", hallEventNameLabel: "اسم المناسبة أو العميل",
   hallEventDateLabel: "التاريخ والوقت",
   hallConflictWarning: "القاعة دي فيها {name} في نفس اليوم أصلًا. تقدر تكمل الإنشاء — القرار قرارك.",
   hallConflictCheckFailed: "مقدرناش نراجع تقويم القاعة لليوم ده، فممكن يكون فيه مناسبة تانية أصلًا. حاول تاني، أو كمّل الإنشاء وانت عارف إن المراجعة متمتش.",
@@ -2987,6 +2993,7 @@ export const ar: Dict = {
   hnCopied: "اتنسخ",
   hnFollowUp: "تابع على واتساب",
   hnNoShowsNone: "كل اللي أكّدوا وصلوا.",
+  hnCountUnit: "شخص",
   authBetterOr: "أو",
   authBetterGoogle: "تابع بحساب Google",
   authBetterMicrosoft: "تابع بحساب Microsoft",
@@ -3183,7 +3190,7 @@ export const ar: Dict = {
   homePersonalDoorAction: "ارجع لمناسباتك",
 
 
-  studioGuideEyebrow: "اعمل دعوتك", studioGuideWhat: "ابدأ بالأسامي. كل حاجة تانية ممكن تستنى، ومفيش حاجة هنا ثابتة — غيّر أي حاجة قبل ما ضيوفك يشوفوها.", studioGuideStepOccasion: "المناسبة", studioGuideStepNames: "الأسماء", studioGuideStepDesign: "التصميم",
+  studioGuideEyebrow: "اعمل دعوتك", studioSavedOnDevice: "اتحفظ على الجهاز ده · {time}", studioRestoredDraft: "أهلاً بيك تاني — اختياراتك المحفوظة هنا، زي ما سيبتها بالظبط.", studioGuideWhat: "ابدأ بالأسامي. كل حاجة تانية ممكن تستنى، ومفيش حاجة هنا ثابتة — غيّر أي حاجة قبل ما ضيوفك يشوفوها.", studioGuideStepOccasion: "المناسبة", studioGuideStepNames: "الأسماء", studioGuideStepDesign: "التصميم",
   studioGuideStepShare: "المشاركة", studioGuideExample: "ابدأ من مثال جاهز", studioGuideStepDetails: "التفاصيل", studioSeeGuestView: "شوفها زي الضيوف", studioPreviewTapHint: "دوس عليها عشان تفتح زي ما الضيوف هيشوفوها، وبعدين دوس على أي جزء عشان تعدّله.", studioPublish: "انشرها وخد الرابط بتاعك", studioMoreLooks: "أشكال أكتر", studioFewerLooks: "أشكال أقل", studioChipReplyInstant: "الردود: بتتأكد على طول", studioChipReplyApproval: "الردود: انت بتأكد كل واحد", studioChipsNote: "هي كده بالظبط. القاعة أو الوجبات أو التأكد عند الباب ممكن يتضافوا بعدين من الإعدادات — مفيش حاجة مفروضة.", studioExamplePlaceWedding: "قاعة النخيل، القاهرة", studioExamplePlaceEngagement: "تراس الحديقة، الإسكندرية", studioExamplePlaceBirthday: "السطح، الزمالك", studioExamplePlaceGraduation: "قاعة الجامعة، الجيزة", studioWorldKeeps: "أساميك والتاريخ والمكان يفضلوا زي ما هما بالظبط — العالم بس هو اللي بيتغير.", studioGuestTest: "جرّبها كضيف", studioGuestTestWhat: "افتحها ورد عليها زي ضيوفك بالظبط. دي تجربة — مفيش حاجة بتتسجل ولا بتتبعت.", studioGuestTestBack: "ارجع للتعديل", studioGuestTestName: "اسمك كضيف", studioGuestTestAccept: "هكون موجود", studioGuestTestDecline: "مش هقدر آجي", studioGuestTestAccepted: "هو ده اللي ضيفك هيشوفه — اتأكد حضوره. مفيش حاجة اتسجلت، دي كانت تجربة بس.", studioGuestTestDeclined: "هو ده اللي ضيفك هيشوفه لما يعتذر. مفيش حاجة اتسجلت، دي كانت تجربة بس.", studioShareCardTitle: "اللي ضيوفك هيشوفوه في واتساب", studioShareCardWhat: "الكارت ده بيظهر لما تبعت الرابط بنفسك. مفيش حاجة بتتبعت مكانك أبداً.", studioShareCardDateHint: "حط التاريخ وهيظهر هنا زي ما ضيوفك هيشوفوه بالظبط.", studioShareCardPrivateWhat: "رابط كل ضيف بيظهر نفس الكارت ده لما تبعته بنفسك. اسم الضيف مش على الكارت — بيستقبله جوه الدعوة. ومفيش حاجة بتتبعت مكانك أبداً.", studioConfirmTitle: "كل حاجة جاهزة", studioNextGeneral: "اللي جاي: النشر بيجهّز مناسبتك ورابطها الواحد. وانت اللي تبعت الرابط بنفسك — مفيش حاجة بتتبعت تلقائياً.", studioNextPrivate: "اللي جاي: النشر بيجهّز مناسبتك. وبعدها تضيف ضيوفك، وكل واحد يبقى له رابطه الخاص تبعته له بنفسك.", studioNextReplyInstant: "الردود بتتأكد على طول، وبتتابعها مع ضيوفك.", studioNextReplyApproval: "كل رد بيستنى كلمتك قبل ما يتأكد.", studioNextAccount: "الاستكشاف والتعديل ماحتاجوش حساب. الحساب بيُطلب دلوقتي بس عشان الحفظ والنشر — ومسودتك بتفضل على جهازك لحد وقتها.", studioPublishPrivate: "انشر دعوتي", studioResumeMismatch: "هذه المناسبة أُنشئت بالفعل من هذه المسودة، فالتعديلات التي أجريتها بعد ذلك لم تُطبَّق هنا. افتح مناسبتك لتغيير الاسم أو التاريخ أو الرابط من هناك.", studioDesignAlreadySaved: "تصميمك محفوظ بالفعل من هذه المسودة — تابع تعديله في المحرر.", studioResumeRefused: "هذه المسودة نُشرت من حساب آخر، فلا يمكن إكمالها من هنا. سجّل الدخول بالحساب الأصلي، أو تخلّص من هذه المسودة وابدأ من جديد.", studioDiscardDraft: "التخلص من هذه المسودة",
   studioExampleTextWedding: "مع عائلاتنا، ندعوكم للاحتفال بفرحنا.", studioExampleTextEngagement: "اتخطبنا — تعالوا احتفلوا معانا بالبداية.", studioExampleTextBirthday: "الثلاثين شكلها حلو. تعالوا احتفلوا معايا.", studioExampleTextGraduation: "الشهادة خلصت. تعالوا احتفلوا باللي جاي.", studioExampleWelcome: "استقبال الضيوف", studioExampleCelebration: "بداية الاحتفال", designDirectionsTitle: "ثلاثة اتجاهات أخرى", designDirectionsWhat: "قول للدبدوب الصغير إحساس ليلتكم، وهو يجيب ثلاثة أشكال مختلفة بجد — وعليها أساميكم. مفيش حاجة تتغير غير لما تأكد واحد بنفسك، ومفيش حاجة تتبعت بدالك أبدا.", designTasteLabel: "الإحساس اللي عايزه", designTastePlaceholder: "فخم أبيض وذهبي ورسمي…", designDirectionsAsk: "وريني ثلاثة اتجاهات", designSaveVersion: "احفظ التصميم ده كنسخة", designSaveFirstVersion: "احفظ دعوتي كأول نسخة", designVersionLine: "نسخة التصميم {version}", designVersionByYou: "حفظتها بنفسك", designVersionFromDirection: "من اتجاه أكدته بنفسك", designDirectionApply: "استخدم الاتجاه ده", designConfirmTitle: "تستخدم {name}؟", designConfirmWhat: "أساميكم وكلامكم وصورتكم وبرنامجكم يفضلوا زي ما هما بالظبط — الشكل بس هو اللي يتغير، كنسخة تصميم جديدة تقدر تكمل تعديلها فوق. ومفيش حاجة تتبعت لضيوفكم.", designApplied: "اتحفظت كنسخة التصميم الجديدة — وضيوفكم هيفتحوا الدعوة بالشكل ده. كمل تعديلها فوق وقت ما تحب.", designSaveFailed: "نسخة التصميم دي ما اتحفظتش. دعوتك فوق زي ما هي — حاول تاني.", designSignInNeeded: "نسخ التصميم بتاعة حسابك. سجل دخول بالحساب صاحب المناسبة دي عشان تحفظ نسخ وتشوف اتجاهات تانية.", designDirectionsEmpty: "مفيش اتجاه مختلف يناسب الإحساس ده لسه. جرب كلمات تانية — حديقة، ليل، حاجة هادية.", errNoDesignHeadTitle: "احفظ أول نسخة تصميم الأول", errNoDesignHeadWhy: "الاتجاهات التانية نسخ جديدة من تصميم محفوظ، والدعوة دي لسه مالهاش نسخة محفوظة.", errNoDesignHeadNext: "احفظ دعوتك كأول نسخة، وبعدين اطلب ثلاثة اتجاهات.", aiPanelChipDesignLook: "صمم الشكل معايا", aiDesignTastePrompt: "قولي إحساس ليلتكم بكلامكم، وأنا أجيب ثلاثة أشكال مختلفة بجد — وعليها أساميكم. مفيش حاجة تتغير غير لما تأكد واحد بنفسك.", aiDesignStudioConfirmWhat: "أساميكم وكلامكم وصورتكم وبرنامجكم يفضلوا زي ما هما بالظبط — الشكل بس هو اللي يتغير في مسودتكم، ويبقى أول نسخة تصميم لما تحفظوا. ومفيش حاجة تتبعت لحد.", aiDesignNoHead: "احفظ دعوتك كأول نسخة تصميم الأول — وبعدها أقدر أجيب لك اتجاهات تانية كنسخ جديدة منها.", aiDesignApplied: "خلاص — اتحفظت كنسخة التصميم الجديدة. وضيوفكم هيفتحوا الدعوة بالشكل ده، وتقدر تكمل تعديلها في المحرر.", aiDesignStudioApplied: "خلاص — مسودتكم لابسة الشكل ده دلوقتي. كمل تعديلها هنا، وهتبقى أول نسخة تصميم لما تحفظ.",
 

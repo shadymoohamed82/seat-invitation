@@ -104,6 +104,8 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   // Name-system: calm already-replied guard — same folded name
   // already replied; a distinct same-name person confirms once.
   const [alreadyReplied, setAlreadyReplied] = useState(false);
+  // Detail30: name error lives at the field, not only in a notice.
+  const [nameError, setNameError] = useState(false);
 
   useEffect(() => {
     fetch(`/api/events/${eventId}/public`, { cache: "no-store" })
@@ -157,15 +159,13 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   }, [eventId]);
 
   async function register(confirmDistinct = false) {
-    if (attending === null) return;
     if (!name.trim()) {
-      setError({
-        title: dict.nameRequired,
-        reason: dict.nameRequiredWhy,
-        action: dict.nameRequired,
-      });
+      setNameError(true);
+      document.getElementById("rsvp-name")?.focus();
       return;
     }
+    setNameError(false);
+    if (attending === null) return;
     setBusy(true);
     setError(null);
     try {
@@ -381,7 +381,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               {/* R2-6: lost-link recovery with this event's phone
                   context — the guest still has their phone. */}
               <p className="mt-4 text-center text-sm">
-                <Link href={recoverHref(eventId)} className="font-semibold underline">
+                <Link href={recoverHref(eventId)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
                   {dict.landingLostLink}
                 </Link>
               </p>
@@ -482,18 +482,27 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             )}
             <label className="block">
               <span className="font-serif text-xl font-semibold">{dict.registerName}</span>
-              <span className="mt-1 block text-xs opacity-70">{dict.registerHint}</span>
+              <span className="mt-1 block text-[13px] opacity-80">{dict.registerHint}</span>
               <input
+                id="rsvp-name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => { setName(e.target.value); if (e.target.value.trim()) setNameError(false); }}
                 dir="auto"
+                autoComplete="name"
+                aria-invalid={nameError || undefined}
+                aria-describedby={nameError ? "rsvp-name-error" : undefined}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") register();
                 }}
-                className="mt-3 w-full rounded-xl border px-4 py-3"
+                className="mt-3 w-full rounded-xl border px-4 py-3 text-base"
                 style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}66` }}
               />
             </label>
+            {nameError && (
+              <p id="rsvp-name-error" role="alert" className="mt-2 text-sm font-semibold" style={{ color: "var(--chrome-danger, #B3261E)" }}>
+                {dict.nameRequired} — {dict.nameRequiredWhy}
+              </p>
+            )}
             {event.hallSections && attending === true && (
               <fieldset className="mt-4">
                 <legend className="text-sm font-semibold">{dict.sepHallsChoose}</legend>
@@ -536,7 +545,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                   type="button"
                   disabled={busy}
                   onClick={() => { setAlreadyReplied(false); void register(true); }}
-                  className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                  className="pill-action mt-3 min-h-11 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
                   style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}
                 >
                   {dict.alreadyRepliedDistinct}
@@ -571,7 +580,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               is sealed or still loading (it read as the page). */}
           {!openingClosed && repliesOpen && (
           <p className="mt-6 text-center text-sm">
-            <Link href={recoverHref(eventId)} className="font-semibold underline">
+            <Link href={recoverHref(eventId)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
               {dict.landingLostLink}
             </Link>
           </p>

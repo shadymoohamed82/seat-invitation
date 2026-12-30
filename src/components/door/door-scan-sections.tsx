@@ -411,7 +411,7 @@ const resultBlock = (
               <p className="mt-3 text-2xl font-bold">{partyLine(result)}</p>
             )}
             {result.meal && (
-              <p className="mt-2 flex items-center justify-center gap-1.5 text-sm">
+              <p className="mt-2 flex items-center justify-center gap-1.5 text-base font-semibold">
                 <PlateIcon className="h-4 w-4" />
                 {dict.doorMeal.replace(
                   "{meal}",
@@ -420,7 +420,7 @@ const resultBlock = (
               </p>
             )}
             {accessLabel(result) && (
-              <p className="mt-1 text-sm font-semibold">
+              <p className="mt-1 text-base font-semibold">
                 {accessLabel(result)}
               </p>
             )}

@@ -181,7 +181,8 @@ describe("HallOneTap conflict check honesty", () => {
       errJson(500, { error: "Hall is taken mate" }));
     act(() => buttonByText(view.container, en.hallCreateEventAction)?.click());
     await flush();
-    expect(view.container.textContent).toContain(en.error);
+    for (const part of [en.errorTitle, en.errorWhy, en.errorNext])
+      expect(view.container.textContent).toContain(part);
     expect(view.container.textContent).not.toContain("Hall is taken mate");
     view.cleanup();
   });
@@ -200,7 +201,8 @@ describe("ClaimLegacyEvent honesty", () => {
   it("a network failure is not 'that is not a management link'; the link stays for retry", async () => {
     fetchMock.mockRejectedValueOnce(new Error("offline"));
     const { view, input } = await pasteAndClaim();
-    expect(view.container.textContent).toContain(en.error);
+    for (const part of [en.errorTitle, en.errorWhy, en.errorNext])
+      expect(view.container.textContent).toContain(part);
     expect(view.container.textContent).not.toContain(en.homeClaimBadLink);
     expect(input.value).toContain("secret1");
     view.cleanup();
@@ -210,7 +212,8 @@ describe("ClaimLegacyEvent honesty", () => {
     fetchMock.mockImplementationOnce(() => okJson({}));
     const { view } = await pasteAndClaim();
     expect(view.container.textContent).not.toContain(en.homeClaimDone);
-    expect(view.container.textContent).toContain(en.error);
+    for (const part of [en.errorTitle, en.errorWhy, en.errorNext])
+      expect(view.container.textContent).toContain(part);
     view.cleanup();
   });
 

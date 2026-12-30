@@ -198,14 +198,15 @@ describe("stale and action failure never present old data as fresh", () => {
       // behind and offers an in-place re-check — never silently
       // fresh, never "reload the page".
       expect(buttonByText(container, en.automationRunNow)).toBeTruthy();
-      expect(container.textContent).toContain(en.error);
+      for (const part of [en.errorTitle, en.loadFailedWhy, en.tryAgain])
+        expect(container.textContent).toContain(part); // Detail30 what/why/next grammar
       expect(container.textContent).not.toContain(en.automationError);
       const retry = buttonByText(container, en.tryAgain);
       expect(retry).toBeTruthy();
       await act(async () => retry!.click());
       await flush();
       expect(calls).toEqual(["GET", "POST", "GET", "GET"]);
-      expect(container.textContent).not.toContain(en.error);
+      expect(container.textContent).not.toContain(en.errorTitle); // cleared, not stale
       expect(buttonByText(container, en.automationRunNow)).toBeTruthy();
     } finally { cleanup(); }
   });
@@ -222,7 +223,8 @@ describe("stale and action failure never present old data as fresh", () => {
       await act(async () =>
         buttonByText(container, en.automationRunNow)!.click());
       await flush();
-      expect(container.textContent).toContain(en.error);
+      for (const part of [en.errorTitle, en.errorWhy, en.errorNext])
+        expect(container.textContent).toContain(part); // Detail30 what/why/next grammar
       expect(container.textContent).not.toContain(en.automationError);
       expect(buttonByText(container, en.automationRunNow)).toBeTruthy();
     } finally { cleanup(); }

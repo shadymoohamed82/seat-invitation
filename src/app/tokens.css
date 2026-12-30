@@ -765,5 +765,10 @@ html.dark {
     --motion-staged: 120ms;
     --motion-slow: 120ms;
     --motion-stagger: 0ms;
+    /* Legacy ds scale collapses too — a hover lift must not
+       outlast the grammar just because it predates it. */
+    --ds-dur: 120ms;
+    --ds-dur-fast: 0ms;
+    --ds-dur-med: 120ms;
   }
 }

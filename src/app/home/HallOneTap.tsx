@@ -78,13 +78,13 @@ export default function HallOneTap({
       } | null;
       // Never the server's raw text (English in Arabic mode) and
       // never a created claim without the event id to prove it.
-      if (!res.ok || !data?.event?.id) throw new Error(dict.error);
+      if (!res.ok || !data?.event?.id) throw new Error(`${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`);
       if (Array.isArray(data.warnings) && data.warnings.length) {
         setConflicts(data.warnings);
       }
       setCreated({ id: data.event.id, hostLink: data.hostLink });
     } catch {
-      setError(dict.error);
+      setError(`${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`);
     } finally {
       setBusy(false);
     }
@@ -111,7 +111,7 @@ export default function HallOneTap({
         <div className="mt-3 space-y-2 text-sm">
           <p className="font-semibold">{name}</p>
           {created.hostLink ? (
-            <p className="break-all opacity-80">{created.hostLink}</p>
+            <p className="chrome-ink-2 break-all" dir="ltr">{created.hostLink}</p>
           ) : null}
           <Link
             href={`/events/${created.id}`}
@@ -175,7 +175,7 @@ export default function HallOneTap({
           {error ? <p role="alert" className="text-sm font-semibold">{error}</p> : null}
           <div className="flex flex-wrap gap-2">
             <button
-              type="button" disabled={busy || !name.trim() || !date}
+              type="button" disabled={busy || !name.trim() || !date} aria-busy={busy}
               onClick={() => void create()}
               className="btn-gold rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50"
             >
@@ -190,7 +190,8 @@ export default function HallOneTap({
               </button>
             ) : null}
           </div>
-          <p className="text-xs opacity-70">{dict.hallEditKeepsNights}</p>
+          {!busy && (!name.trim() || !date) && (<p className="chrome-ink-2 text-sm">{dict.hallEnterNameDateFirst}</p>)}
+          <p className="chrome-ink-2 text-sm">{dict.hallEditKeepsNights}</p>
         </div>
       )}
     </div>

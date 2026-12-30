@@ -83,9 +83,9 @@ export default function HomeTemplates({
     try {
       const data = (await res.json()) as { error?: string };
       return typeof data.error === "string"
-        ? translateKnownMessage(data.error, dict) : dict.error;
+        ? translateKnownMessage(data.error, dict) : `${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`;
     } catch {
-      return dict.error;
+      return `${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`;
     }
   }
 
@@ -135,7 +135,7 @@ export default function HomeTemplates({
       const data = (await res.json().catch(() => null)) as
         { template?: unknown } | null;
       if (!data?.template || typeof data.template !== "object") {
-        throw new Error(dict.error);
+        throw new Error(`${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`);
       }
     } finally {
       wait.done();
@@ -153,7 +153,7 @@ export default function HomeTemplates({
       if (!res.ok) throw new Error(await readError(res));
       const data = (await res.json().catch(() => null)) as
         { deleted?: unknown } | null;
-      if (data?.deleted !== true) throw new Error(dict.error);
+      if (data?.deleted !== true) throw new Error(`${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`);
     } finally {
       wait.done();
     }
@@ -208,7 +208,7 @@ export default function HomeTemplates({
   const visibleTemplates = filterTemplateSummaries(templates, filterQuery);
   return (
     <section aria-label={dict.homeTemplatesTitle}>
-      <p className="text-sm leading-relaxed opacity-70">
+      <p className="text-sm leading-relaxed chrome-ink-2">
         {dict.homeTemplatesWhat}
       </p>
       {reloadFailed && (
@@ -225,7 +225,7 @@ export default function HomeTemplates({
         />
       )}
       {templates.length > 0 && visibleTemplates.length === 0 && (
-        <p className="mt-4 text-sm opacity-70">{dict.doorSearchNoResults}</p>
+        <p className="mt-4 text-sm chrome-ink-2">{dict.doorSearchNoResults}</p>
       )}
       <ul className="mt-4 space-y-3">
         {visibleTemplates.map((t) => {

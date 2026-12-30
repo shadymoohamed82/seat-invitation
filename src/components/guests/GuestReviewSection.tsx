@@ -97,7 +97,7 @@ export default function GuestReviewSection({
                   ? dict.pasteTidyWorking
                   : dict.pasteTidy.replace("{n}", String(uncertainCount))}
               </button>
-              <p className="mt-1 text-xs opacity-70">{dict.pasteTidyPrivacy}</p>
+              <p className="mt-1 text-xs chrome-ink-2">{dict.pasteTidyPrivacy}</p>
             </div>
           )}
           {tidyNotice && (
@@ -177,7 +177,7 @@ export default function GuestReviewSection({
                   <button
                     type="button"
                     onClick={() => onRemoveRow(i)}
-                    className="rounded-full px-2 py-1 text-sm font-bold text-red-800"
+                    className="min-h-11 rounded-full px-3 py-1 text-sm font-bold text-[var(--chrome-danger)]"
                     aria-label={dict.remove}
                   >
                     <X aria-hidden className="h-4 w-4" />
@@ -200,13 +200,13 @@ export default function GuestReviewSection({
                   </p>
                 )}
                 {!row.name.trim() && (
-                  <p data-row-error className="mt-1 flex items-start gap-1.5 text-xs font-semibold text-red-800">
+                  <p data-row-error className="mt-1 flex items-start gap-1.5 text-sm font-semibold text-[var(--chrome-danger)]">
                     <TriangleAlert aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <span>{dict.rowNoName} <span className="font-normal opacity-70">({row.source})</span></span>
+                    <span>{dict.rowNoName} <span className="font-normal chrome-ink-2">({row.source})</span></span>
                   </p>
                 )}
                 {row.saveReason && (
-                  <p data-row-error className="mt-1 flex items-start gap-1.5 text-xs font-semibold text-red-800">
+                  <p data-row-error className="mt-1 flex items-start gap-1.5 text-sm font-semibold text-[var(--chrome-danger)]">
                     <TriangleAlert aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <span>{translateKnownMessage(row.saveReason, dict)}</span>
                   </p>
@@ -214,7 +214,7 @@ export default function GuestReviewSection({
                 {row.warning && (
                   <p data-row-error className="mt-1 flex items-start gap-1.5 text-xs text-amber-800">
                     <TriangleAlert aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <span>{translateKnownMessage(row.warning, dict)} <span className="opacity-70">({row.source})</span></span>
+                    <span>{translateKnownMessage(row.warning, dict)} <span className="chrome-ink-2">({row.source})</span></span>
                   </p>
                 )}
               </li>

@@ -65,7 +65,7 @@ export function StateNotice({
     <div
       role={tone === "danger" ? "alert" : "status"}
       data-state-notice={tone}
-      className={`chrome-card border-s-4 p-4 text-sm font-semibold leading-relaxed ${className}`}
+      className={`core-enter chrome-card border-s-4 p-4 text-sm font-semibold leading-relaxed ${className}`}
       style={{ borderInlineStartColor: NOTICE_EDGE[tone] }}
     >
       {children}
@@ -84,3 +84,72 @@ export const roomFieldClass =
 /** Quiet helper text under a field/section — token ink-2
  * (6.57:1), never opacity-faded ink that drops under AA. */
 export const roomHintClass = "chrome-ink-2 text-sm leading-relaxed";
+
+/**
+ * Field-error primitive (Lane E S1-2): label + hint + inline
+ * error wired to the field itself — aria-invalid and
+ * aria-describedby naming hint then error, so the person (and
+ * their screen reader) never maps a top-of-form message back
+ * to a field by guessing. The child input is cloned with the
+ * wiring; values live in caller state and are never cleared
+ * on error. Whole-operation failures keep StateNotice.
+ */
+import { cloneElement, isValidElement, type ReactElement } from "react";
+
+export function RoomField({
+  id, label, hint, error, children,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  error?: string | null;
+  children: ReactNode;
+}) {
+  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null]
+    .filter(Boolean).join(" ") || undefined;
+  const field = isValidElement(children)
+    ? cloneElement(children as ReactElement<Record<string, unknown>>, {
+        id,
+        "aria-invalid": error ? true : undefined,
+        "aria-describedby": describedBy,
+      })
+    : children;
+  return (
+    <div>
+      <label htmlFor={id} className="eyebrow block">{label}</label>
+      <div className="mt-2">{field}</div>
+      {hint && <p id={`${id}-hint`} className="chrome-ink-2 mt-1 text-sm leading-relaxed">{hint}</p>}
+      {error && (
+        <p id={`${id}-error`} role="alert"
+          className="mt-1 text-sm font-semibold leading-relaxed"
+          style={{ color: "var(--chrome-danger)" }}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Smooth only when the person allows motion (Lane E: reduced
+ *  motion honoured everywhere motion exists, JS scrolls too). */
+export function scrollBehavior(): ScrollBehavior {
+  return typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto" : "smooth";
+}
+
+/** Show/hide for password fields (Lane E S3-14): 44px, labelled
+ *  in words, never an icon a first-timer must decode. */
+export function PasswordToggle({ shown, onToggle, showLabel, hideLabel }: {
+  shown: boolean;
+  onToggle: () => void;
+  showLabel: string;
+  hideLabel: string;
+}) {
+  return (
+    <button type="button" aria-pressed={shown} onClick={onToggle}
+      className="pill-action shrink-0 rounded-full border px-4 py-2 text-sm font-semibold">
+      {shown ? hideLabel : showLabel}
+    </button>
+  );
+}

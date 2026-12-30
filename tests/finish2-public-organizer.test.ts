@@ -18,7 +18,7 @@ describe("finish2 landing", () => {
   });
   it("organizing card has one step; halls lives in the footer worlds", () => {
     expect(page).not.toContain("venueLine");
-    expect(count(page, "data-organizing-step")).toBe(1);
+    expect(count(page, 'data-entrance="organizing"')).toBe(1); // Detail30 entrance card
   });
   it("arrows flip in RTL and the paper carries one arch line", () => {
     expect(count(page, "rtl:-scale-x-100")).toBe(2);
@@ -32,7 +32,7 @@ describe("finish2 landing", () => {
 describe("finish2 pricing + trust public headers", () => {
   it("pricing: public header, exactly one gold, no repeated founding line", () => {
     const page = read("src/app/pricing/page.tsx");
-    expect(page).toContain("data-public-header");
+    expect(page).toContain("<PublicHeader"); // Detail30 one public header
     expect(count(page, "btn-gold")).toBe(1);
     expect(page).not.toContain("{copy.founding}");
     expect(page).not.toContain('className="rise');

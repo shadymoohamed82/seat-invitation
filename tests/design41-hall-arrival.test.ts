@@ -107,7 +107,8 @@ describe("HallStep — map leads, hero 3D deleted, sticky confirm", () => {
 
   it("sticky confirm bar, ◆ readout (never colour-only), 44px back", () => {
     const src = hallStep();
-    expect(src).toContain("sticky bottom-");
+    expect(src).toContain("sticky z-10");
+    expect(src).toContain("env(safe-area-inset-bottom)"); // Detail30 safe-area bottom
     expect(src).toContain("◆");
     expect(src).toMatch(/onClick=\{onBack\}[\s\S]{0,200}min-h-11/);
     // Confirm stays the primary; 3D after the pick is the quiet verb.

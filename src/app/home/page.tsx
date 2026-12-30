@@ -118,7 +118,7 @@ export default async function OrganizerHomePage({
   const params = await searchParams;
   if (!sessionLoad.ok) {
     return (
-      <main className="core-motion shape-shell shape-home ai-icon-safe-area pt-4">
+      <main className="room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4">
         <HostHeader eyebrow={dict.brand} title={dict.homeTitle} slim />
         <HomeLoadFailed dict={dict} retryHref={homeRetryHref(params.view)} />
       </main>
@@ -129,7 +129,7 @@ export default async function OrganizerHomePage({
   if (session && nextPath) redirect(nextPath);
 
   return (
-    <main className="core-motion shape-shell shape-home ai-icon-safe-area pt-4">
+    <main className="room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4">
       {!session ? (
         <>
           <HostHeader

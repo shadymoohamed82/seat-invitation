@@ -335,8 +335,8 @@ export default function HallStep({
           a seat (myHeld above). */}
       {!viewOnly && !lookOnly && pendingSeatId && myHeld.length === 0 && (
         <div
-          className="btn-shimmer sticky bottom-3 z-10 mt-4 rounded-2xl border p-4 text-center shadow-lg"
-          style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+          className="btn-shimmer sticky z-10 mt-4 rounded-2xl border p-4 text-center shadow-lg"
+          style={{ background: theme.surface, borderColor: `${theme.gold}66`, bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
           aria-busy="true"
         >
           <p className="inline-flex items-center justify-center gap-2 text-sm font-semibold">
@@ -347,8 +347,8 @@ export default function HallStep({
       )}
       {!viewOnly && !lookOnly && myHeld.length > 0 && (
         <div
-          className="night-bar-rise sticky bottom-3 z-10 mt-4 rounded-2xl border p-4 text-center shadow-lg"
-          style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+          className="night-bar-rise sticky z-10 mt-4 rounded-2xl border p-4 text-center shadow-lg"
+          style={{ background: theme.surface, borderColor: `${theme.gold}66`, bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
         >
           <p className="font-semibold">
             <span aria-hidden style={{ color: theme.gold }}>◆</span>{" "}

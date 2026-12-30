@@ -38,7 +38,7 @@ describe("journey 1 — new organizer: choose, create, editor, share", () => {
     // Design transformation 2026-12-22: start is a bordered
     // 44px pill (not a quiet link); the guest action is the
     // whole miniature. Pin both actions' targets by name.
-    expect(card).toMatch(/data-world-action="start"\s+className="inline-flex min-h-11/);
+    expect(card).toMatch(/data-world-action="start"\s+className="[^"]*\binline-flex min-h-11\b/);
     expect(card).toMatch(/data-world-action="guest"\s+className="world-preview world-card"/);
     const gallery = read("src/app/templates/page.tsx");
     // Persona switch + footer + halls sample: quiet, but tappable.

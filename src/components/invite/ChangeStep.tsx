@@ -73,7 +73,7 @@ export default function ChangeStep({
               type="button"
               onClick={() => onChangeMeal(m)}
               aria-pressed={changeMeal === m}
-              className="min-h-11 rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md"
+              className="min-h-11 break-words rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md [overflow-wrap:anywhere]"
               style={{
                 borderColor: changeMeal === m ? theme.gold : `${theme.gold}44`,
                 background: changeMeal === m ? `${theme.gold}22` : "transparent",
@@ -89,12 +89,12 @@ export default function ChangeStep({
           type="button"
           onClick={onSubmit}
           disabled={busy || (step === "change-confirm" && changeSeats.length === 0 && !changeMeal) || (step === "change-meal" && !changeMeal)}
-          className="btn-gold mt-6 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+          className="btn-gold mt-6 min-h-12 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
         >
           {busy ? dict.pendingSavingChange : dict.changeConfirm}
         </button>
         {step === "change-meal" && !changeMeal && !busy && (
-          <p className="mt-2 text-center text-sm opacity-70">{dict.pickMealFirst}</p>
+          <p className="mt-2 text-center text-sm opacity-80">{dict.pickMealFirst}</p>
         )}
         <button
           type="button"

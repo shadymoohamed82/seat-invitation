@@ -6,8 +6,8 @@ import { localizedHref } from "@/lib/shared/public-lang";
 import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 import { FOUNDING_AMOUNTS } from "@/lib/shared/pricing";
 import { RefundTerms } from "@/components/trust/RefundTerms";
-import ArchMark from "@/components/design/ArchMark";
-import { LanguageToggle } from "@/components/LanguageProvider";
+import PublicHeader from "@/components/design/PublicHeader";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
 /**
  * Pricing (shape approved 2026-12-21, founding amounts
@@ -111,18 +111,7 @@ export default async function PricingPage() {
     <main className="core-motion mx-auto max-w-3xl px-5 pb-24 pt-6 sm:px-8">
       {/* Same public header as landing/templates: brand home,
           sign-in, language — never a dead-end top. */}
-      <header data-public-header className="flex items-center justify-between gap-3">
-        <Link href={localizedHref("/", lang)} className="flex min-h-11 min-w-0 items-center gap-2 font-bold">
-          <ArchMark className="h-7 w-7 shrink-0" />
-          <span className="truncate">{getDict(lang).brand}</span>
-        </Link>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <Link href={localizedHref("/home", lang)} className="inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-bold" style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
-            {getDict(lang).landingHostSignIn}
-          </Link>
-          <LanguageToggle />
-        </div>
-      </header>
+      <PublicHeader dict={getDict(lang)} lang={lang} />
       <h1 className="chrome-title mt-8 text-4xl">{copy.title}</h1>
       <p className="chrome-ink-2 mt-2 max-w-xl leading-relaxed">{copy.subline}</p>
       {/* Honesty banner, said once: free to build, founding
@@ -147,7 +136,7 @@ export default async function PricingPage() {
           <section
             key={amount.id}
             data-pricing-amount={amount.id}
-            className="chrome-card p-5 sm:p-6"
+            className={`chrome-card p-5 sm:p-6 ${amount.headline ? "pricing-headline" : ""}`}
             style={amount.headline ? { borderColor: "var(--brand-gold)" } : undefined}
             aria-label={coupleCopy[amount.id as "entry" | "complete"][0]}
           >
@@ -210,6 +199,23 @@ export default async function PricingPage() {
           {copy.sample}
         </Link>
       </div>
+      <footer className="hairline-rule mt-10 pt-6">
+        <nav aria-label={copy.title} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <Link href={localizedHref("/templates", lang)} className="landing-footer-link">
+            <span>{getDict(lang).galleryTitle}</span>
+          </Link>
+          <Link href={localizedHref("/solutions", lang)} className="landing-footer-link">
+            <span>{lang === "ar" ? "المناسبات والمنظّمون" : "Occasions and organizers"}</span>
+          </Link>
+          <Link href={localizedHref("/help", lang)} className="landing-footer-link">
+            <span>{getDict(lang).trustFooterHelp}</span>
+          </Link>
+          <Link href={localizedHref("/privacy", lang)} className="landing-footer-link">
+            <span>{getDict(lang).trustFooterPrivacy}</span>
+          </Link>
+          <span className="ms-auto"><ThemeToggle /></span>
+        </nav>
+      </footer>
     </main>
   );
 }

@@ -77,7 +77,8 @@ describe("own motion patterns", () => {
     expect(identity).not.toContain("motion-icon-swap");
   });
   it("reduced motion: patterns still, final states visible", () => {
-    const reduced = block.slice(block.lastIndexOf("prefers-reduced-motion: reduce"));
+    const motionBlock = block.split("State grammar (Detail30-D)")[0];
+    const reduced = motionBlock.slice(motionBlock.lastIndexOf("prefers-reduced-motion: reduce"));
     expect(reduced).toContain("animation: none");
     expect(reduced).toContain("stroke-dashoffset: 0");
     expect(reduced).not.toContain("opacity: 0");

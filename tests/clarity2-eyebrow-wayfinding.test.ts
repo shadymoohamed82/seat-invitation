@@ -33,7 +33,7 @@ describe("clarity2 eyebrow + wayfinding", () => {
   });
 
   it("templates doors carry a public header above the masthead (cohesion22: signed-in spine read as app bottom-nav)", () => {
-    expect(read("src/app/templates/page.tsx")).toContain("data-public-header");
+    expect(read("src/app/templates/page.tsx")).toContain("<PublicHeader"); // Detail30 one public header
     expect(read("src/app/templates/page.tsx")).not.toContain("wayfinding");
     const header = read("src/components/HostHeader.tsx");
     expect(header).toContain("wayfinding = false");

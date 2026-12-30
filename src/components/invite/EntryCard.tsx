@@ -455,7 +455,7 @@ export default function EntryCard({
         ) : (
           <>
             {qrUrl ? (
-              <img src={qrUrl} alt={dict.entryCode} className="mx-auto h-56 w-56" />
+              <img src={qrUrl} alt={`${dict.entryCode}: ${guest.entryCode}`} width={224} height={224} className="mx-auto h-56 w-56" />
             ) : qrFailed ? null : (
               <DelayedLoading>
                 <LoadingRegion label={dict.nightBeingSet} className="mx-auto h-56 w-56">

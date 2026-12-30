@@ -49,7 +49,7 @@ export default async function OrganizerProfilePage() {
   );
 
   return (
-    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+    <main className="room-interior rise mx-auto max-w-3xl px-4 pb-16 pt-8">
       <HostHeader
         eyebrow={dict.brand}
         title={dict.profilePageTitle}

@@ -111,17 +111,17 @@ html {
    opacity / shadow / border-colour only — no layout motion. */
 .quiet-link {
   text-decoration-color: var(--foil-hairline);
-  transition: color 160ms var(--ds-ease, ease),
-    text-decoration-color 160ms var(--ds-ease, ease);
+  transition: color var(--ds-dur-fast) var(--ds-ease, ease),
+    text-decoration-color var(--ds-dur-fast) var(--ds-ease, ease);
 }
 .quiet-link:hover { text-decoration-color: var(--chrome-accent-solid); }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .btn-gold {
-    transition: transform 160ms var(--ds-ease, ease),
-      box-shadow 160ms var(--ds-ease, ease),
-      background-color 160ms var(--ds-ease, ease),
-      border-color 160ms var(--ds-ease, ease);
+    transition: transform var(--ds-dur-fast) var(--ds-ease, ease),
+      box-shadow var(--ds-dur-fast) var(--ds-ease, ease),
+      background-color var(--ds-dur-fast) var(--ds-ease, ease),
+      border-color var(--ds-dur-fast) var(--ds-ease, ease);
   }
   .btn-gold:hover:not(:disabled) {
     transform: translateY(-1px);
@@ -135,9 +135,9 @@ html {
      a.chrome-card is the landing/organizer tile; .card-hover
      and host-interior cards are the dashboard's. */
   .ds-door, .world-preview, a.chrome-card, .card-hover, .host-interior .card-admin, .host-interior .chrome-card {
-    transition: transform 320ms var(--ds-ease, ease),
-      box-shadow 320ms var(--ds-ease, ease),
-      border-color 320ms var(--ds-ease, ease);
+    transition: transform var(--ds-dur-med) var(--ds-ease, ease),
+      box-shadow var(--ds-dur-med) var(--ds-ease, ease),
+      border-color var(--ds-dur-med) var(--ds-ease, ease);
   }
   .ds-door:hover, .world-preview:hover, a.chrome-card:hover, .card-hover:hover {
     transform: translateY(-4px);
@@ -297,9 +297,9 @@ html[dir="rtl"] .xmas-cta svg { transform: scaleX(-1); }
 .xmas-note svg { flex: none; margin-top: 0.3rem; color: var(--xmas-foil-text); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .xmas-cta {
-    transition: transform 200ms var(--ds-ease, ease),
-      border-color 200ms var(--ds-ease, ease),
-      background-color 200ms var(--ds-ease, ease);
+    transition: transform var(--motion-standard) var(--ds-ease, ease),
+      border-color var(--motion-standard) var(--ds-ease, ease),
+      background-color var(--motion-standard) var(--ds-ease, ease);
   }
   .xmas-cta:hover {
     transform: translateY(-1px);
@@ -436,7 +436,7 @@ html[dir="rtl"] .xmas-cta svg { transform: scaleX(-1); }
   box-shadow: var(--identity-card-shadow);
   font-weight: 600;
   text-decoration: none;
-  transition: top 0.18s ease;
+  transition: top var(--motion-exit) ease;
 }
 .skip-link:focus-visible {
   top: 12px;
@@ -590,7 +590,7 @@ html[dir="rtl"] .chrome-title { letter-spacing: 0; }
 }
 html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .ds-door .door-arrow { transition: transform 220ms var(--ds-ease, ease); }
+  .ds-door .door-arrow { transition: transform var(--motion-standard) var(--ds-ease, ease); }
   .ds-door:hover .door-arrow { transform: translateX(4px); }
   html[dir="rtl"] .ds-door:hover .door-arrow { transform: scaleX(-1) translateX(4px); }
 }
@@ -855,7 +855,7 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
   border: 1px solid color-mix(in srgb, var(--foil-3) 55%, transparent);
   background: color-mix(in srgb, var(--xmas-ink) 6%, transparent);
   color: var(--xmas-ink);
-  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  transition: transform var(--ds-dur-fast) ease, border-color var(--ds-dur-fast) ease, background-color var(--ds-dur-fast) ease;
 }
 .edition-ribbon-cta:hover { transform: translateY(-1px); border-color: var(--foil-3); background: color-mix(in srgb, var(--xmas-ink) 12%, transparent); }
 .edition-ribbon-cta:focus-visible { outline: 2px solid var(--xmas-foil-text); outline-offset: 3px; }
@@ -928,7 +928,7 @@ p { text-wrap: pretty; }
 .wayfinding-brand{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding-inline:.5rem;font-weight:800;color:var(--chrome-ink);text-decoration:none}
 .wayfinding-brand svg{color:var(--chrome-accent-strong)}
 .wayfinding-links{display:flex;flex-wrap:wrap;gap:.25rem;margin:0;padding:0;list-style:none;margin-inline-start:auto}
-.wayfinding-link{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.55rem .85rem;border-radius:999px;font-size:.875rem;font-weight:600;color:var(--chrome-ink-2);text-decoration:none;transition:background .18s ease,color .18s ease}
+.wayfinding-link{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.55rem .85rem;border-radius:999px;font-size:.875rem;font-weight:600;color:var(--chrome-ink-2);text-decoration:none;transition:background var(--motion-exit) ease,color var(--motion-exit) ease}
 .wayfinding-link:hover{color:var(--chrome-ink);background:var(--chrome-bg)}
 .wayfinding-link.is-active{color:var(--chrome-ink);background:var(--chrome-bg);box-shadow:inset 0 0 0 1px var(--chrome-line-strong)}
 .wayfinding-link.is-next{color:var(--chrome-ink);box-shadow:inset 0 0 0 1px var(--foil-2)}
@@ -975,7 +975,7 @@ p { text-wrap: pretty; }
 html[dir="rtl"] .landing-secondary-cta{letter-spacing:0}
 html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
 .landing-secondary-cta:hover{background:var(--chrome-bg);border-color:var(--foil-2)}
-.landing-footer-link{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.55rem .8rem;border-radius:999px;color:var(--chrome-ink-2);font-weight:600;text-decoration:none;transition:background .18s ease,color .18s ease}
+.landing-footer-link{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.55rem .8rem;border-radius:999px;color:var(--chrome-ink-2);font-weight:600;text-decoration:none;transition:background var(--motion-exit) ease,color var(--motion-exit) ease}
 .landing-footer-link svg{color:var(--chrome-accent-strong)}
 .landing-footer-link:hover{color:var(--chrome-ink);background:var(--chrome-surface)}
 .landing-secondary-cta:focus-visible,.landing-footer-link:focus-visible{outline:2px solid var(--chrome-accent-strong);outline-offset:2px}
@@ -994,7 +994,7 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
 .anchor-nav-row{scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,var(--mask-opaque) calc(100% - 2rem),transparent);mask-image:linear-gradient(to right,var(--mask-opaque) calc(100% - 2rem),transparent)}
 .anchor-nav-row::-webkit-scrollbar{display:none}
 [dir="rtl"] .anchor-nav-row{-webkit-mask-image:linear-gradient(to left,var(--mask-opaque) calc(100% - 2rem),transparent);mask-image:linear-gradient(to left,var(--mask-opaque) calc(100% - 2rem),transparent)}
-.anchor-nav-link{position:relative;border-color:var(--chrome-line-strong);color:var(--chrome-ink);text-decoration:none;transition:background .18s ease,color .18s ease}
+.anchor-nav-link{position:relative;border-color:var(--chrome-line-strong);color:var(--chrome-ink);text-decoration:none;transition:background var(--motion-exit) ease,color var(--motion-exit) ease}
 .anchor-nav-link:hover{background:var(--chrome-bg)}
 .anchor-nav-link.is-active{background:var(--chrome-bg);box-shadow:inset 0 0 0 1px var(--chrome-line-strong);font-weight:800}
 .anchor-nav-link.is-active::after{content:"";position:absolute;inset-inline-start:50%;bottom:4px;width:4px;height:4px;border-radius:999px;background:var(--chrome-accent-strong);transform:translateX(-50%)}
@@ -1037,7 +1037,7 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
 }
 .proof-frame { padding: 0.9rem; }
 .landing-secondary-cta {
-  transition: background 180ms ease, border-color 180ms ease, transform 180ms var(--ds-ease, ease);
+  transition: background var(--motion-exit) ease, border-color var(--motion-exit) ease, transform var(--motion-exit) var(--ds-ease, ease);
 }
 .host-interior input:focus-visible,
 .host-interior select:focus-visible,
@@ -1122,3 +1122,42 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
   }
   .motion-success-check-path { stroke-dashoffset: 0; }
 }
+
+/* State grammar (Detail30-D): final state default, entrance no-preference only. */
+.state-notice {
+  display: flex; align-items: flex-start; gap: var(--space-3);
+  border: 1px solid var(--chrome-line); border-radius: var(--radius-surface);
+  background: var(--chrome-surface); color: var(--chrome-ink);
+  padding: var(--space-4); text-align: start;
+}
+.state-notice-mark {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  width: 1.5rem; height: 1.5rem; border-radius: 999px;
+  font-size: .875rem; font-weight: 700; line-height: 1;
+  border: 1px solid var(--chrome-line); color: var(--chrome-ink-2);
+}
+.state-notice-error { background: var(--chrome-danger-bg); border-color: var(--chrome-danger); color: var(--chrome-danger); }
+.state-notice-error .state-notice-mark { background: var(--chrome-danger); border-color: var(--chrome-danger); color: var(--chrome-on-danger); }
+.state-notice-success { background: var(--chrome-success-bg); border-color: var(--chrome-success); color: var(--chrome-success); }
+.state-notice-success .state-notice-mark { border-color: var(--chrome-success); color: var(--chrome-success); }
+.state-notice-info { border-color: var(--chrome-accent-strong); }
+.state-notice-info .state-notice-mark { border-color: var(--chrome-accent-strong); color: var(--chrome-accent-strong); }
+.state-notice-empty { border-style: dashed; color: var(--chrome-ink-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .state-notice { animation: state-notice-in var(--motion-enter) var(--ease-enter) backwards; }
+  @keyframes state-notice-in {
+    from { opacity: 0; transform: translateY(var(--motion-shift)); }
+    to { opacity: 1; transform: none; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .state-notice { animation: none; }
+}
+
+/* Field error + meta text (Lane E S1-2/S2-8/S2-9): consequence
+   text is content — 13px at a proven ink token, never opacity
+   steps; 11px only for non-essential badges with sr-only twin. */
+.field-error { display:flex; gap:var(--space-2); align-items:flex-start; margin-top:var(--space-2); font-size:.875rem; font-weight:600; color:var(--chrome-danger); }
+.field-error-mark { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; width:1.25rem; height:1.25rem; border-radius:999px; background:var(--chrome-danger); color:var(--chrome-on-danger); font-size:.75rem; font-weight:700; }
+.field-error-link { color:inherit; text-decoration:underline; text-underline-offset:2px; }
+.meta-text { font-size:.8125rem; line-height:1.5; color:var(--chrome-ink-2); }

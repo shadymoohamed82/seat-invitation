@@ -266,7 +266,7 @@ export default function ConfirmStep({
               <select
                 value={partyComing ?? heldCount}
                 onChange={(e) => onPartyComing(Number(e.target.value))}
-                className="mt-2 w-full rounded-xl border px-4 py-3"
+                className="mt-2 w-full rounded-xl border px-4 py-3 text-base"
                 style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
               >
                 {comingOptions.map((n) => (
@@ -285,7 +285,7 @@ export default function ConfirmStep({
         {hasMeals && (
           <>
             <h3 className="mt-6 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
-            <div className="mt-4 grid grid-cols-2 gap-4">
+            <div className="mt-4 grid grid-cols-2 gap-4" role="group" aria-label={dict.chooseYourMeal} aria-describedby={hasMeals && !meal ? "meal-required-hint" : undefined}>
               {event.mealOptions.map((m) => (
                 // Step 8 (F P9a): the meal picker ceremony — the plate
                 // mark above the name, a gold selected state, and a
@@ -297,7 +297,7 @@ export default function ConfirmStep({
                   type="button"
                   onClick={() => onMeal(m)}
                   aria-pressed={meal === m}
-                  className="relative rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md"
+                  className="relative min-h-11 break-words rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md [overflow-wrap:anywhere]"
                   style={{
                     borderColor: meal === m ? theme.gold : `${theme.gold}44`,
                     background: meal === m ? `${theme.gold}22` : "transparent",
@@ -338,7 +338,7 @@ export default function ConfirmStep({
                     onAnswers({ ...answers, [q]: e.target.value })
                   }
                   maxLength={200}
-                  className="mt-2 w-full rounded-xl border px-4 py-3"
+                  className="mt-2 w-full rounded-xl border px-4 py-3 text-base"
                   style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
                 />
               </label>
@@ -384,22 +384,22 @@ export default function ConfirmStep({
               </label>
             ))}
           </div>
+          </div>
+        </details>
         <label className="mt-4 block">
           <span className="text-sm font-semibold">{dict.anythingWeShouldKnow}</span>
           <input
             value={note}
             onChange={(e) => onNote(e.target.value)}
             maxLength={280}
-            className="mt-2 w-full rounded-xl border px-4 py-3"
+            className="mt-2 w-full rounded-xl border px-4 py-3 text-base"
             style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
           />
         </label>
-          </div>
-        </details>
         {/* Door mode (§2): what the night will ask at the door —
             read before the guest taps confirm. */}
-        <div data-sticky-reply className="sticky bottom-3 z-10 mt-6 rounded-3xl border p-3 shadow-lg" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
-        <p className="text-center text-sm opacity-70">{doorLine}</p>
+        <div data-sticky-reply className="sticky z-10 mt-6 rounded-3xl border p-3 shadow-lg" style={{ background: theme.surface, borderColor: `${theme.gold}44`, bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
+        <p className="text-center text-sm opacity-80">{doorLine}</p>
         <button
           type="button"
           onClick={onConfirm}
@@ -427,7 +427,7 @@ export default function ConfirmStep({
             Phase 3 (M3): only when meals exist — with no meals the
             button is never meal-disabled. */}
         {hasMeals && !meal && !busy && (
-          <p className="mt-2 text-center text-sm opacity-70">{dict.pickMealFirst}</p>
+          <p id="meal-required-hint" className="mt-2 text-center text-sm opacity-80">{dict.pickMealFirst}</p>
         )}
         {/* Phase 3 (M3): no seat to change on a seatless event. */}
         {hasSeating && guest.mode !== "assigned" && (

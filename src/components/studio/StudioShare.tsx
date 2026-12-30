@@ -70,7 +70,7 @@ export default function StudioShare({
   );
   if (!share) {
     return (
-      <main className="mx-auto max-w-2xl px-4 pb-16 pt-10">
+      <main className="room-interior mx-auto max-w-2xl px-4 pb-16 pt-10">
         <h1 className="font-serif text-3xl font-semibold">
           {dict.sharePrivateHandoverTitle}
         </h1>
@@ -95,14 +95,14 @@ export default function StudioShare({
             href={`/events/${eventId}`}
             className="inline-flex min-h-11 items-center rounded-full border px-5 py-2.5 font-semibold"
           >
-            {dict.continue}
+            {dict.homeOpen}
           </Link>
         </div>
       </main>
     );
   }
   return (
-    <main className="mx-auto max-w-2xl px-4 pb-16 pt-10">
+    <main className="room-interior mx-auto max-w-2xl px-4 pb-16 pt-10">
       <h1 className="font-serif text-3xl font-semibold">{dict.shareGeneralLabel}</h1>
       <p className="chrome-ink-2 mt-2 leading-relaxed">{dict.shareGeneralOpens}</p>
       {alert}
@@ -125,13 +125,13 @@ export default function StudioShare({
           style={primary}
           className="inline-flex min-h-11 items-center rounded-full px-5 py-2.5 font-semibold"
         >
-          {dict.sendWhatsApp}
+          {dict.sendWhatsApp}<span className="sr-only"> {dict.opensWhatsApp}</span>
         </a>
         <Link
           href={`/events/${eventId}`}
           className="inline-flex min-h-11 items-center rounded-full border px-5 py-2.5 font-semibold"
         >
-          {dict.continue}
+          {dict.homeOpen}
         </Link>
       </div>
     </main>

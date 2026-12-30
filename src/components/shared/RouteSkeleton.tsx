@@ -17,7 +17,9 @@
 export type RouteSkeletonVariant =
   | "home" | "dashboard" | "guests" | "settings" | "duplicate"
   | "report" | "templates" | "hall-new" | "trust"
-  | "event-new" | "profile" | "team" | "operator" | "sample" | "docs";
+  | "event-new" | "profile" | "team" | "operator" | "sample" | "docs"
+  | "pricing" | "studio" | "prepared" | "integrations"
+  | "events" | "invite" | "door";
 
 const B = ({ className = "" }: { className?: string }) => (
   <div aria-hidden="true" className={`skeleton ${className}`} />
@@ -146,6 +148,24 @@ const TEMPLATE_HERO_SHAPES = [
   "mt-4 h-[8rem]",
 ] as const;
 
+/** Detail30: public header shape (brand + sign-in + language),
+ *  not the signed-in wayfinding pill — templates/pricing are
+ *  stranger surfaces and the swap must shift nothing. */
+function PublicHeaderSkeleton() {
+  return (
+    <div data-skeleton-public-header className="flex items-center justify-between gap-3">
+      <div className="flex min-h-11 items-center gap-2">
+        <B className="h-7 w-7 rounded-lg" />
+        <B className="h-4 w-28 rounded-full" />
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <B className="h-11 w-24 rounded-full" />
+        <B className="h-11 w-24 rounded-full" />
+      </div>
+    </div>
+  );
+}
+
 export default function RouteSkeleton({
   variant,
   sections = 4,
@@ -259,29 +279,56 @@ export default function RouteSkeleton({
         </main>
       );
     case "templates":
-      // Mirrors the real gallery (Transform4 perf): masthead +
-      // lede, then the 4 launch cards on the 2-abreast shelf
-      // (gallery-shelf breaks at 720px), each with its fixed-
-      // height photo hero (TEMPLATE_HERO_SHAPES) + name/date/
-      // ritual + body shape. No pill row — the page renders
-      // none, and the ghost row pushed every card down on
-      // swap (CLS).
+      // Detail30: mirrors the real gallery — public header,
+      // centred title + lede, then cards in real order (name +
+      // world line, preview, start pill). The old skeleton led
+      // with the signed-in wayfinding pill and hero-first cards,
+      // so arrival jumped (CLS) and answered "where am I" wrong.
       return (
         <main className="mx-auto max-w-5xl px-5 pb-20 pt-6" aria-busy="true">
-          <Header />
-          <B className="mx-auto mt-6 h-4 w-3/5 max-w-xl rounded-full" />
+          <PublicHeaderSkeleton />
+          <B className="mx-auto mt-12 h-12 w-3/5 max-w-md rounded-2xl" />
+          <B className="mx-auto mt-5 h-4 w-3/5 max-w-xl rounded-full" />
+          <B className="mx-auto mt-2 h-4 w-2/5 max-w-md rounded-full" />
           <div data-skeleton-gallery className="mt-8 grid gap-6 min-[720px]:grid-cols-2">
             {rows(4).map((i) => (
               <section key={i} data-skeleton-card className="chrome-card overflow-hidden p-[1.1rem]">
-                <B className={`${TEMPLATE_HERO_SHAPES[i]} w-full rounded-[18px]`} />
+                <B className="h-7 w-32 rounded-full" />
+                <B className="mt-2 h-4 w-3/5 rounded-full" />
+                <B className={`${TEMPLATE_HERO_SHAPES[i]} mt-4 w-full rounded-[18px]`} />
                 <div className="px-5 pb-6 pt-4">
-                  <B className="mx-auto h-7 w-24 rounded-full" />
+                  <B className="mx-auto h-4 w-24 rounded-full" />
                   <B className="mx-auto mt-3 h-9 w-3/5 rounded-full" />
                   <B className="mx-auto mt-3 h-4 w-2/5 rounded-full" />
                 </div>
-                <B className="h-12 w-full rounded-xl" />
-                <B className="mt-5 h-6 w-2/5 rounded-full" />
-                <B className="mt-5 h-11 w-32 rounded-full" />
+                <B className="h-11 w-44 rounded-full" />
+              </section>
+            ))}
+          </div>
+        </main>
+      );
+    case "pricing":
+      // Detail30 (Lane E S2-5): pricing had no loading route and
+      // fell back to the frame-only arch card. Shape = public
+      // header, title, honesty arch card, two amount cards.
+      return (
+        <main className="mx-auto max-w-3xl px-5 pb-24 pt-6 sm:px-8" aria-busy="true">
+          <PublicHeaderSkeleton />
+          <B className="mt-8 h-11 w-44 rounded-2xl" />
+          <B className="mt-3 h-4 w-4/5 max-w-xl rounded-full" />
+          <section className="chrome-card mt-6 rounded-t-[2.5rem] p-5 pt-7 sm:p-6 sm:pt-8">
+            <B className="mx-auto h-8 w-40 rounded-full" />
+            <B className="mx-auto mt-3 h-4 w-4/5 rounded-full" />
+            <B className="mx-auto mt-2 h-4 w-3/5 rounded-full" />
+            <B className="mx-auto mt-5 h-[52px] w-44 rounded-full" />
+          </section>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {rows(2).map((i) => (
+              <section key={i} className="chrome-card p-5 sm:p-6">
+                <B className="h-8 w-32 rounded-full" />
+                <B className="mt-3 h-10 w-40 rounded-xl" />
+                <B className="mt-3 h-4 w-full rounded-full" />
+                <B className="mt-2 h-4 w-3/5 rounded-full" />
               </section>
             ))}
           </div>
@@ -329,6 +376,65 @@ export default function RouteSkeleton({
             <ListCard n={5} className="hidden lg:block" />
             <ListCard n={4} />
           </div>
+        </main>
+      );
+    case "studio":
+      // Studio shape: nav pill, eyebrow+title+what, then steps
+      // beside the guest preview (preview under steps on phone,
+      // exactly where StudioClient puts it) — no jump on swap.
+      return (
+        <main className="room-interior mx-auto max-w-6xl px-4 pb-40 pt-4 sm:pt-6 lg:pb-16" aria-busy="true">
+          <B className="h-11 w-full rounded-full" />
+          <div className="mt-6 max-w-2xl">
+            <B className="h-3 w-28 rounded-full" />
+            <B className="mt-3 h-10 w-3/5 max-w-sm rounded-2xl" />
+            <B className="mt-3 h-4 w-4/5 rounded-full" />
+          </div>
+          <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_380px]">
+            <div className="space-y-3">
+              {rows(5).map((i) => (
+                <B key={i} className={i === 0 ? "h-56 w-full rounded-2xl" : "h-14 w-full rounded-2xl"} />
+              ))}
+            </div>
+            <div data-skeleton-studio-preview className="mx-auto w-full max-w-[390px]">
+              <B className="h-[28rem] w-full rounded-[2rem]" />
+              <B className="mx-auto mt-4 h-11 w-48 rounded-full" />
+            </div>
+          </div>
+        </main>
+      );
+    case "prepared":
+    case "integrations":
+      return (
+        <main className="room-interior mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
+          <Header deep />
+          <ListCard className="mt-8" />
+          <ListCard className="mt-6" n={2} />
+        </main>
+      );
+    // Lane E S2-5 (Detail30-D): events = occasion list;
+    // invite = sealed invitation + one action; door = search +
+    // guest rows (operational, never cinematic). Guest/door
+    // routes mount their own shapes (Lane C); these variants
+    // serve any future mount of this component there.
+    case "events":
+      return (
+        <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
+          <Header /><Stats n={3} /><ListCard className="mt-6" n={4} />
+        </main>
+      );
+    case "invite":
+      return (
+        <main className="mx-auto max-w-md px-5 pb-20 pt-10" aria-busy="true">
+          <B className="h-[30rem] w-full rounded-[2rem]" />
+          <B className="mx-auto mt-6 h-12 w-56 rounded-full" />
+        </main>
+      );
+    case "door":
+      return (
+        <main className="mx-auto max-w-2xl px-4 pb-16 pt-6" aria-busy="true">
+          <B className="h-14 w-full rounded-2xl" />
+          <ListCard className="mt-4" n={5} />
         </main>
       );
     case "trust":

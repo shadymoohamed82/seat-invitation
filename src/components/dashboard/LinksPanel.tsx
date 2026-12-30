@@ -122,7 +122,7 @@ export default function LinksPanel({
         {isGeneral ? (
           <a href={generalWhatsAppHref()} target="_blank" rel="noreferrer"
             className="btn-gold flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
-            {dict.shareOneLink}
+            {dict.shareOneLink}<span className="sr-only"> {dict.opensWhatsApp}</span>
           </a>
         ) : (
           <a href="#links"
@@ -228,7 +228,7 @@ export default function LinksPanel({
                   if (g.isSample || !g.token) {
                     return (
                       <li key={g.id} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
-                        <strong className="block truncate">{g.name}</strong>
+                        <strong className="block truncate" title={g.name}>{g.name}</strong>
                         {g.isSample && <SampleBadge />}
                       </li>
                     );
@@ -241,7 +241,7 @@ export default function LinksPanel({
                         theme={theme}
                         whatsappHref={whatsAppHref(g)}
                         onWhatsApp={() => onInviteSent?.(g.id)}
-                        heading={<strong className="mb-1 block truncate text-sm">{g.name}</strong>}
+                        heading={<strong className="mb-1 block truncate text-sm" title={g.name}>{g.name}</strong>}
                       />
                     </li>
                   );

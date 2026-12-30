@@ -117,15 +117,15 @@ export default function OperatorRecovery() {
   return (
     <section className={card} style={cardStyle} aria-label={dict.operatorRecoveryTitle}>
       <h2 className="font-serif text-2xl font-semibold">{dict.operatorRecoveryTitle}</h2>
-      <p className="mt-1 text-sm opacity-70">{dict.operatorRecoveryBody}</p>
-      <p className="mt-2 text-sm opacity-70">{dict.operatorRecoveryStepUpHint}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.operatorRecoveryBody}</p>
+      <p className="mt-2 text-sm chrome-ink-2">{dict.operatorRecoveryStepUpHint}</p>
 
       {notice ? <ErrorNotice {...notice} /> : null}
 
       {result ? (
         <div className="mt-5" role="status">
           <h3 className="text-base font-bold">{dict.operatorRecoveryDoneTitle}</h3>
-          <p className="mt-1 text-sm opacity-70">{dict.operatorRecoveryDoneBody}</p>
+          <p className="mt-1 text-sm chrome-ink-2">{dict.operatorRecoveryDoneBody}</p>
           <div className="mt-4">
             <p className={label}>{dict.operatorRecoveryLinkLabel}</p>
             <p className="mt-1 break-all font-mono text-sm" dir="ltr">
@@ -185,7 +185,7 @@ export default function OperatorRecovery() {
             <div className="mt-5 rounded-xl border p-4" style={{ borderColor: "var(--gold-hairline-solid)" }}
               role="alertdialog" aria-label={dict.operatorRecoveryConfirmTitle}>
               <p className="text-sm font-bold">{dict.operatorRecoveryConfirmTitle}</p>
-              <p className="mt-1 text-sm opacity-70">{dict.operatorRecoveryConfirmBody}</p>
+              <p className="mt-1 text-sm chrome-ink-2">{dict.operatorRecoveryConfirmBody}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" className={goldBtn} disabled={!ready || busy}
                   onClick={recover}>

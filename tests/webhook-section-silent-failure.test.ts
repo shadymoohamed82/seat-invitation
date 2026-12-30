@@ -138,7 +138,8 @@ describe("WebhookSection secret copy honesty", () => {
       const copy = buttonByText(container, getDict("en").automationWebhookCopy);
       await act(async () => copy!.click());
       await flush();
-      expect(alertText(container)).toContain(getDict("en").error);
+      for (const part of ["errorTitle","errorWhy","errorNext"] as const)
+        expect(alertText(container)).toContain(getDict("en")[part]);
       expect(buttonByText(container, getDict("en").automationWebhookCopied))
         .toBeUndefined();
       // The secret must still be there to copy by hand — and the
@@ -156,7 +157,8 @@ describe("WebhookSection secret copy honesty", () => {
       const copy = buttonByText(container, getDict("ar").automationWebhookCopy);
       await act(async () => copy!.click());
       await flush();
-      expect(alertText(container)).toContain(getDict("ar").error);
+      for (const part of ["errorTitle","errorWhy","errorNext"] as const)
+        expect(alertText(container)).toContain(getDict("ar")[part]);
       expect(buttonByText(container, getDict("ar").automationWebhookCopied))
         .toBeUndefined();
       expect(container.textContent).toContain(SECRET);
@@ -180,7 +182,8 @@ describe("WebhookSection secret copy honesty", () => {
       await act(async () =>
         buttonByText(container, getDict("en").automationWebhookCopied)!.click());
       await flush();
-      expect(alertText(container)).toContain(getDict("en").error);
+      for (const part of ["errorTitle","errorWhy","errorNext"] as const)
+        expect(alertText(container)).toContain(getDict("en")[part]);
       expect(buttonByText(container, getDict("en").automationWebhookCopied))
         .toBeUndefined();
     } finally { cleanup(); }
@@ -198,7 +201,8 @@ describe("WebhookSection create/rotate secret honesty", () => {
         buttonByText(container, getDict("en").automationWebhookRotate)!
           .click());
       await flush();
-      expect(alertText(container)).toContain(getDict("en").error);
+      for (const part of ["errorTitle","errorWhy","errorNext"] as const)
+        expect(alertText(container)).toContain(getDict("en")[part]);
       expect(container.textContent).not.toContain(SECRET);
     } finally { cleanup(); }
   });
@@ -213,7 +217,8 @@ describe("WebhookSection create/rotate secret honesty", () => {
         buttonByText(container, getDict("en").automationWebhookRotate)!
           .click());
       await flush();
-      expect(alertText(container)).toContain(getDict("en").error);
+      for (const part of ["errorTitle","errorWhy","errorNext"] as const)
+        expect(alertText(container)).toContain(getDict("en")[part]);
     } finally { cleanup(); }
   });
 

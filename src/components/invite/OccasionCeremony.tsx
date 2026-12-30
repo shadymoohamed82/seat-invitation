@@ -305,10 +305,7 @@ export default function OccasionCeremony({
     }
     markOpened();
     armHeadingFocus();
-    if (rich?.musicSrc && !musicHidden && audioRef.current) {
-      audioRef.current.volume = 0.55;
-      audioRef.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
-    }
+    // Detail30 (Lane E S1): silence by default — see WeddingCeremony.
   };
 
   const toggleMusic = () => {
@@ -318,6 +315,7 @@ export default function OccasionCeremony({
       audio.pause();
       setPlaying(false);
     } else {
+      audio.volume = 0.55;
       audio.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
     }
   };
@@ -590,7 +588,7 @@ export default function OccasionCeremony({
           <span aria-hidden className={`${styles.eq} ${playing ? styles.eqPlaying : ""}`}>
             <span /><span /><span />
           </span>
-          {dict.filmMusic}
+          {playing ? dict.filmMusicPause : dict.filmMusicPlay}
         </button>
       )}
     </div>

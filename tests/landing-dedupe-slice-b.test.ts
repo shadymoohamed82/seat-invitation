@@ -26,7 +26,7 @@ describe("landing: one clear story", () => {
   it("order: emotion, doors once, one proof, organizer, one how, season, quiet", () => {
     // Slice 2: utilities moved to the explained footer.
     const order = [
-      "data-landing-signin",
+      "<PublicHeader", // Detail30: sign-in lives in the one public header
       "data-landing-hero",
       "data-live-demo-artefact",
       "data-entrances",

@@ -40,13 +40,15 @@ describe("R2-4 landing", () => {
     expect(page).toContain('href="/door"');
     expect(page).toContain("data-utility-guest"); // explained footer utility
     // Slice 2: returning organizer signs in from the top bar.
-    expect(page).toContain("data-organizing-step");
-    expect(page).toContain("dict.landingHostSignIn");
+    expect(page).toContain("<PublicHeader"); // Detail30 one public header
+    expect(read("src/components/design/PublicHeader.tsx")).toContain("dict.landingHostSignIn");
+    expect(page).toContain('data-entrance="organizing"');
     expect(page).toContain("data-utility-door");
   });
   it("order: header/promise, persona doors, demo, journey, footer", () => {
     const at = (s: string) => page.indexOf(s);
-    expect(at("data-landing-signin")).toBeLessThan(at("data-landing-hero"));
+    expect(at("<PublicHeader")).toBeGreaterThan(-1);
+    expect(at("<PublicHeader")).toBeLessThan(at("data-landing-hero"));
     expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
     // Slice B: one how-it-works (SelfServeJourney); the old
     // 4-beat strip (homeJourney*) left the landing.

@@ -10,7 +10,7 @@
  * another world appears above the quiet switch in the footer,
  * the same deliberate exit the template doors use.
  *
- * Semantics: one <main>, one h1 (HostHeader display), h2 per
+ * Semantics: one <main>, one h1 (public masthead), h2 per
  * section, h3 per question, labelled breadcrumb + footer navs,
  * ordered steps. The FAQ rendered here is the FAQ the page's
  * JSON-LD declares — same strings, one source (solutions.ts).
@@ -18,7 +18,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { Dict, Lang } from "@/lib/i18n";
-import HostHeader from "@/components/HostHeader";
+import PublicHeader from "@/components/design/PublicHeader";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
 import Reveal from "@/components/design/Reveal";
@@ -207,8 +207,15 @@ export default function SolutionView({
   const journey = worldJourney(solution.sample, lang);
   return (
     <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
-      <SolutionBreadcrumb dict={dict} lang={lang} current={copy.eyebrow} parent={parent} />
-      <HostHeader display eyebrow={copy.eyebrow} title={copy.title} subline={copy.intro} />
+      <PublicHeader dict={dict} lang={lang} />
+      <div className="mt-4">
+        <SolutionBreadcrumb dict={dict} lang={lang} current={copy.eyebrow} parent={parent} />
+      </div>
+      <header className="relative text-center">
+        <p className="eyebrow eyebrow-gold pt-8 sm:pt-12">{copy.eyebrow}</p>
+        <h1 className="display-promise mx-auto mt-4 max-w-3xl">{copy.title}</h1>
+        <p className="lede mx-auto mt-5 max-w-xl">{copy.intro}</p>
+      </header>
 
       <div
         className={`ds-band ds-band-${solution.persona} ds-grain mt-10`}

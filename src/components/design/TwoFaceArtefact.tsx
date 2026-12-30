@@ -115,10 +115,10 @@ export default function TwoFaceArtefact({
             <span className="night-ticket-lines"><i /><i /></span>
           </span>
         </span>
-        <div hidden={organizer} data-face-panel="guest" className="night-centre">
+        <div hidden={organizer} data-face-panel="guest" className="night-centre face-panel-in" key={organizer ? "g-off" : "guest"}>
           {children}
         </div>
-        <div hidden={!organizer} data-face-panel="organizer" className="night-centre">
+        <div hidden={!organizer} data-face-panel="organizer" className="night-centre face-panel-in" key={organizer ? "organizer" : "o-off"}>
           <Link
             href={organizerHref}
             data-organizer-proof

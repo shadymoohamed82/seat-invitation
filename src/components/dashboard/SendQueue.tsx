@@ -106,7 +106,7 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
         <ul className="mt-3 space-y-2">
           {waitingApproval.map((g) => (
             <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
-              <span><strong>{g.name}</strong>
+              <span className="min-w-0"><strong className="break-words">{g.name}</strong>
                 <span className="ms-2 rounded-full border px-2 py-0.5 text-xs"
                   style={{ background: `${theme.gold}33`, borderColor: `${theme.gold}66` }}>{dict.fromGeneralLink}</span></span>
               <button type="button" onClick={() => onApprove(g.id)}
@@ -118,12 +118,12 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
             const notSent = chaseState(g) === "not-sent";
             return (
               <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
-                <span><strong>{g.name}</strong>{g.isSample && <SampleBadge />}{chip(g)}</span>
+                <span className="min-w-0"><strong className="break-words">{g.name}</strong>{g.isSample && <SampleBadge />}{chip(g)}</span>
                 <a href={waUrl(g, notSent)} target="_blank" rel="noreferrer"
                   onClick={() => (notSent ? onInviteSent(g.id) : onRemind(g.id))}
                   className="pill-action shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
                   style={{ borderColor: `${theme.gold}88` }}>
-                  {notSent ? dict.hnSendInvite : reminded.has(g.id) ? dict.remindOpened : dict.remind}
+                  {notSent ? dict.hnSendInvite : reminded.has(g.id) ? dict.remindOpened : dict.remind}<span className="sr-only"> {dict.opensWhatsApp}</span>
                 </a>
               </li>
             );

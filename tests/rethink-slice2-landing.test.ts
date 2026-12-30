@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const page = readFileSync("src/app/page.tsx", "utf8");
-const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
+const header = readFileSync("src/components/design/PublicHeader.tsx", "utf8"); // Detail30: one public header
 const footer = page.slice(page.indexOf("<footer"));
 
 /**

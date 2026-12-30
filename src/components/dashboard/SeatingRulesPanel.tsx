@@ -29,6 +29,7 @@
  * add/remove and composition.
  */
 import { searchNamesFolded } from "@/lib/shared/guest-filter";
+import { scrollBehavior } from "@/components/shared/room-state";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { formatRulesCount } from "@/lib/i18n-client";
@@ -374,7 +375,7 @@ export default function SeatingRulesPanel({
     );
     setAddError(null);
     setAddDone(null);
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    formRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   }
 
   /** The swap section has no anchor id of its own (Dashboard-owned),
@@ -383,13 +384,13 @@ export default function SeatingRulesPanel({
   function scrollToSwap(): void {
     const anchored = document.getElementById("swap");
     if (anchored) {
-      anchored.scrollIntoView({ behavior: "smooth", block: "start" });
+      anchored.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
       return;
     }
     for (const section of [...document.querySelectorAll("section")]) {
       const heading = section.querySelector("h2");
       if (heading && heading.textContent?.trim() === dict.swapSeats) {
-        section.scrollIntoView({ behavior: "smooth", block: "start" });
+        section.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
         return;
       }
     }

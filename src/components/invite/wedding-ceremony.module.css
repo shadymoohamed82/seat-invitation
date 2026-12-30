@@ -372,7 +372,7 @@
   .envelope:hover, .envelope:active { transform: none; }
 }
 /* Specificity: .eyebrow tracking (0.28em) must not burst the pill. */
-.envelope .tapPill { letter-spacing: 0.08em; font-size: clamp(0.62rem, 2.9vw, 0.74rem); padding-inline: 1.3rem; max-inline-size: 100%; }
+.envelope .tapPill { letter-spacing: 0.08em; font-size: clamp(0.75rem, 3.4vw, 0.82rem); padding-inline: 1.3rem; max-inline-size: 100%; }
 :global(html[dir="rtl"]) .envelope .tapPill { letter-spacing: 0; }
 .eyebrowRow :global(.eyebrow) { letter-spacing: 0.22em; }
 :global(html[dir="rtl"]) .eyebrowRow :global(.eyebrow) { letter-spacing: 0; }

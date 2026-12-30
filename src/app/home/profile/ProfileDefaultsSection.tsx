@@ -43,7 +43,7 @@ export default function ProfileDefaultsSection({
       {/* Event defaults — visibly separate from branding. */}
       <section aria-label={dict.profileDefaultsTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.profileDefaultsTitle}</h2>
-        <p className="mt-1 text-sm leading-relaxed opacity-70">
+        <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
           {dict.profileDefaultsWhat}
         </p>
         <div className="mt-4 space-y-6">
@@ -152,7 +152,7 @@ export default function ProfileDefaultsSection({
               {dict.profileDefaultMealsAdd}
             </button>
             {draft.meals.length >= MAX_MEALS && (
-              <p className="mt-1 text-sm opacity-70">{dict.profileDefaultMealsMax}</p>
+              <p className="mt-1 text-sm chrome-ink-2">{dict.profileDefaultMealsMax}</p>
             )}
             {/* D2 gap fix (market readiness): the "no default"
                 control — the set → unset affordance the venue
@@ -171,7 +171,7 @@ export default function ProfileDefaultsSection({
                 {dict.profileDefaultMealsClear}
               </button>
             ) : (
-              <p className="mt-2 text-sm opacity-70">{dict.profileDefaultMealsNoneHint}</p>
+              <p className="mt-2 text-sm chrome-ink-2">{dict.profileDefaultMealsNoneHint}</p>
             )}
           </div>
 

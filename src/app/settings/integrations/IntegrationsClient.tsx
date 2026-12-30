@@ -13,7 +13,7 @@
  * screen keeps everything visible and says so with the same
  * in-place retry. dict.automationError ("Reload and try again")
  * never renders here — reloading loses a shown-once secret for
- * good, so action failures use the generic dict.error.
+ * good, so action failures use the what/why/next error triple.
  */
 import type { Dict, Lang } from "@/lib/i18n-core";
 import {
@@ -41,12 +41,12 @@ export default function IntegrationsClient(
       )}
       {data !== null && error && (
         <p className="text-sm font-semibold" role="alert">
-          {dict.error}
+          {`${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`}
         </p>
       )}
       {stale && (
         <ErrorNotice
-          title={dict.error} reason={dict.loadFailedWhy}
+          title={dict.errorTitle} reason={dict.loadFailedWhy}
           onRetry={retry} retryBusy={retryBusy}
         />
       )}

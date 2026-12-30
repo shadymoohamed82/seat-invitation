@@ -52,7 +52,7 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
     expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances"));
     // Slice 2: organizing step in its door; guest (lost link) and
     // door staff (tonight) are explained footer utilities, once each.
-    for (const key of ["data-organizing-step", "data-utility-guest", "data-utility-door"])
+    for (const key of ['data-entrance="organizing"', "data-utility-guest", "data-utility-door"])
       expect(count(page, key), key).toBe(1);
     const footer = page.slice(at("<footer"));
     expect(footer).toContain("data-utility-guest");

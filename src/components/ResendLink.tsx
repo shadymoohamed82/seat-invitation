@@ -23,7 +23,7 @@ import { translateKnownMessage } from "@/lib/i18n-client";
 
 export type RecoverPath = "code" | "phone" | "nothing";
 
-const inputClass = "mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm";
+const inputClass = "mt-2 w-full rounded-xl border bg-[var(--chrome-surface)] px-4 py-3 text-base";
 const inputStyle = { borderColor: "#C9A22766" } as const;
 
 export default function ResendLink({
@@ -124,7 +124,7 @@ export default function ResendLink({
         <Choices onChoose={choose} />
       ) : (
         <>
-          <button type="button" onClick={() => choose(null)} className="text-sm font-semibold underline">
+          <button type="button" onClick={() => choose(null)} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
             {dict.recoverBackToChoices}
           </button>
           {error && (
@@ -221,10 +221,10 @@ function CodePath(props: {
           style={inputStyle}
         />
       </label>
-      <button type="button" onClick={props.onFind} disabled={props.busy || missing} className="btn-gold mt-4 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50">
+      <button type="button" onClick={props.onFind} disabled={props.busy || missing} className="btn-gold mt-4 min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50">
         {props.busy ? dict.pendingFindingLink : dict.resendFindLink}
       </button>
-      {!props.busy && missing && <p className="mt-2 text-sm opacity-80">{dict.resendNeedNameCode}</p>}
+      {!props.busy && missing && <p id="recover-missing-code" className="mt-2 text-sm opacity-80">{dict.resendNeedNameCode}</p>}
     </>
   );
 }
@@ -247,16 +247,18 @@ function PhonePath(props: {
           value={props.phone}
           onChange={(e) => props.setPhone(e.target.value)}
           placeholder={dict.phonePlaceholder}
+          type="tel"
+          inputMode="tel"
           dir="ltr"
           autoComplete="tel"
           className={inputClass}
           style={inputStyle}
         />
       </label>
-      <button type="button" onClick={props.onFind} disabled={props.busy || missing} className="btn-gold mt-4 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50">
+      <button type="button" onClick={props.onFind} disabled={props.busy || missing} className="btn-gold mt-4 min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50">
         {props.busy ? dict.recoverPhoneSending : dict.recoverAskHostTitle}
       </button>
-      {!props.busy && missing && <p className="mt-2 text-sm opacity-80">{dict.resendNeedNamePhone}</p>}
+      {!props.busy && missing && <p id="recover-missing-phone" className="mt-2 text-sm opacity-80">{dict.resendNeedNamePhone}</p>}
     </>
   );
 }
@@ -267,10 +269,10 @@ function PhoneNoEvent({ onAskHost, onCode }: { onAskHost: () => void; onCode: ()
     <>
       <h2 className="font-serif mt-3 text-2xl font-semibold">{dict.recoverPhoneNoEventTitle}</h2>
       <p className="mt-2 text-sm leading-relaxed opacity-80">{dict.recoverPhoneNoEventWhy}</p>
-      <button type="button" onClick={onAskHost} className="btn-gold mt-4 w-full rounded-full px-5 py-3 text-sm font-bold">
+      <button type="button" onClick={onAskHost} className="btn-gold mt-4 min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold">
         {dict.recoverHaveNothing}
       </button>
-      <button type="button" onClick={onCode} className="pill-action mt-3 w-full rounded-full border px-5 py-3 text-sm font-semibold" style={{ borderColor: "#C9A22788" }}>
+      <button type="button" onClick={onCode} className="pill-action mt-3 min-h-12 w-full rounded-full border px-5 py-3 text-sm font-semibold" style={{ borderColor: "#C9A22788" }}>
         {dict.recoverHaveCode}
       </button>
     </>
@@ -288,7 +290,7 @@ function AskHost({ name, setName }: { name: string; setName: (v: string) => void
       <p className="mt-1 text-sm leading-relaxed opacity-80">{dict.recoverAskHostWhy}</p>
       <NameField name={name} setName={setName} />
       <p className="mt-4 text-sm font-semibold">{dict.recoverCopyMessageLabel}</p>
-      <div className="mt-2 flex items-start gap-2 rounded-xl border bg-white px-3 py-3" style={inputStyle}>
+      <div className="mt-2 flex items-start gap-2 rounded-xl border bg-[var(--chrome-surface)] px-3 py-3" style={inputStyle}>
         <p className="min-w-0 flex-1 text-sm leading-relaxed">{message}</p>
         <CopyButton text={message} label={dict.recoverCopyMessageButton} />
       </div>
@@ -300,7 +302,7 @@ function AskHost({ name, setName }: { name: string; setName: (v: string) => void
 function RequestReceived() {
   const { dict } = useLang();
   return (
-    <div className="mt-4 rounded-xl border bg-white px-4 py-4" style={inputStyle} role="status">
+    <div className="mt-4 rounded-xl border bg-[var(--chrome-surface)] px-4 py-4" style={inputStyle} role="status">
       <p className="text-sm font-bold">{dict.recoverPhoneRequestTitle}</p>
       <p className="mt-1 text-sm leading-relaxed opacity-80">{dict.recoverPhoneRequestWhy}</p>
     </div>
@@ -312,11 +314,11 @@ function FoundLink({ link }: { link: string }) {
   return (
     <div className="mt-4">
       <p className="text-sm font-semibold">{dict.resendYourLink}</p>
-      <div className="mt-2 flex items-center gap-2 rounded-xl border bg-white px-3 py-2">
+      <div className="mt-2 flex items-center gap-2 rounded-xl border bg-[var(--chrome-surface)] px-3 py-2">
         <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">{link}</code>
         <CopyButton text={link} label={dict.copyLink} />
       </div>
-      <a href={link} className="btn-gold mt-3 block rounded-full px-5 py-3 text-center text-sm font-bold">
+      <a href={link} className="btn-gold mt-3 flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-center text-sm font-bold">
         {dict.resendOpenLink}
       </a>
     </div>

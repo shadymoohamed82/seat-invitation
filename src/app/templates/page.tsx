@@ -10,8 +10,7 @@ import {
   isPersonaId,
   type PersonaId,
 } from "@/lib/shared/persona-front-door";
-import ArchMark from "@/components/design/ArchMark";
-import { LanguageToggle } from "@/components/LanguageProvider";
+import PublicHeader from "@/components/design/PublicHeader";
 import { ThemeToggle } from "@/components/ui";
 import PersonaWorld from "./PersonaWorld";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
@@ -175,18 +174,7 @@ export default async function TemplatesGalleryPage({
       {/* Public header: brand home + sign-in + toggles. The
           signed-in spine read as an app bottom-nav here and
           confused strangers (390px audit 2026-12-22). */}
-      <header data-public-header className="flex items-center justify-between gap-3">
-        <Link href={localizedHref("/", lang)} className="flex min-h-11 min-w-0 items-center gap-2 font-bold">
-          <ArchMark className="h-7 w-7 shrink-0" />
-          <span className="truncate">{dict.brand}</span>
-        </Link>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <Link href={localizedHref("/home", lang)} className="inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-bold" style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
-            {dict.landingHostSignIn}
-          </Link>
-          <LanguageToggle />
-        </div>
-      </header>
+      <PublicHeader dict={dict} lang={lang} />
       <div className="pt-10 text-center sm:pt-14">
         <h1 className="display-promise mx-auto max-w-3xl">{active ? dict[active.titleKey] : dict.galleryTitle}</h1>
         {!active && <p className="lede mx-auto mt-5 max-w-xl">{dict.galleryWhat}</p>}

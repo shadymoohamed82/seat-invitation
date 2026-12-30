@@ -11,11 +11,12 @@ import { describe, expect, it } from "vitest";
 
 const read = (p: string) => readFileSync(p, "utf8");
 
-describe("docs truth at REC-7 snapshot 8b2432b (Design29)", () => {
-  it("STATUS names the live head, CI and contract versions", () => {
+describe("docs truth (REC-7C, head-pointer since Detail30-D)", () => {
+  it("STATUS points at board/CI/health, pins contract versions", () => {
     const s = read("docs/STATUS.md");
-    expect(s).toContain("8b2432bcd400");
-    expect(s).toMatch(/CI #526|#526/);
+    expect(s).toContain("/api/health");
+    expect(s).toMatch(/final-head CI/);
+    expect(s).not.toContain("059f7cf");
     expect(s).toContain("OpenAPI `2.1.0`");
     expect(s).not.toContain("OpenAPI `2.0.0`");
     expect(s).not.toMatch(/Remote `main` head \| `1911fa5/);
@@ -31,9 +32,10 @@ describe("docs truth at REC-7 snapshot 8b2432b (Design29)", () => {
     expect(read("docs/versioning.md")).toContain("`000`–`055` (next free `056`)");
   });
 
-  it("README and ARCHITECTURE name the current head, not only 1911fa5", () => {
+  it("README and ARCHITECTURE point at board/health, no copied head", () => {
     for (const f of ["README.md", "ARCHITECTURE.md"]) {
-      expect(read(f), f).toContain("8b2432b");
+      expect(read(f), f).toContain("/api/health");
+      expect(read(f), f).not.toContain("059f7cf");
     }
   });
 
@@ -51,7 +53,7 @@ describe("docs truth at REC-7 snapshot 8b2432b (Design29)", () => {
     expect(b).toMatch(/launch-essential/i);
     expect(b).toMatch(/deferrable/i);
     for (const needle of [
-      "8b2432bcd400",
+      "/api/health",
       "Shady",
       "real organizer",
       "door",

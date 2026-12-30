@@ -80,7 +80,7 @@ export function useDashboard(eventId: string): DashboardState {
           });
           return true;
         }
-        throw new Error(dict.error);
+        throw new Error(dict.loadFailedTitle);
       }
       const payload = await res.json().catch(() => null) as
         { event?: unknown; guests?: unknown; tables?: unknown; seats?: unknown } | null;
@@ -89,7 +89,7 @@ export function useDashboard(eventId: string): DashboardState {
           !Array.isArray(payload.seats)) {
         // Malformed 200: known data stays, named stale/owed below
         // — never an empty dashboard reading as a fresh load.
-        throw new Error(dict.error);
+        throw new Error(dict.loadFailedTitle);
       }
       setData(payload as never);
       setError(null);
@@ -111,7 +111,7 @@ export function useDashboard(eventId: string): DashboardState {
       setError(dict.loadFailedTitle);
       return false;
     }
-  }, [eventId, dict.error]);
+  }, [eventId, dict.loadFailedTitle]);
 
   // Live updates, cheaply: this is the dashboard's ONLY poller
   // (S-17 — the approval queue refreshes off the same tick, whose

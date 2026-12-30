@@ -215,7 +215,7 @@ export const en = {
   unknownCodeNext: "Check the code on the guest's card and try again.",
   errorTitle: "Something went wrong",
   errorWhy: "We couldn't complete that.",
-  errorNext: "Try again — if it keeps happening, refresh the page.",
+  errorNext: "Try again — nothing was changed or sent. If it keeps happening, refresh the page.",
   // Load failure (v2.23): a page that never loaded is not "nothing
   // was saved" — nothing was being saved. The WHY names the cause
   // the product can see (the server could not be reached).
@@ -471,9 +471,12 @@ export const en = {
   demoClaim: "Get a management link for this demo",
   demoClaimWhat:
     "Take a management link if you want one saved for this event — it also unlocks the Reset demo button below.",
-  hostGateTitle: "This dashboard is private",
+  hostGateTitle: "This occasion is private",
   hostGateWhy:
-    "Only the owning account or the management link opens this page. Paste your management link below — or create one if this event has none yet.",
+    "Only the account that owns this occasion — or a team member it invited — can open this page. Sign in with that account and you are in.",
+  hostGateSignInWhat: "Sign in with the owning account. Your occasions are waiting there, all in one place.",
+  hostGateLegacyTitle: "Old management link? Recover with it",
+  hostGateLegacyWhat: "Occasions from before accounts opened with a management link. If you still hold that link — or its recovery code — use it here once, then save the occasion to your account so you never need the link again.",
   // v2.5 (A15): the "shown once" sentence is GONE — the management link
   // stays retrievable in the host-gated Who can manage panel, so the
   // copy says where it lives instead of warning it will vanish.
@@ -495,6 +498,9 @@ export const en = {
   accountEmail: "Email",
   accountPassword: "Password",
   accountPasswordPlaceholder: "At least 12 characters",
+  passwordShow: "Show password",
+  passwordHide: "Hide password",
+  opensWhatsApp: "(opens WhatsApp in a new tab)",
   accountSignIn: "Sign in",
   accountCreate: "Create account",
   accountNeedAccount: "No account yet? Create one — it takes a minute.",
@@ -1175,7 +1181,7 @@ export const en = {
   operatorSourceLabel: "Source",
   operatorSourceRefLabel: "Order reference (optional)",
   operatorReasonLabel: "Reason (written in the audit log)",
-  operatorGrantButton: "Grant pass",
+  operatorEnterTargetFirst: "Enter the account identifier to continue.", operatorGrantButton: "Grant pass",
   operatorLedgerTitle: "Ledger — who paid",
   operatorAuditTitle: "Audit log",
   operatorSearchLabel: "Search accounts or events",
@@ -2255,7 +2261,7 @@ export const en = {
   hallPhotoWhat: "Optional photo, remembered with the hall — we suggest a map from it, you check and fix it before saving. Nothing is faked.",
   hallReadPhotoAction: "Read the photo",
   hallOneTapTitle: "New event in {hall}",
-  hallEventNameLabel: "Event or client name",
+  hallEnterNameDateFirst: "Enter a name and a date to continue.", hallEventNameLabel: "Event or client name",
   hallEventDateLabel: "Date and time",
   hallConflictWarning: "This hall already has {name} on that day. You can still create it — you decide.",
   hallConflictCheckFailed: "We couldn't check this hall's calendar for that day, so another event may already be there. Try again, or create knowing the check didn't run.",
@@ -3149,6 +3155,7 @@ export const en = {
   hnCopied: "Copied",
   hnFollowUp: "Follow up on WhatsApp",
   hnNoShowsNone: "Everyone who confirmed arrived.",
+  hnCountUnit: "people",
   authBetterOr: "or",
   authBetterGoogle: "Continue with Google",
   authBetterMicrosoft: "Continue with Microsoft",
@@ -3359,7 +3366,7 @@ export const en = {
 
 
   // Newcomer guided first steps in the Studio (2026-12-17).
-  studioGuideEyebrow: "Make your invitation", studioGuideWhat: "Start with your names. Everything else can wait, and nothing here is fixed — change any of it before your guests see it.", studioGuideStepOccasion: "Occasion", studioGuideStepNames: "Names", studioGuideStepDesign: "Design",
+  studioGuideEyebrow: "Make your invitation", studioSavedOnDevice: "Saved on this device · {time}", studioRestoredDraft: "Welcome back — your saved choices are here, exactly as you left them.", studioGuideWhat: "Start with your names. Everything else can wait, and nothing here is fixed — change any of it before your guests see it.", studioGuideStepOccasion: "Occasion", studioGuideStepNames: "Names", studioGuideStepDesign: "Design",
   studioGuideStepShare: "Share", studioGuideExample: "Start from an example", studioGuideStepDetails: "Details", studioSeeGuestView: "See it as guests see it", studioPreviewTapHint: "Tap to open it as your guests will — then tap any part to edit it.", studioPublish: "Publish & get my link", studioMoreLooks: "More looks", studioFewerLooks: "Fewer looks", studioChipReplyInstant: "Replies: confirmed straight away", studioChipReplyApproval: "Replies: you confirm each one", studioChipsNote: "That is exactly how it will be. A hall, meals or a door check can be added later in Settings — nothing is forced.", studioExamplePlaceWedding: "The Palm Court, Cairo", studioExamplePlaceEngagement: "The Garden Terrace, Alexandria", studioExamplePlaceBirthday: "The Rooftop, Zamalek", studioExamplePlaceGraduation: "The University Hall, Giza", studioWorldKeeps: "Your names, date and place stay exactly as they are — only the world changes.", studioGuestTest: "Try it as a guest", studioGuestTestWhat: "Open it and reply exactly as your guests will. This is a test — nothing is saved or sent.", studioGuestTestBack: "Back to editing", studioGuestTestName: "Your name as a guest", studioGuestTestAccept: "I'll be there", studioGuestTestDecline: "I can't make it", studioGuestTestAccepted: "That is what your guest sees — confirmed. Nothing was saved; this was only a test.", studioGuestTestDeclined: "That is what your guest sees when they decline. Nothing was saved; this was only a test.", studioShareCardTitle: "What your guests see in WhatsApp", studioShareCardWhat: "This card appears when you send the link yourself. Nothing is ever sent for you.", studioShareCardDateHint: "Add the date and it appears here, exactly as your guests will see it.", studioShareCardPrivateWhat: "Each guest's own link shows this same card when you send it yourself. Their name is not on the card — it greets them inside the invitation. Nothing is ever sent for you.", studioConfirmTitle: "Ready when you are", studioNextGeneral: "Next: publishing creates your occasion and its one link. You send that link yourself — nothing is sent automatically.", studioNextPrivate: "Next: publishing creates your occasion. Then you add your guests, and each person gets their own link for you to send yourself.", studioNextReplyInstant: "Replies are confirmed straight away, and you follow them with your guests.", studioNextReplyApproval: "Each reply waits for your word before it is confirmed.", studioNextAccount: "Exploring and editing needed no account. An account is only asked for now, to save and publish — your draft stays on this device until then.", studioPublishPrivate: "Publish my invitation", studioResumeMismatch: "This occasion was already created from this draft, so edits you made after that were not applied here. Open your occasion to change its name, date or link there.", studioDesignAlreadySaved: "Your design was already saved from this draft — keep editing it in the editor.", studioResumeRefused: "This draft was published from another account, so it cannot be finished from here. Sign in with the original account, or discard this draft and start again.", studioDiscardDraft: "Discard this draft",
   studioExampleTextWedding: "Together with our families, we invite you to celebrate our wedding.", studioExampleTextEngagement: "We are engaged — come and celebrate the beginning with us.", studioExampleTextBirthday: "Thirty looks good. Come and celebrate with me.", studioExampleTextGraduation: "The degree is done. Come and celebrate what comes next.", studioExampleWelcome: "Welcome", studioExampleCelebration: "The celebration begins", designDirectionsTitle: "Three other directions", designDirectionsWhat: "Tell the little bear the feeling of your night, and he brings three genuinely different looks — with your names on them. Nothing changes until you confirm one, and nothing is ever sent for you.", designTasteLabel: "The feeling you want", designTastePlaceholder: "Luxury white and gold, formal…", designDirectionsAsk: "Show me three directions", designSaveVersion: "Save this design as a version", designSaveFirstVersion: "Save my invitation as the first version", designVersionLine: "Design version {version}", designVersionByYou: "saved by you", designVersionFromDirection: "from a direction you confirmed", designDirectionApply: "Use this direction", designConfirmTitle: "Use {name}?", designConfirmWhat: "Your names, words, photo and programme stay exactly as they are — only the look changes, as a new design version you can keep editing above. Nothing is sent to your guests.", designApplied: "Saved as your new design version — your guests now open the invitation in this look. Keep editing it above whenever you like.", designSaveFailed: "That design version could not be saved. Your invitation above is unchanged — try again.", designSignInNeeded: "Design versions belong to your account. Sign in with the account that owns this occasion to save versions and see other directions.", designDirectionsEmpty: "No different direction fits that feeling yet. Try other words — a garden, a night, something quiet.", errNoDesignHeadTitle: "Save the first design version first", errNoDesignHeadWhy: "Other directions are new versions of a saved design, and this invitation has no saved version yet.", errNoDesignHeadNext: "Save your invitation as the first version, then ask for three directions.", aiPanelChipDesignLook: "Design the look with me", aiDesignTastePrompt: "Tell me the feeling of your night in your own words, and I will bring three genuinely different looks — with your names on them. Nothing changes until you confirm one.", aiDesignStudioConfirmWhat: "Your names, words, photo and programme stay exactly as they are — only the look changes in your draft, and it becomes your first design version when you save. Nothing is sent to anyone.", aiDesignNoHead: "Save your invitation as the first design version first — then I can bring you other directions as new versions of it.", aiDesignApplied: "Done — saved as your new design version. Your guests now open the invitation in this look, and you can keep editing it in the editor.", aiDesignStudioApplied: "Done — your draft now wears this look. Keep editing it here; it becomes your first design version when you save.",
 

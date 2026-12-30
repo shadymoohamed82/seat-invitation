@@ -80,14 +80,14 @@ describe("landing + nav: organizer prominent, core first, occasions quiet", () =
     const page = read("src/app/page.tsx");
     const at = (s: string) => page.indexOf(s);
     expect(page).not.toContain("<OrganizerNav");
-    expect(at("data-organizing-step")).toBeGreaterThan(-1);
+    expect(at('data-entrance="organizing"')).toBeGreaterThan(-1);
     expect(at("data-entrances")).toBeLessThan(at("<footer"));
     // Slice B dedupe supersedes check5-B order: doors first,
     // then the one (company) proof; never repeated after occasions.
     expect(at("data-live-demo-artefact")).toBeLessThan(at("data-entrances")); // proof in hero
     // Slice 2: returning organizer signs in from the top bar.
     expect(page).toContain("Start organizing"); // organizing door step
-    expect(page).toContain("dict.landingHostSignIn");
+    expect(page).toContain("<PublicHeader"); // Detail30: sign-in in the one header
   });
 
   it("band is one door into the organizer home; tiles live on /home", () => {
@@ -133,8 +133,8 @@ describe("gallery: core family first, quiet families collapsed", () => {
     // gallery wears the public header (brand home + sign-in
     // + toggles) and the organizing entrance stays a named
     // 44px link — organizer journey visible, no app chrome.
-    expect(page).toContain("data-public-header");
-    expect(page).toContain("dict.landingHostSignIn");
+    expect(page).toContain("<PublicHeader");
+    expect(page).toContain("<PublicHeader"); // Detail30: sign-in in the one header
     expect(page).toContain('data-organizing-entrance className="quiet-link inline-flex min-h-11');
     expect(page).not.toContain("<HostHeader");
     expect(page).not.toContain("<OrganizerNav");

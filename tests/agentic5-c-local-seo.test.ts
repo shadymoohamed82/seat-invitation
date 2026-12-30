@@ -277,7 +277,8 @@ describe("one next step, own world, internal linking", () => {
     expect(view).toContain("PersonaPhoto persona={solution.persona}");
     expect(view).toContain('localizedHref("/solutions/egypt", lang)');
     expect(view).toContain("parent");
-    expect(view).not.toContain("<h1"); // HostHeader display owns the one h1
+    expect(view.split("<h1").length - 1).toBe(1); // Detail30: view owns the one h1 (PublicHeader has none)
+    expect(read("src/app/solutions/[slug]/page.tsx")).not.toContain("<h1");
   });
 
   it("i18n dictionaries untouched at their exact caps", () => {

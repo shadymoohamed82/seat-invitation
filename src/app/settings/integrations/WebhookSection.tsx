@@ -15,7 +15,7 @@
  * rotate whose response carries no secret is an alert (never
  * silent done, and any older secret on screen is dropped — a
  * rotate may have just invalidated it), and the error copy is
- * the generic dict.error, never automationError: its "reload"
+ * the what/why/next error triple, never automationError: its "reload"
  * advice would lose the secret for good. Load/empty/busy
  * honesty is the parent's (IntegrationsClient gates on data/
  * error; the overview hook alerts and finally-clears busy, and
@@ -164,7 +164,7 @@ export default function WebhookSection(
 
           {secretMissing && (
             <p className="mt-5 text-sm font-semibold" role="alert">
-              {dict.error}
+              {`${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`}
             </p>
           )}
 
@@ -188,7 +188,7 @@ export default function WebhookSection(
               </button>
               {copyFailed && (
                 <p className="text-sm font-semibold" role="alert">
-                  {dict.error}
+                  {`${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`}
                 </p>
               )}
             </div>

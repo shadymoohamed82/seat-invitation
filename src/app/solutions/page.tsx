@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/shared/public-lang";
-import HostHeader from "@/components/HostHeader";
+import PublicHeader from "@/components/design/PublicHeader";
 import Reveal from "@/components/design/Reveal";
 import { siteBase } from "@/lib/shared/site-url";
 import {
@@ -95,13 +95,13 @@ export default async function SolutionsIndexPage() {
         }}
       />
       <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
-        <SolutionBreadcrumb dict={dict} lang={lang} />
-        <HostHeader
-          display
-          eyebrow={labels.solutions}
-          title={copy.title}
-          subline={copy.intro}
-        />
+        <PublicHeader dict={dict} lang={lang} />
+        <div className="mt-4"><SolutionBreadcrumb dict={dict} lang={lang} /></div>
+        <header className="relative text-center">
+          <p className="eyebrow eyebrow-gold pt-8 sm:pt-12">{labels.solutions}</p>
+          <h1 className="display-promise mx-auto mt-4 max-w-3xl">{copy.title}</h1>
+          <p className="lede mx-auto mt-5 max-w-xl">{copy.intro}</p>
+        </header>
         <div className="mt-12 space-y-6">
           {SOLUTION_SLUGS.map((slug) => {
             const solution = SOLUTIONS[slug];
@@ -141,11 +141,11 @@ export default async function SolutionsIndexPage() {
                   <p className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
                     <Link
                       href={localizedHref(solution.path, lang)}
-                      aria-label={world.title}
                       className="solution-world-open inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
                       style={{ color: "var(--w-ink)" }}
                     >
-                      {world.eyebrow} ›
+                      {lang === "ar" ? `افتح ${world.eyebrow}` : `Open ${world.eyebrow}`}{" "}
+                      <span aria-hidden="true" className="inline-block rtl:-scale-x-100">›</span>
                     </Link>
                     <Link
                       href={sampleHref(solution.sample)}
@@ -175,10 +175,10 @@ export default async function SolutionsIndexPage() {
             <p className="mt-4">
               <Link
                 href={localizedHref(EGYPT_OCCASIONS_PATH, lang)}
-                aria-label={EGYPT_OCCASIONS_INDEX[lang].title}
                 className="solution-world-open inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
               >
-                {labels.egyptOccasions} ›
+                {lang === "ar" ? `افتح ${labels.egyptOccasions}` : `Open ${labels.egyptOccasions}`}{" "}
+                <span aria-hidden="true" className="inline-block rtl:-scale-x-100">›</span>
               </Link>
             </p>
           </article>

@@ -170,7 +170,7 @@ export default function HostGate({
   }
 
   return (
-    <main className="mx-auto max-w-xl px-4 ai-icon-safe-area pt-16">
+    <main className="room-interior mx-auto max-w-xl px-4 ai-icon-safe-area pt-16">
       <header className="flex items-start justify-between gap-4">
         <div>
           <p className="eyebrow eyebrow-gold">
@@ -211,13 +211,29 @@ export default function HostGate({
           </button>
         </div>
       ) : (
-        <div className="mt-6 space-y-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-5" style={{ borderColor: "var(--gold-hairline)" }}>
+        <>
+        {/* Account first (settled 2026-12-14): sign-in is the way
+            in; the old management link is labelled recovery in a
+            disclosure below, never the headline instruction. */}
+        <section className="chrome-card mt-6 p-5" data-host-gate-signin>
+          <h2 className="font-serif text-xl font-semibold">{dict.accountSignIn}</h2>
+          <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{dict.hostGateSignInWhat}</p>
+          <Link href="/home"
+            className="btn-gold mt-4 inline-flex min-h-11 items-center rounded-full px-6 py-3 text-sm font-bold">
+            {dict.accountSignIn}
+          </Link>
+        </section>
+        <details className="mt-4 rounded-2xl border p-5" data-host-gate-legacy
+          style={{ borderColor: "var(--gold-hairline)" }} open={invalidLink || undefined}>
+          <summary className="min-h-11 cursor-pointer text-sm font-bold">{dict.hostGateLegacyTitle}</summary>
+          <p className="mt-2 text-sm leading-relaxed chrome-ink-2">{dict.hostGateLegacyWhat}</p>
+        <div className="mt-4 space-y-4">
           <label className="block">
             <span className="eyebrow chrome-ink-2">{dict.hostLink}</span>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={dict.hostGatePlaceholder}
+              placeholder={dict.hostGatePlaceholder} autoComplete="off" spellCheck={false} aria-invalid={error ? true : undefined}
               dir="ltr"
               className="mt-2 w-full rounded-xl border bg-[var(--chrome-surface)] px-4 py-3 text-sm"
               style={{ borderColor: "var(--gold-hairline-strong)" }}
@@ -337,6 +353,8 @@ export default function HostGate({
             </div>
           )}
         </div>
+        </details>
+        </>
       )}
     </main>
   );

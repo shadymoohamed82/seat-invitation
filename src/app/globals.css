@@ -2266,6 +2266,38 @@ html[dir="rtl"] .stat-ledger .tabular-nums { letter-spacing: 0; }
   min-height: var(--screen-touch);
   border-radius: 10px;
 }
+/* Detail30 lane B: the touch + field grammar host-interior
+   already had, extended to the rooms that never wore it
+   (studio, organizer home, account, operator, integrations).
+   44px floor for pill actions and fields; 16px field text so
+   iOS Safari never auto-zooms and strands the layout (Lane E
+   S2-4). One grammar, worn by class — not per-button craft. */
+.room-interior button.rounded-full,
+.room-interior a.rounded-full {
+  min-height: var(--screen-touch);
+}
+.room-interior input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+.room-interior select {
+  min-height: var(--screen-touch);
+  font-size: 1rem;
+}
+.room-interior textarea { font-size: 1rem; }
+.room-interior label:has(> input[type="checkbox"]),
+.room-interior label:has(> input[type="radio"]) {
+  min-height: var(--screen-touch);
+  cursor: pointer;
+}
+.room-interior details > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--screen-touch);
+  cursor: pointer;
+}
+.host-interior input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+.host-interior select,
+.host-interior textarea {
+  font-size: 1rem;
+}
 .host-interior details > summary:focus-visible {
   outline: var(--screen-focus);
   outline-offset: 2px;
@@ -3023,3 +3055,82 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 .door-visual-rows i:nth-child(2) { inline-size: 58%; }
 .door-visual-rows i:nth-child(3) { inline-size: 70%; }
 .shape-shell [data-landing-hero] .display-promise { max-inline-size: 19ch; }
+
+/* ---- Detail30 Lane A: public-face detail polish -------------
+   Waheed: emotion first (artefact), measured 60-30-10 (gold =
+   CTA/seal/thread only), one distinct element + one next step
+   per screen, choice diet (duplicate icon deleted in markup).
+   Annoyances fixed at root: washed hover cards, AR tracking,
+   clipped mobile scene labels, RTL row gradient, invisible
+   dark template start, instant face swap, orphan header. */
+html[dir="rtl"] .tracking-wide { letter-spacing: 0; }
+.public-header-signin { border-color: var(--chrome-line-strong); color: var(--chrome-ink); }
+.public-header-brand:hover, .public-header-signin:hover { opacity: 1; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .public-header-signin { transition: background-color var(--ds-dur-fast) var(--ds-ease), transform var(--ds-dur-fast) var(--ds-ease); }
+  .public-header-signin:hover { background: var(--chrome-surface); transform: translateY(-1px); }
+  .public-header-signin:active { transform: translateY(0) scale(0.98); }
+}
+/* Whole-card doors: hover lifts, never washes the words out
+   (global a:hover opacity .85 read as disabled). Arrow answers. */
+.door-bento:hover, .world-preview:hover, .solution-world-card a:hover { opacity: 1; }
+.door-bento .door-arrow { transition: transform var(--ds-dur-fast) var(--ds-ease); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .door-bento:hover .door-arrow { transform: translateX(3px); }
+  html[dir="rtl"] .door-bento:hover .door-arrow { transform: translateX(-3px) scaleX(-1); }
+}
+.door-bento:focus-visible { outline: var(--screen-focus); outline-offset: 3px; }
+/* Organizer rows: gold segment starts at inline-start in RTL too. */
+html[dir="rtl"] .door-visual-rows i {
+  background: linear-gradient(-90deg, var(--brand-gold) 0 0.8rem, color-mix(in srgb, currentColor 18%, transparent) 0.8rem);
+}
+/* Mobile night scene: side cards were clipped by the frame and
+   their labels squeezed to 3.4rem. Smaller cards, full label,
+   centre keeps the stage; verdict may wrap, never clip. */
+.night-verdict { max-inline-size: calc(100% - 1.5rem); white-space: normal; text-align: center; }
+@media (max-width: 767px) {
+  .night-centre { inline-size: min(18.5rem, 68%); }
+  .night-card { inline-size: 5.6rem; padding: 0.55rem; }
+  .night-card-hall { inset-inline-start: 0.55rem; inset-block-start: 13%; }
+  .night-card-door { inset-inline-end: 0.55rem; inset-block-start: 67%; }
+  /* Labels hide on phones: the centre arch would clip them
+     mid-word (broken detail). Cards stay as visual proof;
+     words live in the switch + organizer rows. */
+  .night-card-label { display: none; }
+}
+/* Face swap: the incoming face settles (transform/opacity only,
+   from visible — never a blank first paint). */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes face-panel-in {
+    from { opacity: 0.35; transform: translateY(8px) scale(0.992); }
+    to { opacity: 1; transform: none; }
+  }
+  .face-panel-in { animation: face-panel-in 380ms var(--ds-ease) backwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .face-panel-in { animation: none; }
+  .door-bento .door-arrow, .public-header-signin { transition: none; }
+  .door-bento:hover .door-arrow, .public-header-signin:hover { transform: none; }
+}
+/* Template card: start pill ink is chrome ink in both themes
+   (world paper-ink vanished on the dark card); preview pill
+   names the tap before it happens. */
+.template-start { color: var(--chrome-ink); background: var(--chrome-surface); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .template-start { transition: transform var(--ds-dur-fast) var(--ds-ease), box-shadow var(--ds-dur-fast) var(--ds-ease); }
+  .template-start:hover { opacity: 1; transform: translateY(-1px); box-shadow: var(--ds-shadow); }
+  .template-start:active { transform: translateY(0) scale(0.98); }
+}
+.world-preview-open {
+  background: var(--chrome-ink); color: var(--chrome-bg);
+  box-shadow: 0 8px 20px -10px var(--alpha-night-45);
+}
+/* Pricing: the Complete amount is the one distinct card. */
+.pricing-headline { box-shadow: var(--shape-shadow-gold, var(--ds-shadow)); }
+@media (min-width: 640px) {
+  .pricing-headline { transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .template-start { transition: none; }
+  .template-start:hover, .template-start:active { transform: none; }
+}

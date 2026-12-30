@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
-import HostHeader from "@/components/HostHeader";
+import PublicHeader from "@/components/design/PublicHeader";
 import Reveal from "@/components/design/Reveal";
 import { siteBase } from "@/lib/shared/site-url";
 import {
@@ -75,17 +75,15 @@ export default async function EgyptOccasionsPage() {
         }}
       />
       <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
-        <SolutionBreadcrumb
-          dict={dict}
-          lang={lang}
-          current={labels.egyptOccasions}
-        />
-        <HostHeader
-          display
-          eyebrow={labels.egyptOccasions}
-          title={copy.title}
-          subline={copy.intro}
-        />
+        <PublicHeader dict={dict} lang={lang} />
+        <div className="mt-4">
+          <SolutionBreadcrumb dict={dict} lang={lang} current={labels.egyptOccasions} />
+        </div>
+        <header className="relative text-center">
+          <p className="eyebrow eyebrow-gold pt-8 sm:pt-12">{labels.egyptOccasions}</p>
+          <h1 className="display-promise mx-auto mt-4 max-w-3xl">{copy.title}</h1>
+          <p className="lede mx-auto mt-5 max-w-xl">{copy.intro}</p>
+        </header>
         <div className="mt-12 space-y-6">
           {LOCAL_SOLUTION_SLUGS.map((slug) => {
             const occasion = LOCAL_SOLUTIONS[slug].copy[lang];
@@ -99,10 +97,10 @@ export default async function EgyptOccasionsPage() {
                   </p>
                   <Link
                     href={LOCAL_SOLUTIONS[slug].path}
-                    aria-label={occasion.title}
-                    className="solution-world-open quiet-link mt-3 text-sm font-semibold"
+                    className="solution-world-open quiet-link mt-3 inline-flex min-h-11 items-center text-sm font-semibold"
                   >
-                    {occasion.eyebrow} ›
+                    {lang === "ar" ? `افتح ${occasion.eyebrow}` : `Open ${occasion.eyebrow}`}{" "}
+                    <span aria-hidden="true" className="inline-block rtl:-scale-x-100">›</span>
                   </Link>
                   <Link
                     href={sampleHref(LOCAL_SOLUTIONS[slug].sample)}

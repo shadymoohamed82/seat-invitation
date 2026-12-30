@@ -47,7 +47,7 @@ export default function DashboardHeader({
         >
           <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span>
         </Link>
-        <h1 className="min-w-0 flex-1 truncate text-xl font-semibold leading-tight">
+        <h1 className="min-w-0 flex-1 truncate text-xl font-semibold leading-tight" title={demoEventName(event.id, event.name, lang)}>
           <SansDigits text={demoEventName(event.id, event.name, lang)} />
         </h1>
         <div className="flex shrink-0 items-center gap-1">

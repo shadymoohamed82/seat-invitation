@@ -176,7 +176,7 @@ export default function OperatorClient({
 
       <section className={card} style={cardStyle} aria-label={dict.operatorStepUpTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.operatorStepUpTitle}</h2>
-        <p className="mt-1 text-sm opacity-70">{dict.operatorStepUpBody}</p>
+        <p className="mt-1 text-sm chrome-ink-2">{dict.operatorStepUpBody}</p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <div className="min-w-56 flex-1">
             <label className={label} htmlFor="op-password">{dict.operatorPasswordLabel}</label>
@@ -227,9 +227,12 @@ export default function OperatorClient({
           </div>
         </div>
         <button type="button" className={`${goldBtn} mt-4`} disabled={busy || !target.trim()}
-          onClick={grant}>
+          aria-busy={busy} onClick={grant}>
           {dict.operatorGrantButton}
         </button>
+        {!busy && !target.trim() && (
+          <p className="chrome-ink-2 mt-2 text-sm">{dict.operatorEnterTargetFirst}</p>
+        )}
         <div className="mt-6 flex flex-wrap items-end gap-3">
           <div className="min-w-56 flex-1">
             <label className={label} htmlFor="op-search">{dict.operatorSearchLabel}</label>
@@ -257,12 +260,12 @@ export default function OperatorClient({
       {funnelEnabled ? (
       <section id="operator-activation" className={card} style={cardStyle} aria-label={dict.operatorActivationTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.operatorActivationTitle}</h2>
-        <p className="mt-1 text-sm opacity-70">{dict.operatorActivationBody}</p>
+        <p className="mt-1 text-sm chrome-ink-2">{dict.operatorActivationBody}</p>
         <h3 className="mt-5 text-sm font-bold uppercase tracking-widest">
           {dict.operatorActivationQueueTitle}
         </h3>
         {requests.length === 0 ? (
-          <p className="mt-2 text-sm opacity-70">{dict.operatorActivationQueueEmpty}</p>
+          <p className="mt-2 text-sm chrome-ink-2">{dict.operatorActivationQueueEmpty}</p>
         ) : (
           <ul className="mt-2 space-y-2 text-sm">
             {requests.map((r) => (
@@ -273,7 +276,7 @@ export default function OperatorClient({
                   {" · "}{r.eventName ?? r.eventId}{" · "}{channelLabel(r.channel)}
                   {" · "}{day(r.createdAt)}
                 </button>
-                {r.note ? <span className="opacity-70"> — {r.note}</span> : null}
+                {r.note ? <span className="chrome-ink-2"> — {r.note}</span> : null}
               </li>
             ))}
           </ul>
@@ -311,7 +314,7 @@ export default function OperatorClient({
         {issuedCode ? (
           <div className="mt-5" role="status">
             <p className="font-mono text-xl font-bold" dir="ltr">{issuedCode}</p>
-            <p className="mt-1 text-sm opacity-70">{dict.operatorActivationCodeOnce}</p>
+            <p className="mt-1 text-sm chrome-ink-2">{dict.operatorActivationCodeOnce}</p>
             <div className="mt-2">
               <CopyButton text={issuedCode} label={dict.activationCodeLabel} />
             </div>
@@ -328,7 +331,7 @@ export default function OperatorClient({
             onChange={(e) => setMoveTarget(e.target.value)} dir="ltr" />
         </div>
         {passes.length === 0 ? (
-          <p className="mt-4 text-sm opacity-70">{dict.operatorEmptyLedger}</p>
+          <p className="mt-4 text-sm chrome-ink-2">{dict.operatorEmptyLedger}</p>
         ) : (
           <ul className="mt-4 space-y-3">
             {passes.map((pass) => (
@@ -338,8 +341,8 @@ export default function OperatorClient({
                   <span>{dict.operatorColCap}: {pass.guestCap}</span>
                   <span>{statusLabel(pass.status)}</span>
                   <span>{sourceLabel(pass.source)}</span>
-                  <span className="opacity-70">{dict.operatorColGranted}: {day(pass.grantedAt)}</span>
-                  <span className="opacity-70">{dict.operatorColExpires}: {day(pass.expiresAt)}</span>
+                  <span className="chrome-ink-2">{dict.operatorColGranted}: {day(pass.grantedAt)}</span>
+                  <span className="chrome-ink-2">{dict.operatorColExpires}: {day(pass.expiresAt)}</span>
                 </div>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   <button type="button" className={plainBtn} disabled={busy}
@@ -362,7 +365,7 @@ export default function OperatorClient({
       <section className={card} style={cardStyle} aria-label={dict.operatorAuditTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.operatorAuditTitle}</h2>
         {entries.length === 0 ? (
-          <p className="mt-4 text-sm opacity-70">{dict.operatorEmptyAudit}</p>
+          <p className="mt-4 text-sm chrome-ink-2">{dict.operatorEmptyAudit}</p>
         ) : (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-start text-sm">

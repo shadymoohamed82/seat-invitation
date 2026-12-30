@@ -134,7 +134,7 @@ export default function GuestBulkBar({
               </button>
             </>
           )}
-          <button type="button" disabled={working} onClick={() => setPending({ action: "remove" })} className={`${pill} text-red-800`} style={hairline}>
+          <button type="button" disabled={working} onClick={() => setPending({ action: "remove" })} className={`${pill} text-[var(--chrome-danger)]`} style={hairline}>
             {dict.guestBulkRemove}
           </button>
         </div>

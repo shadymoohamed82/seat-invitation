@@ -2,8 +2,6 @@
 
 /** Small shared client bits: copy-link button, countdown, hold timer. */
 import { useEffect, useState } from "react";
-import { useTheme } from "next-themes";
-import { Moon, Monitor, Sun } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 
 /**
@@ -35,66 +33,7 @@ export function SansDigits({ text }: { text: string }) {
   );
 }
 
-/**
- * Theme toggle — light / dark / system, cycling in that order.
- *
- * Researched pattern (next-themes): the server does not know the
- * theme, so the control renders only after mount — otherwise the
- * server HTML (no icon) and the client HTML (sun/moon) mismatch and
- * React warns. The choice is persisted by next-themes (localStorage)
- * and "System" follows the OS until the user picks otherwise.
- */
-export function ThemeToggle() {
-  const { dict } = useLang();
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  if (!mounted) {
-    // Same size as the real button, so the header never jumps.
-    return <span className="h-11 w-11 shrink-0 rounded-full border border-current opacity-0" aria-hidden />;
-  }
-  const order = ["light", "dark", "system"] as const;
-  const current = (order as readonly string[]).includes(theme ?? "")
-    ? (theme as (typeof order)[number])
-    : "system";
-  const next = order[(order.indexOf(current) + 1) % order.length];
-  const label =
-    current === "light"
-      ? dict.themeLight
-      : current === "dark"
-        ? dict.themeDark
-        : dict.themeSystem;
-  return (
-    <button
-      type="button"
-      onClick={() => setTheme(next)}
-      title={`${dict.themeMode}: ${label}`}
-      aria-label={`${dict.themeMode}: ${label}`}
-      className="chrome-ink-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-current transition"
-    >
-      {/* L-12(b): the sun/moon icon cross-fades 200 ms (opacity only,
-          the L-12 curve) instead of swapping. All three icons stay
-          mounted, stacked; only the current one is opaque. */}
-      <span className="relative block h-4 w-4" aria-hidden>
-        <Sun
-          className="theme-icon absolute inset-0 h-4 w-4"
-          style={{ opacity: current === "light" ? 1 : 0 }}
-          aria-hidden
-        />
-        <Moon
-          className="theme-icon absolute inset-0 h-4 w-4"
-          style={{ opacity: current === "dark" ? 1 : 0 }}
-          aria-hidden
-        />
-        <Monitor
-          className="theme-icon absolute inset-0 h-4 w-4"
-          style={{ opacity: current === "system" ? 1 : 0 }}
-          aria-hidden
-        />
-      </span>
-    </button>
-  );
-}
+export { ThemeToggle } from "./shared/ThemeToggle";
 
 /**
  * Named wait timeouts (S-27 / L-11) — every async wait in the product
@@ -278,15 +217,18 @@ export function HoldTimer({
   // the countdown). At 60 s the text BECOMES the warning (the mm:ss
   // goes away) in burgundy. The underline transition lives in
   // globals.css (.hold-underline) so reduced-motion can stop it.
-  const urgent = remaining <= 60;
+  const urgent = remaining <= 60 && remaining > 0;
   return (
-    <span className="relative inline-block font-semibold tabular-nums" dir="ltr">
-      <span className={urgent ? "text-burgundy" : undefined}>
-        {urgent ? dict.holdOneMinuteLeft : `${dict.heldForYou} — ${mm}:${ss}`}
+    <span className="relative inline-block font-semibold tabular-nums">
+      {/* Detail30: warning keeps the exact mm:ss and is announced
+          once when it appears; the ticking number itself is never
+          a live region. */}
+      <span className={urgent ? "text-burgundy" : undefined} aria-live={urgent ? "polite" : undefined}>
+        {urgent ? `${dict.holdOneMinuteLeft} — ${mm}:${ss}` : `${dict.heldForYou} — ${mm}:${ss}`}
       </span>
       <span
         aria-hidden
-        className="hold-underline absolute inset-x-0 -bottom-1 h-0.5 origin-left bg-gold"
+        className="hold-underline absolute inset-x-0 -bottom-1 h-0.5 origin-left bg-gold rtl:origin-right"
         style={{ transform: `scaleX(${remaining / HOLD_TOTAL_SECONDS})` }}
       />
     </span>

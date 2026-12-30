@@ -6,6 +6,7 @@
  * for the boss; no-show follow-up is a wa.me link the host taps and
  * sends themselves — nothing is ever sent automatically.
  */
+import { formatPartyPeople } from "@/lib/i18n-party";
 import { whatsappDigits } from "@/lib/shared/input-normalize";
 import { useMemo, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
@@ -17,7 +18,7 @@ import type { Event, GuestView, VenueTheme } from "@/lib/types";
 export default function NightReport({ event, guests, theme }: {
   event: Event; guests: GuestView[]; theme: VenueTheme;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const r = useMemo(() => nightReport(guests), [guests]);
   const after = eventPhase(event.date, new Date()) === "after";
@@ -29,7 +30,7 @@ export default function NightReport({ event, guests, theme }: {
   ];
   const summary = [
     `${event.name} — ${dict.hnReportTitle}`,
-    ...rows.map(([k, v]) => `${k}: ${v}`),
+    ...rows.map(([k, v]) => `${k}: ${formatPartyPeople(v, lang)}`),
     ...(r.mealsServed.length ? [`${dict.hnMealsServed}: ${r.mealsServed.map((m) => `${m.meal} ×${m.count}`).join(", ")}`] : []),
     ...(r.noShows.length ? [`${dict.hnNoShow}: ${r.noShows.map((g) => g.name).join(", ")}`] : []),
   ].join("\n");
@@ -41,7 +42,7 @@ export default function NightReport({ event, guests, theme }: {
         {rows.map(([k, v]) => (
           <div key={k} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3">
             <dt className="text-xs chrome-ink-2">{k}</dt>
-            <dd className="font-sans text-2xl font-bold tabular-nums">{v}</dd>
+            <dd className="font-sans text-2xl font-bold tabular-nums">{v} <span className="text-sm font-semibold chrome-ink-2">{dict.hnCountUnit}</span></dd>
           </div>
         ))}
       </dl>
@@ -60,7 +61,7 @@ export default function NightReport({ event, guests, theme }: {
         {copyState === "copied" ? dict.hnCopied
           : copyState === "failed" ? dict.copyFailed : dict.hnCopyReport}
       </button>
-      <h3 className="mt-5 font-serif text-lg font-semibold">{dict.hnNoShow} ({r.noShows.length})</h3>
+      <h3 className="mt-5 font-serif text-lg font-semibold">{dict.hnNoShow} — {formatPartyPeople(r.noShows.length, lang)}</h3>
       {r.noShows.length === 0 ? <p className="mt-1 text-sm chrome-ink-2">{dict.hnNoShowsNone}</p> : (
         <ul className="mt-2 space-y-2">
           {r.noShows.map((g) => {
@@ -68,10 +69,10 @@ export default function NightReport({ event, guests, theme }: {
             const href = digits ? `https://wa.me/${digits}` : "https://wa.me/";
             return (
               <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
-                <strong>{g.name}</strong>
+                <strong className="min-w-0 break-words">{g.name}</strong>
                 <a href={href} target="_blank" rel="noreferrer"
-                  className="pill-action shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
-                  style={{ borderColor: `${theme.gold}88` }}>{dict.hnFollowUp}</a>
+                  className="pill-action shrink-0 rounded-full border px-4 py-2 text-sm font-semibold"
+                  style={{ borderColor: `${theme.gold}88` }}>{dict.hnFollowUp}<span className="sr-only"> {dict.opensWhatsApp}</span></a>
               </li>
             );
           })}

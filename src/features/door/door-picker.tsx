@@ -105,14 +105,14 @@ return (
       </div>
     </header>
     <section
-      className="mt-4 rounded-2xl border bg-white/60 p-4"
+      className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
       style={{ borderColor: "var(--gold-hairline)" }}
       aria-label={dict.checkinPickEvent}
     >
       <h2 className="font-serif text-xl font-semibold">
         {dict.checkinPickEvent}
       </h2>
-      <p className="mt-1 text-sm opacity-70">{dict.doorBareWhy}</p>
+      <p className="mt-1 text-sm opacity-80">{dict.doorBareWhy}</p>
       <label className="mt-4 block">
         <span className="text-sm font-semibold">
           {dict.doorBareLinkLabel}
@@ -128,12 +128,14 @@ return (
           }}
           dir="ltr"
           autoComplete="off"
-          className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
+          aria-invalid={linkInvalid || undefined}
+          aria-describedby={linkInvalid ? "door-bare-invalid" : undefined}
+          className="mt-2 w-full rounded-xl border bg-[var(--chrome-surface)] px-4 py-3 text-base"
           style={{ borderColor: "var(--gold-hairline-strong)" }}
         />
       </label>
       {linkInvalid && (
-        <p className="mt-2 text-sm font-semibold text-red-800" role="alert">
+        <p id="door-bare-invalid" className="mt-2 text-sm font-semibold" role="alert" style={{ color: "var(--chrome-danger)" }}>
           {dict.doorBareInvalid}
         </p>
       )}
@@ -141,7 +143,7 @@ return (
         type="button"
         onClick={openPastedLink}
         disabled={!linkInput.trim()}
-        className="btn-gold mt-3 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+        className="btn-gold mt-3 min-h-12 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
       >
         {dict.doorBareOpen}
       </button>
@@ -158,7 +160,7 @@ return (
           <button
             type="button"
             onClick={() => void loadEvents()}
-            className="pill-action mt-2 rounded-full border px-4 py-2 text-sm font-bold"
+            className="pill-action mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
             style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {dict.tryAgain}
@@ -176,7 +178,7 @@ return (
               <li key={ev.id}>
                 <a
                   href={`/events/${encodeURIComponent(ev.id)}/settings#settings-door-link`}
-                  className="block w-full rounded-2xl border bg-white p-4 shadow-sm"
+                  className="block w-full rounded-2xl border bg-[var(--chrome-surface)] p-4 shadow-sm"
                   style={{ borderColor: "var(--gold-hairline-strong)" }}
                 >
                   <span className="block break-words font-serif text-lg font-semibold [overflow-wrap:anywhere]">

@@ -57,7 +57,7 @@ export default function GuestImportSection({
           />
         )}
         {fileName && (
-          <p className="mt-2 text-xs opacity-70">
+          <p className="mt-2 text-xs chrome-ink-2">
             {dict.file}: {fileName}
           </p>
         )}
@@ -80,7 +80,7 @@ export default function GuestImportSection({
           <span className="sr-only">{dict.pasteList}</span>
           {/* The help text wraps in full (v1.2 — P1-2): it used to be cut
               off mid-sentence, so the host never saw the format. */}
-          <span className="mt-1 block text-xs leading-relaxed opacity-70">
+          <span className="mt-1 block text-xs leading-relaxed chrome-ink-2">
             {dict.pasteHint}
           </span>
           <textarea

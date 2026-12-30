@@ -97,7 +97,7 @@ export default function InviteHeaderPreview({
           ))}
         </div>
       </div>
-      <p className="mt-1 text-sm leading-relaxed opacity-70">{dict.profilePreviewWhat}</p>
+      <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{dict.profilePreviewWhat}</p>
 
       {/* The invitation header is black in both themes — the card
           below is deliberately fixed black with ivory ink, not a

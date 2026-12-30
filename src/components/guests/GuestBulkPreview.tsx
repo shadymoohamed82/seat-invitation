@@ -111,7 +111,7 @@ export function GuestBulkPreview({
             <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
               <span className="font-semibold">{row.name}</span>
               {!row.removing && (
-                <span className="opacity-75">
+                <span className="chrome-ink-2">
                   {dict.guestBulkPreviewFrom.replace(
                     "{value}",
                     row.from

@@ -63,7 +63,7 @@ export function StudioPublishAction({
       <p className="chrome-ink-2 text-sm">{dict.accountSaveToAccountWhat}</p>
     </div>
   ) : (
-    <button type="button" disabled={busy} style={primary}
+    <button type="button" disabled={busy} aria-busy={busy} style={primary}
       onClick={onPublish}
       className="min-h-11 rounded-full px-6 py-3 font-semibold disabled:opacity-60">
       {busy ? dict.createEventSaving : dict[frame.publishKey]}

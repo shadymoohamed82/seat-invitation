@@ -347,7 +347,7 @@ describe("L-04 hold timer (static)", () => {
     const html = renderHoldTimer(60);
     expect(html).toContain("1 minute left — confirm now");
     expect(html).toContain("text-burgundy");
-    expect(html).not.toContain("01:00");
+    expect(html).toContain("01:00"); // Detail30: words + exact clock, unit never guessed
   });
 
   it("at 59 s the warning shows", () => {

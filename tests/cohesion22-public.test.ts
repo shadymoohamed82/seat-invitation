@@ -25,7 +25,10 @@ describe("cohesion22 public surfaces", () => {
   it("public templates carry a public header, not the signed-in bottom nav", () => {
     const page = read("src/app/templates/page.tsx");
     expect(page).not.toContain("wayfinding");
-    expect(page).toContain("data-public-header");
+    // Detail30: header extracted to the one PublicHeader, which
+    // carries data-public-header for every public surface.
+    expect(page).toContain("PublicHeader");
+    expect(read("src/components/design/PublicHeader.tsx")).toContain("data-public-header");
   });
 
   it("pricing/help/privacy summary is a calm arch, not a giant empty dome", () => {

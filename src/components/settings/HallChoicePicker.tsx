@@ -11,6 +11,7 @@
  * — guests see a clean invitation meanwhile, never a fake hall.
  */
 import { useRef, useState } from "react";
+import { scrollBehavior } from "@/components/shared/room-state";
 import { useLang } from "@/components/LanguageProvider";
 import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import {
@@ -64,7 +65,7 @@ export default function HallChoicePicker({
   const inputCls = "mt-1 w-full rounded-xl border px-3 py-2 text-sm";
   const inputStyle = { background: "var(--chrome-surface)", borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" };
   const scrollToHall = () =>
-    document.getElementById("settings-venue")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("settings-venue")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
 
   return (
     <div className="mt-5" role="radiogroup" aria-label={dict.choiceTitle}>
@@ -154,7 +155,7 @@ export default function HallChoicePicker({
 
       <p className="mt-3 text-sm" role="status">
         <span className="font-semibold">{dict.choicePreview}: </span>
-        <span className="opacity-80">
+        <span className="chrome-ink-2">
           {film.hallChoice === "photo" ? dict.choicePreviewPhoto
             : film.hallChoice === "shape" ? dict.choicePreviewShape
             : film.hallChoice === "ready" ? dict.choicePreviewReady

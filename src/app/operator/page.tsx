@@ -38,7 +38,7 @@ export default async function OperatorPage() {
   const operator = session ? await isOperatorAccount(session.account.id) : false;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 ai-icon-safe-area pt-8 pb-16">
+    <main className="room-interior mx-auto max-w-5xl px-4 ai-icon-safe-area pt-8 pb-16">
       <HostHeader
         eyebrow={dict.brand}
         title={dict.operatorTitle}
@@ -129,7 +129,7 @@ function OverviewSection({ overview: o, dict, funnelEnabled }: {
       aria-label={dict.operatorOverviewTitle}>
       <h2 className="font-serif text-2xl font-semibold">{dict.operatorAttentionTitle}</h2>
       {attention.length === 0 ? (
-        <p className="mt-3 text-sm opacity-80">{dict.operatorAttentionEmpty}</p>
+        <p className="mt-3 text-sm chrome-ink-2">{dict.operatorAttentionEmpty}</p>
       ) : (
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {attention.map((item) => (
@@ -166,7 +166,7 @@ function OverviewSection({ overview: o, dict, funnelEnabled }: {
           [dict.operatorFunnelPaid, o.funnel30d.paidPasses],
         ] as [string, number][]).map(([label, value]) => (
           <div key={label}>
-            <dt className="text-sm opacity-70">{label}</dt>
+            <dt className="text-sm chrome-ink-2">{label}</dt>
             <dd className="text-xl font-bold tabular-nums">{value}</dd>
           </div>
         ))}
@@ -174,7 +174,7 @@ function OverviewSection({ overview: o, dict, funnelEnabled }: {
       <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
         {stats.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-sm opacity-70">{label}</dt>
+            <dt className="text-sm chrome-ink-2">{label}</dt>
             <dd className="text-xl font-bold tabular-nums">{value}</dd>
           </div>
         ))}

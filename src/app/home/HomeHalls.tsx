@@ -54,7 +54,7 @@ export default function HomeHalls({
               photoUrl={hall.photoUrl}
               footer={
                 <>
-                  <span className="mt-1 block text-sm opacity-80">
+                  <span className="mt-1 block text-sm chrome-ink-2">
                     {hall.setups.length === 1
                       ? dict.homeHallSetupOne
                       : dict.homeHallSetups.replace("{count}", String(hall.setups.length))}
@@ -67,7 +67,7 @@ export default function HomeHalls({
                       </>
                     )}
                   </span>
-                  <span className="mt-1 block text-sm opacity-70">
+                  <span className="mt-1 block text-sm chrome-ink-2">
                     {hall.nextNight
                       ? dict.homeHallNextNight
                           .replace("{name}", hall.nextNight.name)

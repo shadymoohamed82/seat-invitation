@@ -216,15 +216,10 @@ export default function WeddingCeremony({
     if (!reduced) setTimeout(() => setState("open"), OPENING_MS);
     markOpened();
     armHeadingFocus();
-    // Music starts inside the tap (browser law), only when the
-    // couple chose a track; a refusal is honest silence + the pill.
-    if (rich?.musicSrc && audioRef.current) {
-      audioRef.current.volume = 0.55;
-      audioRef.current
-        .play()
-        .then(() => setPlaying(true))
-        .catch(() => setPlaying(false));
-    }
+    // Detail30 (Lane E S1): silence by default. The guest tapped
+    // to open the invitation, not to hear music — autoplay-with-
+    // sound is the most-hated pattern on the web. The pill below
+    // visibly invites "Play the music"; that tap is consent.
   };
 
   const toggleMusic = () => {
@@ -234,6 +229,7 @@ export default function WeddingCeremony({
       audio.pause();
       setPlaying(false);
     } else {
+      audio.volume = 0.55;
       audio
         .play()
         .then(() => setPlaying(true))
@@ -585,7 +581,7 @@ export default function WeddingCeremony({
           <span aria-hidden className={`${styles.eq} ${playing ? styles.eqPlaying : ""}`}>
             <span /><span /><span />
           </span>
-          {dict.filmMusic}
+          {playing ? dict.filmMusicPause : dict.filmMusicPlay}
         </button>
       )}
     </div>

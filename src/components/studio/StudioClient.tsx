@@ -20,7 +20,7 @@ import {
   type StudioDraft, type StudioOccasion,
 } from "@/lib/shared/studio-draft";
 import StudioStep from "./StudioStep";
-import { StateNotice, roomFieldClass } from "@/components/shared/room-state";
+import { StateNotice, roomFieldClass, scrollBehavior } from "@/components/shared/room-state";
 import StudioPreviewColumn from "./StudioPreviewColumn";
 import { studioStepForPreviewPart } from "./preview-tap";
 import StudioShare from "./StudioShare";
@@ -57,6 +57,9 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     defaultStudioDraft(initialOccasion ?? "wedding", Date.now()),
   );
   const [restored, setRestored] = useState(false);
+  const [restoredDraft, setRestoredDraft] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [openStep, setOpenStep] = useState<StudioGuideStepId>(
     initialOccasion ? "names" : "occasion",
   );
@@ -105,6 +108,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     // newcomer lands on step 1 (the world picker), a returning
     // draft on its next unfinished step (below).
     if (saved && isMeaningfulStudioDraft(saved)) {
+      setRestoredDraft(true);
       setOpenStep(studioGuideState(saved).next);
     }
     // A draft that already created its occasion restores into
@@ -124,10 +128,12 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     if (draft.publish?.filmSaved && draft.publish?.designSaved) {
       window.localStorage.removeItem(STUDIO_DRAFT_KEY);
     } else if (isMeaningfulStudioDraft(draft)) {
+      const now = Date.now();
       window.localStorage.setItem(
         STUDIO_DRAFT_KEY,
-        serializeStudioDraft({ ...draft, savedAt: Date.now() }),
+        serializeStudioDraft({ ...draft, savedAt: now }),
       );
+      setSavedAt(now);
     } else {
       window.localStorage.removeItem(STUDIO_DRAFT_KEY);
     }
@@ -161,7 +167,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
       }
       document
         .getElementById(step === "names" ? "studio-names" : "studio-details")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     });
   }
 
@@ -171,7 +177,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     requestAnimationFrame(() => {
       document
         .getElementById("studio-preview")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     });
   }
 
@@ -215,15 +221,15 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
     if (validatePhotoFile(file)) {
-      setError(dict.photoNotPhoto);
+      setPhotoError(dict.photoNotPhoto);
       return;
     }
     try {
       const resized = await resizePhotoToBudget(file, MAX_WEDDING_PHOTO_BYTES);
       set({ coverPhoto: await fileToDataUrl(resized) });
-      setError(null);
+      setPhotoError(null);
     } catch {
-      setError(dict.photoProcessFailed);
+      setPhotoError(dict.photoProcessFailed);
     }
   }
 
@@ -262,11 +268,19 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
   ];
   const field = `mt-2 ${roomFieldClass}`;
   return (
-    <main data-studio-safe-area className="mx-auto max-w-6xl px-4 pb-40 pt-4 sm:pt-6 lg:pb-16">
+    <main data-studio-safe-area className="room-interior mx-auto max-w-6xl px-4 pb-40 pt-4 sm:pt-6 lg:pb-16">
       <header className="max-w-2xl">
         <p className="eyebrow eyebrow-gold">{dict.studioGuideEyebrow}</p>
         <h1 className="font-serif mt-1 text-[1.65rem] font-semibold leading-tight sm:mt-2 sm:text-4xl">{dict.editorTitle}</h1>
         <p className="chrome-ink-2 mt-1 text-sm leading-relaxed sm:mt-2 sm:text-base">{dict.studioGuideWhat}</p>
+        {restoredDraft && (
+          <p role="status" className="core-enter mt-2 text-sm font-semibold">{dict.studioRestoredDraft}</p>
+        )}
+        {savedAt !== null && (
+          <p role="status" data-studio-saved-state className="chrome-ink-2 mt-1 text-sm">
+            {dict.studioSavedOnDevice.replace("{time}", new Date(savedAt).toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-GB", { hour: "2-digit", minute: "2-digit" }))}
+          </p>
+        )}
       </header>
 
       <div className="mt-4 grid items-start gap-8 lg:mt-8 lg:grid-cols-[1fr_380px]">
@@ -354,7 +368,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
 
           <StudioStep id="details" anchor="studio-details" number={4}
             title={dict.studioGuideStepDetails}
-            summary={[draft.date.slice(0, 10), draft.place].filter(Boolean).join(" · ") || "—"}
+            summary={[draft.date ? new Date(draft.date).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) : "", draft.place].filter(Boolean).join(" · ") || "—"}
             open={openStep === "details"} onOpen={() => setOpenStep("details")}>
             <label className="block">
               <span className="eyebrow">{dict.eventDate}</span>
@@ -407,6 +421,9 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                   </button>
                 )}
               </div>
+              {photoError && (
+                <p role="alert" className="core-enter mt-2 text-sm font-semibold" style={{ color: "var(--chrome-danger)" }}>{photoError}</p>
+              )}
               <input
                 ref={fileRef}
                 type="file"
@@ -422,7 +439,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
               <div className="space-y-4 pt-2">
             <p className="chrome-ink-2 text-xs">{dict.filmProgrammeWhat}</p>
             {draft.program.map((row, i) => (
-              <div key={i} className="flex gap-2">
+              <div key={i} className="flex flex-wrap gap-2">
                 <input
                   type="time"
                   value={row.time}
@@ -447,7 +464,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
                       ),
                     })
                   }
-                  className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--chrome-line)] bg-[var(--chrome-surface)] px-3 py-2 text-[var(--chrome-ink)]"
+                  className="min-h-11 min-w-40 flex-1 rounded-xl border border-[var(--chrome-line)] bg-[var(--chrome-surface)] px-3 py-2 text-[var(--chrome-ink)]"
                 />
                 <button
                   type="button"

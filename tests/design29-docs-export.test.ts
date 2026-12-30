@@ -8,7 +8,8 @@ describe("design29 docs truth + export completeness naming", () => {
     for (const p of ["README.md", "CHANGELOG.md", "docs/STATUS.md", "docs/production-readiness.md", "docs/beta-readiness.md"]) {
       expect(read(p), p).not.toMatch(/local until|local\/unpushed/);
     }
-    expect(read("docs/STATUS.md")).toContain("8b2432bcd400");
+    expect(read("docs/STATUS.md")).toContain("/api/health");
+    expect(read("docs/STATUS.md")).toMatch(/project board|project-board/);
   });
 
   it("export names automation/webhook/agent/support as excluded, never silent", () => {

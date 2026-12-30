@@ -177,7 +177,7 @@ export default function AccountDataPanel() {
   return (
     <section className="mt-12" aria-label={dict.accountDataTitle}>
       <h2 className="text-xl font-semibold">{dict.accountDataTitle}</h2>
-      <p className="mt-2 text-sm opacity-80">{dict.accountDataWhat}</p>
+      <p className="mt-2 text-sm chrome-ink-2">{dict.accountDataWhat}</p>
       {notice && (
         <div className="mt-4">
           <ErrorNotice {...notice} onDismiss={() => setNotice(null)} />
@@ -187,7 +187,7 @@ export default function AccountDataPanel() {
 
       <div className="mt-8">
         <h3 className="font-semibold">{dict.accountDataExportTitle}</h3>
-        <p className="mt-1 text-sm opacity-80">{dict.accountDataExportWhat}</p>
+        <p className="mt-1 text-sm chrome-ink-2">{dict.accountDataExportWhat}</p>
         <label className="mt-3 block text-sm">
           {dict.accountDataPassword}
           <input
@@ -212,7 +212,7 @@ export default function AccountDataPanel() {
 
       <div className="mt-10">
         <h3 className="font-semibold">{dict.accountDataErasureTitle}</h3>
-        <p className="mt-1 text-sm opacity-80">{dict.accountDataErasureWhat}</p>
+        <p className="mt-1 text-sm chrome-ink-2">{dict.accountDataErasureWhat}</p>
         {previewFailed && (
           <LoadFailedNotice
             onRetry={() => void loadPreview()}
@@ -241,14 +241,14 @@ export default function AccountDataPanel() {
               {preview.counts.templates} {dict.accountDataPreviewTemplates}
             </p>
             {preview.blockers.map((b) => (
-              <p key={b.code} className="mt-2 text-sm opacity-80">
+              <p key={b.code} className="mt-2 text-sm chrome-ink-2">
                 {blockerCopy[b.code] ?? b.code}
               </p>
             ))}
             <p className="mt-4 text-sm font-semibold">
               {dict.accountDataRetainedTitle}
             </p>
-            <ul className="mt-1 list-disc ps-5 text-sm opacity-80">
+            <ul className="mt-1 list-disc ps-5 text-sm chrome-ink-2">
               <li>{dict.accountDataRetainedAudit}</li>
               <li>{dict.accountDataRetainedPass}</li>
               <li>{dict.accountDataRetainedTombstone}</li>

@@ -186,7 +186,7 @@ export default function GuestListSection({
           if (counts.name > 0) parts.push(dict.doorBreakdownName.replace("{n}", String(counts.name)));
           if (counts.host > 0) parts.push(dict.doorBreakdownHost.replace("{n}", String(counts.host)));
           if (parts.length === 0) return null;
-          return <p className="mt-2 text-sm opacity-80">{parts.join(" · ")}</p>;
+          return <p className="mt-2 text-sm chrome-ink-2">{parts.join(" · ")}</p>;
         })()}
         {revokeNotice && (
           <p className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">
@@ -224,7 +224,7 @@ export default function GuestListSection({
         ) : guests.length === 0 ? (
           <div className="mt-4 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-4 text-sm">
             <p className="font-semibold">{dict.guestFilterNoResults}</p>
-            <p className="mt-1 opacity-80">{dict.guestFilterNoResultsBody}</p>
+            <p className="mt-1 chrome-ink-2">{dict.guestFilterNoResultsBody}</p>
           </div>
         ) : (
           <>
@@ -255,7 +255,7 @@ export default function GuestListSection({
                     {/* Details Wave 1 (Wave 0 §4): "· 1 seat" broke
                         across lines on every row at 390px — the
                         phrase is unbreakable; the name wraps. */}
-                    <span className="whitespace-nowrap opacity-70"> · {countSeats(g.partySize, lang)}</span>
+                    <span className="whitespace-nowrap chrome-ink-2"> · {countSeats(g.partySize, lang)}</span>
                     {g.group && (
                       <span className="ms-2 rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: "var(--gold-hairline-strong)" }}>
                         {g.group}
@@ -304,13 +304,13 @@ export default function GuestListSection({
                 {/* v2.5 (A4): the guest's note and their answers to the
                     host's custom questions — the host sees them here. */}
                 {g.note && (
-                  <p className="mt-1 opacity-80">
+                  <p className="mt-1 chrome-ink-2">
                     <span className="font-semibold">{dict.guestNote}: </span>
                     {g.note}
                   </p>
                 )}
                 {g.answers && Object.keys(g.answers).length > 0 && (
-                  <div className="mt-1 opacity-80">
+                  <div className="mt-1 chrome-ink-2">
                     <span className="font-semibold">{dict.guestAnswers}: </span>
                     {Object.entries(g.answers).map(([q, a]) => (
                       <span key={q} className="me-3">
@@ -325,7 +325,7 @@ export default function GuestListSection({
                   {/* Name-system: the name, editable in place — a
                       typo is fixable; link/seat/history untouched. */}
                   {!g.isSample && (
-                    <label className="flex items-center gap-1 text-xs opacity-70">
+                    <label className="flex items-center gap-1 text-xs chrome-ink-2">
                       {dict.guestNameLabel}
                       <input
                         key={g.name}
@@ -349,7 +349,7 @@ export default function GuestListSection({
                       />
                     </label>
                   )}
-                  <label className="flex items-center gap-1 text-xs opacity-70">
+                  <label className="flex items-center gap-1 text-xs chrome-ink-2">
                     {dict.phoneLabel}
                     <input
                       defaultValue={g.phone ?? ""}
@@ -359,7 +359,7 @@ export default function GuestListSection({
                           void onGuestAction(g.id, "set-phone", { phone: value || null });
                         }
                       }}
-                      placeholder={dict.phonePlaceholder}
+                      type="tel" inputMode="tel" autoComplete="tel" placeholder={dict.phonePlaceholder}
                       dir="ltr"
                       className="w-40 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1 text-xs"
                       style={{ borderColor: "var(--gold-hairline-strong)" }}
@@ -407,13 +407,13 @@ export default function GuestListSection({
                   )}
                   {removeArmed === g.id ? (
                     <span className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-red-800">
+                      <span className="text-xs font-semibold text-[var(--chrome-danger)]">
                         {dict.removeGuestConfirm.replace("{name}", g.name)}
                       </span>
                       <button
                         type="button"
                         onClick={() => onRemoveGuest(g.id, g.name)}
-                        className="rounded-full border px-3 py-1.5 text-xs font-bold text-red-800"
+                        className="rounded-full border px-3 py-1.5 text-xs font-bold text-[var(--chrome-danger)]"
                         style={{ borderColor: "var(--chrome-danger-hairline)" }}
                       >
                         {dict.remove}
@@ -431,7 +431,7 @@ export default function GuestListSection({
                     <button
                       type="button"
                       onClick={() => onRemoveGuest(g.id, g.name)}
-                      className="rounded-full border px-3 py-1.5 text-xs font-semibold text-red-800"
+                      className="rounded-full border px-3 py-1.5 text-xs font-semibold"
                       style={{ borderColor: "var(--gold-hairline-solid)" }}
                     >
                       {dict.remove}
@@ -448,7 +448,7 @@ export default function GuestListSection({
                         type="button"
                         disabled={revokeWorking}
                         onClick={() => onRevokeGuest(g.id, g.name)}
-                        className="rounded-full border px-3 py-1.5 text-xs font-bold text-red-800 disabled:opacity-40"
+                        className="rounded-full border px-3 py-1.5 text-xs font-bold disabled:opacity-40 text-[var(--chrome-danger)]"
                         style={{ borderColor: "var(--chrome-danger-hairline)" }}
                       >
                         {revokeWorking ? dict.guestRevokeWorking : dict.guestRevokeDo}

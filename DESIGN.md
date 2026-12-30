@@ -82,7 +82,11 @@ has one scale: `--motion-micro` 120ms / `-standard` 200ms /
 `-enter` 280ms / `-exit` 180ms / `-staged` 900ms cap,
 `--ease-enter`/`-exit`/`-standard`; under
 `prefers-reduced-motion` staged/enter collapse to a 120ms crossfade
-budget with identical end states. Radius/elevation/touch is a
+budget with identical end states (legacy `--ds-dur*` collapse too;
+identity layer carries no hardcoded ms — Detail30-D). States share
+one grammar: loading tiers/skeletons, `StateNotice`
+empty/error/success/info (icon + word, final state is default,
+entrance only under no-preference); see `docs/workflow.md` (incl. the never-ship annoyance checklist). Radius/elevation/touch is a
 closed set: `--radius-control` 8 / `-guest-control` 12 / `-surface`
 12 / `-sheet` 16, `--elev-0/1` none (line separation), `--elev-2`
 floating shadow, `--scrim`, `--touch-min` 44 / `--touch-door` 56,

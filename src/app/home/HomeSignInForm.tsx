@@ -29,6 +29,7 @@ import { localizedHref } from "@/lib/shared/public-lang";
 import { CopyButton, ErrorNotice, SAVE_TIMEOUT_MS, startWaitTimeout } from "@/components/ui";
 import { noticeForCode } from "@/lib/error-ui";
 import SocialSignInButtons from "@/components/SocialSignInButtons";
+import { PasswordToggle, RoomField } from "@/components/shared/room-state";
 
 export default function HomeSignInForm({
   nextPath = null,
@@ -50,6 +51,7 @@ export default function HomeSignInForm({
   const [newPassword, setNewPassword] = useState("");
   const [resetDone, setResetDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState<{
     title: string;
     reason?: string;
@@ -163,7 +165,7 @@ export default function HomeSignInForm({
         <h2 className="font-serif text-2xl font-semibold">
           {dict.accountResetCode}
         </h2>
-        <p className="mt-1 text-sm leading-relaxed opacity-70">
+        <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
           {dict.accountResetCodeWhat}
         </p>
         {sessionFailed && (
@@ -227,17 +229,18 @@ export default function HomeSignInForm({
         <p className="mt-3 text-sm font-semibold">{dict.accountResetDone}</p>
       )}
       <div className="mt-4 space-y-3">
-        <label className="block text-sm font-semibold">
-          {dict.accountEmail}
+        <RoomField id="home-signin-email" label={dict.accountEmail}
+          error={notice ? notice.title : null}>
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
-            className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
+            inputMode="email"
+            className="block w-full rounded-xl border px-3 py-3 text-base font-normal"
             style={{ borderColor: "var(--gold-hairline-solid)" }}
           />
-        </label>
+        </RoomField>
         {mode === "reset" ? (
           <>
             <label className="block text-sm font-semibold">
@@ -264,24 +267,28 @@ export default function HomeSignInForm({
                 style={{ borderColor: "var(--gold-hairline-solid)" }}
               />
             </label>
-            <p className="text-xs opacity-70">{dict.accountResetCodeWhat}</p>
+            <p className="text-sm chrome-ink-2">{dict.accountResetCodeWhat}</p>
           </>
         ) : (
           <label className="block text-sm font-semibold">
             {dict.accountPassword}
+            <span className="flex items-center gap-2">
             <input
-              type="password"
+              type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete={
                 mode === "signin" ? "current-password" : "new-password"
               }
-              placeholder={dict.accountPasswordPlaceholder}
-              className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
+              placeholder={mode === "create" ? dict.accountPasswordPlaceholder : undefined}
+              className="mt-1 block min-w-0 flex-1 rounded-xl border px-3 py-3 text-base font-normal"
               style={{ borderColor: "var(--gold-hairline-solid)" }}
             />
+            <PasswordToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)}
+              showLabel={dict.passwordShow} hideLabel={dict.passwordHide} />
+            </span>
             {mode === "create" && (
-              <span className="mt-1 block text-xs font-normal opacity-70">
+              <span className="mt-1 block text-xs font-normal chrome-ink-2">
                 {dict.trustPasswordHint}
               </span>
             )}
@@ -314,7 +321,7 @@ export default function HomeSignInForm({
             <button
               type="button"
               onClick={() => setMode("signin")}
-              className="text-sm font-semibold underline"
+              className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
             >
               {dict.accountHaveAccount}
             </button>
@@ -333,7 +340,7 @@ export default function HomeSignInForm({
               onClick={() =>
                 setMode(mode === "signin" ? "create" : "signin")
               }
-              className="text-sm font-semibold underline"
+              className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
             >
               {mode === "signin"
                 ? dict.accountNeedAccount
@@ -343,7 +350,7 @@ export default function HomeSignInForm({
               <button
                 type="button"
                 onClick={() => setMode("reset")}
-                className="text-sm font-semibold underline"
+                className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
               >
                 {dict.accountForgot}
               </button>
@@ -355,17 +362,17 @@ export default function HomeSignInForm({
       {mode === "reset" &&
         !busy &&
         (!email.trim() || !resetCodeInput.trim() || newPassword.length < 12) && (
-          <p className="mt-2 text-xs opacity-70">{dict.enterResetDetailsFirst}</p>
+          <p className="mt-2 text-sm chrome-ink-2">{dict.enterResetDetailsFirst}</p>
         )}
       {mode === "create" &&
         !busy &&
         (!email.trim() || password.length < 12) && (
-          <p className="mt-2 text-xs opacity-70">{dict.trustCreateDisabledWhy}</p>
+          <p className="mt-2 text-sm chrome-ink-2">{dict.trustCreateDisabledWhy}</p>
         )}
       {mode === "signin" && !busy && (!email.trim() || !password) && (
-        <p className="mt-2 text-xs opacity-70">{dict.enterSignInDetailsFirst}</p>
+        <p className="mt-2 text-sm chrome-ink-2">{dict.enterSignInDetailsFirst}</p>
       )}
-      <p className="mt-4 text-xs leading-relaxed opacity-70">
+      <p className="mt-4 text-xs leading-relaxed chrome-ink-2">
         {dict.trustSignInNote}{" "}
         <a href={localizedHref("/privacy", lang)} className="font-semibold underline">{dict.trustFooterPrivacy}</a>
         {" · "}

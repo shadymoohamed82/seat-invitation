@@ -150,7 +150,7 @@ export default function ShareLinkSheet({
             onClick={onWhatsApp}
             className="bg-whatsapp-solid pill-action rounded-full px-3 py-1.5 text-xs font-bold"
           >
-            {dict.sendWhatsApp}
+            {dict.sendWhatsApp}<span className="sr-only"> {dict.opensWhatsApp}</span>
           </a>
         )}
         {children}

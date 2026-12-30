@@ -31,7 +31,7 @@ return (
           {eventName ? <SansDigits text={eventName} /> : dict.doorCheckIn}
         </h1>
         {eventDate && (
-          <p className="chrome-ink-2 truncate text-[13px]">
+          <p className="chrome-ink-2 break-words text-[13px]">
             {dict.doorTitle} · <bdi>{formatEventDate(new Date(eventDate), lang)}</bdi>
             {" · "}
             <bdi>{formatEventTime(new Date(eventDate), lang)}</bdi>
@@ -115,6 +115,8 @@ return (
               if (e.key === "Enter") void tryPin(pinInput, false);
             }}
             placeholder={dict.doorPinPlaceholder}
+            aria-invalid={pinError ? true : undefined}
+            aria-describedby={pinError ? "door-pin-error" : undefined}
             dir="ltr"
             inputMode="numeric"
             autoComplete="off"
@@ -123,7 +125,7 @@ return (
           />
         </label>
         {pinError && (
-          <p className="mt-2 text-sm font-semibold" role="alert" style={{ color: "var(--chrome-danger)" }}>
+          <p id="door-pin-error" className="mt-2 text-sm font-semibold" role="alert" style={{ color: "var(--chrome-danger)" }}>
             {pinError}
           </p>
         )}

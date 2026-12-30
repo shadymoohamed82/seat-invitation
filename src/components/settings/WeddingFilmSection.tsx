@@ -9,6 +9,7 @@
  * and the same-link phase. Saves through the host-gated PUT.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { scrollBehavior } from "@/components/shared/room-state";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
 import { LoadFailedNotice } from "@/components/ui";
@@ -128,7 +129,7 @@ function HostCeremonySection({
       return;
     }
     const el = document.getElementById(id);
-    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    el?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
     const focusable = el?.querySelector<HTMLElement>("input, select, button") ?? el;
     window.setTimeout(() => focusable?.focus(), 350);
   };

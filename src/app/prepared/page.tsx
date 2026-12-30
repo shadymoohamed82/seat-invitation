@@ -49,7 +49,7 @@ export default async function PreparedPage() {
   const session = await verifySessionToken(
     cookieStore.get(SESSION_COOKIE)?.value);
   return (
-    <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8 pb-16">
+    <main className="room-interior rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8 pb-16">
       <HostHeader
         eyebrow={dict.brand}
         title={copy.title}

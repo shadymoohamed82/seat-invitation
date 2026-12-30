@@ -12,6 +12,7 @@
  * moment the claim lands. Server verifies proof + CAS-claims.
  */
 import { useState } from "react";
+import { RoomField } from "@/components/shared/room-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Dict } from "@/lib/i18n-core";
@@ -50,14 +51,14 @@ export default function ClaimLegacyEvent({ dict }: { dict: Dict }) {
         setNotice(
           data?.code === "ALREADY_CLAIMED" ? dict.homeClaimOther
           : data?.code === "WRONG_SECRET" ? dict.homeClaimWrong
-          : dict.error,
+          : `${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`,
         );
         return;
       }
       // A 200 without claimed:true proves nothing — never report
       // the event as in the account on a malformed answer.
       if (data?.claimed !== true) {
-        setNotice(dict.error);
+        setNotice(`${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`);
         return;
       }
       setLink("");
@@ -65,7 +66,7 @@ export default function ClaimLegacyEvent({ dict }: { dict: Dict }) {
       setNotice(dict.homeClaimDone);
       router.refresh();
     } catch {
-      setNotice(dict.error);
+      setNotice(`${dict.errorTitle} ${dict.errorWhy} ${dict.errorNext}`);
     } finally {
       setBusy(false);
     }
@@ -77,16 +78,21 @@ export default function ClaimLegacyEvent({ dict }: { dict: Dict }) {
       <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">
         {dict.homeClaimWhat}
       </p>
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <div className="min-w-52 flex-1">
+        <RoomField id="home-claim-link" label={dict.homeClaimPlaceholder}
+          error={notice && !claimedId ? notice : null}>
         <input
           value={link}
           onChange={(e) => setLink(e.target.value)}
           placeholder={dict.homeClaimPlaceholder}
-          aria-label={dict.homeClaimPlaceholder}
           autoComplete="off"
           spellCheck={false}
-          className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm"
+          dir="ltr"
+          className="chrome-input w-full rounded-full px-4 py-3"
         />
+        </RoomField>
+        </div>
         <button
           type="button"
           disabled={busy || !link.trim()}
@@ -96,7 +102,7 @@ export default function ClaimLegacyEvent({ dict }: { dict: Dict }) {
           {dict.homeClaimAction}
         </button>
       </div>
-      {notice && (
+      {notice && claimedId && (
         <p className="mt-3 text-sm font-semibold" role="status">
           {notice}{" "}
           {claimedId && (

@@ -99,7 +99,7 @@ export default function IdentityPreview({
           ))}
         </div>
       </div>
-      <p className="mt-1 text-sm leading-relaxed opacity-70">{dict.identityPreviewWhat}</p>
+      <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{dict.identityPreviewWhat}</p>
 
       <div
         className="mt-4 rounded-2xl border p-6 text-center"

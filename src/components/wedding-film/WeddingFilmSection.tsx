@@ -218,18 +218,7 @@ export default function WeddingFilmSection({
     setState(reduced ? "open" : "opening");
     if (!reduced) setTimeout(() => setState("open"), 720);
     onOpened?.();
-    if (track && audioRef.current) {
-      audioRef.current.volume = 0;
-      // Synchronous inside the tap: Safari treats a delayed play()
-      // as not user-initiated. Fade-in only shapes the volume after.
-      audioRef.current
-        .play()
-        .then(() => {
-          setPlaying(true);
-          fadeVolume(0.55);
-        })
-        .catch(() => setPlaying(false));
-    }
+    // Detail30 (Lane E S1): silence by default — the pill invites.
   };
 
   const toggleMusic = () => {
@@ -542,7 +531,7 @@ export default function WeddingFilmSection({
               onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}
               aria-label={onPreviewTap ? dict.designEditMusic : `${playing ? dict.filmMusicPause : dict.filmMusicPlay} — ${dict[track.nameKey]}`}
               aria-pressed={playing}
-              className="fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
+              className="pill-action fixed bottom-4 end-4 z-40 flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
               style={{
                 borderColor: `${theme.gold}66`,
                 color: theme.ink,
@@ -553,7 +542,7 @@ export default function WeddingFilmSection({
               <span aria-hidden className={`${styles.eq} ${playing ? styles.eqPlaying : ""}`}>
                 <span /><span /><span />
               </span>
-              {dict.filmMusic}
+              {playing ? dict.filmMusicPause : dict.filmMusicPlay}
             </button>
           )}
         </div>

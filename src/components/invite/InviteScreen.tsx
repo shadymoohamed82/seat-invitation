@@ -460,7 +460,8 @@ export default function InviteScreen({
         type="button"
         ref={ctaRef}
         onClick={onChooseSeat}
-        className={`night-cta-gold sticky bottom-3 z-10 mt-8 min-h-14 w-full rounded-full px-6 py-4 text-base font-bold shadow-lg ${lang === "ar" ? "" : "tracking-wide"}`}
+        className={`night-cta-gold sticky z-10 mt-8 min-h-14 w-full rounded-full px-6 py-4 text-base font-bold shadow-lg ${lang === "ar" ? "" : "tracking-wide"}`}
+        style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
       >
         {/* Phase 3 (M3): a seatless guest confirms attendance — there
             is no seat to choose. */}

@@ -52,10 +52,13 @@ describe("design-depth2 — remaining route skeletons", () => {
     const skeleton = read("src/components/shared/RouteSkeleton.tsx");
     for (const [, variant] of routes) expect(skeleton).toContain(`case "${variant}":`);
   });
-  it("guest/door still mount no skeleton", () => {
-    for (const f of ["src/app/door/loading.tsx", "src/app/invite/loading.tsx", "src/app/invite/[token]/loading.tsx"]) {
-      expect(existsSync(f), f).toBe(false);
+  it("guest/door mount their own shape, never RouteSkeleton", () => {
+    for (const f of ["src/app/door/loading.tsx", "src/app/invite/[token]/loading.tsx", "src/app/invite/general/[eventId]/loading.tsx"]) {
+      expect(existsSync(f), f).toBe(true);
+      expect(read(f), f).not.toContain("RouteSkeleton");
+      expect(read(f), f).toContain('aria-busy="true"');
     }
+    expect(existsSync("src/app/invite/loading.tsx")).toBe(false);
   });
 });
 

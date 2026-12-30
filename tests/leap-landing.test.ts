@@ -60,11 +60,11 @@ describe("leap landing: first screen what/who/next with real proof", () => {
   it("two entrances + quiet utilities after the hero (S2)", () => {
     expect(count(page, "data-entrances")).toBe(1);
     expect(at("data-entrances")).toBeGreaterThan(at("data-landing-hero"));
-    for (const key of ["data-organizing-step", "data-utility-guest", "data-utility-door"])
+    for (const key of ['data-entrance="organizing"', "data-utility-guest", "data-utility-door"])
       expect(count(page, key), key).toBe(1);
     expect(page).toContain('"/invite/recover"');
     expect(page).toContain('"/door"');
-    expect(count(page, "data-organizing-step")).toBe(1);
+    expect(count(page, 'data-entrance="organizing"')).toBe(1);
   });
 
   it("no agent band on landing; nothing-sent promise stays (S2)", () => {
