@@ -61,13 +61,24 @@ const ar = getDict("ar");
 const fetchMock = vi.fn();
 
 async function flush() {
-  // P1-F: the picker is a lazy chunk behind the barrel, so flushing
-  // must let the dynamic import land (macrotask), not just microtasks.
   await act(async () => {
     for (let i = 0; i < 50; i++) {
       await new Promise((r) => setTimeout(r, 0));
     }
   });
+}
+// CI #530: a fixed 50-macrotask flush raced the lazy picker chunk
+// under parallel CI load — the first tests read the Suspense
+// fallback before the chunk (and its fetch) landed. Wait for the
+// actual settled text instead: stronger, and load-independent.
+async function flushUntil(container: HTMLElement, text: string) {
+  for (let i = 0; i < 500; i++) {
+    if (container.textContent?.includes(text)) return;
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  }
+  throw new Error(`timed out waiting for: ${text}`);
 }
 function render(node: React.ReactNode, lang: "en" | "ar" = "en") {
   const container = document.createElement("div");
@@ -117,14 +128,12 @@ describe("DoorEventPicker malformed-200 honesty", () => {
   it("a 200 with no events array is a named failure with retry, never the sign-in empty state", async () => {
     fetchMock.mockImplementationOnce(() => okJson({}));
     const view = render(React.createElement(DoorEventPicker));
-    await flush();
-    expect(view.container.textContent).toContain(en.checkinEventsFailed);
+    await flushUntil(view.container, en.checkinEventsFailed);
     expect(view.container.textContent).not.toContain(en.doorBareSignIn);
     // In-place retry recovers to the real list.
     fetchMock.mockImplementationOnce(() => okJson({ events: [ownEvent] }));
     act(() => buttonByText(view.container, en.tryAgain)?.click());
-    await flush();
-    expect(view.container.textContent).toContain("Layla wedding");
+    await flushUntil(view.container, "Layla wedding");
     expect(view.container.textContent).not.toContain(en.checkinEventsFailed);
     view.cleanup();
   });
@@ -133,8 +142,7 @@ describe("DoorEventPicker malformed-200 honesty", () => {
     fetchMock.mockImplementationOnce(() =>
       okJson({ events: [{ id: "ev1", name: "Night" }] }));
     const view = render(React.createElement(DoorEventPicker));
-    await flush();
-    expect(view.container.textContent).toContain(en.checkinEventsFailed);
+    await flushUntil(view.container, en.checkinEventsFailed);
     expect(view.container.textContent).not.toContain(en.doorBareSignIn);
     view.cleanup();
   });
@@ -142,8 +150,7 @@ describe("DoorEventPicker malformed-200 honesty", () => {
   it("a non-ok answer names the failure without the sign-in prompt beside it", async () => {
     fetchMock.mockImplementationOnce(() => errJson(500, { error: "boom raw" }));
     const view = render(React.createElement(DoorEventPicker));
-    await flush();
-    expect(view.container.textContent).toContain(en.checkinEventsFailed);
+    await flushUntil(view.container, en.checkinEventsFailed);
     expect(view.container.textContent).not.toContain(en.doorBareSignIn);
     expect(view.container.textContent).not.toContain("boom raw");
     view.cleanup();
@@ -152,7 +159,7 @@ describe("DoorEventPicker malformed-200 honesty", () => {
   it("a stale retry answer never overwrites the fresher one (seq guard)", async () => {
     fetchMock.mockImplementationOnce(() => errJson(500, {}));
     const view = render(React.createElement(DoorEventPicker));
-    await flush();
+    await flushUntil(view.container, en.checkinEventsFailed);
     const stale = deferred<unknown>();
     const fresh = deferred<unknown>();
     fetchMock
@@ -174,15 +181,13 @@ describe("DoorEventPicker malformed-200 honesty", () => {
   it("a real empty list still offers sign-in, and only own events are listed (characterisation)", async () => {
     fetchMock.mockImplementationOnce(() => okJson({ events: [] }));
     const empty = render(React.createElement(DoorEventPicker));
-    await flush();
-    expect(empty.container.textContent).toContain(en.doorBareSignIn);
+    await flushUntil(empty.container, en.doorBareSignIn);
     expect(empty.container.textContent).not.toContain(en.checkinEventsFailed);
     empty.cleanup();
 
     fetchMock.mockImplementationOnce(() => okJson({ events: [demoEvent, ownEvent] }));
     const view = render(React.createElement(DoorEventPicker));
-    await flush();
-    expect(view.container.textContent).toContain("Layla wedding");
+    await flushUntil(view.container, "Layla wedding");
     expect(view.container.textContent).not.toContain("Demo night");
     view.cleanup();
   });

@@ -7,6 +7,12 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- CI #530 fix (2026-12-30): pg-race bounded docker-pull retry
+  landed and passed; the door-picker silent-failure tests no
+  longer race the lazy picker chunk with a fixed flush — they
+  wait for the settled failure/list text (stronger, load-
+  independent). No product behaviour changed.
+
 - Detail30 annoyance round (2026-12-30): guest music no longer
   autoplays on the envelope tap (explicit play pill, EN/AR),
   inline field errors with focus + 16px fields + autocomplete,
