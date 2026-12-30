@@ -31,7 +31,12 @@ describe("clarity wayfinding frame", () => {
     expect(gm).not.toContain("rtl:-scale-x-100");
     expect(gm).not.toContain("backToDashboard");
     expect(read("src/components/dashboard/DashboardHeader.tsx")).toContain("rtl:-scale-x-100");
-    expect(read("src/components/ui.tsx")).toContain("h-11 w-11");
+    // Detail30: ThemeToggle extracted to a leaf (pricing bundle);
+    // the 44px toggle lives there, ui.tsx only re-exports it.
+    expect(read("src/components/shared/ThemeToggle.tsx")).toContain("h-11 w-11");
+    expect(read("src/components/ui.tsx")).toContain(
+      'export { ThemeToggle } from "./shared/ThemeToggle"',
+    );
     expect(read("src/components/LanguageProvider.tsx")).toContain("min-h-11");
   });
 });
