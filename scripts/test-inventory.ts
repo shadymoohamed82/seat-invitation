@@ -219,6 +219,21 @@ export const INVENTORY: InventoryEntry[] = [
     note: "Read-only report; flips nothing. Exit 1 while no gate is ready is correct behaviour, not a failure of the shipped flags-OFF product. Each flag flips alone after its named operating requirements.",
   },
   {
+    id: "journey-measurement",
+    where: "manual-local",
+    status: "partial",
+    command:
+      "node scripts/journey-measure.mjs (plan-only) / BASE_URL=<scratch> node scripts/journey-measure.mjs (read-only live walk); pure scoring pinned by tests/rebuild38-lane-e-system.test.ts inside npm test",
+    note: "Steps/time/errors/overflow budgets for stranger/guest/organizer/door journeys. Scoring is unit-proven in CI; the browser walk is manual-local and read-only (navigation only, no RSVP/send/live-data writes), and a budget pass is never a product PASS — Shady's eyes/phone remain the gate.",
+  },
+  {
+    id: "state-grammar-screens",
+    where: "manual-local",
+    status: "partial",
+    command: "node scripts/lane-e-state-screens.mjs (local Chromium; writes docs/rebuild38-lane-e-screens/*.png)",
+    note: "Renders only the shared CSS layers (tokens+globals+identity) with state notices incl. a long host-typed word, EN/AR light/dark. Local safeguard evidence for overflow/forced-colors/reduced-motion styling — not product screens, not the 72-cell matrix, not live proof.",
+  },
+  {
     id: "premarketing-plan-check",
     where: "manual-local",
     status: "partial",
@@ -338,6 +353,8 @@ export const SCRIPT_FILE_CLASSES: Record<string, "entry" | "helper" | "operator"
   "db-seed-demo.ts": "operator",
   "flag-on-readiness.ts": "entry",
   "generate-openapi.ts": "entry",
+  "journey-measure.mjs": "entry",
+  "lane-e-state-screens.mjs": "entry",
   "load-poll-night.ts": "entry",
   "load-preview-p95.ts": "entry",
   "load-organizer.ts": "helper",

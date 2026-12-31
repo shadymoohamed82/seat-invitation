@@ -90,6 +90,8 @@ GitHub App lacks Workflows permission) — named, not assumed.
 | `neon-pitr-drill` | external-manual | unproven | Scratch Neon project instant-restore, timed (console/CLI, Shady's account) |
 | `alerting-sentry-uptime` | external-manual | unproven | docs/observability-setup.md (Sentry DSN in Vercel + uptime monitor on /api/health) |
 | `flag-on-readiness` | manual-local | partial | npm run flag-on:readiness -- --check |
+| `journey-measurement` | manual-local | partial | node scripts/journey-measure.mjs (plan-only; BASE_URL=<scratch> for the read-only browser walk; scoring pinned in npm test) |
+| `state-grammar-screens` | manual-local | partial | node scripts/lane-e-state-screens.mjs (shared CSS layers only; local safeguard shots, not product screens) |
 | `premarketing-plan-check` | manual-local | partial | npx tsx scripts/premarketing-check.ts |
 | `floating-promises` | manual-local | partial | npm run check:floating-promises |
 | `deadcode-knip` | manual-local | partial | npm run check:deadcode |

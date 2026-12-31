@@ -37,6 +37,12 @@ describe("world CTA contrast", () => {
     expect(normalizeHex("#11223344")).toBe("#112233");
     expect(normalizeHex("not-a-colour")).toBeNull();
     expect(normalizeHex("#12345")).toBeNull();
+    // Stored theme JSON is runtime data, not the TS type: missing,
+    // null and non-string colours are "not a colour", never a throw.
+    for (const hostile of [undefined, null, 0, 0xc8f542, true, {}, [], ["#fff"],
+      { toString: () => "#ffffff" }, Number.NaN]) {
+      expect(normalizeHex(hostile)).toBeNull();
+    }
     for (const goldDeep of [" #c8f542 ", "#fff", " #000 ", "junk", ""]) {
       const pair = worldCtaPair({ ...DEFAULT_EVENT_THEME, goldDeep, gold: goldDeep,
         bg: " #fff ", surface: "junk", ink: " #111 " });
@@ -44,6 +50,21 @@ describe("world CTA contrast", () => {
       expect(pair.color, goldDeep).toMatch(/^#[0-9a-f]{6}$/);
       expect(contrastRatio(pair.background, pair.color), goldDeep).toBeGreaterThanOrEqual(4.5);
     }
+  });
+  it("partial/hostile themes still clear AA and never throw", () => {
+    const hostileThemes = [
+      undefined, null, {},
+      { goldDeep: undefined, gold: null, bg: 42, surface: {}, ink: [] },
+      { goldDeep: { toString: () => "#ffffff" }, gold: true, bg: null },
+    ] as const;
+    for (const theme of hostileThemes) {
+      const pair = worldCtaPair(theme as never);
+      expect(pair.background).toMatch(/^#[0-9a-f]{6}$/);
+      expect(pair.color).toMatch(/^#[0-9a-f]{6}$/);
+      expect(contrastRatio(pair.background, pair.color)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrastRatio(undefined, null)).toBe(1);
+    expect(contrastRatio("#ffffff", undefined)).toBeGreaterThan(1);
   });
   it("hostile accents still clear AA", () => {
     for (const goldDeep of ["#c8f542", "#ffffff", "#000000", "#f5d90a", "#7c3aed"]) {

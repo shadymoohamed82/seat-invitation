@@ -15,6 +15,13 @@ their original labels; no tags or releases are invented for them.
   CI542 whoKey pins strengthened; table
   zoom is a real button (axe label-in-name fixed, 17/17).
   Deferred gates untouched. FIX pending Shady eyes/phone.
+- Rebuild38 CI547 fix (2026-12-31): guest CTA colour
+  normalisation accepts undefined/null/non-string stored-theme
+  values safely (partial/hostile themes still clear AA, hostile
+  tests pinned); journey-measure and lane-e state-screen scripts
+  classified in the test inventory with honest manual-local
+  partial entries, so the evidence/plan gate passes at its root.
+  FIX pending Shady eyes/phone.
 - Rebuild38 CI fix (2026-12-31): landing step numeral on the
   chrome-ink token (no opacity-as-text); guest CTA colour
   normalises host-typed values (trim/short-hex/alpha/junk) with
