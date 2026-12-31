@@ -13,14 +13,38 @@ import { worldEntry, worldStartHref } from "@/lib/shared/world-entry";
 import PublicHeader from "@/components/design/PublicHeader";
 import PublicFooter from "@/components/design/PublicFooter";
 import { worldJourney } from "@/lib/shared/world-journey";
+import { siteBase } from "@/lib/shared/site-url";
+import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 import { isStudioOccasion } from "@/lib/shared/studio-draft";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ key: string }>;
+}): Promise<Metadata> {
   const cookieStore = await cookies();
-  const dict = getDict(parseLang(cookieStore.get(LANG_COOKIE)?.value));
-  return { title: `${dict.samplePreviewTitle} — ${dict.brand}` };
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
+  const { key } = await params;
+  const def = sampleForKey(key);
+  if (!def) return { title: `${dict.samplePreviewTitle} — ${dict.brand}` };
+  // Per-world preview: a forwarded sample link must say which
+  // world it opens, in that world's own words — never one
+  // generic card for every occasion. Samples stay deliberately
+  // non-indexed (seo.ts NON_INDEXED_PATHS); this is share
+  // quality + canonical/hreflang correctness, not indexing.
+  const entry = worldEntry(def.key);
+  const title = `${dict[entry.nameKey]} — ${dict.samplePreviewTitle} — ${dict.brand}`;
+  const description = dict[entry.whoKey];
+  return {
+    metadataBase: new URL(siteBase()),
+    title,
+    description,
+    alternates: alternatesFor(`/templates/sample/${def.key}`, lang),
+    ...publicShareMetadata(lang, dict.brand, title, description),
+  };
 }
 
 /**
