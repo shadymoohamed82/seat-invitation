@@ -14,6 +14,7 @@ import { ApiReferenceReact } from "@scalar/api-reference-react";
 import { useTheme } from "next-themes";
 import { useLang } from "@/components/LanguageProvider";
 import PublicHeader from "@/components/design/PublicHeader";
+import PublicFooter from "@/components/design/PublicFooter";
 import "@scalar/api-reference-react/style.css";
 
 export default function DocsPage() {
@@ -54,6 +55,9 @@ export default function DocsPage() {
           `,
         }}
       />
+      <div className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
+        <PublicFooter dict={dict} lang={lang} />
+      </div>
     </>
   );
 }

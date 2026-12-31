@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { Dict } from "@/lib/i18n-core";
+import type { Dict, Lang } from "@/lib/i18n-core";
+import { localizedHref } from "@/lib/shared/public-lang";
 import { winterEditionInSeason } from "@/lib/shared/edition-season";
 import ChristmasStartPaths from "./ChristmasStartPaths";
 
@@ -52,7 +53,7 @@ export function EditionMark({ dict }: { dict: Dict }) {
 /** Compact edition ribbon for organizer home + templates: the
  *  landing band's little sister — same ground, same star, one CTA
  *  to the winter invitation sample. */
-export default function EditionRibbon({ dict }: { dict: Dict }) {
+export default function EditionRibbon({ dict, lang }: { dict: Dict; lang: Lang }) {
   if (!winterEditionInSeason()) return null;
   return (
     <section className="edition-ribbon" aria-label={dict.christmasEyebrow}>
@@ -63,10 +64,10 @@ export default function EditionRibbon({ dict }: { dict: Dict }) {
         </p>
         <p className="edition-ribbon-title">{dict.christmasTitle}</p>
         <p className="edition-ribbon-note">{dict.christmasNote}</p>
-        <ChristmasStartPaths dict={dict} compact />
+        <ChristmasStartPaths dict={dict} lang={lang} compact />
       </div>
       <Link
-        href="/templates/sample/wedding?design=winter-arch"
+        href={localizedHref("/templates/sample/wedding?design=winter-arch", lang)}
         className="edition-ribbon-cta"
       >
         {dict.christmasCta}

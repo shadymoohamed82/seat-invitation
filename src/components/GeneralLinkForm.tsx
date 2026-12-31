@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
-import { ThemeToggle, ErrorNotice, Skeleton, SansDigits } from "@/components/ui";
+import { ThemeToggle, ErrorNotice } from "@/components/ui";
 import { effectiveTheme, toDarkTheme } from "@/lib/types";
 import { DEMO_EVENT_ID_UI, formatEventDate, formatPartyEcho, translateKnownMessage, venueName } from "@/lib/i18n-client";
 import type { Event, Venue } from "@/lib/types";
@@ -36,6 +36,15 @@ import Link from "next/link";
 import { recoverHref } from "@/lib/shared/share-link";
 import { guestLifecycleView } from "@/lib/shared/guest-lifecycle";
 import LifecycleNotice from "@/components/invite/LifecycleNotice";
+import {
+  ClosedInviteScreen,
+  DeletedInviteScreen,
+  GeneralClosedScreen,
+  GeneralDeclinedScreen,
+  InviteLoadingSkeleton,
+  StateBody,
+  StateFrame,
+} from "@/components/invite/InviteFlowStates";
 import identity from "@/components/identity33/identity.module.css";
 
 export default function GeneralLinkForm({ eventId }: { eventId: string }) {
@@ -234,68 +243,23 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   }
 
   if (deleted) {
-    // v2.4 (item 5): the host deleted this event — plain language,
-    // with the event name when known.
-    return (
-      <main className={`mx-auto max-w-xl px-4 pb-16 pt-6 text-center ${identity.scope}`}>
-        <div className="flex justify-end"><div className="flex items-center gap-2"><ThemeToggle /><LanguageToggle /></div></div>
-        <p className="mt-10 text-3xl font-extrabold tracking-tight">
-          {dict.eventDeletedTitle}
-        </p>
-        {deleted.eventName && (
-          <p className="chrome-ink-2 mx-auto mt-4 max-w-sm text-sm leading-relaxed">
-            {dict.eventDeletedWhy.replace("{name}", deleted.eventName)}
-          </p>
-        )}
-        <p className="mt-8"><Link href="/" className="inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-4">{dict.brand}</Link></p>
-      </main>
-    );
+    return <DeletedInviteScreen eventName={deleted.eventName} />;
   }
   if (linkClosed) {
-    // The server closed this view itself — calm closed words, in
-    // the guest's language, with a way to switch it.
-    return (
-      <main className={`mx-auto max-w-xl px-4 pb-16 pt-6 text-center ${identity.scope}`}>
-        <div className="flex justify-end">
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <LanguageToggle />
-          </div>
-        </div>
-        <p className="mt-10 text-3xl font-extrabold tracking-tight">
-          {dict.lifecycleClosedTitle}
-        </p>
-        <p className="chrome-ink-2 mx-auto mt-4 max-w-sm text-sm leading-relaxed">
-          {dict.lifecycleClosedBody}
-        </p>
-      </main>
-    );
+    return <ClosedInviteScreen />;
   }
   if (error && !event) {
     return (
-      <main className={`mx-auto max-w-xl px-4 pb-16 pt-6 text-center ${identity.scope}`}>
-        <div className="flex justify-end"><div className="flex items-center gap-2"><ThemeToggle /><LanguageToggle /></div></div>
-        <div className="mt-10 text-start"><ErrorNotice
-          title={error.title}
-          reason={error.reason}
-          action={error.action}
-          onDismiss={() => setError(null)}
-        /></div>
-      </main>
+      <StateFrame title={error.title}>
+        {error.reason && <StateBody>{error.reason}</StateBody>}
+        {error.action && (
+          <p className="mt-2 text-[15px] font-semibold">{error.action}</p>
+        )}
+      </StateFrame>
     );
   }
   if (!event) {
-    // Skeleton, shaped like the name form — no blank page.
-    return (
-      <main className={`mx-auto max-w-xl px-4 pt-16 ${identity.scope}`} aria-busy="true">
-        <div className="flex flex-col items-center">
-          <Skeleton className="h-14 w-72 rounded-2xl" />
-          <Skeleton className="mt-4 h-4 w-56 rounded-2xl" />
-          <Skeleton className="mt-8 h-12 w-full max-w-sm rounded-2xl" />
-          <Skeleton className="mt-4 h-12 w-full max-w-sm rounded-full" />
-        </div>
-      </main>
-    );
+    return <InviteLoadingSkeleton />;
   }
 
   // Dark mode re-derives the venue palette (see lib/types.ts). The
@@ -363,42 +327,11 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   const generalOpen = event.linkMode === "general" && event.generalOpen;
   if (!generalOpen) {
     return (
-      <main
-        className={`min-h-screen ${identity.scope}`}
-        style={{ background: theme?.bg ?? "var(--chrome-bg)", color: theme?.ink ?? "var(--chrome-ink)" }}
-      >
-        <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
-          {/* v1.5 (P1-3): this branch rendered TWO theme toggles — a
-              stray nested copy. One ThemeToggle + one LanguageToggle,
-              exactly like the open branch below. */}
-          <div className="flex justify-end">
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-              <LanguageToggle />
-            </div>
-          </div>
-          <section className="rise mt-6 text-center">
-            <h1 className="font-script mt-6 break-words text-6xl leading-[1.35] [overflow-wrap:anywhere]"><SansDigits text={event.name} /></h1>
-            <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">
-              <bdi>{dateStr}</bdi>{venue ? <> · <bdi>{venueName(venue, lang)}</bdi></> : null}
-            </p>
-            <div className="mx-auto mt-8 max-w-sm text-start">
-              <ErrorNotice
-                title={dict.generalLinkClosedTitle}
-                reason={dict.generalLinkClosedWhy}
-                action={dict.generalLinkClosedNext}
-              />
-              {/* R2-6: lost-link recovery with this event's phone
-                  context — the guest still has their phone. */}
-              <p className="mt-4 text-center text-sm">
-                <Link href={recoverHref(eventId)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-                  {dict.landingLostLink}
-                </Link>
-              </p>
-            </div>
-          </section>
-        </div>
-      </main>
+      <GeneralClosedScreen
+        eventName={event.name}
+        dateLine={venue ? `${dateStr} · ${venueName(venue, lang)}` : dateStr}
+        recoverHref={recoverHref(eventId)}
+      />
     );
   }
 
@@ -410,7 +343,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
       <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
         <div className="flex justify-end">
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            {!openingClosed && <ThemeToggle />}
             <LanguageToggle />
           </div>
         </div>
@@ -465,19 +398,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             />
           )}
           {openingClosed ? null : declinedDone ? (
-            <div className="mx-auto mt-8 max-w-sm" data-reply-success>
-              <svg aria-hidden viewBox="0 0 52 52" className={`${ceremonyStyles.checkDraw} mx-auto mb-4 h-14 w-14`}
-                fill="none" stroke="var(--vivid-deep)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="26" cy="26" r="24" />
-                <path d="M15 27l7.5 7.5L37 19" />
-              </svg>
-              {name.trim() && (
-                <p data-addressee dir="auto" className="break-words text-xl font-bold [overflow-wrap:anywhere]">
-                  {dict.ceremonyForGuest.replace("{name}", name.trim())}
-                </p>
-              )}
-              <p className="mt-2 text-2xl font-extrabold tracking-tight">{dict.filmDeclinedThanks}</p>
-            </div>
+            <GeneralDeclinedScreen guestName={name.trim()} />
           ) : filmPhase === "save-the-date" || filmPhase === "thank-you" ? null : !repliesOpen ? (
             lifecycleNotice ? (
               <LifecycleNotice notice={lifecycleNotice} accent={theme?.gold} surface={theme?.surface} />
@@ -485,7 +406,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           ) : (
           <div id="rsvp" data-chapter="reply" data-chapter-frame={replyComp?.chapterFrame ?? "plain"} className="chrome-card mx-auto mt-10 max-w-sm scroll-mt-6 p-5 text-start" style={replyComp ? { "--occ-accent": replyAccent ?? "var(--vivid-deep)" } as React.CSSProperties : undefined}>
             {replyComp && (
-              <h2 className="eyebrow mb-4" style={{ color: !dark && replyAccent ? replyAccent : undefined }}>
+              <h2 className="eyebrow chrome-accent-strong mb-4">
                 <span aria-hidden className={`${ceremonyStyles.chapterMarker} ${replyMarker}`} />
                 {dict.invitationReplyVerb}
               </h2>

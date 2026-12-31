@@ -30,7 +30,7 @@ describe("one identity tokens", () => {
     expect(tokens).toContain("--vivid: #c8f542");
     expect(tokens).toContain("--cta-bg: var(--vivid)");
     expect(tokens).not.toContain("--cta-bg: var(--brand-gold)");
-    expect(globals).toMatch(/\.btn-gold \{\s+border-radius: var\(--radius-pill\)/);
+    expect(globals).toMatch(/\.btn-gold,\n\.btn-primary \{[^}]*border-radius: var\(--radius-pill\)/); // Coherence36 Lane D one primary rule
     expect(contrast("#0a1a05", "#c8f542")).toBeGreaterThanOrEqual(4.5);
   });
   it("cloud light / deep-night dark chrome, AA ink pairs", () => {

@@ -45,7 +45,7 @@ export async function GET(
   try {
     const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
-    const source = await resolveGuestInvitation(id, await getWeddingFilm(id));
+    const source = await resolveGuestInvitation(id, await getWeddingFilm(id), event.eventType);
     const film = source.film;
     if (!film) {
       return json({ film: null, phase: null, ceremony: null, design: null });

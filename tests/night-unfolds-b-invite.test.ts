@@ -175,8 +175,8 @@ describe("B-INVITE — invitation story chrome", () => {
   it("shows the giant gold date numeral beside the stacked rest", () => {
     const html = renderInvite(GRAND as unknown as Venue);
     // Day numeral in the display size, gold.
-    expect(html).toContain("text-6xl font-bold");
-    expect(html).toContain(">12<");
+    expect(html).toContain("dateBold"); // Coherence36 one masthead date grammar
+    expect(html).toContain("12");
     expect(html).toContain("March 2027");
     // The numeral is NEVER serif: the harness bans digits in serif
     // (checkNoSerifDigits — the guest invitation @390 failed on

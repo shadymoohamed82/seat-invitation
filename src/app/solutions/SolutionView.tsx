@@ -20,11 +20,14 @@ import Link from "next/link";
 import type { Dict, Lang } from "@/lib/i18n";
 import PublicHeader from "@/components/design/PublicHeader";
 import PublicFooter from "@/components/design/PublicFooter";
-import PersonaPhoto from "@/components/design/PersonaPhoto";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
 import Reveal from "@/components/design/Reveal";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
-import { sampleHref } from "@/lib/shared/template-sample";
+import {
+  catalogueEntry,
+  sampleHrefFor,
+} from "@/components/templates/template-catalogue";
+import TemplateWorldPreview from "@/components/templates/TemplateWorldPreview";
 import {
   SOLUTIONS,
   SOLUTIONS_CHROME,
@@ -120,7 +123,8 @@ export function SolutionFooter({
 }) {
   const labels = SOLUTIONS_CHROME[lang];
   return (
-    <footer className="hairline-rule mt-16 pt-8">
+    <>
+    <div className="hairline-rule mt-16 pt-8">
       <nav aria-label={labels.otherWorlds} className="text-sm">
         <p className="chrome-ink-2">{labels.otherWorlds}</p>
         <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
@@ -150,8 +154,9 @@ export function SolutionFooter({
           </Link>
         </p>
       </nav>
-      <PublicFooter dict={dict} lang={lang} currentPath="/solutions" />
-    </footer>
+    </div>
+    <PublicFooter dict={dict} lang={lang} currentPath="/solutions" />
+    </>
   );
 }
 
@@ -165,7 +170,7 @@ export function SolutionFooter({
  * Copy is the existing dict christmas* keys (the landing
  * band's own words); out of season this renders nothing.
  */
-export function SeasonalEditionNote({ dict }: { dict: Dict }) {
+export function SeasonalEditionNote({ dict, lang }: { dict: Dict; lang: Lang }) {
   if (!winterEditionInSeason()) return null;
   return (
     <section
@@ -180,7 +185,7 @@ export function SeasonalEditionNote({ dict }: { dict: Dict }) {
       </p>
       <p className="mt-3">
         <Link
-          href="/templates/sample/wedding?design=winter-arch"
+          href={`${sampleHrefFor("wedding", lang)}?design=winter-arch`}
           className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold"
         >
           {dict.christmasCta} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">›</span>
@@ -209,7 +214,7 @@ export default function SolutionView({
   const journey = worldJourney(solution.sample, lang);
   return (
     <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
-      <PublicHeader dict={dict} lang={lang} />
+      <PublicHeader dict={dict} lang={lang} currentPath="/solutions" />
       <div className="mt-4">
         <SolutionBreadcrumb dict={dict} lang={lang} current={copy.eyebrow} parent={parent} />
       </div>
@@ -219,12 +224,15 @@ export default function SolutionView({
         <p className="lede mx-auto mt-5 max-w-xl">{copy.intro}</p>
       </header>
 
-      <div
-        className={`ds-band ds-band-${solution.persona} ds-grain mt-10`}
-        aria-hidden="true"
-        style={worldVars(world) as CSSProperties}
-      >
-        <PersonaPhoto persona={solution.persona} priority sizes="(max-width: 768px) 100vw, 768px" />
+      {/* Coherence36: the real invitation depiction from the one
+          catalogue, where a generic photo band stood. */}
+      <div className="mx-auto mt-10 max-w-md">
+        <TemplateWorldPreview
+          entry={catalogueEntry(solution.sample)!}
+          dict={dict}
+          lang={lang}
+          priority
+        />
       </div>
 
       {/* The one next step: gold into this world's own door,
@@ -237,7 +245,7 @@ export default function SolutionView({
         >
           {copy.cta}
         </Link>
-        <Link href={sampleHref(solution.sample)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">
+        <Link href={sampleHrefFor(solution.sample, lang)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">
           {journey.previewLabel}
         </Link>
       </p>
@@ -305,7 +313,7 @@ export default function SolutionView({
       </p>
 
       {(solution.slug === "weddings" || solution.slug === "companies") && (
-        <SeasonalEditionNote dict={dict} />
+        <SeasonalEditionNote dict={dict} lang={lang} />
       )}
 
       <SolutionFooter dict={dict} lang={lang} current={solution.slug} />

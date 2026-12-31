@@ -16,10 +16,12 @@ import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { sampleForKey, sampleHref, type SampleKey } from "@/lib/shared/template-sample";
 import Link from "next/link";
 import { signInHref } from "@/lib/shared/self-serve-journey";
+import { localizedHref } from "@/lib/shared/public-lang";
 
 export default function EventDetails({ form }: { form: NewEventFormState }) {
   const {
     dict,
+    lang,
     name,
     setName,
     date,
@@ -140,7 +142,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
             <span>{dict.designAtCreationNote}</span>
             {/* designId set implies an occasion type, which is a sample key */}
             <Link
-              href={sampleHref(eventType as SampleKey)}
+              href={localizedHref(sampleHref(eventType as SampleKey), lang)}
               target="_blank"
               rel="noreferrer"
               className="font-semibold underline"

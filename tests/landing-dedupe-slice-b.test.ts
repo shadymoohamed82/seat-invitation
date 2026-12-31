@@ -31,8 +31,9 @@ describe("landing: one clear story", () => {
       "data-live-demo-artefact",
       "data-entrances",
       "data-utility-guest",
-      "trustFooterHelp",
+      "<PublicFooter", // Coherence36: one footer carries help/privacy
     ];
+    expect(read("src/components/design/PublicFooter.tsx")).toContain("trustFooterHelp");
     for (const marker of order) expect(at(marker), marker).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i++) {
       expect(at(order[i - 1]), `${order[i - 1]} < ${order[i]}`).toBeLessThan(at(order[i]));

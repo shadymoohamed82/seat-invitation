@@ -33,12 +33,13 @@ describe("occasion editor section set", () => {
       expect(sections).toContain("location");
       expect(sections).toContain("gallery");
       expect(sections).toContain("music");
-      // Wedding-only sections guests never see on an occasion:
-      // offering them would be a lie.
-      expect(sections).not.toContain("story");
+      // Invite35/Coherence36: story/details/gifts render on
+      // occasion ceremonies, so the host can edit them; hall
+      // stays wedding-film only.
+      expect(sections).toContain("story");
       expect(sections).not.toContain("hall");
-      expect(sections).not.toContain("details");
-      expect(sections).not.toContain("gifts");
+      expect(sections).toContain("details");
+      expect(sections).toContain("gifts");
     }
   });
   it("baby welcome has no countdown section; the others do", () => {
@@ -53,7 +54,8 @@ describe("occasion editor section set", () => {
     // Visible sequence swapped; stored order keeps every section
     // so wedding-era content is never erased by an occasion move.
     expect(moved.sectionOrder.filter((id) => visible.includes(id))).toEqual([
-      "countdown", "programme", "gallery", "location", "music",
+      "countdown", "programme", "location", "gallery",
+      "story", "music", "details", "gifts",
     ]);
     // Ends stay put.
     expect(moveSectionWithin(film, "countdown", -1, visible).sectionOrder)

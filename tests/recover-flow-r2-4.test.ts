@@ -53,12 +53,14 @@ describe("R2-4 landing", () => {
     // Slice B: one how-it-works (SelfServeJourney); the old
     // 4-beat strip (homeJourney*) left the landing.
     expect(page).not.toContain("homeJourneyInvite");
-    expect(at("data-entrances")).toBeLessThan(at("<footer"));
+    expect(at("data-entrances")).toBeLessThan(at("<PublicFooter")); // Coherence36 one footer
     expect(at("data-utility-guest")).toBeGreaterThan(at("data-entrances"));
   });
   it("demo artefact uses registry identity, labelled live demo, no hardcoded black hero", () => {
-    expect(page).toContain("proofTheme.bg");
-    expect(page).toContain("proofTheme.ink");
+    // Coherence36: hero depicts the catalogue wedding entry —
+    // registry identity by construction, no hand-built theme.
+    expect(page).toContain('catalogueEntry("wedding")');
+    expect(page).toContain("<TemplateWorldPreview");
     expect(page).toContain("dict.landingLiveDemo");
     expect(page).not.toContain("#171310");
     expect(page).not.toContain("night-curtain");

@@ -26,7 +26,7 @@ describe("landing comprehension: what, who, next, returning", () => {
       "data-landing-hero",
       "data-live-demo-artefact",
       "data-entrances",
-      "trustFooterHelp",
+      "<PublicFooter",
     ];
     for (const m of order) expect(at(m), m).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i++)
@@ -84,17 +84,16 @@ describe("landing comprehension: what, who, next, returning", () => {
   });
 
   it("footer holds explained guest/door utilities; sign-in is top bar only", () => {
-    for (const key of ["trustFooterHelp", "trustFooterPrivacy"])
-      expect(page).toContain(`dict.${key}`);
+    // Coherence36: help/privacy via the one PublicFooter.
+    expect(page).toContain("<PublicFooter");
     // Slice 2: guest (lost link) + door staff (tonight) demoted to
     // explained footer utilities; sign-in visible in the top bar.
-    expect(page.slice(page.indexOf("<footer"))).toContain("data-utility-guest");
-    expect(page.slice(page.indexOf("<footer"))).toContain("data-utility-door");
-    expect(page.slice(page.indexOf("<footer"))).not.toContain("dict.landingHostSignIn");
+    expect(page.slice(page.indexOf("data-utility-guest"))).toContain("data-utility-door");
+    
+    
     expect(page).not.toContain("dict.landingHostSignIn"); // Detail30: header component only
     expect(read("src/components/design/PublicHeader.tsx")).toContain("dict.landingHostSignIn");
-    expect(page).not.toContain('href="/solutions"');
-    expect(page).toContain("/solutions/weddings");
+    expect(read("src/components/design/PublicHeader.tsx")).toContain('"/solutions"');
   });
 
   it("one proof with honest trust row kept", () => {

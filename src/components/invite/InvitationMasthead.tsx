@@ -28,10 +28,14 @@ export default function InvitationMasthead({
   venue,
   theme,
   guestName,
+  replyHref = "#rsvp",
 }: {
   event: Event;
   venue: Venue | null;
   theme: VenueTheme;
+  /** Reply anchor; null when the caller's sticky reply bar is the
+   *  one next step (private link) — never a dead anchor. */
+  replyHref?: string | null;
   /** Only once the general-link guest has typed their own name —
    *  anonymous visitors see no name, never a fake one. */
   guestName?: string;
@@ -57,7 +61,9 @@ export default function InvitationMasthead({
       ? dict.eventTypeConference
       : event.eventType === "annual-dinner"
         ? dict.eventTypeAnnualDinner
-        : null;
+        : event.eventType === "standing-reception"
+          ? dict.eventTypeStandingReception
+          : null;
 
   return (
     <div
@@ -93,13 +99,13 @@ export default function InvitationMasthead({
         <span className="text-xs" style={{ color: theme.gold }}>◆</span>
       </div>
       {guestName && (
-        <p data-addressee dir="auto" className="mt-6 break-words font-serif text-2xl font-semibold [overflow-wrap:anywhere]">
+        <p data-addressee dir="auto" className="mt-6 break-words text-2xl font-extrabold tracking-tight [overflow-wrap:anywhere]">
           {dict.ceremonyForGuest.replace("{name}", guestName)}
         </p>
       )}
       {event.inviteText && (
         <p dir="auto"
-          className="mx-auto mt-5 max-w-sm break-words font-serif text-[17px] italic leading-relaxed"
+          className="mx-auto mt-5 max-w-sm break-words text-[15px] leading-relaxed"
           style={{ color: theme.muted }}
         >
           {event.inviteText}
@@ -130,13 +136,15 @@ export default function InvitationMasthead({
       {/* One verb on this screen: the eye lands on the names,
           follows the arch down to the date, and is handed to
           the reply — no competing choices in between. */}
+      {replyHref && (
       <a
-        href="#rsvp"
+        href={replyHref}
         className={`pill-action ${styles.replyVerb} mt-9 inline-flex items-center justify-center rounded-full`}
         style={{ "--ceremony-gold": theme.gold } as React.CSSProperties}
       >
         {dict.invitationReplyVerb}
       </a>
+      )}
       {venue?.photo && (
         <figure className="relative mx-auto mt-9 aspect-[16/10] overflow-hidden rounded-xl">
           <Image

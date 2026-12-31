@@ -82,7 +82,7 @@ return (
     {/* Security A: no door credential on this device — the event
         link alone cannot open the door. */}
     {eventName && doorLocked && !unlocked && (
-      <section className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4" style={{ borderColor: "var(--chrome-line)" }} aria-label={dict.doorLinkGateTitle}>
+      <section className="mt-4 chrome-card p-4" style={{ borderColor: "var(--chrome-line)" }} aria-label={dict.doorLinkGateTitle}>
         <h2 className="text-xl font-extrabold tracking-tight">{dict.doorLinkGateTitle}</h2>
         <p className="mt-1 text-sm chrome-ink-2">{dict.doorLinkGateWhy}</p>
         {/* Ready-A: a locked gate still owes one next step — paste
@@ -96,7 +96,7 @@ return (
     {/* PIN gate — the door PIN, once per device per night. */}
     {eventName && pinSet && !unlocked && (
       <section
-        className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
+        className="mt-4 chrome-card p-4"
         style={{ borderColor: "var(--chrome-line)" }}
         aria-label={dict.doorPinGateTitle}
       >
@@ -213,7 +213,7 @@ return (
     )}
 
     {finished && unlocked && (
-      <p className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4 text-sm font-semibold" style={{ borderColor: "var(--chrome-line)" }}>
+      <p className="mt-4 chrome-card p-4 text-sm font-semibold" style={{ borderColor: "var(--chrome-line)" }}>
         {dict.doorFinishedTitle} — {dict.doorFinishedWhy}
       </p>
     )}
@@ -282,7 +282,7 @@ return (
     {/* Finished-event history: who arrived, with entry times. */}
     {finished && unlocked && arrivedList.length > 0 && (
       <section
-        className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
+        className="mt-6 chrome-card p-4"
         style={{ borderColor: "var(--chrome-line)" }}
       >
         <h2 className="text-xl font-extrabold tracking-tight">

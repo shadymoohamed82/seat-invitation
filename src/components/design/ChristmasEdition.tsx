@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import type { Dict } from "@/lib/i18n-core";
+import type { Dict, Lang } from "@/lib/i18n-core";
+import { localizedHref } from "@/lib/shared/public-lang";
 import { winterEditionInSeason } from "@/lib/shared/edition-season";
 import ChristmasStartPaths from "./ChristmasStartPaths";
 
@@ -271,7 +272,7 @@ function Scene() {
   );
 }
 
-export default function ChristmasEdition({ dict }: { dict: Dict }) {
+export default function ChristmasEdition({ dict, lang }: { dict: Dict; lang: Lang }) {
   if (!winterEditionInSeason()) return null;
   return (
     <section aria-label={dict.christmasEyebrow} data-christmas-edition className="xmas-band">
@@ -296,7 +297,7 @@ export default function ChristmasEdition({ dict }: { dict: Dict }) {
           <h2 className="xmas-title">{dict.christmasTitle}</h2>
           <p className="xmas-body">{dict.christmasBody}</p>
           <div className="xmas-actions">
-            <Link href="/templates/sample/wedding?design=winter-arch" className="xmas-cta" data-christmas-cta>
+            <Link href={localizedHref("/templates/sample/wedding?design=winter-arch", lang)} className="xmas-cta" data-christmas-cta>
               {dict.christmasCta}
               <Arrow />
             </Link>
@@ -305,7 +306,7 @@ export default function ChristmasEdition({ dict }: { dict: Dict }) {
             <StarMark />
             <span>{dict.christmasNote}</span>
           </p>
-          <ChristmasStartPaths dict={dict} />
+          <ChristmasStartPaths dict={dict} lang={lang} />
         </div>
         <div className="xmas-scene-wrap" aria-hidden="true">
           <div className="xmas-scene">

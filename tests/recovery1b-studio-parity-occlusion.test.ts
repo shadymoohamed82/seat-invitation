@@ -218,8 +218,11 @@ describe("P1-B teddy pill occlusion at the studio fold (R21)", () => {
     // preview width (AR fold overlap, R21). On studio phones it
     // sits in the disc's column, above it — same words, same
     // teddy, no names covered.
+    // Coherence36 union: stacking law generalised to every
+    // phone surface (sample names covered too), disc column.
     expect(css).toMatch(
-      /body:has\(\[data-studio-safe-area\]\)[^{]*\.ai-icon-hint[^{]*\{[^}]*bottom:/,
+      /\.ai-icon-hint:not\(\[data-side\]\) \{[^}]*bottom: calc\(var\(--ai-icon-offset\)/,
     );
+    expect(css).toContain("[data-studio-safe-area], [data-sample-safe-area]");
   });
 });

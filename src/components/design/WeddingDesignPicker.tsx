@@ -7,13 +7,25 @@
  * options. Used by host settings (persisted per event) and the
  * public wedding sample (local preview only).
  */
+import dynamic from "next/dynamic";
 import { useLang } from "@/components/LanguageProvider";
 import {
   WEDDING_DESIGNS,
-  designNameClass,
   type WeddingDesign,
   type WeddingDesignId,
 } from "@/lib/shared/wedding-design";
+import { catalogueEntry } from "@/components/templates/template-catalogue";
+
+// Coherence36: mini-previews consume the ONE catalogue
+// depiction (TemplateWorldPreview), each card wearing its
+// design world's palette + name voice over the wedding
+// catalogue entry — never a hand-built picker-only invitation.
+// Lazy so studio/settings first load never carries the photo
+// depiction chunk until the picker renders.
+const TemplateWorldPreview = dynamic(
+  () => import("@/components/templates/TemplateWorldPreview"),
+  { ssr: false },
+);
 
 function Ornament({ design }: { design: WeddingDesign }) {
   const c = design.theme.gold;
@@ -97,11 +109,35 @@ export default function WeddingDesignPicker({
               boxShadow: active ? `0 0 0 2px ${design.theme.gold}` : undefined,
             }}
           >
-            <span className="flex flex-col items-center px-4 pb-4 pt-5">
+            <span className="block">
+              {(() => {
+                const entry = catalogueEntry("wedding")!;
+                return (
+                  <TemplateWorldPreview
+                    entry={{
+                      ...entry,
+                      world: {
+                        ...entry.world,
+                        typeVoice: design.nameStyle,
+                        palette: {
+                          ground: design.theme.bg,
+                          ink: design.theme.ink,
+                          muted: design.theme.muted,
+                          accent: design.theme.goldDeep,
+                          soft: design.theme.surface,
+                        },
+                      },
+                    }}
+                    dict={dict}
+                    lang={lang}
+                    variant="picker"
+                    nameOverride={sampleName}
+                  />
+                );
+              })()}
+            </span>
+            <span className="flex flex-col items-center px-4 pb-4 pt-3">
               <Ornament design={design} />
-              <span className={`mt-2 block break-words ${designNameClass(design, lang, "envelope")} !text-3xl`}>
-                {sampleName}
-              </span>
               <span className="mt-3 text-sm font-bold">{dict[design.nameKey]}</span>
               <span className="mt-1 text-xs leading-relaxed" style={{ color: design.theme.muted }}>
                 {dict[design.descKey]}

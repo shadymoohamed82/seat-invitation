@@ -9,35 +9,52 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
     header nav, footer nav and breadcrumbs must be tellable apart
     in a screen-reader landmark list. Local copy, EN/AR purity. */
 const NAV_COPY = {
-  en: { explore: "Explore" },
-  ar: { explore: "استكشف" },
+  en: {
+    explore: "Explore",
+    templates: "Templates",
+    solutions: "Solutions",
+    pricing: "Pricing",
+  },
+  ar: {
+    explore: "استكشف",
+    templates: "القوالب",
+    solutions: "الحلول",
+    pricing: "الأسعار",
+  },
 } as const;
 
 /**
- * Detail30 Lane A — the ONE public header (landing, templates,
- * pricing, solutions worlds). Before: three near-identical
- * copies plus a host masthead with orphaned absolute toggles on
- * solutions, so a stranger crossing pages met three different
- * tops and solutions had no brand-home or sign-in at all.
- * Brand home + sign-in + language + theme, 44px targets:
- * theme has ONE placement (this header) on every public page,
- * so light/dark is always reachable; guest/door stay landing
- * footer utilities — never entrances (choice diet).
+ * The ONE public header (Coherence36 Lane A). Before: the landing
+ * carried a five-world nav that scrolled Halls/Pricing off a
+ * 390px screen, and every other public page had no nav at all —
+ * a stranger crossing pages met two different tops and could not
+ * tell where they were. Now one grammar everywhere: brand home,
+ * the same three destinations (templates / solutions / pricing,
+ * current marked), sign-in, theme, language — 44px targets,
+ * theme in this one placement on every public page. Persona
+ * worlds live one tap away on /solutions and in the landing
+ * entrances; guest/door stay landing footer utilities, never
+ * entrances (choice diet, Waheed: one next step per screen).
  */
 export default function PublicHeader({
   dict,
   lang,
   brandHome = true,
-  nav,
+  currentPath,
 }: {
   dict: Dict;
   lang: Lang;
   /** Landing is home: brand is identity, not a self-link. */
   brandHome?: boolean;
-  /** Design32: worlds nav on the celebration scene only —
-   * other public pages keep the quiet brand/sign-in top. */
-  nav?: readonly { href: string; label: string; current?: boolean }[];
+  /** e.g. "/templates": that destination is marked current. */
+  currentPath?: string;
 }) {
+  const copy = NAV_COPY[lang];
+  const nav = [
+    { href: "/templates", label: copy.templates },
+    { href: "/solutions", label: copy.solutions },
+    { href: "/pricing", label: copy.pricing },
+  ];
   const brand = (
     <>
       <ArchMark className="h-7 w-7 shrink-0" />
@@ -56,20 +73,18 @@ export default function PublicHeader({
       ) : (
         <p className="flex min-h-11 min-w-0 items-center gap-2 font-bold">{brand}</p>
       )}
-      {nav ? (
-        <nav aria-label={NAV_COPY[lang].explore} className="scene-nav">
-          {nav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={item.current ? "page" : undefined}
-              className={item.current ? "is-current" : undefined}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
+      <nav aria-label={copy.explore} className="scene-nav">
+        {nav.map((item) => (
+          <Link
+            key={item.href}
+            href={localizedHref(item.href, lang)}
+            aria-current={item.href === currentPath ? "page" : undefined}
+            className={item.href === currentPath ? "is-current" : undefined}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <Link
           href={localizedHref("/home", lang)}

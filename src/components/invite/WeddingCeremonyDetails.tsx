@@ -26,13 +26,16 @@ export interface CeremonyNightDetails {
 }
 
 export function CeremonyDetails({
-  rich, theme, gold, dict, lang,
+  rich, theme, gold, dict, lang, order = 90, tapProps,
 }: {
   rich?: CeremonyNightDetails;
   theme: VenueTheme;
   gold: string;
   dict: Dict;
   lang?: string;
+  order?: number;
+  /** Preview tap-to-edit (editor label reused, no new keys). */
+  tapProps?: HTMLAttributes<HTMLElement>;
 }) {
   const dtClass = `text-xs font-bold ${lang === "ar" ? "" : "uppercase tracking-wide"}`;
   if (!(rich?.doorsTime || rich?.dress || rich?.parking || rich?.children)) {
@@ -46,9 +49,9 @@ export function CeremonyDetails({
   ];
   return (
     <section data-reveal data-part="section" data-chapter="details"
-      className={`${styles.sectionFrame} ${styles.paper} mt-10`}
-      style={{ order: 90, backgroundColor: theme.surface }}
-      aria-label={dict.ceremonyDetails}>
+      className={`${styles.sectionFrame} ${styles.paper} mt-10 ${tapProps ? "cursor-pointer" : ""}`}
+      style={{ order, backgroundColor: theme.surface }}
+      aria-label={tapProps ? dict.editorSectionDetails : dict.ceremonyDetails} {...tapProps}>
       <h2 className={styles.chapterTitle}>{dict.ceremonyDetails}</h2>
       <dl className="relative z-[2] mx-auto mt-6 max-w-sm space-y-3 text-start">
         {rows.map(([label, value]) => (
@@ -60,6 +63,30 @@ export function CeremonyDetails({
           </div>
         ))}
       </dl>
+    </section>
+  );
+}
+
+/** Gifts: the couple's own words, same chapter grammar as every
+ *  occasion. Absent words = absent chapter, never a ghost. */
+export function CeremonyGifts({
+  gifts, order, theme, dict, tapProps,
+}: {
+  gifts: string;
+  order: number;
+  theme: VenueTheme;
+  dict: Dict;
+  tapProps?: HTMLAttributes<HTMLElement>;
+}) {
+  return (
+    <section data-reveal data-part="section" data-chapter="gifts"
+      className={`${styles.sectionFrame} ${styles.paper} mt-10 ${tapProps ? "cursor-pointer" : ""}`}
+      style={{ order, backgroundColor: theme.surface }}
+      aria-label={tapProps ? dict.editorSectionGifts : dict.filmGifts} {...tapProps}>
+      <h2 className={styles.chapterTitle}>{dict.filmGifts}</h2>
+      <p dir="auto" className={`${styles.factText} relative z-[2] mx-auto mt-5 max-w-sm`}>
+        {gifts}
+      </p>
     </section>
   );
 }
@@ -150,7 +177,9 @@ export function CeremonyClosing({
   theme: VenueTheme;
 }) {
   return (
-    <div data-part="closing" className={`${styles.closing} mt-12 flex flex-col items-center gap-4 pb-4`} style={{ order: 98 }}>
+    <div data-part="closing"
+      className={`${styles.closing} ${styles.sectionFrame} ${styles.paper} mt-10 flex flex-col items-center gap-4`}
+      style={{ order: 98, backgroundColor: theme.surface, color: theme.ink }}>
       {world === "linen" ? (
         <PressedFlower className={styles.pressedFlower} />
       ) : (

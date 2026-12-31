@@ -152,7 +152,12 @@ export const DESIGN_PATTERNS: readonly Pattern[] = [
     motion: "ceremonial", theme: catalogue("arch-ivory"),
     moods: ["warm", "romantic"], formalities: ["formal"],
     occasions: ["wedding", "katb-kitab", "engagement"] },
-  { id: "garden-letter", catalogueId: "garden-dusk",
+  // Coherence36: decoupled from the wedding catalogue —
+  // garden-dusk is now the Kosha night world, while this
+  // pattern's copy promises a calm light letter. Its own
+  // light garden theme, catalogueId null: confirming it
+  // writes pattern identity, never a wedding designId.
+  { id: "garden-letter", catalogueId: null,
     name: { en: "Garden Letter", ar: "رسالة الحديقة" },
     why: { en: "A calm letter that unrolls through botanical sprigs at dusk.",
       ar: "رسالة هادئة تنساب بين أغصان نباتية وقت الغروب." },
@@ -160,10 +165,16 @@ export const DESIGN_PATTERNS: readonly Pattern[] = [
     motif: "botanical", nameStyle: "serif", seal: "round",
     groundTone: "light",
     allocation: { ground: 70, support: 20, accent: 10 },
-    motion: "gentle", theme: catalogue("garden-dusk"),
+    motion: "gentle",
+    theme: { bg: "#EFF3E4", surface: "#F8FAF0", ink: "#2C3A22",
+      muted: "#47573A", gold: "#7A8A3B", goldDeep: "#55662A",
+      burgundy: "#8A4A5A" },
     moods: ["garden", "cool"], formalities: ["relaxed", "formal"],
     occasions: ["wedding", "engagement", "birthday", "baby"] },
-  { id: "quiet-editorial", catalogueId: "quiet-line",
+  // Coherence36: decoupled likewise — quiet-line is the Dusk
+  // Bank wedding world; this pattern is paper-white editorial
+  // in its own theme, catalogueId null.
+  { id: "quiet-editorial", catalogueId: null,
     name: { en: "Quiet Editorial", ar: "تحرير هادئ" },
     why: { en: "Paper white, one hairline, names set plain and wide.",
       ar: "بياض ورقي وخط رفيع واحد وأسماء واضحة واسعة." },
@@ -171,7 +182,10 @@ export const DESIGN_PATTERNS: readonly Pattern[] = [
     motif: "line", nameStyle: "modern", seal: "square",
     groundTone: "light",
     allocation: { ground: 80, support: 15, accent: 5 },
-    motion: "still", theme: catalogue("quiet-line"),
+    motion: "still",
+    theme: { bg: "#F7F5EF", surface: "#FDFBF6", ink: "#23272B",
+      muted: "#4B5158", gold: "#8A7A4A", goldDeep: "#66582E",
+      burgundy: "#7A3A44" },
     moods: ["minimal", "cool"], formalities: ["formal", "relaxed"],
     occasions: ["conference", "company", "graduation", "wedding"] },
   { id: "winter-night", catalogueId: "winter-arch",

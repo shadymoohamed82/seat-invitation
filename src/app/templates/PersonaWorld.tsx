@@ -4,7 +4,7 @@ import type { Dict, Lang } from "@/lib/i18n-core";
 import WorldMotif from "@/components/templates/WorldMotif";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 import { PERSONA_SAMPLE, worldJourney } from "@/lib/shared/world-journey";
-import { sampleHref } from "@/lib/shared/template-sample";
+import { sampleHrefFor } from "@/components/templates/template-catalogue";
 import type { PersonaId } from "@/lib/shared/persona-front-door";
 
 /**
@@ -108,7 +108,7 @@ export default function PersonaWorld({
       </details>
       <p className="mt-4 text-center">
         <Link
-          href={sampleHref(PERSONA_SAMPLE[persona])}
+          href={sampleHrefFor(PERSONA_SAMPLE[persona], lang)}
           className="world-panel-sample inline-flex min-h-11 items-center text-sm font-bold"
         >
           {journey.previewLabel}

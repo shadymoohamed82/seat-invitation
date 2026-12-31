@@ -26,6 +26,7 @@ import { getHeadDesignRevision } from "./store";
 export async function resolveGuestInvitation(
   eventId: string,
   liveFilm: WeddingFilm | null,
+  occasion?: string | null,
 ): Promise<GuestInvitationSource> {
   let headDoc = null;
   try {
@@ -33,5 +34,5 @@ export async function resolveGuestInvitation(
   } catch {
     headDoc = null;
   }
-  return guestInvitationSource(headDoc, liveFilm);
+  return guestInvitationSource(headDoc, liveFilm, occasion);
 }

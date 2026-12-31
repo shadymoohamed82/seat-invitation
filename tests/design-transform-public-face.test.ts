@@ -19,7 +19,9 @@ describe("landing — arch doorway, one step, no paragraph wall", () => {
     expect(page).not.toContain("demoExplained");
     // Design40: caption lives in TwoFaceArtefact, once under both faces.
     expect(count(read("src/components/design/TwoFaceArtefact.tsx"), "data-sample-caption")).toBe(1);
-    expect(page).toContain("data-hero-seal");
+    // Coherence36: seal lives in the one catalogue preview.
+    expect(read("src/components/templates/TemplateWorldPreview.tsx")).toContain("data-hero-seal");
+    expect(page).toContain("TemplateWorldPreview");
     expect(page).toContain("data-landing-eyebrow");
   });
   it("company dinner is one quiet line, no narration", () => {
@@ -39,13 +41,16 @@ describe("templates — four worlds, one emotional line each", () => {
   const card = read("src/components/templates/TemplateLiveCard.tsx");
   it("card drops the repeated ritual skeleton for a per-world line", () => {
     expect(card).not.toContain("journey.ritual");
-    expect(card).toContain("WORLD_LINE");
+    // Coherence36: the line map lives in the one catalogue.
+    const catalogue = read("src/components/templates/template-catalogue.ts");
+    expect(catalogue).toContain("WORLD_LINE");
+    expect(card).toContain("entry.worldLine");
     for (const key of ["wedding", "engagement", "birthday", "graduation"]) {
-      expect(card, key).toContain(`${key}:`);
+      expect(catalogue, key).toContain(`${key}:`);
     }
   });
   it("heading before the preview; exactly two actions per world", () => {
-    expect(card.indexOf("<h2")).toBeLessThan(card.indexOf("world-preview"));
+    expect(card.indexOf("<h2")).toBeLessThan(card.indexOf("<TemplateWorldPreview"));
     expect(count(card, "data-world-action")).toBe(2);
   });
 });

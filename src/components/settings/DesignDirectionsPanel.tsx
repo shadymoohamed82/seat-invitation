@@ -173,7 +173,7 @@ export default function DesignDirectionsPanel({
   guestDesignRef.current = onGuestDesign;
   useEffect(() => {
     if (load !== "ready") return;
-    guestDesignRef.current?.(guestDesignForEditor(head?.doc ?? null, film));
+    guestDesignRef.current?.(guestDesignForEditor(head?.doc ?? null, film, occasion));
     // film identity changes per keystroke; only its designId can
     // change the guest look (keepPattern law).
     // eslint-disable-next-line react-hooks/exhaustive-deps

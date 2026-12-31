@@ -62,7 +62,7 @@ const scanBlock = (
     {unlocked && !finished && (
       <>
         <section
-          className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
+          className="mt-6 chrome-card p-4"
           style={{ borderColor: "var(--chrome-line)" }}
         >
           {!cameraOn ? (
@@ -126,7 +126,7 @@ const typeCodeBlock = (
           {dict.doorTypeCode}
         </summary>
         <section
-          className="mt-2 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
+          className="mt-2 chrome-card p-4"
           style={{ borderColor: "var(--chrome-line)" }}
         >
           <label className="block">
@@ -270,7 +270,7 @@ const resultBlock = (
             <p className="mt-2 break-words text-4xl font-extrabold leading-tight [overflow-wrap:anywhere]">
               {dict.doorQueuedTitle}
             </p>
-            <p className="mt-2 font-serif text-2xl font-semibold" dir="ltr">
+            <p className="mt-2 text-2xl font-extrabold tracking-tight" dir="ltr">
               {queuedCode}
             </p>
             <p className="mt-2 text-base font-bold">
@@ -283,7 +283,7 @@ const resultBlock = (
             <p className="mt-2 break-words text-4xl font-extrabold leading-tight [overflow-wrap:anywhere]">
               {dict.doorQueuedTitle}
             </p>
-            <p className="mt-2 font-serif text-2xl font-semibold">
+            <p className="mt-2 text-2xl font-extrabold tracking-tight">
               <SansDigits text={queuedGuest.guestName} />
             </p>
             {/* Living Demo (D-LD2): the badge travels with the
@@ -335,7 +335,7 @@ const resultBlock = (
                 >
                   {dict.alreadyEntered}
                 </p>
-                <p className="font-serif mt-2 break-words text-2xl font-semibold leading-tight [overflow-wrap:anywhere]">
+                <p className="mt-2 break-words text-2xl font-extrabold tracking-tight leading-tight [overflow-wrap:anywhere]">
                   <SansDigits text={result.guestName} />
                 </p>
               </>
@@ -344,7 +344,7 @@ const resultBlock = (
                 <p className="eyebrow eyebrow-gold">
                   <EnteredIcon />
                 </p>
-                <p className="font-serif mt-2 break-words text-4xl font-semibold leading-tight [overflow-wrap:anywhere]">
+                <p className="mt-2 break-words text-4xl font-extrabold tracking-tight leading-tight [overflow-wrap:anywhere]">
                   <SansDigits
                     text={dict.doorWelcome.replace(
                       "{name}",

@@ -112,7 +112,7 @@ describe("wiring: wedding ceremony by default, other personas untouched", () => 
     expect(ceremony).toContain("CeremonyCountdownLine");
     expect(ceremony).toContain('sections.includes("countdown")');
     expect(ceremony).toContain("dict.filmDirections");
-    expect(ceremony).toContain("dict.choiceProgram");
+    expect(ceremony).toContain("dict.worldProgrammeTitle"); // Coherence36 unified programme title
   });
 
   it("guest surface never prints QR/internal jargon", () => {
@@ -152,7 +152,7 @@ describe("wiring: wedding ceremony by default, other personas untouched", () => 
     // RSVP + confirmation steps stay in the same sample walk.
     expect(preview).toContain('step === "rsvp"');
     expect(preview).toContain('step === "confirmation"');
-    expect(preview).toContain("samplePreviewConfirmationWhat");
+    expect(read("src/components/invite/SampleTicket.tsx")).toContain("samplePreviewConfirmationWhat"); // Coherence36 real entry card
   });
 });
 

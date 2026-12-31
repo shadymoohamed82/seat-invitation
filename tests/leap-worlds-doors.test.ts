@@ -108,15 +108,16 @@ describe("gallery card: preview is the real invitation, gold step", () => {
     // sr-only prefix, NOT aria-label — an aria-label excluding
     // the card's visible text from its accessible name is a
     // serious axe violation (label-content-name-mismatch).
-    expect(card).toContain("`${journey?.previewLabel ?? dict.gallerySeeSample}: ${starterName} — `");
+    expect(card).toContain("`${journey.previewLabel}: ${starterName} — `");
     expect(card).not.toContain("aria-label={`${journey?.previewLabel");
-    expect(card).toContain('data-sample-badge');
-    expect(card).toContain('lang === "ar" ? "نموذج" : "Sample"');
+    const preview = read("src/components/templates/TemplateWorldPreview.tsx");
+    expect(preview).toContain('data-sample-badge');
+    expect(preview).toContain('lang === "ar" ? "نموذج" : "Sample"');
     expect(card).not.toContain("journey.shortJourney"); // T1-T4 declutter: ritual bar already says it; body keeps desc + start
     expect(card).not.toContain("samplePreviewBadge"); // T1-T4: badge removed from card; sample page carries the honesty line
     // T1-T4: the miniature itself is the one preview step (no
     // duplicate gold CTA); quiet link targets creation.
-    expect(card.match(/sampleHref\(key/g)?.length).toBe(1);
+    expect(card.match(/sampleHrefFor\(entry\.key/g)?.length).toBe(1);
     expect(card).not.toContain("btn-gold");
     // Design transformation 2026-12-22 §3.2 supersedes the leap
     // rank: start is the primary step, the miniature tap is the
@@ -147,8 +148,8 @@ describe("solutions: worlds wear their own ground", () => {
     const page = read("src/app/solutions/page.tsx");
     for (const needle of [
       "solution-world-card chrome-card", "worldVars", "occasionWorld",
-      "WorldMotif", "PersonaPhoto", "worldJourney", "journey.who",
-      "journey.ritual", "journey.previewLabel", "sampleHref",
+      "TemplateWorldPreview", "worldJourney", "journey.who",
+      "journey.ritual", "journey.previewLabel", "sampleHrefFor",
     ]) expect(page, needle).toContain(needle);
   });
 

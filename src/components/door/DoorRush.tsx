@@ -129,7 +129,7 @@ export function WalkInLane({
         </button>
       ) : (
         <>
-          <h2 className="font-serif text-xl font-semibold">{dict.rushWalkInTitle}</h2>
+          <h2 className="text-xl font-extrabold tracking-tight">{dict.rushWalkInTitle}</h2>
           <label className="mt-3 block text-sm font-semibold">
             {dict.rushWalkInName}
             <input value={name} onChange={(e) => setName(e.target.value)}

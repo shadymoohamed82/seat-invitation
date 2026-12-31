@@ -18,6 +18,7 @@ import {
   solutionStructuredData,
   solutionsIndexStructuredData,
   PRIVATE_PATHS,
+  INDEXED_PUBLIC_PATHS,
   PUBLIC_PATHS,
   SEARCH_CRAWLERS,
   TRAINING_CRAWLERS,
@@ -50,7 +51,7 @@ describe("routes exist and are discoverable", () => {
 
   it("sitemap lists every solution page with reciprocal hreflang", () => {
     const entries = sitemap();
-    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(PUBLIC_PATHS.flatMap((path) => [`/ar${path === "/" ? "" : path}`, `/en${path === "/" ? "" : path}`]));
+    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(INDEXED_PUBLIC_PATHS.flatMap((path) => [`/ar${path === "/" ? "" : path}`, `/en${path === "/" ? "" : path}`]));
     for (const p of SOLUTION_PATHS) {
       const entry = entries.find((e) => new URL(e.url).pathname === `/ar${p}`)!;
       const langs = entry.alternates?.languages as Record<string, string>;
@@ -246,7 +247,7 @@ describe("one next step, own world, internal linking", () => {
   it("view: one gold CTA, own photo band, labelled landmarks, h2/h3 order", () => {
     const view = read("src/app/solutions/SolutionView.tsx");
     expect(view.split("btn-gold").length - 1).toBe(1);
-    expect(view).toContain("PersonaPhoto persona={solution.persona}");
+    expect(view).toContain("TemplateWorldPreview"); // Coherence36 catalogue depiction
     expect(view).toContain("<main");
     expect(view).toContain("aria-label={labels.solutions}");
     expect(view).toContain("aria-label={labels.otherWorlds}");
@@ -260,10 +261,9 @@ describe("one next step, own world, internal linking", () => {
 
   it("landing + templates link quietly, landing keeps exactly one gold step", () => {
     const landing = read("src/app/page.tsx") + read("src/components/design/TwoFaceArtefact.tsx"); // Design40: gold CTA in artefact component
-    // Slice 2: "Solutions" label died on the landing; worlds are
-    // linked by name, depth pages keep their routes.
-    expect(landing).not.toContain('href="/solutions"');
-    expect(landing).toContain("/solutions/weddings");
+    // Coherence36: one header nav (templates/solutions/pricing)
+    // on every public page; worlds live on /solutions + entrances.
+    expect(read("src/components/design/PublicHeader.tsx")).toContain('"/solutions"');
     expect(landing).toContain("landing-footer-link");
     expect(landing.split("btn-gold").length - 1).toBe(1); // visible leap: one gold primary
     const templates = read("src/app/templates/page.tsx");

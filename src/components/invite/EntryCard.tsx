@@ -318,8 +318,12 @@ export default function EntryCard({
         {venue && (
           <p className="mt-0.5 break-words text-sm [overflow-wrap:anywhere]" style={{ color: ticketMuted }}>
             <SansDigits text={venueName(venue, lang)} />
-            {" · "}
-            <SansDigits text={venueCity(venue, lang)} />
+            {venueCity(venue, lang) && (
+              <>
+                {" · "}
+                <SansDigits text={venueCity(venue, lang)} />
+              </>
+            )}
           </p>
         )}
         {/* O5 (D3 / I-2) + amendment (decision (b), 2026-12-08):

@@ -250,7 +250,7 @@ describe("wedding invitation look (Shady 2026-12-14 priority)", () => {
     expect(masthead).toContain("cordiallyInvited");
     expect(masthead).toContain("event.inviteText");
     expect(masthead).toContain("FilmCountdown");
-    expect(masthead).toContain('href="#rsvp"');
+    expect(masthead).toContain('replyHref = "#rsvp"'); // Coherence36 sample may pass null
     expect(masthead).toContain("invitationReplyVerb");
     // No trailing-separator date line, no venue thumbnail strip.
     expect(form).not.toContain('· {venue ? venueName(venue, lang) : ""}');

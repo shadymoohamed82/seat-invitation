@@ -48,7 +48,7 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     // hero; Meridian company dinner demoted to quiet links.
     expect(page).toContain("A sample night — try both sides; nothing is recorded.");
     expect(page).toContain("ليلة تجريبية — جرّب الناحيتين، ومفيش حاجة بتتسجّل.");
-    expect(page).toContain('href="/templates/sample/wedding"');
+    expect(page).toContain('href={sampleHrefFor("wedding", lang)}'); // Coherence36 localized sample
     expect(page).not.toContain("data-sample-badge"); // Design40 dead surface
     expect(page).not.toContain("sample company dinner");
     expect(count(landing, "data-organizer-proof")).toBe(1);
@@ -79,7 +79,7 @@ describe("leap landing: first screen what/who/next with real proof", () => {
   it("order: hero -> doors -> worlds -> agent -> organiser -> how -> occasions -> season", () => {
     const order = [
       "data-landing-hero", "data-live-demo-artefact", "data-entrances",
-      "<footer",
+      "<PublicFooter", // Coherence36 one footer
     ];
     for (const m of order) expect(at(m), m).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i++)

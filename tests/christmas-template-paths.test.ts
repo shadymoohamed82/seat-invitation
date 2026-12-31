@@ -46,8 +46,8 @@ describe("christmas is a start-from template, not wedding-only", () => {
   it("band and ribbon both mount the start paths, one primary CTA kept", () => {
     const band = read("src/components/design/ChristmasEdition.tsx");
     const ribbon = read("src/components/design/EditionRibbon.tsx");
-    expect(band).toContain("<ChristmasStartPaths dict={dict} />");
-    expect(ribbon).toContain("<ChristmasStartPaths dict={dict} compact />");
+    expect(band).toContain("<ChristmasStartPaths dict={dict} lang={lang} />");
+    expect(ribbon).toContain("<ChristmasStartPaths dict={dict} lang={lang} compact />");
     expect(band.split("data-christmas-cta").length - 1).toBe(1);
     expect(band).not.toContain("btn-gold");
     expect(ribbon).not.toContain("btn-gold");

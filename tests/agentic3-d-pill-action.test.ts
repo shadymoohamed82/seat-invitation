@@ -82,11 +82,13 @@ describe("agentic3-d pill-action touch floor", () => {
     // S9: primary floor is the Tier 3 --cta-min-h token (2.75rem).
     expect(read("src/app/tokens.css")).toContain("--cta-min-h: 2.75rem");
     expect(read("src/app/globals.css")).toContain("min-height: var(--cta-min-h)");
-    expect(css).toMatch(/\.chrome-btn-secondary,\s*\.pill-action\s*\{\s*min-height:\s*2\.75rem/);
-    expect(css).toMatch(/\.pill-action\s*\{[^}]*display:\s*inline-flex[^}]*align-items:\s*center[^}]*justify-content:\s*center/);
-    // Secondary asks for a pill everywhere it is used; the unlayered
-    // 12px radius in globals.css must not win over rounded-full.
-    expect(css).toMatch(/\.chrome-btn-secondary\s*\{\s*border-radius:\s*999px/);
+    // Coherence36: secondary/pill floor + radius live in the one
+    // definition site (globals.css chrome primitives, tokenised);
+    // identity.css keeps only the layered layout defaults.
+    const globals = read("src/app/globals.css");
+    expect(globals).toMatch(/\.btn-secondary, \.chrome-btn-secondary, \.pill-action \{[^}]*border-radius: var\(--radius-pill\);[^}]*min-height: var\(--control-min-h\)/);
+    expect(read("src/app/tokens.css")).toContain("--control-min-h: 44px");
+    expect(css).toMatch(/\.pill-action \{ min-height: var\(--control-min-h\); display: inline-flex; align-items: center; justify-content: center/);
     // Proof frame from remote head survives (tree-assembly drift guard).
     expect(css).toContain(".proof-frame");
   });

@@ -41,7 +41,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(next)}
       title={`${dict.themeMode}: ${label}`}
       aria-label={`${dict.themeMode}: ${label}`}
-      className="chrome-ink-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-current transition"
+      className="btn-secondary h-11 w-11 shrink-0 p-0"
     >
       {/* L-12(b): the sun/moon icon cross-fades 200 ms (opacity only,
           the L-12 curve) instead of swapping. All three icons stay

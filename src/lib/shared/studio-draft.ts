@@ -50,14 +50,16 @@ export interface StudioOccasionDef {
   nameKey: "starterWeddingName" | "starterEngagementName" | "starterBirthdayName" | "starterGraduationName";
   descKey: "starterWeddingDesc" | "starterEngagementDesc" | "starterBirthdayDesc" | "starterGraduationDesc";
   sampleNameKey: "sampleNameWedding" | "sampleNameEngagement" | "sampleNameBirthday" | "sampleNameGraduation";
-  suggestedDesign: WeddingDesignId;
+  /** Wedding catalogue suggestion — wedding only; other
+   *  occasions default to their own world, designId null. */
+  suggestedDesign: WeddingDesignId | null;
 }
 
 export const STUDIO_OCCASIONS: readonly StudioOccasionDef[] = [
   { id: "wedding", nameKey: "starterWeddingName", descKey: "starterWeddingDesc", sampleNameKey: "sampleNameWedding", suggestedDesign: "arch-ivory" },
-  { id: "engagement", nameKey: "starterEngagementName", descKey: "starterEngagementDesc", sampleNameKey: "sampleNameEngagement", suggestedDesign: "garden-dusk" },
-  { id: "birthday", nameKey: "starterBirthdayName", descKey: "starterBirthdayDesc", sampleNameKey: "sampleNameBirthday", suggestedDesign: "garden-dusk" },
-  { id: "graduation", nameKey: "starterGraduationName", descKey: "starterGraduationDesc", sampleNameKey: "sampleNameGraduation", suggestedDesign: "quiet-line" },
+  { id: "engagement", nameKey: "starterEngagementName", descKey: "starterEngagementDesc", sampleNameKey: "sampleNameEngagement", suggestedDesign: null },
+  { id: "birthday", nameKey: "starterBirthdayName", descKey: "starterBirthdayDesc", sampleNameKey: "sampleNameBirthday", suggestedDesign: null },
+  { id: "graduation", nameKey: "starterGraduationName", descKey: "starterGraduationDesc", sampleNameKey: "sampleNameGraduation", suggestedDesign: null },
 ];
 
 export function isStudioOccasion(v: unknown): v is StudioOccasion {
@@ -107,7 +109,13 @@ export interface StudioDraft {
    *  still replay to the same occasion). */
   publish?: StudioPublishState | null;
   occasion: StudioOccasion;
-  designId: WeddingDesignId;
+  /** Wedding catalogue id — wedding only. Non-wedding drafts
+   *  carry null untouched (their occasion world is the look);
+   *  a confirmed look rides patternId, never a wedding id.
+   *  A hand-touched wedding design may ride across a re-pick
+   *  so switching back restores it, but it never dresses a
+   *  non-wedding preview/film (studioFilm nulls it there). */
+  designId: WeddingDesignId | null;
   /** Teddy direction confirmed in the Studio (S4): an allowlisted
    *  pattern id carried in the local draft only — the taste text
    *  itself is never stored. Becomes design version 1's pattern
@@ -203,7 +211,7 @@ export function parseStudioDraft(
   if (name === null || date === null || place === null || inviteText === null) {
     return null;
   }
-  if (!isWeddingDesignId(o.designId)) return null;
+  if (o.designId !== null && o.designId !== undefined && !isWeddingDesignId(o.designId)) return null;
   if (o.linkMode !== "private" && o.linkMode !== "general") return null;
   if (o.pickMode !== "instant" && o.pickMode !== "approval") return null;
   if (!Array.isArray(o.program) || o.program.length > 6) return null;
@@ -269,7 +277,10 @@ export function parseStudioDraft(
     publishAttempted: o.publishAttempted === true || publish !== null,
     publish,
     occasion: o.occasion,
-    designId: o.designId,
+    // Legacy non-wedding drafts carry the old wedding suggestion
+    // (garden-dusk/quiet-line) with no confirmed pattern: that
+    // was never a choice, so it restores as untouched null.
+    designId: o.occasion !== "wedding" && !patternId ? null : (o.designId ?? null),
     patternId,
     name,
     date,
@@ -293,7 +304,10 @@ export function serializeStudioDraft(d: StudioDraft): string {
  *  feed; the Settings editor keeps editing the same document. */
 export function studioFilm(d: StudioDraft): WeddingFilm {
   const film = emptyWeddingFilm();
-  film.designId = d.designId;
+  // The film guests read: a wedding catalogue id only ever
+  // dresses a wedding. Non-wedding film designId is null;
+  // a confirmed pattern carries that look's identity instead.
+  film.designId = d.occasion === "wedding" ? d.designId : null;
   film.coverPhoto = d.coverPhoto
     ? { dataUrl: d.coverPhoto, captionEn: "", captionAr: "" }
     : null;
@@ -388,7 +402,7 @@ export function studioCreateBody(
       lang,
       noHall: true,
       eventType: d.occasion,
-      designId: d.designId,
+      designId: d.occasion === "wedding" ? d.designId : null,
     },
     dict,
   ), studioOperationId: d.draftId };
@@ -475,7 +489,10 @@ export function studioDirectionIds(
   const suggested = STUDIO_OCCASIONS.find((o) => o.id === occasion)!
     .suggestedDesign;
   const house: WeddingDesignId[] = ["arch-ivory", "garden-dusk", "quiet-line"];
-  return [suggested, ...house.filter((id) => id !== suggested)];
+  // Non-wedding worlds have no wedding directions to show.
+  return suggested
+    ? [suggested, ...house.filter((id) => id !== suggested)]
+    : [];
 }
 
 export interface StudioDefaultChip {

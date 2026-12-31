@@ -14,6 +14,7 @@ import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import {
   DISALLOW_PATHS,
+  INDEXED_PUBLIC_PATHS,
   PUBLIC_PATHS,
   llmsTxt,
   publicShareMetadata,
@@ -35,7 +36,7 @@ describe("sitemap + robots — public only, no private leak", () => {
     // first — exactly the public face in both languages, nothing
     // unprefixed, nothing private under either prefix.
     expect(paths).toEqual(
-      PUBLIC_PATHS.flatMap((path) => [
+      INDEXED_PUBLIC_PATHS.flatMap((path) => [
         `/ar${path === "/" ? "" : path}`,
         `/en${path === "/" ? "" : path}`,
       ]),
@@ -152,7 +153,7 @@ describe("solutions coherence — every door, one gold step", () => {
   });
   it("egypt cards offer the real invitation, like the index cards", () => {
     const page = read("src/app/solutions/egypt/page.tsx");
-    expect(page).toContain("sampleHref(LOCAL_SOLUTIONS[slug].sample)");
+    expect(page).toContain("sampleHrefFor(LOCAL_SOLUTIONS[slug].sample, lang)");
     expect(page).toContain("previewLabel");
   });
   it("every public solution page declares title/description/OG/canonical", () => {

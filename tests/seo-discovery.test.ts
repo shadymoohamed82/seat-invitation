@@ -13,6 +13,7 @@ import sitemap from "@/app/sitemap";
 import { GET as llmsGet } from "@/app/llms.txt/route";
 import {
   DISALLOW_PATHS,
+  INDEXED_PUBLIC_PATHS,
   NON_INDEXED_PATHS,
   PRIVATE_PATHS,
   PUBLIC_PATHS,
@@ -43,7 +44,7 @@ describe("AI crawler policy — answers yes, training no", () => {
   it("every answer bot and * may crawl the public face only", () => {
     for (const bot of [...SEARCH_CRAWLERS, "*"]) {
       const rule = byAgent(bot)!;
-      expect(rule.allow).toHaveLength(PUBLIC_PATHS.length * 3);
+      expect(rule.allow).toHaveLength(INDEXED_PUBLIC_PATHS.length * 3);
       expect(rule.allow).toContain("/ar/templates");
       expect(rule.allow).toContain("/en/templates");
       // RFC 9309: a named group replaces "*", so the full
@@ -63,19 +64,24 @@ describe("AI crawler policy — answers yes, training no", () => {
   it("organizer agent approvals and template samples are not crawlable", () => {
     expect(PRIVATE_PATHS).toContain("/agent");
     expect(NON_INDEXED_PATHS).toContain("/templates/sample/");
+    // Coherence36: prefixed sample URLs are disallowed too.
+    expect(NON_INDEXED_PATHS).toContain("/en/templates/sample/");
+    expect(NON_INDEXED_PATHS).toContain("/ar/templates/sample/");
     for (const bot of [...SEARCH_CRAWLERS, "*"]) {
       expect(byAgent(bot)!.disallow).toContain("/agent");
       expect(byAgent(bot)!.disallow).toContain("/templates/sample/");
     }
-    // Samples stay out of the sitemap and the public list.
-    expect(PUBLIC_PATHS as readonly string[]).not.toContain("/templates/sample/");
+    // Samples stay out of the sitemap/indexed list (Coherence36:
+    // they are public paths so prefixed URLs resolve, but the
+    // non-indexed decision stands).
+    expect(INDEXED_PUBLIC_PATHS.some((p) => p.includes("/sample/"))).toBe(false);
     for (const entry of sitemap()) {
       expect(new URL(entry.url).pathname).not.toContain("/sample");
     }
   });
 
-  it("no public path is shadowed by a disallow prefix", () => {
-    for (const p of PUBLIC_PATHS) {
+  it("no indexed public path is shadowed by a disallow prefix", () => {
+    for (const p of INDEXED_PUBLIC_PATHS) {
       for (const d of DISALLOW_PATHS) {
         // "/templates/sample/" disallows only the sample subtree;
         // the gallery "/templates" itself stays crawlable.
@@ -98,11 +104,11 @@ describe("llms.txt — generated, public-only, truthful", () => {
   it("every URL is a public path in EN or AR; every public path is listed", () => {
     const urls = [...text.matchAll(/\((https?:[^)]+)\)/g)].map((m) => m[1]);
     const allowed = new Set(
-      PUBLIC_PATHS.flatMap((p) => [langUrl(p, "en"), langUrl(p, "ar")]),
+      INDEXED_PUBLIC_PATHS.flatMap((p) => [langUrl(p, "en"), langUrl(p, "ar")]),
     );
     expect(urls.length).toBeGreaterThan(0);
     for (const url of urls) expect(allowed.has(url)).toBe(true);
-    for (const p of PUBLIC_PATHS) {
+    for (const p of INDEXED_PUBLIC_PATHS) {
       expect(urls).toContain(langUrl(p, "en"));
       expect(urls).toContain(langUrl(p, "ar"));
     }
@@ -131,7 +137,7 @@ describe("llms.txt — generated, public-only, truthful", () => {
 describe("sitemap + structured data honesty", () => {
   it("sitemap: public only, reciprocal hreflang, no ignored or fake fields", () => {
     const entries = sitemap();
-    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(PUBLIC_PATHS.flatMap((path) => [`/ar${path === "/" ? "" : path}`, `/en${path === "/" ? "" : path}`]));
+    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(INDEXED_PUBLIC_PATHS.flatMap((path) => [`/ar${path === "/" ? "" : path}`, `/en${path === "/" ? "" : path}`]));
     for (const entry of entries) {
       const langs = entry.alternates?.languages as Record<string, string>;
       const path = new URL(entry.url).pathname.replace(/^\/(ar|en)/, "") || "/";

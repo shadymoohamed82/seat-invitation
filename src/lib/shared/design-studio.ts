@@ -68,6 +68,7 @@ export function designOccasionFor(
 export function guestDesignForEditor(
   headDoc: InvitationDesignDoc | null,
   film: WeddingFilm,
+  occasion?: string | null,
 ): GuestDesign | null {
   if (
     headDoc?.patternId && headDoc.shape && headDoc.theme
@@ -75,6 +76,11 @@ export function guestDesignForEditor(
   ) {
     return { theme: { ...headDoc.theme }, shape: { ...headDoc.shape } };
   }
+  // Same law as guests (Coherence36): non-wedding preview
+  // never wears a wedding catalogue palette absent a
+  // confirmed pattern — preview = published.
+  const occ = occasion ?? headDoc?.occasion ?? null;
+  if (occ && occ !== "wedding") return null;
   return catalogueGuestDesign(film.designId);
 }
 

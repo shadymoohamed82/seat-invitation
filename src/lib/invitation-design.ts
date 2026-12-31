@@ -424,7 +424,11 @@ export function renderInvitationDesign(
       countdownLive: content.date !== "",
     }),
     program: doc.film.program,
-    theme: doc.theme ?? resolveWeddingDesign(doc.film.designId).theme,
+    // Non-wedding doc without a confirmed pattern theme wears
+    // the house theme, never a wedding catalogue palette.
+    theme: doc.theme ?? (doc.occasion === "wedding"
+      ? resolveWeddingDesign(doc.film.designId).theme
+      : resolveWeddingDesign(null).theme),
     ...shape,
   };
 }
@@ -460,6 +464,7 @@ export interface GuestInvitationSource {
 export function guestInvitationSource(
   headDoc: InvitationDesignDoc | null,
   liveFilm: WeddingFilm | null,
+  occasion?: string | null,
 ): GuestInvitationSource {
   const film = liveFilm ?? headDoc?.film ?? null;
   if (!film) return { film: null, design: null };
@@ -472,6 +477,14 @@ export function guestInvitationSource(
       design: { theme: { ...headDoc.theme }, shape: { ...headDoc.shape } },
     };
   }
+  // Coherence36: no confirmed pattern = no wedding catalogue
+  // palette on a non-wedding ceremony, including already-
+  // published garden-dusk/quiet-line films from the old
+  // defaults. The occasion (event type, else the head doc's)
+  // decides; unknown occasion keeps the wedding behaviour
+  // existing callers/tests rely on.
+  const occ = occasion ?? headDoc?.occasion ?? null;
+  if (occ && occ !== "wedding") return { film, design: null };
   return { film, design: catalogueGuestDesign(film.designId) };
 }
 

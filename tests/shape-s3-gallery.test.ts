@@ -49,8 +49,8 @@ describe("shape S3 gallery choice diet", () => {
     expect(page).toContain("PersonaWorld");
     expect(page).toContain("alternatesFor");
     expect(page).toContain('localizedHref("/studio", lang)');
-    expect(page).toContain('localizedHref("/help", lang)');
-    expect(page).toContain('localizedHref("/privacy", lang)');
+    // Coherence36: help/privacy via the one PublicFooter.
+    expect(page).toContain("<PublicFooter");
   });
 
   it("EN copy has no Arabic, AR copy has no Latin words", () => {

@@ -431,3 +431,58 @@ ticket keeps fixed dark gold on its paper-white); one card radius;
 browser theme-color ivory/evergreen; bilingual arch error
 boundaries (`error.tsx` + `global-error.tsx`) so no guest/door
 phone ever lands on a default English error page.
+
+**Coherence36 Lane D — one primitive grammar (2026-12-31):**
+Research basis (studied, never copied): Carbon/Radix token tiers
+(primitive → semantic → component, one definition site per
+component), GOV.UK error/disabled patterns (reason beside the
+control, error at the field), NN/g state visibility (hover/
+focus/disabled are named states, never opacity). Waheed:
+emotion first, one vivid next step (60-30-10), choice diet —
+one primary, one secondary, one quiet link per surface.
+Audit that forced this: 506 class selectors / 1,530 definition
+occurrences across 12 CSS files; `.btn-primary` duplicated
+`.btn-gold` verbatim at the file tail; `.chrome-btn-secondary`
+defined in 3 places; `.host-interior .chrome-card` redefined
+3× with conflicting treatments (de-carded, then re-carded);
+`state-notice-no-results` existed in the component union with
+no CSS rule; disabled had NO system style (identical to
+enabled in the matrix, pages improvised `disabled:opacity-*`
+95×); bare `.chrome-input` was 19px tall / 13.3px type on
+desktop (padding/font lived only in call-site utilities);
+global `a:hover{opacity:.85}` + `button:hover{brightness}`
+washed measured contrast pairs; identity.css flattened the
+skeleton shimmer globals defined. Root cause: verbatim patch
+layers where later rules silently override earlier ones, and
+primitives that were colour-only, forcing every page to
+re-state size/padding/type (543 `<button>`, 647 `rounded-full`,
+302 opacity utilities, 859 inline styles).
+Contract (page lanes A/B/C): a bare primitive is finished —
+add only layout utilities (margin/width), never re-state
+padding/radius/font-size/opacity. Primary `.btn-primary`
+(legacy alias `.btn-gold`, same rule) vivid pill, 44px floor,
+15px; secondary `.btn-secondary` (aliases `.chrome-btn-secondary`,
+`.pill-action`) surface pill; quiet `.quiet-link`; back
+`.back-link` via `BackLink` (named destination, 44px). Field
+`.field` (alias `.chrome-input`) 48px, 16px type, placeholder
+ink-3, `[aria-invalid]` danger ring, disabled named pair.
+Card `.card` (alias `.chrome-card`, `.card-admin` same
+treatment; `.card-live` night artefact only). States
+`StateNotice` empty/no-results/error/success/info + shaped
+`.skeleton` loading; `ErrorNotice` speaks the same grammar.
+Disabled = `--disabled-*` pair at full opacity (5.76:1 light,
+7.61:1 dark) + reason beside it, never opacity. Layout
+defaults live in `@layer components` (identity.css tail) so a
+genuine page utility still wins; colour/state rules stay
+unlayered in globals.css so no utility washes a pair.
+Measured pairs: primary 14.27:1 (hover 15.90), secondary
+15.48 light / 14.81 dark, field 15.48, placeholder 6.14 /
+8.70, error 5.88 / 8.98, success 5.77 / 10.32, empty 7.79 /
+10.83, focus 6.63 / 13.71 — all ≥4.5:1 (focus ≥3:1).
+NOT done here: page call sites still carry redundant
+px/py/text/opacity utilities (harmless, utilities win layout,
+system wins colour/state) — lanes A/B/C strip them as they
+touch pages; `.btn-gold` rename waits for that sweep;
+host-interior card overrides remain a deliberate denser
+variant; raw hex in invitation-world CSS modules is template
+art, not platform chrome.

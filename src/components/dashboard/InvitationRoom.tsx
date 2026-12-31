@@ -2,11 +2,15 @@
 /**
  * Invitation room (P3; Design40 S3 share-first) — the phone
  * preview is the REAL guest renderer (sealed, tap the seal
- * exactly as published), capped with a fade so Share (children,
- * composed by Dashboard) is reachable without scroll at
- * 390×844 — no tall scroll trap. Edit and full screen are
- * quiet rows under Share, never equal buttons competing with
- * it. Nothing here records a guest open: guest-view is sample.
+ * exactly as published). Coherence36: the preview is NOT
+ * height-capped/faded any more — a clipped window whose seal
+ * opened into hidden content was a different, broken depiction
+ * of the same invitation. The full invitation scrolls in the
+ * room exactly as guests open it; Share (children, composed by
+ * Dashboard) is sticky, so it stays reachable without clipping
+ * the preview. Edit and full screen are quiet rows under
+ * Share, never equal buttons competing with it. Nothing here
+ * records a guest open: guest-view is sample.
  */
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -33,14 +37,10 @@ export default function InvitationRoom({
   const guestView = `/events/${eventId}/guest-view`;
   return (
     <div className="mt-4" data-invitation-room>
-      <div className="relative mx-auto w-full max-w-[390px]">
-        <div className="max-h-[min(42dvh,360px)] overflow-hidden rounded-[2rem] border border-[color-mix(in_srgb,var(--scene-blue)_22%,var(--chrome-line))] shadow-lg">
+      <div className="mx-auto w-full max-w-[390px]">
+        <div data-invitation-preview className="overflow-hidden rounded-[2rem] border border-[color-mix(in_srgb,var(--scene-blue)_22%,var(--chrome-line))] shadow-lg">
           <GuestViewSample eventId={eventId} embedded />
         </div>
-        {/* Fade into the room ground: the preview continues in
-            full screen; the cap is a window, not a scroll trap. */}
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 rounded-b-[2rem]"
-          style={{ background: "linear-gradient(to bottom, transparent, var(--chrome-bg))" }} />
       </div>
       <p className="chrome-ink-2 mx-auto mt-2 max-w-md text-center text-sm leading-relaxed">
         {HUB_COPY.guestViewWhy[lang]}

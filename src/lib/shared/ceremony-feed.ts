@@ -171,15 +171,21 @@ export function ceremonyFeedFromFilm(
   design?: GuestDesign | null,
 ): CeremonyFeed | null {
   if (!film || film.showInCeremony === false) return null;
-  // Explicit design (guest renderer switch) wins; absent, the
-  // catalogue identity of the film's own designId — the editor
-  // preview and the guest ceremony wear the same look.
+  // Coherence36: a wedding catalogue palette never dresses a
+  // non-wedding ceremony. Wedding: explicit design (guest
+  // renderer switch) wins; absent, the catalogue identity of
+  // the film's designId. Non-wedding: only an explicitly
+  // confirmed pattern design (passed in) may dress it — an
+  // already-published garden-dusk/quiet-line film with no
+  // confirmed pattern falls back to its occasion world, and
+  // the feed carries no wedding designId at all.
+  const wedding = !occasion?.trim() || occasion.trim() === "wedding";
   const guestDesign = design === undefined
-    ? catalogueGuestDesign(film.designId)
+    ? (wedding ? catalogueGuestDesign(film.designId) : null)
     : design;
   const feed: CeremonyFeed = {
     occasion: occasion?.trim() ? occasion.trim() : null,
-    designId: film.designId ?? null,
+    designId: wedding ? (film.designId ?? null) : null,
     photos: feedPhotos(film),
     programme: feedProgramme(film),
     musicSrc: weddingTrack(film.musicTrackId)?.src ?? null,

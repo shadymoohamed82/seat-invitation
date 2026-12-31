@@ -54,11 +54,13 @@ describe("T1-T4 masterpiece templates (2026-12-20)", () => {
     expect(card).not.toContain("template-live-badge");
     expect(card).not.toContain("samplePreviewBadge");
     // The miniature itself is the preview; no duplicate gold CTA.
-    expect(card.match(/sampleHref\(key/g)?.length).toBe(1);
+    expect(card.match(/sampleHrefFor\(entry\.key/g)?.length).toBe(1);
     expect(card).not.toContain("btn-gold");
     // Name/date/venue render as text nodes (a11y/SEO), not imagery.
-    expect(card).toContain("dict[sample.nameKey]");
-    expect(card).toContain("worldDateLabel(world, dict, lang)");
+    // Coherence36: name/date text nodes in the one preview.
+    const preview = read("src/components/templates/TemplateWorldPreview.tsx");
+    expect(preview).toContain("dict[entry.sampleNameKey]");
+    expect(preview).toContain("worldDateLabel(world, dict, lang)");
   });
 
   it("card composition differs per world in CSS (break-the-card, not recolour)", () => {

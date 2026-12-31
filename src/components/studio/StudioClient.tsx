@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { publishAiPanelPreviewFacts, registerAiDesignHandler } from "@/lib/ai-panel-bridge";
-import { WEDDING_DESIGNS, isWeddingDesignId } from "@/lib/shared/wedding-design";
+import { isWeddingDesignId } from "@/lib/shared/wedding-design";
 import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import { MAX_WEDDING_PHOTO_BYTES, type EditorSectionId } from "@/lib/shared/wedding-film";
 import { occasionEditorSections, type PreviewPart } from "@/lib/shared/invitation-editor";
@@ -28,9 +28,8 @@ import { StudioResumeNotices, useStudioPublish } from "./studio-publish-flow";
 import StudioChips from "./StudioChips";
 import StudioWorldPicker from "./StudioWorldPicker";
 import StudioLookPicker from "./StudioLookPicker";
-import {
-  studioHasMoreLooks, studioLookPatch, studioPatternName,
-} from "@/lib/shared/studio-looks";
+import { studioHasMoreLooks, studioLookPatch } from "@/lib/shared/studio-looks";
+import { studioLookName } from "./studio-look-truth";
 import StudioShareCard from "./StudioShareCard";
 import { StudioConfirmBlock, StudioPublishAction } from "./StudioConfirm";
 import { CreateDesignsLink, CreateProfessional } from "./StudioCurtain";
@@ -262,10 +261,11 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     );
   }
 
-  const designName = studioPatternName(draft.patternId, lang) ?? dict[
-    WEDDING_DESIGNS.find((d) => d.id === draft.designId)?.nameKey ??
-      "designArchIvory"
-  ];
+  // Coherence36: one look identity — picker card, this summary
+  // and the preview name the same look. A non-wedding draft
+  // never summarises as a wedding world (Night of the Kosha on
+  // a birthday); see studio-look-truth.ts.
+  const designName = studioLookName(draft, dict, lang);
   const field = `mt-2 ${roomFieldClass}`;
   return (
     <main data-studio-safe-area className="room-interior mx-auto max-w-6xl px-4 pb-40 pt-4 sm:pt-6 lg:pb-16">

@@ -2,15 +2,19 @@ import Link from "next/link";
 import { unstable_cache } from "next/cache";
 import { DEMO_EVENT_ID, listVisibleEvents } from "@/features/events";
 import { listVenues } from "@/features/seating";
-import { SansDigits } from "@/components/ui";
 import PublicHeader from "@/components/design/PublicHeader";
 import TwoFaceArtefact from "@/components/design/TwoFaceArtefact";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { alternatesFor } from "@/lib/shared/seo";
 import { localizedHref } from "@/lib/shared/public-lang";
-import { HALL_IDENTITIES } from "@/lib/shared/hall-identity";
-import { ArrowRight, CircleHelp, Link2, ScanLine, ShieldCheck } from "lucide-react";
+import PublicFooter from "@/components/design/PublicFooter";
+import {
+  catalogueEntry,
+  sampleHrefFor,
+} from "@/components/templates/template-catalogue";
+import TemplateWorldPreview from "@/components/templates/TemplateWorldPreview";
+import { ArrowRight, Link2, ScanLine } from "lucide-react";
 
 // Transform5: no force-dynamic. The landing stays dynamic via
 // the language cookie + per-request CSP nonce (root layout),
@@ -126,9 +130,6 @@ const COPY = {
     rsvpSub: "of 120 · sample night",
     seatChip: "Seats set",
     seatSub: "Every guest knows their place before they arrive",
-    sampleWhen: "Saturday · June 14",
-    sampleVenue: "The Grand Nile Hall",
-    countdown: [["42", "days"], ["08", "hrs"], ["15", "min"]],
     bentoLabel: "The night, handled",
     bentoReplies: "guests confirmed",
     bentoRepliesSub: "Sample night — replies land beside a name, the moment they happen.",
@@ -154,10 +155,8 @@ const COPY = {
       ["Hall & seats", "Your hall, seat by seat"],
       ["Door & team", "QR entry code or name list — your team on it"],
     ],
-    sealInitials: "L · O",
     verdict: "Tonight, handled calmly",
     artefactLine: "Tap the seal",
-    pricing: "Pricing",
     worldsLabel: "Occasions and organizers",
     entrancesTitle: "Which one sounds like you?",
     invitations: "I'm celebrating",
@@ -186,9 +185,6 @@ const COPY = {
     rsvpSub: "من 120 · ليلة تجريبية",
     seatChip: "المقاعد جاهزة",
     seatSub: "مكان كل ضيف معروف قبل ما يوصل",
-    sampleWhen: "السبت · 14 يونيو",
-    sampleVenue: "قاعة النيل الكبرى",
-    countdown: [["42", "يوم"], ["08", "ساعة"], ["15", "دقيقة"]],
     bentoLabel: "الليلة متدبّرة",
     bentoReplies: "ضيف أكّدوا حضورهم",
     bentoRepliesSub: "ليلة تجريبية — الردود بتوصل جنب اسم صاحبها لحظة ما تحصل.",
@@ -214,10 +210,8 @@ const COPY = {
       ["القاعة والمقاعد", "قاعتك، مقعد مقعد"],
       ["الباب والفريق", "رمز دخول أو قائمة أسماء — وفريقك عليه"],
     ],
-    sealInitials: "ل · ع",
     verdict: "الليلة ماشية بهدوء",
     artefactLine: "دوس على الختم",
-    pricing: "الأسعار",
     worldsLabel: "المناسبات والمنظّمون",
     entrancesTitle: "إنت مين فيهم؟",
     invitations: "أنا بحتفل",
@@ -233,23 +227,6 @@ const COPY = {
     guestUtility: "وصلك لينك دعوة وضاع منك؟",
     doorUtility: "شغال على الباب الليلة؟ افتح لينك الباب اللي المنظّم بعتهولك",
   },
-} as const;
-
-// Worlds linked by name in the footer — the "Solutions" label
-// died in slice 2; the pages stay as each world's depth.
-const WORLDS = {
-  en: [
-    { href: "/solutions/weddings", label: "Weddings" },
-    { href: "/solutions/companies", label: "Companies" },
-    { href: "/solutions/conferences", label: "Conferences" },
-    { href: "/solutions/venues", label: "Halls" },
-  ],
-  ar: [
-    { href: "/solutions/weddings", label: "الأفراح" },
-    { href: "/solutions/companies", label: "الشركات" },
-    { href: "/solutions/conferences", label: "المؤتمرات" },
-    { href: "/solutions/venues", label: "القاعات" },
-  ],
 } as const;
 
 // Agentic-c: the landing is the canonical home — self canonical
@@ -269,10 +246,12 @@ export default async function Home() {
   // enforced in SQL) — the front door never loads other hosts'
   // events, and now pays no DB query per stranger either.
   const demo = await loadDemoCard();
-  const demoVenue = demo?.venue ?? undefined;
-  // The wedding sample leads whether or not the demo row loads:
-  // it is a static sample, never hostage to the Meridian demo.
-  const proofTheme = demoVenue?.theme ?? HALL_IDENTITIES[0].themeLight;
+  // Coherence36: the hero invitation is the catalogue's wedding
+  // entry depicted by TemplateWorldPreview — the same names,
+  // date, venue and world as the gallery card and the sample it
+  // opens. The hand-built mini-invitation with its own invented
+  // date, venue and countdown is deleted.
+  const wedding = catalogueEntry("wedding")!;
 
   return (
     <main className="ds-hero core-motion shape-shell celebration pb-24 pt-3 sm:pt-5">
@@ -283,15 +262,7 @@ export default async function Home() {
       {/* Top bar: identity + worlds + sign-in + theme + language
           (one placement everywhere). Guest/door are footer
           utilities, not entrances. */}
-      <PublicHeader
-        dict={dict}
-        lang={lang}
-        brandHome={false}
-        nav={[
-          ...WORLDS[lang].map((w) => ({ href: localizedHref(w.href, lang), label: w.label })),
-          { href: localizedHref("/pricing", lang), label: copy.pricing },
-        ]}
-      />
+      <PublicHeader dict={dict} lang={lang} brandHome={false} />
 
       {/* Category in three lines, one gold step, one artefact
           with two faces. Emotion first: the guest face leads. */}
@@ -332,30 +303,21 @@ export default async function Home() {
               artefact, once. WCAG 2.5.3: no aria-label hiding
               the visible text; intent rides as sr-only prefix. */}
           <section aria-label={dict.landingLiveDemo} data-live-demo-artefact>
-            <Link href="/templates/sample/wedding" data-demo-guest-cta data-proof-frame className="proof-frame core-hero-in relative block">
+            <Link
+              href={sampleHrefFor("wedding", lang)}
+              data-demo-guest-cta
+              data-proof-frame
+              className="proof-frame core-hero-in relative block"
+            >
               <span className="sr-only">{copy.sampleLink}: </span>
-              <div
-                className="invitation-paper relative overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-5 pb-6 pt-10 text-center [outline:none] sm:px-10"
-                style={{ background: proofTheme.bg, color: proofTheme.ink, borderColor: proofTheme.goldDeep }}
-              >
-                <p className="eyebrow" style={{ color: proofTheme.burgundy }}>{dict.cordiallyInvited}</p>
-                <p className="font-script mt-4 break-words text-4xl leading-tight sm:text-5xl [overflow-wrap:anywhere]">
-                  <SansDigits text={dict.sampleNameWedding} />
-                </p>
-                {/* The seal: couple's initials — tapping anywhere
-                    opens the sample exactly as a guest taps it. */}
-                <span data-hero-seal aria-hidden="true" className="mx-auto mt-4 flex h-14 w-14 items-center justify-center rounded-full border text-base font-bold shadow-sm" style={{ borderColor: proofTheme.goldDeep, color: proofTheme.burgundy, background: proofTheme.bg }}>
-                  {copy.sealInitials}
-                </span>
-                <p className="mt-4 text-sm font-bold tracking-wide" style={{ color: proofTheme.burgundy }}>{copy.sampleWhen}</p>
-                <p className="mt-1 text-sm" style={{ color: proofTheme.muted }}>{copy.sampleVenue}</p>
-                <span aria-hidden="true" className="sample-countdown">
-                  {copy.countdown.map(([value, unit]) => (
-                    <i key={unit}><b>{value}</b><small>{unit}</small></i>
-                  ))}
-                </span>
-                <p className="mt-4 text-sm font-semibold" style={{ color: proofTheme.burgundy }}>{copy.artefactLine}</p>
-              </div>
+              <TemplateWorldPreview
+                entry={wedding}
+                dict={dict}
+                lang={lang}
+                variant="hero"
+                priority
+                tapLine={copy.artefactLine}
+              />
             </Link>
           </section>
         </TwoFaceArtefact>
@@ -420,11 +382,11 @@ export default async function Home() {
         </div>
       </section>
 
-      <footer className="hairline-rule mx-auto mt-8 max-w-3xl pt-8">
+      <div className="mx-auto mt-8 max-w-3xl">
         {/* Quiet utilities, explained by who/when: a guest who lost
             their link, door staff tonight on the organizer's link.
             Neither is a public entrance. */}
-        <nav aria-label={dict.menuMore} className="flex flex-col gap-1 text-sm">
+        <nav aria-label={dict.menuMore} className="hairline-rule flex flex-col gap-1 pt-8 text-sm">
           <Link href="/invite/recover" data-utility-guest className="landing-footer-link">
             <Link2 className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{copy.guestUtility}</span>
@@ -434,27 +396,8 @@ export default async function Home() {
             <span>{copy.doorUtility}</span>
           </Link>
         </nav>
-        <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <nav aria-label={copy.worldsLabel} className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
-            {WORLDS[lang].map((world) => (
-              <Link key={world.href} href={localizedHref(world.href, lang)} className="landing-footer-link">
-                <span>{world.label}</span>
-              </Link>
-            ))}
-            <Link href={localizedHref("/pricing", lang)} className="landing-footer-link">
-              <span>{copy.pricing}</span>
-            </Link>
-            <Link href={localizedHref("/help", lang)} className="landing-footer-link">
-              <CircleHelp className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-              <span>{dict.trustFooterHelp}</span>
-            </Link>
-            <Link href={localizedHref("/privacy", lang)} className="landing-footer-link">
-              <ShieldCheck className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-              <span>{dict.trustFooterPrivacy}</span>
-            </Link>
-          </nav>
-        </div>
-      </footer>
+        <PublicFooter dict={dict} lang={lang} />
+      </div>
     </main>
   );
 }

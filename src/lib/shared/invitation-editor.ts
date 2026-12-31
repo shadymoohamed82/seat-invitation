@@ -105,20 +105,23 @@ export function moveSectionWithin(
 }
 
 /**
- * Sections an occasion host edits (slice A parity): exactly the
- * sections occasion guests see — countdown, programme, place,
- * photos, music. Story/hall/details/gifts are wedding-film
- * sections; offering them here would promise guests something
- * the occasion ceremony never renders. The baby welcome never
- * counts down (date clarity only), so it gets no countdown
- * section either. Vocabulary branches on the label; capability
- * still follows data (empty/hidden = no guest ghost).
+ * Sections an occasion host edits: exactly the sections
+ * occasion guests see. Invite35/Coherence36: story, details
+ * and gifts render on occasion ceremonies too, so they are
+ * editable here — offering less would strand guest-visible
+ * words the host cannot change. Hall stays wedding-film only.
+ * The baby welcome never counts down (date clarity only), so
+ * it gets no countdown section either. Vocabulary branches on
+ * the label; capability still follows data (empty/hidden =
+ * no guest ghost). Studio's toggle list filters this to the
+ * sections Studio content can back (no ghost toggles).
  */
 export function occasionEditorSections(
   eventType: string | null | undefined,
 ): EditorSectionId[] {
   const sections: EditorSectionId[] = [
-    "countdown", "programme", "location", "gallery", "music",
+    "countdown", "programme", "location", "story",
+    "gallery", "music", "details", "gifts",
   ];
   return eventType === "baby-shower"
     ? sections.filter((s) => s !== "countdown")
@@ -189,9 +192,9 @@ export function guestSections(
  *  names, photo, story or music to edit them" — every part must
  *  land somewhere real even when that section is closed or hidden
  *  (hidden stays hidden for guests; the couple edits the draft). */
-export type PreviewPart = "names" | "families" | "inviteText" | "photo" | "story" | "music" | "programme" | "location" | "countdown";
+export type PreviewPart = "names" | "families" | "inviteText" | "photo" | "story" | "music" | "programme" | "location" | "countdown" | "details" | "gifts";
 export function previewPartSection(part: PreviewPart): EditorSectionId | "cover" {
-  return { names: "cover", families: "cover", inviteText: "cover", photo: "gallery", story: "story", music: "music", programme: "programme", location: "location", countdown: "countdown" }[part] as EditorSectionId | "cover";
+  return { names: "cover", families: "cover", inviteText: "cover", photo: "gallery", story: "story", music: "music", programme: "programme", location: "location", countdown: "countdown", details: "details", gifts: "gifts" }[part] as EditorSectionId | "cover";
 }
 /** DOM event the preview shell dispatches; the editor listens and
  *  opens that section. Detail is a PreviewPart. */

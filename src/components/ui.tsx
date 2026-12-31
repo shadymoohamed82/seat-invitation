@@ -170,7 +170,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
         setState(ok ? "copied" : "failed");
         if (ok) window.setTimeout(() => setState("idle"), 2000);
       }}
-      className="chrome-btn-secondary px-3 py-1.5 text-xs font-semibold transition"
+      className="btn-secondary"
       aria-live="polite"
     >
       {state === "copied" ? dict.copied
@@ -269,13 +269,8 @@ export function ErrorNotice({
 }) {
   const { dict } = useLang();
   return (
-    <div
-      role="alert"
-      className="chrome-danger mt-4 flex items-start gap-3 rounded-2xl border p-4 text-start"
-    >
-      <span aria-hidden className="chrome-danger-solid mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-bold">
-        !
-      </span>
+    <div role="alert" className="state-notice state-notice-error mt-4">
+      <span aria-hidden className="state-notice-mark">!</span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{title}</p>
         {reason && <p className="mt-1 text-sm">{reason}</p>}
@@ -285,7 +280,7 @@ export function ErrorNotice({
             type="button"
             onClick={onRetry}
             disabled={retryBusy}
-            className="pill-action chrome-danger mt-3 rounded-full border px-4 py-2 text-sm font-bold disabled:opacity-50"
+            className="btn-secondary mt-3"
           >
             {dict.tryAgain}
           </button>
@@ -296,7 +291,7 @@ export function ErrorNotice({
           type="button"
           onClick={onDismiss}
           aria-label={dict.dismiss}
-          className="pill-action min-w-11 shrink-0 rounded-full px-2 py-1 text-sm font-bold"
+          className="pill-action min-w-11 shrink-0 rounded-full px-2"
         >
           ✕
         </button>

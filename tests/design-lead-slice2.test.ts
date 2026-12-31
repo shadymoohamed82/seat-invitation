@@ -45,10 +45,11 @@ describe("live template previews", () => {
   it("gallery renders live cards in each occasion world + sample", () => {
     const card = read("src/components/templates/TemplateLiveCard.tsx");
     // Ceremony slice B: human occasion language, no internal badges.
-    expect(card).toContain("occasionWorld");
+    expect(card).toContain("TemplateCatalogueEntry"); // Coherence36 one catalogue
+    expect(card).toContain("TemplateWorldPreview");
     expect(card).not.toContain("starterChips");
     expect(card).not.toContain("samplePreviewBadge"); // T1-T4: badge removed from card; sample page carries the honesty line
-    expect(card).toContain("PersonaPhoto");
+    expect(read("src/components/templates/TemplateWorldPreview.tsx")).toContain("PersonaPhoto"); // depiction owns the photo
     expect(read("src/app/templates/page.tsx")).toContain("TemplateLiveCard");
   });
 });

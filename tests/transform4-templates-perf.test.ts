@@ -29,6 +29,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getDict } from "@/lib/i18n";
 import TemplateLiveCard from "@/components/templates/TemplateLiveCard";
+import { catalogueEntry } from "@/components/templates/template-catalogue";
 import RouteSkeleton from "@/components/shared/RouteSkeleton";
 
 Object.assign(globalThis, { React });
@@ -36,9 +37,7 @@ Object.assign(globalThis, { React });
 const card = (priority: boolean) =>
   renderToStaticMarkup(
     React.createElement(TemplateLiveCard, {
-      starterId: "builtin-wedding",
-      starterName: "Wedding",
-      snapshot: {} as never,
+      entry: catalogueEntry("wedding")!,
       dict: getDict("en"),
       lang: "en",
       priority,

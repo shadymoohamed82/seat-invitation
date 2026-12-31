@@ -26,6 +26,7 @@ import {
 } from "@/components/shared/loading";
 import Link from "next/link";
 import identity from "@/components/identity33/identity.module.css";
+import ceremonyStyles from "./occasion-ceremony.module.css";
 
 function Toggles() {
   return (
@@ -40,7 +41,7 @@ function Toggles() {
 
 /** The one chrome frame every guest state shares: platform card,
  *  vivid seat-dot as the one distinct element, title as the h1. */
-function StateFrame({
+export function StateFrame({
   title,
   children,
 }: {
@@ -65,7 +66,7 @@ function StateFrame({
   );
 }
 
-function StateBody({ children }: { children: ReactNode }) {
+export function StateBody({ children }: { children: ReactNode }) {
   return (
     <p className="chrome-ink-2 mx-auto mt-4 max-w-sm text-[15px] leading-relaxed">
       {children}
@@ -258,5 +259,62 @@ export function InviteLoadingSkeleton({
       </LoadingRegion>
     </main>
     </DelayedLoading>
+  );
+}
+
+/** General link closed by the host (private invitations now, or
+ *  the spreading link switched off): the same chrome state frame
+ *  as every other guest exit — event name as a fact line, never
+ *  script art over a red error box. Recovery keeps the event's
+ *  phone context. */
+export function GeneralClosedScreen({
+  eventName,
+  dateLine,
+  recoverHref,
+}: {
+  eventName: string;
+  dateLine: string;
+  recoverHref: string;
+}) {
+  const { dict } = useLang();
+  return (
+    <StateFrame title={dict.generalLinkClosedTitle}>
+      <p dir="auto" className="mt-3 break-words text-xl font-extrabold tracking-tight">
+        {eventName}
+      </p>
+      <StateBody>{dateLine}</StateBody>
+      <StateBody>{dict.generalLinkClosedWhy}</StateBody>
+      <p className="mt-2 text-[15px] font-semibold">{dict.generalLinkClosedNext}</p>
+      <p className="mt-8">
+        <Link
+          href={recoverHref}
+          className="btn-gold inline-flex min-h-12 items-center rounded-full px-6 py-3 text-sm font-bold"
+        >
+          {dict.landingLostLink}
+        </Link>
+      </p>
+    </StateFrame>
+  );
+}
+
+/** General-link decline, received: same chrome frame, guest named,
+ *  thanks in plain words. No rejoin promise the general link
+ *  cannot keep (no token was issued). */
+export function GeneralDeclinedScreen({ guestName }: { guestName: string }) {
+  const { dict } = useLang();
+  return (
+    <div className="chrome-card mx-auto mt-10 max-w-sm px-6 pb-10 pt-10 text-center" data-reply-success>
+      <svg aria-hidden viewBox="0 0 52 52" className={`${ceremonyStyles.checkDraw} mx-auto mb-4 h-14 w-14`}
+        fill="none" stroke="var(--vivid-deep)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="26" cy="26" r="24" />
+        <path d="M15 27l7.5 7.5L37 19" />
+      </svg>
+      {guestName && (
+        <p data-addressee dir="auto" className="mt-4 break-words text-xl font-bold [overflow-wrap:anywhere]">
+          {dict.ceremonyForGuest.replace("{name}", guestName)}
+        </p>
+      )}
+      <p className="mt-2 text-2xl font-extrabold tracking-tight">{dict.filmDeclinedThanks}</p>
+    </div>
   );
 }

@@ -265,7 +265,7 @@ export default function HomeTemplates({
                   type="button"
                   onClick={() => togglePreview(t.id)}
                   aria-expanded={expandedId === t.id}
-                  className="pill-action rounded-full border px-4 py-2 text-sm font-bold"
+                  className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
                 >
                   {dict.templatesPreviewTitle}
                 </button>

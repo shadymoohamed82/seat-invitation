@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { getDict, LANG_COOKIE, parseLang, type Dict } from "@/lib/i18n";
+import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/shared/public-lang";
-import { listBuiltinTemplates } from "@/features/templates";
 import {
   PERSONAS,
   isPersonaId,
@@ -18,10 +17,13 @@ import { siteBase } from "@/lib/shared/site-url";
 import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 import WorldMotif from "@/components/templates/WorldMotif";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
-import { sampleHref } from "@/lib/shared/template-sample";
+import {
+  catalogueForPersona,
+  sampleHrefFor,
+} from "@/components/templates/template-catalogue";
+import PublicFooter from "@/components/design/PublicFooter";
 import Reveal from "@/components/design/Reveal";
 import { worldJourney } from "@/lib/shared/world-journey";
-import { galleryKeysForPersona } from "@/lib/shared/reimagine";
 
 // Transform5: no force-dynamic — this page stays dynamic via
 // the language cookie + per-request CSP nonce (root layout),
@@ -49,19 +51,6 @@ export async function generateMetadata(): Promise<Metadata> {
     ),
   };
 }
-
-const STARTER_NAME_KEYS: Record<string, keyof Dict> = {
-  "annual-dinner": "starterAnnualDinnerName",
-  wedding: "starterWeddingName",
-  engagement: "starterEngagementName",
-  "katb-kitab": "starterKatbKitabName",
-  henna: "starterHennaName",
-  birthday: "starterBirthdayName",
-  graduation: "starterGraduationName",
-  "baby-shower": "starterBabyShowerName",
-  "standing-reception": "starterStandingReceptionName",
-  conference: "starterConferenceName",
-};
 
 /**
  * Shape S3 gallery choice diet (2026-12-18): the public gallery
@@ -109,28 +98,20 @@ export default async function TemplatesGalleryPage({
   const persona: PersonaId | null = isPersonaId(rawPersona) ? rawPersona : null;
   const active = PERSONAS.find((p) => p.id === persona) ?? null;
 
-  const starters = listBuiltinTemplates();
-  const byKey = new Map(starters.map((t) => [t.id.replace("builtin-", ""), t]));
-  const ordered = galleryKeysForPersona(persona)
-    .map((key) => byKey.get(key))
-    .filter((t): t is (typeof starters)[number] => t !== undefined);
+  // Coherence36: one catalogue — persona doors resolve through
+  // template-catalogue, never a page-local starter/name map.
+  const ordered = catalogueForPersona(persona);
 
-  const card = (starter: (typeof starters)[number], i = 0) => {
-    const key = starter.id.replace("builtin-", "");
-    const nameKey = STARTER_NAME_KEYS[key];
-    return (
-      <Reveal key={starter.id} delay={Math.min(i, 5) * 70}>
+  const card = (entry: (typeof ordered)[number], i = 0) => (
+    <Reveal key={entry.key} delay={Math.min(i, 5) * 70}>
       <TemplateLiveCard
-        starterId={starter.id}
-        starterName={nameKey ? dict[nameKey] : starter.name}
-        snapshot={starter.snapshot}
+        entry={entry}
         dict={dict}
         lang={lang}
         priority={i === 0}
       />
-      </Reveal>
-    );
-  };
+    </Reveal>
+  );
 
   const hallsWorld = occasionWorld("halls")!;
   const hallsEntry = (
@@ -161,7 +142,7 @@ export default async function TemplatesGalleryPage({
         >
           {dict.galleryHallsAction}
         </Link>
-        <Link href={sampleHref("halls")} className="world-panel-sample inline-flex min-h-11 items-center text-sm font-semibold">
+        <Link href={sampleHrefFor("halls", lang)} className="world-panel-sample inline-flex min-h-11 items-center text-sm font-semibold">
           {worldJourney("halls", lang).previewLabel}
         </Link>
       </p>
@@ -173,7 +154,7 @@ export default async function TemplatesGalleryPage({
       {/* Public header: brand home + sign-in + toggles. The
           signed-in spine read as an app bottom-nav here and
           confused strangers (390px audit 2026-12-22). */}
-      <PublicHeader dict={dict} lang={lang} />
+      <PublicHeader dict={dict} lang={lang} currentPath="/templates" />
       <div className="pt-10 text-center sm:pt-14">
         <h1 className="display-promise mx-auto max-w-3xl">{active ? dict[active.titleKey] : dict.galleryTitle}</h1>
         {!active && <p className="lede mx-auto mt-5 max-w-xl">{dict.galleryWhat}</p>}
@@ -225,10 +206,9 @@ export default async function TemplatesGalleryPage({
               {GALLERY_COPY[lang].invitations}
             </Link>
           )}
-          <Link href={localizedHref("/help", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
-          <Link href={localizedHref("/privacy", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
         </p>
       </nav>
+      <PublicFooter dict={dict} lang={lang} currentPath="/templates" />
     </main>
   );
 }

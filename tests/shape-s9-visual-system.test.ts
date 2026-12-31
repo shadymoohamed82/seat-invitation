@@ -75,7 +75,9 @@ describe("S9 token tiers", () => {
 
   it("one card/CTA treatment: single definition site each", () => {
     const all = LAYERS.map((l) => strip(read(`src/app/${l}`))).join("\n");
-    for (const cls of ["btn-gold", "card-admin", "card-live"]) {
+    // Coherence36 Lane D: btn-gold+btn-primary share ONE rule.
+    expect(all.match(/^\.btn-gold,\n\.btn-primary \{/gm) ?? []).toHaveLength(1);
+    for (const cls of ["card-admin", "card-live"]) {
       const sites = all.match(new RegExp(`^\\.${cls} \\{`, "gm")) ?? [];
       expect(sites.length, `.${cls} base sites`).toBe(1);
     }

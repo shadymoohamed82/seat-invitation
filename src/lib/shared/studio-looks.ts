@@ -13,10 +13,13 @@
  * Data is the existing DESIGN_PATTERNS allowlist — no new look
  * vocabulary, no wedding catalogue renamed. A look belongs to a
  * world only when the pattern's own `occasions` say so; the
- * curated order puts the world's untouched default first
- * (engagement/birthday: Garden Letter = garden-dusk;
- * graduation: Quiet Editorial = quiet-line), so a fresh draft
- * always shows exactly one selected card. Picking writes the
+ * curated order puts the suggested alternative first
+ * (engagement/birthday: Garden Letter; graduation: Quiet
+ * Editorial — both decoupled from the wedding catalogue,
+ * Coherence36). Untouched, NO card is selected: the draft
+ * wears its own occasion world (designId/patternId null),
+ * exactly what the preview and the published invitation show.
+ * Picking writes the
  * pattern identity the publish genesis already carries
  * (studioGenesisDoc), so preview = published, server-validated.
  * Wedding keeps its own arch/seal catalogue (WeddingDesignPicker)
@@ -75,30 +78,27 @@ export function studioLookPatterns(
   });
 }
 
-/** Selected = the confirmed pattern, or (no pattern yet) the
- *  catalogue design the draft already wears. Exactly one card
- *  is selected on a fresh draft of every world. */
+/** Selected = the confirmed pattern only. A wedding catalogue
+ *  id never selects a non-wedding look (Coherence36 root: the
+ *  old garden-dusk/quiet-line defaults made Garden Letter /
+ *  Quiet Editorial read selected while the preview wore a
+ *  wedding world). Untouched = occasion world, none selected. */
 export function studioLookSelected(
   look: StudioLook,
   draft: Pick<StudioDraft, "patternId" | "designId">,
 ): boolean {
-  if (draft.patternId) return draft.patternId === look.patternId;
-  return look.catalogueId !== null && look.catalogueId === draft.designId;
+  return draft.patternId != null && draft.patternId === look.patternId;
 }
 
-/** The draft patch a pick writes — same law as a confirmed
- *  teddy direction: pattern identity, plus its catalogue id
- *  when it has one; a pattern-only look keeps the design id
- *  the film already carries (genesis keeps the pattern while
- *  the film design stands). */
+/** The draft patch a pick writes — pattern identity only.
+ *  Non-wedding looks never write a wedding catalogue id into
+ *  the draft (Coherence36); designId stays whatever wedding
+ *  choice rides inert across a re-pick, or null untouched. */
 export function studioLookPatch(
   look: StudioLook,
-  currentDesignId: WeddingDesignId,
+  currentDesignId: WeddingDesignId | null,
 ): Pick<StudioDraft, "patternId" | "designId"> {
-  return {
-    patternId: look.patternId,
-    designId: look.catalogueId ?? currentDesignId,
-  };
+  return { patternId: look.patternId, designId: currentDesignId };
 }
 
 /** Any confirmed pattern's name for the Look step summary —

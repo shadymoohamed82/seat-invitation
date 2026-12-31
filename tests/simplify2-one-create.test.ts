@@ -39,9 +39,12 @@ describe("simplify2 one create", () => {
 
   it("launch-4 template cards start in Create with occasion preset", () => {
     const card = read("src/components/templates/TemplateLiveCard.tsx");
-    expect(card).toContain("/studio?occasion=");
+    // Coherence36: start href law lives in the one catalogue.
+    expect(card).toContain("startHrefFor(entry, lang)");
+    const catalogue = read("src/components/templates/template-catalogue.ts");
+    expect(catalogue).toContain("/studio?occasion=");
     // Professional starters keep the professional setup.
-    expect(card).toContain("/events/new?template=");
+    expect(catalogue).toContain("/events/new?template=");
     const studio = read("src/app/studio/page.tsx");
     expect(studio).toContain("isStudioOccasion");
     expect(studio).toContain("initialOccasion");

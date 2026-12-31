@@ -90,7 +90,7 @@ describe("hand-touched settings survive re-pick", () => {
     };
     const moved = repickStudioOccasion(draft, "birthday");
     expect(moved.occasion).toBe("birthday");
-    expect(moved.designId).toBe("quiet-line");
+    expect(moved.designId).toBe("quiet-line"); // hand-chosen rides inert; film nulls it (root 1 tests)
     expect(moved.name).toBe("Layla & Omar");
     expect(moved.date).toBe(draft.date);
     expect(moved.linkMode).toBe("private");
@@ -99,7 +99,7 @@ describe("hand-touched settings survive re-pick", () => {
 
   it("an untouched suggestion follows the new occasion world", () => {
     const moved = repickStudioOccasion(defaultStudioDraft("wedding", NOW), "graduation");
-    expect(moved.designId).toBe("quiet-line");
+    expect(moved.designId).toBeNull(); // Coherence36 root 1: graduation wears its own world
     expect(moved.patternId).toBeNull();
   });
 });

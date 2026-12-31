@@ -19,6 +19,7 @@ import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity
 import OrganizerMark from "@/components/invite/OrganizerMark";
 import WeddingFilmSection, { EnvelopeSkeleton } from "@/components/wedding-film/WeddingFilmSection";
 import WeddingCeremony from "./WeddingCeremony";
+import InvitationMasthead from "./InvitationMasthead";
 import OccasionCeremony from "./OccasionCeremony";
 import { isOccasionCeremony } from "./occasion-ceremony-logic";
 import type { WeddingPhase } from "@/lib/shared/wedding-film";
@@ -234,61 +235,15 @@ export default function InviteScreen({
         </p>
       )}
       {!openingClosed && !filmPhase && event.eventType !== "wedding" && !isOccasionCeremony(event.eventType) && (<>
-      {/* Declutter (Shady 2026-12-13): the monogram seal/stamp is
-          gone — the couple's/event's name IS the identity. */}
-      <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
-        {dict.cordiallyInvited}
-      </p>
-      <h1 className="font-script mt-6 break-words text-6xl leading-[1.35] [overflow-wrap:anywhere]" style={{ color: theme.ink }}>
-        <SansDigits text={event.name} />
-      </h1>
-      <div className="divider-diamond mx-auto mt-6 max-w-xs">
-        <span className="text-xs" style={{ color: theme.gold }}>
-          ◆
-        </span>
-      </div>
-      {/* v2.4 (item 7): the guest name is serif — "Guest 1" rendered
-          as "Guest I". Digits ride in a sans span (see ui.tsx). */}
-      <p data-addressee dir="auto" className="mt-8 break-words font-serif text-3xl font-semibold [overflow-wrap:anywhere]">
-        {dict.ceremonyForGuest.replace("{name}", guest.name)}
-      </p>
-      {event.inviteText && (
-        <p className="mx-auto mt-5 max-w-sm break-words text-[15px] leading-relaxed" style={{ color: theme.muted }}>
-          {event.inviteText}
-        </p>
-      )}
-      {/* B-INVITE: the date as a giant gold numeral beside the
-          stacked month / weekday + time / venue. Each run is
-          bidi-isolated (v2.5 B) — in Arabic the weekday, date and
-          time used to garble; the numeral itself is locale-shaped
-          (١٢ in Arabic, 12 in English). */}
-      <div className="mt-8 flex items-center justify-center gap-4">
-        {/* No font-serif here: the harness bans digits in serif
-            (checkNoSerifDigits — v2.4 item 7, same rule as the guest
-            name above). The numeral stays giant + gold + bold; only
-            its typeface is the clean sans, so "12" reads as a numeral,
-            not a serif figure. */}
-        <span
-          className="text-6xl font-bold leading-none"
-          style={{ color: eyebrowGold(theme) }}
-        >
-          {dayNumeral}
-        </span>
-        <span className={`text-start text-[11px] font-semibold leading-relaxed ${lang === "ar" ? "" : "uppercase tracking-wide"}`} style={{ color: theme.muted }}>
-          <span className="block">
-            <bdi>{monthYear}</bdi>
-          </span>
-          <span className="block">
-            <bdi>{weekday}</bdi> — <span dir="ltr">{timeStr}</span>
-          </span>
-          {/* Phase 3 (M3): no venue line for a no-hall event. */}
-          {venue && (
-            <span className="block">
-              <bdi>{venueLine(venue, lang)}</bdi>
-            </span>
-          )}
-        </span>
-      </div>
+      {/* One masthead: private and general links render the same
+          invitation; only the reply chrome below differs. */}
+      <InvitationMasthead
+        event={event}
+        venue={venue ?? null}
+        theme={theme}
+        guestName={guest.name}
+        replyHref={null}
+      />
       {/* E11: the guest's own separated hall — name, its reception
           time, its entrance and its note. The payload carries only
           this hall; [] means the host has not assigned one yet. */}

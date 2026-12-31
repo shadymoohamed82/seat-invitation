@@ -33,7 +33,9 @@ export type CeremonySection =
   | "programme"
   | "location"
   | "story"
-  | "gallery";
+  | "gallery"
+  | "details"
+  | "gifts";
 
 import { hallRecord } from "@/lib/shared/hall-identity";
 import { normalizeHttpsUrl } from "@/lib/shared/input-normalize";
@@ -50,6 +52,11 @@ export interface CeremonyFacts {
   programmeCount: number;
   hasVenue: boolean;
   hasStory: boolean;
+  /** Host-typed place words without a venue record still make a
+   *  location chapter (the no-hall wedding's garden, home, beach). */
+  hasLocationNote?: boolean;
+  hasDetails?: boolean;
+  hasGifts?: boolean;
   /** Countdown only while the day is still ahead. */
   countdownLive: boolean;
 }
@@ -73,8 +80,10 @@ export function ceremonySections(
   const present = new Set<CeremonySection>();
   if (facts.countdownLive) present.add("countdown");
   if (facts.programmeCount > 0) present.add("programme");
-  if (facts.hasVenue) present.add("location");
+  if (facts.hasVenue || facts.hasLocationNote) present.add("location");
   if (facts.hasStory) present.add("story");
+  if (facts.hasDetails) present.add("details");
+  if (facts.hasGifts) present.add("gifts");
   // The first photo is the hero portrait; the gallery is the rest.
   if (facts.photoCount > 1) present.add("gallery");
   const ordered = resolveSectionOrder(prefs?.sectionOrder)

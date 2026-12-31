@@ -7,6 +7,27 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Coherence36 coherence round (2026-12-31): one template
+  catalogue and one world depiction feed landing, gallery,
+  solutions, Egypt pages, samples, studio summary/preview and
+  the wedding picker — the same world everywhere, with parity
+  tests (picker = summary = preview = published). Sample
+  routes are indexed public paths (the wedding sample no
+  longer 404s); one public header/footer; professional
+  samples depict the published masthead. Untouched
+  non-wedding occasions wear their own occasion world
+  (designId null; a picked look writes pattern identity
+  only; already-published non-wedding events no longer wear
+  a wedding palette). Guest chapters complete (gifts render,
+  details order/hidden/map honoured, tap-to-edit parity for
+  details/gifts), one masthead, real entry-card grammar in
+  samples, unified states. One primitive grammar (tokens,
+  44px controls, 48px/16px fields, disabled state) with the
+  DESIGN.md contract. Teddy pill stacks in the disc column
+  on phones; landing proof chip no longer covers the card;
+  birthday numeral no longer clips. Deferred gates
+  untouched. FIX-closer pending Shady eyes/phone.
+
 - Invite35 invitation worlds (2026-12-30): wedding Linen
   Letter / Night of the Kosha / Dusk Bank (+ Winter Arch
   edition), engagement Rose Garden, birthday Party Poster,

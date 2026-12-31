@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { alternatesFor, langUrl, structuredData, PUBLIC_PATHS, PRIVATE_PATHS, NON_INDEXED_PATHS, SEARCH_CRAWLERS, TRAINING_CRAWLERS } from "@/lib/shared/seo";
+import { alternatesFor, langUrl, structuredData, PUBLIC_PATHS, INDEXED_PUBLIC_PATHS, PRIVATE_PATHS, NON_INDEXED_PATHS, SEARCH_CRAWLERS, TRAINING_CRAWLERS } from "@/lib/shared/seo";
 import { getDict } from "@/lib/i18n";
 import { siteBase } from "@/lib/shared/site-url";
 
@@ -77,7 +77,7 @@ describe("robots + sitemap — named search crawlers, private stays private", ()
     expect(rules.map((r) => r.userAgent)).toEqual([...SEARCH_CRAWLERS, ...TRAINING_CRAWLERS, "*"]);
     for (const rule of rules.filter((r) => !(TRAINING_CRAWLERS as readonly string[]).includes(r.userAgent))) {
       for (const p of [...PRIVATE_PATHS, ...NON_INDEXED_PATHS]) expect(rule.disallow).toContain(p);
-      expect(rule.allow).toHaveLength(PUBLIC_PATHS.length * 3);
+      expect(rule.allow).toHaveLength(INDEXED_PUBLIC_PATHS.length * 3); // Coherence36: samples public, deliberately non-indexed
       expect(rule.allow).toContain("/ar/templates");
       expect(rule.allow).toContain("/en/templates");
     }
@@ -90,7 +90,9 @@ describe("robots + sitemap — named search crawlers, private stays private", ()
 
   it("sitemap lists the public pages only, with matching hreflang alternates", () => {
     const entries = sitemap();
-    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(PUBLIC_PATHS.flatMap((path) => [`/ar${path === "/" ? "" : path}`, `/en${path === "/" ? "" : path}`]));
+    expect(PUBLIC_PATHS).toContain("/templates/sample/wedding");
+    expect(INDEXED_PUBLIC_PATHS).not.toContain("/templates/sample/wedding");
+    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(INDEXED_PUBLIC_PATHS.flatMap((path) => [`/ar${path === "/" ? "" : path}`, `/en${path === "/" ? "" : path}`]));
     for (const entry of entries) {
       const langs = entry.alternates?.languages as Record<string, string>;
       const path = new URL(entry.url).pathname.replace(/^\/(ar|en)/, "") || "/";

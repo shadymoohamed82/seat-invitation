@@ -68,7 +68,7 @@ describe("cohesion22 public surfaces", () => {
 
   it("template card badges the sample and drops dead duplicate text", () => {
     const card = read("src/components/templates/TemplateLiveCard.tsx");
-    expect(card).toContain("data-sample-badge");
+    expect(read("src/components/templates/TemplateWorldPreview.tsx")).toContain("data-sample-badge");
     expect(card).not.toContain("journey ? journey.previewLabel : dict.gallerySeeSample}\n        </span>");
   });
 

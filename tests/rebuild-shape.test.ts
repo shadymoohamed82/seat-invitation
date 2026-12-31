@@ -31,7 +31,7 @@ function contrast(fg: string, bg: string): number {
 describe("rebuild shape: filled-vivid primary, one per surface", () => {
   const globals = read("src/app/globals.css");
   const tokens = read("src/app/tokens.css"); // S9
-  const btn = globals.slice(globals.indexOf("\n.btn-gold {"), globals.indexOf(".btn-gold:hover"));
+  const btn = globals.slice(globals.indexOf("\n.btn-gold,"), globals.indexOf(".btn-gold:hover")); // Coherence36 Lane D merged rule
 
   it("light: vivid-ink on filled vivid lime, AA computed", () => {
     expect(btn).toContain("background: var(--cta-bg)");

@@ -129,10 +129,16 @@ describe("catalogue persistence — per event, backward compatible", () => {
 });
 
 describe("occasion photography + music defaults — honest per occasion", () => {
-  it("every occasion has a design + existing-track suggestion", () => {
+  it("only wedding carries a catalogue design; every occasion has a track", () => {
     for (const key of OCCASION_KEYS) {
       const d = OCCASION_DEFAULTS[key];
-      expect(resolveWeddingDesign(d.designId).id).toBe(d.designId);
+      // Coherence36: non-wedding untouched look is its occasion
+      // world, designId null — never a wedding catalogue id.
+      if (key === "wedding") {
+        expect(resolveWeddingDesign(d.designId).id).toBe(d.designId);
+      } else {
+        expect(d.designId, key).toBeNull();
+      }
       expect(WEDDING_TRACKS.some((t) => t.id === d.musicTrackId)).toBe(true);
     }
     expect(occasionDefaults("conference")).toBeNull();
@@ -156,8 +162,10 @@ describe("occasion photography + music defaults — honest per occasion", () => 
     }
     const photo = read("src/components/design/PersonaPhoto.tsx");
     for (const src of Object.values(own)) expect(photo).toContain(src);
+    // One catalogue owns the photo map (Coherence36 lane A).
+    const catalogue = read("src/components/templates/template-catalogue.ts");
+    expect(catalogue).toContain('"baby-shower": "baby-shower"');
     const sample = read("src/components/templates/SamplePreview.tsx");
-    expect(sample).toContain('"baby-shower": "baby-shower"');
     expect(sample).toContain("WeddingDesignPicker");
   });
 

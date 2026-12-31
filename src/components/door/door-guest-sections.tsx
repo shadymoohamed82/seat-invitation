@@ -20,7 +20,7 @@ const searchBlock = (
         results appear as the door types, and rows sort A–Z. */}
     {unlocked && !finished && (
       <section
-        className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
+        className="mt-6 chrome-card p-4"
         style={{ borderColor: "var(--chrome-line)" }}
       >
         <label className="block">
@@ -133,12 +133,12 @@ const detailBlock = (
     {/* Guest detail. */}
     {selected && (
       <section
-        className="mt-6 rounded-2xl border bg-[var(--chrome-surface)] p-6 shadow-md"
+        className="mt-6 chrome-card p-6"
         style={{ borderColor: "var(--chrome-line-strong)" }}
         aria-label={dict.doorGuestDetail}
       >
         <div className="flex items-start justify-between gap-2">
-          <p className="min-w-0 break-words font-serif text-3xl font-semibold [overflow-wrap:anywhere]">
+          <p className="min-w-0 break-words text-3xl font-extrabold tracking-tight [overflow-wrap:anywhere]">
             <SansDigits text={selected.guestName} />
           </p>
           <button
@@ -302,11 +302,11 @@ const listBlock = (
         fold, as today — the scan is faster than the list there. */}
     {unlocked && progress && (
       <section
-        className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
+        className="mt-6 chrome-card p-4"
         style={{ borderColor: "var(--chrome-line)" }}
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-serif text-xl font-semibold">
+          <h2 className="text-xl font-extrabold tracking-tight">
             {isNameList
               ? dict.doorGuestListHeader.replace("{n}", formatGuestCount(outsideParty, lang))
               : dict.doorStillOutsideHeader.replace(
@@ -374,7 +374,7 @@ const listBlock = (
             is no check-in to open for them. */}
         {(progress?.pendingApproval ?? []).length > 0 && (
           <div className="mt-4 border-t pt-3" style={{ borderColor: "var(--chrome-line)" }}>
-            <h3 className="font-serif text-lg font-semibold">
+            <h3 className="text-lg font-extrabold tracking-tight">
               {dict.waitingApproval}
             </h3>
             <ul className="mt-2 space-y-1 text-sm">

@@ -245,7 +245,10 @@ html[dir="rtl"] .font-script {
 html[dir="rtl"] .caps-wide,
 html[dir="rtl"] .caps,
 html[dir="rtl"] .eyebrow,
-html[dir="rtl"] .btn-gold {
+html[dir="rtl"] .btn-gold,
+html[dir="rtl"] .btn-primary,
+html[dir="rtl"] .btn-secondary,
+html[dir="rtl"] .chrome-btn-secondary {
   letter-spacing: 0;
 }
 html[dir="rtl"] .eyebrow {
@@ -294,9 +297,12 @@ html[dir="rtl"] *:not([dir="ltr"]):not([dir="ltr"] *) {
  * Exactly one filled-gold primary per surface; everything else
  * stays quiet so the 10 in 60-30-10 stays 10.
  */
-/* S9: single definition site; treatment = Tier 3 --cta-* tokens
-   (tokens.css), identity shadow/min-height folded in. */
-.btn-gold {
+/* S9 + Coherence36: single definition site for the primary.
+   .btn-primary is the true name for new code, .btn-gold the
+   legacy alias (136 call sites + tests pin it) — one rule, both
+   names, treatment = Tier 3 --cta-* tokens. No second block. */
+.btn-gold,
+.btn-primary {
   border-radius: var(--radius-pill);
   font-weight: 800;
   background: var(--cta-bg);
@@ -305,13 +311,15 @@ html[dir="rtl"] *:not([dir="ltr"]):not([dir="ltr"] *) {
   box-shadow: var(--cta-shadow);
   min-height: var(--cta-min-h);
 }
-.btn-gold:hover:not(:disabled) {
+.btn-gold:hover:not(:disabled),
+.btn-primary:hover:not(:disabled) {
   background: var(--cta-bg-hover);
   color: var(--cta-ink);
   border-color: var(--cta-border);
   box-shadow: var(--cta-shadow-hover);
 }
-.btn-gold:active:not(:disabled) {
+.btn-gold:active:not(:disabled),
+.btn-primary:active:not(:disabled) {
   background: var(--cta-bg-active);
   color: var(--cta-ink);
   transform: translateY(1px);
@@ -407,16 +415,11 @@ textarea,
   transition-duration: 0.2s;
   transition-timing-function: ease;
 }
-a:hover {
-  opacity: 0.85;
-}
-/* Buttons whose colours come from inline styles (theme gold, venue
- * ink) cannot get a hover state from a stylesheet colour rule — the
- * inline style wins. A brightness filter works on any of them, so
- * every button brightens slightly on hover, in both themes. */
-button:hover:not(:disabled) {
-  filter: brightness(1.07);
-}
+/* Coherence36: no global opacity/brightness hover. Opacity-as-
+ * hover washed text contrast on every link and brightness
+ * shifted the vivid primary off its measured pair; hover is a
+ * named state per primitive (primary/secondary/quiet/back),
+ * never a filter over whatever happens to be under the cursor. */
 :focus-visible {
   outline: 2px solid var(--chrome-focus);
   outline-offset: 2px;
@@ -829,7 +832,7 @@ button:active .seat-dot-available {
 .chrome-surface { background-color: var(--chrome-surface); color: var(--chrome-ink); }
 .chrome-raised { background-color: var(--chrome-raised); color: var(--chrome-ink); box-shadow: 0 8px 24px var(--alpha-stone-8); }
 html.dark .chrome-raised { box-shadow: none; border: 1px solid var(--chrome-line); }
-.chrome-card { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line); border-radius: var(--card-radius); box-shadow: var(--identity-card-shadow); }
+.card, .chrome-card { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
 .chrome-ink { color: var(--chrome-ink); }
 .chrome-ink-2 { color: var(--chrome-ink-2); }
 .chrome-ink-3 { color: var(--chrome-ink-3); }
@@ -839,9 +842,31 @@ html.dark .chrome-raised { box-shadow: none; border: 1px solid var(--chrome-line
 .chrome-border { border-color: var(--chrome-line); }
 .chrome-title { font-family: var(--font-sans); font-weight: 800; letter-spacing: -0.02em; }
 html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spacing: 0; }
-.chrome-input { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: 18px; }
-.chrome-btn-secondary { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: var(--radius-pill); font-weight: 700; }
-.chrome-btn-secondary:hover:not(:disabled) { border-color: var(--chrome-accent); color: var(--chrome-accent-strong); }
+.field, .chrome-input { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: var(--radius-control); min-height: var(--field-min-h); line-height: 1.5; }
+.field::placeholder, .chrome-input::placeholder { color: var(--chrome-ink-3); opacity: 1; }
+.field:hover:not(:disabled), .chrome-input:hover:not(:disabled) { border-color: var(--chrome-accent); }
+.field:focus-visible, .chrome-input:focus-visible { border-color: var(--chrome-accent-strong); }
+.field[aria-invalid="true"], .chrome-input[aria-invalid="true"] { border-color: var(--chrome-danger); box-shadow: 0 0 0 1px var(--chrome-danger); }
+.field:disabled, .chrome-input:disabled { background-color: var(--disabled-bg); color: var(--disabled-ink); border-color: var(--disabled-border); cursor: not-allowed; opacity: 1; }
+.btn-secondary, .chrome-btn-secondary, .pill-action { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: var(--radius-pill); font-weight: 700; min-height: var(--control-min-h); }
+.btn-secondary:hover:not(:disabled), .chrome-btn-secondary:hover:not(:disabled), .pill-action:hover:not(:disabled) { border-color: var(--chrome-accent); color: var(--chrome-accent-strong); background-color: var(--chrome-raised); }
+.btn-secondary:active:not(:disabled), .chrome-btn-secondary:active:not(:disabled), .pill-action:active:not(:disabled) { transform: translateY(1px); }
+/* One disabled grammar for every action primitive: a named
+   readable pair at full opacity, never disabled:opacity-*.
+   Specificity beats the utility so legacy call sites converge
+   without page edits; the reason still sits beside the control
+   (DisabledReason), disabled alone never explains itself. */
+.btn-gold:disabled, .btn-primary:disabled,
+.btn-secondary:disabled, .chrome-btn-secondary:disabled,
+.pill-action:disabled,
+.btn-gold[aria-disabled="true"], .btn-primary[aria-disabled="true"],
+.btn-secondary[aria-disabled="true"], .chrome-btn-secondary[aria-disabled="true"] {
+  background: var(--disabled-bg); color: var(--disabled-ink);
+  border-color: var(--disabled-border); box-shadow: none;
+  opacity: 1; cursor: not-allowed; transform: none; filter: none;
+}
+.btn-gold[aria-busy="true"], .btn-primary[aria-busy="true"],
+.btn-secondary[aria-busy="true"], .chrome-btn-secondary[aria-busy="true"] { cursor: progress; }
 .chrome-danger { background-color: var(--chrome-danger-bg); color: var(--chrome-danger); border-color: var(--chrome-danger); }
 .chrome-danger-text { color: var(--chrome-danger); }
 .chrome-danger-solid { background-color: var(--chrome-danger); color: var(--chrome-on-danger); }
@@ -1725,7 +1750,7 @@ html[dir="rtl"] .world-count span { letter-spacing: 0; }
 .world-preview .world-hero { height: 8.5rem; }
 .world-preview .world-hero-arch-top { margin: .9rem 3.4rem 0; height: 9.5rem; }
 .world-preview .world-hero-frame-top { height: 8rem; }
-.world-preview .world-numeral { font-size: 5rem; bottom: -1rem; }
+.world-preview .world-numeral { font-size: 5rem; inset-inline-end: .9rem; bottom: -.55rem; }
 @media (prefers-reduced-motion: reduce) { .world-preview { transition: none; } .world-preview:hover { transform: none; } }
 
 /* ---- Ceremony slice D: gallery / doors / occasions worlds
@@ -2893,7 +2918,7 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 .template-live[data-world="ribbon"] .world-preview { border-radius: 6px 26px 6px 26px; }
 .template-live[data-world="ribbon"] .world-preview > span:nth-of-type(2) { text-align: start; }
 .template-live[data-world="numeral"] .world-preview { border-radius: 26px; }
-.template-live[data-world="numeral"] .world-numeral { inset-inline-end: -.2rem; bottom: -1.6rem; font-size: 6.5rem; }
+.template-live[data-world="numeral"] .world-numeral { inset-inline-end: .5rem; bottom: -.8rem; font-size: 6.5rem; }
 .template-live[data-world="certificate"] .world-preview { border-radius: 4px; outline: 1px solid var(--w-accent); outline-offset: -9px; }
 
 /* ---- Lane A live-defects (2026-12-23) ---- */
@@ -2943,12 +2968,16 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
    the fixed row. A hand-moved teddy (data-side) keeps his
    label beside him, exactly as before. */
 @media (max-width: 640px) {
-  body:has([data-studio-safe-area]) .ai-icon-hint:not([data-side]) {
+  /* Coherence36 union: the stacking law is for every phone
+     surface, not studio alone — beside-the-disc covered the
+     sample names at the fold and home tabs. The disc offset
+     token already clears bottom bars, so pill = disc column. */
+  .ai-icon-hint:not([data-side]) {
     inset-inline-end: 16px;
-    bottom: calc(98px + env(safe-area-inset-bottom) + var(--ai-icon-size) + 6px);
+    bottom: calc(var(--ai-icon-offset) + var(--ai-icon-size) + 6px);
     max-width: calc(100vw - 32px);
   }
-  [data-studio-safe-area] {
+  [data-studio-safe-area], [data-sample-safe-area] {
     padding-bottom: calc(11rem + env(safe-area-inset-bottom));
   }
 }
@@ -3227,9 +3256,12 @@ html[dir="rtl"] .celebration .door-bento h3 { letter-spacing: 0; }
   .scene-panel .public-header-brand { font-size: 1rem; }
   .scene-panel .public-header-signin { padding-inline: 0.8rem; }
   .night-card-label, .night-card-sub { display: none; }
-  .scene-chip { inline-size: 8.2rem; padding: 0.65rem 0.8rem; }
-  .scene-chip-rsvp { inset-inline-start: 0.2rem; inset-block-end: 17%; }
-  .scene-chip-seat { display: none; }
+  /* Coherence36 union: on phones the RSVP chip has no honest
+     overlay spot — it covered venue/seal text (and names or the
+     face switch at every other height), and its number is the
+     bento proof directly below. Same law as the seat chip:
+     hidden on phones, proof not lost. */
+  .scene-chip-rsvp, .scene-chip-seat { display: none; }
   .shape-shell .night-scene { max-inline-size: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -3251,21 +3283,8 @@ html[dir="rtl"] .celebration .door-bento h3 { letter-spacing: 0; }
    templates/solutions display-promise scale). */
 .display-page { font-size: clamp(2.2rem, 6vw, 3.6rem); }
 
-/* Identity34: .btn-primary is the true name for new code; it
-   shares the exact --cta-* treatment above. Renaming .btn-gold
-   wholesale is not F15-safe (295 hits, tests pin the class), so
-   both names live until a dedicated rename round. */
-.btn-primary {
-  border-radius: var(--radius-pill);
-  font-weight: 800;
-  background: var(--cta-bg);
-  color: var(--cta-ink);
-  border: 1px solid var(--cta-border);
-  box-shadow: var(--cta-shadow);
-  min-height: var(--cta-min-h);
-}
-.btn-primary:hover:not(:disabled) { background: var(--cta-bg-hover); color: var(--cta-ink); box-shadow: var(--cta-shadow-hover); }
-.btn-primary:active:not(:disabled) { background: var(--cta-bg-active); color: var(--cta-ink); transform: translateY(1px); }
+/* .btn-primary merged into the .btn-gold definition site near
+   the top of this file (Coherence36 Lane D) — one primary rule. */
 
 /* ===== Identity34 Lane B — navigation & transitions grammar =====
    One grammar everywhere: named landmarks, 44px crumbs that
@@ -3374,3 +3393,36 @@ html { scroll-padding-top: 1rem; }
    the mobile bottom bar's stacking context sits at z 40, so
    the menu's own z 70 never escaped it. Bar+menu = 65. */
 @media (max-width: 640px) { .wayfinding-links { z-index: 65; } }
+
+/* ============================================================
+   Coherence36 Lane D — primitive defaults in the components
+   layer (in globals.css: Tailwind @layer only compiles in
+   the file carrying @tailwind components — lane D placed it
+   in identity.css and the production build failed). Layout defaults (display/padding/font-size) live
+   HERE, layered, so a page utility (px-6, text-sm, block,
+   w-full) still wins where a surface truly differs — while a
+   bare primitive with no utilities is already a finished
+   44px pill / 48px 16px field. Colour/state rules stay
+   unlayered in globals.css so no utility can wash a pair.
+   Contract for page lanes: use the primitive alone, add only
+   layout utilities (margin/width), never re-state padding,
+   radius, font-size or opacity per call site.
+   ============================================================ */
+@layer components {
+  .btn-gold, .btn-primary, .btn-secondary, .chrome-btn-secondary, .pill-action {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: var(--space-2); text-align: center; text-decoration: none;
+    padding: var(--control-pad-y) var(--control-pad-x);
+    font-size: var(--control-font-size); line-height: var(--control-line-height);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .field, .chrome-input {
+    padding: var(--field-pad-y) var(--field-pad-x);
+    font-size: var(--field-font-size);
+  }
+  .card, .chrome-card, .card-admin { padding: var(--space-6); }
+  .back-link {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    min-height: var(--control-min-h); font-size: .875rem; font-weight: 600;
+  }
+}

@@ -93,7 +93,7 @@ describe("occasion worlds distinct (ceremony slice B)", () => {
     }
     const sample = read("src/components/templates/SamplePreview.tsx");
     // rich sample sections + own photo hero
-    for (const needle of ["worldProgrammeTitle", "worldLocationTitle", "Countdown", "PersonaPhoto", "occasionWorld"]) {
+    for (const needle of ["worldProgrammeTitle", "worldLocationTitle", "Countdown", "InvitationMasthead", "occasionWorld"]) { // Coherence36 root 3 professional masthead
       expect(sample).toContain(needle);
     }
     // The sample venue is fictional: no Maps link may guess a real
@@ -103,8 +103,10 @@ describe("occasion worlds distinct (ceremony slice B)", () => {
     expect(sample).not.toContain("maps.google.com");
     // wedding design catalogue is wedding-only (choice diet)
     expect(sample).toContain('def.key === "wedding"');
-    const card = read("src/components/templates/TemplateLiveCard.tsx");
-    expect(card).toContain("occasionWorld");
+    // Coherence36: world + motif live in the one preview.
+    const card = read("src/components/templates/TemplateWorldPreview.tsx");
+    expect(card).toContain("worldVars");
     expect(card).toContain("WorldMotif");
+    expect(card).toContain("PersonaPhoto");
   });
 });

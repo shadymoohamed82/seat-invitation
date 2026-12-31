@@ -29,7 +29,8 @@ describe("lane C — named back navigation", () => {
       );
       expect(html).toContain('href="/home"');
       expect(html).toContain(label);
-      expect(html).toContain("min-h-11");
+      expect(html).toContain("back-link"); // Coherence36 Lane D: 44px via .back-link min-height token
+      expect(read("src/app/globals.css")).toMatch(/\.back-link \{[^}]*min-height: var\(--control-min-h\)/);
       expect(html).toContain("rtl:-scale-x-100");
       expect(html).toContain("data-back-link");
       // Words carry the meaning; no aria-label duplicating them.

@@ -452,7 +452,29 @@ html.dark {
   --card-ink: var(--chrome-ink);
   --card-border: var(--chrome-line);
   --card-radius: 26px;
-  --card-shadow: none;
+  /* One card elevation: card-admin and chrome-card are the same
+     card; the former --card-shadow:none made admin cards flat
+     beside shadowed chrome cards on the same screen. */
+  --card-shadow: var(--identity-card-shadow);
+  /* Coherence36 Lane D — canonical control/field grammar.
+     Every button/field primitive consumes these; page utilities
+     may widen (w-full, px-6) but never shrink below the floor. */
+  --control-min-h: 44px;
+  --control-pad-y: 0.625rem;
+  --control-pad-x: 1.25rem;
+  --control-font-size: 0.9375rem;
+  --control-line-height: 1.25;
+  --field-min-h: 48px;
+  --field-pad-y: 0.75rem;
+  --field-pad-x: 1rem;
+  --field-font-size: 1rem;
+  /* Disabled is a named pair, never opacity: ink-3 on raised
+     passes AA in both themes (measured in DESIGN.md), so a
+     disabled control stays readable and its reason can sit
+     beside it in the same ink. */
+  --disabled-bg: var(--chrome-raised);
+  --disabled-ink: var(--chrome-ink-3);
+  --disabled-border: var(--chrome-line);
   --card-live-bg: var(--night);
   --card-live-ink: var(--brand-paper);
   --card-live-border: var(--gold-hairline-strong);

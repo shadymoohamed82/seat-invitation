@@ -74,7 +74,7 @@ describe("occasions door + persona doors wear their worlds (slice D)", () => {
   it("occasions: miniature sample cards, own photo/shape/ground/voice", () => {
     // Simplify1: OccasionsDoor deleted (unmounted); occasion sample
     // cards live in the templates gallery live card, badge-free.
-    const door = read("src/components/templates/TemplateLiveCard.tsx");
+    const door = read("src/components/templates/TemplateWorldPreview.tsx");
     expect(door).toContain("PersonaPhoto");
     for (const badge of GUEST_FORBIDDEN_BADGES) expect(door).not.toContain(badge);
   });
@@ -98,7 +98,7 @@ describe("gallery choice diet (slice D)", () => {
   it("all-gallery grouped by family on a shelf; persona lead + shelf", () => {
     const page = read("src/app/templates/page.tsx");
     for (const needle of ["gallery-shelf", // S3 launch-4 shelf
-      "galleryKeysForPersona", "TemplateLiveCard", "sampleHref"]) {
+      "catalogueForPersona", "TemplateLiveCard", "sampleHrefFor"]) {
       expect(page).toContain(needle);
     }
     // Every sold starter key belongs to a family; baby is not
@@ -113,7 +113,8 @@ describe("gallery choice diet (slice D)", () => {
   });
 
   it("card miniature reads as the invitation: date + venue, no dress-code note", () => {
-    const card = read("src/components/templates/TemplateLiveCard.tsx");
+    // Coherence36: depiction is the one catalogue preview.
+    const card = read("src/components/templates/TemplateWorldPreview.tsx");
     expect(card).toContain("venueKey");
     // Date via worldDateLabel (slice F single source), not raw dateKey.
     expect(card).toContain("worldDateLabel");

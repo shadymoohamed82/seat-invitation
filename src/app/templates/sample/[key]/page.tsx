@@ -65,10 +65,10 @@ export default async function TemplateSamplePage({
   const journey = worldJourney(def.key, lang);
 
   return (
-    <main className={`rise mx-auto max-w-3xl px-5 pb-20 pt-6 ${identity.scope}`}>
+    <main data-sample-safe-area className={`rise mx-auto max-w-3xl px-5 pb-20 pt-6 ${identity.scope}`}>
       {/* Public buying surface: the ONE public header (brand,
           sign-in, theme, language) — never the signed-in spine. */}
-      <PublicHeader dict={dict} lang={lang} />
+      <PublicHeader dict={dict} lang={lang} currentPath="/templates" />
       <p className="eyebrow eyebrow-gold mt-8 text-center">{dict.samplePreviewTitle} · {dict[entry.nameKey]}</p>
       <h1 className="display-promise display-page mt-3 text-center">{dict[def.nameKey]}</h1>
       <p className="chrome-ink-2 mx-auto mt-3 max-w-xl text-center leading-relaxed">{dict[entry.whoKey]}</p>

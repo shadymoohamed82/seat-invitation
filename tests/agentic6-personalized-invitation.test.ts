@@ -45,8 +45,9 @@ describe("private link addressed in every shape", () => {
   it("company masthead and the film cover address the guest too", () => {
     const screen = read("src/components/invite/InviteScreen.tsx");
     // Company/conference shape (no sealed cover) + film sealed/open.
-    expect(screen.match(new RegExp(FOR.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))?.length).toBe(2);
-    expect(screen).toContain("data-addressee");
+    expect(screen.match(new RegExp(FOR.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))?.length).toBe(1); // Coherence36: one masthead addresses company guests
+    expect(read("src/components/invite/InvitationMasthead.tsx")).toContain(`${FOR}, guestName)`);
+    expect(read("src/components/invite/InvitationMasthead.tsx")).toContain("data-addressee"); // one masthead
     expect(screen).toContain("data-sealed-addressee");
     expect(en.ceremonyForGuest).toBe("For {name}");
     expect(ar.ceremonyForGuest).toBe("إلى {name}");
@@ -57,7 +58,8 @@ describe("general link: anonymous clean, typed name addressed", () => {
   it("typed name flows to ceremony, masthead and declined thanks only", () => {
     const form = read("src/components/GeneralLinkForm.tsx");
     expect(form.match(/guestName=\{name\.trim\(\) \|\| undefined\}/g)?.length).toBe(3);
-    expect(form).toContain(`${FOR}, name.trim())`);
+    expect(form).toContain("<GeneralDeclinedScreen guestName={name.trim()} />"); // Coherence36 unified states
+    expect(read("src/components/invite/InviteFlowStates.tsx")).toContain(`${FOR}, guestName)`);
     // The name is never put in a URL (analytics/history leak).
     expect(form).not.toMatch(/[?&]name=/);
     expect(form).not.toContain("encodeURIComponent(name");

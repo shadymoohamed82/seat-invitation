@@ -7,6 +7,8 @@ import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 import { FOUNDING_AMOUNTS } from "@/lib/shared/pricing";
 import { RefundTerms } from "@/components/trust/RefundTerms";
 import PublicHeader from "@/components/design/PublicHeader";
+import PublicFooter from "@/components/design/PublicFooter";
+import { sampleHrefFor } from "@/components/templates/template-catalogue";
 
 /**
  * Pricing (shape approved 2026-12-21, founding amounts
@@ -110,7 +112,7 @@ export default async function PricingPage() {
     <main className="core-motion mx-auto max-w-3xl px-5 pb-24 pt-6 sm:px-8">
       {/* Same public header as landing/templates: brand home,
           sign-in, language — never a dead-end top. */}
-      <PublicHeader dict={getDict(lang)} lang={lang} />
+      <PublicHeader dict={getDict(lang)} lang={lang} currentPath="/pricing" />
       <h1 className="display-promise display-page mt-8">{copy.title}</h1>
       <p className="chrome-ink-2 mt-2 max-w-xl leading-relaxed">{copy.subline}</p>
       {/* Honesty banner, said once: free to build, founding
@@ -194,26 +196,11 @@ export default async function PricingPage() {
         >
           {copy.start}
         </Link>
-        <Link href={localizedHref("/templates/sample/wedding", lang)} className="landing-secondary-cta">
+        <Link href={sampleHrefFor("wedding", lang)} className="landing-secondary-cta">
           {copy.sample}
         </Link>
       </div>
-      <footer className="hairline-rule mt-10 pt-6">
-        <nav aria-label={copy.title} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <Link href={localizedHref("/templates", lang)} className="landing-footer-link">
-            <span>{getDict(lang).galleryTitle}</span>
-          </Link>
-          <Link href={localizedHref("/solutions", lang)} className="landing-footer-link">
-            <span>{lang === "ar" ? "المناسبات والمنظّمون" : "Occasions and organizers"}</span>
-          </Link>
-          <Link href={localizedHref("/help", lang)} className="landing-footer-link">
-            <span>{getDict(lang).trustFooterHelp}</span>
-          </Link>
-          <Link href={localizedHref("/privacy", lang)} className="landing-footer-link">
-            <span>{getDict(lang).trustFooterPrivacy}</span>
-          </Link>
-        </nav>
-      </footer>
+      <PublicFooter dict={getDict(lang)} lang={lang} currentPath="/pricing" />
     </main>
   );
 }

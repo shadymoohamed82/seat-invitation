@@ -175,7 +175,7 @@ describe("slice C surfaces + copy", () => {
     expect(film.match(/useAiEditorLanding/g)).toHaveLength(2);
     const shell = read("src/components/settings/InvitationEditorShell.tsx");
     expect(shell.match(/useAiEditorLanding/g)).toHaveLength(2);
-    expect(shell).toContain("fields: { story: !occasion, programme: true, thankYou: !occasion }");
+    expect(shell).toContain("fields: { story: true, programme: true, thankYou: !occasion }"); // Coherence36 root 5 story parity
     const strip = read("src/components/ai-journey/AiEditorStrip.tsx");
     expect(strip).toContain("data-ai-editor-strip");
     expect(strip).toContain("min-h-11");

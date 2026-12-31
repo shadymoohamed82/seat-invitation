@@ -57,6 +57,7 @@ import {
   CeremonyClosing,
   CeremonyCountdownLine,
   CeremonyDetails,
+  CeremonyGifts,
   CeremonyStory,
 } from "./WeddingCeremonyDetails";
 import { PressedFlower, StringLights, RoseArch, WorldDivider } from "./wedding-worlds";
@@ -73,6 +74,7 @@ export interface WeddingCeremonyRich {
   dress?: string;
   parking?: string;
   children?: string;
+  gifts?: string;
   mapsUrl?: string | null;
   mapQuery?: string;
   sectionOrder?: import("@/lib/shared/wedding-film").EditorSectionId[];
@@ -134,6 +136,9 @@ export default function WeddingCeremony({
       photoCount: photos.length,
       programmeCount: programme.length,
       hasVenue: venue != null,
+      hasLocationNote: Boolean(rich?.locationNote?.trim() || rich?.mapQuery?.trim()),
+      hasDetails: Boolean(rich?.doorsTime || rich?.dress || rich?.parking || rich?.children),
+      hasGifts: Boolean(rich?.gifts?.trim()),
       hasStory: Boolean(rich?.story?.trim()),
       countdownLive: date.getTime() > Date.now(),
     },
@@ -407,9 +412,9 @@ export default function WeddingCeremony({
         <section data-reveal data-part="section" data-chapter="programme"
           className={`${styles.sectionFrame} ${styles.paper} mt-10 ${onPreviewTap ? "cursor-pointer" : ""}`}
           style={{ order: orderOf("programme"), backgroundColor: theme.surface }}
-          aria-label={onPreviewTap ? dict.designEditProgramme : dict.choiceProgram}
+          aria-label={onPreviewTap ? dict.designEditProgramme : dict.worldProgrammeTitle}
           {...tap("programme", dict.designEditProgramme)}>
-          <h2 className={styles.chapterTitle}>{dict.choiceProgram}</h2>
+          <h2 className={styles.chapterTitle}>{dict.worldProgrammeTitle}</h2>
           <ol className={`${styles.timeline} mt-7`}>
             {programme.map((item, i) => (
               <li key={i} className={styles.timelineItem}>
@@ -435,9 +440,9 @@ export default function WeddingCeremony({
         <section data-reveal data-part="section" data-chapter="location"
           className={`${styles.sectionFrame} ${styles.paper} mt-10 ${onPreviewTap ? "cursor-pointer" : ""}`}
           style={{ order: orderOf("location"), backgroundColor: theme.surface }}
-          aria-label={onPreviewTap ? dict.designEditPlace : dict.filmWhere}
+          aria-label={onPreviewTap ? dict.designEditPlace : dict.worldLocationTitle}
           {...tap("location", dict.designEditPlace)}>
-          <h2 className={styles.chapterTitle}>{dict.filmWhere}</h2>
+          <h2 className={styles.chapterTitle}>{dict.worldLocationTitle}</h2>
           <p className="relative z-[2] mt-4 text-2xl font-bold">
             <bdi>{venueName(venue, lang)}</bdi>
           </p>
@@ -471,13 +476,13 @@ export default function WeddingCeremony({
         <div style={{ order: orderOf("location") + 0.5 }}>{hallMoment}</div>
       )}
 
-      {!venue && (rich?.locationNote || rich?.mapQuery) && !rich?.hiddenSections?.includes("location") && (
+      {!venue && sections.includes("location") && (rich?.locationNote || rich?.mapQuery) && (
         <section data-reveal data-part="section" data-chapter="location"
           className={`${styles.sectionFrame} ${styles.paper} mt-10 ${onPreviewTap ? "cursor-pointer" : ""}`}
           style={{ order: orderOf("location"), backgroundColor: theme.surface }}
-          aria-label={onPreviewTap ? dict.designEditPlace : dict.filmWhere}
+          aria-label={onPreviewTap ? dict.designEditPlace : dict.worldLocationTitle}
           {...tap("location", dict.designEditPlace)}>
-          <h2 className={styles.chapterTitle}>{dict.filmWhere}</h2>
+          <h2 className={styles.chapterTitle}>{dict.worldLocationTitle}</h2>
           <p dir="auto" className="relative z-[2] mx-auto mt-4 max-w-sm break-words text-2xl font-bold">
             {rich?.locationNote || rich?.mapQuery}
           </p>
@@ -493,7 +498,16 @@ export default function WeddingCeremony({
         </section>
       )}
 
-      <CeremonyDetails rich={rich} theme={theme} gold={gold} dict={dict} lang={lang} />
+      {sections.includes("details") && (
+        <CeremonyDetails rich={rich} theme={theme} gold={gold} dict={dict} lang={lang}
+          order={orderOf("details")}
+          tapProps={onPreviewTap ? tap("details", dict.editorSectionDetails) : undefined} />
+      )}
+      {sections.includes("gifts") && rich?.gifts && (
+        <CeremonyGifts gifts={rich.gifts} order={orderOf("gifts")} theme={theme}
+          dict={dict}
+          tapProps={onPreviewTap ? tap("gifts", dict.editorSectionGifts) : undefined} />
+      )}
       {sections.includes("story") && rich?.story && (
         <CeremonyStory story={rich.story} order={orderOf("story")} theme={theme}
           gold={gold} dict={dict} preview={Boolean(onPreviewTap)}

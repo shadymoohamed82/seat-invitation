@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { PUBLIC_PATHS, langUrl } from "@/lib/shared/seo";
+import { INDEXED_PUBLIC_PATHS, langUrl } from "@/lib/shared/seo";
 
 /**
  * Public pages only — never an event, invite, sample or host
@@ -17,7 +17,7 @@ import { PUBLIC_PATHS, langUrl } from "@/lib/shared/seo";
  * only when a real per-page change date exists to state.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return PUBLIC_PATHS.flatMap((path) =>
+  return INDEXED_PUBLIC_PATHS.flatMap((path) =>
     (["ar", "en"] as const).map((lang) => ({
       url: langUrl(path, lang),
       alternates: {

@@ -12,15 +12,18 @@ import { ar } from "@/lib/i18n/ar";
 const read = (p: string) => readFileSync(p, "utf8");
 
 describe("design at creation — resolution (persona-true, hand wins)", () => {
-  it("untouched follows each occasion's suggestion", () => {
+  it("untouched: wedding suggestion only, other occasions wear their own world", () => {
+    // Coherence36 root: garden-dusk/quiet-line defaults dressed
+    // engagement/birthday/graduation as wedding worlds.
     expect(creationDesignId(null, "wedding")).toBe("arch-ivory");
-    expect(creationDesignId(null, "engagement")).toBe("garden-dusk");
-    expect(creationDesignId(null, "graduation")).toBe("quiet-line");
+    for (const t of ["engagement", "katb-kitab", "henna", "birthday", "graduation", "baby-shower"]) {
+      expect(creationDesignId(null, t), t).toBeNull();
+    }
   });
-  it("hand-picked is never overridden by a type switch", () => {
+  it("hand-picked wedding design never dresses a non-wedding type", () => {
     expect(creationDesignId("quiet-line", "wedding")).toBe("quiet-line");
-    expect(creationDesignId("quiet-line", "henna")).toBe("quiet-line");
-    expect(creationDesignId("arch-ivory", "birthday")).toBe("arch-ivory");
+    expect(creationDesignId("quiet-line", "henna")).toBeNull();
+    expect(creationDesignId("arch-ivory", "birthday")).toBeNull();
   });
   it("non-occasion types carry no design, even hand-picked earlier", () => {
     for (const t of ["annual-dinner", "conference", "standing-reception", "open-house", "custom"]) {

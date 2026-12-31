@@ -42,7 +42,7 @@ export function PageIntro({
     return (
       <>
         <h1 className="chrome-title chrome-ink mt-4 text-2xl leading-tight sm:text-3xl">{title}</h1>
-        {why && <p className="chrome-ink-2 mt-1 text-[13px] leading-relaxed">{why}</p>}
+        {why && <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{why}</p>}
         {(action || quiet) && (
           <div className="mt-4 flex flex-wrap items-center gap-3">{action}{quiet}</div>
         )}

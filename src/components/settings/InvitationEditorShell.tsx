@@ -279,7 +279,7 @@ export default function InvitationEditorShell({
     lang,
     film,
     apply: (patch) => update({ ...latest.current, ...patch }),
-    fields: { story: !occasion, programme: true, thankYou: !occasion },
+    fields: { story: true, programme: true, thankYou: !occasion },
   });
 
   // Tap-to-edit must work when the section is closed/hidden too:
@@ -288,7 +288,7 @@ export default function InvitationEditorShell({
   // silent no-ops unless that section was already open.
   const previewTap = (part: PreviewPart) => {
     window.dispatchEvent(new CustomEvent(EDITOR_OPEN_EVENT, { detail: part }));
-    const fieldId = { names: "editor-name", families: lang === "ar" ? "film-families-ar" : "film-families-en", inviteText: "settings-invite-text", photo: "film-add-photo", story: "film-story-en", music: "film-music", programme: "film-programme-add", location: "film-map-place", countdown: "" }[part];
+    const fieldId = { names: "editor-name", families: lang === "ar" ? "film-families-ar" : "film-families-en", inviteText: "settings-invite-text", photo: "film-add-photo", story: "film-story-en", music: "film-music", programme: "film-programme-add", location: "film-map-place", countdown: "", details: "", gifts: "" }[part];
     window.setTimeout(() => {
       const el = document.getElementById(fieldId)
         ?? document.getElementById(`editor-section-${previewPartSection(part)}`);

@@ -36,8 +36,13 @@ export const OCCASION_KEYS: OccasionKey[] = [
 
 export interface OccasionDefaults {
   key: OccasionKey;
-  /** Design the catalogue suggests first for this occasion. */
-  designId: WeddingDesignId;
+  /** Wedding catalogue design suggested first — wedding only.
+   *  Every other occasion's untouched look is its OWN occasion
+   *  world (Rose Garden / Party Poster / …), never a wedding
+   *  catalogue id: null until a pattern is confirmed
+   *  (Coherence36 root: garden-dusk/quiet-line defaults dressed
+   *  birthdays as Night of the Kosha). */
+  designId: WeddingDesignId | null;
   /** Existing bundled track suggested for this occasion. */
   musicTrackId: string;
   imagery:
@@ -57,55 +62,58 @@ export const OCCASION_DEFAULTS: Record<OccasionKey, OccasionDefaults> = {
   },
   engagement: {
     key: "engagement",
-    designId: "garden-dusk",
+    designId: null,
     musicTrackId: "golden-hour",
     imagery: photo("engagement"),
   },
   "katb-kitab": {
     key: "katb-kitab",
-    designId: "arch-ivory",
+    designId: null,
     musicTrackId: "evening-garden",
     imagery: photo("katb-kitab"),
   },
   henna: {
     key: "henna",
-    designId: "garden-dusk",
+    designId: null,
     musicTrackId: "first-dance",
     imagery: photo("henna"),
   },
   birthday: {
     key: "birthday",
-    designId: "garden-dusk",
+    designId: null,
     musicTrackId: "first-dance",
     imagery: photo("birthday"),
   },
   graduation: {
     key: "graduation",
-    designId: "quiet-line",
+    designId: null,
     musicTrackId: "golden-hour",
     imagery: photo("graduation"),
   },
   "baby-shower": {
     key: "baby-shower",
-    designId: "garden-dusk",
+    designId: null,
     musicTrackId: "evening-garden",
     imagery: photo("baby-shower"),
   },
 };
 
 /**
- * Design-at-creation resolution: a hand-picked design always wins
- * (switching occasion type never overrides it); untouched follows
- * the occasion's persona-true suggestion; non-occasion types get
- * no design at all (never forced on a dinner/conference).
+ * Design-at-creation resolution (Coherence36): the wedding
+ * catalogue dresses weddings only. A wedding follows the hand
+ * pick or its suggestion; every other type — occasion or
+ * professional — carries NO catalogue designId untouched or
+ * hand-carried across a type switch, because its look is its
+ * own occasion world until a pattern is confirmed in the
+ * editor. A wedding design picked, then the type switched to
+ * birthday, must not dress the birthday as a wedding world.
  */
 export function creationDesignId(
   handPicked: WeddingDesignId | null,
   eventType: string | null | undefined,
 ): WeddingDesignId | null {
-  const occasion = occasionDefaults(eventType);
-  if (!occasion) return null;
-  return handPicked ?? occasion.designId;
+  if (eventType !== "wedding") return null;
+  return handPicked ?? occasionDefaults(eventType)?.designId ?? null;
 }
 
 export function occasionDefaults(

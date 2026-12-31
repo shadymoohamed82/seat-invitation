@@ -87,14 +87,14 @@ describe("2 · Look catalogue per non-wedding world, not wedding renamed", () =>
     expect(sets[1]).not.toEqual(sets[2]);
   });
 
-  it("suggested look is first and is the world's untouched default", () => {
+  it("suggested look is first; untouched wears the occasion world (Coherence36 root 1)", () => {
     for (const w of worlds) {
       const draft = defaultStudioDraft(w, 1);
-      const first = studioLookPatterns(w)[0];
-      expect(studioLookSelected(first, draft), w).toBe(true);
+      expect(draft.designId, w).toBeNull();
+      expect(draft.patternId, w).toBeNull();
       const selected = studioLookPatterns(w)
         .filter((l) => studioLookSelected(l, draft));
-      expect(selected).toHaveLength(1);
+      expect(selected, w).toHaveLength(0);
     }
   });
 

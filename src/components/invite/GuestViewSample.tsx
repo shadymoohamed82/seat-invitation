@@ -20,7 +20,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ErrorNotice, Skeleton, ThemeToggle } from "@/components/ui";
+import { ThemeToggle } from "@/components/ui";
 import identity from "@/components/identity33/identity.module.css";
 import { effectiveTheme } from "@/lib/types";
 import type { Event, Venue } from "@/lib/types";
@@ -38,6 +38,7 @@ import OccasionCeremony from "./OccasionCeremony";
 import InvitationMasthead from "./InvitationMasthead";
 import HallInviteMoment from "./HallInviteMoment";
 import { isOccasionCeremony } from "./occasion-ceremony-logic";
+import { InviteLoadingSkeleton, StateBody, StateFrame } from "./InviteFlowStates";
 
 export default function GuestViewSample({ eventId, embedded = false }: { eventId: string; embedded?: boolean }) {
   const { lang, dict } = useLang();
@@ -71,24 +72,19 @@ export default function GuestViewSample({ eventId, embedded = false }: { eventId
 
   if (failed) {
     return (
-      <main className="mx-auto max-w-xl px-4 pt-16">
-        <ErrorNotice title={dict.loadFailedTitle} reason={dict.loadFailedWhy}
-          action={dict.loadFailedNext} />
-        <p className="mt-4 text-center">
-          <Link href={`/events/${eventId}`} className="font-semibold underline">
+      <StateFrame title={dict.loadFailedTitle}>
+        <StateBody>{dict.loadFailedWhy}</StateBody>
+        <p className="mt-2 text-[15px] font-semibold">{dict.loadFailedNext}</p>
+        <p className="mt-6">
+          <Link href={`/events/${eventId}`} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-4">
             {t("backToHub")}
           </Link>
         </p>
-      </main>
+      </StateFrame>
     );
   }
   if (!event) {
-    return (
-      <main className="mx-auto max-w-xl px-4 pt-16" aria-busy="true">
-        <Skeleton className="mx-auto h-14 w-72 rounded-2xl" />
-        <Skeleton className="mx-auto mt-4 h-4 w-56 rounded-2xl" />
-      </main>
-    );
+    return <InviteLoadingSkeleton />;
   }
 
   const dark = resolvedTheme === "dark";
@@ -104,7 +100,7 @@ export default function GuestViewSample({ eventId, embedded = false }: { eventId
       style={{ background: theme.bg, color: theme.ink }}>
       <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
         {!embedded && (<div className="flex items-center justify-between gap-2">
-          <Link href={`/events/${eventId}`} className="text-sm font-semibold underline">
+          <Link href={`/events/${eventId}`} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4">
             {t("backToHub")}
           </Link>
           <div className="flex items-center gap-2">
@@ -113,14 +109,14 @@ export default function GuestViewSample({ eventId, embedded = false }: { eventId
           </div>
         </div>)}
         <p className="mt-4 text-center">
-          <span className="inline-block rounded-full border px-3 py-1 text-xs font-bold"
-            style={{ borderColor: `${theme.gold}88` }} data-sample-badge>
+          <span className="inline-block rounded-full border bg-[var(--chrome-surface)] px-2.5 py-1 text-xs font-bold"
+            style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }} data-sample-badge>
             {t("sampleBadge")}
           </span>
         </p>
         <section className="rise mt-4 text-center">
           {!wedding && !occasion && (
-            <InvitationMasthead event={event} venue={venue} theme={theme} />
+            <InvitationMasthead event={event} venue={venue} theme={theme} replyHref="#sample-reply" />
           )}
           {occasion && (
             <OccasionCeremony event={event} venue={venue} alwaysSealed
@@ -144,9 +140,9 @@ export default function GuestViewSample({ eventId, embedded = false }: { eventId
             hasVenue={venue != null} venuePhoto={venue?.photo ?? null}
             hallMoment={hallMoment} />
           {(opened || (!wedding && !occasion)) && (
-            <div id="sample-reply" className="mx-auto mt-10 max-w-sm rounded-2xl border p-5"
-              style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
-              <p className="text-sm font-semibold">{t("sampleReply")}</p>
+            <div id="sample-reply" className="chrome-card mx-auto mt-10 max-w-sm scroll-mt-6 p-5 text-start">
+              <p className="eyebrow chrome-accent-strong">{dict.invitationReplyVerb}</p>
+              <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">{t("sampleReply")}</p>
             </div>
           )}
         </section>

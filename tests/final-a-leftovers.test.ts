@@ -285,7 +285,10 @@ describe("5. hero sample reachable one way", () => {
   const page = read("src/app/page.tsx");
   const artefact = read("src/components/design/TwoFaceArtefact.tsx");
   it("the artefact link is the only sample way in the hero", () => {
-    expect(count(page, 'href="/templates/sample/wedding"')).toBe(1);
+    // Coherence36: the one way is language-threaded (root 4) —
+    // exactly one localized sample href, never the bare path.
+    expect(count(page, 'href={sampleHrefFor("wedding", lang)}')).toBe(1);
+    expect(page).not.toContain('href="/templates/sample/wedding"');
     expect(page).not.toContain("sampleHref=");
     expect(artefact).not.toContain("sampleHref");
     expect(artefact).not.toContain("data-demo-guest-cta");

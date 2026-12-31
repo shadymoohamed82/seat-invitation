@@ -33,7 +33,6 @@ import { formatPartyEcho } from "@/lib/i18n-client";
 import type { SampleDef, SampleStep } from "@/lib/shared/template-sample";
 import { worldEntry } from "@/lib/shared/world-entry";
 import type { Dict } from "@/lib/i18n-core";
-import PersonaPhoto from "@/components/design/PersonaPhoto";
 import dynamic from "next/dynamic";
 import { DelayedLoading, Skeleton } from "@/components/shared/loading";
 import identity from "@/components/identity33/identity.module.css";
@@ -67,7 +66,6 @@ const WeddingSampleCeremony = dynamic(
   { ssr: false, loading: CeremonyLoading },
 );
 import { isOccasionCeremony } from "@/components/invite/occasion-ceremony-logic";
-import WorldMotif from "./WorldMotif";
 import {
   designThemeFor,
   resolveWeddingDesign,
@@ -75,15 +73,15 @@ import {
 } from "@/lib/shared/wedding-design";
 import { DEFAULT_EVENT_THEME, toDarkTheme } from "@/lib/types";
 import { occasionDefaults } from "@/lib/shared/occasion-defaults";
-import { occasionWorld, worldCountdownTarget, worldDateLabel, worldVars, type OccasionWorld } from "@/lib/shared/occasion-worlds";
-import type { AtmospherePersona } from "@/components/design/Atmosphere";
-
-const PHOTO_FOR: Record<string, AtmospherePersona> = {
-  wedding: "weddings", "annual-dinner": "companies",
-  "standing-reception": "halls", conference: "conferences", halls: "halls",
-  engagement: "engagement", "katb-kitab": "katb-kitab", henna: "henna",
-  birthday: "birthday", graduation: "graduation", "baby-shower": "baby-shower",
-};
+import { occasionWorld, rollingWorldSampleAt, worldCountdownTarget, worldVars, type OccasionWorld } from "@/lib/shared/occasion-worlds";
+import type { Event } from "@/lib/types";
+// Professional samples depict through the REAL published
+// masthead (Coherence36 root: sample = published dinner /
+// conference form), lazy like the ceremonies above.
+const InvitationMasthead = dynamic(
+  () => import("@/components/invite/InvitationMasthead"),
+  { ssr: false, loading: CeremonyLoading },
+);
 
 const STEP_LABEL = {
   invitation: "samplePreviewStepInvitation",
@@ -114,6 +112,11 @@ const WeddingDesignPicker = dynamic(
       </DelayedLoading>
     ),
   },
+);
+
+const SampleTicket = dynamic(
+  () => import("@/components/invite/SampleTicket"),
+  { ssr: false, loading: CeremonyLoading },
 );
 
 const SampleSeatStep = dynamic(
@@ -246,14 +249,10 @@ export default function SamplePreview({
       className="world-card -mx-6 -mt-6 overflow-hidden px-4 pb-10 pt-6 text-center"
       style={worldStyle}
     >
-      <WorldMotif layout={world.layout} className="mx-auto mb-5 h-9 w-32" />
       <WeddingSampleCeremony
         designId={designId}
         onOpened={() => setCeremonyOpened(true)}
       />
-      <p className="mx-auto mt-10 max-w-[19rem] text-sm leading-relaxed" style={{ color: weddingTheme.muted }}>
-        {dict[world.noteKey]}
-      </p>
     </div>
   );
 
@@ -266,41 +265,55 @@ export default function SamplePreview({
       className="world-card -mx-6 -mt-6 overflow-hidden px-4 pb-10 pt-6 text-center"
       style={worldStyle}
     >
-      <WorldMotif layout={world.layout} className="mx-auto mb-5 h-9 w-32" />
       <OccasionSampleCeremony
         occasion={def.key}
         onOpened={() => setCeremonyOpened(true)}
       />
-      <p className="mx-auto mt-10 max-w-[19rem] text-sm leading-relaxed" style={{ color: world.palette.muted }}>
-        {dict[world.noteKey]}
-      </p>
     </div>
   );
 
-  const invitation = weddingInvitation || occasionInvitation || (world && (
+  // Non-ceremony worlds (company dinner, conference, reception,
+  // halls): the REAL published masthead a general-link guest
+  // opens (sample = published form, Coherence36), wearing this
+  // world's palette, then the sample's programme/location detail.
+  const sampleDate = world
+    ? rollingWorldSampleAt(world)
+      ?? new Date(worldCountdownTarget(world, Date.now())
+        ?? Date.now() + 40 * 86_400_000).toISOString()
+    : new Date().toISOString();
+  const sampleEvent: Event | null = world ? {
+    id: "sample", name, date: sampleDate, venueId: null,
+    eventType: def.key === "halls" ? "annual-dinner" : def.key,
+    linkMode: "general", generalOpen: true, seatCap: null,
+    mealOptions: [], mealOptionsAr: [],
+    inviteText: dict[world.inviteKey], themeOverride: null,
+    customQuestions: [], doorPin: null, status: "active",
+    createdAt: sampleDate, numbersDeadline: null,
+    pickMode: "instant", approvalExpectation: null,
+    generalLinkOpens: 0, autoApproveClean: false,
+    deadlineDisposition: "decline", doorMode: "name-list",
+    walkinPolicy: "host-decides", hallSections: null,
+    ownerAccountId: null,
+  } : null;
+  const invitation = weddingInvitation || occasionInvitation || (world && sampleEvent && (
     <div
       data-sample-world={world.key}
       data-sample-layout={world.layout}
-      className="world-card -mx-6 -mt-6 overflow-hidden text-center"
-      style={worldStyle}
+      data-sample-masthead
+      className="-mx-2 -mt-2 overflow-hidden text-center"
     >
-      {world.layout === "pattern" && (
-        <div className="world-pattern-band" aria-hidden>
-          <WorldMotif layout="pattern" className="h-8 w-56" />
-        </div>
-      )}
-      <div className={`world-hero world-hero-${world.hero} ds-grain`} aria-hidden>
-        <PersonaPhoto persona={PHOTO_FOR[def.key] ?? "hero"} sizes="390px" />
-        {world.layout === "numeral" && <span className="world-numeral" dir="ltr">30</span>}
-      </div>
-      <div className="px-6 pb-8 pt-6">
-        <WorldMotif layout={world.layout} className="mx-auto h-9 w-32" />
-        <p className="world-eyebrow mt-3">{dict[world.eyebrowKey]}</p>
-        <p className={`world-name-${world.typeVoice} mt-3 break-words`}>{name}</p>
-        <p className="mx-auto mt-4 max-w-[19rem] text-[0.95rem] leading-relaxed" style={{ color: world.palette.muted }}>
-          {dict[world.inviteKey]}
-        </p>
-        <p className="mt-5 font-serif text-lg font-semibold">{worldDateLabel(world, dict, lang)}</p>
+      <InvitationMasthead
+        event={sampleEvent}
+        venue={null}
+        theme={{
+          bg: world.palette.ground, surface: world.palette.soft,
+          ink: world.palette.ink, muted: world.palette.muted,
+          gold: world.palette.accent, goldDeep: world.palette.accent,
+          burgundy: world.palette.accent,
+        }}
+        replyHref={null}
+      />
+      <div className="px-6 pb-8 pt-6" style={worldStyle}>
         <Countdown world={world} />
         {world.programmeKeys.length > 0 && (
           <div className="mt-8 text-start">
@@ -350,15 +363,18 @@ export default function SamplePreview({
         <div className="min-h-[380px] px-6 py-6 text-center">
           {step === "invitation" && invitation}
           {step === "rsvp" && (
-            <div style={world ? (worldVars(world) as CSSProperties) : undefined}>
-              {world && <WorldMotif layout={world.layout} className="mx-auto h-8 w-28" />}
-              <p className={`mt-3 break-words ${world ? `world-name-${world.typeVoice}` : "font-script text-4xl leading-tight"}`}>{name}</p>
-              <p className="chrome-ink-2 mx-auto mt-3 max-w-[19rem] text-sm leading-relaxed">{dict.worldRsvpLine}</p>
-              <div className="mt-7 grid gap-3">
+            <div className="chrome-card mx-auto max-w-sm p-5 text-start" data-sample-reply>
+              <p className="eyebrow chrome-accent-strong">{dict.invitationReplyVerb}</p>
+              <p className="mt-2 break-words text-xl font-extrabold tracking-tight" dir="auto">{name}</p>
+              <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.worldRsvpLine}</p>
+              <div className="mt-5 grid grid-cols-2 gap-3">
                 {[true, false].map((yes) => (
                   <button key={String(yes)} type="button" onClick={() => setAttending(yes)}
                     aria-pressed={attending === yes}
-                    className={`rounded-full px-5 py-3 text-sm font-bold ${attending === yes ? "world-cta" : "chrome-btn-secondary"}`}>
+                    className="min-h-14 rounded-full border-2 px-4 py-3 text-sm font-bold transition"
+                    style={attending === yes
+                      ? { borderColor: "var(--chrome-ink)", background: "color-mix(in srgb, var(--vivid) 22%, var(--chrome-surface))", color: "var(--chrome-ink)" }
+                      : { borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
                     {yes ? (entry.joyfulReply ? dict.samplePreviewAttending : dict.confirmAttendance) : (entry.joyfulReply ? dict.samplePreviewDeclining : dict.filmCantCome)}
                   </button>
                 ))}
@@ -367,7 +383,7 @@ export default function SamplePreview({
                 <p className="chrome-ink-2 mt-3 text-center text-sm">{dict.chooseReplyFirst}</p>
               )}
               {attending === true && entry.householdParty && (
-                <div className="mt-6">
+                <div className="mt-6 text-center">
                   <p className="chrome-ink-2 text-sm">{dict.samplePreviewParty}</p>
                   <div className="mt-2 flex items-center justify-center gap-4">
                     <button type="button" aria-label={dict.stepperFewer} className="chrome-btn-secondary h-11 w-11 rounded-full font-bold"
@@ -389,59 +405,41 @@ export default function SamplePreview({
             />
           )}
           {step === "meal" && (
-            <>
-              <p className="chrome-ink-2 text-sm leading-relaxed">{dict.samplePreviewMealWhat}</p>
-              <div className="mt-8 grid gap-3">
+            <div className="chrome-card mx-auto max-w-sm p-5 text-start" data-sample-meal>
+              <h3 className="text-xl font-extrabold tracking-tight">{dict.chooseYourMeal}</h3>
+              <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.samplePreviewMealWhat}</p>
+              <div className="mt-4 grid grid-cols-2 gap-4">
                 {meals.map((m) => (
                   <button key={m} type="button" onClick={() => setMeal(m)} aria-pressed={meal === m}
-                    className={`rounded-full px-5 py-3 text-sm font-bold ${meal === m ? "btn-gold" : "chrome-btn-secondary"}`}>
+                    className="min-h-11 break-words rounded-2xl border-2 p-4 text-center font-semibold transition [overflow-wrap:anywhere]"
+                    style={meal === m
+                      ? { borderColor: "var(--chrome-ink)", background: "color-mix(in srgb, var(--vivid) 22%, var(--chrome-surface))", color: "var(--chrome-ink)" }
+                      : { borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
+                    {meal === m && <span aria-hidden className="me-1 font-bold">✓</span>}
                     {m}
                   </button>
                 ))}
               </div>
-            </>
-          )}
-          {step === "confirmation" && (
-            <div
-              className={world ? "world-card -mx-2 rounded-3xl px-5 py-8" : undefined}
-              style={world ? (worldVars(world) as CSSProperties) : undefined}
-              data-sample-confirmation={world?.key}
-            >
-              {world && <WorldMotif layout={world.layout} className="mx-auto h-8 w-28" />}
-              <p className={`mt-3 break-words ${world ? `world-name-${world.typeVoice}` : "font-script text-4xl leading-tight"}`}>{name}</p>
-              <p className="mt-3 font-semibold">{dict[def.guestKey]}</p>
-              {world && <p className="mt-2 text-sm font-semibold">{worldDateLabel(world, dict, lang)}</p>}
-              <p className="eyebrow chrome-accent-strong mt-6">{dict.samplePreviewBadge}</p>
-              <p className="mt-3 text-sm leading-relaxed" style={world ? { color: world.palette.muted } : undefined}>
-                {attending === false ? dict.samplePreviewDeclinedWhat : dict.samplePreviewConfirmationWhat}
-              </p>
-              {attending === true && entry.householdParty && <p className="mt-3 text-sm font-semibold">{formatPartyEcho(party, lang)}</p>}
             </div>
           )}
-          {step === "entry-card" && (
-            <>
-              <p className={`mt-3 break-words ${world ? `world-name-${world.typeVoice}` : "font-script text-4xl leading-tight"}`}>{name}</p>
-              <p className="mt-3 font-semibold">{dict[def.guestKey]}</p>
-              {attending === false ? (
-                <p className="chrome-ink-2 mt-6 text-sm leading-relaxed">{dict.samplePreviewDeclinedWhat}</p>
-              ) : (
-                <>
-                  <div aria-hidden className="chrome-card mx-auto mt-6 grid h-32 w-32 grid-cols-4 gap-1 p-3">
-                    {Array.from({ length: 16 }, (_, i) => (
-                      <span key={i} className="rounded-sm"
-                        style={{ background: (i * 7) % 3 === 0 ? "var(--chrome-ink)" : "transparent" }} />
-                    ))}
-                  </div>
-                  <p className="eyebrow chrome-accent-strong mt-3">{dict.samplePreviewBadge}</p>
-                  <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.samplePreviewCardWhat}</p>
-                  {(seat || meal) && (
-                    <p className="mt-3 text-sm font-semibold">
-                      {[seatLabel ? `${dict.samplePreviewStepSeat}: ${seatLabel}` : null, meal].filter(Boolean).join(" · ")}
-                    </p>
-                  )}
-                </>
-              )}
-            </>
+          {(step === "confirmation" || step === "entry-card") && (
+            attending === false ? (
+              <div className="chrome-card mx-auto max-w-sm p-6" data-sample-declined>
+                <p className="break-words text-xl font-extrabold tracking-tight" dir="auto">{name}</p>
+                <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.samplePreviewDeclinedWhat}</p>
+              </div>
+            ) : (
+              <SampleTicket
+                eventName={name}
+                guestName={dict[def.guestKey]}
+                date={world ? new Date(worldCountdownTarget(world, Date.now()) ?? Date.now()).toISOString() : new Date().toISOString()}
+                venueName={world ? dict[world.venueKey] : undefined}
+                party={entry.householdParty ? party : 1}
+                seatLabel={seatLabel}
+                meal={meal}
+                door={step === "entry-card"}
+              />
+            )
           )}
         </div>
 

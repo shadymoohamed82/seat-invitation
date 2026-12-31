@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 describe("christmas CTA preselects Winter Arch", () => {
   it("CTA href carries design=winter-arch to the wedding sample", () => {
     const band = read("src/components/design/ChristmasEdition.tsx");
-    expect(band).toContain('href="/templates/sample/wedding?design=winter-arch"');
+    expect(band).toContain('localizedHref("/templates/sample/wedding?design=winter-arch", lang)'); // Coherence36 root 4
   });
 
   it("sample page validates the param and passes it to the preview", () => {

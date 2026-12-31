@@ -91,7 +91,7 @@ describe("entry surfaces use the map", () => {
 
   it("S3: weddings door is the launch-4 shelf, no folded soup", () => {
     const page = read("src/app/templates/page.tsx");
-    expect(page).toContain("galleryKeysForPersona(persona)");
+    expect(page).toContain("catalogueForPersona(persona)"); // Coherence36 catalogue wraps galleryKeysForPersona
     expect(page).not.toContain("occasionsCoupleTitle");
   });
 

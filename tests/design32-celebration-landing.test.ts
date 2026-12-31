@@ -47,7 +47,7 @@ describe("design32 celebration landing", () => {
     expect(page).toContain("One night, from the invitation to the door.");
     expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
     expect(header).toContain("scene-nav");
-    expect(page).toContain("nav={[");
+    expect(header).toContain("currentPath"); // Coherence36 one nav grammar
     expect(scene).toContain("var(--scene-display)");
   });
 

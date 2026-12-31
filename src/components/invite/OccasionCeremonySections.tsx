@@ -128,7 +128,7 @@ export default function OccasionCeremonySections({
   </section>
     ) : null,
     details: sections.includes("details") && detailRows.length > 0 ? (
-  <section data-reveal data-part="section" data-chapter="details" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass}`} aria-label={dict.ceremonyDetails}>
+  <section data-reveal data-part="section" data-chapter="details" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass} ${onPreviewTap ? "cursor-pointer" : ""}`} aria-label={onPreviewTap ? dict.editorSectionDetails : dict.ceremonyDetails} {...tap("details")}>
     {chapterHead(dict.ceremonyDetails)}
     <dl className="mx-auto mt-6 max-w-sm space-y-3 text-start">
       {detailRows.map((row) => (
@@ -141,7 +141,7 @@ export default function OccasionCeremonySections({
   </section>
     ) : null,
     gifts: sections.includes("gifts") && gifts?.trim() ? (
-  <section data-reveal data-part="section" data-chapter="gifts" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass}`} aria-label={dict.filmGifts}>
+  <section data-reveal data-part="section" data-chapter="gifts" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass} ${onPreviewTap ? "cursor-pointer" : ""}`} aria-label={onPreviewTap ? dict.editorSectionGifts : dict.filmGifts} {...tap("gifts")}>
     {chapterHead(dict.filmGifts)}
     <p dir="auto" className={`mx-auto mt-5 max-w-sm break-words text-[17px] leading-relaxed ${facts}`}>
       {gifts}

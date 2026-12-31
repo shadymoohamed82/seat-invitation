@@ -51,11 +51,28 @@ export const PRIVATE_PATHS = [
  * and a ?design= variant — indexing them as-is would publish
  * duplicate, language-ambiguous entries competing with the
  * solution pages that are the designed landing surfaces. They
- * stay out of the sitemap and llms.txt and are disallowed here
- * until their page gains unique metadata + canonical/hreflang;
- * flipping them indexable is then one move into PUBLIC_PATHS.
+ * stay out of the sitemap and llms.txt (INDEXED_PUBLIC_PATHS)
+ * and are disallowed here until their page gains unique
+ * metadata + canonical/hreflang; flipping them indexable is
+ * then one move into INDEXED_PUBLIC_PATHS.
  */
-export const NON_INDEXED_PATHS = ["/templates/sample/"] as const;
+export const NON_INDEXED_PATHS = [
+  "/templates/sample/",
+  // Coherence36: samples gained language-prefixed URLs; the
+  // non-indexed decision travels with them.
+  "/en/templates/sample/",
+  "/ar/templates/sample/",
+] as const;
+
+/**
+ * Public paths that belong in sitemap/llms.txt: PUBLIC_PATHS
+ * minus the deliberately non-indexed template samples above.
+ * PUBLIC_PATHS itself now includes samples so their prefixed
+ * URLs resolve and links carry language (Coherence36).
+ */
+export const INDEXED_PUBLIC_PATHS = PUBLIC_PATHS.filter(
+  (path) => !path.startsWith("/templates/sample/"),
+);
 
 /** Every disallow a crawler group must repeat (RFC 9309). */
 export const DISALLOW_PATHS = [
@@ -471,6 +488,6 @@ export function llmsTxt(): string {
     section("Start here", core, "en"),
     section("By kind of occasion", SOLUTION_PATHS, "en"),
     section("Egyptian occasions", LOCAL_SOLUTION_PATHS, "en"),
-    section("Arabic versions (same pages, /ar/…)", PUBLIC_PATHS, "ar"),
+    section("Arabic versions (same pages, /ar/…)", INDEXED_PUBLIC_PATHS, "ar"),
   ].join("\n");
 }

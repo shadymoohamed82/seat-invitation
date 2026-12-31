@@ -51,7 +51,7 @@ describe("v2.23 tokens — no hardcoded brand hex in themed components", () => {
     for (const v of ["--brand-gold:", "--brand-ink:", "--brand-ivory:", "--brand-paper:"]) {
       expect(css).toContain(v);
     }
-    const btn = css.slice(css.indexOf("\n.btn-gold {"), css.indexOf(".btn-gold:hover"));
+    const btn = css.slice(css.indexOf("\n.btn-gold,"), css.indexOf(".btn-gold:hover")); // Coherence36 Lane D: one merged primary rule
     // Rebuild slice B, stronger: the primary is FILLED gold —
     // ink-on-gold pair on the brand-gold fill, never the old
     // dark slab with ivory text and a gold edge.

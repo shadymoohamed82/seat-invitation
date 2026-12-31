@@ -54,11 +54,13 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
     // door staff (tonight) are explained footer utilities, once each.
     for (const key of ['data-entrance="organizing"', "data-utility-guest", "data-utility-door"])
       expect(count(page, key), key).toBe(1);
-    const footer = page.slice(at("<footer"));
+    const footer = page.slice(at("data-utility-guest")); // Coherence36 utilities + one footer
     expect(footer).toContain("data-utility-guest");
     expect(footer).toContain("data-utility-door");
+    expect(footer).toContain("<PublicFooter");
+    const footerSrc = read("src/components/design/PublicFooter.tsx");
     for (const key of ["trustFooterHelp", "trustFooterPrivacy"])
-      expect(footer).toContain(`dict.${key}`);
+      expect(footerSrc).toContain(`dict.${key}`);
   });
 
   it("persona choice is framed as the organising door, in both languages", () => {
@@ -80,7 +82,7 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
     // inside the organizing entrance, never the hero proof.
     expect(page).toContain("A sample night — try both sides; nothing is recorded.");
     expect(page).toContain("ليلة تجريبية — جرّب الناحيتين، ومفيش حاجة بتتسجّل.");
-    expect(page).toContain('href="/templates/sample/wedding"');
+    expect(page).toContain('href={sampleHrefFor("wedding", lang)}'); // Coherence36 localized sample
     expect(page).not.toContain("data-sample-badge"); // Design40 dead surface
     expect(page).not.toContain("sample company dinner");
     expect(count(landing, "data-organizer-proof")).toBe(1);
@@ -95,7 +97,7 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
   it("order: what -> who -> choice -> proof -> organiser -> how -> occasions -> season -> footer", () => {
     const order = [
       "data-landing-hero", "data-live-demo-artefact", "data-entrances",
-      "<footer",
+      "<PublicFooter", // Coherence36 one footer
     ];
     for (const m of order) expect(at(m), m).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i++)

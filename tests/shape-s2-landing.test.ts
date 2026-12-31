@@ -51,11 +51,9 @@ describe("shape S2 landing subtraction", () => {
     expect(page).toContain('"/door"');
     expect(page).toContain("data-utility-guest");
     expect(page).toContain("data-utility-door");
-    expect(page).toContain('localizedHref("/help", lang)');
-    expect(page).toContain('localizedHref("/privacy", lang)');
-    // Slice 2: "Solutions" label died; worlds linked by name.
-    expect(page).not.toContain('href="/solutions"');
-    expect(page).toContain("/solutions/weddings");
+    // Coherence36: help/privacy/solutions via one header+footer.
+    expect(page).toContain("<PublicFooter");
+    expect(readFileSync("src/components/design/PublicHeader.tsx", "utf8")).toContain('"/solutions"');
     expect(page).toContain("alternatesFor");
   });
 

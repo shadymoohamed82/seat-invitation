@@ -19,7 +19,11 @@ import {
   LOCAL_SOLUTION_SLUGS,
 } from "@/lib/shared/local-solutions";
 import { SolutionBreadcrumb, SolutionFooter } from "../SolutionView";
-import { sampleHref } from "@/lib/shared/template-sample";
+import {
+  catalogueEntry,
+  sampleHrefFor,
+} from "@/components/templates/template-catalogue";
+import TemplateWorldPreview from "@/components/templates/TemplateWorldPreview";
 import { worldJourney } from "@/lib/shared/world-journey";
 
 // Transform5: no force-dynamic — this page stays dynamic via
@@ -75,7 +79,7 @@ export default async function EgyptOccasionsPage() {
         }}
       />
       <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
-        <PublicHeader dict={dict} lang={lang} />
+        <PublicHeader dict={dict} lang={lang} currentPath="/solutions" />
         <div className="mt-4">
           <SolutionBreadcrumb dict={dict} lang={lang} current={labels.egyptOccasions} />
         </div>
@@ -90,6 +94,16 @@ export default async function EgyptOccasionsPage() {
             return (
               <Reveal key={slug}>
                 <article className="solution-world-card chrome-card p-5 sm:p-7">
+                  {/* Coherence36: each Egyptian occasion shows its
+                      own invitation, not a text-only card. */}
+                  <div className="mx-auto mb-5 max-w-sm">
+                    <TemplateWorldPreview
+                      entry={catalogueEntry(LOCAL_SOLUTIONS[slug].sample)!}
+                      dict={dict}
+                      lang={lang}
+                      variant="compact"
+                    />
+                  </div>
                   <p className="eyebrow eyebrow-gold">{occasion.eyebrow}</p>
                   <h2 className="chrome-title mt-2 text-2xl">{occasion.title}</h2>
                   <p className="chrome-ink-2 mt-2 leading-relaxed">
@@ -103,7 +117,7 @@ export default async function EgyptOccasionsPage() {
                     <span aria-hidden="true" className="inline-block rtl:-scale-x-100">›</span>
                   </Link>
                   <Link
-                    href={sampleHref(LOCAL_SOLUTIONS[slug].sample)}
+                    href={sampleHrefFor(LOCAL_SOLUTIONS[slug].sample, lang)}
                     className="quiet-link ms-5 inline-flex min-h-11 items-center text-sm font-semibold"
                   >
                     {worldJourney(LOCAL_SOLUTIONS[slug].sample, lang).previewLabel}

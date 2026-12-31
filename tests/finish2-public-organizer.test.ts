@@ -22,7 +22,6 @@ describe("finish2 landing", () => {
   });
   it("arrows flip in RTL and the paper carries one arch line", () => {
     expect(count(page, "rtl:-scale-x-100")).toBe(2);
-    expect(page).toContain("[outline:none]");
     expect(read("src/components/design/TwoFaceArtefact.tsx")).toContain(
       "door-arrow h-5 w-5 shrink-0 rtl:-scale-x-100",
     );

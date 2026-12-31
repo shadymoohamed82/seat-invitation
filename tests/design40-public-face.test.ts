@@ -84,7 +84,7 @@ describe("design40 public face: two-face artefact, deletions, one gold", () => {
     expect(count(page, "data-nothing-sent")).toBe(1);
     expect(page).toContain("nothing is ever sent for you");
     expect(page).toContain("ومفيش حاجة بتتبعت مكانك أبدًا");
-    expect(page.indexOf("data-nothing-sent")).toBeLessThan(page.indexOf("<footer"));
+    expect(page.indexOf("data-nothing-sent")).toBeLessThan(page.indexOf("<PublicFooter"));
   });
 
   it("theme toggle in the public header only; doors equal with organizer reuse line", () => {

@@ -57,13 +57,12 @@ describe("landing: exactly one live-sample proof moment", () => {
   });
 
   it("proof keeps the demo hall theme; names are the wedding sample", () => {
-    expect(page).toContain("dict.sampleNameWedding");
-    expect(page).toContain("/templates/sample/wedding");
-    expect(page).toContain("proofTheme.bg");
-    expect(page).toContain("proofTheme.ink");
+    expect(page).toContain('catalogueEntry("wedding")'); // Coherence36 one catalogue
+    expect(page).toContain('sampleHrefFor("wedding", lang)');
+    expect(page).toContain("<TemplateWorldPreview");
     // Crowding diet 2026-12-19: explained once above the artefact;
     // the second explanation under it is gone (see crowding-diet).
     expect(page).not.toContain("dict.heroDemoWhat");
-    expect(page).toContain("dict.cordiallyInvited");
+    expect(read("src/components/invite/WeddingCeremony.tsx")).toContain("dict.cordiallyInvited"); // invitation itself carries it
   });
 });

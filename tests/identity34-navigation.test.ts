@@ -65,7 +65,7 @@ describe("wayfinding geometry", () => {
   it("public worlds nav is reachable on phones, current marked", () => {
     expect(globals).not.toContain(".scene-nav { display: none; }");
     expect(globals).toContain(".scene-nav a.is-current");
-    expect(read("src/components/design/PublicHeader.tsx")).toContain("aria-current={item.current");
+    expect(read("src/components/design/PublicHeader.tsx")).toContain("aria-current={item.href === currentPath");
   });
   it("dashboard bottom bar respects the safe area", () => {
     expect(read("src/components/host-menu/HostMenu.tsx"))

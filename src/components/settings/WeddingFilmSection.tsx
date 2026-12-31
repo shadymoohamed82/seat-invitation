@@ -268,7 +268,7 @@ function HostCeremonySection({
           suggestedId={suggestion?.designId ?? null}
           sampleName={eventName || dict.designArchIvory}
         />
-        {suggestion && (film.designId !== suggestion.designId || film.musicTrackId !== suggestion.musicTrackId) && (
+        {suggestion?.designId && (film.designId !== suggestion.designId || film.musicTrackId !== suggestion.musicTrackId) && (
           <button type="button"
             onClick={() => set({ designId: suggestion.designId, musicTrackId: suggestion.musicTrackId })}
             className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"

@@ -77,7 +77,7 @@ describe("commercial pricing + demo journey", () => {
 
   it("landing leads with the wedding sample; organizer face is the demo proof (Design40)", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
-    const weddingAt = page.indexOf("/templates/sample/wedding");
+    const weddingAt = page.indexOf('sampleHrefFor("wedding", lang)'); // Coherence36 catalogue sample
     expect(weddingAt).toBeGreaterThan(-1);
     // Demo door links deleted; organizer face opens the demo view.
     expect(page).not.toContain("/invite/general/${demo.id}");
@@ -87,7 +87,7 @@ describe("commercial pricing + demo journey", () => {
     for (const word of ["seats", "QR", "team"]) {
       expect(page.toLowerCase()).toContain(word.toLowerCase());
     }
-    expect(page).toContain("sampleNameWedding");
+    expect(page).toContain('catalogueEntry("wedding")'); // Coherence36 one catalogue
     // Venue honesty after hero diet: the landing makes no
     // hall-twin or Vision claim at all — "Your hall, seat by
     // seat" is the whole claim, nothing to over-read.
@@ -121,7 +121,7 @@ describe("independent FIX review 2026-12-21", () => {
     const page = readFileSync("src/app/page.tsx", "utf8");
     expect(page).not.toContain("demo && demoVenue ?");
     expect(page).not.toContain("data-demo-organizer-cta");
-    expect(page).toContain("HALL_IDENTITIES[0].themeLight");
+    expect(page).toContain("<TemplateWorldPreview"); // Coherence36 catalogue depiction, no hand theme
   });
 
   it("3D legend renders once: SeatMap yields to Hall3DView in 3D mode", () => {

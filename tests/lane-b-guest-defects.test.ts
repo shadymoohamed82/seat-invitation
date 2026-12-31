@@ -32,7 +32,7 @@ describe("pricing actions", () => {
     expect(firstStart).toBeLessThan(page.indexOf("FOUNDING_AMOUNTS.filter"));
   });
   it("sample link keeps the visitor language; no fake checkout", () => {
-    expect(page).toContain('localizedHref("/templates/sample/wedding", lang)');
+    expect(page).toContain('sampleHrefFor("wedding", lang)');
     expect(page).not.toMatch(/checkout|pay now|ادفع الآن/i);
   });
   it("AR register is warm Egyptian, not formal", () => {

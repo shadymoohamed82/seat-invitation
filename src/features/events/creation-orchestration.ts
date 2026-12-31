@@ -39,7 +39,6 @@
  * Server-only (1d lesson).
  */
 import { getDb, nowIso, withTransaction, type DbAdapter } from "@/lib/db";
-import { occasionDefaults } from "@/lib/shared/occasion-defaults";
 import { emptyWeddingFilm } from "@/lib/shared/wedding-film";
 import { createEventWithHostSecret } from "./creation";
 import { getEvent } from "./event-read";
@@ -314,7 +313,10 @@ export async function createEventInTransaction(
   // import each other (the wedding-film store is another feature);
   // the upsert mirrors that store exactly, and validateWeddingFilm
   // reads this shape back (emptyWeddingFilm is its own default).
-  if (input.designId && occasionDefaults(input.eventType)) {
+  // Coherence36: wedding catalogue id persists for weddings
+  // only — a non-wedding event's look is its occasion world
+  // until a pattern is confirmed, never a wedding designId.
+  if (input.designId && input.eventType === "wedding") {
     const db = await getDb();
     const film = { ...emptyWeddingFilm(), enabled: true, designId: input.designId };
     await db

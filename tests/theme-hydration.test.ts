@@ -52,6 +52,7 @@
  * style in every loaded branch).
  */
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 import { renderToString } from "react-dom/server";
 import React from "react";
@@ -82,8 +83,10 @@ describe("first paint: no theme-derived output while data loads", () => {
     const html = renderWithLang(
       React.createElement(GeneralLinkForm, { eventId: "e1" }),
     );
-    expect(html).toContain("skeleton");
-    expect(html).not.toContain('style="background:');
+    // Coherence36: unified loading skeleton is tier-0 (nothing
+    // first paint, shape after delay) — no theme output either way.
+    expect(html).toBe("");
+    expect(readFileSync("src/components/GeneralLinkForm.tsx", "utf8")).toContain("<InviteLoadingSkeleton />");
   });
 
   it("SettingsForm renders skeletons, no inline theme background", () => {

@@ -31,7 +31,10 @@ describe("Identity33 Lane C — one identity, guest/hall/door/mascot/AI", () => 
     ]) {
       expect(read(p), p).toContain("identity.scope");
     }
-    expect(general.match(/identity\.scope/g)?.length).toBeGreaterThanOrEqual(6);
+    // Coherence36: dead-end roots live once in the shared state
+    // frame (identity scope there), general form keeps its own.
+    expect(general).toContain("identity.scope");
+    expect(read("src/components/invite/InviteFlowStates.tsx")).toContain("identity.scope");
   });
 
   it("GeneralLink: no hardcoded hex, chrome grammar, vivid submit", () => {
@@ -62,8 +65,12 @@ describe("Identity33 Lane C — one identity, guest/hall/door/mascot/AI", () => 
   });
 
   it("content hierarchy: dead-end states keep toggles + a next step", () => {
-    expect(general).toContain("dict.eventDeletedWhy");
-    expect(general).toContain("{dict.brand}</Link>");
+    const states = read("src/components/invite/InviteFlowStates.tsx");
+    expect(general).toContain("DeletedInviteScreen");
+    expect(states).toContain("dict.eventDeletedWhy");
+    expect(states).toContain("{dict.brand}");
+    expect(states).toContain("<ThemeToggle />");
+    expect(states).toContain("<LanguageToggle />");
     // Platform headings bold sans; ceremony serif voices untouched.
     expect(read("src/app/invite/recover/page.tsx")).toContain("font-extrabold");
     expect(read("src/features/door/door-picker.tsx")).toContain("font-extrabold");

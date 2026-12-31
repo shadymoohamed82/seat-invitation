@@ -38,6 +38,7 @@ import type {
 import type { Dict, Lang } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
 import { hallIdentity } from "@/lib/shared/hall-identity";
+import { OCCASION_WORLDS, type WorldKey } from "@/lib/shared/occasion-worlds";
 
 export default function TemplatePreview({
   snapshot,
@@ -85,16 +86,16 @@ export default function TemplatePreview({
   return (
     <div
       className="mt-3 rounded-xl border p-3"
-      style={{ borderColor: "#C9A22766" }}
+      style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
     >
       <h4 className="text-sm font-bold">{dict.templatesPreviewTitle}</h4>
       {displayDesc && (
-        <p className="mt-0.5 text-sm opacity-70">{displayDesc}</p>
+        <p className="chrome-ink-2 mt-0.5 text-sm">{displayDesc}</p>
       )}
       {hall && (
         <div className="mt-3">
           <p className="text-sm font-bold">{dict.templatesPreviewHall}</p>
-          <p className="mt-0.5 text-sm opacity-70">
+          <p className="chrome-ink-2 mt-0.5 text-sm">
             {templateHallLine(summary, dict, lang)}
           </p>
           <div
@@ -133,18 +134,45 @@ export default function TemplatePreview({
                 key={key}
                 title={key}
                 className="inline-block h-6 w-6 rounded-full border"
-                style={{ background: color, borderColor: "#C9A22766" }}
+                style={{ background: color, borderColor: "var(--chrome-line)" }}
               />
             ))}
           </div>
         </div>
       )}
+      {/* Coherence36: a hall-less template (every launch
+          occasion starter) previously previewed as a settings
+          list only — no invitation at all, while Studio and the
+          public catalogue show its world. Depict the SAME world
+          the studio picker and guest ceremony render
+          (OCCASION_WORLDS palette + eyebrow/invite copy), so
+          "template" is one identity everywhere. Settings stay
+          below as the honest setup truth. */}
+      {!hall && snapshot.eventType && snapshot.eventType in OCCASION_WORLDS && (() => {
+        const world = OCCASION_WORLDS[snapshot.eventType as WorldKey];
+        return (
+          <div data-template-world={world.key}
+            className="mt-3 rounded-xl border px-4 py-5 text-center"
+            style={{ background: world.palette.ground, color: world.palette.ink, borderColor: world.palette.soft }}>
+            <p className="text-[11px] font-bold uppercase tracking-widest"
+              style={{ color: world.palette.accent }}>
+              {dict[world.eyebrowKey]}
+            </p>
+            <p className="mt-2 text-base font-semibold leading-relaxed">
+              {dict[world.inviteKey]}
+            </p>
+            <p className="mt-1 text-sm" style={{ color: world.palette.muted }}>
+              {dict[world.venueKey]}
+            </p>
+          </div>
+        );
+      })()}
       <div className="mt-3">
         <p className="text-sm font-bold">{dict.templatesPreviewSettings}</p>
         <dl className="mt-1 space-y-1">
           {rows.map(([label, value]) => (
             <div key={label} className="flex justify-between gap-3 text-sm">
-              <dt className="opacity-70">{label}</dt>
+              <dt className="chrome-ink-2">{label}</dt>
               <dd className="text-end font-semibold">{value}</dd>
             </div>
           ))}
@@ -153,9 +181,9 @@ export default function TemplatePreview({
       {/* Details Wave 1: only claim a saved look when the
           template actually brings one (hall-less starters don't). */}
       {look && (
-        <p className="mt-3 text-sm opacity-70">{dict.templatesPreviewOwnLook}</p>
+        <p className="chrome-ink-2 mt-3 text-sm">{dict.templatesPreviewOwnLook}</p>
       )}
-      <p className="mt-1 text-sm opacity-70">
+      <p className="chrome-ink-2 mt-1 text-sm">
         {dict.templatesPreviewNoGuests}{" "}
         {summary.rulesNotCarried > 0
           ? dict.templatesRulesLeft.replace("{count}", String(summary.rulesNotCarried))
@@ -165,7 +193,7 @@ export default function TemplatePreview({
         {applyHref ? (
           <a
             href={applyHref}
-            className="btn-gold inline-block rounded-full px-4 py-2 text-sm font-bold"
+            className="btn-gold inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-bold"
           >
             {dict.templatesPreviewUse}
           </a>
@@ -173,7 +201,7 @@ export default function TemplatePreview({
           <button
             type="button"
             onClick={onApply}
-            className="btn-gold rounded-full px-4 py-2 text-sm font-bold"
+            className="btn-gold inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-bold"
           >
             {dict.templatesPreviewUse}
           </button>
@@ -182,7 +210,7 @@ export default function TemplatePreview({
           <button
             type="button"
             onClick={onClose}
-            className="pill-action rounded-full border px-4 py-2 text-sm font-bold"
+            className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
           >
             {dict.templatesPreviewClose}
           </button>

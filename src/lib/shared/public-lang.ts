@@ -8,6 +8,7 @@
  * Default is Arabic (Egypt + Gulf first market, Shady 2026-12-21).
  */
 import type { Lang } from "@/lib/i18n-core";
+import { SAMPLE_KEYS } from "./template-sample";
 
 export const SOLUTION_PATHS = [
   "/solutions",
@@ -24,9 +25,20 @@ export const LOCAL_SOLUTION_PATHS = [
   "/solutions/egypt/henna",
 ] as const;
 
+/**
+ * Template samples are public buying surfaces (Coherence36): they
+ * were missing here, so /en/templates/sample/wedding 404'd and
+ * every sample link passed through unlocalized — a shared sample
+ * opened in the recipient's cookie language, never the sender's.
+ * Derived from SAMPLE_KEYS so a new sample is public by birth.
+ */
+export const TEMPLATE_SAMPLE_PATHS = SAMPLE_KEYS.map(
+  (key) => `/templates/sample/${key}` as const,
+);
+
 export const PUBLIC_PATHS = [
   "/", "/help", "/privacy", "/pricing", "/templates", "/docs",
-  ...SOLUTION_PATHS, ...LOCAL_SOLUTION_PATHS,
+  ...SOLUTION_PATHS, ...LOCAL_SOLUTION_PATHS, ...TEMPLATE_SAMPLE_PATHS,
 ] as const;
 
 const PUBLIC_SET = new Set<string>(PUBLIC_PATHS);
@@ -43,9 +55,10 @@ export function prefixedPublicPath(path: string, lang: Lang): string | null {
 const APP_ENTRY = /^\/(studio|home|events\/new)(\/|$)/;
 
 /**
- * Internal links carry the language explicitly: public targets get
- * the prefix, app entry gets ?lang= (honoured request-only by
- * middleware). Guest/door/sample URLs pass through untouched.
+ * Internal links carry the language explicitly: public targets
+ * (template samples included) get the prefix, app entry gets
+ * ?lang= (honoured request-only by middleware). Guest/door URLs
+ * pass through untouched.
  * This exists because the site sends Referrer-Policy: no-referrer
  * (credentials travel in URLs), so language can never be inferred
  * from where a click came from — the link itself must say it.

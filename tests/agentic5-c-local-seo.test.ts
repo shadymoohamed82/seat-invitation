@@ -20,6 +20,7 @@ import {
   solutionsIndexStructuredData,
   LOCAL_SOLUTION_PATHS,
   PRIVATE_PATHS,
+  INDEXED_PUBLIC_PATHS,
   PUBLIC_PATHS,
   SEARCH_CRAWLERS,
   TRAINING_CRAWLERS,
@@ -53,7 +54,7 @@ describe("routes exist and are discoverable", () => {
 
   it("sitemap lists every local page with reciprocal hreflang", () => {
     const entries = sitemap();
-    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(PUBLIC_PATHS.flatMap((path) => [`/ar${path === "/" ? "" : path}`, `/en${path === "/" ? "" : path}`]));
+    expect(entries.map((e) => new URL(e.url).pathname)).toEqual(INDEXED_PUBLIC_PATHS.flatMap((path) => [`/ar${path === "/" ? "" : path}`, `/en${path === "/" ? "" : path}`]));
     for (const p of LOCAL_SOLUTION_PATHS) {
       const entry = entries.find((e) => new URL(e.url).pathname === `/ar${p}`)!;
       const langs = entry.alternates?.languages as Record<string, string>;
@@ -274,7 +275,7 @@ describe("one next step, own world, internal linking", () => {
   it("shared view: one gold CTA, parent breadcrumb, footer links the Egypt index", () => {
     const view = read("src/app/solutions/SolutionView.tsx");
     expect(view.split("btn-gold").length - 1).toBe(1);
-    expect(view).toContain("PersonaPhoto persona={solution.persona}");
+    expect(view).toContain("TemplateWorldPreview");
     expect(view).toContain('localizedHref("/solutions/egypt", lang)');
     expect(view).toContain("parent");
     expect(view.split("<h1").length - 1).toBe(1); // Detail30: view owns the one h1 (PublicHeader has none)

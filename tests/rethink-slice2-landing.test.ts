@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const page = readFileSync("src/app/page.tsx", "utf8");
 const header = readFileSync("src/components/design/PublicHeader.tsx", "utf8"); // Detail30: one public header
-const footer = page.slice(page.indexOf("<footer"));
+const footer = page.slice(page.indexOf("data-utility-guest")); // Coherence36: utilities + one PublicFooter
 
 /**
  * Rethink slice 2 — landing clarity (Shady approved 2026-12-20).
@@ -65,17 +65,26 @@ describe("rethink slice2 landing clarity", () => {
 
   it("Solutions label dies; worlds linked by name", () => {
     expect(page).not.toContain("SOLUTIONS_CHROME");
-    expect(page).not.toContain('href="/solutions"');
+    // Coherence36: Solutions is a named public door (header +
+    // footer); the worlds live on /solutions by name.
+    const chrome = header + readFileSync("src/components/design/PublicFooter.tsx", "utf8");
+    expect(chrome).toContain('localizedHref("/solutions", lang)');
+    const solutions = readFileSync("src/lib/shared/solutions.ts", "utf8");
     for (const slug of ["weddings", "companies", "conferences", "venues"])
-      expect(page).toContain(`/solutions/${slug}`);
-    expect(page).toContain("الأفراح");
-    expect(page).toContain("القاعات");
+      expect(solutions).toContain(slug);
+    expect(solutions).toContain("الأفراح");
+    expect(solutions).toContain("القاعات");
   });
 
   it("sample card stays in page language; routes preserved", () => {
-    expect(page).toContain("dict.sampleNameWedding"); // wedding sample leads, in page language
-    expect(page).toContain('localizedHref("/pricing", lang)');
-    for (const href of ['localizedHref("/studio", lang)', 'localizedHref("/home", lang)', 'localizedHref("/help", lang)', 'localizedHref("/privacy", lang)'])
+    // Coherence36: hero sample is the catalogue entry in page
+    // language; pricing/help/privacy ride the one footer.
+    expect(page).toContain('catalogueEntry("wedding")');
+    expect(page).toContain('sampleHrefFor("wedding", lang)');
+    const footerSrc = readFileSync("src/components/design/PublicFooter.tsx", "utf8");
+    for (const href of ['localizedHref("/pricing", lang)', 'localizedHref("/help", lang)', 'localizedHref("/privacy", lang)'])
+      expect(footerSrc).toContain(href);
+    for (const href of ['localizedHref("/studio", lang)', 'localizedHref("/home", lang)'])
       expect(page).toContain(href);
     expect(page).not.toContain("/invite/general/${demo.id}"); // Design40 demo door link deleted
     expect(page).toContain("/events/${demo.id}");

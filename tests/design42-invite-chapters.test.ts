@@ -160,8 +160,10 @@ describe("Slice C — reply in-world (presentation only, logic untouched)", () =
   });
 
   it("success is a drawn check in the world accent — no confetti anywhere", () => {
-    expect(general).toContain("data-reply-success");
-    expect(general).toContain("checkDraw");
+    expect(general).toContain("GeneralDeclinedScreen");
+    const states = read("src/components/invite/InviteFlowStates.tsx");
+    expect(states).toContain("data-reply-success");
+    expect(states).toContain("checkDraw");
     expect(general.toLowerCase()).not.toContain("confetti");
     expect(occasionCss).toContain(".checkDraw");
     expect(occasionCss).toMatch(/prefers-reduced-motion[\s\S]*checkDraw/);

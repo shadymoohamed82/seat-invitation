@@ -29,11 +29,13 @@ import {
   SolutionFooter,
 } from "./SolutionView";
 import type { CSSProperties } from "react";
-import PersonaPhoto from "@/components/design/PersonaPhoto";
-import WorldMotif from "@/components/templates/WorldMotif";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 import { worldJourney } from "@/lib/shared/world-journey";
-import { sampleHref } from "@/lib/shared/template-sample";
+import {
+  catalogueEntry,
+  sampleHrefFor,
+} from "@/components/templates/template-catalogue";
+import TemplateWorldPreview from "@/components/templates/TemplateWorldPreview";
 
 // Transform5: no force-dynamic — this page stays dynamic via
 // the language cookie + per-request CSP nonce (root layout),
@@ -95,7 +97,7 @@ export default async function SolutionsIndexPage() {
         }}
       />
       <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
-        <PublicHeader dict={dict} lang={lang} />
+        <PublicHeader dict={dict} lang={lang} currentPath="/solutions" />
         <div className="mt-4"><SolutionBreadcrumb dict={dict} lang={lang} /></div>
         <header className="relative text-center">
           <p className="eyebrow eyebrow-gold pt-8 sm:pt-12">{labels.solutions}</p>
@@ -120,16 +122,24 @@ export default async function SolutionsIndexPage() {
                     color: "var(--w-ink)",
                   }}
                 >
-                  <div
-                    className={`ds-band ds-band-${solution.persona} ds-grain`}
-                    aria-hidden="true"
-                    style={{ height: "8rem", marginTop: 0 }}
+                  {/* Coherence36: the invitation itself, depicted
+                      by the one catalogue preview — not a photo
+                      band that could be any hall. */}
+                  <Link
+                    href={sampleHrefFor(solution.sample, lang)}
+                    data-world-action="guest"
+                    className="mx-auto block max-w-md"
                   >
-                    <PersonaPhoto persona={solution.persona} sizes="(max-width: 768px) 100vw, 640px" />
-                  </div>
-                  <p className="world-panel-motif mt-5" aria-hidden="true">
-                    <WorldMotif layout={occasion.layout} className="mx-auto h-8 w-28" />
-                  </p>
+                    <span className="sr-only">
+                      {`${journey.previewLabel}: ${world.eyebrow} — `}
+                    </span>
+                    <TemplateWorldPreview
+                      entry={catalogueEntry(solution.sample)!}
+                      dict={dict}
+                      lang={lang}
+                      openLabel={journey.previewLabel}
+                    />
+                  </Link>
                   <p className="eyebrow mt-3 text-center" style={{ color: "var(--w-accent)" }}>
                     {world.eyebrow}
                   </p>
@@ -146,13 +156,6 @@ export default async function SolutionsIndexPage() {
                     >
                       {lang === "ar" ? `افتح ${world.eyebrow}` : `Open ${world.eyebrow}`}{" "}
                       <span aria-hidden="true" className="inline-block rtl:-scale-x-100">›</span>
-                    </Link>
-                    <Link
-                      href={sampleHref(solution.sample)}
-                      className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-                      style={{ color: "var(--w-muted)" }}
-                    >
-                      {journey.previewLabel}
                     </Link>
                   </p>
                 </article>
@@ -183,7 +186,7 @@ export default async function SolutionsIndexPage() {
             </p>
           </article>
         </Reveal>
-        <SeasonalEditionNote dict={dict} />
+        <SeasonalEditionNote dict={dict} lang={lang} />
         <SolutionFooter dict={dict} lang={lang} current="index" />
       </main>
     </>

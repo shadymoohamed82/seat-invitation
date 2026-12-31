@@ -890,13 +890,10 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
    height instead of a tall gold beside a short outline. Waheed:
    calm/tactile (the finger never hunts), choice diet unchanged —
    the secondary stays quiet, it just stops being small. */
-.chrome-btn-secondary, .pill-action { min-height: 2.75rem; }
-/* The secondary is a pill wherever it is used; globals.css sets an
-   unlayered 12px radius that beat the layered rounded-full utility,
-   so secondaries rendered squarer than the pill primary beside
-   them. One radius for the pair. */
-.chrome-btn-secondary { border-radius: 999px; }
-.pill-action { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+/* Secondary min-height/radius live in its one definition site
+   (globals.css chrome primitives, Coherence36) — the duplicate
+   rules that used to sit here are deleted. */
+.pill-action { min-height: var(--control-min-h); display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
 
 /* iOS Safari zooms the page when a focused field is under
    16px — the editor/door/sign-in fields are text-sm (14px).
@@ -1143,6 +1140,12 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
 .state-notice-info { border-color: var(--chrome-accent-strong); }
 .state-notice-info .state-notice-mark { border-color: var(--chrome-accent-strong); color: var(--chrome-accent-strong); }
 .state-notice-empty { border-style: dashed; color: var(--chrome-ink-2); }
+/* no-results existed in the component union with NO rule — it
+   rendered as a plain info card, indistinguishable from empty.
+   Dashed like empty (nothing to show) but ink-strong title
+   ground: things exist, the filter hid them. */
+.state-notice-no-results { border-style: dashed; border-color: var(--chrome-line-strong); color: var(--chrome-ink-2); }
+.state-notice-no-results .state-notice-mark { border-color: var(--chrome-line-strong); color: var(--chrome-accent-strong); }
 @media (prefers-reduced-motion: no-preference) {
   .state-notice { animation: state-notice-in var(--motion-enter) var(--ease-enter) backwards; }
   @keyframes state-notice-in {
@@ -1195,10 +1198,13 @@ html[dir="rtl"] .public-header-brand { letter-spacing: 0; }
   box-shadow: var(--identity-shadow);
 }
 .loading-arch-mark { color: var(--chrome-ink); }
-.skeleton { background: var(--chrome-raised); border-radius: 18px; }
+/* .skeleton treatment is the globals.css shimmer (one site);
+   this layer only rounds it to the control radius. */
+.skeleton { border-radius: var(--radius-control); }
 .eyebrow { font-weight: 800; }
-.chrome-card { border-radius: var(--card-radius); }
-input, select, textarea { border-radius: 18px; }
+/* Card radius + field radius live in globals.css primitives;
+   bare fields take the same control radius token. */
+input, select, textarea { border-radius: var(--radius-control); }
 @media (max-width: 560px) {
   [data-public-header] { flex-wrap: nowrap; }
   [data-public-header] .public-header-brand,
@@ -1214,4 +1220,8 @@ input, select, textarea { border-radius: 18px; }
   [data-public-header] > div { gap: 0.3rem; }
   [data-public-header] > div > button { padding-inline: 0.55rem; }
   [data-public-header] > div > button[aria-label] { letter-spacing: 0.04em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-secondary:active, .chrome-btn-secondary:active { transform: none; }
 }

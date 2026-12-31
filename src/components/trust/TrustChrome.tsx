@@ -13,6 +13,7 @@ import type { Dict, Lang } from "@/lib/i18n-core";
 import { APP_VERSION } from "@/lib/version";
 import { hasSupportContact, supportContact } from "@/lib/shared/support-contact";
 import PublicHeader from "@/components/design/PublicHeader";
+import PublicFooter from "@/components/design/PublicFooter";
 import { localizedHref } from "@/lib/shared/public-lang";
 
 const FOOTER_COPY = {
@@ -48,27 +49,16 @@ export function TrustShell({
       <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{what}</p>
       <div className="mt-10 space-y-8">{children}</div>
       <TrustContact dict={dict} />
-      <footer className="hairline-rule mt-16 pt-8">
-        <nav aria-label={footer.footerNav} className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          {currentPath !== "/privacy" && (
-            <Link href={localizedHref("/privacy", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
-          )}
-          {currentPath !== "/help" && (
-            <Link href={localizedHref("/help", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
-          )}
-          <Link href={localizedHref("/home", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.landingHostSignIn}</Link>
-          <Link href={localizedHref("/", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.notFoundBack}</Link>
-          {currentPath !== "/help" && (
-            <>
-              <Link href={localizedHref("/help#system-map", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{footer.systemMap}</Link>
-              <Link href={localizedHref("/help#journeys", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{footer.checklist}</Link>
-            </>
-          )}
+      {currentPath !== "/help" && (
+        <nav aria-label={footer.footerNav} className="hairline-rule mt-16 flex flex-wrap gap-x-6 gap-y-2 pt-8 text-sm">
+          <Link href={localizedHref("/help#system-map", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{footer.systemMap}</Link>
+          <Link href={localizedHref("/help#journeys", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{footer.checklist}</Link>
         </nav>
-        <p data-app-version={APP_VERSION} className="chrome-ink-2 mt-4 text-xs">
-          {footer.version} <span dir="ltr">{APP_VERSION}</span>
-        </p>
-      </footer>
+      )}
+      <PublicFooter dict={dict} lang={lang} currentPath={currentPath} />
+      <p data-app-version={APP_VERSION} className="chrome-ink-2 mt-4 text-xs">
+        {footer.version} <span dir="ltr">{APP_VERSION}</span>
+      </p>
     </main>
   );
 }
