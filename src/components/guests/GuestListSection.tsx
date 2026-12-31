@@ -11,7 +11,9 @@ import { CopyButton } from "@/components/ui";
 import SampleBadge from "@/components/SampleBadge";
 import { TeachingEmptyState } from "@/components/help";
 import { EMPTY_COPY } from "@/lib/help-journeys";
-import { countSeats, guestStatusLabel, seatDisplayLabel } from "@/lib/i18n-client";
+import { countSeats, formatEventDate, formatEventTime, guestStatusLabel, seatDisplayLabel } from "@/lib/i18n-client";
+import { guestChaseLabel, guestSendActionLabel, guestWhatsAppUrl } from "@/components/guests/guest-send";
+import type { Event } from "@/lib/types";
 import type { GuestView } from "@/lib/types";
 import GuestFilterBar from "@/components/guests/GuestFilterBar";
 import { isWaitingApproval } from "@/lib/shared/host-needs";
@@ -65,6 +67,13 @@ export default function GuestListSection({
   revokeWorking,
   revokeNotice,
   revokeFailed,
+  onAddGuests,
+  addOpen = false,
+  event = null,
+  hasSeating = true,
+  reminded,
+  onRemind,
+  onInviteSent,
 }: {
   /** P1-D: embedded in the Guests room, the room H2 already names
    * this list — a second "Guests" heading is clutter. */
@@ -111,6 +120,15 @@ export default function GuestListSection({
   revokeWorking: boolean;
   revokeNotice: { id: string; name: string; token: string } | null;
   revokeFailed: boolean;
+  onAddGuests?: () => void;
+  addOpen?: boolean;
+  /** Row send/remind (Rebuild38): the one list carries the chase
+   * action; absent event = no send voice, never a dead button. */
+  event?: Event | null;
+  hasSeating?: boolean;
+  reminded?: ReadonlySet<string>;
+  onRemind?: (id: string) => void;
+  onInviteSent?: (id: string) => void;
 }) {
   const { dict, lang } = useLang();
 
@@ -146,6 +164,8 @@ export default function GuestListSection({
               accessCount={accessCount}
               accessOnly={accessOnly}
               onAccessToggle={onAccessToggle}
+              onAddGuests={onAddGuests}
+              addOpen={addOpen}
             />
             <GuestBulkBar
               selectedCount={bulkCount}
@@ -276,6 +296,12 @@ export default function GuestListSection({
                     {/* Door mode (design §5): how THIS guest entered —
                         one word next to their status, only for guests
                         who arrived with a recorded method. */}
+                    {event && guestChaseLabel(g, dict) && (
+                      <span data-guest-chase className="rounded-full border px-2 py-0.5 text-xs font-semibold"
+                        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
+                        {guestChaseLabel(g, dict)}
+                      </span>
+                    )}
                     {g.status === "ARRIVED" && g.checkinMethod && (
                       <span
                         className="rounded-full border px-2 py-0.5 text-xs font-semibold"
@@ -384,6 +410,25 @@ export default function GuestListSection({
                       {g.entryCode}
                     </code>
                   )}
+                  {event && (() => {
+                    const url = guestWhatsAppUrl({
+                      guest: g, eventName: event.name,
+                      dateText: formatEventDate(new Date(event.date), lang),
+                      timeText: formatEventTime(new Date(event.date), lang),
+                      origin, hasSeating, labels: dict,
+                    });
+                    const label = guestSendActionLabel(g, reminded ?? new Set(), dict);
+                    if (!url || !label) return null;
+                    const notSent = guestChaseLabel(g, dict) === dict.hnNotSent;
+                    return (
+                      <a href={url} target="_blank" rel="noreferrer" data-guest-send
+                        onClick={() => (notSent ? onInviteSent?.(g.id) : onRemind?.(g.id))}
+                        className="inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-bold"
+                        style={{ borderColor: "var(--chrome-accent-solid)" }}>
+                        {label}<span className="sr-only"> {dict.opensWhatsApp}</span>
+                      </a>
+                    );
+                  })()}
                   {isWaitingApproval(g) && (
                     <button
                       type="button"

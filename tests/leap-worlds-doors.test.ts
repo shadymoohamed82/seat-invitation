@@ -150,8 +150,11 @@ describe("solutions: worlds wear their own ground", () => {
     for (const needle of [
       "solution-world-card chrome-card", "worldVars", "occasionWorld",
       "TemplateWorldPreview", "worldJourney", "journey.who",
-      "journey.ritual", "journey.previewLabel", "sampleHrefFor",
+      "journey.previewLabel", "sampleHrefFor",
     ]) expect(page, needle).toContain(needle);
+    // Rebuild38: index cards carry who only; ritual lives on
+    // the world's own page/sample, not repeated on the index.
+    expect(page).not.toContain("{journey.ritual}");
   });
 
   it("solution view: preview label + journey strip, one gold only", () => {

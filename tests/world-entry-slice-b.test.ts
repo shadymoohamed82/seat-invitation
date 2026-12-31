@@ -68,7 +68,10 @@ describe("entry surfaces use the map", () => {
     const page = read("src/app/templates/sample/[key]/page.tsx");
     expect(page).toContain("worldEntry(def.key)");
     expect(page).toContain("dict[entry.nameKey]");
-    expect(page).not.toContain("dict[entry.whoKey]"); // Efficiency37: one promise line only
+    const [metadata, rendered] = page.split("export default async function TemplateSamplePage");
+    expect(metadata.match(/dict\[entry\.whoKey\]/g)).toHaveLength(1);
+    expect(metadata).toContain("const description = dict[entry.whoKey];");
+    expect(rendered).not.toContain("entry.whoKey"); // share metadata only; one promise line rendered
     // Leap slice B: journey steps render from the world-journey
     // leaf (title + what per world), after the phone preview.
     expect(page).toContain("worldJourney(def.key, lang)");

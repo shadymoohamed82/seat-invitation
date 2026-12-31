@@ -718,6 +718,20 @@ html.dark {
   --touch-door: 56px;
   --focus-width: 2px;
   --focus-offset: 2px;
+  /* Stacking (Rebuild38 Lane E): one named scale replaces magic
+     z-index numbers in rule layers. Values preserve the exact
+     pre-existing stacking order — this is naming, not restacking.
+     Local art layers (0-4, inside a positioned parent) stay local. */
+  --z-sticky: 40;
+  --z-overlay: 59;
+  --z-panel: 60;
+  --z-panel-raised: 61;
+  --z-nav-mobile: 65;
+  --z-menu: 70;
+  --z-skip: 100;
+  /* Control contract aliases: one touch floor, one measure. */
+  --target-min: var(--touch-min);
+  --measure-max: 72ch;
 
   /* Spacing: 4px base grid, closed step set (spec §5). */
   --space-1: 4px;

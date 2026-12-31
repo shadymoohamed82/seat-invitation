@@ -7,6 +7,14 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Rebuild38 frontend/usage rebuild (2026-12-31): public IA
+  simplified with mobile nav row, studio one next step with
+  publish bar, organizer Today + one guest list, invitation
+  CTA in world colour, door portrait camera, tokens/journey
+  measurement harness; CI542 whoKey pins strengthened; table
+  zoom is a real button (axe label-in-name fixed, 17/17).
+  Deferred gates untouched. FIX pending Shady eyes/phone.
+
 - Efficiency37 complete-product round (2026-12-31): sample opens
   on the invitation itself; three wedding worlds visible in the
   catalogue with named starts; prefixed /{en,ar}/studio|home|

@@ -21,6 +21,7 @@ import { venueName } from "@/lib/i18n-client";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import { freeSeatCount, nearestAlternatives } from "@/lib/shared/door-rush";
 import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
+import { worldCtaStyle } from "./world-cta";
 
 export interface MapNotice {
   title: string;
@@ -246,7 +247,7 @@ export default function HallStep({
               <p className="mt-3 text-sm font-semibold" role="status">{dict.rushWaitlisted}</p>
             ) : (
               <button type="button" onClick={recovery.onJoinWaitlist}
-                className="btn-gold mt-3 min-h-12 w-full rounded-full px-6 py-3 text-base font-bold">
+                className="mt-3 min-h-12 w-full rounded-full px-6 py-3 text-base font-bold" style={worldCtaStyle(theme)}>
                 {dict.rushJoinWaitlist}
               </button>
             ))}
@@ -363,7 +364,7 @@ export default function HallStep({
             <button
               type="button"
               onClick={onConfirm}
-              className="btn-gold btn-shimmer min-h-12 flex-1 rounded-full px-6 py-3.5 text-sm font-bold"
+              className="btn-shimmer min-h-12 flex-1 rounded-full px-6 py-3.5 text-sm font-bold" style={worldCtaStyle(theme)}
             >
               {dict.confirmYourSeat}
             </button>
@@ -395,7 +396,7 @@ export default function HallStep({
         <button
           type="button"
           onClick={onConfirm}
-          className="btn-gold btn-shimmer mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold"
+          className="btn-shimmer mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold" style={worldCtaStyle(theme)}
         >
           {dict.hallViewContinue}
         </button>

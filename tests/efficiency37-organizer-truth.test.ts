@@ -9,6 +9,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { en } from "@/lib/i18n/en";
+import { ar } from "@/lib/i18n/ar";
 import { isWaitingApproval } from "@/lib/shared/host-needs";
 import { guestStatusBucket, guestStatusCounts } from "@/lib/shared/guest-filter";
 import { guestsSummaryCounts } from "@/components/guests/GuestsSummary";
@@ -66,16 +68,16 @@ describe("one waiting-approval predicate", () => {
 describe("home fact line reconciles, no zero wall", () => {
   const base = { invited: 10, confirmed: 4, pending: 3, declined: 3, arrived: 0, pendingApproval: 0 };
   it("declined named with unit so parts sum to invited", () => {
-    expect(homeFactLine(base, "en")).toContain("3 people can't come");
-    expect(homeFactLine(base, "ar")).not.toMatch(/[A-Za-z]/);
-    expect(homeFactLine(base, "ar")).toContain("3");
+    expect(homeFactLine(base, en)).toContain("3 people can't come");
+    expect(homeFactLine(base, ar)).not.toMatch(/[A-Za-z]/);
+    expect(homeFactLine(base, ar)).toContain("3");
   });
   it("only pending approval: no 0/0 wall", () => {
-    const line = homeFactLine({ invited: 0, confirmed: 0, pending: 0, declined: 0, arrived: 0, pendingApproval: 5 }, "en");
+    const line = homeFactLine({ invited: 0, confirmed: 0, pending: 0, declined: 0, arrived: 0, pendingApproval: 5 }, en);
     expect(line).not.toContain("0 people");
   });
   it("all declined: says so, not 0 confirmed / 0 awaiting", () => {
-    const line = homeFactLine({ invited: 6, confirmed: 0, pending: 0, declined: 6, arrived: 0, pendingApproval: 0 }, "en");
+    const line = homeFactLine({ invited: 6, confirmed: 0, pending: 0, declined: 6, arrived: 0, pendingApproval: 0 }, en);
     expect(line).toContain("6 people can't come");
     expect(line).not.toContain("0 people");
   });

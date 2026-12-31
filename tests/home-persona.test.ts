@@ -219,7 +219,7 @@ describe("presentation follows the variant", () => {
     expect(page).toContain('"/home?view=personal"');
     // S5: title is Today for both variants (persona words in
     // subline + rooms, not a duplicate of My occasions/events).
-    expect(page).toContain("TODAY_COPY[lang].title");
+    expect(page).toContain("dict.todayTitle");
     // Signed-out home is not this slice: anchors + sign-in stay.
     expect(page).toContain("<HomeSignedOutAnchors");
     expect(page).toContain("<HomeSignInForm");

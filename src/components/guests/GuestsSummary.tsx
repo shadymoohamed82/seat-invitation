@@ -33,34 +33,26 @@ export function guestsSummaryCounts(
 }
 
 export default function GuestsSummary({ guests }: { guests: GuestView[] }) {
-  const { lang } = useLang();
+  const { dict, lang } = useLang();
   if (guests.length === 0) return null;
   const { confirmed, waiting, declined, invitations: invitationCount, waitingApproval } =
     guestsSummaryCounts(guests);
   const invitations =
-    lang === "ar"
-      ? invitationCount === 1
-        ? "دعوة واحدة"
-        : invitationCount === 2
-          ? "دعوتان"
-          : `${invitationCount} دعوة`
-      : invitationCount === 1
-        ? "1 invitation"
-        : `${invitationCount} invitations`;
+    invitationCount === 1 ? dict.guestsInvitationsOne
+    : invitationCount === 2 ? dict.guestsInvitationsTwo
+    : dict.guestsInvitationsMany.replace("{count}", String(invitationCount));
   return (
     <div data-guests-summary className="mt-4">
       <p className="text-[20px] font-semibold leading-snug">
-        {lang === "ar"
-          ? `${formatPartyPeople(confirmed, lang)} أكّدوا الحضور`
-          : `${formatPartyPeople(confirmed, lang)} confirmed`}
+        {dict.guestsSummaryConfirmed.replace("{people}", formatPartyPeople(confirmed, lang))}
       </p>
       <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">
-        {lang === "ar"
-          ? `${formatPartyPeople(waiting, lang)} لسه ما ردّوش · ${formatPartyPeople(declined, lang)} اعتذروا · ${invitations}`
-          : `${formatPartyPeople(waiting, lang)} haven't replied · ${formatPartyPeople(declined, lang)} can't come · ${invitations}`}
-        {waitingApproval > 0 && (lang === "ar"
-          ? ` · ${formatPartyPeople(waitingApproval, lang)} مستنيين موافقتكم`
-          : ` · ${formatPartyPeople(waitingApproval, lang)} waiting for your approval`)}
+        {dict.guestsSummaryLine
+          .replace("{waiting}", formatPartyPeople(waiting, lang))
+          .replace("{declined}", formatPartyPeople(declined, lang))
+          .replace("{invitations}", invitations)}
+        {waitingApproval > 0 &&
+          dict.guestsSummaryApproval.replace("{people}", formatPartyPeople(waitingApproval, lang))}
       </p>
     </div>
   );

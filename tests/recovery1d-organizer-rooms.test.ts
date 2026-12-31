@@ -12,6 +12,8 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { en } from "@/lib/i18n/en";
+import { ar } from "@/lib/i18n/ar";
 import {
   homeFactLine,
   visiblePlaces,
@@ -60,9 +62,9 @@ describe("P1-D Guests room: summary is the verdict, one heading", () => {
 });
 
 describe("P1-D no mid-word truncation at 390", () => {
-  it("room-door status wraps instead of truncating", () => {
-    const doors = read("src/components/dashboard/RoomDoors.tsx");
-    expect(doors).not.toContain("truncate");
+  it("hall/seating fold label wraps instead of truncating (Rebuild38)", () => {
+    const fold = read("src/components/dashboard/HallSeatingFold.tsx");
+    expect(fold).not.toContain("truncate");
   });
 
   it("occasion header venue/date wraps instead of truncating", () => {
@@ -90,7 +92,7 @@ describe("P1-D characterisation: settled rooms hold", () => {
 
   it("home fact line carries people units EN + AR", () => {
     const s = { invited: 12, confirmed: 8, pending: 4, declined: 0, arrived: 0, pendingApproval: 0 };
-    expect(homeFactLine(s, "en")).toContain("8 people confirmed");
-    expect(homeFactLine(s, "ar")).toContain("8 شخصًا");
+    expect(homeFactLine(s, en)).toContain("8 people confirmed");
+    expect(homeFactLine(s, ar)).toContain("8 شخصًا");
   });
 });

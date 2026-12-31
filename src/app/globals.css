@@ -880,7 +880,7 @@ html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spaci
 
 .ai-icon {
   position: fixed;
-  z-index: 60;
+  z-index: var(--z-panel);
   inset-inline-end: 16px;
   bottom: var(--ai-icon-offset);
   width: var(--ai-icon-size);
@@ -972,7 +972,7 @@ html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spaci
  * start of the disc so it never covers the bottom bar. */
 .ai-icon-hint {
   position: fixed;
-  z-index: 60;
+  z-index: var(--z-panel);
   inset-inline-end: calc(16px + var(--ai-icon-size) + 10px);
   bottom: calc(var(--ai-icon-offset) + 14px);
   padding: 6px 12px;
@@ -1031,7 +1031,7 @@ html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spaci
 
 .ai-panel {
   position: fixed;
-  z-index: 61;
+  z-index: var(--z-panel-raised);
   background: var(--night);
   color: var(--brand-ivory);
   border: 1px solid var(--gold-hairline-strong);
@@ -1078,7 +1078,7 @@ html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spaci
 .ai-panel-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: var(--z-panel);
   background: var(--alpha-black-40);
 }
 @media (min-width: 768px) {
@@ -2035,7 +2035,7 @@ html[dir="rtl"] .attendance-fill { transform-origin: right; }
 .spine-chevron { display: inline; margin-inline-start: 0.15rem; vertical-align: -2px; }
 .spine-menu {
   position: absolute; top: calc(100% + 0.45rem); inset-inline-start: 0;
-  z-index: 70; min-width: 13rem; margin: 0; padding: 0.4rem; list-style: none;
+  z-index: var(--z-menu); min-width: 13rem; margin: 0; padding: 0.4rem; list-style: none;
   border: 1px solid var(--chrome-line); border-radius: 1rem;
   background: var(--chrome-surface); box-shadow: var(--identity-card-shadow);
 }
@@ -2937,7 +2937,7 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
   max-width: calc(100vw - var(--ai-icon-size) - 48px);
   overflow: hidden;
   text-overflow: ellipsis;
-  z-index: 59;
+  z-index: var(--z-overlay);
 }
 @media (max-width: 1023px) {
   body:has(.host-menu-bar) .ai-icon:not([data-moved="true"]):not([data-bottom-bar="true"]) {
@@ -3385,7 +3385,7 @@ html {
 /* The open spine menu must cover the resting teddy (z 60):
    the mobile bottom bar's stacking context sits at z 40, so
    the menu's own z 70 never escaped it. Bar+menu = 65. */
-@media (max-width: 640px) { .wayfinding-links { z-index: 65; } }
+@media (max-width: 640px) { .wayfinding-links { z-index: var(--z-nav-mobile); } }
 
 /* ============================================================
    Coherence36 Lane D — primitive defaults in the components

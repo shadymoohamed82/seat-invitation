@@ -127,7 +127,7 @@ describe("journey 4 — returning organizer: home, event, replies", () => {
 
   it("replies/share actions are 44px (approve, remind, WhatsApp)", () => {
     expect(smallTargets("src/components/dashboard/ApprovalQueue.tsx")).toEqual([]);
-    expect(smallTargets("src/components/dashboard/SendQueue.tsx")).toEqual([]);
+    expect(smallTargets("src/components/guests/GuestListSection.tsx")).toEqual([]);
     expect(smallTargets("src/components/dashboard/ShareLinkSheet.tsx")).toEqual([]);
   });
 });

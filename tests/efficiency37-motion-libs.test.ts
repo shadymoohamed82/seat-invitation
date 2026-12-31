@@ -16,7 +16,12 @@ describe("Efficiency37 motion libraries integrated, not patched after", () => {
     expect(c).toContain("PointerSensor");
     expect(c).toContain("announcements");
     expect(c).toContain("arrayMove");
-    expect(read("src/components/studio/StudioClient.tsx")).toContain("<ProgrammeOrder");
+    // Rebuild38: details fields extracted — the chain is
+    // StudioClient → StudioDetails → ProgrammeOrder, and row
+    // identity/undo ride with the dnd integration.
+    expect(read("src/components/studio/StudioClient.tsx")).toContain("<StudioDetails");
+    expect(read("src/components/studio/StudioDetails.tsx")).toContain("<ProgrammeOrder");
+    expect(c).toContain("data-studio-programme-undo");
     expect(read("package.json")).toContain('"@dnd-kit/core"');
   });
   it("rejected libraries stay out of dependencies", () => {

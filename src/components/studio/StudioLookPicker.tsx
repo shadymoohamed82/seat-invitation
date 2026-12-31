@@ -23,6 +23,7 @@ import {
   type StudioLookWorld,
 } from "@/lib/shared/studio-looks";
 import type { StudioDraft } from "@/lib/shared/studio-draft";
+import { radioKeyTarget } from "./studio-flow";
 
 /** The world's object, small: decoration the screen reader
  *  never meets — the button's name is the look. */
@@ -99,8 +100,24 @@ export default function StudioLookPicker({
 }) {
   const { dict, lang } = useLang();
   const looks = studioLookPatterns(world, showAll);
+  const activeIndex = Math.max(
+    0,
+    looks.findIndex((l) => studioLookSelected(l, draft)),
+  );
+  // WAI-ARIA radio contract: one tab stop, arrows move+select.
+  function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const target = radioKeyTarget(e.key, activeIndex, looks.length, lang === "ar");
+    if (target === null) return;
+    e.preventDefault();
+    onPick(looks[target]);
+    requestAnimationFrame(() => {
+      e.currentTarget
+        .querySelectorAll<HTMLButtonElement>('[role="radio"]')
+        [target]?.focus();
+    });
+  }
   return (
-    <div role="radiogroup" aria-label={dict.designCatalogueTitle}
+    <div role="radiogroup" aria-label={dict.designCatalogueTitle} onKeyDown={onKeyDown}
       className={`grid gap-3 ${looks.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
       {looks.map((look, i) => {
         const active = studioLookSelected(look, draft);
@@ -110,6 +127,7 @@ export default function StudioLookPicker({
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={i === activeIndex ? 0 : -1}
             data-studio-look={look.patternId}
             data-look-world={world}
             onClick={() => onPick(look)}

@@ -12,13 +12,16 @@ const NAV_COPY = {
   en: {
     explore: "Explore",
     templates: "Templates",
-    solutions: "Solutions",
+    // Rebuild38: Solutions named our filing cabinet, not the
+    // visitor's question. The page answers "who is this for?" —
+    // the label now says so (route unchanged for search).
+    solutions: "Who it's for",
     pricing: "Pricing",
   },
   ar: {
     explore: "استكشف",
     templates: "القوالب",
-    solutions: "الحلول",
+    solutions: "لمين؟",
     pricing: "الأسعار",
   },
 } as const;
@@ -62,6 +65,7 @@ export default function PublicHeader({
     </>
   );
   return (
+    <>
     <header data-public-header className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3">
       {brandHome ? (
         <Link
@@ -74,13 +78,28 @@ export default function PublicHeader({
       ) : (
         <p className="flex min-h-11 min-w-0 items-center gap-2 font-bold">{brand}</p>
       )}
-      <nav aria-label={copy.explore} className="scene-nav hidden min-w-0 overflow-x-auto min-[561px]:flex">
+      {/* Rebuild38 root cause, screenshot-caught: unlayered
+          globals .scene-nav{display:flex} beat Tailwind's
+          layered hidden, so the desktop nav showed on phones
+          beside the mobile row. The desktop nav now carries
+          no globals class — Tailwind only, one nav per
+          breakpoint, current underlined. Globals untouched
+          (shared); .scene-nav rules are now unused here. */}
+      <nav
+        aria-label={copy.explore}
+        data-public-nav-desktop
+        className="hidden min-w-0 items-center gap-1 overflow-x-auto min-[561px]:flex"
+      >
         {nav.map((item) => (
           <Link
             key={item.href}
             href={localizedHref(item.href, lang)}
             aria-current={item.href === currentPath ? "page" : undefined}
-            className={item.href === currentPath ? "is-current" : undefined}
+            className={`inline-flex min-h-11 items-center rounded-full px-3 text-[0.92rem] font-bold ${
+              item.href === currentPath
+                ? "font-extrabold underline underline-offset-[5px]"
+                : ""
+            }`}
           >
             {item.label}
           </Link>
@@ -98,5 +117,31 @@ export default function PublicHeader({
         <LanguageToggle />
       </div>
     </header>
+    {/* Rebuild38: below 561px the nav used to vanish — a phone
+        visitor could not reach Templates / Who it's for /
+        Pricing from the top of any public page (footer only,
+        after the whole page). Same three destinations, one
+        thumb row, current marked. Desktop keeps the one row. */}
+    <nav
+      aria-label={copy.explore}
+      data-public-nav-mobile
+      className="mt-1 flex flex-wrap items-center gap-2 min-[561px]:hidden"
+    >
+      {nav.map((item) => (
+        <Link
+          key={item.href}
+          href={localizedHref(item.href, lang)}
+          aria-current={item.href === currentPath ? "page" : undefined}
+          className={`inline-flex min-h-11 items-center rounded-full border border-current/25 px-4 text-sm ${
+            item.href === currentPath
+              ? "font-extrabold underline underline-offset-4"
+              : "font-semibold"
+          }`}
+        >
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+    </>
   );
 }

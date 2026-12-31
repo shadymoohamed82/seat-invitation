@@ -73,7 +73,7 @@ describe("S8 places — five real places, capability-true", () => {
     const all = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
     // Transform4 settings forms; Design40 S3 unmounted TemplatesSection;
     // Design41 S2 merged AccessRequests into the guests access chip.
-    expect(all).toHaveLength(19);
+    expect(all).toHaveLength(18);
     expect(all).not.toContain("AccessRequests");
   });
   it("Invitation is share-first; no Templates/Print place or label", () => {
@@ -87,9 +87,9 @@ describe("S8 places — five real places, capability-true", () => {
   it("one distinct element + purpose per place, EN/AR pure", () => {
     for (const p of DASHBOARD_PLACES) {
       expect(p.distinctEn.length).toBeGreaterThan(3);
-      expect(p.purposeEn).not.toMatch(/[؀-ۿ]/);
-      expect(p.purposeAr).toMatch(/[؀-ۿ]/);
-      expect(p.purposeAr).not.toMatch(/[A-Za-z]/);
+      expect(en[p.purposeKey]).not.toMatch(/[؀-ۿ]/);
+      expect(ar[p.purposeKey]).toMatch(/[؀-ۿ]/);
+      expect(ar[p.purposeKey]).not.toMatch(/[A-Za-z]/);
       expect(en[p.labelKey]).not.toMatch(/[؀-ۿ]/);
       expect(ar[p.labelKey]).toMatch(/[؀-ۿ]/);
       expect(ar[p.labelKey]).not.toMatch(/[A-Za-z]/);

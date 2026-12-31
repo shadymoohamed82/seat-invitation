@@ -84,8 +84,10 @@ async function OperatorSurface({ accountId, dict }: {
   return (
     <>
       <OverviewSection overview={overview} dict={dict} funnelEnabled={accessFunnelEnabled()} />
-      <OperatorClient initialPasses={passes} initialEntries={entries} initialRequests={requests} funnelEnabled={accessFunnelEnabled()} />
+      {/* Rebuild38: attention, then the people queues (erasure,
+          support), then the grant/ledger tools folded last. */}
       <OperatorErasureSupport initialQueue={erasureQueue} initialGrants={supportGrants} />
+      <OperatorClient initialPasses={passes} initialEntries={entries} initialRequests={requests} funnelEnabled={accessFunnelEnabled()} />
     </>
   );
 }

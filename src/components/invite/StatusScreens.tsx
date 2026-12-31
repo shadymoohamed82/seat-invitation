@@ -24,6 +24,7 @@ import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 // of every guest, defeating the lazy EntryCard (finish3).
 import { EntryCard } from "./lazy-steps";
 import type { MapNotice } from "./HallStep";
+import { worldCtaStyle } from "./world-cta";
 
 export function DeclinedScreen({
   event,
@@ -52,7 +53,6 @@ export function DeclinedScreen({
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
-  void theme;
   return (
     <section className="chrome-card rise mx-auto mt-10 max-w-md p-6 text-center">
       <p dir="auto" className="chrome-ink-2 break-words text-sm font-bold [overflow-wrap:anywhere]">
@@ -87,7 +87,7 @@ export function DeclinedScreen({
         type="button"
         onClick={onRejoin}
         disabled={busy}
-        className="btn-gold mt-8 min-h-12 rounded-full px-6 py-3.5 text-sm font-bold"
+        className="mt-8 min-h-12 rounded-full px-6 py-3.5 text-sm font-bold" style={worldCtaStyle(theme)}
       >
         {dict.undoDecline}
       </button>
@@ -174,7 +174,7 @@ export function WaitingScreen({
             <button
               type="button"
               onClick={onCancelDecline}
-              className="btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold"
+              className="min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold" style={worldCtaStyle(theme)}
             >
               {dict.declineConfirmNo}
             </button>

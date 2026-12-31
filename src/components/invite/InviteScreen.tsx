@@ -31,6 +31,7 @@ import { deriveGuestJourney } from "@/lib/shared/guest-journey";
 import { guestLifecycleView } from "@/lib/shared/guest-lifecycle";
 import LifecycleNotice from "./LifecycleNotice";
 import type { MapNotice } from "./HallStep";
+import { worldCtaStyle } from "./world-cta";
 
 /**
  * Bundle slice A: the hall moment carries the whole seat map, and
@@ -391,9 +392,9 @@ export default function InviteScreen({
           </p>
         </div>
       )}
-      {/* Identity34: sticky reply — never buried, and the action
-          is the platform lime on every occasion (gold is the
-          wedding seal accent only). Repaint lives in globals .night-cta-gold. */}
+      {/* Sticky reply — never buried. Rebuild38 lane D: the fill
+          is the invitation world's own deep accent (world-cta),
+          never platform lime inside template art. */}
       {lifecycleNotice && (
         <LifecycleNotice notice={lifecycleNotice} accent={theme.gold} surface={theme.surface} />
       )}
@@ -440,7 +441,7 @@ export default function InviteScreen({
                 <button
                   type="button"
                   onClick={onCancelDecline}
-                  className="btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold"
+                  className="min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold" style={worldCtaStyle(theme)}
                 >
                   {dict.declineConfirmNo}
                 </button>
@@ -451,7 +452,7 @@ export default function InviteScreen({
               <button
                 type="button"
                 onClick={onChooseSeat}
-                className={`night-cta-gold min-h-14 w-full rounded-full px-6 py-4 text-base font-bold ${lang === "ar" ? "" : "tracking-wide"}`}
+                className={`min-h-14 w-full rounded-full px-6 py-4 text-base font-bold ${lang === "ar" ? "" : "tracking-wide"}`} style={worldCtaStyle(theme)}
               >
                 {/* Phase 3 (M3): a seatless guest confirms attendance —
                     there is no seat to choose. */}

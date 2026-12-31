@@ -48,7 +48,14 @@ import {
 } from "@/lib/shared/guest-selection";
 import { mealDisplayName } from "@/lib/i18n-client";
 import type { Event, GuestView } from "@/lib/types";
-export default function GuestManager({ eventId, isDemo = false, embedded = false }: { eventId: string; isDemo?: boolean; embedded?: boolean }) {
+export default function GuestManager({ eventId, isDemo = false, embedded = false, hasSeating = true, reminded, onRemind, onInviteSent }: {
+  eventId: string; isDemo?: boolean; embedded?: boolean;
+  /** Row send/remind wiring from the dashboard composer. */
+  hasSeating?: boolean;
+  reminded?: ReadonlySet<string>;
+  onRemind?: (id: string) => void;
+  onInviteSent?: (id: string) => void;
+}) {
   const { dict, lang } = useLang();
   const [event, setEvent] = useState<Event | null>(null);
   const [guests, setGuests] = useState<GuestView[]>([]);
@@ -319,6 +326,9 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
   // Design40 S2: access requests are a chip on this one list (the
   // row already badges step-free/entrance), not a card below it.
   const [accessOnly, setAccessOnly] = useState(false);
+  // Rebuild38: Add opens inline above the list from the persistent
+  // button beside search; empty list starts open (teach by doing).
+  const [addOpen, setAddOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -491,6 +501,13 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
         revokeWorking={revokeWorking}
         revokeNotice={revokeNotice}
         revokeFailed={revokeFailed}
+        onAddGuests={() => setAddOpen((v) => !v)}
+        addOpen={addOpen}
+        event={event}
+        hasSeating={hasSeating}
+        reminded={reminded}
+        onRemind={onRemind}
+        onInviteSent={onInviteSent}
       />
   );
 
@@ -511,33 +528,21 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
 
       {savedNotice && (
         <p data-guests-saved role="status" className="mt-4 text-sm font-semibold leading-relaxed">
-          {lang === "ar"
-            ? `اتحفظوا: ${savedNotice.invitations} دعوة · ${formatPartyPeople(savedNotice.people, lang)}. لم يتم إرسال أي رسالة — شاركوا الدعوة لما تكونوا جاهزين.`
-            : `Saved: ${savedNotice.invitations} ${savedNotice.invitations === 1 ? "invitation" : "invitations"} · ${formatPartyPeople(savedNotice.people, lang)}. Nobody has been messaged — share the invitation when you're ready.`}
+          {dict.guestsSavedLine
+            .replace("{invitations}", savedNotice.invitations === 1 ? dict.guestsInvitationsOne : dict.guestsInvitationsMany.replace("{count}", String(savedNotice.invitations)))
+            .replace("{people}", formatPartyPeople(savedNotice.people, lang))}
         </p>
       )}
       {/* P1-D summaryInRoom: embedded, the room verdict IS this
           summary (Dashboard passes it) — never said twice. */}
       {!embedded && <GuestsSummary guests={guests} />}
-      {guests.length === 0 ? (
-        <>
-      {importSection}
-      {reviewSection}
-      {listSection}
-        </>
-      ) : (
-        <>
-      {listSection}
-          <details data-add-guests className="mt-6">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold [&::-webkit-details-marker]:hidden">
-              {lang === "ar" ? "ضيفوا ضيوف" : "Add guests"}
-              <span aria-hidden="true" className="ms-1">⌄</span>
-            </summary>
-      {importSection}
-      {reviewSection}
-          </details>
-        </>
+      {(guests.length === 0 || addOpen) && (
+        <div data-add-guests-panel>
+          {importSection}
+        </div>
       )}
+      {rows.length > 0 && reviewSection}
+      {listSection}
     </>
   );
   if (embedded) return <div data-guest-manager-embedded>{body}</div>;

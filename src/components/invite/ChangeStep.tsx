@@ -15,6 +15,7 @@ import { ErrorNotice } from "@/components/ui";
 import { mealDisplayName } from "@/lib/i18n-client";
 import type { Event, SeatView, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
+import { worldCtaStyle } from "./world-cta";
 
 export default function ChangeStep({
   step,
@@ -94,7 +95,7 @@ export default function ChangeStep({
           type="button"
           onClick={onSubmit}
           disabled={busy || (step === "change-confirm" && changeSeats.length === 0 && !changeMeal) || (step === "change-meal" && !changeMeal)}
-          className="btn-gold mt-6 min-h-12 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+          className="mt-6 min-h-12 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50" style={worldCtaStyle(theme)}
         >
           {busy ? dict.pendingSavingChange : dict.changeConfirm}
         </button>

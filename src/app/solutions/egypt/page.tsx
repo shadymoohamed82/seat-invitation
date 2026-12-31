@@ -106,8 +106,10 @@ export default async function EgyptOccasionsPage() {
                   </div>
                   <p className="eyebrow eyebrow-gold">{occasion.eyebrow}</p>
                   <h2 className="chrome-title mt-2 text-2xl">{occasion.title}</h2>
+                  {/* Rebuild38: meta description is search copy,
+                      not card copy — the world's one line instead. */}
                   <p className="chrome-ink-2 mt-2 leading-relaxed">
-                    {occasion.metaDescription}
+                    {worldJourney(LOCAL_SOLUTIONS[slug].sample, lang).who}
                   </p>
                   <Link
                     href={LOCAL_SOLUTIONS[slug].path}

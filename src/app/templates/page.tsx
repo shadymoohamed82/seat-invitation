@@ -68,10 +68,17 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 const GALLERY_COPY = {
   en: {
+    // Rebuild38: the title is the visitor's task, not our
+    // catalogue's name ("Ready-made templates" stays the
+    // metadata/share title only).
+    title: "Pick your occasion",
+    what: "Open one as a guest first — no account. Start with the world you love, change everything later.",
     organizing: "Organizing a company night, a conference, or a hall?",
     invitations: "Looking for a wedding, engagement, birthday, or graduation invitation?",
   },
   ar: {
+    title: "اختاروا مناسبتكم",
+    what: "افتحوا واحدة كضيوف الأول — من غير حساب. وابدأوا بالعالم اللي يعجبكم، وغيّروا كل حاجة بعدين.",
     organizing: "بتنظّم ليلة شركة أو مؤتمر أو قاعة؟",
     invitations: "بتدور على دعوة فرح أو خطوبة أو عيد ميلاد أو تخرج؟",
   },
@@ -157,8 +164,8 @@ export default async function TemplatesGalleryPage({
           confused strangers (390px audit 2026-12-22). */}
       <PublicHeader dict={dict} lang={lang} currentPath="/templates" />
       <div className="pt-10 text-center sm:pt-14">
-        <h1 className="display-promise mx-auto max-w-3xl">{active ? dict[active.titleKey] : dict.galleryTitle}</h1>
-        {!active && <p className="lede mx-auto mt-5 max-w-xl">{dict.galleryWhat}</p>}
+        <h1 className="display-promise mx-auto max-w-3xl">{active ? dict[active.titleKey] : GALLERY_COPY[lang].title}</h1>
+        {!active && <p className="lede mx-auto mt-5 max-w-xl">{GALLERY_COPY[lang].what}</p>}
       </div>
 
       {active && active.id === "halls" && (

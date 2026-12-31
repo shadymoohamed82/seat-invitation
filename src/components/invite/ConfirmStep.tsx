@@ -18,6 +18,7 @@ import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { PlateIcon } from "@/components/icons";
 import type { Event, Guest, HallFeature, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
+import { worldCtaStyle } from "./world-cta";
 
 export default function ConfirmStep({
   event,
@@ -409,7 +410,7 @@ export default function ConfirmStep({
           // attendance with the button enabled from the start.
           disabled={busy || (hasMeals && !meal)}
           aria-busy={busy}
-          className={`btn-gold mt-3 min-h-14 w-full rounded-full px-6 py-3.5 text-sm font-bold ${busy ? "btn-shimmer" : "disabled:opacity-50"}`}
+          className={`mt-3 min-h-14 w-full rounded-full px-6 py-3.5 text-sm font-bold ${busy ? "btn-shimmer" : "disabled:opacity-50"}`} style={worldCtaStyle(theme)}
         >
           {busy ? (
             <span className="inline-flex items-center justify-center gap-2">

@@ -22,14 +22,14 @@ describe("premium host interiors (slice 1)", () => {
     const place = read("src/components/dashboard/DashboardPlace.tsx");
     expect(place).toContain("data-place={placeId}");
     expect(place).toContain("dict[def.labelKey]");
-    expect(place).toContain('lang === "ar" ? def.purposeAr : def.purposeEn');
+    expect(place).toContain("dict[def.purposeKey]");
     expect(place).toContain("data-place-needs-dot");
     expect(place).toContain("formatNeedsCount");
     expect(place).toContain("data-place-next={placeId}");
     expect(place).not.toContain("host-index");
-    const doors = read("src/components/dashboard/RoomDoors.tsx");
-    expect(doors).toContain("data-room-door={door.id}");
-    expect(doors).toContain("dict[door.labelKey]");
+    // Rebuild38: room-door cards deleted — the room bar/rail is
+    // the one way between rooms, no duplicate entry points.
+    expect(() => read("src/components/dashboard/RoomDoors.tsx")).toThrow();
     // Transform4: SettingsGroup deleted with the settings page.
     expect(() => read("src/components/settings/SettingsGroup.tsx")).toThrow();
   });

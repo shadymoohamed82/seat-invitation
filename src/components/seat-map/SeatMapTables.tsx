@@ -188,13 +188,8 @@ export function SeatMapTables({
                     }
                   : undefined
               }
-              role={interactive ? "button" : undefined}
-              tabIndex={interactive ? 0 : undefined}
-              aria-label={interactive ? `${table.label} — ${seats.filter((x) => x.status === "FREE").length} ${dict.free}` : undefined}
-              aria-expanded={zoomEnabled ? isZoomed : undefined}
-              aria-pressed={
-                onTableClick ? selectedTableLabel === table.label : undefined
-              }
+              role={interactive ? "group" : undefined}
+              aria-label={interactive ? `${table.label} ${seats.filter((x) => x.status === "FREE").length} ${dict.freeShort}` : undefined}
               style={{
                 left,
                 top,
@@ -296,8 +291,12 @@ export function SeatMapTables({
                 const freeCount = seats.filter((x) => x.status === "FREE").length;
                 const labelText = isRow ? table.label : `${table.label}`;
                 return (
-                  <span
+                  <button
+                    type="button"
                     data-table-label
+                    aria-expanded={zoomEnabled ? isZoomed : undefined}
+                    aria-pressed={onTableClick ? selectedTableLabel === table.label : undefined}
+                    onClick={(e) => { e.stopPropagation(); activateTable(); }}
                     className={isRow
                       ? "absolute left-[1%] top-1/2 -translate-y-1/2 text-xs font-bold leading-none tabular-nums tracking-wider"
                       : "absolute inset-0 flex flex-col items-center justify-center gap-0.5 px-1 text-center leading-none"}
@@ -315,7 +314,7 @@ export function SeatMapTables({
                         {freeCount} {dict.freeShort}
                       </span>
                     )}
-                  </span>
+                  </button>
                 );
               })()}
               {/* Seats */}

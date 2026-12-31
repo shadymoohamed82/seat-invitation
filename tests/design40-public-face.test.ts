@@ -28,7 +28,7 @@ describe("design40 public face: two-face artefact, deletions, one gold", () => {
     expect(page).toContain("مناسبات تُدار بهدوء");
     expect(page).toContain("One night, from the invitation to the door.");
     expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
-    expect(page).toContain("Your guests feel the night from the first tap"); // REC-1 P1-A emotion-first lede
+    expect(page).toContain("Guests feel the night from the first tap"); // REC-1 P1-A emotion-first lede
     expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة");
     expect(page).toContain("Companies, conferences and halls");
     expect(page).toContain("شركات ومؤتمرات وقاعات");
@@ -83,7 +83,7 @@ describe("design40 public face: two-face artefact, deletions, one gold", () => {
     // Nothing-sent survives once, above the footer.
     expect(count(page, "data-nothing-sent")).toBe(1);
     expect(page).toContain("nothing is ever sent for you");
-    expect(page).toContain("ومفيش حاجة بتتبعت مكانك أبدًا");
+    expect(page).toContain("مفيش حاجة بتتبعت مكانك أبدًا");
     expect(page.indexOf("data-nothing-sent")).toBeLessThan(page.indexOf("<PublicFooter"));
   });
 
@@ -99,12 +99,14 @@ describe("design40 public face: two-face artefact, deletions, one gold", () => {
     expect(page).not.toContain("<ThemeToggle");
     expect(footer).not.toContain("<ThemeToggle");
     expect(count(page, "data-entrance=")).toBe(2);
-    expect(page).toContain("Your team, halls and settings come with you to every night.");
-    expect(page).toContain("فريقك وقاعاتك وإعداداتك بييجوا معاك كل ليلة.");
-    expect(page).toContain("Confirmation only is a complete way to do it");
-    // Semantic headings: one h1, doors title h2, door names h3.
+    expect(page).toContain("Your team and halls come back with you.");
+    expect(page).toContain("وفريقك وقاعاتك بيرجعوا معاك.");
+    expect(page).toContain("Confirmation only is complete.");
+    // Semantic headings (Rebuild38): one h1; how-it-works and
+    // doors titles are the two h2s; step/door names are h3s
+    // (step h3 is one mapped element in source).
     expect(count(page, "<h1")).toBe(1);
-    expect(count(page, "<h2")).toBe(1);
-    expect(count(page, "<h3")).toBe(2);
+    expect(count(page, "<h2")).toBe(2);
+    expect(count(page, "<h3")).toBe(3);
   });
 });

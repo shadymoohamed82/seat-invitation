@@ -56,12 +56,12 @@ describe("HN3 night report", () => {
 
 describe("HN1 no automatic sending — structural proof", () => {
   it("host-needs surfaces contain no sender: only wa.me links the host taps", () => {
-    for (const f of ["src/lib/shared/host-needs.ts", "src/components/dashboard/SendQueue.tsx", "src/components/dashboard/NightReport.tsx"]) {
+    for (const f of ["src/lib/shared/host-needs.ts", "src/components/guests/guest-send.ts", "src/components/dashboard/NightReport.tsx"]) {
       expect(existsSync(f), f).toBe(true);
       const s = readFileSync(f, "utf8");
       expect(s).not.toMatch(/fetch\(|sendMessage|twilio|graph\.facebook|api\.whatsapp|cron|setInterval.*send/i);
     }
-    const q = readFileSync("src/components/dashboard/SendQueue.tsx", "utf8");
+    const q = readFileSync("src/components/guests/guest-send.ts", "utf8");
     expect(q).toContain("wa.me");
   });
   it("migration 033 adds chase columns only", () => {

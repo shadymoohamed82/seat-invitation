@@ -132,7 +132,7 @@ export default function DashboardPlace({
   verdict?: ReactNode;
   children: ReactNode;
 }) {
-  const { dict, lang } = useLang();
+  const { dict } = useLang();
   const def = DASHBOARD_PLACES.find((p) => p.id === placeId)!;
   const headingId = `${def.anchor}-heading`;
   return (
@@ -172,7 +172,7 @@ export default function DashboardPlace({
       </div>
       {verdict ?? (
         <VerdictLine>
-          {lang === "ar" ? def.purposeAr : def.purposeEn}
+          {dict[def.purposeKey]}
         </VerdictLine>
       )}
       <div className="host-group-body">{children}</div>

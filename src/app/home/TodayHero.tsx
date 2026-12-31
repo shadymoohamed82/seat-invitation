@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { formatEventDate, type Lang } from "@/lib/i18n";
 import { SansDigits } from "@/components/ui";
-import { TODAY_COPY, type TodayModel } from "./today-model";
+import type { TodayModel } from "./today-model";
+import type { Dict } from "@/lib/i18n-core";
 import { EMPTY_COPY } from "@/lib/help-journeys";
 import { localizedHref } from "@/lib/shared/public-lang";
 
@@ -18,13 +19,22 @@ import { localizedHref } from "@/lib/shared/public-lang";
 export default function TodayHero({
   today,
   lang,
+  dict,
   newOccasionLabel,
 }: {
   today: TodayModel;
   lang: Lang;
+  dict: Dict;
   newOccasionLabel: string;
 }) {
-  const copy = TODAY_COPY[lang];
+  const copy = {
+    title: dict.todayTitle, tonight: dict.todayTonight, nextUp: dict.todayNextUp,
+    confirmedOf: dict.todayConfirmedOf, stepApprovals: dict.todayStepApprovals,
+    reviewPrepared: dict.todayReviewPrepared, stepNonResponders: dict.todayStepNonResponders,
+    stepDeadline: dict.todayStepDeadline, stepCreate: dict.todayStepCreate,
+    stepOpenNext: dict.todayStepOpenNext, emptyTitle: dict.todayEmptyTitle,
+    emptyWhat: dict.todayEmptyWhat,
+  };
   const { next, step } = today;
   const stepHref =
     step.kind === "prepared"
@@ -32,7 +42,7 @@ export default function TodayHero({
       : step.kind === "create"
         ? "/studio"
         : step.need
-          ? `/events/${step.need.eventId}${step.kind === "deadline" ? "#meals" : "#non-responders"}`
+          ? `/events/${step.need.eventId}${step.kind === "deadline" ? "#meals" : "#place-guests"}`
           : `/events/${next?.id ?? ""}`;
   const stepLabel =
     step.kind === "approvals"

@@ -203,72 +203,6 @@ export default function OperatorClient({
 
       <OperatorRecovery />
 
-      <section className={card} style={cardStyle} aria-label={dict.operatorGrantTitle}>
-        <h2 className="chrome-title text-2xl">{dict.operatorGrantTitle}</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className={label} htmlFor="op-target">{dict.operatorTargetLabel}</label>
-            <input id="op-target" className={field} value={target}
-              onChange={(e) => setTarget(e.target.value)} dir="ltr" />
-          </div>
-          <div>
-            <label className={label} htmlFor="op-cap">{dict.operatorCapLabel}</label>
-            <select id="op-cap" className={field} value={cap}
-              onChange={(e) => setCap(Number(e.target.value))}>
-              {CAPS.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className={label} htmlFor="op-source">{dict.operatorSourceLabel}</label>
-            <select id="op-source" className={field} value={source}
-              onChange={(e) => setSource(e.target.value)}>
-              {SOURCES.map((s) => <option key={s} value={s}>{sourceLabel(s)}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className={label} htmlFor="op-ref">{dict.operatorSourceRefLabel}</label>
-            <input id="op-ref" className={field} value={sourceRef}
-              onChange={(e) => setSourceRef(e.target.value)} dir="ltr" />
-          </div>
-          <div className="sm:col-span-2">
-            <label className={label} htmlFor="op-reason">{dict.operatorReasonLabel}</label>
-            <input id="op-reason" className={field} value={reason}
-              onChange={(e) => setReason(e.target.value)} />
-          </div>
-        </div>
-        <button type="button" className={`${goldBtn} mt-4`} disabled={busy || !target.trim()}
-          aria-busy={busy} onClick={grant}>
-          {dict.operatorGrantButton}
-        </button>
-        {!busy && !target.trim() && (
-          <p className="chrome-ink-2 mt-2 text-sm">{dict.operatorEnterTargetFirst}</p>
-        )}
-        <div className="mt-6 flex flex-wrap items-end gap-3">
-          <div className="min-w-56 flex-1">
-            <label className={label} htmlFor="op-search">{dict.operatorSearchLabel}</label>
-            <input id="op-search" className={field} value={query}
-              onChange={(e) => setQuery(e.target.value)} />
-          </div>
-          <button type="button" className={plainBtn} disabled={busy || !query.trim()} onClick={search}>
-            {dict.operatorSearchButton}
-          </button>
-        </div>
-        {found.length ? (
-          <ul className="mt-3 space-y-1 text-sm">
-            {found.map((a) => (
-              <li key={a.id}>
-                <button type="button" className="inline-flex min-h-11 items-center underline" dir="ltr"
-                  onClick={() => setTarget(a.id)}>{a.email}</button>
-                {" · "}{lang === "ar"
-                  ? `${a.passCount} تصريح · ${a.eventCount} مناسبة`
-                  : `${a.passCount} passes · ${a.eventCount} events`}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </section>
-
-
       {funnelEnabled ? (
       <section id="operator-activation" className={card} style={cardStyle} aria-label={dict.operatorActivationTitle}>
         <h2 className="chrome-title text-2xl">{dict.operatorActivationTitle}</h2>
@@ -335,6 +269,79 @@ export default function OperatorClient({
       </section>
       ) : null}
 
+      <section className={card} style={cardStyle} aria-label={dict.operatorGrantTitle}>
+        <h2 className="chrome-title text-2xl">{dict.operatorGrantTitle}</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className={label} htmlFor="op-target">{dict.operatorTargetLabel}</label>
+            <input id="op-target" className={field} value={target}
+              onChange={(e) => setTarget(e.target.value)} dir="ltr" />
+          </div>
+          <div>
+            <label className={label} htmlFor="op-cap">{dict.operatorCapLabel}</label>
+            <select id="op-cap" className={field} value={cap}
+              onChange={(e) => setCap(Number(e.target.value))}>
+              {CAPS.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={label} htmlFor="op-source">{dict.operatorSourceLabel}</label>
+            <select id="op-source" className={field} value={source}
+              onChange={(e) => setSource(e.target.value)}>
+              {SOURCES.map((s) => <option key={s} value={s}>{sourceLabel(s)}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={label} htmlFor="op-ref">{dict.operatorSourceRefLabel}</label>
+            <input id="op-ref" className={field} value={sourceRef}
+              onChange={(e) => setSourceRef(e.target.value)} dir="ltr" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={label} htmlFor="op-reason">{dict.operatorReasonLabel}</label>
+            <input id="op-reason" className={field} value={reason}
+              onChange={(e) => setReason(e.target.value)} />
+          </div>
+        </div>
+        <button type="button" className={`${goldBtn} mt-4`} disabled={busy || !target.trim()}
+          aria-busy={busy} onClick={grant}>
+          {dict.operatorGrantButton}
+        </button>
+        {!busy && !target.trim() && (
+          <p className="chrome-ink-2 mt-2 text-sm">{dict.operatorEnterTargetFirst}</p>
+        )}
+        <div className="mt-6 flex flex-wrap items-end gap-3">
+          <div className="min-w-56 flex-1">
+            <label className={label} htmlFor="op-search">{dict.operatorSearchLabel}</label>
+            <input id="op-search" className={field} value={query}
+              onChange={(e) => setQuery(e.target.value)} />
+          </div>
+          <button type="button" className={plainBtn} disabled={busy || !query.trim()} onClick={search}>
+            {dict.operatorSearchButton}
+          </button>
+        </div>
+        {found.length ? (
+          <ul className="mt-3 space-y-1 text-sm">
+            {found.map((a) => (
+              <li key={a.id}>
+                <button type="button" className="inline-flex min-h-11 items-center underline" dir="ltr"
+                  onClick={() => setTarget(a.id)}>{a.email}</button>
+                {" · "}{dict.operatorSearchCounts
+                  .replace("{passes}", String(a.passCount))
+                  .replace("{events}", String(a.eventCount))}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+
+      {/* Rebuild38: ledger + audit are reference, folded last —
+          needs queues above are the operating surface. */}
+      <details data-operator-reference className={card} style={cardStyle}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-base font-bold [&::-webkit-details-marker]:hidden">
+          {dict.operatorLedgerTitle} · {dict.operatorAuditTitle}
+          <span aria-hidden className="chrome-ink-2">⌄</span>
+        </summary>
       <section className={card} style={cardStyle} aria-label={dict.operatorLedgerTitle}>
         <h2 className="chrome-title text-2xl">{dict.operatorLedgerTitle}</h2>
         <div className="mt-4">
@@ -407,6 +414,7 @@ export default function OperatorClient({
           </div>
         )}
       </section>
+      </details>
     </div>
   );
 }

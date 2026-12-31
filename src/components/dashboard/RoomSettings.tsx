@@ -43,18 +43,13 @@ export function RoomSettings({
   return <SettingsForm {...host} room={room} />;
 }
 
-const OPTIONAL_COPY = {
-  en: { line: "Hall, meals and door choices live here.", go: "Open those choices" },
-  ar: { line: "اختيارات القاعة والوجبات والباب موجودة هنا.", go: "افتح الاختيارات دي" },
-} as const;
-
 export function OptionalNightSettings({
   caps,
   onOpenGuests,
   simpleConfirmation = true,
   ...host
 }: HostProps & { caps: PlaceCaps; onOpenGuests: () => void; simpleConfirmation?: boolean }) {
-  const { dict, lang } = useLang();
+  const { dict } = useLang();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const openForHash = () => {
@@ -85,9 +80,9 @@ export function OptionalNightSettings({
       onToggle={(e) => setOpen(e.currentTarget.open)}
       className="chrome-ink-2 mt-4 text-sm leading-relaxed">
       <summary className="flex min-h-11 cursor-pointer items-center">
-        {simpleConfirmation ? dict.optionalDoorQuiet : OPTIONAL_COPY[lang].line}{" "}
+        {simpleConfirmation ? dict.optionalDoorQuiet : dict.optionalNightLine}{" "}
         <span className="font-semibold underline">
-          {simpleConfirmation ? dict.optionalDoorQuietGo : OPTIONAL_COPY[lang].go}
+          {simpleConfirmation ? dict.optionalDoorQuietGo : dict.optionalNightGo}
         </span>
       </summary>
       {open && <SettingsForm {...host} room="night" />}

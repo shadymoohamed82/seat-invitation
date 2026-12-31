@@ -48,18 +48,18 @@ describe("dashboard places — the five-place map", () => {
     ]);
   });
 
-  it("every existing section appears exactly once across places (19 sections)", () => {
+  it("every existing section appears exactly once across places (18 sections)", () => {
     // Design41 S2: the access-requests card merged into the guest
     // list chip + in-row badge; its section is deleted, not hidden.
     const sections = visiblePlaces(flagship).flatMap((p) => sectionsForPlace(p.id, flagship));
-    expect(sections).toHaveLength(19);
-    expect(new Set(sections).size).toBe(19);
+    expect(sections).toHaveLength(18);
+    expect(new Set(sections).size).toBe(18);
     expect([...sections].sort()).toEqual(
       [
         "ApprovalQueue", "DoorCredentialPanel",
         "DoorSetupChecklist", "ExceptionInbox", "GuestManager", "HallMapSection", "HostAccessPanel",
-        "InvitationRoom", "LinksPanel", "NightReport", "PrintSection", "RoomDoors",
-        "SeatingSections", "SendQueue", "StatsSection",
+        "HallSeatingFold", "InvitationRoom", "LinksPanel", "NightReport", "PrintSection",
+        "SeatingSections", "StatsSection",
         // Transform4: one settings form per room, exactly once.
         "SettingsForm:home", "SettingsForm:guests",
         "SettingsForm:invitation", "SettingsForm:night",
@@ -191,11 +191,11 @@ describe("dashboard places — composer shape (structural pin)", () => {
   });
 
   it("place labels exist in both languages, language-pure", () => {
-    expect(en.menuHome).toBe("Home");
+    expect(en.menuHome).toBe("Today");
     expect(en.menuGuests).toBe("Guests & replies");
     expect(en.menuInvitation).toBe("Invitation");
     expect(en.menuNight).toBe("Night");
-    expect(ar.menuHome).toBe("الرئيسية");
+    expect(ar.menuHome).toBe("اليوم");
     expect(ar.menuGuests).toBe("الضيوف والردود");
     expect(ar.menuInvitation).toBe("الدعوة");
     expect(ar.menuNight).toBe("الليلة");

@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { sectionsForPlace } from "@/components/dashboard/dashboardPlaces";
+import { en } from "@/lib/i18n/en";
+import { ar } from "@/lib/i18n/ar";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const caps = (over: Record<string, boolean> = {}) => ({
@@ -79,18 +81,18 @@ describe("cohesion22 organizer heart", () => {
     }
   });
 
-  it("room doors name the operational strength inside, capability-true", () => {
-    const doors = read("src/components/dashboard/RoomDoors.tsx");
-    expect(doors).toContain("caps.hasMeals");
-    expect(doors).toContain("Door check-in and your door team");
-    expect(doors).toContain("استقبال الضيوف عند الباب وفريقكم");
+  it("room strength lines live in the dictionary; no duplicate room-door cards (Rebuild38)", () => {
+    expect(en.roomNightLine).toContain("Door check-in and your door team");
+    expect(ar.roomNightLine).toContain("استقبال الضيوف عند الباب وفريقكم");
+    expect(read("src/components/Dashboard.tsx")).not.toContain("RoomDoors");
   });
 
   it("guest save says it saved, with units, and that nobody was messaged", () => {
     const gm = read("src/components/GuestManager.tsx");
     expect(gm).toContain("data-guests-saved");
-    expect(gm).toContain("Nobody has been messaged");
-    expect(gm).toContain("لم يتم إرسال أي رسالة");
+    expect(gm).toContain("dict.guestsSavedLine");
+    expect(en.guestsSavedLine).toContain("Nobody has been messaged");
+    expect(ar.guestsSavedLine).toContain("لم يتم إرسال أي رسالة");
   });
 
   it("guest ticket: one hall door, calendar is quiet", () => {

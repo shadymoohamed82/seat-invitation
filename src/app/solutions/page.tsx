@@ -145,9 +145,6 @@ export default async function SolutionsIndexPage() {
                   </p>
                   <h2 className="mt-2 text-center font-serif text-2xl font-semibold">{world.title}</h2>
                   <p className="mt-3 text-center font-semibold">{journey.who}</p>
-                  <p className="mx-auto mt-2 max-w-xl text-center leading-relaxed" style={{ color: "var(--w-muted)" }}>
-                    {journey.ritual}
-                  </p>
                   <p className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
                     <Link
                       href={localizedHref(solution.path, lang)}
@@ -181,9 +178,6 @@ export default async function SolutionsIndexPage() {
             <h2 className="chrome-title mt-2 text-2xl">
               {EGYPT_OCCASIONS_INDEX[lang].title}
             </h2>
-            <p className="chrome-ink-2 mx-auto mt-2 max-w-xl leading-relaxed">
-              {EGYPT_OCCASIONS_INDEX[lang].intro}
-            </p>
             <p className="mt-4">
               <Link
                 href={localizedHref(EGYPT_OCCASIONS_PATH, lang)}

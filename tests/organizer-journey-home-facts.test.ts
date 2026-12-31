@@ -9,6 +9,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { en } from "@/lib/i18n/en";
+import { ar } from "@/lib/i18n/ar";
 import { homeFactLine } from "@/components/dashboard/dashboardPlaces";
 import { guestsSummaryCounts } from "@/components/guests/GuestsSummary";
 
@@ -17,31 +19,31 @@ const stats = { invited: 128, confirmed: 86, pending: 30, declined: 12, arrived:
 
 describe("home fact line", () => {
   it("EN: confirmed/awaiting people with units, one line", () => {
-    const line = homeFactLine(stats, "en");
+    const line = homeFactLine(stats, en);
     expect(line).toContain("86 people confirmed");
     expect(line).toContain("30 people haven't replied");
   });
   it("AR: Arabic only, same facts", () => {
-    const line = homeFactLine(stats, "ar");
+    const line = homeFactLine(stats, ar);
     expect(line).toContain("86");
     expect(line).not.toMatch(/[A-Za-z]/);
   });
   it("waiting approval counted once — in Needs-you, not repeated in the fact line", () => {
     // Design40 S1 counts-once: approval is a Needs-you row; the
     // fact line must neither fold it into confirmed nor repeat it.
-    expect(homeFactLine({ ...stats, pendingApproval: 5 }, "en"))
+    expect(homeFactLine({ ...stats, pendingApproval: 5 }, en))
       .not.toContain("waiting for your approval");
-    expect(homeFactLine({ ...stats, pendingApproval: 5 }, "en"))
+    expect(homeFactLine({ ...stats, pendingApproval: 5 }, en))
       .toContain("86 people confirmed");
   });
   it("zero guests: honest start, no fake zeros wall", () => {
-    const line = homeFactLine({ invited: 0, confirmed: 0, pending: 0, declined: 0, arrived: 0, pendingApproval: 0 }, "en");
+    const line = homeFactLine({ invited: 0, confirmed: 0, pending: 0, declined: 0, arrived: 0, pendingApproval: 0 }, en);
     expect(line).toMatch(/add guests|share/i);
     expect(line).not.toContain("0 people confirmed");
   });
   it("arrived shown only once arrivals exist (night)", () => {
-    expect(homeFactLine(stats, "en")).not.toContain("arrived");
-    expect(homeFactLine({ ...stats, arrived: 40 }, "en")).toContain("40 people arrived");
+    expect(homeFactLine(stats, en)).not.toContain("arrived");
+    expect(homeFactLine({ ...stats, arrived: 40 }, en)).toContain("40 people arrived");
   });
   it("Dashboard renders it on Home", () => {
     expect(read("src/components/Dashboard.tsx")).toContain("homeFactLine");

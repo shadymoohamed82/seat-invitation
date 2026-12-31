@@ -6,6 +6,13 @@
  * opens that step and closes the previous one, so the Studio
  * never shows five open forms at once. Closed steps render no
  * controls at all — choice diet by construction, not hiding.
+ *
+ * Rebuild38: each open step ends with its ONE next action
+ * (StudioNextButton) in the thumb's reach, named for where it
+ * goes — the host never hunts the next summary row to move
+ * forward. A finished step wears a check in place of its
+ * number, so progress is read at a glance; the open step's
+ * marker is a filled dot, not a fake collapse toggle.
  */
 import type { ReactNode } from "react";
 
@@ -16,6 +23,7 @@ export default function StudioStep({
   title,
   summary,
   open,
+  done = false,
   onOpen,
   children,
 }: {
@@ -25,6 +33,8 @@ export default function StudioStep({
   title: string;
   summary: string;
   open: boolean;
+  /** This step's required work is in — check, not number. */
+  done?: boolean;
   onOpen: () => void;
   children: ReactNode;
 }) {
@@ -41,17 +51,49 @@ export default function StudioStep({
           open ? "border-[var(--chrome-accent-solid)]" : ""
         }`}
       >
-        <span className="eyebrow eyebrow-gold shrink-0">
-          {number} · {title}
+        <span className="eyebrow eyebrow-gold flex shrink-0 items-center gap-2">
+          <span
+            aria-hidden
+            className={`flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-bold ${
+              done || open ? "chrome-accent-solid border-transparent" : ""
+            }`}
+          >
+            {done && !open ? "✓" : number}
+          </span>
+          {title}
         </span>
         <span className="min-w-0 break-words text-end text-sm font-semibold">
           {summary}
         </span>
-        <span aria-hidden className="chrome-ink-2 shrink-0 font-bold">
-          {open ? "−" : "+"}
+        <span aria-hidden className="chrome-ink-2 shrink-0 text-xs font-bold">
+          {open ? "●" : "+"}
         </span>
       </button>
       {open && <div id={`${anchor}-panel`} role="region" aria-label={title} className="core-enter space-y-4 pt-4">{children}</div>}
     </section>
+  );
+}
+
+/** The one next action at the foot of an open step. */
+export function StudioNextButton({
+  label,
+  onNext,
+}: {
+  /** "Next: Names" — named for its destination. */
+  label: string;
+  onNext: () => void;
+}) {
+  return (
+    <div className="flex justify-end pt-1">
+      <button
+        type="button"
+        data-studio-next
+        onClick={onNext}
+        className="chrome-accent-solid min-h-11 rounded-full px-6 py-2.5 text-sm font-bold transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      >
+        {label}{" "}
+        <span aria-hidden className="inline-block rtl:rotate-180">→</span>
+      </button>
+    </div>
   );
 }

@@ -32,27 +32,23 @@ export interface DashboardPlaceDef {
   id: DashboardPlaceId;
   anchor: string;
   labelKey: "menuHome" | "menuGuests" | "menuInvitation" | "menuNight";
-  purposeEn: string;
-  purposeAr: string;
+  /** Dictionary key — copy never lives as bilingual literals here. */
+  purposeKey: "placePurposeHome" | "placePurposeGuests" | "placePurposeInvitation" | "placePurposeNight";
   distinctEn: string;
 }
 
 export const DASHBOARD_PLACES: readonly DashboardPlaceDef[] = [
   { id: "home", anchor: "place-home", labelKey: "menuHome",
-    purposeEn: "Where your occasion stands.",
-    purposeAr: "دي صورة مناسبتكم دلوقتي.",
+    purposeKey: "placePurposeHome",
     distinctEn: "who needs you" },
   { id: "guests", anchor: "place-guests", labelKey: "menuGuests",
-    purposeEn: "You know exactly who is coming.",
-    purposeAr: "عارفين بالظبط مين جاي.",
+    purposeKey: "placePurposeGuests",
     distinctEn: "who has not answered yet" },
   { id: "invitation", anchor: "place-invitation", labelKey: "menuInvitation",
-    purposeEn: "This is exactly what your guests see.",
-    purposeAr: "ده بالظبط اللي ضيوفكم بيشوفوه.",
+    purposeKey: "placePurposeInvitation",
     distinctEn: "the invitation itself" },
   { id: "night", anchor: "place-night", labelKey: "menuNight",
-    purposeEn: "Calm control before the doors open.",
-    purposeAr: "هدوء وسيطرة قبل ما الأبواب تفتح.",
+    purposeKey: "placePurposeNight",
     distinctEn: "ready for the night" },
 ];
 
@@ -73,8 +69,12 @@ export function visiblePlaces(caps: PlaceCaps): DashboardPlaceDef[] {
 export function sectionsForPlace(id: DashboardPlaceId, caps: PlaceCaps): string[] {
   switch (id) {
     case "home":
+      // Rebuild38: Today = verdict, Needs-you, one primary, then
+      // hall/seating behind ONE fold. Room-door cards deleted —
+      // the bottom bar / rail is the one way between rooms.
       return [
-        "ExceptionInbox", "StatsSection", "RoomDoors",
+        "ExceptionInbox", "StatsSection",
+        ...(caps.hasHall || caps.hasSeating ? ["HallSeatingFold"] : []),
         ...(caps.hasHall ? ["HallMapSection"] : []),
         ...(caps.hasSeating ? ["SeatingSections"] : []),
         // Cohesion22: capability choices are one quiet Home row
@@ -84,8 +84,12 @@ export function sectionsForPlace(id: DashboardPlaceId, caps: PlaceCaps): string[
         "SettingsForm:home",
       ];
     case "guests":
+      // Rebuild38: ONE guest operating surface — seat-request
+      // strip (only when it exists), the list with Add beside
+      // search and send/remind/approve on the row, meals as one
+      // strip, settings last behind More. No second send queue.
       return [
-        "GuestManager", "ApprovalQueue", "SendQueue",
+        "ApprovalQueue", "GuestManager",
         ...(caps.hasMeals ? ["MealCounts", "CateringFreeze"] : []),
         "SettingsForm:guests",
       ];
@@ -200,7 +204,7 @@ export function placeNextSteps(input: {
           : input.phase === "during"
             ? { href: "#place-guests", label: labels.menuGuests }
             : { href: "#links", label: labels.shareInvitation },
-    guests: { href: "#place-invitation", label: labels.menuInvitation },
+    guests: null,
     invitation: null,
     night: input.hasDoor
       ? { href: `/door?event=${input.eventId}`, label: labels.doorCheckIn }
@@ -220,34 +224,27 @@ export interface HomeFactStats {
  * folded into confirmed and never repeated in this line. Zero guests
  * is a starting line, not a wall of zeros.
  */
-export function homeFactLine(s: HomeFactStats, lang: "en" | "ar"): string {
-  if (s.invited === 0 && s.pendingApproval === 0) {
-    return lang === "ar"
-      ? "لسه مفيش ضيوف — ضيفوا ضيوفكم أو شاركوا رابط الدعوة."
-      : "No guests yet — add your guests or share the invitation link.";
-  }
+export interface HomeFactLabels {
+  factNoGuests: string;
+  factConfirmedOne: string; factConfirmedMany: string;
+  factPendingOne: string; factPendingMany: string;
+  factDeclinedOne: string; factDeclinedMany: string;
+  factArrivedOne: string; factArrivedMany: string;
+  factNoneConfirmed: string;
+}
+
+export function homeFactLine(s: HomeFactStats, labels: HomeFactLabels): string {
+  if (s.invited === 0 && s.pendingApproval === 0) return labels.factNoGuests;
   // Parts reconcile to invited (confirmed + awaiting + declined);
-  // a zero part is omitted, never a "0 people" wall — an event whose
-  // only people wait for approval, or where everyone declined, must
-  // not read as 0 confirmed / 0 awaiting. Approval itself stays
-  // named once, in Needs-you.
-  const people = (n: number, en1: string, enN: string, ar1: string, arN: string) =>
-    lang === "ar" ? (n === 1 ? ar1 : `${n} ${arN}`) : (n === 1 ? en1 : `${n} ${enN}`);
+  // a zero part is omitted, never a "0 people" wall. Approval
+  // itself stays named once, in Needs-you.
+  const people = (n: number, one: string, many: string) =>
+    n === 1 ? one : many.replace("{count}", String(n));
   const parts: string[] = [];
-  if (s.confirmed > 0) parts.push(people(s.confirmed,
-    "1 person confirmed", "people confirmed",
-    "شخص واحد أكّد الحضور", "شخصًا أكّدوا الحضور"));
-  if (s.pending > 0) parts.push(people(s.pending,
-    "1 person hasn't replied", "people haven't replied",
-    "شخص واحد لسه ما ردّش", "شخصًا لسه ما ردّوش"));
-  if (s.declined > 0) parts.push(people(s.declined,
-    "1 person can't come", "people can't come",
-    "شخص واحد اعتذر", "شخصًا اعتذروا"));
-  if (s.arrived > 0) parts.push(people(s.arrived,
-    "1 person arrived", "people arrived",
-    "شخص واحد وصل", "شخصًا وصلوا"));
-  if (parts.length === 0) {
-    return lang === "ar" ? "لسه محدش أكّد الحضور." : "No one has confirmed yet.";
-  }
+  if (s.confirmed > 0) parts.push(people(s.confirmed, labels.factConfirmedOne, labels.factConfirmedMany));
+  if (s.pending > 0) parts.push(people(s.pending, labels.factPendingOne, labels.factPendingMany));
+  if (s.declined > 0) parts.push(people(s.declined, labels.factDeclinedOne, labels.factDeclinedMany));
+  if (s.arrived > 0) parts.push(people(s.arrived, labels.factArrivedOne, labels.factArrivedMany));
+  if (parts.length === 0) return labels.factNoneConfirmed;
   return parts.join(" · ");
 }

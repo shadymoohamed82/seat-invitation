@@ -43,7 +43,7 @@ describe("P3 rooms by data", () => {
     expect(placeForHash("#links")).toBe("invitation");
   });
   it("one Needs-you + counts once on home; no readiness/AI strip surfaces", () => {
-    expect(sectionsForPlace("home", flagship)).toEqual(["ExceptionInbox", "StatsSection", "RoomDoors", "HallMapSection", "SeatingSections", "SettingsForm:home"]);
+    expect(sectionsForPlace("home", flagship)).toEqual(["ExceptionInbox", "StatsSection", "HallSeatingFold", "HallMapSection", "SeatingSections", "SettingsForm:home"]);
     const dash = read("src/components/Dashboard.tsx");
     expect(dash).not.toContain("EventReadiness");
     expect(dash).not.toContain("AiJourneyStrip");

@@ -176,6 +176,10 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
     : current?.role === "admin" ? (m.role === "member" || m.role === "viewer")
     : false;
 
+  // Rebuild38 order: invite waiting on you first, your teams and
+  // members (the operating surface), invite/assign, create a new
+  // team, owner manage/danger last. Role-true throughout: invite
+  // owner/admin only, manage owner only, remove mirrors server.
   return (
     <div className="mt-8 space-y-8">
       {error && <p className="text-sm font-semibold" role="alert">{dict.teamError}</p>}
@@ -194,25 +198,6 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
         </section>
       )}
       {joined && <p className="text-sm font-semibold" role="status">{dict.teamAcceptDone}</p>}
-
-      <section className="chrome-card p-5">
-        <h2 className="chrome-title text-2xl">{dict.teamCreateTitle}</h2>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80}
-            placeholder={dict.teamNamePlaceholder} aria-label={dict.teamNamePlaceholder}
-            className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm" />
-          <button type="button" disabled={busy || !name.trim()}
-            className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
-            onClick={() => void run(
-              () => api("/api/team/workspaces", { method: "POST", body: JSON.stringify({ name: name.trim() }) }),
-              (d: { workspace?: Workspace }) => {
-                if (!d.workspace?.id) return false;
-                setName(""); setSelected(d.workspace.id);
-              })}>
-            {dict.teamCreateAction}
-          </button>
-        </div>
-      </section>
 
       <section>
         <h2 className="chrome-title text-2xl">{dict.teamYourTeams}</h2>
@@ -359,81 +344,6 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
               )}
             </section>
           )}
-          {current.role === "owner" && (
-            <section className="chrome-card p-5">
-              <h2 className="chrome-title text-2xl">{dict.teamManageTitle}</h2>
-              <p className="mt-3 text-sm leading-relaxed chrome-ink-2">{dict.teamRenameWhat}</p>
-              <div className="mt-3 flex flex-wrap gap-3">
-                <input value={rename} onChange={(e) => setRename(e.target.value)} maxLength={80}
-                  aria-label={dict.teamNamePlaceholder}
-                  className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm" />
-                <button type="button" disabled={busy || !rename.trim() || rename.trim() === current.name}
-                  className="chrome-btn-secondary rounded-full px-5 py-3 text-sm font-bold"
-                  onClick={() => void run(() => api(`/api/team/workspaces/${current.id}`,
-                    { method: "PATCH", body: JSON.stringify({ name: rename.trim() }) }))}>
-                  {dict.teamSave}
-                </button>
-              </div>
-              {members.some((m) => m.role !== "owner") && (
-                <>
-                  <p className="mt-6 text-sm leading-relaxed chrome-ink-2">{dict.teamTransferWhat}</p>
-                  <div className="mt-3 flex flex-wrap gap-3">
-                    <select value={transferTo} onChange={(e) => { setTransferTo(e.target.value); setConfirming(null); }}
-                      aria-label={dict.teamTransferAction}
-                      className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm">
-                      <option value="">{dict.teamMembers}</option>
-                      {members.filter((m) => m.role !== "owner").map((m) => (
-                        <option key={m.accountId} value={m.accountId}>
-                          {(m.displayName || m.email || roleLabel(m.role))} · {roleLabel(m.role)} · {m.joinedAt.slice(0, 10)}
-                        </option>
-                      ))}
-                    </select>
-                    <button type="button" disabled={busy || !transferTo}
-                      className="chrome-btn-secondary rounded-full px-5 py-3 text-sm font-bold"
-                      onClick={() => setConfirming("transfer")}>
-                      {dict.teamTransferAction}
-                    </button>
-                  </div>
-                  {confirming === "transfer" && (
-                    <div className="mt-3 flex flex-wrap items-center gap-3" role="alert">
-                      <p className="text-sm font-semibold">{dict.teamTransferConfirm}</p>
-                      <button type="button" disabled={busy}
-                        className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold"
-                        onClick={() => void run(() => api(`/api/team/workspaces/${current.id}`,
-                          { method: "PATCH", body: JSON.stringify({ transferToAccountId: transferTo }) }),
-                          () => setConfirming(null))}>
-                        {dict.teamTransferAction}
-                      </button>
-                      <button type="button" disabled={busy} className="inline-flex min-h-11 items-center font-semibold underline"
-                        onClick={() => setConfirming(null)}>{dict.cancel}</button>
-                    </div>
-                  )}
-                </>
-              )}
-              <p className="mt-6 text-sm leading-relaxed chrome-ink-2">{dict.teamDeleteWhat}</p>
-              {confirming === "delete" ? (
-                <div className="mt-3 flex flex-wrap items-center gap-3" role="alert">
-                  <p className="text-sm font-semibold">{dict.teamDeleteConfirm}</p>
-                  <button type="button" disabled={busy}
-                    className="rounded-full px-5 py-2.5 text-sm font-bold"
-                    style={{ background: "var(--chrome-danger)", color: "var(--chrome-on-danger)" }}
-                    onClick={() => void run(() => api(`/api/team/workspaces/${current.id}`, { method: "DELETE" }),
-                      () => { setConfirming(null); setSelected(null); })}>
-                    {dict.teamDeleteAction}
-                  </button>
-                  <button type="button" disabled={busy} className="inline-flex min-h-11 items-center font-semibold underline"
-                    onClick={() => setConfirming(null)}>{dict.cancel}</button>
-                </div>
-              ) : (
-                <button type="button" disabled={busy}
-                  className="mt-3 inline-flex min-h-11 items-center font-semibold underline"
-                  style={{ color: "var(--chrome-danger)" }}
-                  onClick={() => setConfirming("delete")}>
-                  {dict.teamDeleteAction}
-                </button>
-              )}
-            </section>
-          )}
         </>
       )}
 
@@ -451,6 +361,100 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
           </ul>
         </section>
       )}
+      <section className="chrome-card p-5">
+        <h2 className="chrome-title text-2xl">{dict.teamCreateTitle}</h2>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80}
+            placeholder={dict.teamNamePlaceholder} aria-label={dict.teamNamePlaceholder}
+            className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm" />
+          <button type="button" disabled={busy || !name.trim()}
+            className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
+            onClick={() => void run(
+              () => api("/api/team/workspaces", { method: "POST", body: JSON.stringify({ name: name.trim() }) }),
+              (d: { workspace?: Workspace }) => {
+                if (!d.workspace?.id) return false;
+                setName(""); setSelected(d.workspace.id);
+              })}>
+            {dict.teamCreateAction}
+          </button>
+        </div>
+      </section>
+
+        {current && current.role === "owner" && (
+          <section className="chrome-card p-5">
+            <h2 className="chrome-title text-2xl">{dict.teamManageTitle}</h2>
+            <p className="mt-3 text-sm leading-relaxed chrome-ink-2">{dict.teamRenameWhat}</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <input value={rename} onChange={(e) => setRename(e.target.value)} maxLength={80}
+                aria-label={dict.teamNamePlaceholder}
+                className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm" />
+              <button type="button" disabled={busy || !rename.trim() || rename.trim() === current.name}
+                className="chrome-btn-secondary rounded-full px-5 py-3 text-sm font-bold"
+                onClick={() => void run(() => api(`/api/team/workspaces/${current.id}`,
+                  { method: "PATCH", body: JSON.stringify({ name: rename.trim() }) }))}>
+                {dict.teamSave}
+              </button>
+            </div>
+            {members.some((m) => m.role !== "owner") && (
+              <>
+                <p className="mt-6 text-sm leading-relaxed chrome-ink-2">{dict.teamTransferWhat}</p>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  <select value={transferTo} onChange={(e) => { setTransferTo(e.target.value); setConfirming(null); }}
+                    aria-label={dict.teamTransferAction}
+                    className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm">
+                    <option value="">{dict.teamMembers}</option>
+                    {members.filter((m) => m.role !== "owner").map((m) => (
+                      <option key={m.accountId} value={m.accountId}>
+                        {(m.displayName || m.email || roleLabel(m.role))} · {roleLabel(m.role)} · {m.joinedAt.slice(0, 10)}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" disabled={busy || !transferTo}
+                    className="chrome-btn-secondary rounded-full px-5 py-3 text-sm font-bold"
+                    onClick={() => setConfirming("transfer")}>
+                    {dict.teamTransferAction}
+                  </button>
+                </div>
+                {confirming === "transfer" && (
+                  <div className="mt-3 flex flex-wrap items-center gap-3" role="alert">
+                    <p className="text-sm font-semibold">{dict.teamTransferConfirm}</p>
+                    <button type="button" disabled={busy}
+                      className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold"
+                      onClick={() => void run(() => api(`/api/team/workspaces/${current.id}`,
+                        { method: "PATCH", body: JSON.stringify({ transferToAccountId: transferTo }) }),
+                        () => setConfirming(null))}>
+                      {dict.teamTransferAction}
+                    </button>
+                    <button type="button" disabled={busy} className="inline-flex min-h-11 items-center font-semibold underline"
+                      onClick={() => setConfirming(null)}>{dict.cancel}</button>
+                  </div>
+                )}
+              </>
+            )}
+            <p className="mt-6 text-sm leading-relaxed chrome-ink-2">{dict.teamDeleteWhat}</p>
+            {confirming === "delete" ? (
+              <div className="mt-3 flex flex-wrap items-center gap-3" role="alert">
+                <p className="text-sm font-semibold">{dict.teamDeleteConfirm}</p>
+                <button type="button" disabled={busy}
+                  className="rounded-full px-5 py-2.5 text-sm font-bold"
+                  style={{ background: "var(--chrome-danger)", color: "var(--chrome-on-danger)" }}
+                  onClick={() => void run(() => api(`/api/team/workspaces/${current.id}`, { method: "DELETE" }),
+                    () => { setConfirming(null); setSelected(null); })}>
+                  {dict.teamDeleteAction}
+                </button>
+                <button type="button" disabled={busy} className="inline-flex min-h-11 items-center font-semibold underline"
+                  onClick={() => setConfirming(null)}>{dict.cancel}</button>
+              </div>
+            ) : (
+              <button type="button" disabled={busy}
+                className="mt-3 inline-flex min-h-11 items-center font-semibold underline"
+                style={{ color: "var(--chrome-danger)" }}
+                onClick={() => setConfirming("delete")}>
+                {dict.teamDeleteAction}
+              </button>
+            )}
+          </section>
+        )}
     </div>
   );
 }

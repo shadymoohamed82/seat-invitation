@@ -46,6 +46,7 @@ import {
   StateFrame,
 } from "@/components/invite/InviteFlowStates";
 import identity from "@/components/identity33/identity.module.css";
+import { worldCtaStyle } from "@/components/invite/world-cta";
 
 export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   const { lang, dict } = useLang();
@@ -493,7 +494,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               type="button"
               onClick={() => void register()}
               disabled={busy || !name.trim() || attending === null || (!!event.hallSections && attending === true && !sectionId)}
-              className="night-cta-gold mt-4 min-h-14 w-full rounded-full px-6 py-4 text-base font-bold"
+              className={`${theme ? "" : "night-cta-gold "}mt-4 min-h-14 w-full rounded-full px-6 py-4 text-base font-bold`} style={theme ? worldCtaStyle(theme) : undefined}
             >
               {busy ? dict.pendingRegistering : filmPhase === "invitation" ? dict.filmReplyButton : dict.registerButton}
             </button>

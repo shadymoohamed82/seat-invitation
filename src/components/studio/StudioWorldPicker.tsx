@@ -25,6 +25,7 @@ import {
 import { OCCASION_WORLDS } from "@/lib/shared/occasion-worlds";
 import { formatEventDate } from "@/lib/i18n-client";
 import { sealInitials, worldObjectKind } from "./world-picker";
+import { radioKeyTarget } from "./studio-flow";
 
 type Palette = (typeof OCCASION_WORLDS)["wedding"]["palette"];
 
@@ -127,12 +128,14 @@ const NAME_CLASS: Record<StudioOccasion, string> = {
 function WorldCard({
   def,
   active,
+  tabbable,
   hostName,
   dateLabel,
   onPick,
 }: {
   def: StudioOccasionDef;
   active: boolean;
+  tabbable: boolean;
   hostName: string;
   dateLabel: string | null;
   onPick: (id: StudioOccasion) => void;
@@ -145,6 +148,7 @@ function WorldCard({
       type="button"
       role="radio"
       aria-checked={active}
+      tabIndex={tabbable ? 0 : -1}
       data-world-object={worldObjectKind(def.id)}
       onClick={() => onPick(def.id)}
       className="min-h-11 rounded-2xl border p-3 text-center shadow-sm transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
@@ -193,16 +197,33 @@ export default function StudioWorldPicker({
   label: string;
 }) {
   const { lang } = useLang();
+  const activeIndex = Math.max(
+    0,
+    STUDIO_OCCASIONS.findIndex((d) => d.id === value),
+  );
+  // WAI-ARIA radio contract: one tab stop, arrows move+select.
+  function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const target = radioKeyTarget(e.key, activeIndex, STUDIO_OCCASIONS.length, lang === "ar");
+    if (target === null) return;
+    e.preventDefault();
+    onPick(STUDIO_OCCASIONS[target].id);
+    requestAnimationFrame(() => {
+      e.currentTarget
+        .querySelectorAll<HTMLButtonElement>('[role="radio"]')
+        [target]?.focus();
+    });
+  }
   const when = date ? new Date(date) : null;
   const dateLabel =
     when && !Number.isNaN(when.getTime()) ? formatEventDate(when, lang) : null;
   return (
-    <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label={label}>
+    <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
       {STUDIO_OCCASIONS.map((def) => (
         <WorldCard
           key={def.id}
           def={def}
           active={value === def.id}
+          tabbable={value === def.id}
           hostName={hostName}
           dateLabel={dateLabel}
           onPick={onPick}

@@ -87,6 +87,8 @@ export default function GuestFilterBar({
   accessCount = 0,
   accessOnly = false,
   onAccessToggle,
+  onAddGuests,
+  addOpen = false,
 }: {
   filter: GuestFilter;
   onFilterChange: (filter: GuestFilter) => void;
@@ -100,6 +102,10 @@ export default function GuestFilterBar({
   accessCount?: number;
   accessOnly?: boolean;
   onAccessToggle?: (next: boolean) => void;
+  /** Rebuild38: Add is persistent beside search in this sticky
+   * bar — never buried under the list in a disclosure. */
+  onAddGuests?: () => void;
+  addOpen?: boolean;
 }) {
   const { dict, lang } = useLang();
   const active = isGuestFilterActive(filter) || accessOnly;
@@ -123,7 +129,8 @@ export default function GuestFilterBar({
         borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))",
       }}
     >
-      <div className="relative">
+      <div className="flex items-center gap-2">
+      <div className="relative min-w-0 flex-1">
         <input
           type="search"
           value={filter.query}
@@ -143,6 +150,18 @@ export default function GuestFilterBar({
             ×
           </button>
         )}
+      </div>
+      {onAddGuests && (
+        <button
+          type="button"
+          data-add-guests-button
+          aria-expanded={addOpen}
+          onClick={onAddGuests}
+          className="btn-gold min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-bold"
+        >
+          {dict.guestsAdd}
+        </button>
+      )}
       </div>
 
       {/* Queue chips: scroll on a phone, one line on desktop.

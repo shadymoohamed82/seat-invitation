@@ -1,0 +1,58 @@
+/**
+ * Rebuild38 lane D — guest primaries wear the invitation world.
+ * Pins: (1) worldCtaPair clears WCAG AA 4.5:1 for every wedding
+ * design theme (light + dark-derived) and the default theme;
+ * (2) no guest step with a theme paints its primary with the
+ * platform lime classes (btn-gold / night-cta-gold) — template
+ * worlds are independent of platform identity; state screens
+ * with no event/world known (InviteFlowStates) are the named
+ * exception; (3) door viewfinder is portrait-square for QR.
+ */
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { contrastRatio, worldCtaPair } from "@/components/invite/world-cta";
+import { DEFAULT_EVENT_THEME, toDarkTheme } from "@/lib/types";
+import { WEDDING_DESIGNS, designThemeFor } from "@/lib/shared/wedding-design";
+
+describe("world CTA contrast", () => {
+  it("default theme light + dark clear AA", () => {
+    for (const t of [DEFAULT_EVENT_THEME, toDarkTheme(DEFAULT_EVENT_THEME)]) {
+      const { background, color } = worldCtaPair(t);
+      expect(contrastRatio(background, color)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it("every wedding design, light + dark, clears AA", () => {
+    expect(WEDDING_DESIGNS.length).toBeGreaterThan(0);
+    for (const d of WEDDING_DESIGNS) {
+      for (const base of [DEFAULT_EVENT_THEME, toDarkTheme(DEFAULT_EVENT_THEME)]) {
+        const { background, color } = worldCtaPair(designThemeFor(d.id, base));
+        expect(contrastRatio(background, color), d.id).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+  it("hostile accents still clear AA", () => {
+    for (const goldDeep of ["#c8f542", "#ffffff", "#000000", "#f5d90a", "#7c3aed"]) {
+      const { background, color } = worldCtaPair({ ...DEFAULT_EVENT_THEME, goldDeep, gold: goldDeep });
+      expect(contrastRatio(background, color), goldDeep).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe("no platform lime inside guest worlds", () => {
+  const themed = [
+    "InviteScreen", "ConfirmStep", "HallStep", "ChangeStep",
+    "EntryCard", "HallInviteMoment", "StatusScreens", "GuestAsk",
+  ];
+  for (const name of themed) {
+    it(`${name} primary is world-painted`, () => {
+      const src = readFileSync(`src/components/invite/${name}.tsx`, "utf8");
+      expect(src).not.toMatch(/className=(?:"|`)[^"`]*\b(btn-gold|night-cta-gold)\b/);
+      expect(src).toContain("worldCtaStyle(theme)");
+    });
+  }
+  it("door viewfinder is portrait for QR, video on wide", () => {
+    const src = readFileSync("src/components/door/door-scan-sections.tsx", "utf8");
+    expect(src).toContain("aspect-[4/5]");
+    expect(src).toContain("sm:aspect-video");
+  });
+});

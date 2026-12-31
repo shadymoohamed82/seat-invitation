@@ -130,18 +130,14 @@ const COPY = {
     rsvpSub: "of 120 · sample night",
     seatChip: "Seats set",
     seatSub: "Every guest knows their place before they arrive",
-    bentoLabel: "The night, handled",
-    bentoReplies: "guests confirmed",
-    bentoRepliesSub: "Sample night — replies land beside a name, the moment they happen.",
-    bentoHall: "Your hall, seat by seat",
-    bentoHallSub: "Tables, aisles and every seat on one clear map.",
-    bentoSeal: "Sealed by the couple",
-    bentoSealSub: "One tap on the seal and the invitation opens.",
-    bentoLink: "From first link to last guest",
-    bentoLinkSub: "Organizer, venue and door team — one shared night, each part only if you switch it on.",
-    bentoZero: "automatic sends",
+    stepsLabel: "How it works",
+    steps: [
+      ["Pick your occasion", "Wedding, engagement, birthday, graduation — or a night you organize for others."],
+      ["Make it yours, share one link", "Your names, photos and place. You send the link yourself — nothing is ever sent for you."],
+      ["Replies land beside a name", "Hall, seating, meals and door check only if you switch them on. Off means absent, not greyed out."],
+    ],
     subline:
-      "Your guests feel the night from the first tap — and you hold it calmly, from the first reply to the last arrival. Only what your night needs.",
+      "Guests feel the night from the first tap. You hold it calmly — first reply to last arrival, only what your night needs.",
     ctaGuest: "Start your occasion",
     sampleLink: "See a sample night",
     faceGuest: "As a guest",
@@ -161,16 +157,12 @@ const COPY = {
     entrancesTitle: "Which one sounds like you?",
     invitations: "I'm celebrating",
     invitationsWhat:
-      "Weddings, engagements, birthdays and graduations — your names and photos, one link for everyone. Confirmation only is a complete way to do it.",
+      "Wedding, engagement, birthday or graduation — your names and photos, one link for everyone. Confirmation only is complete.",
     invitationsStep: "See the invitations",
     organizing: "I'm organizing for others",
     organizingWhat:
-      "Companies, conferences and halls — one occasion, managed end to end under your account, each part only if you switch it on.",
-    organizingReuse:
-      "Your team, halls and settings come with you to every night.",
+      "Companies, conferences and halls — guests, seating and door under your account, each part only if you switch it on. Your team and halls come back with you.",
     organizingStep: "Start organizing",
-    nothingSent:
-      "You share the link yourself — nothing is ever sent for you.",
     guestUtility: "Got an invitation link and lost it?",
     doorUtility: "Working the door tonight? Open the door link your organizer sent you",
   },
@@ -185,18 +177,14 @@ const COPY = {
     rsvpSub: "من 120 · ليلة تجريبية",
     seatChip: "المقاعد جاهزة",
     seatSub: "مكان كل ضيف معروف قبل ما يوصل",
-    bentoLabel: "الليلة متدبّرة",
-    bentoReplies: "ضيف أكّدوا حضورهم",
-    bentoRepliesSub: "ليلة تجريبية — الردود بتوصل جنب اسم صاحبها لحظة ما تحصل.",
-    bentoHall: "قاعتك، مقعد مقعد",
-    bentoHallSub: "الترابيزات والممرات وكل مقعد على خريطة واحدة واضحة.",
-    bentoSeal: "دعوة بختم العروسين",
-    bentoSealSub: "الضيف يدوس الختم، الدعوة تفتح قدامه.",
-    bentoLink: "من أول لينك لآخر ضيف",
-    bentoLinkSub: "منظّم وقاعة وفريق باب — كلهم على نفس الليلة، وكل جزء بس لو شغّلته.",
-    bentoZero: "إرسال تلقائي",
+    stepsLabel: "بتشتغل إزاي؟",
+    steps: [
+      ["اختار مناسبتك", "فرح أو خطوبة أو عيد ميلاد أو تخرج — أو ليلة بتنظّمها لغيرك."],
+      ["اعملها على ذوقك، وشارك لينك واحد", "أسمائكم وصوركم ومكانكم. وإنت اللي بتبعت اللينك بنفسك — مفيش حاجة بتتبعت مكانك أبدًا."],
+      ["الردود بتوصل جنب اسم صاحبها", "القاعة والمقاعد والوجبات والباب بس لو شغّلتهم. اللي مقفول مش موجود، مش باهت."],
+    ],
     subline:
-      "ضيوفك يحسّوا بالليلة من أول دوسة — وإنت ماسكها بهدوء، من أول رد لآخر وصول. اللي ليلتك محتاجاه بس.",
+      "ضيوفك يحسّوا بالليلة من أول دوسة، وإنت ماسكها بهدوء — من أول رد لآخر وصول، واللي ليلتك محتاجاه بس.",
     ctaGuest: "ابدأ مناسبتك",
     sampleLink: "شوف ليلة تجريبية",
     faceGuest: "كضيف",
@@ -216,14 +204,12 @@ const COPY = {
     entrancesTitle: "إنت مين فيهم؟",
     invitations: "أنا بحتفل",
     invitationsWhat:
-      "أفراح وخطوبة وأعياد ميلاد وتخرج — أسمائكم وصوركم، ولينك واحد للكل. والتأكيد بس طريقة كاملة تمامًا.",
+      "فرح أو خطوبة أو عيد ميلاد أو تخرج — أسمائكم وصوركم، ولينك واحد للكل. والتأكيد بس كفاية وكامل.",
     invitationsStep: "شوف الدعوات",
     organizing: "أنا بنظّم لغيري",
     organizingWhat:
-      "شركات ومؤتمرات وقاعات — مناسبة واحدة تتدبّر من أولها لآخرها تحت حسابك، وكل جزء بس لو شغّلته.",
-    organizingReuse: "فريقك وقاعاتك وإعداداتك بييجوا معاك كل ليلة.",
+      "شركات ومؤتمرات وقاعات — ضيوف ومقاعد وباب تحت حسابك، وكل جزء بس لو شغّلته. وفريقك وقاعاتك بيرجعوا معاك.",
     organizingStep: "ابدأ التنظيم",
-    nothingSent: "إنت اللي بتشارك اللينك بنفسك — ومفيش حاجة بتتبعت مكانك أبدًا.",
     guestUtility: "وصلك لينك دعوة وضاع منك؟",
     doorUtility: "شغال على الباب الليلة؟ افتح لينك الباب اللي المنظّم بعتهولك",
   },
@@ -325,34 +311,30 @@ export default async function Home() {
         </TwoFaceArtefact>
       </section>
 
-      {/* Bento proof: tile size = hierarchy. Sample numbers are
-          labelled sample; zero automatic sends is the trust tile
-          (the old standalone sentence lives here, once). */}
-      <section data-bento-proof aria-label={copy.bentoLabel} className="scene-bento">
-        <div className="grid gap-4 sm:grid-cols-6">
-          <div className="bento-tile bento-vivid sm:col-span-3">
-            <span className="bento-big">84</span>
-            <p className="bento-title">{copy.bentoReplies}</p>
-            <p>{copy.bentoRepliesSub}</p>
-          </div>
-          <div className="bento-tile bento-deep sm:col-span-3">
-            <p className="bento-title">{copy.bentoHall}</p>
-            <p>{copy.bentoHallSub}</p>
-          </div>
-          <div className="bento-tile bento-paper sm:col-span-2">
-            <p className="bento-title">{copy.bentoSeal}</p>
-            <p>{copy.bentoSealSub}</p>
-          </div>
-          <div className="bento-tile bento-blue sm:col-span-2">
-            <p className="bento-title">{copy.bentoLink}</p>
-            <p>{copy.bentoLinkSub}</p>
-          </div>
-          <div className="bento-tile bento-deep sm:col-span-2">
-            <span className="bento-big">0</span>
-            <p className="bento-title">{copy.bentoZero}</p>
-            <p data-nothing-sent>{copy.nothingSent}</p>
-          </div>
-        </div>
+      {/* Rebuild38: the five-tile bento repeated the hero chips
+          (84 replies, hall, seal, door) and the doors below —
+          deleted. In its place, the one thing a stranger still
+          needs: how it works, in three plain steps (the
+          Partiful/Luma/Paperless lesson — create, share,
+          track — in our words, nothing copied). The
+          nothing-sent promise lives once, inside step two. */}
+      <section data-how-it-works aria-label={copy.stepsLabel} className="mx-auto mt-4 max-w-6xl px-1 pb-2 pt-8 sm:pt-10">
+        <h2 className="section-title text-center">{copy.stepsLabel}</h2>
+        <ol className="mt-6 grid gap-4 text-start sm:grid-cols-3 sm:gap-5">
+          {copy.steps.map(([title, body], i) => (
+            <li
+              key={title}
+              {...(i === 1 ? { "data-nothing-sent": true } : {})}
+              className="chrome-card p-5 sm:p-6"
+            >
+              <span aria-hidden="true" className="text-sm font-extrabold tabular-nums opacity-60">
+                {i + 1}
+              </span>
+              <h3 className="mt-1 text-base font-bold leading-snug">{title}</h3>
+              <p className="chrome-ink-2 mt-1.5 text-sm leading-relaxed">{body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
       </div>
 
@@ -375,7 +357,6 @@ export default async function Home() {
             <span aria-hidden="true" className="door-visual door-visual-rows"><i /><i /><i /></span>
             <h3 className="mt-4 text-xl font-bold leading-snug">{copy.organizing}</h3>
             <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingWhat}</span>
-            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingReuse}</span>
             <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-4 text-sm font-bold">
               <span>{copy.organizingStep}</span>
               <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />

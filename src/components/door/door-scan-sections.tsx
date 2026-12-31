@@ -100,7 +100,7 @@ const scanBlock = (
                   ref={videoRef}
                   playsInline
                   muted
-                  className="aspect-video w-full rounded-xl bg-black object-cover"
+                  className="aspect-[4/5] max-h-[62dvh] w-full rounded-xl bg-black object-cover sm:aspect-video"
                 />
                 {/* Aiming frame: the guest's code goes inside the
                     corners — alignment is the scan, in a rush. */}

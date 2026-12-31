@@ -18,10 +18,8 @@
  * and a zero is never a ghost strip nagging for work that does
  * not exist (persona-true: nothing forced, no ghost UI).
  *
- * Copy is local (dictionaries at their cap, the spine precedent);
- * purity pinned by tests/shape-s5-today.test.ts.
+ * Copy lives in the dictionary (today* keys, Rebuild38).
  */
-import type { Lang } from "@/lib/i18n-core";
 import type { HomeEvent, HomeNeed } from "./organizer-home";
 
 export interface PreparedCounts {
@@ -92,46 +90,3 @@ export function deriveToday(input: {
     preparedWaiting,
   };
 }
-
-export const TODAY_COPY: Record<Lang, Record<string, string>> = {
-  en: {
-    title: "Today",
-    tonight: "Tonight",
-    nextUp: "Next up",
-    confirmedOf: "{confirmed} of {invited} people confirmed",
-    needsSummary: "{count} people need you",
-    needsSummaryOne: "1 person needs you",
-    preparedWaiting: "{count} prepared and waiting for your decision",
-    preparedWaitingOne: "1 thing prepared and waiting for your decision",
-    preparedWhat: "Reminders and drafts the platform prepared. Nothing is sent for you.",
-    reviewPrepared: "Review what is waiting",
-    stepApprovals: "Decide who is confirmed",
-    stepNonResponders: "See who has not replied",
-    stepDeadline: "Check the numbers deadline",
-    stepOpenNext: "Open this occasion",
-    stepCreate: "Create your first occasion",
-    emptyTitle: "Your first occasion starts here",
-    emptyWhat: "Pick a design, add your names, and share one link. Everything else is your choice.",
-    allClear: "Nothing needs you. The next occasion is ready when you are.",
-  },
-  ar: {
-    title: "اليوم",
-    tonight: "الليلة",
-    nextUp: "اللي جاي",
-    confirmedOf: "{confirmed} من {invited} شخص أكّدوا الحضور",
-    needsSummary: "{count} شخص محتاجينك",
-    needsSummaryOne: "شخص واحد محتاجك",
-    preparedWaiting: "{count} حاجة جاهزة ومستنية قرارك",
-    preparedWaitingOne: "حاجة واحدة جاهزة ومستنية قرارك",
-    preparedWhat: "تذكيرات ومسودات المنصة جهزتها. مفيش حاجة بتتبعت بدالك.",
-    reviewPrepared: "راجع اللي مستنيك",
-    stepApprovals: "قرر مين اتأكد حضوره",
-    stepNonResponders: "شوف مين لسه ماردش",
-    stepDeadline: "راجع ميعاد الأرقام النهائية",
-    stepOpenNext: "افتح المناسبة دي",
-    stepCreate: "اعمل أول مناسبة ليك",
-    emptyTitle: "أول مناسبة ليك تبدأ من هنا",
-    emptyWhat: "اختار تصميم، حط أسماءكم، وشارك رابط واحد. الباقي كله اختيارك.",
-    allClear: "مفيش حاجة محتاجاك. المناسبة اللي جاية جاهزة لما تبقى جاهز.",
-  },
-};

@@ -46,7 +46,9 @@ describe("design32 celebration landing", () => {
     expect(page).toContain("promise-thin");
     expect(page).toContain("One night, from the invitation to the door.");
     expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
-    expect(header).toContain("scene-nav");
+    expect(header).toContain("data-public-nav-desktop");
+    expect(header).toContain("data-public-nav-mobile");
+    expect(header).not.toContain('className="scene-nav');
     expect(header).toContain("currentPath"); // Coherence36 one nav grammar
     expect(scene).toContain("var(--scene-display)");
   });
@@ -60,11 +62,12 @@ describe("design32 celebration landing", () => {
     expect(scene).toContain('[dir="rtl"] .night-card-hall');
   });
 
-  it("bento proof: size hierarchy, sample labelled, zero sends once", () => {
-    expect(count(page, "data-bento-proof")).toBe(1);
-    expect(count(page, "bento-tile")).toBe(5);
-    expect(page).toContain("sm:col-span-3");
-    expect(page).toContain("Sample night");
+  it("how it works: three steps replace the repeating bento (Rebuild38)", () => {
+    expect(count(page, "data-bento-proof")).toBe(0);
+    expect(count(page, "data-how-it-works")).toBe(1);
+    expect(page).toContain("How it works");
+    expect(page).toContain("بتشتغل إزاي؟");
+    expect(page).toContain("sample night");
     expect(page).toContain("ليلة تجريبية");
     expect(count(page, "data-nothing-sent")).toBe(1);
     expect(page).not.toMatch(/trusted by|testimonial|rated \d/i);

@@ -10,24 +10,25 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DASHBOARD_PLACES } from "@/components/dashboard/dashboardPlaces";
+import { en } from "@/lib/i18n/en";
+import { ar } from "@/lib/i18n/ar";
 
 const read = (p: string) => readFileSync(p, "utf8");
 describe("sections say what they do", () => {
   it("every dashboard place carries a plain purpose line, EN/AR pure", () => {
     for (const grp of DASHBOARD_PLACES) {
-      expect(grp.purposeEn, grp.id).toMatch(/[A-Za-z]/);
-      expect(grp.purposeEn, grp.id).not.toMatch(/[؀-ۿ]/);
-      expect(grp.purposeAr, grp.id).toMatch(/[؀-ۿ]/);
-      expect(grp.purposeAr, grp.id).not.toMatch(/[A-Za-z]/);
+      expect(en[grp.purposeKey], grp.id).toMatch(/[A-Za-z]/);
+      expect(en[grp.purposeKey], grp.id).not.toMatch(/[؀-ۿ]/);
+      expect(ar[grp.purposeKey], grp.id).toMatch(/[؀-ۿ]/);
+      expect(ar[grp.purposeKey], grp.id).not.toMatch(/[A-Za-z]/);
     }
     const group = read("src/components/dashboard/DashboardPlace.tsx");
-    expect(group).toContain("purposeAr");
-    expect(group).toContain("purposeEn");
+    expect(group).toContain("dict[def.purposeKey]");
   });
 
-  it("room doors mounted on home; readiness surface deleted (P3)", () => {
+  it("no duplicate room-door cards on Today; readiness surface deleted (Rebuild38)", () => {
     const dash = read("src/components/Dashboard.tsx");
-    expect(dash).toContain("RoomDoors");
+    expect(dash).not.toContain("RoomDoors");
     expect(dash).not.toContain("EventReadiness");
   });
 

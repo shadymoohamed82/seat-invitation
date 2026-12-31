@@ -61,6 +61,7 @@ import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 
 export { CountUp } from "./EntryCountUp";
 import { CountUp } from "./EntryCountUp";
+import { worldCtaStyle } from "./world-cta";
 export default function EntryCard({
   guest,
   event,
@@ -515,7 +516,7 @@ export default function EntryCard({
                 {dict.declineConfirmYes}
               </button>
               <button type="button" onClick={onCancelWithdraw}
-                className="btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold">
+                className="min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold" style={worldCtaStyle(theme)}>
                 {dict.declineConfirmNo}
               </button>
             </div>

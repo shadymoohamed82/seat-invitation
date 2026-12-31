@@ -48,12 +48,12 @@ describe("seatless WhatsApp copy", () => {
   it("both send surfaces branch on the event shape, host-tap only", () => {
     const links = read("src/components/dashboard/LinksPanel.tsx");
     expect(links).toContain("hasSeating ? dict.inviteMessage : dict.inviteMessageSeatless");
-    const queue = read("src/components/dashboard/SendQueue.tsx");
-    expect(queue).toContain("dict.inviteMessageSeatless");
-    expect(queue).toContain("dict.reminderMessageSeatless");
-    expect(queue).toContain("hasSeating?: boolean");
+    const queue = read("src/components/guests/guest-send.ts");
+    expect(queue).toContain("labels.inviteMessageSeatless");
+    expect(queue).toContain("labels.reminderMessageSeatless");
+    expect(queue).toContain("hasSeating: boolean");
     const dash = read("src/components/Dashboard.tsx");
-    expect(dash).toContain("hasSeating={d.seating} />");
+    expect(dash).toContain("hasSeating={d.seating} reminded={d.reminded}");
     // No auto-send introduced: still wa.me links the host taps.
     expect(links).toContain("wa.me");
     expect(queue).toContain("wa.me");

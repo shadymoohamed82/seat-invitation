@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { guestChipsFor, type GuestChip } from "@/lib/shared/guest-qa";
 import type { VenueTheme } from "@/lib/types";
+import { worldCtaStyle } from "./world-cta";
 
 const CHIP_LABEL: Record<GuestChip, string> = {
   where: "askChipWhere", when: "askChipWhen", seat: "askChipSeat",
@@ -43,7 +44,6 @@ export default function GuestAsk({
   const [lastQuestion, setLastQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
-  void theme;
   const chips = guestChipsFor({ status, hasSeat, hasMeal });
 
   const ask = async (body: { chip?: GuestChip; question?: string }) => {
@@ -110,7 +110,7 @@ export default function GuestAsk({
               }
             }} />
           <button type="button" disabled={busy || !question.trim()}
-            className="btn-gold min-h-11 shrink-0 rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50"
+            className="min-h-11 shrink-0 rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50" style={worldCtaStyle(theme)}
             onClick={() => {
               void ask({ question: question.trim() });
               setQuestion("");

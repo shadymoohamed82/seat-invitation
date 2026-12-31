@@ -89,14 +89,14 @@ export const SOLUTIONS_CHROME: Record<
 > = {
   en: {
     home: "Home",
-    solutions: "Solutions",
+    solutions: "Who it's for",
     otherWorlds: "Planning something else?",
     sample: "See the sample",
     egyptOccasions: "Occasions in Egypt",
   },
   ar: {
     home: "الرئيسية",
-    solutions: "الحلول",
+    solutions: "لمين؟",
     otherWorlds: "بتخطط لحاجة تانية؟",
     sample: "شوف النموذج",
     egyptOccasions: "مناسبات في مصر",
@@ -108,7 +108,7 @@ export const SOLUTIONS_INDEX: Record<
   { title: string; metaTitle: string; metaDescription: string; intro: string }
 > = {
   en: {
-    title: "One platform, four kinds of night",
+    title: "Who is your night for?",
     metaTitle: "Event invitation solutions for weddings, companies, conferences and venues",
     metaDescription:
       "Digital invitations, replies, seating and door check-in for weddings, company dinners, conferences and halls in Egypt — in Arabic and English, with nothing forced.",
@@ -116,7 +116,7 @@ export const SOLUTIONS_INDEX: Record<
       "Pick the night you are planning. Each world starts from the way that night really works, and every extra — a hall, seating, meals, a door check — stays your choice.",
   },
   ar: {
-    title: "منصة واحدة، وأربع ليالٍ مختلفة",
+    title: "ليلتك لمين؟",
     metaTitle: "حلول دعوات للفرح والشركات والمؤتمرات والقاعات",
     metaDescription:
       "دعوات إلكترونية وردود ومقاعد واستقبال عند الباب للأفراح وعشاء الشركات والمؤتمرات والقاعات في مصر — بالعربي والإنجليزي، ومن غير أي حاجة مفروضة.",

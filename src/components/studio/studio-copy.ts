@@ -1,0 +1,59 @@
+/**
+ * Rebuild38 studio copy — local EN/AR pairs for the flow
+ * words the shared dictionary does not carry (the StudioCurtain
+ * precedent). Language purity: EN English only, AR Arabic only.
+ * Every line is one plain instruction or one honest state —
+ * no internal feature names, no repeated reassurance.
+ */
+import type { Lang } from "@/lib/i18n-client";
+
+export const STUDIO_COPY = {
+  en: {
+    title: "Make your invitation",
+    sub: "Names, a look, a date — then publish. Everything else is your choice, and nothing is sent for you.",
+    next: "Next",
+    notYet: "Not yet",
+    addDatePlace: "Add the date",
+    optional: "optional",
+    required: "needed to publish",
+    missingNames: "Add the names",
+    missingDate: "Add the date",
+    missingBoth: "Add the names and the date to publish",
+    readyToPublish: "Ready — publish when you are",
+    changePhoto: "Change photo",
+    photoWorking: "Preparing your photo…",
+    datePast: "That date has passed — pick a day still to come.",
+    nameNeeded: "Your guests need to know whose night this is.",
+    undo: "Undo",
+    removedRow: "Programme row removed.",
+    row: "Row",
+    setupTitle: "Your setup",
+    tapToChange: "Tap either choice to change it. The rest is simply true — add a hall, meals or a door check later, only if you want them.",
+    stillNeeded: "Still needed before publishing:",
+  },
+  ar: {
+    title: "اعمل دعوتك",
+    sub: "الأسامي والشكل والتاريخ — وبعدين انشر. كل حاجة تانية اختيارك، ومفيش حاجة بتتبعت مكانك.",
+    next: "اللي بعده",
+    notYet: "لسه",
+    addDatePlace: "حط التاريخ",
+    optional: "اختياري",
+    required: "لازم عشان تنشر",
+    missingNames: "حط الأسامي",
+    missingDate: "حط التاريخ",
+    missingBoth: "حط الأسامي والتاريخ عشان تنشر",
+    readyToPublish: "جاهزة — انشر لما تكون جاهز",
+    changePhoto: "غيّر الصورة",
+    photoWorking: "بنجهّز صورتك…",
+    datePast: "التاريخ ده عدّى — اختار يوم لسه جاي.",
+    nameNeeded: "ضيوفك محتاجين يعرفوا دي ليلة مين.",
+    undo: "رجّع",
+    removedRow: "اتشالت فقرة من البرنامج.",
+    row: "فقرة",
+    setupTitle: "إعدادك",
+    tapToChange: "دوس على أي اختيار عشان تغيّره. والباقي حقيقة بسيطة — القاعة أو الأكل أو التأكد عند الباب ممكن يتضافوا بعدين، لو حبيت بس.",
+    stillNeeded: "لسه ناقص قبل النشر:",
+  },
+} as const satisfies Record<Lang, Record<string, string>>;
+
+export type StudioCopy = (typeof STUDIO_COPY)[Lang];

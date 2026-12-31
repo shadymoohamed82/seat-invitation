@@ -5,6 +5,8 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { en } from "@/lib/i18n/en";
+import { ar } from "@/lib/i18n/ar";
 
 const read = (p: string) => readFileSync(p, "utf8");
 
@@ -39,14 +41,14 @@ import { homeFactLine } from "@/components/dashboard/dashboardPlaces";
 describe("REC-6E organizer fact line singular (screenshot-found)", () => {
   const s = { invited: 2, confirmed: 1, pending: 1, declined: 0, arrived: 1, pendingApproval: 0 };
   it("EN uses person/hasn't for one", () => {
-    const line = homeFactLine(s, "en");
+    const line = homeFactLine(s, en);
     expect(line).toContain("1 person confirmed");
     expect(line).toContain("1 person hasn't replied");
     expect(line).toContain("1 person arrived");
     expect(line).not.toContain("1 people");
   });
   it("AR uses singular verb for one", () => {
-    const line = homeFactLine(s, "ar");
+    const line = homeFactLine(s, ar);
     expect(line).toContain("شخص واحد أكّد الحضور");
     expect(line).toContain("شخص واحد لسه ما ردّش");
     expect(line).toContain("شخص واحد وصل");

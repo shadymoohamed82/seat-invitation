@@ -19,7 +19,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 import "@/lib/i18n";
 import { getDict } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
-import RoomDoors, { PhaseLine } from "@/components/dashboard/RoomDoors";
+import PhaseLine from "@/components/dashboard/PhaseLine";
+import { visiblePlaces } from "@/components/dashboard/dashboardPlaces";
 import ExceptionInbox from "@/components/dashboard/ExceptionInbox";
 import { StateNotice, VerdictLine } from "@/components/shared/room-state";
 import type { PlaceCaps } from "@/components/dashboard/dashboardPlaces";
@@ -35,22 +36,11 @@ function render(lang: "en" | "ar", el: React.ReactElement): string {
   );
 }
 
-describe("lane C — bento room cards, Night absent door-off", () => {
-  it("door-off: two spatial cards, Guests wide, no Night ghost (EN+AR)", () => {
-    for (const lang of ["en", "ar"] as const) {
-      const html = render(lang, React.createElement(RoomDoors, { caps: doorOff } as never));
-      expect(html).toContain('data-room-doors="2"');
-      expect(html).not.toContain('data-room-door="night"');
-      expect(html.match(/chrome-card/g)).toHaveLength(2);
-      expect(html).toContain("sm:col-span-2");
-      expect(html).toContain(getDict(lang).menuGuests.replace("&", "&amp;"));
-    }
-  });
-  it("door-on: three cards, Night present with its state line", () => {
-    const html = render("en", React.createElement(RoomDoors, { caps: flagship } as never));
-    expect(html).toContain('data-room-doors="3"');
-    expect(html).toContain('data-room-door="night"');
-    expect(html).toContain("Door check-in and your door team");
+describe("lane C — rooms by data, Night absent door-off (Rebuild38: no room-door cards)", () => {
+  it("door-off: three rooms, no Night ghost; door-on adds Night", () => {
+    expect(visiblePlaces(doorOff).map((p) => p.id)).toEqual(["home", "guests", "invitation"]);
+    expect(visiblePlaces(flagship).map((p) => p.id)).toEqual(["home", "guests", "invitation", "night"]);
+    expect(read("src/components/Dashboard.tsx")).not.toContain("RoomDoors");
   });
 });
 

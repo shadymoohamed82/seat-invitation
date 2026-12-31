@@ -10,23 +10,28 @@ import { useLang } from "@/components/LanguageProvider";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { publishAiPanelPreviewFacts, registerAiDesignHandler } from "@/lib/ai-panel-bridge";
 import { isWeddingDesignId, type WeddingDesignId } from "@/lib/shared/wedding-design";
-import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
+import { fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import { MAX_WEDDING_PHOTO_BYTES, type EditorSectionId } from "@/lib/shared/wedding-film";
-import { occasionEditorSections, type PreviewPart } from "@/lib/shared/invitation-editor";
+import type { PreviewPart } from "@/lib/shared/invitation-editor";
 import {
   STUDIO_DRAFT_KEY, STUDIO_OCCASIONS, claimPlan, defaultStudioDraft,
   repickStudioOccasion, studioDirectionIds, isMeaningfulStudioDraft,
   parseStudioDraft, serializeStudioDraft,
   type StudioDraft, type StudioOccasion,
 } from "@/lib/shared/studio-draft";
-import StudioStep from "./StudioStep";
+import StudioStep, { StudioNextButton } from "./StudioStep";
+import {
+  mergeExamplePreserving, studioFieldForPreviewPart,
+  studioMissing, studioNextStep, type StudioMissing,
+} from "./studio-flow";
+import { STUDIO_COPY } from "./studio-copy";
 import { StateNotice, roomFieldClass, scrollBehavior } from "@/components/shared/room-state";
 import StudioPreviewColumn from "./StudioPreviewColumn";
 import { studioStepForPreviewPart } from "./preview-tap";
 import StudioShare from "./StudioShare";
 import { StudioResumeNotices, useStudioPublish } from "./studio-publish-flow";
 import StudioChips from "./StudioChips";
-import ProgrammeOrder from "./ProgrammeOrder";
+import StudioDetails from "./StudioDetails";
 import StudioWorldPicker from "./StudioWorldPicker";
 import StudioLookPicker from "./StudioLookPicker";
 import { studioHasMoreLooks, studioLookPatch } from "@/lib/shared/studio-looks";
@@ -38,14 +43,6 @@ import {
   exampleStudioDraft, studioGuideState, type StudioGuideStepId,
 } from "@/lib/shared/studio-guide";
 
-const SECTION_LABEL = {
-  countdown: "editorSectionCountdown",
-  programme: "editorSectionProgramme",
-  location: "editorSectionLocation",
-  // Gallery/music are not offered here: Studio cannot add that
-  // content, so a toggle would be a ghost. They live in the
-  // Settings editor, where the photos/music are added.
-} as const;
 
 export default function StudioClient({ signedIn, initialOccasion = null, initialDesignId = null }: {
   signedIn: boolean;
@@ -68,6 +65,13 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
   const [restoredDraft, setRestoredDraft] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  // Field a preview tap / publish jump landed on — ringed
+  // briefly so the eye finds the exact control to edit.
+  const [highlight, setHighlight] = useState<string | null>(null);
+  // Inline name/date errors appear only after an explicit
+  // publish attempt (the bar's jump), never while exploring.
+  const [showMissing, setShowMissing] = useState(false);
   const [openStep, setOpenStep] = useState<StudioGuideStepId>(
     initialOccasion ? "names" : "occasion",
   );
@@ -147,8 +151,42 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
     }
   }, [draft, restored]);
 
-  const set = (patch: Partial<StudioDraft>) =>
+  const set = (patch: Partial<StudioDraft>) => {
+    // Fixing a field retires the stale publish error at once.
+    setError(null);
     setDraft((d) => ({ ...d, ...patch }));
+  };
+  const copy = STUDIO_COPY[lang];
+  const missing = studioMissing(draft, Date.now());
+
+  /** Open a step and bring it (or one exact field) to the host. */
+  function goToStep(step: StudioGuideStepId, fieldId?: string, focus = false) {
+    setOpenStep(step);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(fieldId ?? `studio-${step === "look" ? "design" : step}`);
+      el?.scrollIntoView({ behavior: scrollBehavior(), block: focus ? "center" : "start" });
+      if (fieldId) {
+        setHighlight(fieldId);
+        window.setTimeout(() => setHighlight(null), 1800);
+        if (focus) {
+          document.querySelector<HTMLElement>(`#${fieldId} input, #${fieldId} textarea, input#${fieldId}`)?.focus({ preventScroll: true });
+        }
+      }
+    });
+  }
+
+  function nextFrom(step: StudioGuideStepId) {
+    const next = studioNextStep(step);
+    if (next) goToStep(next);
+  }
+
+  /** Publish bar jump: open the step, focus the exact field,
+   *  and only now show its inline error (GOV.UK line). */
+  function jumpMissing(m: StudioMissing) {
+    setShowMissing(true);
+    goToStep(m === "names" ? "names" : "details",
+      m === "names" ? "studio-field-names" : "studio-field-date", true);
+  }
   const occasionDef = STUDIO_OCCASIONS.find((o) => o.id === draft.occasion)!;
   const plan = claimPlan(signedIn);
 
@@ -165,18 +203,17 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
   // the keyboard must not jump up uninvited.
   function handlePreviewTap(part: PreviewPart) {
     const step = studioStepForPreviewPart(part);
-    setOpenStep(step);
-    requestAnimationFrame(() => {
-      if (part === "programme") {
+    if (part === "programme") {
+      requestAnimationFrame(() => {
         const d = document.querySelector<HTMLDetailsElement>(
           "[data-studio-programme-details]",
         );
         if (d) d.open = true;
-      }
-      document
-        .getElementById(step === "names" ? "studio-names" : "studio-details")
-        ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
-    });
+      });
+    }
+    // Land on the exact field, ringed — no autofocus, the
+    // keyboard must not jump up uninvited (Slice D rule kept).
+    goToStep(step, studioFieldForPreviewPart(part));
   }
 
   function toggleGuestTest() {
@@ -232,12 +269,15 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
       setPhotoError(dict.photoNotPhoto);
       return;
     }
+    setPhotoBusy(true);
     try {
       const resized = await resizePhotoToBudget(file, MAX_WEDDING_PHOTO_BYTES);
       set({ coverPhoto: await fileToDataUrl(resized) });
       setPhotoError(null);
     } catch {
       setPhotoError(dict.photoProcessFailed);
+    } finally {
+      setPhotoBusy(false);
     }
   }
 
@@ -247,9 +287,12 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
     // publish was attempted; after an attempt the example is a
     // start-over and mints its own, so it can never replay
     // into the occasion the attempted draft may have created.
+    // Fill gaps only: a typed date/place/photo/programme is
+    // never silently replaced by the example (Rebuild38).
+    const merged = mergeExamplePreserving(draft, example);
     setDraft(draft.publishAttempted
-      ? example
-      : { ...example, draftId: draft.draftId });
+      ? { ...merged, draftId: example.draftId, publish: undefined, publishAttempted: false }
+      : { ...merged, draftId: draft.draftId });
   }
 
   if (created) {
@@ -279,14 +322,18 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
   return (
     <main data-studio-safe-area className="room-interior mx-auto max-w-6xl px-4 pb-40 pt-4 sm:pt-6 lg:pb-16">
       <header className="max-w-2xl">
-        <p className="eyebrow eyebrow-gold">{dict.studioGuideEyebrow}</p>
-        <h1 className="chrome-title mt-1 text-3xl leading-tight sm:mt-2 sm:text-5xl">{dict.editorTitle}</h1>
-        <p className="chrome-ink-2 mt-1 text-sm leading-relaxed sm:mt-2 sm:text-base">{dict.studioGuideWhat}</p>
-        {restoredDraft && (
+        {/* Rebuild38: one title, one true sub-line. Before, an
+            eyebrow + "section by section" + a sub telling the
+            host to start with names while step 1 asked the
+            occasion — three lines, one contradiction. */}
+        <h1 className="chrome-title text-3xl leading-tight sm:text-5xl">{copy.title}</h1>
+        <p className="chrome-ink-2 mt-1 text-sm leading-relaxed sm:mt-2 sm:text-base">{copy.sub}</p>
+        {restoredDraft ? (
           <p role="status" className="core-enter mt-2 text-sm font-semibold">{dict.studioRestoredDraft}</p>
-        )}
-        {savedAt !== null && (
-          <p role="status" data-studio-saved-state className="chrome-ink-2 mt-1 text-sm">
+        ) : savedAt !== null && (
+          // Not a live region: it updates per keystroke and
+          // would announce over the host's own typing.
+          <p data-studio-saved-state className="chrome-ink-2 mt-1 text-sm">
             {dict.studioSavedOnDevice.replace("{time}", new Date(savedAt).toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-GB", { hour: "2-digit", minute: "2-digit" }))}
           </p>
         )}
@@ -297,7 +344,7 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
           {/* Transform1: one step open, the rest summary rows.
               Design43: no welcome card — step 1 IS the first
               question (the world picker), names/details follow. */}
-          <StudioStep id="occasion" anchor="studio-occasion" number={1}
+          <StudioStep id="occasion" anchor="studio-occasion" number={1} done
             title={dict.studioGuideStepOccasion} summary={dict[occasionDef.nameKey]}
             open={openStep === "occasion"} onOpen={() => setOpenStep("occasion")}>
             {/* Design42: worlds as their closed objects — the
@@ -309,23 +356,36 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
                 onPick={pickOccasion} />
               <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.studioWorldKeeps}</p>
             </div>
+            <StudioNextButton label={`${copy.next}: ${dict.studioGuideStepNames}`}
+              onNext={() => nextFrom("occasion")} />
           </StudioStep>
 
           <StudioStep id="names" anchor="studio-names" number={2}
+            done={!missing.includes("names")}
             title={dict.studioGuideStepNames}
-            summary={draft.name.trim() || dict[occasionDef.sampleNameKey]}
+            summary={draft.name.trim() || copy.notYet}
             open={openStep === "names"} onOpen={() => setOpenStep("names")}>
+            <div id="studio-field-names" className={`scroll-mt-24 rounded-2xl ${highlight === "studio-field-names" ? "ring-2 ring-[var(--chrome-accent-solid)] ring-offset-2" : ""}`}>
             <label className="block">
-              <span className="eyebrow">{dict.editorNames}</span>
+              <span className="eyebrow">{dict.editorNames} <span className="chrome-ink-2 normal-case tracking-normal">· {copy.required}</span></span>
               <input
                 value={draft.name}
                 onChange={(e) => set({ name: e.target.value })}
+                onKeyDown={(e) => { if (e.key === "Enter") nextFrom("names"); }}
                 maxLength={120}
+                autoComplete="off"
+                aria-invalid={showMissing && missing.includes("names") || undefined}
+                aria-describedby={showMissing && missing.includes("names") ? "studio-names-error" : undefined}
                 placeholder={dict[occasionDef.sampleNameKey]}
                 className={field}
               />
-              <span className="chrome-ink-2 mt-1 block text-xs">{dict.nameLimitHint}</span>
             </label>
+            {showMissing && missing.includes("names") && (
+              <p id="studio-names-error" role="alert" className="core-enter mt-2 text-sm font-semibold" style={{ color: "var(--chrome-danger)" }}>
+                {copy.nameNeeded}
+              </p>
+            )}
+            </div>
             {draft.name.trim() === "" && (
               <button type="button"
                 onClick={loadExample}
@@ -333,6 +393,8 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
                 {dict.studioGuideExample}
               </button>
             )}
+            <StudioNextButton label={`${copy.next}: ${dict.studioGuideStepDesign}`}
+              onNext={() => nextFrom("names")} />
           </StudioStep>
 
           <StudioStep id="look" anchor="studio-design" number={3}
@@ -373,128 +435,23 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
               )}
               <CreateDesignsLink lang={lang} />
             </div>
+            <StudioNextButton label={`${copy.next}: ${dict.studioGuideStepDetails}`}
+              onNext={() => nextFrom("look")} />
           </StudioStep>
 
           <StudioStep id="details" anchor="studio-details" number={4}
+            done={!missing.includes("date")}
             title={dict.studioGuideStepDetails}
-            summary={[draft.date ? new Date(draft.date).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) : "", draft.place].filter(Boolean).join(" · ") || "—"}
+            summary={[draft.date && !missing.includes("date") ? new Date(draft.date).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) : "", draft.place].filter(Boolean).join(" · ") || copy.addDatePlace}
             open={openStep === "details"} onOpen={() => setOpenStep("details")}>
-            <label className="block">
-              <span className="eyebrow">{dict.eventDate}</span>
-              <input
-                type="datetime-local"
-                value={draft.date}
-                onChange={(e) => set({ date: e.target.value })}
-                className={field}
-              />
-            </label>
-            <label className="block">
-              <span className="eyebrow">{dict.editorMapPlace}</span>
-              <input
-                value={draft.place}
-                onChange={(e) => set({ place: e.target.value })}
-                maxLength={200}
-                className={field}
-              />
-              <span className="chrome-ink-2 mt-1 block text-xs">{dict.editorMapPlaceWhat}</span>
-            </label>
-            <label className="block">
-              <span className="eyebrow">{dict.inviteText}</span>
-              <textarea
-                value={draft.inviteText}
-                onChange={(e) => set({ inviteText: e.target.value })}
-                placeholder={dict.inviteTextPlaceholder}
-                rows={3}
-                maxLength={4000}
-                className={field}
-              />
-              <span className="chrome-ink-2 mt-1 block text-xs">{dict.inviteTextHint}</span>
-            </label>
-            <div>
-              <span className="eyebrow">{dict.editorCoverPhoto}</span>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  className="min-h-11 rounded-full border px-4 py-2.5 text-sm font-semibold"
-                >
-                  {dict.editorCoverPhotoAdd}
-                </button>
-                {draft.coverPhoto && (
-                  <button
-                    type="button"
-                    onClick={() => set({ coverPhoto: null })}
-                    className="min-h-11 rounded-full border px-4 py-2.5 text-sm font-semibold"
-                  >
-                    {dict.editorCoverPhotoRemove}
-                  </button>
-                )}
-              </div>
-              {photoError && (
-                <p role="alert" className="core-enter mt-2 text-sm font-semibold" style={{ color: "var(--chrome-danger)" }}>{photoError}</p>
-              )}
-              <input
-                ref={fileRef}
-                type="file"
-                accept={PHOTO_ACCEPT}
-                className="hidden"
-                aria-label={dict.editorCoverPhotoAdd}
-                onChange={(e) => void pickPhoto(e.target.files?.[0])}
-              />
-            </div>
-            {/* Declutter r2: programme/sections summary-then-detail. */}
-            <details data-studio-programme-details className="pt-2">
-              <summary className="eyebrow flex min-h-11 cursor-pointer items-center">{dict.filmProgramme}</summary>
-              <div className="space-y-4 pt-2">
-            <p className="chrome-ink-2 text-xs">{dict.filmProgrammeWhat}</p>
-            <ProgrammeOrder
-              program={draft.program}
-              onChange={(program) => set({ program })}
-              copy={{
-                time: dict.filmProgrammeTime,
-                programme: dict.filmProgramme,
-                remove: dict.remove,
-                drag: lang === "ar" ? "اسحب لترتيب الفقرة" : "Drag to reorder",
-                pickedUp: lang === "ar" ? "اتمسكت الفقرة" : "Programme row picked up",
-                dropped: lang === "ar" ? "اتحطت الفقرة" : "Programme row dropped",
-              }}
-            />
-            {draft.program.length < 6 && (
-              <button
-                type="button"
-                onClick={() =>
-                  set({ program: [...draft.program, { time: "", label: "" }] })
-                }
-                className="min-h-11 rounded-full border px-4 py-2.5 text-sm font-semibold"
-              >
-                {dict.filmProgrammeAdd}
-              </button>
-            )}
-            <ul className="space-y-2 pt-2">
-              {occasionEditorSections(draft.occasion).map((id) => {
-                const hidden = draft.hiddenSections.includes(id);
-                const labelKey = SECTION_LABEL[id as keyof typeof SECTION_LABEL];
-                if (!labelKey) return null;
-                return (
-                  <li
-                    key={id}
-                    className="chrome-card flex items-center justify-between gap-3 px-4 py-3"
-                  >
-                    <span className={hidden ? "chrome-ink-2" : "font-semibold"}>
-                      {dict[labelKey]}
-                    </span>
-                    <button
-                      type="button"
-                      aria-pressed={!hidden}
-                      onClick={() => toggleSection(id)}
-                      className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"
-                    >
-                      {hidden ? dict.editorAddSection : dict.editorRemoveSection}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul></div></details>
+            <StudioDetails draft={draft} set={set} copy={copy}
+              highlight={highlight} missing={missing}
+              showMissing={showMissing} photoBusy={photoBusy}
+              photoError={photoError} fileRef={fileRef}
+              onPickPhoto={(f) => void pickPhoto(f)}
+              onToggleSection={toggleSection} />
+            <StudioNextButton label={`${copy.next}: ${dict.studioGuideStepShare}`}
+              onNext={() => nextFrom("details")} />
           </StudioStep>
 
           <StudioStep id="share" anchor="studio-share" number={5}
@@ -514,18 +471,38 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
                 linkMode={draft.linkMode}
                 sampleName={dict[occasionDef.sampleNameKey]} />
             </div>
-            <StudioConfirmBlock draft={draft} signedIn={signedIn}
-              occasionName={dict[occasionDef.nameKey]} />
+            {/* "Ready when you are" only when it is true. While
+                names/date are missing this step names them with
+                jumps to their fields instead of fake readiness. */}
+            {missing.length === 0 ? (
+              <StudioConfirmBlock draft={draft} signedIn={signedIn}
+                occasionName={dict[occasionDef.nameKey]} />
+            ) : (
+              <div className="mt-6">
+                <p className="text-sm font-semibold">{copy.stillNeeded}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {missing.map((m) => (
+                    <button key={m} type="button"
+                      onClick={() => jumpMissing(m)}
+                      className="min-h-11 rounded-full border px-5 py-2.5 text-sm font-semibold">
+                      {m === "names" ? copy.missingNames : copy.missingDate}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </StudioStep>
-
-          <CreateProfessional lang={lang} />
 
           {error && (
             <StateNotice tone="danger">{error}</StateNotice>
           )}
+          {/* Sticky publish bar BEFORE the professional curtain:
+              finishing never means scrolling past an upsell. */}
           <StudioPublishAction draft={draft} signedIn={signedIn} busy={busy}
             signInHref={plan.action === "signin" ? plan.href : null}
+            missing={missing} onJumpMissing={jumpMissing}
             onPublish={() => void publish()} />
+          <CreateProfessional lang={lang} />
         </div>
 
         <StudioPreviewColumn draft={draft}
@@ -542,7 +519,7 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
         <a
           href="#studio-preview"
           data-studio-preview-tap
-          className="chrome-card fixed bottom-24 start-4 z-40 inline-flex min-h-11 max-w-[60vw] items-center rounded-full px-4 py-2.5 text-sm font-semibold shadow-xl lg:hidden"
+          className="chrome-card fixed bottom-[16.5rem] start-4 z-40 inline-flex min-h-11 max-w-[60vw] items-center rounded-full px-4 py-2.5 text-sm font-semibold shadow-xl lg:hidden"
         >
           {dict.studioSeeGuestView}
         </a>

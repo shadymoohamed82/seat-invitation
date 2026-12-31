@@ -147,7 +147,7 @@ describe("account home is the business home", () => {
     const page = read("src/app/home/page.tsx");
     const at = (s: string) => page.indexOf(s);
     expect(at("<HomeBusiness\n")).toBeGreaterThan(at('id="events"'));
-    expect(page).toContain("TODAY_COPY[lang].title");
+    expect(page).toContain("dict.todayTitle");
     expect(page).toContain('id="events"');
   });
 

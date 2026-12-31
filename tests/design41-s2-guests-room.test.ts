@@ -14,7 +14,7 @@ import "@/lib/i18n";
 import { getDict } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import GuestFilterBar from "@/components/guests/GuestFilterBar";
-import SendQueue from "@/components/dashboard/SendQueue";
+import { guestSendActionLabel, guestWhatsAppUrl } from "@/components/guests/guest-send";
 import ApprovalQueue from "@/components/dashboard/ApprovalQueue";
 import MealCounts from "@/components/dashboard/MealCounts";
 import CateringFreeze from "@/components/dashboard/CateringFreeze";
@@ -92,29 +92,17 @@ describe("S2 queues merged/demoted, actions identical", () => {
     expect(en).not.toHaveProperty("noAccessRequests");
     expect(ar).not.toHaveProperty("noAccessRequests");
   });
-  it("SendQueue empty: one calm line, no card, no filter chips", () => {
-    const html = render("en", React.createElement(SendQueue, {
-      event, guests: [guest({ status: "CONFIRMED" })], reminded: new Set(),
-      onApprove: () => {}, onRemind: () => {}, onInviteSent: () => {}, theme,
-    } as never));
-    expect(html).toContain(en.allReplied);
-    expect(html).not.toContain("card-admin");
-    expect(html).not.toContain("font-serif");
-    expect(html).not.toContain(en.hnFilterAll);
-    expect(html).toContain('id="non-responders"');
-  });
-  it("SendQueue rows keep wa.me send + waiting-approval approve", () => {
-    const html = render("en", React.createElement(SendQueue, {
-      event,
-      guests: [guest(), guest({ id: "g2", name: "Omar", approved: false, source: "general" })],
-      reminded: new Set(), onApprove: () => {}, onRemind: () => {},
-      onInviteSent: () => {}, theme,
-    } as never));
-    expect(html).toContain("https://wa.me/201012345678");
-    expect(html).toContain(en.hnSendInvite);
-    expect(html).toContain(en.approve);
-    expect(html).not.toContain("card-admin");
-    expect(html).not.toContain("(1)"); // bare queue count deleted; summary owns counts
+  it("row send: wa.me invite only for awaiting approved guests (Rebuild38, no second queue)", () => {
+    const base = { eventName: "Night", dateText: "1 Jan", timeText: "7pm", origin: "https://x.test", hasSeating: true, labels: en };
+    expect(guestWhatsAppUrl({ ...base, guest: guest() })).toContain("https://wa.me/201012345678");
+    expect(guestSendActionLabel(guest(), new Set(), en)).toBe(en.hnSendInvite);
+    expect(guestWhatsAppUrl({ ...base, guest: guest({ status: "CONFIRMED" }) })).toBeNull();
+    expect(guestWhatsAppUrl({ ...base, guest: guest({ approved: false, source: "general" }) })).toBeNull();
+    const dash = readFileSync("src/components/Dashboard.tsx", "utf8");
+    expect(dash).not.toContain("SendQueue");
+    const list = readFileSync("src/components/guests/GuestListSection.tsx", "utf8");
+    expect(list).toContain("data-guest-send");
+    expect(list).toContain('onGuestAction(g.id, "approve")');
   });
   it("ApprovalQueue with no seat requests renders nothing (no ghost card)", () => {
     const html = render("en", React.createElement(ApprovalQueue, {

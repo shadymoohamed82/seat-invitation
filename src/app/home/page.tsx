@@ -40,7 +40,7 @@ import { publishHrefFor, safeNextPath } from "@/lib/shared/self-serve-journey";
 import { listUnpublishedDrafts } from "@/features/access";
 import { deriveHomePersona, resolveHomeView } from "@/lib/shared/home-persona";
 import TodayHero from "./TodayHero";
-import { deriveToday, TODAY_COPY } from "./today-model";
+import { deriveToday } from "./today-model";
 import { loadPreparedCounts } from "./today-data";
 import {
   attemptHomeLoad,
@@ -50,28 +50,6 @@ import {
 } from "./home-load";
 
 export const dynamic = "force-dynamic";
-
-/**
- * UX-A local copy (platform-map pattern; dicts at cap, one
- * language rendered): the signed-out home used to present the
- * professional shells (organiser tools / halls / templates) as
- * equal divisions beside start + sign-in, and offered the sample
- * with no explanation. Simple first now: start or sign in; the
- * professional preview is one collapsed disclosure; the sample
- * says what it is where it is offered.
- */
-const UX_A = {
-  en: {
-    demoExplained:
-      "The sample is a sample company dinner — not a real event. Look around as its organiser; anything you try resets every day.",
-    professionalPreview: "Organising often? See the tools inside your account",
-  },
-  ar: {
-    demoExplained:
-      "النموذج ده عشاء شركة تجريبي — مش مناسبة حقيقية. اتفرج عليه كمنظّم، وأي حاجة تجربها بتتصفّر كل يوم.",
-    professionalPreview: "بتنظّم كتير؟ شوف الأدوات اللي جوه حسابك",
-  },
-} as const;
 
 // v2.5 (B): every page has its own title, in the active language.
 export async function generateMetadata(): Promise<Metadata> {
@@ -162,7 +140,7 @@ export default async function OrganizerHomePage({
               </Link>
             </div>
             <p data-home-demo-explained className="mt-3 max-w-xl text-sm leading-relaxed chrome-ink-2">
-              {UX_A[lang].demoExplained}
+              {dict.homeDemoExplained}
             </p>
           </section>
           {/* Division 2 — sign in (returning hosts), with the
@@ -185,7 +163,7 @@ export default async function OrganizerHomePage({
               #home-templates) as sign-in rows. */}
           <details data-professional-preview className="chrome-card mt-10 p-5">
             <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold [&::-webkit-details-marker]:hidden">
-              {UX_A[lang].professionalPreview}
+              {dict.homeProfessionalPreview}
               <span aria-hidden="true" className="ms-2">⌄</span>
             </summary>
           <Reveal><HomeSignedOutAnchors dict={dict} /></Reveal>
@@ -330,7 +308,7 @@ async function SignedInHome({
   const needHref = (need: HomeNeed): string =>
     need.kind === "deadline"
       ? `/events/${need.eventId}#meals`
-      : `/events/${need.eventId}#non-responders`;
+      : `/events/${need.eventId}#place-guests`;
   // Shape S5: prepared-and-waiting counts (read-only, no sweep).
   const today = deriveToday({
     upcoming: home.upcoming,
@@ -353,7 +331,7 @@ async function SignedInHome({
     <>
       <HostHeader
         eyebrow={dict.brand}
-        title={TODAY_COPY[lang].title}
+        title={dict.todayTitle}
         subline={
           business
             ? dict.organizerHomeWhat
@@ -384,7 +362,7 @@ async function SignedInHome({
           or venue gets the operations rows below occasions.
           The standalone team button that duplicated the team
           asset row is deleted. */}
-      <TodayHero today={today} lang={lang} newOccasionLabel={dict.newEvent} />
+      <TodayHero today={today} lang={lang} dict={dict} newOccasionLabel={dict.newEvent} />
 
       <Reveal><HomeNeedsYou items={needItems} dict={dict} /></Reveal>
 

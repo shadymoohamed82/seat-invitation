@@ -426,7 +426,7 @@ html[dir="rtl"] .xmas-cta svg { transform: scaleX(-1); }
   position: fixed;
   top: -100px;
   inset-inline-start: 16px;
-  z-index: 100;
+  z-index: var(--z-skip);
   display: inline-flex;
   align-items: center;
   min-height: var(--control-min-h);
@@ -951,7 +951,7 @@ p { text-wrap: pretty; }
 [dir="rtl"] .wayfinding-link.is-active::after{transform:translateX(50%)}
 .wayfinding-link:focus-visible,.wayfinding-brand:focus-visible{outline:2px solid var(--chrome-accent-strong);outline-offset:2px}
 @media (max-width:640px){
- .wayfinding-links{position:fixed;inset-inline:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;justify-content:space-around;gap:2px;padding:6px;border:1px solid var(--chrome-line);border-radius:20px;background:var(--chrome-surface);box-shadow:var(--identity-card-shadow)}
+ .wayfinding-links{position:fixed;inset-inline:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index: var(--z-sticky);justify-content:space-around;gap:2px;padding:6px;border:1px solid var(--chrome-line);border-radius:20px;background:var(--chrome-surface);box-shadow:var(--identity-card-shadow)}
  .wayfinding-link{flex-direction:column;gap:2px;min-height:52px;padding:.45rem .5rem;font-size:.72rem;border-radius:14px}
  body:has(.wayfinding){padding-bottom:calc(92px + env(safe-area-inset-bottom))}
  main:has(.wayfinding){animation:none;transform:none}
@@ -1224,4 +1224,23 @@ input, select, textarea { border-radius: var(--radius-control); }
 
 @media (prefers-reduced-motion: reduce) {
   .btn-secondary:active, .chrome-btn-secondary:active { transform: none; }
+}
+
+/* ===== Rebuild38 Lane E — system safeguards (shared only) =====
+   Art/QA gate: states must survive forced-colors, reduced
+   transparency and long host-typed words without page lanes
+   re-inventing it. Final state is default; nothing here adds
+   motion, colour, or a new visual identity. */
+.state-notice, .field-error { overflow-wrap: anywhere; }
+.state-notice > div { min-inline-size: 0; }
+@media (forced-colors: active) {
+  .state-notice, .state-notice-mark, .field-error-mark {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+  .state-notice-error, .field-error { color: CanvasText; }
+  :focus-visible { outline-color: Highlight; box-shadow: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .state-notice, .skip-link { backdrop-filter: none; }
 }

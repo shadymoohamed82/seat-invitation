@@ -133,7 +133,8 @@ export function AccessRoleBanner({ callerRole, isDemo }: { callerRole: "host" | 
 
 /** Transient "Saved ✓" after a settings save — silent success
  * read as "did it save?"; failures show the notice instead. */
-export function SavedFeedback({ savedAt, lang }: { savedAt: number | null; lang: "en" | "ar" }) {
+export function SavedFeedback({ savedAt }: { savedAt: number | null }) {
+  const { dict } = useLang();
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (!savedAt) { setShown(false); return; }
@@ -157,7 +158,7 @@ export function SavedFeedback({ savedAt, lang }: { savedAt: number | null; lang:
             strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
-      {lang === "ar" ? "اتحفظ" : "Saved"}
+      {dict.savedFeedback}
     </p>
   );
 }

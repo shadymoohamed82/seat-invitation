@@ -17,11 +17,6 @@ import type { Event, Venue, VenueTheme } from "@/lib/types";
 import { BackLink } from "@/components/shared/back-link";
 import { localizedHref } from "@/lib/shared/public-lang";
 
-const MORE = {
-  en: { more: "More" },
-  ar: { more: "المزيد" },
-} as const;
-
 export default function DashboardHeader({
   event,
   venue,
@@ -83,13 +78,13 @@ export default function DashboardHeader({
           {venue ? <>{venueLine(venue, lang)} · </> : null}
           <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
         </p>
-        <details ref={moreRef} className="dashboard-more relative shrink-0">
+        <details ref={moreRef} className="dashboard-more relative shrink-0 lg:hidden">
           <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold [&::-webkit-details-marker]:hidden">
-            {MORE[lang].more}
+            {dict.menuMore}
             <span aria-hidden="true" className="dashboard-more-chevron ms-1 inline-block">⌄</span>
           </summary>
           <nav
-            aria-label={MORE[lang].more}
+            aria-label={dict.menuMore}
             className="dashboard-more-panel chrome-card absolute end-0 z-30 flex w-52 flex-col p-2"
           >
             <Link href={settingsHref} id="settings-link" className={quiet}>

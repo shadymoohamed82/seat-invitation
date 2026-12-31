@@ -267,9 +267,6 @@ export default function SolutionView({
           <WorldMotif layout={world.layout} className="mx-auto h-8 w-28" />
         </p>
         <p className="mt-4 text-center font-serif text-xl font-semibold">{journey.who}</p>
-        <p className="world-panel-what mx-auto mt-2 max-w-xl text-center leading-relaxed">
-          {journey.ritual}
-        </p>
         <ol className="mx-auto mt-5 max-w-xl text-start">
           {journey.steps.map((step, i) => (
             <li key={step.title} className="world-panel-row">

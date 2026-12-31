@@ -8,7 +8,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { deriveToday, TODAY_COPY } from "@/app/home/today-model";
+import { deriveToday } from "@/app/home/today-model";
+import { en } from "@/lib/i18n/en";
+import { ar } from "@/lib/i18n/ar";
 import type { HomeEvent, HomeNeed } from "@/app/home/organizer-home";
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
@@ -63,10 +65,12 @@ describe("today model: one next step, priority order", () => {
   });
 });
 
-describe("today copy purity (local copy, dicts at cap)", () => {
+describe("today copy purity (dictionary keys)", () => {
   it("EN has no Arabic, AR has no Latin words", () => {
-    for (const v of Object.values(TODAY_COPY.en)) expect(v).not.toMatch(/[؀-ۿ]/);
-    for (const v of Object.values(TODAY_COPY.ar)) expect(v.replace(/\{\w+\}/g, "")).not.toMatch(/[A-Za-z]{2,}/);
+    const todayKeys = Object.keys(en).filter((k) => k.startsWith("today")) as (keyof typeof en)[];
+    expect(todayKeys.length).toBeGreaterThan(8);
+    for (const k of todayKeys) expect(en[k]).not.toMatch(/[؀-ۿ]/);
+    for (const k of todayKeys) expect(ar[k].replace(/\{\w+\}/g, "")).not.toMatch(/[A-Za-z]{2,}/);
   });
 });
 
@@ -86,7 +90,7 @@ describe("page shape: Today first, rooms below, catalogue gone", () => {
     expect(read("src/app/home/HomeHalls.tsx")).toContain('id="my-halls"');
   });
   it("title is Today, not a duplicate of My occasions/My events", () => {
-    expect(signedIn).toContain("TODAY_COPY[lang].title");
+    expect(signedIn).toContain("dict.todayTitle");
     expect(signedIn).not.toContain("dict.organizerHomeTitle");
     expect(signedIn).not.toContain("dict.homePersonalTitle");
   });

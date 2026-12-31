@@ -38,7 +38,7 @@ const LABEL_ONE: Record<Exclude<ExceptionKind, "non-responder">, string> = {
 };
 const HREF: Record<Exclude<ExceptionKind, "non-responder">, string> = {
   walkin: "#exception-inbox",
-  unapproved: "#non-responders",
+  unapproved: "#place-guests",
   "seat-request": "#seat-requests",
   access: "#access-requests",
   waitlist: "#place-guests",

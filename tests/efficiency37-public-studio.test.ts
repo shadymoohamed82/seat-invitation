@@ -68,7 +68,9 @@ describe("efficiency37 defect 4: sample one promise, early make-it-yours", () =>
   const page = read("src/app/templates/sample/[key]/page.tsx");
   it("drops the repeated who/what paragraphs, keeps one promise", () => {
     expect(page).not.toContain("samplePreviewWhat");
-    expect(page).not.toContain("entry.whoKey");
+    const [metadata, rendered] = page.split("export default async function TemplateSamplePage");
+    expect(metadata.match(/entry\.whoKey/g)).toHaveLength(1);
+    expect(rendered).not.toContain("entry.whoKey");
     expect(page).toContain("journey.ritual");
   });
   it("invitation first: preview before make-it-yours, repeated after", () => {

@@ -30,15 +30,14 @@ describe("Identity34 invitations — one action, facts before photo", () => {
     expect(occasion).toContain("background: config.accentText");
   });
 
-  it("sticky guest reply is lime and stays sticky", () => {
+  it("sticky guest reply wears the invitation world and stays sticky", () => {
+    // Rebuild38 lane D supersedes the lime pin: template worlds
+    // are independent of platform identity, so the reply fill is
+    // the theme's own deep accent (world-cta, AA-proven), never
+    // platform lime inside the art.
     expect(inviteScreen).toContain("sticky z-10");
-    expect(inviteScreen).toContain("night-cta-gold");
-    // Union: repaint owned by globals, never an inline override.
-    expect(inviteScreen).not.toContain('background: "var(--vivid)"');
-    const globals = read("src/app/globals.css");
-    expect(globals).toMatch(
-      /\.night-cta-gold \{[^}]*background: var\(--vivid\);[^}]*color: var\(--vivid-ink\);/s,
-    );
+    expect(inviteScreen).toContain("worldCtaStyle(theme)");
+    expect(inviteScreen).not.toMatch(/className=(?:"|`)[^"`]*night-cta-gold/);
   });
 
   it("date/countdown/reply render before the hero photo (wedding)", () => {

@@ -21,6 +21,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 
 import "@/lib/i18n";
 import { getDict } from "@/lib/i18n";
+import { en } from "@/lib/i18n/en";
+import { ar } from "@/lib/i18n/ar";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import {
   homeFactLine, placeForHash, placeNeedCounts, sectionsForPlace,
@@ -28,7 +30,6 @@ import {
 } from "@/components/dashboard/dashboardPlaces";
 import DashboardPlace from "@/components/dashboard/DashboardPlace";
 import ExceptionInbox from "@/components/dashboard/ExceptionInbox";
-import RoomDoors from "@/components/dashboard/RoomDoors";
 import LinksPanel from "@/components/dashboard/LinksPanel";
 
 const read = (p: string) => fs.readFileSync(path.resolve(p), "utf8");
@@ -94,11 +95,11 @@ describe("characterisation — rooms, caps, credential, hashes", () => {
   });
   it("fact line: counts once with units; approval lives in Needs-you, not repeated here", () => {
     const s = { invited: 128, confirmed: 86, pending: 30, declined: 12, arrived: 0, pendingApproval: 5 };
-    expect(homeFactLine(s, "en")).toContain("86 people confirmed");
-    expect(homeFactLine(s, "en")).toContain("30 people haven't replied");
-    expect(homeFactLine(s, "en")).not.toContain("waiting for your approval");
-    expect(homeFactLine(s, "ar")).not.toMatch(/[A-Za-z]/);
-    expect(homeFactLine({ ...s, arrived: 40 }, "en")).toContain("40 people arrived");
+    expect(homeFactLine(s, en)).toContain("86 people confirmed");
+    expect(homeFactLine(s, en)).toContain("30 people haven't replied");
+    expect(homeFactLine(s, en)).not.toContain("waiting for your approval");
+    expect(homeFactLine(s, ar)).not.toMatch(/[A-Za-z]/);
+    expect(homeFactLine({ ...s, arrived: 40 }, en)).toContain("40 people arrived");
   });
 });
 
@@ -178,23 +179,17 @@ describe("S1 — one Needs-you list, max 3 rows + and N more", () => {
   });
 });
 
-describe("S1 — RoomDoors status rows + Home More + gold primary", () => {
-  it("confirmation-only doors: guests+invitation only, status text shown", () => {
-    const html = render("en", React.createElement(RoomDoors, {
-      caps: confirmationOnly,
-      status: { guests: "Replies — who is coming.", invitation: "One link for everyone" },
-    } as never));
-    expect(html).toContain('data-room-door="guests"');
-    expect(html).toContain('data-room-door="invitation"');
-    expect(html).not.toContain('data-room-door="night"');
-    expect(html).toContain("One link for everyone");
+describe("S1 — Today fold + Home More + gold primary (Rebuild38)", () => {
+  it("no duplicate room-door cards; hall/seating behind one fold", () => {
+    const dash = read("src/components/Dashboard.tsx");
+    expect(dash).not.toContain("RoomDoors");
+    expect(dash).toContain("<HallSeatingFold");
+    expect(sectionsForPlace("home", confirmationOnly)).not.toContain("HallSeatingFold");
+    expect(sectionsForPlace("home", flagship)).toContain("HallSeatingFold");
   });
   it("composer: one More disclosure on Home, one gold primary, verdict replaces purpose stack", () => {
     const dash = read("src/components/Dashboard.tsx");
     expect(dash).toContain("data-home-primary");
-    // S4: two golds in the composer, one per room (Home primary +
-    // Night Open-the-door) — rooms never co-visible; per-room
-    // single-gold is pinned in design41-s4-night-readiness.
     expect(dash.match(/btn-gold/g)).toHaveLength(2);
     expect(dash).toContain("data-night-primary");
     const place = read("src/components/dashboard/DashboardPlace.tsx");

@@ -12,7 +12,6 @@ import HostGate from "./dashboard/HostGate";
 import StatsSection, { NightHeadlineLine, StaleDataLine } from "./dashboard/StatsSection";
 import MealCounts from "./dashboard/MealCounts";
 import LinksPanel from "./dashboard/LinksPanel";
-import SendQueue from "./dashboard/SendQueue";
 import NightReport from "./dashboard/NightReport";
 import HostAccessPanel from "./dashboard/HostAccessPanel";
 import ExceptionInbox from "./dashboard/ExceptionInbox";
@@ -30,7 +29,8 @@ import DashboardHeader from "./dashboard/DashboardHeader";
 import DemoBanner from "./DemoBanner";
 import HallMapSection from "./dashboard/HallMapSection";
 import DashboardPlace, { RoomMore, useDashboardPlace, useMountedWhenActive } from "./dashboard/DashboardPlace";
-import RoomDoors, { PhaseLine } from "./dashboard/RoomDoors";
+import PhaseLine from "./dashboard/PhaseLine";
+import HallSeatingFold from "./dashboard/HallSeatingFold";
 import InvitationRoom from "./dashboard/InvitationRoom";
 import GuestManager from "./GuestManager";
 import GuestsSummary from "./guests/GuestsSummary";
@@ -52,7 +52,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   publishHref?: string | null;
 }) {
   const d = useDashboard(eventId);
-  const { dict, lang } = useLang();
+  const { dict } = useLang();
   // S8 places: capabilities from data, badges as before.
   const needs = useMemo(() => placeNeedCounts({
     guests: d.data?.guests ?? [], seatRequests: d.seatRequests, hasSeating: d.seating,
@@ -110,7 +110,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
     needCount: needs[placeId],
     // Home/Invitation/Night primaries live in-body (gold / sticky
     // Share / gold Open-the-door), so no small header voice.
-    nextStep: placeId === "home" || placeId === "invitation" || placeId === "night" ? null : nextSteps[placeId],
+    nextStep: null,
   });
   const homePrimary = nextSteps.home!;
 
@@ -137,18 +137,15 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           </div>
         )}
         {publishHref && <PublishDraftBanner href={publishHref} />}
-        {!d.notice && <SavedFeedback savedAt={d.savedAt} lang={lang} />}
+        {!d.notice && <SavedFeedback savedAt={d.savedAt} />}
 
-        {/* Home (Design40 S1): verdict → fact once → one
-            Needs-you → one gold action → status rows → hall →
-            one More. Confirmation-only reads complete: print,
-            report and the optional door choices live in More. */}
+        {/* Today: verdict → fact → Needs-you → one primary → hall fold → More. */}
         <DashboardPlace {...placeProps("home")}
           verdict={
             <NightHeadlineLine stats={stats} eventDate={event.date}
               hasSeating={d.seating} fallback={<PhaseLine phase={phase} />} />
           }>
-          {stats && <p data-home-fact-line className="chrome-ink-2 mt-1 text-sm leading-relaxed">{homeFactLine(stats, lang)}</p>}
+          {stats && <p data-home-fact-line className="chrome-ink-2 mt-1 text-sm leading-relaxed">{homeFactLine(stats, dict)}</p>}
           <ExceptionInbox guests={guests} seatRequests={d.seatRequests}
             eventDate={event.date} eventId={eventId}
             eventName={event.name} hasSeating={d.seating}
@@ -166,18 +163,19 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
               pollStale={d.pollStale} onRetry={() => void d.load()} />
           )}
           {!stats && staleLine}
-          <RoomDoors caps={caps} status={{
-            invitation: event.linkMode === "private" ? dict.privatePerGuest : dict.generalLink,
-          }} />
-          {/* The hall lives Home (spec §5a/§7), door or no door. */}
-          {caps.hasHall && venue && (
-            <HallMapSection eventId={eventId} venue={venue} tables={tables} hallSections={event.hallSections}
-              seats={d.data.seats} theme={theme} assignGuestId={d.assignGuestId}
-              selectedSeatId={d.selectedSeatId} onSeatClick={d.onSeatClick}
-              layoutLocked={d.data.layoutLocked} showSampleLegend={isDemo} />
-          )}
-          {d.seating && (
-            <SeatingSections d={d} eventId={eventId} guests={guests} tables={tables} theme={theme} />
+          {/* Hall + seating: one fold, legacy hashes open it. */}
+          {(caps.hasHall || d.seating) && (
+            <HallSeatingFold>
+              {caps.hasHall && venue && (
+                <HallMapSection eventId={eventId} venue={venue} tables={tables} hallSections={event.hallSections}
+                  seats={d.data.seats} theme={theme} assignGuestId={d.assignGuestId}
+                  selectedSeatId={d.selectedSeatId} onSeatClick={d.onSeatClick}
+                  layoutLocked={d.data.layoutLocked} showSampleLegend={isDemo} />
+              )}
+              {d.seating && (
+                <SeatingSections d={d} eventId={eventId} guests={guests} tables={tables} theme={theme} />
+              )}
+            </HallSeatingFold>
           )}
           <RoomMore settingsRoom="home" dataAttr="data-home-more"
             alsoRooms={!caps.hasDoor ? ["night"] : []}
@@ -194,31 +192,33 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           </RoomMore>
         </DashboardPlace>
 
-        {/* P1-D: the reply counts are this room's verdict — the
-            generic purpose line + summary stacked two verdicts. */}
+        {/* Guests: seat strip → one list (Add beside search, row actions) → meals → More. */}
         <DashboardPlace {...placeProps("guests")}
           verdict={guests.length > 0 ? <GuestsSummary guests={guests} /> : undefined}>
           {staleLine}
-          {guestsVisited && <GuestManager eventId={eventId} isDemo={isDemo} embedded />}
           {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} active={place.active === "guests"} />}
-          <SendQueue event={event} guests={guests} reminded={d.reminded}
-            onApprove={(id) => d.guestAction(id, "approve")}
-            onRemind={(id) => d.guestAction(id, "remind")}
-            onInviteSent={(id) => d.guestAction(id, "invite-sent")} theme={theme} hasSeating={d.seating} />
-          {caps.hasMeals && stats && <MealCounts event={event} stats={stats} theme={theme} />}
-          {caps.hasMeals && (
-            <CateringFreeze event={event} guests={guests} theme={theme}
-              hasSeating={d.seating} freeze={calm.freeze} busy={calm.busy}
-              calmError={calm.error} onCalmRetry={calm.retry}
-              onFreeze={() => void calm.act("freeze", d.seating)}
-              onUnfreeze={() => void calm.act("unfreeze")} />
+          {guestsVisited && (
+            <GuestManager eventId={eventId} isDemo={isDemo} embedded
+              hasSeating={d.seating} reminded={d.reminded}
+              onRemind={(id) => void d.guestAction(id, "remind")}
+              onInviteSent={(id) => void d.guestAction(id, "invite-sent")} />
           )}
-          <RoomSettings room="guests" active={place.active === "guests"} eventId={eventId} isDemo={isDemo} />
+          {caps.hasMeals && stats && (
+            <div data-guests-meals-strip>
+              <MealCounts event={event} stats={stats} theme={theme} />
+              <CateringFreeze event={event} guests={guests} theme={theme}
+                hasSeating={d.seating} freeze={calm.freeze} busy={calm.busy}
+                calmError={calm.error} onCalmRetry={calm.retry}
+                onFreeze={() => void calm.act("freeze", d.seating)}
+                onUnfreeze={() => void calm.act("unfreeze")} />
+            </div>
+          )}
+          <RoomMore settingsRoom="guests" dataAttr="data-guests-more">
+            <RoomSettings room="guests" active={place.active === "guests"} eventId={eventId} isDemo={isDemo} />
+          </RoomMore>
         </DashboardPlace>
 
-        {/* Invitation (Design40 S3): preview → sticky Share →
-            quiet Edit/full-screen rows → editor in More. No
-            template storefront inside a live occasion. */}
+        {/* Invitation: preview → Share → editor in More. */}
         <DashboardPlace {...placeProps("invitation")}>
           {staleLine}
           <InvitationRoom eventId={eventId}>
@@ -231,11 +231,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           </RoomMore>
         </DashboardPlace>
 
-        {/* Night (Design41 S4) only when the door is on — no ghost.
-            Readiness verdict + blockers lead, one gold Open-the-door,
-            credential + checklist row in reach; print, report, host
-            access and config behind the one More (legacy hashes open
-            it). Confirmation-only never renders this room. */}
+        {/* Night: only when the door is on — no ghost room. */}
         {nightVisible(caps) && (
           <DashboardPlace {...placeProps("night")}
             verdict={stats ? <NightVerdict phase={phase} arrived={stats.arrived} expected={stats.confirmed} /> : undefined}>

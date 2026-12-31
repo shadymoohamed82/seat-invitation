@@ -158,13 +158,14 @@ describe("B-INVITE — story progress segments", () => {
 });
 
 describe("B-INVITE — invitation story chrome", () => {
-  it("carries the curtain and the vivid CTA — no seal, no chevron (Invite35)", () => {
+  it("carries the curtain and the world CTA — no seal, no chevron (Invite35)", () => {
     const html = renderInvite(GRAND as unknown as Venue);
     expect(html).toContain("night-curtain");
     // The monogram seal/stamp is gone (Shady 2026-12-13).
     expect(html).not.toContain("night-seal");
-    // The gold CTA is the one place gold fills a button.
-    expect(html).toContain("night-cta-gold");
+    // Rebuild38 lane D: the CTA fill is the world's deep accent
+    // inline (world-cta), not the platform-lime class.
+    expect(html).not.toContain("night-cta-gold");
     // Invite35 Lane D deleted the scroll chevron: the sticky
     // chrome RSVP bar is always visible instead.
     expect(html).not.toContain("night-chevron");

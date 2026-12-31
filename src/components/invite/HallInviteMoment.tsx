@@ -41,6 +41,7 @@ import { seatDisplayLabel, venueCity, venueName } from "@/lib/i18n-client";
 import { eyebrowGold, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
 import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 import type { HallMomentMode } from "@/lib/shared/guest-journey";
+import { worldCtaStyle } from "./world-cta";
 
 const clampPct = (n: number) => Math.min(92, Math.max(8, n));
 
@@ -324,8 +325,8 @@ export default function HallInviteMoment({
                 ◆
               </span>
               <span
-                className="btn-gold absolute bottom-5 left-1/2 flex min-h-11 -translate-x-1/2 items-center whitespace-nowrap rounded-full px-6 py-2.5 text-[15px] font-bold"
-                style={{ opacity: entered ? 0 : 1, transition: instant ? "none" : "opacity 200ms ease" }}
+                className="absolute bottom-5 left-1/2 flex min-h-11 -translate-x-1/2 items-center whitespace-nowrap rounded-full px-6 py-2.5 text-[15px] font-bold"
+                style={{ ...worldCtaStyle(theme), opacity: entered ? 0 : 1, transition: instant ? "none" : "opacity 200ms ease" }}
               >
                 {dict.hallArrivalStepInside}
               </span>
