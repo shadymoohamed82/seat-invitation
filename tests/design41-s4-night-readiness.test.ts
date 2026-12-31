@@ -105,8 +105,10 @@ describe("S4 — Night composition: verdict, one gold, credential, row, More", (
     expect(night.match(/btn-gold/g)).toHaveLength(1);
     expect(night).toContain("href={`/door?event=${eventId}`}");
     expect(night).toContain("dict.homeOpenDoor");
-    // The small underlined header voice is gone — the primary lives in-body.
-    expect(dash).toMatch(/placeId === "night"[^)]*null|nextStep: placeId === "home" \|\| placeId === "invitation" \|\| placeId === "night" \? null/);
+    // The small underlined header voice is gone for EVERY place —
+    // primaries live in-body, so placeProps never passes a nextStep.
+    expect(dash.split("nextStep: null").length - 1).toBe(1);
+    expect(dash).not.toMatch(/nextStep: placeId/);
   });
   it("print, report, host access and config live behind the one More", () => {
     const more = night.indexOf("data-night-more");

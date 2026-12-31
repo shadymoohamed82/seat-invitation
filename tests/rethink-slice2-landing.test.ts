@@ -19,9 +19,8 @@ describe("rethink slice2 landing clarity", () => {
     // Design40: H1 = whole night; lede = invitation + operation.
     expect(page).toContain("One night, from the invitation to the door.");
     expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
-    expect(page).toContain("Your guests feel the night from the first tap");
-    expect(page).toContain("Your guests feel the night from the first tap"); // REC-1 P1-A emotion-first lede
-    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة");
+    expect(page).toContain("Guests feel the night from the first tap. You hold it calmly"); // Rebuild38 emotion+control lede
+    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة، وإنت ماسكها بهدوء");
     expect(page).not.toContain("Your whole occasion, in one calm place.");
     expect(page).not.toContain("مناسبتك كلها، في مكان واحد هادي.");
   });

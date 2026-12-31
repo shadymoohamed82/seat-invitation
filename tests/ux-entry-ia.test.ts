@@ -132,8 +132,12 @@ describe("home: simple first, professional disclosed, empty states act", () => {
 
   it("the sample offered on signed-out home is explained as a sample", () => {
     expect(home).toContain("data-home-demo-explained");
-    expect(home).toContain("sample company dinner");
-    expect(home).toContain("عشاء شركة تجريبي");
+    // Copy lives in the dicts (one source); home renders it once.
+    expect(home.split("dict.homeDemoExplained").length - 1).toBe(1);
+    expect(read("src/lib/i18n/en.ts")).toContain(
+      'homeDemoExplained: "The sample is a sample company dinner — not a real event.');
+    expect(read("src/lib/i18n/ar.ts")).toContain(
+      'homeDemoExplained: "النموذج ده عشاء شركة تجريبي — مش مناسبة حقيقية.');
   });
 
   it("signed-in empty state and ready-templates carry their next step and purpose", () => {

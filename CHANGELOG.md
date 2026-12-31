@@ -15,6 +15,13 @@ their original labels; no tags or releases are invented for them.
   CI542 whoKey pins strengthened; table
   zoom is a real button (axe label-in-name fixed, 17/17).
   Deferred gates untouched. FIX pending Shady eyes/phone.
+- Rebuild38 CI fix (2026-12-31): landing step numeral on the
+  chrome-ink token (no opacity-as-text); guest CTA colour
+  normalises host-typed values (trim/short-hex/alpha/junk) with
+  AA proof; stale landing/dashboard/studio/night/seat-map pins
+  moved to the shipped copy and semantics, stronger not weaker;
+  lane-E evidence truth (screenshots local-only, regenerate via
+  script). FIX pending Shady eyes/phone.
 
 - Efficiency37 complete-product round (2026-12-31): sample opens
   on the invitation itself; three wedding worlds visible in the

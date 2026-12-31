@@ -327,7 +327,7 @@ export default async function Home() {
               {...(i === 1 ? { "data-nothing-sent": true } : {})}
               className="chrome-card p-5 sm:p-6"
             >
-              <span aria-hidden="true" className="text-sm font-extrabold tabular-nums opacity-60">
+              <span aria-hidden="true" className="chrome-ink-2 text-sm font-extrabold tabular-nums">
                 {i + 1}
               </span>
               <h3 className="mt-1 text-base font-bold leading-snug">{title}</h3>

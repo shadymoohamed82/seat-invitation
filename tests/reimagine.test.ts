@@ -47,8 +47,8 @@ describe("reimagined reference contract (2026-12-17 evening)", () => {
     // confirmation-only is a complete way, said positively in
     // both languages without naming internal entry machinery
     // on the public face (guest copy never exposes internals).
-    expect(page).toContain("Confirmation only is a complete way to do it.");
-    expect(page).toContain("والتأكيد بس طريقة كاملة تمامًا.");
+    expect(page).toContain("Confirmation only is complete.");
+    expect(page).toContain("والتأكيد بس كفاية وكامل.");
     expect(page).not.toContain("no entry code");
     // Christmas band is the seasonal edition component (gated).
     expect(page).not.toContain("<ChristmasEdition"); // S2 off landing

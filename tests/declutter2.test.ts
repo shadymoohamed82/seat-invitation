@@ -26,12 +26,15 @@ describe("declutter round 2", () => {
     // Design43: StudioWelcome deleted — steps render at once,
     // newcomer lands on the occasion world picker (step 1).
     expect(client).not.toMatch(/StudioWelcome|welcomeOpen/);
-    expect(client).toContain('initialOccasion ? "names" : "occasion"');
+    expect(client).toMatch(/initialOccasion \? "names" : "occasion"/);
     const tap = client.slice(client.indexOf("data-studio-preview-tap"));
     expect(tap.length).toBeGreaterThan(0);
-    // Programme + section toggles are summary-then-detail.
-    expect(client).toContain("data-studio-programme-details");
-    expect(client).toContain("<details");
+    // Programme + section toggles are summary-then-detail, in the
+    // extracted StudioDetails the client renders (Rebuild38).
+    expect(client).toContain("<StudioDetails");
+    const details = read("src/components/studio/StudioDetails.tsx");
+    expect(details).toContain("data-studio-programme-details");
+    expect(details).toContain("<details");
   });
 
   it("dashboard: phone masthead leads with title/actions, not photo", () => {

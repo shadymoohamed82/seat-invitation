@@ -41,8 +41,8 @@ describe("recovery1a landing truth: title/meta = H1 positioning", () => {
   });
 
   it("hero sub-line is emotion-first; feature list deleted EN+AR", () => {
-    expect(page).toContain("Your guests feel the night from the first tap");
-    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة");
+    expect(page).toContain("Guests feel the night from the first tap. You hold it calmly");
+    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة، وإنت ماسكها بهدوء");
     expect(page).not.toContain("the guests, hall, seats and door behind it");
     expect(page).not.toContain("الضيوف والقاعة والمقاعد والباب");
     expect(page).not.toContain("A beautiful invitation your guests open from one link");

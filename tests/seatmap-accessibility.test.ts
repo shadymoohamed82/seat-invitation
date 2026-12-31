@@ -148,7 +148,7 @@ describe("tableKeyActivates — keyboard decides, seats stay in charge", () => {
 });
 
 describe("SeatMap render pins — tables focusable, seats stay buttons", () => {
-  it("guest map: table is a focusable button with its zoom state", () => {
+  it("guest map: table group + real label button with its zoom state", () => {
     const html = renderToString(
       React.createElement(SeatMap, {
         tables: [table()],
@@ -158,12 +158,14 @@ describe("SeatMap render pins — tables focusable, seats stay buttons", () => {
         allow3D: false,
       }),
     );
-    expect(html).toContain('role="button"');
-    expect(html).toContain('tabindex="0"');
-    expect(html).toContain('aria-expanded="false"');
+    // Rebuild38 axe fix: no div role=button wrapping seat buttons —
+    // the table is a named group, its label a real button.
+    expect(html).not.toContain('role="button"');
+    expect(html).toContain('role="group" aria-label="T-01 1 free"');
+    expect(html).toMatch(/<button[^>]*data-table-label="true"[^>]*aria-expanded="false"/);
     expect(html).toContain("T-01");
   });
-  it("editor map: table is a focusable button with its selected state", () => {
+  it("editor map: table group + real label button with its selected state", () => {
     const html = renderToString(
       React.createElement(SeatMap, {
         tables: [table()],
@@ -172,8 +174,9 @@ describe("SeatMap render pins — tables focusable, seats stay buttons", () => {
         selectedTableLabel: "T-01",
       }),
     );
-    expect(html).toContain('tabindex="0"');
-    expect(html).toContain('aria-pressed="true"');
+    expect(html).not.toContain('role="button"');
+    expect(html).toContain('role="group" aria-label="T-01 1 free"');
+    expect(html).toMatch(/<button[^>]*data-table-label="true"[^>]*aria-pressed="true"/);
   });
   it("seats are real buttons with state in the label; booked is disabled", () => {
     const html = renderToString(

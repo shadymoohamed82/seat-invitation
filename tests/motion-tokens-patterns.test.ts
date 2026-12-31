@@ -87,8 +87,10 @@ describe("own motion patterns", () => {
     const states = read("src/components/dashboard/DashboardStates.tsx");
     expect(states).toContain("motion-success-check");
     expect(states).toContain("data-saved-feedback");
-    expect(states).toContain("Saved");
-    expect(states).toContain("اتحفظ");
+    // Words live in the dicts (one source, both languages exact).
+    expect(states).toContain("{dict.savedFeedback}");
+    expect(read("src/lib/i18n/en.ts")).toContain('savedFeedback: "Saved"');
+    expect(read("src/lib/i18n/ar.ts")).toContain('savedFeedback: "اتحفظ"');
   });
   it("reveal first-paint guard not regressed", () => {
     expect(css).toContain(".ds-reveal { opacity: 1; }");

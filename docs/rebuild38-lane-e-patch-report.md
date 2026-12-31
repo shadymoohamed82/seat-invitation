@@ -1,4 +1,4 @@
-# Rebuild38 Lane E — patch report (no push, no PASS)
+# Rebuild38 Lane E — patch report (pushed in Rebuild38 union `84abc96`, no PASS)
 
 Base `585bfa1`, clone `~/tmp-verify/rebuild38/lane-e`.
 Owned: shared tokens/globals/identity safeguards, docs, tests,
@@ -40,15 +40,17 @@ journey harness script. No page lane, no backend, no deferred flip.
   6 journeys with budgets.
 - `tsc --noEmit` exit 0 (after removing one unused
   `@ts-expect-error` the first run caught — named, fixed, rerun).
-- Screenshots `docs/rebuild38-lane-e-screens/` (en/ar × light/dark,
-  390 + 1280) via `scripts/lane-e-state-screens.mjs`: overflow 0px
-  all four, long host-typed word wraps, AR screenshot read visually.
-  State-grammar proof only, not a product screenshot pass.
+- Screenshots (en/ar × light/dark, 390 + 1280) via
+  `scripts/lane-e-state-screens.mjs`: overflow 0px all four, long
+  host-typed word wraps, AR screenshot read visually. The PNGs are
+  local evidence only — not committed (snapshot push is UTF-8
+  only); regenerate with the script. State-grammar proof only,
+  not a product screenshot pass.
 
 ## NOT done
 
-Live journey run, full suite, build, push, CI, live verification
-(coordinator union under standing authorization); page-lane art,
+Live journey run and full-suite proof at lane time (union, push
+and CI followed under standing authorization); page-lane art,
 inline-style migration (865), dead-CSS deletion (~90 classes),
 `<div onClick>` semantics (5), axe CI wiring. Verdict: provisional
 system slice only — **not PASS**, Shady's eyes/phone decide.

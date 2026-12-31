@@ -13,10 +13,20 @@ import type { VenueTheme } from "@/lib/types";
  * WCAG AA 4.5:1 — contrast is a property of the pair, proven
  * per theme in tests/rebuild38-lane-d-world-cta.test.ts.
  */
-function rgb(hex: string): [number, number, number] | null {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+/** Host-typed colours arrive messy: trim, expand #rgb, drop alpha. */
+export function normalizeHex(value: string): string | null {
+  const m = /^#?([0-9a-f]{3,8})$/i.exec(value.trim());
   if (!m) return null;
-  const n = parseInt(m[1], 16);
+  let h = m[1].toLowerCase();
+  if (h.length === 3 || h.length === 4) h = [...h.slice(0, 3)].map((c) => c + c).join("");
+  else if (h.length === 8) h = h.slice(0, 6);
+  else if (h.length !== 6) return null;
+  return `#${h}`;
+}
+function rgb(hex: string): [number, number, number] | null {
+  const norm = normalizeHex(hex);
+  if (!norm) return null;
+  const n = parseInt(norm.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 function toHex([r, g, b]: [number, number, number]): string {
@@ -44,8 +54,8 @@ function mix(hex: string, toward: string, t: number): string {
 /** The world's primary pair: deep-accent fill, AA ink on it. */
 export function worldCtaPair(theme: VenueTheme): { background: string; color: string } {
   const inks = [theme.bg, theme.surface, theme.ink, "#ffffff", "#101418"]
-    .filter((v) => rgb(v));
-  let background = rgb(theme.goldDeep) ? theme.goldDeep : theme.gold;
+    .map(normalizeHex).filter((v): v is string => v !== null);
+  let background = normalizeHex(theme.goldDeep) ?? normalizeHex(theme.gold) ?? "#101418";
   let color = inks[0] ?? "#ffffff";
   for (let step = 0; step <= 20; step++) {
     color = inks.reduce((best, ink) =>

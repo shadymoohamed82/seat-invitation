@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { contrastRatio, worldCtaPair } from "@/components/invite/world-cta";
+import { contrastRatio, normalizeHex, worldCtaPair } from "@/components/invite/world-cta";
 import { DEFAULT_EVENT_THEME, toDarkTheme } from "@/lib/types";
 import { WEDDING_DESIGNS, designThemeFor } from "@/lib/shared/wedding-design";
 
@@ -28,6 +28,21 @@ describe("world CTA contrast", () => {
         const { background, color } = worldCtaPair(designThemeFor(d.id, base));
         expect(contrastRatio(background, color), d.id).toBeGreaterThanOrEqual(4.5);
       }
+    }
+  });
+  it("host-typed colours are normalised: trim, short hex, alpha, junk", () => {
+    expect(normalizeHex("  #C8F542 ")).toBe("#c8f542");
+    expect(normalizeHex("#abc")).toBe("#aabbcc");
+    expect(normalizeHex("abc")).toBe("#aabbcc");
+    expect(normalizeHex("#11223344")).toBe("#112233");
+    expect(normalizeHex("not-a-colour")).toBeNull();
+    expect(normalizeHex("#12345")).toBeNull();
+    for (const goldDeep of [" #c8f542 ", "#fff", " #000 ", "junk", ""]) {
+      const pair = worldCtaPair({ ...DEFAULT_EVENT_THEME, goldDeep, gold: goldDeep,
+        bg: " #fff ", surface: "junk", ink: " #111 " });
+      expect(pair.background, goldDeep).toMatch(/^#[0-9a-f]{6}$/);
+      expect(pair.color, goldDeep).toMatch(/^#[0-9a-f]{6}$/);
+      expect(contrastRatio(pair.background, pair.color), goldDeep).toBeGreaterThanOrEqual(4.5);
     }
   });
   it("hostile accents still clear AA", () => {

@@ -33,8 +33,8 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     // the beautiful-invitation line (invitation no longer whole identity).
     expect(page).toContain("One night, from the invitation to the door.");
     expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
-    expect(page).toContain("Your guests feel the night from the first tap");
-    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة");
+    expect(page).toContain("Guests feel the night from the first tap. You hold it calmly");
+    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة، وإنت ماسكها بهدوء");
     expect(count(page, "data-platform-arc")).toBe(0); // S2 subtraction
   });
 
@@ -70,7 +70,8 @@ describe("leap landing: first screen what/who/next with real proof", () => {
   it("no agent band on landing; nothing-sent promise stays (S2)", () => {
     expect(count(page, "data-agent-band")).toBe(0); // S2: agent story lives inside
     expect(page).toContain("nothing is ever sent for you");
-        expect(page).toContain("ومفيش حاجة بتتبعت مكانك");
+        expect(page).toContain("مفيش حاجة بتتبعت مكانك أبدًا");
+        expect(page).toContain("You send the link yourself");
         // Never fake a live external assistant or automatic sending.
     for (const banned of ["ChatGPT", "chatgpt", "sends automatically", "auto-send"])
       expect(page).not.toContain(banned);

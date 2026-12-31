@@ -8,7 +8,8 @@ describe("shape S2 landing subtraction", () => {
   it("one promise, one gold step to the studio, one distinct artefact", () => {
     // Slice 2: headline is the offer, not atmosphere.
     expect(page).toContain("One night, from the invitation to the door."); // Design40 category H1
-    expect(page).toContain("Your guests feel the night from the first tap"); // REC-1 P1-A emotion lede
+    expect(page).toContain("Guests feel the night from the first tap. You hold it calmly"); // Rebuild38 lede: emotion + control
+    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة، وإنت ماسكها بهدوء");
     expect(landing.split("btn-gold").length - 1).toBe(1);
     expect(page).toContain('localizedHref("/studio", lang)');
     expect(landing).toContain("data-landing-primary");
@@ -28,8 +29,11 @@ describe("shape S2 landing subtraction", () => {
     expect(page.split("data-entrance=").length - 1).toBe(2);
     expect(page).toContain('data-entrance="invitations"');
     expect(page).toContain('data-entrance="organizing"');
-    for (const word of ["weddings", "engagements", "birthdays", "graduations"])
-      expect(page.toLowerCase()).toContain(word);
+    // Launch-4 named exactly, EN + AR, in steps and the door.
+    expect(page).toContain("Wedding, engagement, birthday, graduation — or a night you organize for others.");
+    expect(page).toContain("Wedding, engagement, birthday or graduation — your names and photos, one link for everyone.");
+    expect(page).toContain("فرح أو خطوبة أو عيد ميلاد أو تخرج — أو ليلة بتنظّمها لغيرك.");
+    expect(page).toContain("فرح أو خطوبة أو عيد ميلاد أو تخرج — أسمائكم وصوركم، ولينك واحد للكل.");
     // Organizing entrance carries no wedding imagery component.
     expect(page).not.toContain("PersonaPhoto persona=\"wedding\"");
   });
