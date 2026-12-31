@@ -106,8 +106,13 @@ describe("efficiency37 hall/3D bold replace (gate REJECT fixes)", () => {
     expect(map).toContain("panOffset");
   });
   it("3D authored furniture/architecture/lighting, not cylinders on a slab", () => {
-    const scene = read("src/components/hall3d/SceneBuilders.tsx");
+    const builders = read("src/components/hall3d/SceneBuilders.tsx");
+    const decor = read("src/components/hall3d/SceneDecor.tsx");
+    const scene = builders + decor;
     for (const k of ["data-string-lights","StageArch","WallPanels","DanceInlay","EntranceArch","ChairLegs","CentrepieceStems"]) expect(scene).toContain(k);
+    // Decor extraction stays wired into the scene, not orphaned.
+    expect(builders).toContain('from "./SceneDecor"');
+    expect(builders).toContain("StringLights");
   });
   it("3D viewpoints Enter/Whole hall/My table + tap-seat confirmation sheet", () => {
     const view = read("src/components/hall3d/Hall3DView.tsx");

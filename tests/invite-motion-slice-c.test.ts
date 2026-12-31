@@ -109,10 +109,13 @@ describe("wiring: minimal hooks, skip on revisit, no new deps", () => {
     expect(card).not.toContain("<Celebration");
   });
 
-  it("package.json gained no animation/confetti dependency", () => {
+  it("exactly one animation dependency: Motion (Efficiency37 adoption), no confetti/gsap/anime/framer/lottie", () => {
     const pkg = JSON.parse(read("package.json"));
     const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
     expect(deps.filter((d) => /motion|confetti|gsap|anime|framer|lottie/.test(d)))
-      .toEqual([]);
+      .toEqual(["motion"]);
+    // Adoption is deliberate and bounded: lazy + reduced-motion aware
+    // (pinned in efficiency37-motion-libs), never a second engine.
+    expect(pkg.dependencies.motion).toBeTruthy();
   });
 });
