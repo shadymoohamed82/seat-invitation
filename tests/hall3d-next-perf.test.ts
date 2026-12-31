@@ -46,10 +46,9 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-const builders = fs.readFileSync(
-  path.join(process.cwd(), "src/components/hall3d/SceneBuilders.tsx"),
-  "utf8",
-);
+const builders =
+  fs.readFileSync(path.join(process.cwd(), "src/components/hall3d/SceneBuilders.tsx"), "utf8") +
+  fs.readFileSync(path.join(process.cwd(), "src/components/hall3d/SceneDecor.tsx"), "utf8");
 const hall = fs.readFileSync(
   path.join(process.cwd(), "src/components/hall3d/Hall3D.tsx"),
   "utf8",

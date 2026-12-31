@@ -95,6 +95,7 @@ describe("REC-3D 3D stays lazy + view-only has no seat picking", () => {
       "src/components/hall3d/Hall3D.tsx",
       "src/components/hall3d/CameraRig.tsx",
       "src/components/hall3d/SceneBuilders.tsx",
+      "src/components/hall3d/SceneDecor.tsx",
     ]);
     const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
       const p = join(dir, n);
