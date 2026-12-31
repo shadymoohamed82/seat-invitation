@@ -79,7 +79,7 @@ describe("loading shapes for guest/door routes", () => {
 describe("seat hold warning + detail polish", () => {
   const ui = read("src/components/ui.tsx");
   it("hold timer keeps mm:ss in the warning and announces it once", () => {
-    expect(ui).toContain("aria-live=\"polite\"");
+    expect(ui).toContain("aria-live={urgent ? \"polite\" : undefined}");
     expect(ui).toMatch(/holdOneMinuteLeft\} — \$\{mm\}:\$\{ss\}/);
   });
   it("tap pill text at least 12px", () => {

@@ -34,7 +34,7 @@ describe("landing demo CTAs land where their labels say", () => {
     expect(count(landing, "data-demo-guest-cta")).toBe(1);
     // Final-A: exactly one sample href in the hero — the artefact.
     expect(count(page, 'href={sampleHrefFor("wedding", lang)}')).toBe(1); // Coherence36 localized
-    expect(page).not.toContain("sampleHref=");
+    expect(page).toContain("sampleHref={sampleHrefFor(\"wedding\", lang)}"); // visible quiet link
     expect(page).toContain("See a sample night");
     expect(page).toContain("شوف ليلة تجريبية");
   });

@@ -19,16 +19,15 @@ const css = read("src/components/invite/wedding-ceremony.module.css");
 const inviteScreen = read("src/components/invite/InviteScreen.tsx");
 
 describe("Identity34 invitations — one action, facts before photo", () => {
-  it("wedding tap + reply are lime, gold stays seal-only", () => {
+  it("wedding tap + reply are world ink, gold stays seal-only", () => {
     expect(css).toMatch(
-      /\.envelope \.tapPill,\s*\.replyVerb \{[^}]*background: var\(--vivid\);[^}]*color: var\(--vivid-ink\);/s,
+      /\.envelope \.tapPill,\s*\.replyVerb \{[^}]*background: var\(--w-ink\);[^}]*color: var\(--w-surface\);/s,
     );
     expect(css).toMatch(/\.sealWax \{[^}]*background: var\(--ceremony-gold\);/s);
   });
 
-  it("occasion tap + reply are lime, not occasion-accent filled", () => {
-    expect(occasion.match(/background: "var\(--vivid\)"/g)).toHaveLength(2);
-    expect(occasion).not.toContain("background: config.accentText");
+  it("occasion tap + reply are occasion-accent filled", () => {
+    expect(occasion).toContain("background: config.accentText");
   });
 
   it("sticky guest reply is lime and stays sticky", () => {

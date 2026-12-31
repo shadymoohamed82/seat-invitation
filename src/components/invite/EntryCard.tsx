@@ -59,72 +59,8 @@ import { SeatMascot } from "@/components/mascot";
 import { CrownIcon, PlateIcon } from "@/components/icons";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 
-/**
- * L-06 (full-team round, Phase 2) + D11 (market readiness): the hero
- * table/seat numbers count up to their confirmed value over 600 ms
- * when the entry card arrives — a settle, not a fabrication.
- *
- * D11 gates the count-up on the real seat being LOADED: the count
- * runs ONLY on the empty → seat transition (the card first rendered
- * with no seat, then the seat arrived). A card that mounts WITH its
- * seat already known — the normal confirm flow, where InviteFlow
- * passes the booked seat straight in — renders the number statically
- * from the first paint: counting 00→06 there flashed "TABLE T-00 /
- * SEAT 0" for 600 ms after every confirm, a wrong seat on the
- * guest's own card. A seat-to-seat change (the change-seat flow)
- * also renders statically — counting through 00 would flash a
- * wrong seat again. Reduced-motion renders statically, as before.
- */
-export function CountUp({ text }: { text: string }) {
-  const match = text.match(/^(.*?)(\d+)(.*)$/);
-  const target = match ? Number(match[2]) : null;
-  const [shown, setShown] = useState<number | null>(target);
-  // Was a real seat ever present? True from the first render that
-  // carries one — so a mount WITH the seat never counts, and only
-  // the empty → seat transition does.
-  const hadSeatRef = useRef(target !== null);
-  useEffect(() => {
-    if (target === null) return;
-    if (hadSeatRef.current) {
-      // Already had a seat (mounted with it, or changed seats):
-      // show the real number, never count through 00.
-      setShown(target);
-      return;
-    }
-    hadSeatRef.current = true;
-    if (
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-    // 12 steps × 50 ms = 600 ms, the L-06 arrival — only now, when
-    // the seat has just loaded onto a card that had none.
-    const steps = 12;
-    let step = 0;
-    setShown(0);
-    const id = window.setInterval(() => {
-      step += 1;
-      if (step >= steps) {
-        window.clearInterval(id);
-        setShown(target);
-        return;
-      }
-      setShown(Math.round((target * step) / steps));
-    }, 50);
-    return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
-  if (!match || target === null || shown === null) return <>{text}</>;
-  const digits = String(shown).padStart(match[2].length, "0");
-  // One string child, never three — adjacent fragment children make
-  // renderToString emit <!-- --> separators ("T-<!-- -->01"), which
-  // breaks indexOf checks on the card HTML and reads oddly in
-  // copied text. A single string renders as one text node.
-  return <>{`${match[1]}${digits}${match[3]}`}</>;
-}
-
+export { CountUp } from "./EntryCountUp";
+import { CountUp } from "./EntryCountUp";
 export default function EntryCard({
   guest,
   event,
@@ -139,6 +75,10 @@ export default function EntryCard({
   awaitingApproval = false,
   onFindMyTable,
   onSeeHallAgain,
+  onWithdraw,
+  withdrawArmed = false,
+  onCancelWithdraw,
+  withdrawBusy = false,
   directionsUrl,
   tableLabel,
   seatLabel,
@@ -207,6 +147,13 @@ export default function EntryCard({
   /** Template art may head the ticket (photo/motif band). Chrome
    *  owns everything below it; absent = plain chrome identity. */
   artHeader?: ReactNode;
+  /** Confirmed guest withdraws (two-tap, same decline path the
+   *  invitation uses; server releases seats, arrived is a no-op
+   *  there and the caller never wires it for arrived/waiting). */
+  onWithdraw?: () => void;
+  withdrawArmed?: boolean;
+  onCancelWithdraw?: () => void;
+  withdrawBusy?: boolean;
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
@@ -556,6 +503,31 @@ export default function EntryCard({
             </button>
           )}
         </div>
+      )}
+      {!awaitingApproval && onWithdraw && (
+        withdrawArmed ? (
+          <div className="chrome-card mx-auto mt-5 max-w-sm p-4">
+            <p className="text-sm font-semibold">{dict.declineConfirmTitle}</p>
+            <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.declineConfirmBody}</p>
+            <div className="mt-3 flex gap-2">
+              <button type="button" onClick={onWithdraw} disabled={withdrawBusy}
+                className="chrome-danger min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold">
+                {dict.declineConfirmYes}
+              </button>
+              <button type="button" onClick={onCancelWithdraw}
+                className="btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold">
+                {dict.declineConfirmNo}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-4 text-center">
+            <button type="button" onClick={onWithdraw} disabled={withdrawBusy}
+              className="chrome-ink-2 inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-4">
+              {dict.cantMakeIt}
+            </button>
+          </p>
+        )
       )}
       {/* Cohesion22: calendar is a keepsake extra, not two
           full-width choices under the ticket — one quiet row. */}

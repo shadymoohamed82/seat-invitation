@@ -155,13 +155,20 @@ export function sampleHrefFor(key: SampleKey, lang: Lang): string {
 }
 
 /** Start with this world: studio for launch occasions, the
- *  organizer create picker for professional starters. */
+ *  organizer create picker for professional starters. A chosen
+ *  wedding world rides as ?design= so studio opens in the world
+ *  the couple picked in the catalogue, not a default they never
+ *  saw (Efficiency37 defect 2). */
 export function startHrefFor(
   entry: TemplateCatalogueEntry,
   lang: Lang,
+  designId?: string,
 ): string {
   return entry.launch
-    ? localizedHref(`/studio?occasion=${encodeURIComponent(entry.key)}`, lang)
+    ? localizedHref(
+        `/studio?occasion=${encodeURIComponent(entry.key)}${designId ? `&design=${encodeURIComponent(designId)}` : ""}`,
+        lang,
+      )
     : localizedHref(
         `/events/new?template=${encodeURIComponent(`builtin-${entry.starterKey}`)}`,
         lang,

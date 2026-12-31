@@ -1,6 +1,9 @@
 {
   "dependencies": {
     "@ai-sdk/google": "4.0.138",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "@fontsource/amiri": "^5.2.5",
     "@fontsource/cairo": "^5.2.5",
     "@fontsource/cormorant-garamond": "^5.2.5",
@@ -13,6 +16,7 @@
     "better-auth": "1.7.30",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.87.0",
+    "motion": "^15.1.0",
     "next": "^15.3.0",
     "next-themes": "^0.4.6",
     "pg": "^8.23.1",

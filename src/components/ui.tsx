@@ -1,7 +1,7 @@
 "use client";
 
 /** Small shared client bits: copy-link button, countdown, hold timer. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLang } from "./LanguageProvider";
 
 /**
@@ -158,24 +158,35 @@ export async function copyTextHonestly(text: string): Promise<boolean> {
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const { dict } = useLang();
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const shown = state === "copied" ? dict.copied
+    : state === "failed" ? dict.copyFailed : label;
   return (
-    <button
-      type="button"
-      onClick={async () => {
-        // Copy honesty (WebhookSection/TeamPanel precedent): this
-        // button carries host/door/guest links and shown-once
-        // reset/recovery codes, so "Copied" may only follow a copy
-        // that actually landed.
-        const ok = await copyTextHonestly(text);
-        setState(ok ? "copied" : "failed");
-        if (ok) window.setTimeout(() => setState("idle"), 2000);
-      }}
-      className="btn-secondary"
-      aria-live="polite"
-    >
-      {state === "copied" ? dict.copied
-        : state === "failed" ? dict.copyFailed : label}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={async () => {
+          // Copy honesty (WebhookSection/TeamPanel precedent): this
+          // button carries host/door/guest links and shown-once
+          // reset/recovery codes, so "Copied" may only follow a copy
+          // that actually landed.
+          window.clearTimeout(timer.current);
+          const ok = await copyTextHonestly(text);
+          setState(ok ? "copied" : "failed");
+          if (ok) timer.current = window.setTimeout(() => setState("idle"), 2000);
+        }}
+        className="btn-secondary"
+      >
+        {shown}
+      </button>
+      {/* The announcement is a status node beside the button, never
+          aria-live on the interactive element itself (unreliable
+          in screen readers, and it renames the control mid-task). */}
+      <span role="status" className="sr-only">
+        {state === "idle" ? "" : shown}
+      </span>
+    </>
   );
 }
 

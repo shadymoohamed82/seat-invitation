@@ -37,6 +37,7 @@ export function CameraRig({
   stage,
   mySeatPos,
   skipEntrySignal = 0,
+  viewResetSignal = 0,
   onEntryPushChange,
 }: {
   focus: string | null;
@@ -47,6 +48,8 @@ export function CameraRig({
   mySeatPos: { x: number; z: number } | null;
   /** Incremented by the Skip control: jump the entry push to its pose. */
   skipEntrySignal?: number;
+  /** Re-tapping the active view re-applies its pose (guest orbited away). */
+  viewResetSignal?: number;
   /** True only while the entry push runs — the wrapper shows Skip. */
   onEntryPushChange?: (pushing: boolean) => void;
 }) {
@@ -197,8 +200,11 @@ export function CameraRig({
     if (entryViewKey.current !== `${viewMode}|${focus ?? ""}`) setEntryPushing(false);
     animating.current = true;
     invalidate();
+    // viewResetSignal in deps: re-tapping the active view button
+    // changes nothing else, and without this the guest who orbited
+    // away has no way back to the named viewpoint.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [poseKey, controls, camera]);
+  }, [poseKey, controls, camera, viewResetSignal]);
 
   useEffect(() => {
     if (skipEntrySignal === 0 || !entryPushing.current || !controls) return;

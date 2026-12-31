@@ -274,6 +274,9 @@ describe("count agreement + client label (scratch DB)", () => {
       invited: 5,
       confirmed: stats.confirmed,
       arrived: stats.arrived,
+      declined: stats.declined,
+      pending: stats.pending,
+      pendingApproval: stats.pendingApproval,
     });
 
     const door = await stillOutside(event.id);

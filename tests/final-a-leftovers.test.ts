@@ -287,10 +287,10 @@ describe("5. hero sample reachable one way", () => {
   it("the artefact link is the only sample way in the hero", () => {
     // Coherence36: the one way is language-threaded (root 4) —
     // exactly one localized sample href, never the bare path.
-    expect(count(page, 'href={sampleHrefFor("wedding", lang)}')).toBe(1);
+    expect(count(page, 'href={sampleHrefFor("wedding", lang)}')).toBe(1); // artefact link; visible quiet sample link rides sampleHref prop (Efficiency37 defect 6)
     expect(page).not.toContain('href="/templates/sample/wedding"');
-    expect(page).not.toContain("sampleHref=");
-    expect(artefact).not.toContain("sampleHref");
+    expect(page).toContain("sampleHref={sampleHrefFor(\"wedding\", lang)}");
+    expect(artefact).toContain("sampleHref"); // visible quiet sample link (defect 6)
     expect(artefact).not.toContain("data-demo-guest-cta");
     // The one way keeps its accessible name + pin on the artefact.
     expect(page).toContain("data-demo-guest-cta");

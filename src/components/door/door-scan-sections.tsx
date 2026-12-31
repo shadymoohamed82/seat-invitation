@@ -40,6 +40,14 @@ function EnteredIcon() {
   );
 }
 
+function scrollToSearch(input: HTMLInputElement | null) {
+  const reduced = typeof window !== "undefined"
+    && typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  input?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  input?.focus();
+}
+
 export function doorScanSections(ctx: DoorCtx) {
   const { dict, lang, hasSeating, mealOptions, mealOptionsAr, walkinPolicy, rush,
     setRush, online, syncReport, isNameList, unlocked, progress, code, setCode, busy,
@@ -87,12 +95,19 @@ const scanBlock = (
           )}
           {cameraOn && (
             <>
-              <video
-                ref={videoRef}
-                playsInline
-                muted
-                className="aspect-video w-full rounded-xl bg-black object-cover"
-              />
+              <div className="relative">
+                <video
+                  ref={videoRef}
+                  playsInline
+                  muted
+                  className="aspect-video w-full rounded-xl bg-black object-cover"
+                />
+                {/* Aiming frame: the guest's code goes inside the
+                    corners — alignment is the scan, in a rush. */}
+                <div data-door-viewfinder aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <div className="aspect-square h-[72%] rounded-2xl border-2 border-white/80 shadow-[0_0_0_999px_rgba(0,0,0,0.25)]" />
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={stopCamera}
@@ -169,13 +184,7 @@ const typeCodeBlock = (
           {!isNameList && (
             <button
               type="button"
-              onClick={() => {
-                searchInputRef.current?.scrollIntoView({
-                  behavior: "smooth",
-                  block: "center",
-                });
-                searchInputRef.current?.focus();
-              }}
+              onClick={() => scrollToSearch(searchInputRef.current)}
               className="mt-2 flex min-h-11 w-full items-center justify-center text-center text-sm font-semibold underline"
             >
               {dict.doorNoPhone}
@@ -210,8 +219,7 @@ const noticeBlock = (
           type="button"
           onClick={() => {
             setNotice(null);
-            searchInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-            searchInputRef.current?.focus();
+            scrollToSearch(searchInputRef.current);
           }}
           className="mt-4 min-h-14 w-full rounded-full border-2 px-6 py-3 text-base font-bold"
           style={{ borderColor: "var(--chrome-danger)" }}

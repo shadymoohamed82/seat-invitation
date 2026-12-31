@@ -49,9 +49,9 @@ describe("templates — four worlds, one emotional line each", () => {
       expect(catalogue, key).toContain(`${key}:`);
     }
   });
-  it("heading before the preview; exactly two actions per world", () => {
+  it("heading before the preview; two actions per world, wedding worlds each named (Efficiency37)", () => {
     expect(card.indexOf("<h2")).toBeLessThan(card.indexOf("<TemplateWorldPreview"));
-    expect(count(card, "data-world-action")).toBe(2);
+    expect(count(card, "data-world-action")).toBe(4); // guest + start, plus wedding see-it/start-world
   });
 });
 

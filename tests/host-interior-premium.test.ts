@@ -50,7 +50,7 @@ describe("premium host interiors (slice 1)", () => {
     expect(header).not.toContain("FrameNavItem");
     expect(header).not.toContain("host-action-pill");
     expect(header).not.toContain("btn-gold");
-    expect(header).toContain('href="/home"');
+    expect(header).toContain('href={localizedHref("/home", lang)}');
     expect(header).toContain("<details");
     expect(header).toContain("min-h-11");
   });

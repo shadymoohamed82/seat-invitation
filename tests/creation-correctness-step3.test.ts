@@ -300,49 +300,49 @@ describe("C#5 — '1 guest' singular in EN and AR", () => {
     const en = getDict("en");
     expect(
       formatHomeNeed({ kind: "approvals", eventId: "e1", eventName: "Dinner", count: 1 }, en, "en"),
-    ).toBe("1 guest waiting for approval");
+    ).toBe("1 person waiting for approval");
     expect(
       formatHomeNeed(
         { kind: "nonResponders", eventId: "e1", eventName: "Dinner", count: 1 },
         en,
         "en",
       ),
-    ).toBe("1 guest hasn't replied");
+    ).toBe("1 person hasn't replied");
     expect(
       formatHomeNeed({ kind: "approvals", eventId: "e1", eventName: "Dinner", count: 0 }, en, "en"),
-    ).toBe("0 guests waiting for approval");
+    ).toBe("0 people waiting for approval");
     expect(
       formatHomeNeed({ kind: "approvals", eventId: "e1", eventName: "Dinner", count: 2 }, en, "en"),
-    ).toBe("2 guests waiting for approval");
+    ).toBe("2 people waiting for approval");
     expect(
       formatHomeNeed(
         { kind: "nonResponders", eventId: "e1", eventName: "Dinner", count: 5 },
         en,
         "en",
       ),
-    ).toBe("5 guests haven't replied");
+    ).toBe("5 people haven't replied");
 
     const ar = getDict("ar");
     expect(
       formatHomeNeed({ kind: "approvals", eventId: "e1", eventName: "Dinner", count: 1 }, ar, "ar"),
-    ).toBe("ضيف واحد مستني الموافقة");
+    ).toBe("شخص واحد مستني الموافقة");
     expect(
       formatHomeNeed(
         { kind: "nonResponders", eventId: "e1", eventName: "Dinner", count: 1 },
         ar,
         "ar",
       ),
-    ).toBe("ضيف واحد لسه مردّش");
+    ).toBe("شخص واحد لسه مردّش");
     expect(
       formatHomeNeed({ kind: "approvals", eventId: "e1", eventName: "Dinner", count: 2 }, ar, "ar"),
-    ).toBe("2 ضيوف مستنيين الموافقة");
+    ).toBe("2 أشخاص مستنيين الموافقة");
     expect(
       formatHomeNeed(
         { kind: "nonResponders", eventId: "e1", eventName: "Dinner", count: 11 },
         ar,
         "ar",
       ),
-    ).toBe("11 ضيوف لسه مردّوش");
+    ).toBe("11 أشخاص لسه مردّوش");
   });
 
 });

@@ -374,9 +374,9 @@ export default function HomeSignInForm({
       )}
       <p className="mt-4 text-xs leading-relaxed chrome-ink-2">
         {dict.trustSignInNote}{" "}
-        <a href={localizedHref("/privacy", lang)} className="font-semibold underline">{dict.trustFooterPrivacy}</a>
+        <a href={localizedHref("/privacy", lang)} className="inline-flex min-h-11 items-center font-semibold underline">{dict.trustFooterPrivacy}</a>
         {" · "}
-        <a href={localizedHref("/help", lang)} className="font-semibold underline">{dict.trustFooterHelp}</a>
+        <a href={localizedHref("/help", lang)} className="inline-flex min-h-11 items-center font-semibold underline">{dict.trustFooterHelp}</a>
       </p>
      </form>
     </section>

@@ -54,7 +54,7 @@ describe("T1-T4 masterpiece templates (2026-12-20)", () => {
     expect(card).not.toContain("template-live-badge");
     expect(card).not.toContain("samplePreviewBadge");
     // The miniature itself is the preview; no duplicate gold CTA.
-    expect(card.match(/sampleHrefFor\(entry\.key/g)?.length).toBe(1);
+    expect(card.match(/sampleHrefFor\(entry\.key/g)?.length).toBe(2); // see-as-guest + start-with-world (Efficiency37)
     expect(card).not.toContain("btn-gold");
     // Name/date/venue render as text nodes (a11y/SEO), not imagery.
     // Coherence36: name/date text nodes in the one preview.

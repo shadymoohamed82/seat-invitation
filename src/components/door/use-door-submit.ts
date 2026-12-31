@@ -273,6 +273,32 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
       }
       throw new Error(data.message ?? dict.unknownCode);
     }
+    // Verdict first, enrich second: name/table/seat/time are
+    // already proven by the scan response, so the door reads the
+    // answer now — party/meal/VIP/access fill in when the lookup
+    // lands, instead of the whole card waiting on a second round
+    // trip in the zaffa queue. One buzz, at the verdict.
+    const baseResult: DoorScanResult = {
+      guestName: data.guestName,
+      tableLabel: data.tableLabel ?? null,
+      seatLabel: data.seatLabel ?? null,
+      partySize: 1,
+      meal: null,
+      accessRequest: null,
+      vip: false,
+      enteredAt: data.enteredAt,
+      alreadyEntered: data.alreadyEntered,
+      isSample: false,
+    };
+    if (isLatest()) {
+      setResult(baseResult);
+      setNotice(null);
+      vibrateDoorResult(baseResult.alreadyEntered);
+      setCameraError(null);
+      setCode("");
+      setBusy(false);
+    }
+    void refreshStillOutside();
     const enriched = await enrichResult({
       guestId: data.guestId,
       guestName: data.guestName,
@@ -283,11 +309,6 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
     }, abort.signal);
     if (!isLatest()) return; // a newer family member owns the card now
     setResult(enriched);
-    setNotice(null);
-    vibrateDoorResult(enriched.alreadyEntered);
-    setCameraError(null);
-    setCode("");
-    void refreshStillOutside();
   } catch {
     // Offline, unreachable, or aborted at ~8s: queue it under the
     // SAME operationId, don't lose the scan. Even a superseded

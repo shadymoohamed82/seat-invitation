@@ -214,9 +214,12 @@ describe.skipIf(!jsdomMod)("Transform4 door D1–D4", () => {
     await flush();
   }
 
-  it("D1: getUserMedia asks width ideal 1280 + environment; scan canvas capped 960", async () => {
-    // Native detector present but sees nothing: loop still draws the frame.
-    (globalThis as Record<string, unknown>).BarcodeDetector = class { async detect() { return []; } };
+  it("D1: getUserMedia asks width ideal 1280 + environment; native detector reads video directly, jsQR canvas capped 960", async () => {
+    // Efficiency37: native detector present — decode the video
+    // element itself, no per-frame canvas draw/copy. The capped
+    // canvas remains the jsQR fallback (scanCanvasSize below).
+    const detect = vi.fn(async () => []);
+    (globalThis as Record<string, unknown>).BarcodeDetector = class { detect = detect; };
     const drawImage = vi.fn();
     vi.spyOn(window.HTMLCanvasElement.prototype, "getContext").mockImplementation(
       (() => ({ drawImage, getImageData: () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 }) })) as never,
@@ -238,10 +241,9 @@ describe.skipIf(!jsdomMod)("Transform4 door D1–D4", () => {
     // Next scan tick is 250ms out; wait for it in real time.
     await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
     await flush();
-    const canvas = el.querySelector("canvas")!;
-    expect(canvas.width).toBe(960);
-    expect(canvas.height).toBe(540);
-    expect(drawImage).toHaveBeenCalledWith(video, 0, 0, 960, 540);
+    expect(detect).toHaveBeenCalledWith(video);
+    expect(drawImage).not.toHaveBeenCalled();
+    expect(scanCanvasSize(1920, 1080)).toEqual({ width: 960, height: 540 });
   });
 
   it("D2: two decodes, first resolves last — card shows the second", async () => {

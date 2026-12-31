@@ -169,6 +169,15 @@ export default async function SolutionsIndexPage() {
         <Reveal>
           <article className="solution-world-card chrome-card mt-6 p-5 text-center sm:p-7">
             <p className="eyebrow eyebrow-gold">{labels.egyptOccasions}</p>
+            {/* Efficiency37: framed honestly beside the launch
+                invitations — engagement is one of them; katb
+                kitab and henna sit alongside, not sold as
+                launch occasions. */}
+            <p data-egypt-framing className="chrome-ink-2 mx-auto mt-2 max-w-xl text-sm leading-relaxed">
+              {lang === "ar"
+                ? "الخطوبة من دعوات الإطلاق، وكتب الكتاب والحنة جنبها للي ليلتهم ماشية كده — كل واحدة في عالمها."
+                : "Engagement is one of the launch invitations; katb kitab and henna sit alongside it for couples whose celebration runs that way — each in its own world."}
+            </p>
             <h2 className="chrome-title mt-2 text-2xl">
               {EGYPT_OCCASIONS_INDEX[lang].title}
             </h2>

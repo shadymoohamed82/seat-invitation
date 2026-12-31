@@ -56,6 +56,9 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
   const [rename, setRename] = useState("");
   const [transferTo, setTransferTo] = useState("");
   const [confirming, setConfirming] = useState<"transfer" | "delete" | null>(null);
+  // Remove/leave is destructive and was one tap: first tap arms,
+  // second confirms (the guest-remove pattern). Armed member only.
+  const [removeArmed, setRemoveArmed] = useState<string | null>(null);
 
   const roleLabel = (role: Role) =>
     role === "owner" ? dict.teamRoleOwner
@@ -265,14 +268,28 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                   ) : (
                     <span>{roleLabel(m.role)}</span>
                   )}
-                  {canRemove(m) && (
+                  {canRemove(m) && (removeArmed === m.accountId ? (
+                    <span className="flex items-center gap-2">
+                      <button type="button" disabled={busy}
+                        className="inline-flex min-h-11 items-center font-bold underline"
+                        style={{ color: "var(--chrome-danger)" }}
+                        onClick={() => { setRemoveArmed(null); void run(() => api(
+                          `/api/team/workspaces/${current.id}/members/${m.accountId}`, { method: "DELETE" })); }}>
+                        {m.isSelf ? dict.teamLeave : dict.teamRemove}
+                      </button>
+                      <button type="button" disabled={busy}
+                        className="inline-flex min-h-11 items-center font-semibold underline"
+                        onClick={() => setRemoveArmed(null)}>
+                        {dict.cancel}
+                      </button>
+                    </span>
+                  ) : (
                     <button type="button" disabled={busy}
-                      className="font-semibold underline"
-                      onClick={() => void run(() => api(
-                        `/api/team/workspaces/${current.id}/members/${m.accountId}`, { method: "DELETE" }))}>
+                      className="inline-flex min-h-11 items-center font-semibold underline"
+                      onClick={() => setRemoveArmed(m.accountId)}>
                       {m.isSelf ? dict.teamLeave : dict.teamRemove}
                     </button>
-                  )}
+                  ))}
                 </li>
               ))}
             </ul>
@@ -284,7 +301,7 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
             ) : (
               <ul className="mt-2 space-y-1 text-sm">
                 {teamEvents.map((e) => (
-                  <li key={e.id}><Link href={`/events/${e.id}`} className="font-semibold underline"><bdi>{e.name}</bdi></Link></li>
+                  <li key={e.id}><Link href={`/events/${e.id}`} className="inline-flex min-h-11 items-center font-semibold underline"><bdi>{e.name}</bdi></Link></li>
                 ))}
               </ul>
             )}
@@ -387,7 +404,7 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                           () => setConfirming(null))}>
                         {dict.teamTransferAction}
                       </button>
-                      <button type="button" disabled={busy} className="font-semibold underline"
+                      <button type="button" disabled={busy} className="inline-flex min-h-11 items-center font-semibold underline"
                         onClick={() => setConfirming(null)}>{dict.cancel}</button>
                     </div>
                   )}
@@ -404,12 +421,12 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                       () => { setConfirming(null); setSelected(null); })}>
                     {dict.teamDeleteAction}
                   </button>
-                  <button type="button" disabled={busy} className="font-semibold underline"
+                  <button type="button" disabled={busy} className="inline-flex min-h-11 items-center font-semibold underline"
                     onClick={() => setConfirming(null)}>{dict.cancel}</button>
                 </div>
               ) : (
                 <button type="button" disabled={busy}
-                  className="mt-3 font-semibold underline"
+                  className="mt-3 inline-flex min-h-11 items-center font-semibold underline"
                   style={{ color: "var(--chrome-danger)" }}
                   onClick={() => setConfirming("delete")}>
                   {dict.teamDeleteAction}

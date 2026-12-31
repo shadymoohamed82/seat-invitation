@@ -85,14 +85,14 @@ describe("formatHomeNeed", () => {
         dict,
         "en",
       ),
-    ).toBe("3 guests waiting for approval");
+    ).toBe("3 people waiting for approval");
     expect(
       formatHomeNeed(
         { kind: "nonResponders", eventId: "e1", eventName: "Dinner", count: 5 },
         dict,
         "en",
       ),
-    ).toBe("5 guests haven't replied");
+    ).toBe("5 people haven't replied");
     expect(
       formatHomeNeed(
         { kind: "deadline", eventId: "e1", eventName: "Dinner", date: "2027-03-01T19:00:00" },
@@ -280,16 +280,16 @@ describe("getOrganizerHome — scoping, ordering, honest counts", () => {
     const a1 = home.upcoming.find((e) => e.id === eventA1Id)!;
     // 2 confirmed seats (1 of them arrived) — confirmed counts
     // CONFIRMED + ARRIVED, the dashboard's own rule.
-    expect(a1.counts).toEqual({ invited: 5, confirmed: 2, arrived: 1 });
+    expect(a1.counts).toEqual({ invited: 4, confirmed: 2, arrived: 1, pending: 2, declined: 0, pendingApproval: 1 });
     const a2 = home.upcoming.find((e) => e.id === eventA2Id)!;
-    expect(a2.counts).toEqual({ invited: 0, confirmed: 0, arrived: 0 });
+    expect(a2.counts).toEqual({ invited: 0, confirmed: 0, arrived: 0, pending: 0, declined: 0, pendingApproval: 0 });
   });
 
   it("counts are re-loaded fresh on every call — never cached", async () => {
     const before = await getOrganizerHome(accountAId, "en");
     expect(
       before.upcoming.find((e) => e.id === eventA1Id)!.counts,
-    ).toEqual({ invited: 5, confirmed: 2, arrived: 1 });
+    ).toEqual({ invited: 4, confirmed: 2, arrived: 1, pending: 2, declined: 0, pendingApproval: 1 });
     // One more guest confirms, another checks in — the next open
     // must show the new numbers, not yesterday's.
     await holdSeat(guestCId, seatIdsA1[2]);
@@ -301,9 +301,12 @@ describe("getOrganizerHome — scoping, ordering, honest counts", () => {
     });
     const after = await getOrganizerHome(accountAId, "en");
     expect(after.upcoming.find((e) => e.id === eventA1Id)!.counts).toEqual({
-      invited: 5,
+      invited: 4,
       confirmed: 3,
       arrived: 2,
+      pending: 1,
+      declined: 0,
+      pendingApproval: 1,
     });
     // The direct read agrees — the home is not inventing numbers.
     const stats = await eventStats(eventA1Id);
@@ -317,7 +320,7 @@ describe("getOrganizerHome — scoping, ordering, honest counts", () => {
     const home = await getOrganizerHome(accountAId, "en");
     const a4 = home.upcoming.find((e) => e.id === eventA4SeatlessId)!;
     expect(a4.venueName).toBeNull();
-    expect(a4.counts).toEqual({ invited: 0, confirmed: 0, arrived: 0 });
+    expect(a4.counts).toEqual({ invited: 0, confirmed: 0, arrived: 0, pending: 0, declined: 0, pendingApproval: 0 });
   });
 
   it("venue names resolve in the current language", async () => {

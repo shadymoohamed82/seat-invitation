@@ -181,20 +181,28 @@ export function useDoorCamera(ctx: DoorCtx) {
   }, [cameraOn]);
 
   async function decodeFrame(
+    video: HTMLVideoElement,
     canvas: HTMLCanvasElement,
     generation: number,
   ): Promise<string | null> {
     if (detectorRef.current === undefined) detectorRef.current = nativeDetector();
     if (detectorRef.current) {
       try {
-        const found = await detectorRef.current.detect(canvas);
+        // Native path decodes the video element directly — no
+        // canvas draw/copy per frame on the phones that have it.
+        const found = await detectorRef.current.detect(video);
         return found[0]?.rawValue ?? null;
       } catch {
         detectorRef.current = null; // native failed once: jsQR from now on
       }
     }
+    // jsQR fallback only: size + draw the capped frame here.
+    const frame = scanCanvasSize(video.videoWidth, video.videoHeight);
+    if (canvas.width !== frame.width) canvas.width = frame.width;
+    if (canvas.height !== frame.height) canvas.height = frame.height;
     const ctx2d = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx2d) return null;
+    ctx2d.drawImage(video, 0, 0, canvas.width, canvas.height);
     const image = ctx2d.getImageData(0, 0, canvas.width, canvas.height);
     if (!jsqrRef.current) {
       jsqrRef.current = (await import("jsqr")).default;
@@ -212,23 +220,19 @@ export function useDoorCamera(ctx: DoorCtx) {
       const video = videoRef.current;
       const canvas = canvasRef.current;
       if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
-        const frame = scanCanvasSize(video.videoWidth, video.videoHeight);
-        if (canvas.width !== frame.width) canvas.width = frame.width;
-        if (canvas.height !== frame.height) canvas.height = frame.height;
-        const ctx2d = canvas.getContext("2d", { willReadFrequently: true });
-        if (ctx2d) {
-          ctx2d.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const data = await decodeFrame(canvas, generation);
-          // Stopped while decoding: the scan dies with the camera.
-          if (data && scanningRef.current && generation === generationRef.current) {
-            const now = Date.now();
-            if (
-              data !== lastScanRef.current.code ||
-              now - lastScanRef.current.at > 3000
-            ) {
-              lastScanRef.current = { code: data, at: now };
-              void submitCode(data, "qr");
-            }
+        // Canvas work only for the jsQR fallback; the native
+        // detector reads the video itself (decodeFrame decides,
+        // and draws only when it must).
+        const data = await decodeFrame(video, canvas, generation);
+        // Stopped while decoding: the scan dies with the camera.
+        if (data && scanningRef.current && generation === generationRef.current) {
+          const now = Date.now();
+          if (
+            data !== lastScanRef.current.code ||
+            now - lastScanRef.current.at > 3000
+          ) {
+            lastScanRef.current = { code: data, at: now };
+            void submitCode(data, "qr");
           }
         }
       }

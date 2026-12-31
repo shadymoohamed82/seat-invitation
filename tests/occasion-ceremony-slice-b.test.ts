@@ -150,7 +150,7 @@ describe("wiring: real guests get the ceremony, other personas untouched", () =>
     const sample = read("src/components/invite/OccasionSampleCeremony.tsx");
     expect(sample).toContain("<OccasionCeremony");
     expect(sample).toContain("alwaysSealed");
-    expect(sample).toContain("samplePreviewBadge");
+    expect(sample).not.toContain("samplePreviewBadge"); // art gate: honesty in chrome below art
   });
 });
 

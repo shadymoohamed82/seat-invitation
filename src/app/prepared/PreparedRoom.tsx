@@ -99,7 +99,10 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
   const { data, error, stale, notice, busy, loading, act, retry } =
     automation;
   const retryBusy = loading || busy !== null;
-  const automationWaitingEmpty = automationOn && data !== null &&
+  // One empty voice: with the agent on, ApprovalsPanel already
+  // says nothing is waiting — a second empty card contradicts it
+  // whenever an approval actually sits above.
+  const automationWaitingEmpty = automationOn && !agentOn && data !== null &&
     data.counts.waitingApproval === 0 && data.counts.openInbox === 0;
 
   return (
@@ -239,7 +242,7 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
           {copy.integrationsWhat}{" "}
           <Link
             href="/settings/integrations"
-            className="font-semibold underline"
+            className="inline-flex min-h-11 items-center font-semibold underline"
           >
             {copy.integrations}
           </Link>

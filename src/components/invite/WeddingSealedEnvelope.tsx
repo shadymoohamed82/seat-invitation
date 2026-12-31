@@ -104,8 +104,10 @@ export default function WeddingSealedEnvelope({
                 style={{ objectPosition: focalObjectPosition(cover) }} />
             )
           ) : world === "linen" ? (
-            <span className={`${styles.pressedCard} flex w-40 flex-col items-center rounded-md px-4 pb-3 pt-4`}>
+            <span className={`${styles.pressedCard} flex w-52 items-end justify-center px-2 pb-1 pt-2`}>
+              <span className="block w-14 -rotate-12 opacity-80"><PressedFlower className="w-full" /></span>
               <PressedFlower className={styles.pressedFlower} />
+              <span className="block w-14 rotate-12 opacity-80"><PressedFlower className="w-full" /></span>
             </span>
           ) : winter ? (
             <span className="relative block h-44 w-64 overflow-hidden">

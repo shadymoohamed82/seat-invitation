@@ -13,6 +13,7 @@ import { worldEntry, worldStartHref } from "@/lib/shared/world-entry";
 import PublicHeader from "@/components/design/PublicHeader";
 import PublicFooter from "@/components/design/PublicFooter";
 import { worldJourney } from "@/lib/shared/world-journey";
+import { isStudioOccasion } from "@/lib/shared/studio-draft";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Live sample per template/persona (close slice 2): the starter's
- * real guest journey in a phone frame, before sign-in. Pure
+ * real guest journey, invitation first, before sign-in. Pure
  * preview — no event is read or written, the demo is untouched,
  * and an unknown key is a plain 404 (no sample directory probe
  * beyond the four public starters + halls).
@@ -63,22 +64,36 @@ export default async function TemplateSamplePage({
   // Leap slice B: the ritual line and the edit/share journey in
   // this world's own words (leaf-local bilingual copy).
   const journey = worldJourney(def.key, lang);
+  // Efficiency37 defect 4 + art gate §1: the sample opens on the
+  // invitation, not on sales copy about it. One promise line
+  // (the ritual, in this world's words), the Make-it-yours step
+  // visible BEFORE the preview and again after it — the repeated
+  // who/what paragraphs are deleted. Launch occasions start in
+  // studio (a picked wedding world rides along); professional
+  // starters keep their create-picker start.
+  const makeYoursHref = isStudioOccasion(def.key)
+    ? localizedHref(
+        `/studio?occasion=${def.key}${initialDesignId ? `&design=${initialDesignId}` : ""}`,
+        lang,
+      )
+    : localizedHref(worldStartHref(entry, starter.id), lang);
+  const makeYoursLabel = lang === "ar" ? "خلّيها بتاعتك" : "Make it yours";
+  const makeYours = () => (
+    <Link
+      href={makeYoursHref}
+      data-sample-make-yours
+      className="btn-gold inline-flex min-h-12 items-center rounded-full px-7 py-3 text-sm font-bold"
+    >
+      {makeYoursLabel}
+    </Link>
+  );
 
   return (
     <main data-sample-safe-area className={`rise mx-auto max-w-3xl px-5 pb-20 pt-6 ${identity.scope}`}>
       {/* Public buying surface: the ONE public header (brand,
           sign-in, theme, language) — never the signed-in spine. */}
       <PublicHeader dict={dict} lang={lang} currentPath="/templates" />
-      <p className="eyebrow eyebrow-gold mt-8 text-center">{dict.samplePreviewTitle} · {dict[entry.nameKey]}</p>
-      <h1 className="display-promise display-page mt-3 text-center">{dict[def.nameKey]}</h1>
-      <p className="chrome-ink-2 mx-auto mt-3 max-w-xl text-center leading-relaxed">{dict[entry.whoKey]}</p>
-      <p className="mx-auto mt-6 max-w-xl text-center text-xl font-bold leading-relaxed">
-        {journey.ritual}
-      </p>
-      <p className="chrome-ink-2 mx-auto mt-3 max-w-md text-center text-sm leading-relaxed">
-        {dict.samplePreviewWhat}
-      </p>
-      <div className="mt-10">
+      <div className="mt-4">
         <SamplePreview
           def={def}
           steps={sampleSteps(snap)}
@@ -88,6 +103,22 @@ export default async function TemplateSamplePage({
           startLabelKey={entry.startKey}
         />
       </div>
+      <p className="eyebrow eyebrow-gold mt-10 text-center">{dict.samplePreviewTitle} · {dict[entry.nameKey]}</p>
+      <h1 className="display-promise display-page mt-3 text-center">{dict[def.nameKey]}</h1>
+      <p className="mx-auto mt-4 max-w-xl text-center text-xl font-bold leading-relaxed">
+        {journey.ritual}
+      </p>
+      <p className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+        {makeYours()}
+        <Link href={localizedHref(entry.backHref, lang)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">
+          {dict[entry.backKey]}
+        </Link>
+      </p>
+      <p data-sample-honesty className="chrome-ink-2 mx-auto mt-3 max-w-md text-center text-xs leading-relaxed">
+        {lang === "ar"
+          ? "عينة حية — جرّبوا كل خطوة، ومفيش حاجة بتتسجّل."
+          : "A live sample — try every step, nothing is saved."}
+      </p>
       <section aria-label={journey.afterLook} className="mx-auto mt-14 max-w-2xl">
         <h2 className="eyebrow eyebrow-gold text-center">{journey.afterLook}</h2>
         <ol data-template-journey className="mt-6 grid gap-3 text-sm sm:grid-cols-3">
@@ -103,8 +134,9 @@ export default async function TemplateSamplePage({
           {journey.optIns}
         </p>
       </section>
-      <p className="mt-8 text-center text-sm">
-        <Link href={entry.backHref} className="quiet-link inline-flex min-h-11 items-center font-semibold">
+      <p className="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+        {makeYours()}
+        <Link href={localizedHref(entry.backHref, lang)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">
           {dict[entry.backKey]}
         </Link>
       </p>

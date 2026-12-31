@@ -187,7 +187,7 @@ describe("S-28 CopyButton aria-live", () => {
         })),
       ),
     );
-    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('role="status"');
     expect(html).toContain("Copy link");
   });
 
@@ -201,7 +201,7 @@ describe("S-28 CopyButton aria-live", () => {
         })),
       ),
     );
-    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('role="status"');
   });
 });
 

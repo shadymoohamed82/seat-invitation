@@ -11,7 +11,7 @@ describe("pages audit — no stranded screens, no orphan public pages", () => {
     // settings (stable id), the counts report, duplicate/demo
     // setup. No pill renderer, no stranded screen.
     const h = read("src/components/dashboard/DashboardHeader.tsx");
-    expect(h).toContain('href="/home"');
+    expect(h).toContain('href={localizedHref("/home", lang)}');
     expect(h).toContain("dict.menuMyEvents");
     expect(h).toContain("<details");
     expect(h).toContain('id="settings-link"');

@@ -77,10 +77,10 @@ export default function OccasionSampleCeremony({
         onOpened={onOpened}
         alwaysSealed
         rich={{
-          photos: [
-            { src: `/imagery/${occasion}.jpg`, caption: dict.samplePreviewBadge },
-            { src: "/imagery/halls.jpg", caption: dict.samplePreviewBadge },
-          ],
+          // One authored scene photo; sample honesty is chrome
+          // below the art, never a caption printed on it, and the
+          // shared empty-hall photo never fronts an occasion.
+          photos: [{ src: `/imagery/${occasion}.jpg` }],
           programme,
           musicSrc: sample.music ? "/music/golden-hour.mp3" : null,
         }}

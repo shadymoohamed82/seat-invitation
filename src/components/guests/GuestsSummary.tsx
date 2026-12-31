@@ -10,12 +10,13 @@
 import { useLang } from "@/components/LanguageProvider";
 import { formatPartyPeople } from "@/lib/i18n-client";
 import type { GuestView } from "@/lib/types";
+import { isWaitingApproval } from "@/lib/shared/host-needs";
 
 /** Approved parties are the occasion; unapproved general-link
  * parties wait for the host and are named as such — never counted
  * confirmed before approval (matches server stats). */
 export function guestsSummaryCounts(
-  guests: Pick<GuestView, "status" | "partySize" | "approved">[],
+  guests: Pick<GuestView, "status" | "partySize" | "approved" | "isSample">[],
 ) {
   const approved = guests.filter((g) => g.approved);
   const peopleBy = (statuses: string[]) =>
@@ -26,7 +27,7 @@ export function guestsSummaryCounts(
     waiting: peopleBy(["INVITED"]),
     declined: peopleBy(["DECLINED"]),
     invitations: approved.length,
-    waitingApproval: guests.filter((g) => !g.approved)
+    waitingApproval: guests.filter(isWaitingApproval)
       .reduce((n, g) => n + g.partySize, 0),
   };
 }

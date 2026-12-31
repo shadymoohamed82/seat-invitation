@@ -8,6 +8,8 @@ import OrganizerShell from "@/components/organizer/OrganizerShell";
 import StudioClient from "@/components/studio/StudioClient";
 import { BackLink } from "@/components/shared/back-link";
 import { isStudioOccasion } from "@/lib/shared/studio-draft";
+import { localizedHref } from "@/lib/shared/public-lang";
+import { parseWeddingDesignParam } from "@/lib/shared/wedding-design";
 import { alternatesFor } from "@/lib/shared/seo";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function StudioPage({
   searchParams,
 }: {
-  searchParams: Promise<{ occasion?: string }>;
+  searchParams: Promise<{ occasion?: string; design?: string | string[] }> ;
 }) {
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
@@ -48,7 +50,10 @@ export default async function StudioPage({
   );
   // Simplify2: a starting design / entrance may preset the
   // occasion — validated against the launch set, never trusted.
-  const { occasion } = await searchParams;
+  const { occasion, design } = await searchParams;
+  // Efficiency37: a world picked in the catalogue arrives as a
+  // validated ?design= preset — studio opens in that world.
+  const initialDesignId = parseWeddingDesignParam(design);
   const initialOccasion = isStudioOccasion(occasion) ? occasion : null;
   return (
     <>
@@ -59,9 +64,9 @@ export default async function StudioPage({
       <OrganizerShell>
       <div className="mx-auto max-w-6xl px-4 pt-4">
         <NavSpine title={dict.editorTitle} />
-        <BackLink href="/home" label={dict.menuMyEvents} />
+        <BackLink href={localizedHref("/home", lang)} label={dict.menuMyEvents} />
       </div>
-      <StudioClient signedIn={session !== null} initialOccasion={initialOccasion} />
+      <StudioClient signedIn={session !== null} initialOccasion={initialOccasion} initialDesignId={initialDesignId} />
       </OrganizerShell>
     </>
   );

@@ -90,9 +90,9 @@ describe("Slice C — chapters are composition data, distinct per world", () => 
     expect(wedding).toMatch(/styles\.replyVerb[\s\S]{0,220}\{dict\.invitationReplyVerb\}/);
   });
 
-  it("occasion reply verb is filled lime, 44px; accent pairs stay AA for ritual text", () => {
+  it("occasion reply verb is filled world accent, 44px; accent pairs stay AA for ritual text", () => {
     expect(occasion).toContain("data-reply-verb");
-    expect(occasion).toMatch(/background: "var\(--vivid\)"/);
+    expect(occasion).toContain("background: config.accentText");
     expect(occasion).toContain("min-h-11");
     for (const key of ["engagement", "birthday", "graduation"] as const) {
       const cfg = occasionCeremonyConfig(key);

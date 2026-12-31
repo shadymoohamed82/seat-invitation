@@ -42,6 +42,18 @@ export interface AwaitingGuest {
 export function isChaseable(g: AwaitingGuest): boolean {
   return g.status === "INVITED" && g.approved !== false && !g.isSample;
 }
+/** Waiting for the host's approval — the ONE predicate, matching
+ *  server eventStats.pendingApproval exactly: unapproved and still
+ *  INVITED or CONFIRMED. A guest who DECLINED (or already ARRIVED)
+ *  while unapproved waits for nobody; counting them anywhere made
+ *  the Guests summary/filter/row offer an Approve for a person who
+ *  said no, while Home/Needs-you correctly showed nothing. Sample
+ *  guests never wait. Every organizer surface uses this, never a
+ *  local approved===false filter. */
+export function isWaitingApproval(g: AwaitingGuest): boolean {
+  return !g.isSample && g.approved === false &&
+    (g.status === "INVITED" || g.status === "CONFIRMED");
+}
 export interface AwaitingReply<T> {
   /** Real approved guests still to chase (the send queue, ranked). */
   chaseable: T[];
@@ -67,7 +79,7 @@ export function awaitingReply<T extends AwaitingGuest & Partial<ChaseGuest>>(gue
       .sort((a, b) => RANK[chaseState(a as ChaseGuest)] - RANK[chaseState(b as ChaseGuest)]
         || (a.name ?? "").localeCompare(b.name ?? "")),
     sampleAwaiting: invited.filter((g) => g.isSample),
-    waitingApproval: invited.filter((g) => !g.isSample && g.approved === false),
+    waitingApproval: invited.filter(isWaitingApproval),
   };
 }
 /** Pending-only queue: not-sent first, then opened (warmest), sent, reminded. */

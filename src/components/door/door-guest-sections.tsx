@@ -6,9 +6,16 @@ import { CrownIcon, PlateIcon } from "@/components/icons";
 import { formatEventTime, formatGuestCount, formatPartyPeople, guestStatusLabel, mealDisplayName } from "@/lib/i18n-client";
 import type { DoorCtx } from "./door-ctx";
 
+/** Initial still-outside rows in the DOM. A 300-guest night
+ *  re-rendered 300 buttons on every 3 s poll; the door searches
+ *  by name for anyone past the first screenful, and Show all
+ *  remains one tap for the full list. */
+export const OUTSIDE_ROW_CAP = 50;
+
 export function doorGuestSections(ctx: DoorCtx) {
   const { dict, lang, mealOptions, mealOptionsAr, isNameList, unlocked, progress,
-    showStillOutside, setShowStillOutside, code, busy, query, setQuery, searching,
+    showStillOutside, setShowStillOutside, showAllOutside, setShowAllOutside,
+    code, busy, query, setQuery, searching,
     searched, searchResults, selected, setSelected, manualBusy, manualArm,
     setManualArm, searchInputRef, finished, loadMeta, searchGuests, openGuest,
     manualCheckIn, accessLabel, partyLine, tableSeat, selectedSeat, sortedResults,
@@ -331,8 +338,9 @@ const listBlock = (
               {dict.stillOutsideEmpty}
             </p>
           ) : (
+            <>
             <ul className="mt-2 space-y-1 text-sm">
-              {sortedOutside.map((g) => {
+              {(showAllOutside ? sortedOutside : sortedOutside.slice(0, OUTSIDE_ROW_CAP)).map((g) => {
                 // D-C3: the seat line — null when the event has
                 // no seating, and the row shows no seat span.
                 const seat = tableSeat(g);
@@ -365,6 +373,21 @@ const listBlock = (
                 );
               })}
             </ul>
+            {sortedOutside.length > OUTSIDE_ROW_CAP && (
+              <button
+                type="button"
+                onClick={() => setShowAllOutside((v) => !v)}
+                aria-expanded={showAllOutside}
+                className="mt-2 flex min-h-11 w-full items-center justify-center text-sm font-semibold underline underline-offset-4"
+              >
+                {showAllOutside
+                  ? dict.showLess
+                  : `${dict.showAll} · ${dict.showingOf
+                      .replace("{shown}", String(OUTSIDE_ROW_CAP))
+                      .replace("{total}", String(sortedOutside.length))}`}
+              </button>
+            )}
+            </>
           ))}
         {/* C#10 — waiting for host approval: general-link guests
             the host has not approved yet. They are VISIBLE here

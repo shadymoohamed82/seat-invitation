@@ -190,7 +190,7 @@ export function SeatMapTables({
               }
               role={interactive ? "button" : undefined}
               tabIndex={interactive ? 0 : undefined}
-              aria-label={interactive ? table.label : undefined}
+              aria-label={interactive ? `${table.label} — ${seats.filter((x) => x.status === "FREE").length} ${dict.free}` : undefined}
               aria-expanded={zoomEnabled ? isZoomed : undefined}
               aria-pressed={
                 onTableClick ? selectedTableLabel === table.label : undefined
@@ -235,15 +235,29 @@ export function SeatMapTables({
                 />
               ) : (
                 <div
-                  className="absolute inset-0 rounded-full border shadow-sm"
+                  data-table-cloth
+                  className="absolute inset-0 border"
                   style={{
                     borderRadius: isLong || isSquare ? "0.6rem" : "50%",
                     borderColor: `${theme.gold}aa`,
+                    // Dressed cloth, not a diagram disc: lit centre,
+                    // falling drape edge, soft contact shadow.
                     background: table.vip
-                      ? `linear-gradient(135deg, ${theme.gold}33, ${theme.gold}11)`
-                      : `${theme.ink}0d`,
+                      ? `radial-gradient(circle at 50% 42%, ${theme.surface} 0%, ${theme.gold}40 62%, ${theme.gold}66 100%)`
+                      : `radial-gradient(circle at 50% 42%, ${theme.surface} 0%, ${theme.surface} 55%, ${theme.ink}26 100%)`,
+                    boxShadow: `inset 0 0 0 3px ${theme.surface}88, inset 0 -6px 10px ${theme.ink}22, 0 3px 7px ${theme.ink}33`,
                   }}
-                />
+                >
+                  {/* centrepiece — a small floral ring behind the label */}
+                  {!isLong && (
+                    <span aria-hidden className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+                      style={{ width: "46%", height: "46%", border: `2px dotted ${theme.burgundy}88`, background: `radial-gradient(circle, ${theme.gold}30 0%, transparent 70%)` }} />
+                  )}
+                  {isLong && (
+                    <span aria-hidden className="absolute inset-[18%] rounded-full"
+                      style={{ background: `linear-gradient(${table.orient === "h" ? "90deg" : "180deg"}, transparent, ${theme.burgundy}30, transparent)` }} />
+                  )}
+                </div>
               )}
               {table.vip && isRow ? (
                 <span
@@ -278,34 +292,32 @@ export function SeatMapTables({
                   seats sit OUTSIDE the slab on every side, so the
                   label never collides with a dot, and it scales with
                   the table when zoomed. */}
-              {isRow ? (
-                <span
-                  className="absolute left-[1%] top-1/2 -translate-y-1/2 text-xs font-bold leading-none tabular-nums tracking-wider"
-                  style={{ color: theme.ink }}
-                  dir="ltr"
-                >
-                  {table.label}
-                </span>
-              ) : isLong ? (
-                <span
-                  className="absolute inset-0 flex items-center justify-center text-xs font-bold leading-none tabular-nums tracking-wider"
-                  style={{
-                    color: theme.ink,
-                    writingMode: table.orient === "h" ? undefined : "vertical-rl",
-                  }}
-                  dir="ltr"
-                >
-                  {table.label}
-                </span>
-              ) : (
-                <span
-                  className="absolute inset-0 flex items-center justify-center text-xs font-bold leading-none tabular-nums tracking-wider"
-                  style={{ color: theme.ink }}
-                  dir="ltr"
-                >
-                  {table.label}
-                </span>
-              )}
+              {(() => {
+                const freeCount = seats.filter((x) => x.status === "FREE").length;
+                const labelText = isRow ? table.label : `${table.label}`;
+                return (
+                  <span
+                    data-table-label
+                    className={isRow
+                      ? "absolute left-[1%] top-1/2 -translate-y-1/2 text-xs font-bold leading-none tabular-nums tracking-wider"
+                      : "absolute inset-0 flex flex-col items-center justify-center gap-0.5 px-1 text-center leading-none"}
+                    style={{
+                      color: theme.ink,
+                      writingMode: isLong && table.orient !== "h" ? "vertical-rl" : undefined,
+                    }}
+                    dir="ltr"
+                  >
+                    <span className="whitespace-nowrap rounded-full px-1 text-xs font-bold leading-none tabular-nums tracking-wider"
+                      style={isLong ? { background: `${theme.surface}d9` } : undefined}>{labelText}{isLong && !compact ? ` · ${freeCount}` : ""}</span>
+                    {!isRow && !isLong && !compact && (
+                      <span data-table-free className="whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs font-bold leading-none tabular-nums"
+                        style={{ background: `${theme.surface}d9`, color: theme.ink, border: `1px solid ${theme.gold}77` }}>
+                        {freeCount} {dict.freeShort}
+                      </span>
+                    )}
+                  </span>
+                );
+              })()}
               {/* Seats */}
               {seats.map((seat, i) => {
                 const mine = mySeatIds?.has(seat.id) ?? false;
@@ -440,6 +452,7 @@ export function SeatMapTables({
                       (seat.id === pathSeatId || pulseSeatIds?.has(seat.id)) &&
                       !reducedMotion
                     }
+                    facingDeg={Math.atan2(50 - py, 50 - px) * (180 / Math.PI)}
                   />
                 );
                 // v2.5 (B): EVERY seat is a button when the map is

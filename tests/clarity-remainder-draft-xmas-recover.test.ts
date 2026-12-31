@@ -109,7 +109,7 @@ describe("no dead ends: recover, docs, landing re-verified", () => {
     // Identity33: the exit is the ONE public header (brand home
     // + labelled sign-in, both localized), never a docs-only copy.
     const page = read("src/app/docs/page.tsx");
-    expect(page).toContain("<PublicHeader dict={dict} lang={lang} />");
+    expect(page).toContain('<PublicHeader dict={dict} lang={lang} currentPath="/docs" />');
     const header = read("src/components/design/PublicHeader.tsx");
     expect(header).toContain('href={localizedHref("/", lang)}');
     expect(header).toContain('href={localizedHref("/home", lang)}');

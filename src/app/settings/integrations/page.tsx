@@ -50,7 +50,7 @@ export default async function IntegrationsPage() {
           {copy.signIn}{" "}
           <Link
             href={signInHref("/settings/integrations")}
-            className="font-semibold underline"
+            className="inline-flex min-h-11 items-center font-semibold underline"
           >
             {copy.signInAction}
           </Link>

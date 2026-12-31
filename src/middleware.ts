@@ -28,6 +28,7 @@ import { buildContentSecurityPolicy, generateNonce } from "@/lib/shared/csp";
 import {
   isPublicPath,
   negotiatePublicLang,
+  parsePrefixedAppEntry,
   parsePrefixedPublicPath,
   prefixedPublicPath,
 } from "@/lib/shared/public-lang";
@@ -62,6 +63,21 @@ export function middleware(request: NextRequest) {
       request: { headers: requestHeaders },
     });
     response.headers.set("Content-Security-Policy", policy);
+    return response;
+  }
+
+  // Efficiency37: a prefixed app entry (/en/studio, /ar/home,
+  // /en/events/new) follows the pattern the public face teaches —
+  // 307 to the real app URL with the language carried as ?lang=
+  // (the prefix wins over any stale ?lang=), other query kept.
+  const appEntry = parsePrefixedAppEntry(pathname);
+  if (appEntry) {
+    const url = request.nextUrl.clone();
+    url.pathname = appEntry.path;
+    url.searchParams.set("lang", appEntry.lang);
+    const response = NextResponse.redirect(url, 307);
+    response.headers.set("Content-Security-Policy", policy);
+    response.headers.set("Cache-Control", "private, no-store");
     return response;
   }
 

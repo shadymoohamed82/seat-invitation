@@ -276,6 +276,7 @@ export default async function Home() {
         <TwoFaceArtefact
           copy={{
             ctaGuest: copy.ctaGuest,
+            sampleLink: copy.sampleLink,
             ctaOrganizer: copy.organizingStep,
             faceGuest: copy.faceGuest,
             faceOrganizer: copy.faceOrganizer,
@@ -296,6 +297,7 @@ export default async function Home() {
           }}
           ctaGuestHref={localizedHref("/studio", lang)}
           ctaOrganizerHref={localizedHref("/home", lang)}
+          sampleHref={sampleHrefFor("wedding", lang)}
           organizerHref={demo ? `/events/${demo.id}` : localizedHref("/home", lang)}
         >
           {/* Guest face: the real sample, framed in our arch.

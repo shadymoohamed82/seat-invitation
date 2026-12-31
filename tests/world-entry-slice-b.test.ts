@@ -68,7 +68,7 @@ describe("entry surfaces use the map", () => {
     const page = read("src/app/templates/sample/[key]/page.tsx");
     expect(page).toContain("worldEntry(def.key)");
     expect(page).toContain("dict[entry.nameKey]");
-    expect(page).toContain("dict[entry.whoKey]");
+    expect(page).not.toContain("dict[entry.whoKey]"); // Efficiency37: one promise line only
     // Leap slice B: journey steps render from the world-journey
     // leaf (title + what per world), after the phone preview.
     expect(page).toContain("worldJourney(def.key, lang)");
@@ -77,7 +77,7 @@ describe("entry surfaces use the map", () => {
     expect(page).toContain("entry.backHref");
     expect(page).toContain("worldStartHref(entry, starter.id)");
     // Honesty line survives: a sample saves nothing.
-    expect(page).toContain("samplePreviewWhat");
+    expect(page).toContain("data-sample-honesty"); // Efficiency37: honesty kept, repetition deleted
   });
 
   it("sample preview: party/joyful gated, entry card in world voice", () => {

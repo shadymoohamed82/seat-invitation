@@ -133,6 +133,13 @@ export const SeatMap = memo(function SeatMap({
     (guestMode && !compact && !!onSeatClick && allow3D !== false) ||
     (viewOnly3D && !compact);
   const [mode, setMode] = useState<"2d" | "3d">("2d");
+  // Efficiency37: manual zoom/pan over the tap-table zoom, with a
+  // fit-to-hall reset — a 300-seat hall must be explorable, and the
+  // guest must always have one obvious way back to the whole room.
+  const [manualScale, setManualScale] = useState(1);
+  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+  const panDragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const fitHall = () => { setManualScale(1); setPanOffset({ x: 0, y: 0 }); setZoomedTable(null); };
   const [zoomedTable, setZoomedTable] = useState<TableWithSeats | null>(() =>
     initialZoomTableLabel
       ? (tables.find((t) => t.label === initialZoomTableLabel) ?? null)
@@ -286,6 +293,17 @@ export const SeatMap = memo(function SeatMap({
       ) : (
       <div
         ref={mapRef}
+        onPointerDown={(e) => {
+          if (manualScale <= 1) return;
+          if ((e.target as HTMLElement).closest("button")) return;
+          panDragRef.current = { x: e.clientX, y: e.clientY, ox: panOffset.x, oy: panOffset.y };
+        }}
+        onPointerMove={(e) => {
+          const d = panDragRef.current; if (!d) return;
+          setPanOffset({ x: d.ox + e.clientX - d.x, y: d.oy + e.clientY - d.y });
+        }}
+        onPointerUp={() => { panDragRef.current = null; }}
+        onPointerCancel={() => { panDragRef.current = null; }}
         className="relative mx-auto w-full max-w-[560px] overflow-hidden rounded-2xl border"
         style={{
           aspectRatio: "100 / 128",
@@ -296,7 +314,7 @@ export const SeatMap = memo(function SeatMap({
           // live card) bleed through and darken the map bottom,
           // dimming ENTRANCE and the bottom tables. The vignette
           // reads the same on every surface now.
-          background: `linear-gradient(180deg, ${theme.bg} 0%, ${theme.bg} 70%, ${mixHex(theme.bg, theme.ink, 0.18)} 100%)`,
+          background: `radial-gradient(ellipse at 50% 18%, ${theme.surface} 0%, transparent 55%), repeating-linear-gradient(90deg, ${theme.ink}08 0 1px, transparent 1px 44px), linear-gradient(180deg, ${theme.bg} 0%, ${theme.bg} 70%, ${mixHex(theme.bg, theme.ink, 0.18)} 100%)`,
         }}
       >
         {/* The plan itself — translated + scaled when the guest zooms
@@ -312,11 +330,9 @@ export const SeatMap = memo(function SeatMap({
           className="seat-map-plan absolute"
           style={{
             inset: `${frameInsetPct}%`,
-            transform: zoomedTable
-              ? zoomTransform2DInset(zoomedTable, mapWidth, frameInsetPct)
-              : "none",
+            transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${manualScale}) ${zoomedTable ? zoomTransform2DInset(zoomedTable, mapWidth, frameInsetPct) : ""}`,
             transformOrigin: "0 0",
-            transition: "transform 0.25s ease",
+            transition: reducedMotion ? "none" : "transform 0.25s ease",
           }}
         >
         <HallFeatureZones
@@ -344,6 +360,23 @@ export const SeatMap = memo(function SeatMap({
           onTableResize={onTableResize} onTableResizeEnd={onTableResizeEnd}
         />
         </div>
+        {!compact && (
+          <div className="absolute end-2 top-2 z-10 flex flex-col gap-1" role="group" aria-label={dict.mapFitHall}>
+            <button type="button" data-map-zoom-in aria-label={dict.mapZoomIn}
+              onClick={() => setManualScale((v) => Math.min(2.4, +(v + 0.35).toFixed(2)))}
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full border text-lg font-bold"
+              style={{ background: `${theme.surface}e6`, borderColor: `${theme.gold}88`, color: theme.ink }}>+</button>
+            <button type="button" data-map-zoom-out aria-label={dict.mapZoomOut}
+              onClick={() => setManualScale((v) => { const n = Math.max(1, +(v - 0.35).toFixed(2)); if (n === 1) setPanOffset({ x: 0, y: 0 }); return n; })}
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full border text-lg font-bold"
+              style={{ background: `${theme.surface}e6`, borderColor: `${theme.gold}88`, color: theme.ink }}>−</button>
+            {(manualScale > 1 || zoomedTable) && (
+              <button type="button" data-map-fit onClick={fitHall}
+                className="min-h-11 rounded-full border px-2 text-xs font-bold"
+                style={{ background: `${theme.surface}e6`, borderColor: `${theme.gold}88`, color: theme.ink }}>{dict.mapFitHall}</button>
+            )}
+          </div>
+        )}
         {/* Orientation chips — only while zoomed, and only for the
             end that is OFF-frame at this zoom: the in-map label
             already says it for the end in view, so showing both

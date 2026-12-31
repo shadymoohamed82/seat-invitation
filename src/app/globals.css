@@ -15,21 +15,21 @@
 /**
  * Global styles — design tokens, dark mode, and motion.
  *
- * DESIGN SYSTEM (v1.3, modern luxury):
- * - 60/30/10: venue background / ink / gold accent. Gold is an ACCENT
- *   only — it frames and highlights, it never fills the page. The old
- *   gold-gradient primary button is gone for exactly this reason: an
- *   ink button with a gold edge reads expensive; a gold button shouts.
+ * DESIGN SYSTEM (Identity33/34, current): cloud/sky light, deep-night
+ *   dark, vivid lime pill primary in both themes; gold lives only
+ *   inside invitation worlds (seal/foil), never as platform chrome.
+ * - 60/30/10 per surface: ground / ink+surface / vivid next step.
  * - 8pt spacing: section gaps are 16/24/32px (Tailwind 4/6/8); card
  *   padding is 16/24px. 4px steps survive only inside a label row.
  * - Depth is light, never heavy: hairline gold borders + one soft
  *   shadow per card. Mid-range phones stay fast — no blur shadows on
  *   120 moving dots (that was the v1 slowness bug); the glow lives on
  *   the hovered dot only.
- * - Fonts: Inter (UI sans) + IBM Plex Sans Arabic (Arabic UI) via
- *   next/font (fonts.ts); Cormorant Garamond (display serif) +
- *   Great Vibes (script, names only) + Amiri (Arabic display) +
- *   Cairo (birthday Arabic display only) via Fontsource below.
+ * - Fonts: Montserrat (Latin) + Cairo (Arabic) via next/font
+ *   (fonts.ts) — display and UI in one voice. Cormorant Garamond +
+ *   Great Vibes + Amiri via Fontsource below survive only as
+ *   invitation name/seal voices; invitation worlds carry their
+ *   own self-hosted faces (public/fonts).
  *   Heavier weights (600–700) for headings and buttons so text reads
  *   clearly at arm's length on a phone.
  *
@@ -65,16 +65,14 @@
 @import "@fontsource/cormorant-garamond/600.css";
 @import "@fontsource/cormorant-garamond/700.css";
 @import "@fontsource/great-vibes/400.css";
-/* UI sans (Inter + IBM Plex Sans Arabic) loads via next/font in
-   fonts.ts — Montserrat imports deleted 2026-12-22 (spec §4.1),
-   one UI voice, not two layered. */
+/* UI pair (Montserrat + Cairo) loads via next/font in fonts.ts —
+   one voice, not two layered. */
 @import "@fontsource/amiri/400.css";
 @import "@fontsource/amiri/700.css";
-/* Cairo 400 + 700: no longer the Arabic UI face (IBM Plex Sans
-   Arabic took that job, spec §4.1) — kept only as the birthday
-   world's Arabic display voice (--font-display-birthday-ar),
-   Kufi-based joyful weight against wedding Amiri. Amiri stays
-   400 + 700: the Arabic formal display face. Fontsource serves
+/* Cairo 400 + 700 Fontsource copies serve invitation-world
+   voices; the platform Arabic UI face is Cairo via next/font.
+   Amiri stays 400 + 700: the Arabic formal display face.
+   Fontsource serves
    each weight as unicode-range subsets, so the browser downloads
    only the files the page actually renders. */
 @import "@fontsource/cairo/400.css";
@@ -172,8 +170,7 @@ html.dark textarea {
   border-color: var(--alpha-white-20);
 }
 
-/* Arabic: IBM Plex Sans Arabic for UI text, Amiri for serif
-   headings (spec §4.1 — one bilingual UI system). */
+/* Arabic: Cairo for UI text (one bilingual UI system). */
 html[dir="rtl"] body {
   font-family: var(--font-arabic-ui);
 }
@@ -189,7 +186,7 @@ html[dir="rtl"] .font-script {
 .eyebrow {
   font-family: var(--font-sans);
   font-size: 0.6875rem;
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: 0.28em;
   text-transform: uppercase;
 }
@@ -286,16 +283,11 @@ html[dir="rtl"] *:not([dir="ltr"]):not([dir="ltr"] *) {
 }
 
 /**
- * Primary button — FILLED gold, the one distinct element per
- * surface (rebuild slice B: it rendered dark with a gold edge,
- * so the agreed gold step never actually read as gold).
- * Contrast pair, named: --ink-on-gold (#2a1d13) on --brand-gold
- * (#c9a227) = 6.76:1, AA for normal text (design-tokens.ts
- * SEMANTIC_PAIRS "ink-on-gold", min 4.5). Hover lifts to
- * --brand-gold-light (#d9b84a, 8.50:1); active settles to
- * --gold-deep (#b08d3c, 5.24:1) — every state stays AA.
- * Exactly one filled-gold primary per surface; everything else
- * stays quiet so the 10 in 60-30-10 stays 10.
+ * Primary button — the vivid pill, the one distinct element per
+ * surface. Contrast pair, named in design-tokens.ts SEMANTIC_PAIRS
+ * (vivid ink on vivid, >= 4.5:1 in both themes and every state).
+ * Exactly one vivid primary per surface; everything else stays
+ * quiet so the 10 in 60-30-10 stays 10. Gold never fills chrome.
  */
 /* S9 + Coherence36: single definition site for the primary.
    .btn-primary is the true name for new code, .btn-gold the
@@ -386,9 +378,6 @@ html[dir="rtl"] *:not([dir="ltr"]):not([dir="ltr"] *) {
   transition-timing-function: cubic-bezier(0.17, 0.55, 0.55, 1);
 }
 
-/* Dark: same filled gold, re-drawn scale — --ink-on-gold on
- * dark --gold-9 (#cfaf42) = 7.68:1; hover dark --gold-10
- * (#d9b84a) = 8.50:1. Never a dark slab with a gold edge. */
 /* Dark CTA: --cta-* tokens re-draw in tokens.css html.dark. */
 
 /* Destructive action, armed state — the red must stay readable on
@@ -402,9 +391,8 @@ html.dark .btn-danger-armed {
   color: var(--danger);
 }
 
-/* Every clickable element gets a visible hover + focus state (v1.3).
- * Focus is a gold ring — it reads on light and dark alike, and on
- * every venue colour, because gold is the one constant accent. */
+/* Every clickable element transitions colour only. The one bare
+ * :focus-visible rule lives in identity.css (token ring + halo). */
 button,
 a,
 input,
@@ -420,11 +408,6 @@ textarea,
  * shifted the vivid primary off its measured pair; hover is a
  * named state per primitive (primary/secondary/quiet/back),
  * never a filter over whatever happens to be under the cursor. */
-:focus-visible {
-  outline: 2px solid var(--chrome-focus);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
 
 /* Venue / shape / theme cards — lift slightly on hover so a tap target
  * feels alive. */
@@ -527,6 +510,7 @@ html.dark .card-hover:hover {
  * Static under prefers-reduced-motion (below).
  */
 .skeleton {
+  border-radius: var(--radius-control);
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--chrome-line) 70%, var(--chrome-surface)) 25%,
@@ -865,6 +849,10 @@ html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spaci
   border-color: var(--disabled-border); box-shadow: none;
   opacity: 1; cursor: not-allowed; transform: none; filter: none;
 }
+/* Text-link action: disabled is readable ink, never opacity. */
+.quiet-link:disabled, .quiet-link[aria-disabled="true"] {
+  color: var(--disabled-ink); opacity: 1; cursor: not-allowed;
+}
 .btn-gold[aria-busy="true"], .btn-primary[aria-busy="true"],
 .btn-secondary[aria-busy="true"], .chrome-btn-secondary[aria-busy="true"] { cursor: progress; }
 .chrome-danger { background-color: var(--chrome-danger-bg); color: var(--chrome-danger); border-color: var(--chrome-danger); }
@@ -1143,7 +1131,7 @@ html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spaci
 }
 @media (max-width: 1023px) {
   html {
-    scroll-padding-bottom: calc(var(--host-bar-h) + var(--host-safe-b) + 16px);
+    scroll-padding-bottom: max(var(--ai-icon-safe-area), calc(var(--host-bar-h) + var(--host-safe-b) + 16px));
   }
 }
 /* More sheet: native <dialog> as a bottom sheet. Top layer puts it
@@ -1161,7 +1149,7 @@ html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spaci
 /* as-colour on these surfaces. Serif = promise/artefact only; host   */
 /* chrome stays sans (chrome-title). RTL: Amiri display, no tracking. */
 /* ------------------------------------------------------------------ */
-::selection { background: var(--chrome-accent-solid); color: var(--chrome-on-accent); }
+/* ::selection: one site, identity.css (vivid pair). */
 .display-promise {
   font-family: var(--font-display-en); font-weight: 900;
   font-size: clamp(2.9rem, 8vw, 4.6rem); line-height: 1.04;
@@ -1210,7 +1198,7 @@ html[dir="rtl"] .persona-door:hover .door-arrow { transform: scaleX(-1) translat
 /* cards), never as the working surface.                              */
 /* ------------------------------------------------------------------ */
 .host-interior { font-feature-settings: "tnum" 0; }
-.host-interior ::selection { background: var(--chrome-accent-solid); color: var(--chrome-on-accent); }
+.host-interior /* ::selection: one site, identity.css (vivid pair). */
 /* De-card: admin sections are chapters on the page, ruled not boxed. */
 .host-interior .card-admin,
 .host-interior .chrome-card {
@@ -3248,7 +3236,9 @@ html[dir="rtl"] .bento-tile .bento-title { letter-spacing: 0; line-height: 1.3; 
 .celebration .door-bento h3 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 850; letter-spacing: -0.02em; }
 html[dir="rtl"] .celebration .door-bento h3 { letter-spacing: 0; }
 @media (max-width: 767px) {
-  .scene-nav { order: 3; }
+  .scene-nav { scrollbar-width: none; }
+  .scene-nav::-webkit-scrollbar { display: none; }
+  .scene-nav a { padding-inline: 0.55rem; font-size: 0.85rem; }
   .night-centre { inline-size: min(17.5rem, 62%); }
   .night-card { inline-size: 6.4rem; padding: 0.65rem; }
   .night-card-hall { inset-inline-start: -0.4rem; inset-block-start: 15%; }
@@ -3293,7 +3283,10 @@ html[dir="rtl"] .celebration .door-bento h3 { letter-spacing: 0; }
    in 120ms, route change is a 280ms opacity settle (never a
    transform that re-anchors fixed bars), reduced motion keeps
    the information and drops the movement. Tokens only. */
-html { scroll-padding-top: 1rem; }
+html {
+  scroll-padding-top: calc(var(--control-min-h) + var(--space-4));
+  scroll-padding-bottom: var(--ai-icon-safe-area);
+}
 .route-enter { animation: route-enter var(--motion-enter) var(--ease-enter) backwards; }
 @keyframes route-enter { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .route-enter { animation: none; } }
@@ -3424,5 +3417,13 @@ html { scroll-padding-top: 1rem; }
   .back-link {
     display: inline-flex; align-items: center; gap: var(--space-1);
     min-height: var(--control-min-h); font-size: .875rem; font-weight: 600;
+  }
+  /* The quiet action owns its 44px target: call sites repeated
+     inline-flex/min-h-11 32 times and the one that forgot
+     (sample Back) shipped at 36x20. Layered, so a true inline
+     text link can still opt out with a display utility. */
+  .quiet-link {
+    display: inline-flex; align-items: center;
+    min-height: var(--control-min-h);
   }
 }

@@ -107,6 +107,7 @@ export const SeatDot = memo(function SeatDot({
   size,
   tableLabel,
   destPulse,
+  facingDeg = 0,
 }: {
   seat: SeatView;
   mine: boolean;
@@ -122,31 +123,59 @@ export const SeatDot = memo(function SeatDot({
   tableLabel: string;
   /** B-PATH: the destination seat pulses once when the path lands. */
   destPulse?: boolean;
+  /** Chair facing: degrees the chair front points (toward its table). */
+  facingDeg?: number;
 }) {
-  // The dot's colours come from seatDotColors (contrast-proven per
-  // state — see the comment there), never from ad-hoc hex here.
+  // Efficiency37: a chair seen from above, not a dot — backrest arc
+  // behind a cushion, rotated to face its table. State is colour AND
+  // shape (gate §4/§6): FREE = open ring cushion, BOOKED = filled
+  // cushion with a cross bar, HELD = dashed ring, mine/selected =
+  // double ring. Colours stay the locked seatDotColors rule.
   const colors = seatDotColors(seat, mine, theme);
+  const booked = seat.status === "BOOKED";
+  const held = seat.status === "HELD" && !mine;
   return (
     <span
+      data-chair
       className={[
-        "seat-dot block rounded-full border",
+        "seat-dot block",
         seat.status === "FREE" ? "seat-dot-available" : "",
-        mine ? "seat-dot-mine" : "",
-        selected && !mine ? "seat-dot-selected" : "",
-        seat.status === "HELD" && !mine ? "seat-dot-held" : "",
-        destPulse ? "night-dest-pulse" : "",
-        pending ? "seat-dot-pending" : "",
+        mine ? "seat-dot-mine rounded-full" : "",
+        selected && !mine ? "seat-dot-selected rounded-full" : "",
+        held ? "seat-dot-held" : "",
+        destPulse ? "night-dest-pulse rounded-full" : "",
+        pending ? "seat-dot-pending rounded-full" : "",
         shake ? "seat-dot-shake" : "",
       ].join(" ")}
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: colors.fill,
-        borderColor: colors.border,
-        opacity: colors.opacity,
-      }}
+      style={{ width: size, height: size, opacity: colors.opacity }}
       title={`${tableLabel} · ${seat.label}`}
-    />
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width={size}
+        height={size}
+        aria-hidden
+        style={{ transform: `rotate(${facingDeg + 90}deg)`, display: "block" }}
+      >
+        {/* backrest — the arc behind the cushion (top = chair back) */}
+        <path d="M4.5 9 A8.5 8.5 0 0 1 19.5 9" fill="none" stroke={colors.border} strokeWidth="3.2" strokeLinecap="round" />
+        {/* cushion */}
+        <circle
+          cx="12" cy="14" r="6.4"
+          fill={booked || mine || seat.status === "FREE" ? colors.fill : "none"}
+          stroke={colors.border}
+          strokeWidth="1.8"
+          strokeDasharray={held ? "3 2.2" : undefined}
+          className={booked ? "seat-shape-booked" : held ? "seat-shape-held" : "seat-shape-free"}
+        />
+        {booked && (
+          <path d="M8.2 14 H15.8" stroke={theme.surface} strokeWidth="2.2" strokeLinecap="round" className="seat-shape-booked-bar" />
+        )}
+        {seat.status === "FREE" && !mine && (
+          <circle cx="12" cy="14" r="2" fill={theme.surface} opacity="0.85" />
+        )}
+      </svg>
+    </span>
   );
 });
 

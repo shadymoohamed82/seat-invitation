@@ -47,7 +47,7 @@ describe("template card = preview + name + start", () => {
   it("no description paragraph competing with the preview", () => {
     expect(card).not.toContain("DESC_KEYS");
     expect(card).not.toContain("starterWeddingDesc");
-    expect(card).toContain("galleryStartWith");
+    expect(card).toContain("copy.startWith"); // Efficiency37: distinct named start per world
     expect(card).toContain("sampleHref");
     expect(card).toContain("starterName");
   });

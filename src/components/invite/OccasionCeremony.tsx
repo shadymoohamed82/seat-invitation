@@ -343,7 +343,7 @@ export default function OccasionCeremony({
     const tapPill = (
       <span
         className="inline-flex min-h-12 items-center rounded-full border px-7 py-3 text-[15px] font-extrabold"
-        style={{ background: "var(--vivid)", borderColor: "var(--vivid-deep)", color: "var(--vivid-ink)" }}
+        style={{ background: config.accentText, borderColor: "transparent", color: config.onAccentText }}
       >
         {tapLabel}
       </span>
@@ -524,7 +524,7 @@ export default function OccasionCeremony({
             // the occasion accent stays on ritual furniture only.
             <a href={replyHref} data-reply-verb
               className={`${motion.pressable} pill-action mt-8 inline-flex min-h-14 items-center rounded-full border px-9 py-3.5 text-base font-extrabold`}
-              style={{ background: "var(--vivid)", borderColor: "var(--vivid-deep)", color: "var(--vivid-ink)" }}
+              style={{ background: config.accentText, borderColor: "transparent", color: config.onAccentText }}
             >
               {dict.invitationReplyVerb}
             </a>

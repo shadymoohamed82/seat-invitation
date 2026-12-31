@@ -497,9 +497,9 @@ export default function InviteFlow({ token }: { token: string }) {
               // change and no map to find it on. The meal change
               // hides too when the event has no meals.
               onChangeSeat={hasSeats ? startSeatChange : undefined}
-              onChangeMeal={
-                event.mealOptions.length > 0 ? startMealChange : undefined
-              }
+              onChangeMeal={event.mealOptions.length > 0 ? startMealChange : undefined}
+              onWithdraw={guest.status === "ARRIVED" ? undefined : decline}
+              withdrawArmed={declineArmed} withdrawBusy={busy} onCancelWithdraw={() => setDeclineArmed(false)}
               onSeeHallAgain={
                 journey.cardHallOffer === "see-hall-again"
                   ? () => {

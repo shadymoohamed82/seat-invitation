@@ -38,7 +38,7 @@ describe("check11-c design depth: frame, single gold, event breadcrumb, skeleton
     // next step — and Settings/Report/Duplicate (demo: setup)
     // live in one quiet More, each a 44px target.
     const d = read("src/components/dashboard/DashboardHeader.tsx");
-    expect(d).toContain('href="/home"');
+    expect(d).toContain('href={localizedHref("/home", lang)}');
     expect(d).toContain("dict.menuMyEvents");
     expect(d).toContain("<details");
     expect(d).toContain('id="settings-link"');

@@ -87,6 +87,27 @@ export function parsePrefixedPublicPath(
   return { lang: match[1] as Lang, path };
 }
 
+/**
+ * Efficiency37: the public face teaches /en/… and /ar/…, so a
+ * shared/typed/guessed /en/studio (or /ar/home, /en/events/new)
+ * must not dead-end in a 404. These three app entries — exactly
+ * the ones localizedHref already sends ?lang= to — are recognised
+ * prefixed so middleware can 307 them to their real URL carrying
+ * the language. Guest/door/event URLs stay unrecognised: their
+ * exact URLs are credentials' neighbours and never negotiate.
+ */
+const APP_ENTRY_PATHS = new Set(["/studio", "/home", "/events/new"]);
+
+export function parsePrefixedAppEntry(
+  pathname: string,
+): { lang: Lang; path: string } | null {
+  const match = /^\/(en|ar)(\/.*)?$/.exec(pathname);
+  if (!match) return null;
+  const path = (match[2] ?? "/").replace(/\/$/, "") || "/";
+  if (!APP_ENTRY_PATHS.has(path)) return null;
+  return { lang: match[1] as Lang, path };
+}
+
 function acceptLanguageLang(header: string | null | undefined): Lang | null {
   if (!header) return null;
   const ranked = header

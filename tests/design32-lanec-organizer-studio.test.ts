@@ -40,13 +40,13 @@ describe("lane C — named back navigation", () => {
 
   it("occasion header back is named, not icon-only", () => {
     const h = read("src/components/dashboard/DashboardHeader.tsx");
-    expect(h).toContain('<BackLink href="/home" label={dict.menuMyEvents} />');
+    expect(h).toContain('<BackLink href={localizedHref("/home", lang)} label={dict.menuMyEvents} />');
     expect(h).not.toContain("h-11 w-11 shrink-0 items-center justify-center text-lg");
   });
 
   it("studio and report open with a named back; report crumb parent is the event", () => {
     expect(read("src/app/studio/page.tsx")).toContain(
-      '<BackLink href="/home" label={dict.menuMyEvents} />',
+      '<BackLink href={localizedHref("/home", lang)} label={dict.menuMyEvents} />',
     );
     const report = read("src/app/events/[id]/report/page.tsx");
     expect(report).toContain("label={dict.reportBackToEvent}");

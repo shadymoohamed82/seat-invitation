@@ -78,7 +78,7 @@ export default function GuestReviewSection({
           </p>
           {skippedCount > 0 && (
             <p className="mt-1 text-sm">
-              <a href="#skipped-rows" className="font-semibold underline">
+              <a href="#skipped-rows" className="inline-flex min-h-11 items-center font-semibold underline">
                 {dict.importSummaryAnchor}
               </a>
             </p>

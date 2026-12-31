@@ -42,7 +42,7 @@ export default async function TeamPage({
       {!session ? (
         <p className="mt-8 text-sm leading-relaxed chrome-ink-2">
           {dict.teamSignIn}{" "}
-          <Link href={signInHref(invite ? `/team?invite=${encodeURIComponent(invite)}` : "/team")} className="font-semibold underline">{dict.homeTitle}</Link>
+          <Link href={signInHref(invite ? `/team?invite=${encodeURIComponent(invite)}` : "/team")} className="inline-flex min-h-11 items-center font-semibold underline">{dict.homeTitle}</Link>
         </p>
       ) : (
         <TeamPanel dict={dict} inviteToken={invite ?? null} />

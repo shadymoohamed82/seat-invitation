@@ -5,14 +5,21 @@ entrances (celebrating / organizing), one Create door into Studio,
 four occasion rooms, four distinct launch templates, public
 `/ar` + `/en` URLs with Arabic default, solution + Egyptian local
 occasion pages, explained counters, personalized named invitations
-beside the one-link choice, one gold landing step, per-route loading
+beside the one-link choice, one vivid landing step, per-route loading
 skeletons, worlds-purity halls, guided demo, nameless teddy assistant,
 and one
-Arch-in-the-Night identity system across the whole platform —
-landing, organizer home, templates gallery, editor, invitation and
-door (`src/app/identity.css`). The Winter Arch (Christmas) look is
-an edition of that one system, not an isolated invitation piece.
-Eleven distinct occasion ceremony worlds, each its own shape,
+identity system across every platform page — cloud/sky light,
+deep-night dark, vivid `#C8F542` pill primary in both themes,
+Montserrat (Latin) + Cairo (Arabic), arch mark, one
+header/footer/shell grammar (`src/app/tokens.css` +
+`globals.css` + `identity.css`: tokens, base+components, identity
+refinements — one definition site per shared primitive).
+Invitation templates are NOT bound to that identity: each is its
+own world. The Winter Arch (Christmas) look is a seasonal edition
+of the wedding world, not core chrome. Launch occasions are
+wedding, engagement, birthday and graduation only; the wider
+ceremony catalogue is architecture the system supports later,
+each world its own shape,
 imagery and ritual; the wedding opens with a couple-initials
 envelope seal tapped to enter (the brand monogram seal stays
 removed). The little teddy mascot is deliberately nameless and
@@ -23,6 +30,18 @@ green tests alone never close a surface (research → Waheed theory →
 screens → before/after his eyes judge). The design-lead record
 below (base `71e86ed`) is kept as history; where it conflicts with
 this header, the header and the code win.
+
+**Coherence36 (2026-12-31, live `37aed514f88b`):** one template
+catalogue and one invitation depiction (`TemplateWorldPreview`)
+across landing, gallery, solutions and sample — the first
+invitation a stranger meets is the same names/date/venue/world
+everywhere it appears, and the sample opens the real ceremony.
+Occasion-true defaults, unified public chrome (one header/footer,
+named back navigation, current-page marking), one vivid primary
+per surface. Shady's verdict on that live state: rejected —
+scattered/inconsistent, no patchwork; the whole-frontend
+review-and-fix round is the current work, verdict still his eyes
+and phone, never PASS on tests.
 
 **Invite35 invitation worlds (2026-12-30):** templates are
 distinct creative worlds; platform identity governs chrome
@@ -67,8 +86,8 @@ host's map words, as published.
 proposal `design-bold-proposal-20261230`):** the public landing
 is one immersive scene panel — day sky in light, deep night in
 dark, same `--scene-*` semantic tokens (landing scope only;
-chrome/gold/world tokens untouched) — with huge bold+thin
-display type (Inter/Plex Arabic, Arabic tracking 0), the sealed
+chrome/world tokens untouched) — with huge bold+thin
+display type (Montserrat/Cairo, Arabic tracking 0), the sealed
 sample invitation centre-stage in a glowing arch portal, hall
 map / door ticket / RSVP + seat chips floating tilted in depth
 (decorative, aria-hidden; sample numbers labelled sample), one

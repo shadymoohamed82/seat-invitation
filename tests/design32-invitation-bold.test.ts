@@ -23,7 +23,7 @@ const occCss = read("src/components/invite/occasion-ceremony.module.css");
 describe("design32 bold invitation", () => {
   it("names are the largest element, calligraphic per language", () => {
     // Invite35 world voices: names largest, exact clamps.
-    expect(css).toContain("font-size: clamp(2.6rem, 12.5vw, 3.5rem)");
+    expect(css).toContain("font-size: clamp(3rem, 14vw, 4rem)");
     expect(css).toContain("font-size: clamp(2.3rem, 11vw, 3.1rem)"); // Dusk
     // Arabic names: Amiri bold, generous line-height, no spacing.
     expect(css).toContain("line-height: 1.38; letter-spacing: 0;");
@@ -70,7 +70,7 @@ describe("design32 bold invitation", () => {
   it("one filled reply verb; sealed tap pill filled too", () => {
     expect(wedding).toContain("styles.replyVerb");
     expect(masthead).toContain("styles.replyVerb");
-    expect(css).toMatch(/\.envelope \.tapPill,\s*\.replyVerb \{[^}]*background: var\(--vivid\);[^}]*color: var\(--vivid-ink\);/s); // Identity34: lime action, gold seal-only
+    expect(css).toMatch(/\.envelope \.tapPill,\s*\.replyVerb \{[^}]*background: var\(--w-ink\);[^}]*color: var\(--w-surface\);/s); // Identity34: lime action, gold seal-only
     expect(css).toContain(":global(html[dir=\"rtl\"]) .replyVerb { letter-spacing: 0; line-height: 1.5; }");
     expect(occasion).toContain("min-h-14");
   });

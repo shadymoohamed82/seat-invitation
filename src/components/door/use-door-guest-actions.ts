@@ -18,6 +18,12 @@ export function useDoorGuestActions(ctx: DoorCtx) {
   // One manual POST at a time, ref-held (manualBusy state can be a
   // stale closure, same lesson as the scan busy flag).
   const manualInFlightRef = useRef<(() => boolean) | null>(null);
+  // Latest-wins for search/detail, same lesson as the scan card:
+  // name-list typing debounces, but a slow earlier response must
+  // never overwrite the newer query's results (or open the wrong
+  // Sara after the door already tapped Mona).
+  const searchSeqRef = useRef(0);
+  const openSeqRef = useRef(0);
 function doorGuestFromRow(row: StillOutsideRow): DoorGuest {
   return {
     guestId: row.guestId,
@@ -62,6 +68,8 @@ function searchLocal(q: string): DoorGuest[] {
 async function searchGuests() {
   const q = query.trim();
   if (!q) return;
+  const seq = ++searchSeqRef.current;
+  const isLatestSearch = () => seq === searchSeqRef.current;
   setSearching(true);
   setSearched(true);
   setSelected(null);
@@ -78,6 +86,7 @@ async function searchGuests() {
       cache: "no-store",
       headers: { ...doorCredentialHeaders(eventId), ...doorPinHeaders(pin) },
     });
+    if (!isLatestSearch()) return;
     if (res.status === 403) {
       setUnlocked(false);
       setPin("");
@@ -86,11 +95,13 @@ async function searchGuests() {
     }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json().catch(() => null);
+    if (!isLatestSearch()) return;
     // Malformed 200 is a failed search (local list / offline
     // notice below), never "no guest by that name".
     if (!Array.isArray(data?.guests)) throw new Error("search shape");
     setSearchResults(data.guests);
   } catch {
+    if (!isLatestSearch()) return;
     // The network failed (flaky venue Wi-Fi, not just navigator
     // offline): the local list may still answer the name. Only
     // when it cannot do we show the offline notice, as today.
@@ -105,11 +116,13 @@ async function searchGuests() {
       });
     }
   } finally {
-    setSearching(false);
+    if (isLatestSearch()) setSearching(false);
   }
 }
 
 async function openGuest(guestId: string) {
+  const seq = ++openSeqRef.current;
+  const isLatestOpen = () => seq === openSeqRef.current;
   // A new guest disarms any two-tap confirm from the last one —
   // the armed button names its guest, and must never survive a
   // switch to a different "Sara".
@@ -135,6 +148,7 @@ async function openGuest(guestId: string) {
       cache: "no-store",
       headers: { ...doorCredentialHeaders(eventId), ...doorPinHeaders(pin) },
     });
+    if (!isLatestOpen()) return;
     if (res.status === 403) {
       // PIN/credential no longer accepted — re-lock like search
       // does, never a silent dead tap.
@@ -145,12 +159,14 @@ async function openGuest(guestId: string) {
     }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    if (!isLatestOpen()) return;
     const g = (Array.isArray(data?.guests)
       ? data.guests as DoorGuest[] : undefined)?.[0];
     if (g && typeof g.guestId === "string" &&
         typeof g.guestName === "string") { setSelected(g); return; }
     throw new Error("guest detail shape");
   } catch {
+    if (!isLatestOpen()) return;
     // The refetch failed after the online check (flaky Wi-Fi or
     // a server error): fall back to the local row instead of
     // leaving the detail closed. Without a local row, say so —

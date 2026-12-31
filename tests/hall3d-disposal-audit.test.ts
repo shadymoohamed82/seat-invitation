@@ -34,7 +34,7 @@ const read = (f: string) =>
   fs.readFileSync(path.join(process.cwd(), "src/components/hall3d", f), "utf8");
 
 const hall = read("Hall3D.tsx");
-const builders = read("SceneBuilders.tsx");
+const builders = read("SceneBuilders.tsx") + read("SceneDecor.tsx");
 const rig = read("CameraRig.tsx");
 const all = hall + builders + rig;
 
@@ -42,15 +42,16 @@ describe("hall 3D GPU disposal — completeness guards", () => {
   it("every imperative geometry creation has a matching dispose", () => {
     const created = all.match(/new THREE\.[A-Za-z]*Geometry\(/g) ?? [];
     const disposed = all.match(/[A-Za-z.]+\.dispose\(\)/g) ?? [];
-    // 10 today: table/box/floor/seat/crown/chairBack/centrepiece
-    // (Hall3D), particle (Hall3D), ring/beam (SceneBuilders).
-    expect(created.length).toBe(10);
+    // 12 today: table/box/floor/seat/crown/chairBack/centrepiece
+    // (Hall3D), particle (Hall3D), ring/beam (SceneBuilders),
+    // + Efficiency37 dance-inlay ring + string-lights points.
+    expect(created.length).toBe(12);
     expect(disposed.length).toBe(created.length);
     for (const name of [
       "geometries.table", "geometries.box", "geometries.floor",
       "geometries.seat", "geometries.crown", "geometries.chairBack",
       "geometries.centrepiece", "particleGeometry",
-      "geometries.ring", "geometries.beam",
+      "geometries.ring", "geometries.beam", "ring", "geometry",
     ]) {
       expect(all).toContain(`${name}.dispose()`);
     }
@@ -83,8 +84,9 @@ describe("hall 3D GPU disposal — completeness guards", () => {
     // and key-count rebuilds free instanceMatrix/instanceColor.
     expect(all).not.toContain("new THREE.InstancedMesh");
     const instanced = all.match(/<instancedMesh/g) ?? [];
-    // 8 count-guarded + lane B's 2 PerimeterShell (skirting/trim).
-    expect(instanced.length).toBe(10);
+    // 8 count-guarded + lane B's 2 PerimeterShell (skirting/trim)
+    // + Efficiency37's FurnitureDetails (legs+stems, one draw).
+    expect(instanced.length).toBe(11);
   });
 });
 

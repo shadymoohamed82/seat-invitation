@@ -52,6 +52,9 @@ export default function OperatorClient({
   const [actChannel, setActChannel] = useState<string>("instapay");
   const [actPrice, setActPrice] = useState("");
   const [issuedCode, setIssuedCode] = useState<string | null>(null);
+  // Refund/revoke end a customer's pass: first tap arms that exact
+  // pass+action, second confirms — never one accidental tap.
+  const [armedAction, setArmedAction] = useState<string | null>(null);
 
   const sourceLabel = (s: string) => ({
     manual: dict.operatorSourceManual, fiverr: dict.operatorSourceFiverr,
@@ -146,6 +149,13 @@ export default function OperatorClient({
     if (data && Array.isArray(data.accounts)) {
       setFound(data.accounts as typeof found);
     } else if (data) setNotice(noticeForCode(dict, "", 0));
+  }
+
+  function actArmed(pass: OperatorPassView, action: string) {
+    const key = `${pass.id}:${action}`;
+    if (armedAction !== key) { setArmedAction(key); return; }
+    setArmedAction(null);
+    void act(pass, action);
   }
 
   async function act(pass: OperatorPassView, action: string) {
@@ -247,9 +257,11 @@ export default function OperatorClient({
           <ul className="mt-3 space-y-1 text-sm">
             {found.map((a) => (
               <li key={a.id}>
-                <button type="button" className="underline" dir="ltr"
+                <button type="button" className="inline-flex min-h-11 items-center underline" dir="ltr"
                   onClick={() => setTarget(a.id)}>{a.email}</button>
-                {" · "}{a.passCount} / {a.eventCount}
+                {" · "}{lang === "ar"
+                  ? `${a.passCount} تصريح · ${a.eventCount} مناسبة`
+                  : `${a.passCount} passes · ${a.eventCount} events`}
               </li>
             ))}
           </ul>
@@ -270,7 +282,7 @@ export default function OperatorClient({
           <ul className="mt-2 space-y-2 text-sm">
             {requests.map((r) => (
               <li key={r.requestId}>
-                <button type="button" className="underline"
+                <button type="button" className="inline-flex min-h-11 items-center text-start underline"
                   onClick={() => { setActAccount(r.accountId); setActEvent(r.eventId); setActChannel(r.channel); }}>
                   <span dir="ltr">{r.accountEmail ?? r.accountId}</span>
                   {" · "}{r.eventName ?? r.eventId}{" · "}{channelLabel(r.channel)}
@@ -346,9 +358,15 @@ export default function OperatorClient({
                 </div>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   <button type="button" className={plainBtn} disabled={busy}
-                    onClick={() => act(pass, "refund")}>{dict.operatorRefundButton}</button>
+                    aria-pressed={armedAction === `${pass.id}:refund`}
+                    onClick={() => actArmed(pass, "refund")}>
+                    {armedAction === `${pass.id}:refund` ? `${dict.operatorRefundButton}?` : dict.operatorRefundButton}
+                  </button>
                   <button type="button" className={plainBtn} disabled={busy}
-                    onClick={() => act(pass, "revoke")}>{dict.operatorRevokeButton}</button>
+                    aria-pressed={armedAction === `${pass.id}:revoke`}
+                    onClick={() => actArmed(pass, "revoke")}>
+                    {armedAction === `${pass.id}:revoke` ? `${dict.operatorRevokeButton}?` : dict.operatorRevokeButton}
+                  </button>
                   <button type="button" className={plainBtn} disabled={busy}
                     onClick={() => act(pass, "extend")}>{dict.operatorExtendButton}</button>
                   <button type="button" className={plainBtn} disabled={busy}

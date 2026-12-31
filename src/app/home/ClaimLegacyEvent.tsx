@@ -109,7 +109,7 @@ export default function ClaimLegacyEvent({ dict }: { dict: Dict }) {
         <p className="mt-3 text-sm font-semibold" role="status">
           {notice}{" "}
           {claimedId && (
-            <Link href={`/events/${claimedId}`} className="underline">
+            <Link href={`/events/${claimedId}`} className="inline-flex min-h-11 items-center underline">
               {dict.homeClaimOpen}
             </Link>
           )}

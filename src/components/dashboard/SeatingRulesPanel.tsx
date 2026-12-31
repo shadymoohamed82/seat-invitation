@@ -423,7 +423,7 @@ export default function SeatingRulesPanel({
           <button
             type="button"
             onClick={() => void load()}
-            className="underline"
+            className="inline-flex min-h-11 items-center underline"
           >
             {dict.tryAgain}
           </button>

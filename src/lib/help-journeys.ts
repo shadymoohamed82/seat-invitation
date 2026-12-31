@@ -22,6 +22,11 @@ export interface HelpJourney {
   ar: string;
   /** The real screen the journey ends on. */
   href: string;
+  /** Signed-out first step: a real preview before any sign-in
+   *  wall (Efficiency37 defect 5). Distinct per journey. */
+  previewHref: string;
+  previewEn: string;
+  previewAr: string;
   actionEn: string;
   actionAr: string;
   steps: readonly HelpJourneyStep[];
@@ -33,6 +38,9 @@ export const HELP_JOURNEYS: readonly HelpJourney[] = [
     en: "I want to make my invitation",
     ar: "عايز أعمل دعوتي",
     href: "/studio",
+    previewHref: "/templates",
+    previewEn: "See the invitations first",
+    previewAr: "شوف الدعوات الأول",
     actionEn: "Start with your names",
     actionAr: "ابدأ بأسمائكم",
     steps: [
@@ -46,6 +54,9 @@ export const HELP_JOURNEYS: readonly HelpJourney[] = [
     en: "I want to send my invitation",
     ar: "عايز أبعت دعوتي",
     href: "/home#events",
+    previewHref: "/templates/sample/wedding",
+    previewEn: "Open a sample invitation",
+    previewAr: "افتح دعوة تجريبية",
     actionEn: "Open my occasions",
     actionAr: "افتح مناسباتي",
     steps: [
@@ -59,6 +70,9 @@ export const HELP_JOURNEYS: readonly HelpJourney[] = [
     en: "I want to see who replied",
     ar: "عايز أشوف مين ردّ",
     href: "/home#events",
+    previewHref: "/solutions/weddings",
+    previewEn: "See how replies arrive",
+    previewAr: "شوف الردود بتوصل إزاي",
     actionEn: "Open my occasions",
     actionAr: "افتح مناسباتي",
     steps: [
@@ -72,6 +86,9 @@ export const HELP_JOURNEYS: readonly HelpJourney[] = [
     en: "I want to set up the door",
     ar: "عايز أجهّز الباب",
     href: "/home#events",
+    previewHref: "/solutions/venues",
+    previewEn: "See the door night",
+    previewAr: "شوف ليلة الباب",
     actionEn: "Open my occasions",
     actionAr: "افتح مناسباتي",
     steps: [
@@ -85,6 +102,9 @@ export const HELP_JOURNEYS: readonly HelpJourney[] = [
     en: "I want to reuse last time",
     ar: "عايز أعيد استخدام المرة اللي فاتت",
     href: "/home#events",
+    previewHref: "/templates",
+    previewEn: "Browse designs to reuse",
+    previewAr: "اتفرج على تصميمات تعيد استخدامها",
     actionEn: "Find my finished occasion",
     actionAr: "دوّر على مناسبتي اللي خلصت",
     steps: [
@@ -100,6 +120,8 @@ export function helpJourneys(lang: "en" | "ar") {
     id: j.id,
     title: j[lang],
     href: j.href,
+    previewHref: j.previewHref,
+    preview: lang === "ar" ? j.previewAr : j.previewEn,
     action: lang === "ar" ? j.actionAr : j.actionEn,
     steps: j.steps.map((s) => ({ label: s[lang] })),
   }));

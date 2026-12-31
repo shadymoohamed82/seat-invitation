@@ -88,7 +88,7 @@ describe("agentic3-d pill-action touch floor", () => {
     const globals = read("src/app/globals.css");
     expect(globals).toMatch(/\.btn-secondary, \.chrome-btn-secondary, \.pill-action \{[^}]*border-radius: var\(--radius-pill\);[^}]*min-height: var\(--control-min-h\)/);
     expect(read("src/app/tokens.css")).toContain("--control-min-h: 44px");
-    expect(css).toMatch(/\.pill-action \{ min-height: var\(--control-min-h\); display: inline-flex; align-items: center; justify-content: center/);
+    expect(css).toContain(".pill-action: one definition site");
     // Proof frame from remote head survives (tree-assembly drift guard).
     expect(css).toContain(".proof-frame");
   });

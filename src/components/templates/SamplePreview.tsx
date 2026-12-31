@@ -246,7 +246,7 @@ export default function SamplePreview({
     <div
       data-sample-world={world.key}
       data-sample-layout={world.layout}
-      className="world-card -mx-6 -mt-6 overflow-hidden px-4 pb-10 pt-6 text-center"
+      className="world-card overflow-hidden rounded-[1.75rem] px-4 pb-10 pt-6 text-center"
       style={worldStyle}
     >
       <WeddingSampleCeremony
@@ -262,7 +262,7 @@ export default function SamplePreview({
     <div
       data-sample-world={world.key}
       data-sample-layout={world.layout}
-      className="world-card -mx-6 -mt-6 overflow-hidden px-4 pb-10 pt-6 text-center"
+      className="world-card overflow-hidden rounded-[1.75rem] px-4 pb-10 pt-6 text-center"
       style={worldStyle}
     >
       <OccasionSampleCeremony
@@ -300,7 +300,7 @@ export default function SamplePreview({
       data-sample-world={world.key}
       data-sample-layout={world.layout}
       data-sample-masthead
-      className="-mx-2 -mt-2 overflow-hidden text-center"
+      className="overflow-hidden rounded-[1.75rem] text-center"
     >
       <InvitationMasthead
         event={sampleEvent}
@@ -342,25 +342,12 @@ export default function SamplePreview({
 
   return (
     <div className={`mx-auto w-full max-w-[390px] ${identity.scope}`}>
-      <div
-        data-sample-preview={def.key}
-        className="chrome-surface overflow-hidden rounded-[2.5rem] border shadow-xl"
-        style={{ borderColor: "var(--chrome-line-strong)" }}
-      >
-        <div aria-hidden className="mx-auto mt-3 h-1.5 w-24 rounded-full" style={{ background: "var(--chrome-line-strong)" }} />
-        <p className="eyebrow chrome-accent-strong mt-4 text-center">
-          {dict.samplePreviewBadge}
-        </p>
-        <ol className="mt-4 flex justify-center gap-2" aria-label={dict.samplePreviewTitle}>
-          {steps.map((s, i) => (
-            <li key={s} aria-current={i === at ? "step" : undefined}
-              className="h-2 w-2 rounded-full"
-              style={{ background: i <= at ? "var(--vivid)" : "var(--chrome-line-strong)" }} />
-          ))}
-        </ol>
-        <p className="chrome-ink-2 mt-2 text-center text-xs font-semibold">{dict[STEP_LABEL[step]]}</p>
-
-        <div className="min-h-[380px] px-6 py-6 text-center">
+      {/* Art first (art gate): the sealed invitation itself is
+          the first thing — no phone frame, badge, dots or step
+          label above it. Sample honesty + step chrome sit
+          below the art, outside it. */}
+      <div data-sample-preview={def.key}>
+        <div className="text-center">
           {step === "invitation" && invitation}
           {step === "rsvp" && (
             <div className="chrome-card mx-auto max-w-sm p-5 text-start" data-sample-reply>
@@ -443,7 +430,17 @@ export default function SamplePreview({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-6 pb-7">
+        <p className="chrome-ink-2 mt-5 text-center text-xs font-semibold">
+          {dict.samplePreviewBadge} · {dict[STEP_LABEL[step]]}
+        </p>
+        <ol className="mt-2 flex justify-center gap-2" aria-label={dict.samplePreviewTitle}>
+          {steps.map((s, i) => (
+            <li key={s} aria-current={i === at ? "step" : undefined}
+              className="h-2 w-2 rounded-full"
+              style={{ background: i <= at ? "var(--vivid)" : "var(--chrome-line-strong)" }} />
+          ))}
+        </ol>
+        <div className="mt-4 flex items-center justify-between gap-3 px-2 pb-2">
           <button type="button" disabled={at === 0} onClick={() => goTo(at - 1)}
             className="quiet-link text-sm font-semibold disabled:opacity-40">{dict.samplePreviewBack}</button>
           {last ? (

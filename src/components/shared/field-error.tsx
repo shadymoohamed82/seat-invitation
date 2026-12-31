@@ -36,9 +36,14 @@ export function ErrorSummary({
   errors: { fieldId: string; message: string }[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Refocus when the error SET changes (a second submit with the
+  // same count but different fields must still land here), keyed
+  // by content so an inline array identity cannot steal focus on
+  // every render.
+  const signature = errors.map((e) => `${e.fieldId}:${e.message}`).join("|");
   useEffect(() => {
-    if (errors.length) ref.current?.focus();
-  }, [errors.length]);
+    if (signature) ref.current?.focus();
+  }, [signature]);
   if (!errors.length) return null;
   return (
     <div ref={ref} tabIndex={-1} role="alert" className="state-notice state-notice-error">

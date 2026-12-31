@@ -224,3 +224,32 @@ export function minTableGap(
   }
   return best;
 }
+
+/**
+ * Efficiency37 placement gate (gate §1/§2): a placement that clips
+ * a label/seat at the canvas edge or overlaps a neighbour is
+ * REFUSED, not drawn squeezed — the clipped T-09/T-10 class must be
+ * impossible. Returns plain issue strings (empty = placeable);
+ * callers block save and say so in words the host understands.
+ * Margin keeps the whole footprint (table + chairs + label, which
+ * lives inside the table) clear of the frame at phone width.
+ */
+export function placementIssues(
+  tables: Array<{ label: string; kind: string; x: number; y: number; scale?: number; hPct?: number; orient?: string; straight?: boolean }>,
+  mapWidthPx: number,
+  marginPct = 1,
+): string[] {
+  const issues: string[] = [];
+  const fps = tables.map((t) => tableFootprint(t, mapWidthPx));
+  for (const f of fps) {
+    if (f.x0 < marginPct || f.x1 > 100 - marginPct || f.y0 < marginPct || f.y1 > 100 - marginPct) {
+      issues.push(`${f.label} clips the hall edge`);
+    }
+  }
+  for (let i = 0; i < fps.length; i++) {
+    for (let j = i + 1; j < fps.length; j++) {
+      if (overlap(fps[i], fps[j])) issues.push(`${fps[i].label} overlaps ${fps[j].label}`);
+    }
+  }
+  return issues;
+}

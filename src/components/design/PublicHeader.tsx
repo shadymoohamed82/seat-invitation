@@ -58,14 +58,15 @@ export default function PublicHeader({
   const brand = (
     <>
       <ArchMark className="h-7 w-7 shrink-0" />
-      <span className="truncate">{dict.brand}</span>
+      <span className="hidden truncate min-[480px]:inline">{dict.brand}</span>
     </>
   );
   return (
-    <header data-public-header className="flex flex-wrap items-center justify-between gap-3">
+    <header data-public-header className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3">
       {brandHome ? (
         <Link
           href={localizedHref("/", lang)}
+          aria-label={dict.brand}
           className="public-header-brand flex min-h-11 min-w-0 items-center gap-2 font-bold"
         >
           {brand}
@@ -73,7 +74,7 @@ export default function PublicHeader({
       ) : (
         <p className="flex min-h-11 min-w-0 items-center gap-2 font-bold">{brand}</p>
       )}
-      <nav aria-label={copy.explore} className="scene-nav">
+      <nav aria-label={copy.explore} className="scene-nav hidden min-w-0 overflow-x-auto min-[561px]:flex">
         {nav.map((item) => (
           <Link
             key={item.href}

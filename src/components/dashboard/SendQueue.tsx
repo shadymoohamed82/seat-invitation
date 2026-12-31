@@ -20,7 +20,7 @@ import { useMemo, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import SampleBadge from "@/components/SampleBadge";
 import { formatEventDate, formatEventTime } from "@/lib/i18n-client";
-import { awaitingReply, chaseState, queueEmptyReason, type ChaseState } from "@/lib/shared/host-needs";
+import { awaitingReply, chaseState, isWaitingApproval, queueEmptyReason, type ChaseState } from "@/lib/shared/host-needs";
 import type { Event, GuestView, VenueTheme } from "@/lib/types";
 
 export default function SendQueue({ event, guests, reminded, onApprove, onRemind, onInviteSent, theme, hasSeating = true }: {
@@ -39,7 +39,10 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
   // "everyone has replied" beside a non-zero awaiting count.
   const awaiting = useMemo(() => awaitingReply(guests), [guests]);
   const queue = awaiting.chaseable;
-  const waitingApproval = awaiting.waitingApproval;
+  // Approval rows are every waiting guest (INVITED or CONFIRMED
+  // unapproved — the one predicate), so the Home/inbox deep link
+  // to #non-responders always lands on the Approve it promised.
+  const waitingApproval = guests.filter(isWaitingApproval);
   const sampleAwaiting = awaiting.sampleAwaiting.length;
   const filtered = filter === "all" ? queue : queue.filter((g) => chaseState(g) === filter);
   const shown = showAll ? filtered : filtered.slice(0, 20);

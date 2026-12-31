@@ -70,10 +70,11 @@ export default function WeddingSampleCeremony({
         onOpened={onOpened}
         alwaysSealed
         rich={{
-          photos: [
-            { src: "/imagery/weddings.jpg", caption: dict.samplePreviewBadge },
-            { src: "/imagery/halls.jpg", caption: dict.samplePreviewBadge },
-          ],
+          // No stock empty-hall hero: the sample opens on the
+          // world's authored no-photo scene (pressed flower /
+          // arch / horizon), exactly what a couple without a
+          // photo publishes. Their own photo replaces it.
+          photos: [],
           programme: [
             { time: "19:00", label: dict.ceremonySampleArrival },
             { time: "19:30", label: dict.ceremonySampleZaffa },

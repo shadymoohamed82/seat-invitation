@@ -17,7 +17,7 @@
    danger/success/warning, night/ticket/whatsapp anchors,
    type/space/radius/motion aliases. Waheed 60-30-10 lives
    here: 60 = --chrome-bg ground, 30 = surface/ink support,
-   10 = gold accent (the one CTA / seal / next step only).
+   10 = vivid accent (the one CTA / next step; gold is invitation-only).
    Tier 3 component: --card-* / --cta-* — the one card and
    one CTA treatment every surface shares.
    ============================================================ */
@@ -125,12 +125,9 @@
    * 0.7/0.8) repeated in five places). */
   --gold-glow: rgba(201, 162, 39, 0.7);
   --gold-glow-strong: rgba(201, 162, 39, 0.8);
-  /* Type voices (spec §4): UI = Inter / IBM Plex Sans Arabic via
-     next/font (src/app/fonts.ts, variables on <html>); display =
-     Cormorant + Great Vibes (EN names) / Amiri (AR formal), Cairo
-     kept only as the birthday AR display voice. Latin numerals
-     inside Arabic UI fall through Plex to Inter, so digits keep
-     one shape in both languages. */
+  /* Type voices: UI/display = Montserrat + Cairo via next/font
+     (src/app/fonts.ts, variables on <html>); Cormorant + Great
+     Vibes / Amiri survive only inside invitation worlds. */
   --font-serif: "Cormorant Garamond", "Times New Roman", serif;
   --font-script: "Great Vibes", cursive;
   --font-sans: var(--font-montserrat), system-ui, sans-serif;

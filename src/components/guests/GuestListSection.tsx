@@ -14,6 +14,7 @@ import { EMPTY_COPY } from "@/lib/help-journeys";
 import { countSeats, guestStatusLabel, seatDisplayLabel } from "@/lib/i18n-client";
 import type { GuestView } from "@/lib/types";
 import GuestFilterBar from "@/components/guests/GuestFilterBar";
+import { isWaitingApproval } from "@/lib/shared/host-needs";
 import GuestBulkBar, { type BulkChange } from "@/components/guests/GuestBulkBar";
 import type { BulkHistoryEntry } from "@/components/guests/GuestBulkPreview";
 import type { BulkPreviewGuest } from "@/lib/shared/guest-bulk-preview";
@@ -383,11 +384,11 @@ export default function GuestListSection({
                       {g.entryCode}
                     </code>
                   )}
-                  {g.source === "general" && !g.approved && (
+                  {isWaitingApproval(g) && (
                     <button
                       type="button"
                       onClick={() => onGuestAction(g.id, "approve")}
-                      className="rounded-full px-3 py-1.5 text-xs font-bold"
+                      className="inline-flex min-h-11 items-center rounded-full px-3 py-1.5 text-xs font-bold"
                       style={{ background: "var(--chrome-accent-solid)", color: "var(--ink-on-gold)" }}
                     >
                       {dict.approve}
@@ -399,7 +400,7 @@ export default function GuestListSection({
                     <button
                       type="button"
                       onClick={() => onSetRevokeArmed(g.id)}
-                      className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                      className="inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold"
                       style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     >
                       {dict.guestRevokeLink}
@@ -413,7 +414,7 @@ export default function GuestListSection({
                       <button
                         type="button"
                         onClick={() => onRemoveGuest(g.id, g.name)}
-                        className="rounded-full border px-3 py-1.5 text-xs font-bold text-[var(--chrome-danger)]"
+                        className="inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-bold text-[var(--chrome-danger)]"
                         style={{ borderColor: "var(--chrome-danger-hairline)" }}
                       >
                         {dict.remove}
@@ -421,7 +422,7 @@ export default function GuestListSection({
                       <button
                         type="button"
                         onClick={() => onSetRemoveArmed(null)}
-                        className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                        className="inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold"
                         style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                       >
                         {dict.cancel}
@@ -431,7 +432,7 @@ export default function GuestListSection({
                     <button
                       type="button"
                       onClick={() => onRemoveGuest(g.id, g.name)}
-                      className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                      className="inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold"
                       style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     >
                       {dict.remove}
@@ -448,7 +449,7 @@ export default function GuestListSection({
                         type="button"
                         disabled={revokeWorking}
                         onClick={() => onRevokeGuest(g.id, g.name)}
-                        className="rounded-full border px-3 py-1.5 text-xs font-bold disabled:opacity-40 text-[var(--chrome-danger)]"
+                        className="inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-bold disabled:opacity-40 text-[var(--chrome-danger)]"
                         style={{ borderColor: "var(--chrome-danger-hairline)" }}
                       >
                         {revokeWorking ? dict.guestRevokeWorking : dict.guestRevokeDo}
@@ -457,7 +458,7 @@ export default function GuestListSection({
                         type="button"
                         disabled={revokeWorking}
                         onClick={() => onSetRevokeArmed(null)}
-                        className="rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                        className="inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
                         style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                       >
                         {dict.cancel}

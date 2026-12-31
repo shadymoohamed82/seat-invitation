@@ -62,11 +62,11 @@ html[dir="rtl"] .facts {
   color: #fff8ec;
   background:
     radial-gradient(circle at 12% 8%, #ffe45e 0 5px, transparent 6px),
-    radial-gradient(circle at 88% 6%, #7dd7ff 0 6px, transparent 7px),
+    radial-gradient(circle at 88% 6%, #ffe45e 0 5px, transparent 6px),
     radial-gradient(circle at 78% 30%, #ff8ac2 0 5px, transparent 6px),
-    radial-gradient(circle at 6% 42%, #c8f542 0 4px, transparent 5px),
+    radial-gradient(circle at 6% 42%, #ffb03a 0 4px, transparent 5px),
     radial-gradient(circle at 94% 58%, #ffe45e 0 4px, transparent 5px),
-    radial-gradient(circle at 10% 82%, #7dd7ff 0 5px, transparent 6px),
+    radial-gradient(circle at 10% 82%, #ff8ac2 0 5px, transparent 6px),
     radial-gradient(420px 340px at 90% -5%, #ffb03a, transparent 58%),
     linear-gradient(165deg, #ff5a3c, #f43f5e 68%, #c81e5b);
 }
@@ -253,13 +253,13 @@ html[dir="rtl"] .progNumeral {
   from { opacity: 0; transform: scale(0.6) translateY(8px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
-.crestGlow { animation: occ-crest 760ms ease-out both; }
-@keyframes occ-crest {
+.stageGlow { animation: occ-stage 760ms ease-out both; }
+@keyframes occ-stage {
   from { opacity: 0.35; filter: drop-shadow(0 0 0 rgba(201, 184, 255, 0)); }
   to { opacity: 1; filter: drop-shadow(0 0 14px rgba(201, 184, 255, 0.65)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ringL, .ringR, .confettiBurst, .crestGlow { animation: none; }
+  .ringL, .ringR, .confettiBurst, .stageGlow { animation: none; }
   .ticket, html[dir="rtl"] .ticket { transform: none; }
 }

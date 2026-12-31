@@ -13,6 +13,7 @@
  * land in their room so old links keep working.
  */
 import type { GuestView } from "@/lib/types";
+import { isWaitingApproval } from "@/lib/shared/host-needs";
 import {
   SETTINGS_ROOMS,
   roomForSettingsHash,
@@ -148,7 +149,7 @@ export function placeNeedCounts(input: PlaceNeedInput): PlaceNeedCounts {
   // never zero, so it stopped meaning "act now".
   const guestsNeedingHost = input.guests.filter(
     (g) => !g.isSample && (g.status === "PENDING_APPROVAL" ||
-      (g.status === "INVITED" && g.approved === false) ||
+      isWaitingApproval(g) ||
       (Boolean(g.accessRequest) && g.status !== "DECLINED")),
   ).length;
   const vipUnseated = input.hasSeating
@@ -225,24 +226,28 @@ export function homeFactLine(s: HomeFactStats, lang: "en" | "ar"): string {
       ? "لسه مفيش ضيوف — ضيفوا ضيوفكم أو شاركوا رابط الدعوة."
       : "No guests yet — add your guests or share the invitation link.";
   }
-  const parts: string[] = lang === "ar"
-    ? [
-        s.confirmed === 1 ? "شخص واحد أكّد الحضور" : `${s.confirmed} شخصًا أكّدوا الحضور`,
-        s.pending === 1 ? "شخص واحد لسه ما ردّش" : `${s.pending} شخصًا لسه ما ردّوش`,
-      ]
-    : [
-        s.confirmed === 1 ? "1 person confirmed" : `${s.confirmed} people confirmed`,
-        s.pending === 1 ? "1 person hasn't replied" : `${s.pending} people haven't replied`,
-      ];
-  if (s.arrived > 0)
-    parts.push(
-      lang === "ar"
-        ? s.arrived === 1
-          ? "شخص واحد وصل"
-          : `${s.arrived} شخصًا وصلوا`
-        : s.arrived === 1
-          ? "1 person arrived"
-          : `${s.arrived} people arrived`,
-    );
+  // Parts reconcile to invited (confirmed + awaiting + declined);
+  // a zero part is omitted, never a "0 people" wall — an event whose
+  // only people wait for approval, or where everyone declined, must
+  // not read as 0 confirmed / 0 awaiting. Approval itself stays
+  // named once, in Needs-you.
+  const people = (n: number, en1: string, enN: string, ar1: string, arN: string) =>
+    lang === "ar" ? (n === 1 ? ar1 : `${n} ${arN}`) : (n === 1 ? en1 : `${n} ${enN}`);
+  const parts: string[] = [];
+  if (s.confirmed > 0) parts.push(people(s.confirmed,
+    "1 person confirmed", "people confirmed",
+    "شخص واحد أكّد الحضور", "شخصًا أكّدوا الحضور"));
+  if (s.pending > 0) parts.push(people(s.pending,
+    "1 person hasn't replied", "people haven't replied",
+    "شخص واحد لسه ما ردّش", "شخصًا لسه ما ردّوش"));
+  if (s.declined > 0) parts.push(people(s.declined,
+    "1 person can't come", "people can't come",
+    "شخص واحد اعتذر", "شخصًا اعتذروا"));
+  if (s.arrived > 0) parts.push(people(s.arrived,
+    "1 person arrived", "people arrived",
+    "شخص واحد وصل", "شخصًا وصلوا"));
+  if (parts.length === 0) {
+    return lang === "ar" ? "لسه محدش أكّد الحضور." : "No one has confirmed yet.";
+  }
   return parts.join(" · ");
 }

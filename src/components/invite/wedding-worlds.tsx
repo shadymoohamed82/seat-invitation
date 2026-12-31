@@ -50,10 +50,12 @@ export function RoseArch({ className }: { className?: string }) {
         stroke="var(--w-accent)" strokeWidth="1.2" opacity=".5" />
       {roses.map(([cx, cy, r], i) => (
         <g key={i}>
-          <circle cx={cx} cy={cy} r={r} fill="var(--w-rose)" opacity=".8" />
-          <circle cx={cx} cy={cy} r={r * 0.58} fill="none"
-            stroke="var(--w-surface)" strokeWidth="1.4" opacity=".55" />
-          <circle cx={cx} cy={cy} r={r * 0.26} fill="var(--w-accent)" opacity=".9" />
+          {[0, 72, 144, 216, 288].map((deg) => (
+            <ellipse key={deg} cx={cx} cy={cy - r * 0.42} rx={r * 0.42} ry={r * 0.72}
+              fill="var(--w-rose)" opacity=".72"
+              transform={`rotate(${deg} ${cx} ${cy})`} />
+          ))}
+          <circle cx={cx} cy={cy} r={r * 0.3} fill="var(--w-accent)" opacity=".95" />
         </g>
       ))}
     </svg>
@@ -150,6 +152,7 @@ export function WorldSealedMaterial({
     return (
       <>
         <MashrabiyaShadow opening={opening} />
+        <span aria-hidden className={styles.duskSun} />
         <span aria-hidden className={styles.duskHorizon} />
       </>
     );

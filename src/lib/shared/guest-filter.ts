@@ -33,6 +33,7 @@
  */
 import type { GuestStatus } from "@/lib/types";
 import { normaliseDigits } from "./normalise-digits";
+import { isWaitingApproval } from "./host-needs";
 
 /** The fields filtering/search reads. GuestView satisfies this. */
 export interface FilterableGuest {
@@ -96,7 +97,7 @@ export function isGuestFilterActive(filter: GuestFilter): boolean {
 
 /** The one bucket a guest belongs to — the partition behind the chips. */
 export function guestStatusBucket(guest: FilterableGuest): GuestStatusBucket {
-  if (guest.source === "general" && !guest.approved) return "needs-approval";
+  if (isWaitingApproval(guest)) return "needs-approval";
   switch (guest.status) {
     case "CONFIRMED":
       return "confirmed";

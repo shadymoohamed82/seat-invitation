@@ -6,7 +6,7 @@
  * the sync reconciliation card. Big targets, minimal taps, honest
  * states — the QR queue never waits behind a walk-in.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { formatPartyPeople } from "@/lib/i18n-client";
 import type { WalkinPolicy } from "@/lib/shared/door-rush";
@@ -93,6 +93,14 @@ export function WalkInLane({
 }) {
   const { dict, lang } = useLang();
   const [sectionId, setSectionId] = useState<"men" | "women" | null>(doorSection);
+  // The gate lane is chosen in the lane picker, often AFTER this
+  // lane mounts — follow it, or the walk-in defaults to no hall /
+  // the wrong hall and costs an extra correction tap in the rush.
+  // A manual pick for one walk-in still stands until the gate
+  // lane itself changes.
+  useEffect(() => {
+    setSectionId(doorSection);
+  }, [doorSection]);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [party, setParty] = useState(1);
@@ -133,6 +141,8 @@ export function WalkInLane({
           <label className="mt-3 block text-sm font-semibold">
             {dict.rushWalkInName}
             <input value={name} onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") void submit(); }}
+              autoComplete="off"
               className="mt-1 min-h-12 w-full rounded-xl border px-4 py-3 text-base" />
           </label>
           <div className="mt-3 flex items-center justify-between">

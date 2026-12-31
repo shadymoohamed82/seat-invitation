@@ -46,16 +46,16 @@ describe("clarity2 eyebrow + wayfinding", () => {
     // reader's theme through chrome tokens, no raw hex, no
     // forced-dark third-party identity.
     const src = read("src/app/docs/page.tsx");
-    expect(src).toContain("<PublicHeader dict={dict} lang={lang} />");
+    expect(src).toContain('<PublicHeader dict={dict} lang={lang} currentPath="/docs" />');
     const header = read("src/components/design/PublicHeader.tsx");
     expect(header).toContain('href={localizedHref("/", lang)}');
     expect(header).toContain('href={localizedHref("/home", lang)}');
     expect(header).toContain("dict.landingHostSignIn");
-    expect(src).toContain("hideTestRequestButton: true");
-    expect(src).toContain("resolvedTheme");
-    expect(src).not.toContain('forceDarkModeState: "dark"');
-    expect(src).toContain("--scalar-background-1: var(--chrome-bg)");
-    expect(src).toContain("--scalar-color-accent: var(--chrome-accent)");
+    expect(read("src/app/docs/DocsReference.tsx")).toContain("hideTestRequestButton: true");
+    expect(read("src/app/docs/DocsReference.tsx")).toContain("resolvedTheme");
+    expect(src + read("src/app/docs/DocsReference.tsx")).not.toContain('forceDarkModeState: "dark"');
+    expect(read("src/app/docs/DocsReference.tsx")).toContain("--scalar-background-1: var(--chrome-bg)");
+    expect(read("src/app/docs/DocsReference.tsx")).toContain("--scalar-color-accent: var(--chrome-accent)");
     expect(src).not.toMatch(/#[0-9a-fA-F]{6,8}\b/);
   });
 });

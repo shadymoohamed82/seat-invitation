@@ -49,6 +49,7 @@ export interface DoorCtx {
   pinBusy: boolean; setPinBusy: Setter<boolean>;
   progress: DoorProgress | null; setProgress: Setter<DoorProgress | null>;
   showStillOutside: boolean; setShowStillOutside: Setter<boolean>;
+  showAllOutside: boolean; setShowAllOutside: Setter<boolean>;
   code: string; setCode: Setter<string>;
   busy: boolean; setBusy: Setter<boolean>;
   result: DoorScanResult | null; setResult: Setter<DoorScanResult | null>;

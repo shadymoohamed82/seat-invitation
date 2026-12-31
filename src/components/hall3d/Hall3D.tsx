@@ -116,6 +116,7 @@ function Scene({
   features,
   viewMode,
   skipEntrySignal,
+  viewResetSignal,
   onEntryPushChange,
 }: Hall3DProps) {
   const invalidate = useThree((s) => s.invalidate);
@@ -211,7 +212,7 @@ function Scene({
     buildBVH(floor);
     const seat = new THREE.CylinderGeometry(SEAT_RADIUS_TOP, SEAT_RADIUS_BOTTOM, SEAT_HEIGHT, 14);
     const crown = new THREE.ConeGeometry(0.16, 0.32, 4);
-    const chairBack = new THREE.BoxGeometry(CHAIR_BACK_WIDTH, 0.38, 0.04);
+    const chairBack = new THREE.BoxGeometry(CHAIR_BACK_WIDTH, 0.54, 0.045);
     // Floral mound, not a gold can: a low sphere catches the
     // accent light like a centrepiece arrangement.
     const centrepiece = new THREE.SphereGeometry(0.16, 12, 10);
@@ -287,7 +288,7 @@ function Scene({
       const nz = dz / len;
       // Just out from the seat centre: the back stands behind the
       // chair, not under it (tucked in for aisle room, geometry.ts).
-      p.set(fs.x + nx * CHAIR_BACK_OFFSET, 0.42, fs.z + nz * CHAIR_BACK_OFFSET);
+      p.set(fs.x + nx * CHAIR_BACK_OFFSET, 0.52, fs.z + nz * CHAIR_BACK_OFFSET);
       e.set(0, Math.atan2(nx, nz), 0);
       q.setFromEuler(e);
       m.compose(p, q, s);
@@ -472,6 +473,9 @@ function Scene({
       )}
 
 
+      {/* Warm practical over the room's heart — evening, not noon.
+          No shadow (one shadow light only, budget rule). */}
+      <pointLight position={[0, 3.4, 0.6]} intensity={16} distance={13} decay={2} color="#ffcf96" />
       <FloorAndStage
         theme={theme} geometries={geometries} onFocusTable={onFocusTable}
         stage={toBox(twin.stage)} dance={toBox(twin.danceFloor)}
@@ -503,6 +507,7 @@ function Scene({
         focus={focusedTableLabel} tables={tables} viewMode={viewMode}
         entrance={twin.entrance} stage={twin.stage} mySeatPos={mySeatPos}
         skipEntrySignal={skipEntrySignal}
+        viewResetSignal={viewResetSignal}
         onEntryPushChange={onEntryPushChange}
       />
       <SeatScreenBridge seats={flatSeats} />
@@ -550,7 +555,7 @@ export default function Hall3D(props: Hall3DProps) {
       frameloop="demand"
       shadows={budget.shadows}
       dpr={budget.dpr}
-      gl={{ antialias: budget.antialias, alpha: false, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
+      gl={{ antialias: budget.antialias, alpha: false, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.14 }}
       onCreated={({ gl }) => {
         // Static casters, moving camera: bake the shadow map
         // once and re-bake on caster change (Scene effect), never

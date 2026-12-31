@@ -16,7 +16,7 @@ const host = read("src/components/NavSpine.tsx");
 
 describe("event workspace frame", () => {
   it("back path: My events link above the event title, not a pill", () => {
-    expect(header).toContain('href="/home"');
+    expect(header).toContain('href={localizedHref("/home", lang)}');
     expect(header).toContain("dict.menuMyEvents");
     expect(header).not.toContain("dict.navOrganizerHome");
     expect(header.indexOf("dict.menuMyEvents")).toBeLessThan(header.indexOf("<h1"));

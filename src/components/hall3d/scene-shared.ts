@@ -27,6 +27,8 @@ export interface Hall3DProps {
   onContextLost?: () => void;
   /** Arrival push controls (CameraRig): Skip signal + running state. */
   skipEntrySignal?: number;
+  /** Incremented when a view button is re-tapped: re-apply its pose. */
+  viewResetSignal?: number;
   onEntryPushChange?: (pushing: boolean) => void;
 }
 

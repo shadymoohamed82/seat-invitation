@@ -67,10 +67,9 @@ html[dir="rtl"] .lede { line-height: 1.9; }
 
 /* ---- Selection, scrollbar, focus --------------------------
    One identity in the small places a hand actually touches. */
-::selection {
-  background: var(--foil-3);
-  color: var(--xmas-cta-ink);
-}
+/* ::selection: one site at the Identity33 block below (vivid
+   pair) — the Christmas foil selection no longer recolours the
+   whole platform. */
 html {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--chrome-accent-solid) 55%, var(--chrome-line))
@@ -428,6 +427,9 @@ html[dir="rtl"] .xmas-cta svg { transform: scaleX(-1); }
   top: -100px;
   inset-inline-start: 16px;
   z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min-h);
   padding: 10px 18px;
   border-radius: 999px;
   background: var(--chrome-raised);
@@ -535,7 +537,6 @@ body::before {
    (existing RTL rules reaffirmed, never weakened). */
 .display-promise { font-optical-sizing: auto; font-weight: 800; } /* Identity34: bold display everywhere; 500 read thin off-landing */
 .section-title { font-optical-sizing: auto; font-weight: 800; }
-.eyebrow { font-size: 0.6875rem; }
 .lede { text-wrap: pretty; }
 .host-interior h1, .host-interior h2, .host-interior h3 {
   text-wrap: balance;
@@ -893,7 +894,9 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
 /* Secondary min-height/radius live in its one definition site
    (globals.css chrome primitives, Coherence36) — the duplicate
    rules that used to sit here are deleted. */
-.pill-action { min-height: var(--control-min-h); display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+/* .pill-action: one definition site (globals.css primitives +
+   @layer components layout) — no unlayered duplicate here, so a
+   surface's hidden/layout utility can still win. */
 
 /* iOS Safari zooms the page when a focused field is under
    16px — the editor/door/sign-in fields are text-sm (14px).
@@ -1179,7 +1182,7 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
    headings, one vivid next step, quiet secondary; errors say
    what happened + remedy; empty/loading shaped like content. */
 ::selection { background: var(--vivid); color: var(--vivid-ink); }
-:focus-visible { outline: 3px solid var(--chrome-focus); outline-offset: 2px; }
+/* :focus-visible: one site above (token ring + halo). */
 [data-public-header] { color: var(--chrome-ink); }
 .public-header-brand, [data-public-header] > p { font-weight: 900; letter-spacing: -0.02em; }
 html[dir="rtl"] .public-header-brand { letter-spacing: 0; }
@@ -1198,10 +1201,7 @@ html[dir="rtl"] .public-header-brand { letter-spacing: 0; }
   box-shadow: var(--identity-shadow);
 }
 .loading-arch-mark { color: var(--chrome-ink); }
-/* .skeleton treatment is the globals.css shimmer (one site);
-   this layer only rounds it to the control radius. */
-.skeleton { border-radius: var(--radius-control); }
-.eyebrow { font-weight: 800; }
+/* .skeleton + .eyebrow: one definition site each, globals.css. */
 /* Card radius + field radius live in globals.css primitives;
    bare fields take the same control radius token. */
 input, select, textarea { border-radius: var(--radius-control); }

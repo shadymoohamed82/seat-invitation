@@ -15,6 +15,7 @@
  */
 import type { EventPhase } from "./host-calm";
 import { arrivalsInWindow } from "./door-rush";
+import { isWaitingApproval } from "./host-needs";
 
 export type ProducerCardKind =
   | "walkin" | "unapproved" | "door-rush" | "seat-request"
@@ -100,7 +101,9 @@ export function buildProducerCards(
 ): ProducerCard[] {
   if (input.phase === "after") return [];
   const g = input.guests;
-  const count = (pred: (x: ProducerGuest) => boolean) => g.filter(pred).length;
+  // People, not parties — same unit as Home Needs-you/eventStats.
+  const count = (pred: (x: ProducerGuest) => boolean) =>
+    g.filter(pred).reduce((n, x) => n + (x.partySize || 1), 0);
   const cards: ProducerCard[] = [];
   const push = (kind: ProducerCardKind, n: number, secondary: number | null = null) => {
     if (n > 0 && !snoozed.has(kind)) {
@@ -109,7 +112,7 @@ export function buildProducerCards(
   };
 
   push("walkin", count((x) => Boolean(x.isWalkin) && x.status === "PENDING_APPROVAL"));
-  push("unapproved", count((x) => !x.isWalkin && !x.isSample && (x.status === "PENDING_APPROVAL" || (x.status === "INVITED" && x.approved === false))));
+  push("unapproved", count((x) => !x.isWalkin && (x.status === "PENDING_APPROVAL" || isWaitingApproval(x))));
   if (input.phase === "during") {
     const arrivals = arrivalsInWindow(g.map((x) => x.checkedInAt ?? null), input.now, 10);
     const outside = count((x) => x.status === "CONFIRMED");

@@ -9,7 +9,7 @@
  * No behaviour change: same predicates, same order, same results.
  */
 import type { GuestView, SeatView } from "@/lib/types";
-import { isChaseable } from "@/lib/shared/host-needs";
+import { isChaseable, isWaitingApproval } from "@/lib/shared/host-needs";
 
 export interface DashboardGuestLists {
   /** Chaseable non-responders (host-needs isChaseable: INVITED +
@@ -45,9 +45,7 @@ export function deriveGuestLists(guests: GuestView[]): DashboardGuestLists {
     // approved = 0, so "waiting for approval" is source ===
     // "general" && !approved. A decline waits for nobody, so
     // DECLINED never counts (legacy approved=0 declines included).
-    waitingApprovalCount: guests.filter(
-      (g) => g.source === "general" && !g.approved && g.status !== "DECLINED",
-    ).length,
+    waitingApprovalCount: guests.filter(isWaitingApproval).length,
   };
 }
 

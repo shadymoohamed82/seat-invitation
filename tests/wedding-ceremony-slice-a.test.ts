@@ -123,7 +123,10 @@ describe("wiring: wedding ceremony by default, other personas untouched", () => 
     const sample = read("src/components/invite/WeddingSampleCeremony.tsx");
     expect(sample).toContain("<WeddingCeremony");
     expect(sample).toContain("ceremonySampleZaffa");
-    expect(sample).toContain("samplePreviewBadge");
+    // Art gate: sample honesty lives in chrome below the art
+    // (SamplePreview), never as a caption printed on the invitation.
+    expect(sample).not.toContain("samplePreviewBadge");
+    expect(sample).not.toContain("/imagery/weddings.jpg");
     // Always sealed + catalogue design: the tap replays every
     // visit and the picked design rethemes the real ceremony.
     expect(sample).toContain("alwaysSealed");

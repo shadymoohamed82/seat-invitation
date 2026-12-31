@@ -2,8 +2,8 @@
  * Occasion objects — one distinct mark per ceremony, drawn in our
  * own line language (hairline + diamond family), never a copied
  * studio ornament and never an emoji. For the launch worlds the
- * mark IS the closed object's distinct element (ribbon knot's
- * rings, candle row, folio rosette), sized like an object in the
+ * mark IS the closed object's distinct element (rose sprig,
+ * candle row, stage light), sized like an object in the
  * ceremony, not an icon on a card. Colour arrives as currentColor
  * from the ceremony's measured accent; decorative (the occasion
  * is named in words beside it).
@@ -13,19 +13,26 @@ import type { OccasionCeremonyKey } from "./occasion-ceremony-logic";
 import styles from "./occasion-ceremony.module.css";
 import world from "./occasion-worlds.module.css";
 
-/** Invite35 Rose Garden: interlocked rings — the rear ring is
- *  broken where the front ring passes over it (a weave, not two
- *  circles side by side). They lock once on open, then still. */
-function Rings() {
+/** Rose Garden: two authored roses on one stem with leaves —
+ *  a garden sprig, not ring clip-art. They settle once on open. */
+function RoseSprig() {
+  const rose = (cx: number, cy: number, r: number) => (
+    <g>
+      {[0, 72, 144, 216, 288].map((deg) => (
+        <ellipse key={deg} cx={cx} cy={cy - r * 0.45} rx={r * 0.44} ry={r * 0.74}
+          fill="currentColor" opacity=".55" stroke="none"
+          transform={`rotate(${deg} ${cx} ${cy})`} />
+      ))}
+      <circle cx={cx} cy={cy} r={r * 0.3} fill="currentColor" stroke="none" />
+    </g>
+  );
   return (
-    <svg viewBox="0 0 96 60" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
-      <g className={world.ringL}>
-        <circle cx="37" cy="36" r="17" />
-      </g>
-      <g className={world.ringR}>
-        <path d="M51.8 51.4A17 17 0 1 0 45.1 45.8" strokeLinecap="round" />
-      </g>
-      <path d="M48 4l5.5 7.5L48 19l-5.5-7.5z" fill="currentColor" stroke="none" />
+    <svg viewBox="0 0 110 84" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M55 82 C54 62 52 48 44 36 M55 82 C58 64 64 52 72 42" strokeLinecap="round" opacity=".7" />
+      <path d="M54 66 C42 64 34 57 31 47 C42 48 50 55 54 66Z" fill="currentColor" opacity=".28" stroke="none" />
+      <path d="M57 72 C68 71 76 65 79 56 C69 56 61 62 57 72Z" fill="currentColor" opacity=".2" stroke="none" />
+      <g className={world.ringL}>{rose(40, 26, 15)}</g>
+      <g className={world.ringR}>{rose(74, 34, 11)}</g>
     </svg>
   );
 }
@@ -58,7 +65,7 @@ function Candles({ lit }: { lit: boolean }) {
     <path
       className={lit ? styles.flame : styles.flameUnlit}
       d={`M${cx} ${top}c4 6 4 11 0 15-4-4-4-9 0-15z`}
-      fill="currentColor"
+      fill="#ffe45e"
       stroke="none"
     />
   );
@@ -67,14 +74,14 @@ function Candles({ lit }: { lit: boolean }) {
       {flame(28, 16)}
       {flame(55, 6)}
       {flame(82, 16)}
-      <path d="M21 38h14v34H21zM48 28h14v44H48zM75 38h14v34H75z" />
+      <path d="M21 38h14v34H21zM48 28h14v44H48zM75 38h14v34H75z" fill="#fff8ec" fillOpacity=".92" stroke="none" />
       <path d="M10 76h90" strokeLinecap="round" />
       {lit && (
         <g className={world.confettiBurst} stroke="none">
           <circle cx="8" cy="20" r="3" fill="#ffe45e" />
-          <circle cx="102" cy="14" r="3.4" fill="#7dd7ff" />
+          <circle cx="102" cy="14" r="3.4" fill="#ffe45e" />
           <rect x="94" y="34" width="6" height="3" rx="1.5" fill="#ff8ac2" transform="rotate(24 97 35)" />
-          <rect x="2" y="44" width="6" height="3" rx="1.5" fill="#c8f542" transform="rotate(-20 5 45)" />
+          <rect x="2" y="44" width="6" height="3" rx="1.5" fill="#ffb03a" transform="rotate(-20 5 45)" />
           <circle cx="55" cy="2" r="2.6" fill="#fff8ec" />
         </g>
       )}
@@ -93,16 +100,16 @@ function Moon() {
   );
 }
 
-/** Invite35 Violet Academic crest: shield, open book, star —
- *  academic pride, not a cap icon and not a wedding seal. */
-function Crest() {
+/** Violet Academic night: a stage arch with one beam of light
+ *  falling on a single star — the name being called. */
+function StageLight() {
   return (
-    <svg viewBox="0 0 96 104" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden className={world.crestGlow}>
-      <path d="M48 6l34 10v34c0 24-15 40-34 48C29 90 14 74 14 50V16z" strokeLinejoin="round" />
-      <path d="M48 15l25 7.5V50c0 19-11 31.5-25 38.5C34 81.5 23 69 23 50V22.5z" opacity=".5" strokeLinejoin="round" />
-      <path d="M48 34l3.2 6.8 7.3 1-5.3 5.1 1.3 7.3L48 50.7l-6.5 3.5 1.3-7.3-5.3-5.1 7.3-1z" fill="currentColor" stroke="none" />
-      <path d="M30 66c6-3 12-3 18 0 6-3 12-3 18 0v10c-6-3-12-3-18 0-6-3-12-3-18 0z" strokeLinejoin="round" />
-      <path d="M48 66v10" />
+    <svg viewBox="0 0 110 92" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className={world.stageGlow}>
+      <path d="M18 88V44a37 34 0 0 1 74 0v44" opacity=".85" />
+      <path d="M30 88V48a25 22 0 0 1 50 0v40" opacity=".4" />
+      <path d="M55 14 L38 82h34z" fill="currentColor" opacity=".16" stroke="none" />
+      <path d="M55 52l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6-4.4-4.2 6-.8z" fill="currentColor" stroke="none" />
+      <path d="M12 88h86" strokeLinecap="round" />
     </svg>
   );
 }
@@ -122,16 +129,7 @@ export function CardVeil({ occasion }: { occasion: OccasionCeremonyKey }) {
     );
   }
   if (occasion === "henna") return <div aria-hidden className={styles.patternBand} />;
-  if (occasion === "graduation") {
-    return (
-      <>
-        <span aria-hidden className={`${styles.corner} ${styles.cornerTL}`} />
-        <span aria-hidden className={`${styles.corner} ${styles.cornerTR}`} />
-        <span aria-hidden className={`${styles.corner} ${styles.cornerBL}`} />
-        <span aria-hidden className={`${styles.corner} ${styles.cornerBR}`} />
-      </>
-    );
-  }
+  if (occasion === "graduation") return null;
   return <div aria-hidden className={styles.scallop} />;
 }
 
@@ -147,11 +145,11 @@ export default function OccasionMotif({
 }) {
   return (
     <span aria-hidden className={className} data-occasion-motif={occasion}>
-      {occasion === "engagement" && <Rings />}
+      {occasion === "engagement" && <RoseSprig />}
       {occasion === "katb-kitab" && <ArchDiamond />}
       {occasion === "henna" && <Paisley />}
       {occasion === "birthday" && <Candles lit={lit} />}
-      {occasion === "graduation" && <Crest />}
+      {occasion === "graduation" && <StageLight />}
       {occasion === "baby-shower" && <Moon />}
     </span>
   );
@@ -217,15 +215,15 @@ export function OccasionClosedObject({
     );
   }
   if (occasion === "graduation") {
-    // Violet Academic: crest glowing on violet night, engraved
+    // Violet Academic: stage light on violet night, engraved
     // name, date set on the lavender plaque.
     return (
       <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-12 pt-12 text-center`}>
         {eyebrow}
-        <span data-part="motif" style={{ color: accentText }} className="mt-6 block w-24">
+        <span data-part="motif" style={{ color: accentText }} className="mt-4 block w-40">
           <OccasionMotif occasion={occasion} lit={false} />
         </span>
-        <span className="mt-5">{names}</span>
+        <span className="mt-3">{names}</span>
         <span className={`${world.plaque} mt-7`}>{dateWords}</span>
         <span className="mt-6">{sealedLine}</span>
         {addressee && <span className="mt-3">{addressee}</span>}

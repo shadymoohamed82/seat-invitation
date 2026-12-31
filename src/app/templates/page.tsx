@@ -23,6 +23,7 @@ import {
 } from "@/components/templates/template-catalogue";
 import PublicFooter from "@/components/design/PublicFooter";
 import Reveal from "@/components/design/Reveal";
+import MotionReveal from "@/components/motion/MotionReveal";
 import { worldJourney } from "@/lib/shared/world-journey";
 
 // Transform5: no force-dynamic — this page stays dynamic via
@@ -103,14 +104,14 @@ export default async function TemplatesGalleryPage({
   const ordered = catalogueForPersona(persona);
 
   const card = (entry: (typeof ordered)[number], i = 0) => (
-    <Reveal key={entry.key} delay={Math.min(i, 5) * 70}>
+    <MotionReveal key={entry.key} index={i}>
       <TemplateLiveCard
         entry={entry}
         dict={dict}
         lang={lang}
         priority={i === 0}
       />
-    </Reveal>
+    </MotionReveal>
   );
 
   const hallsWorld = occasionWorld("halls")!;

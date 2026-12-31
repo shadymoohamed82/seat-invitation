@@ -22,6 +22,7 @@ import {
 import {
   featuresForLayout, generateLayout, layoutTablesToPreview,
 } from "@/lib/shared/layout-generation";
+import { placementIssues } from "@/lib/shared/layout-check";
 import type { TableSpec, VenueTheme } from "@/lib/types";
 import { BURGUNDY_LIGHT, GOLD_LIGHT, NEUTRAL_LIGHT } from "@/lib/design-tokens";
 
@@ -38,7 +39,7 @@ const THEME: VenueTheme = {
 };
 
 export default function HallBuilder() {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [name, setName] = useState("");
   const [nameAr, setNameAr] = useState("");
   const [city, setCity] = useState("");
@@ -52,6 +53,13 @@ export default function HallBuilder() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [twinConfirmed, setTwinConfirmed] = useState(false);
+  // Description/entrance changed after drawing: the map on screen
+  // no longer matches the words — saving it silently would store
+  // a hall the host did not describe. Redraw (or edit) clears it.
+  const [layoutStale, setLayoutStale] = useState(false);
+  // Photo-read layout: uncertainty is shown in plain words (never
+  // a silent count, never fake Vision) until the host confirms.
+  const [fromPhoto, setFromPhoto] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   function draw(fromSpec: HallSpec) {
@@ -59,6 +67,8 @@ export default function HallBuilder() {
     setSpec(fromSpec);
     setLayout(made.tables);
     setTwinConfirmed(false);
+    setLayoutStale(false);
+    setFromPhoto(false);
   }
   function onDraw() {
     setError(null);
@@ -77,6 +87,10 @@ export default function HallBuilder() {
     try {
       const resized = await resizePhotoFile(file);
       setPhoto(await fileToDataUrl(resized));
+      // A new photo is a new comparison — the old confirmation
+      // must never carry over to a photo nobody checked.
+      setTwinConfirmed(false);
+      setError(null);
     } catch (err) {
       setError(err instanceof Error ? translateKnownMessage(err.message, dict) : dict.customDrawFailed);
     }
@@ -102,7 +116,9 @@ export default function HallBuilder() {
       }
       setSpec(data.suggestion.spec);
       setLayout(data.suggestion.tables);
+      setFromPhoto(true);
       setTwinConfirmed(false);
+      setLayoutStale(false);
     } catch (err) {
       setError(err instanceof Error
         ? translateKnownMessage(err.message, dict) : dict.error);
@@ -151,6 +167,7 @@ export default function HallBuilder() {
     );
   }
   const seats = layout?.reduce((n, t) => n + t.seats, 0) ?? 0;
+  const clipped = layout ? placementIssues(layout, 390) : [];
   const field = "mt-1 min-h-11 w-full rounded-xl border bg-transparent px-3 py-2";
   return (
     <div className="mt-8 space-y-5">
@@ -171,7 +188,7 @@ export default function HallBuilder() {
           <span className="font-semibold">{dict.hallEntranceLabel}</span>
           <select
             value={entrance}
-            onChange={(e) => setEntrance(e.target.value as EntrancePosition)}
+            onChange={(e) => { setEntrance(e.target.value as EntrancePosition); if (layout) setLayoutStale(true); }}
             className={field}
           >
             <option value="centre">{dict.hallEntranceFront}</option>
@@ -181,10 +198,27 @@ export default function HallBuilder() {
           </select>
         </label>
       </div>
+      <div>
+        <p className="text-sm font-semibold">{dict.hallShapePresets}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {([
+            [dict.hallShapeBanquet, "12 round tables of 10, a stage, dance floor in the middle, entrance at the back", "١٢ ترابيزة مدورة كل واحدة ١٠، مسرح، ساحة رقص في النص، والمدخل ورا"],
+            [dict.hallShapeLong, "6 long tables of 16, a stage, entrance at the back", "٦ ترابيزات طويلة كل واحدة ١٦، مسرح، والمدخل ورا"],
+            [dict.hallShapeCabaret, "10 square tables of 8, a stage, entrance at the back", "١٠ ترابيزات مربعة كل واحدة ٨، مسرح، والمدخل ورا"],
+            [dict.hallShapeGarden, "8 long tables of 12, entrance at the back", "٨ ترابيزات طويلة كل واحدة ١٢، والمدخل ورا"],
+          ] as const).map(([label, en, ar]) => (
+            <button key={label} type="button" data-shape-preset
+              onClick={() => { setDescription(lang === "ar" ? ar : en); if (layout) setLayoutStale(true); }}
+              className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold">
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
       <label className="block text-sm">
         <span className="font-semibold">{dict.hallDescribeLabel}</span>
         <textarea
-          value={description} onChange={(e) => setDescription(e.target.value)}
+          value={description} onChange={(e) => { setDescription(e.target.value); if (layout) setLayoutStale(true); }}
           placeholder={dict.hallDescribePlaceholder} maxLength={500} rows={3}
           className={field}
         />
@@ -208,7 +242,7 @@ export default function HallBuilder() {
               type="button" disabled={busy} onClick={() => void onReadPhoto()}
               className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
             >
-              {dict.hallReadPhotoAction}
+              {busy ? dict.visionReading : dict.hallReadPhotoAction}
             </button>
           ) : null}
         </div>
@@ -219,7 +253,7 @@ export default function HallBuilder() {
       </div>
       <button
         type="button" onClick={onDraw} disabled={!description.trim()}
-        className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
+        className="btn-gold min-h-11 rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50"
       >
         {dict.hallDrawAction}
       </button>
@@ -234,7 +268,7 @@ export default function HallBuilder() {
           {editing ? (
             <CustomVenueEditor
               initialTables={layout} spec={spec} theme={THEME}
-              onDone={(tables) => { setLayout(tables); setEditing(false); setTwinConfirmed(false); }}
+              onDone={(tables) => { setLayout(tables); setEditing(false); setTwinConfirmed(false); setLayoutStale(false); }}
               onCancel={() => setEditing(false)}
             />
           ) : (
@@ -264,8 +298,19 @@ export default function HallBuilder() {
                   showLegend={false}
                 />
               )}
+              {fromPhoto && photo ? (
+                <p role="status" className="mt-2 text-center text-sm font-semibold">
+                  {dict.hallPhotoCounted.replace("{tables}", String(layout.length)).replace("{seats}", String(seats))}
+                </p>
+              ) : null}
+              {clipped.length > 0 ? (
+                <p role="alert" className="mt-2 text-center text-sm font-semibold">{dict.hallPlacementClipped}</p>
+              ) : null}
               {photo && !twinConfirmed ? (
                 <p className="mt-2 text-center text-sm font-semibold">{dict.twinConfirmFirst}</p>
+              ) : null}
+              {layoutStale ? (
+                <p role="status" className="mt-2 text-center text-sm font-semibold">{dict.hallLayoutStale}</p>
               ) : null}
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
@@ -275,11 +320,12 @@ export default function HallBuilder() {
                   {dict.hallEditMapAction}
                 </button>
                 <button
-                  type="button" disabled={busy || !name.trim() || (!!photo && !twinConfirmed)}
+                  type="button" disabled={busy || layoutStale || clipped.length > 0 || !name.trim() || (!!photo && !twinConfirmed)}
+                  aria-busy={busy}
                   onClick={() => void onSave()}
-                  className="btn-gold rounded-full px-5 py-2 text-sm font-bold"
+                  className="btn-gold min-h-11 rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50"
                 >
-                  {dict.hallSaveAction}
+                  {busy ? dict.pendingSavingMap : dict.hallSaveAction}
                 </button>
               </div>
             </>

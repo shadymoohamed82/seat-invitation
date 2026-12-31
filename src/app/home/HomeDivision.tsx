@@ -125,7 +125,7 @@ export default function HomeDivision({
     labelFilter === null
       ? items
       : items.filter((i) => i.clientLabel === labelFilter);
-  const searching = query.trim().length > 0;
+  const searching = query.trim().length > 0 || labelFilter !== null;
   const shownUpcoming = useMemo(
     () =>
       byLabel(upcoming).filter((i) => matchesSearchText(i.searchText, query)),

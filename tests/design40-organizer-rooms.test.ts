@@ -163,7 +163,7 @@ describe("S1 — one Needs-you list, max 3 rows + and N more", () => {
       seatRequests: 0, eventDate: future, eventId: "e1", eventName: "Occasion",
       onApprove: () => {},
     } as never));
-    expect(html).toContain("1 guest waiting for approval");
+    expect(html).toContain("1 person waiting for approval");
     expect(html).not.toContain("1 guests");
   });
   it("empty = one calm line, no card", () => {

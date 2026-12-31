@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { publishAiPanelPreviewFacts, registerAiDesignHandler } from "@/lib/ai-panel-bridge";
-import { isWeddingDesignId } from "@/lib/shared/wedding-design";
+import { isWeddingDesignId, type WeddingDesignId } from "@/lib/shared/wedding-design";
 import { PHOTO_ACCEPT, fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import { MAX_WEDDING_PHOTO_BYTES, type EditorSectionId } from "@/lib/shared/wedding-film";
 import { occasionEditorSections, type PreviewPart } from "@/lib/shared/invitation-editor";
@@ -26,6 +26,7 @@ import { studioStepForPreviewPart } from "./preview-tap";
 import StudioShare from "./StudioShare";
 import { StudioResumeNotices, useStudioPublish } from "./studio-publish-flow";
 import StudioChips from "./StudioChips";
+import ProgrammeOrder from "./ProgrammeOrder";
 import StudioWorldPicker from "./StudioWorldPicker";
 import StudioLookPicker from "./StudioLookPicker";
 import { studioHasMoreLooks, studioLookPatch } from "@/lib/shared/studio-looks";
@@ -46,15 +47,23 @@ const SECTION_LABEL = {
   // Settings editor, where the photos/music are added.
 } as const;
 
-export default function StudioClient({ signedIn, initialOccasion = null }: {
+export default function StudioClient({ signedIn, initialOccasion = null, initialDesignId = null }: {
   signedIn: boolean;
   /** Validated preset from a starting design / entrance. */
   initialOccasion?: StudioOccasion | null;
+  /** Validated wedding world picked in the catalogue (?design=). */
+  initialDesignId?: WeddingDesignId | null;
 }) {
   const { dict, lang } = useLang();
-  const [draft, setDraft] = useState<StudioDraft>(() =>
-    defaultStudioDraft(initialOccasion ?? "wedding", Date.now()),
-  );
+  const freshDraft = () => {
+    const base = defaultStudioDraft(initialOccasion ?? "wedding", Date.now());
+    // A catalogue-picked world presets a FRESH draft only; a
+    // meaningful saved draft below still wins untouched.
+    return initialDesignId && base.occasion === "wedding"
+      ? { ...base, designId: initialDesignId }
+      : base;
+  };
+  const [draft, setDraft] = useState<StudioDraft>(freshDraft);
   const [restored, setRestored] = useState(false);
   const [restoredDraft, setRestoredDraft] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -102,7 +111,7 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
     );
     // Meaningful saved draft wins; preset never clobbers it.
     if (saved && (isMeaningfulStudioDraft(saved) || !initialOccasion)) setDraft(saved);
-    else if (initialOccasion) setDraft(defaultStudioDraft(initialOccasion, Date.now()));
+    else if (initialOccasion || initialDesignId) setDraft(freshDraft());
     // Design43: no welcome card re-asking the steps — a
     // newcomer lands on step 1 (the world picker), a returning
     // draft on its next unfinished step (below).
@@ -438,46 +447,18 @@ export default function StudioClient({ signedIn, initialOccasion = null }: {
               <summary className="eyebrow flex min-h-11 cursor-pointer items-center">{dict.filmProgramme}</summary>
               <div className="space-y-4 pt-2">
             <p className="chrome-ink-2 text-xs">{dict.filmProgrammeWhat}</p>
-            {draft.program.map((row, i) => (
-              <div key={i} className="flex flex-wrap gap-2">
-                <input
-                  type="time"
-                  value={row.time}
-                  aria-label={dict.filmProgrammeTime}
-                  onChange={(e) =>
-                    set({
-                      program: draft.program.map((r, j) =>
-                        j === i ? { ...r, time: e.target.value } : r,
-                      ),
-                    })
-                  }
-                  className="min-h-11 rounded-xl border border-[var(--chrome-line)] bg-[var(--chrome-surface)] px-3 py-2 text-[var(--chrome-ink)]"
-                />
-                <input
-                  value={row.label}
-                  maxLength={120}
-                  aria-label={dict.filmProgramme}
-                  onChange={(e) =>
-                    set({
-                      program: draft.program.map((r, j) =>
-                        j === i ? { ...r, label: e.target.value } : r,
-                      ),
-                    })
-                  }
-                  className="min-h-11 min-w-40 flex-1 rounded-xl border border-[var(--chrome-line)] bg-[var(--chrome-surface)] px-3 py-2 text-[var(--chrome-ink)]"
-                />
-                <button
-                  type="button"
-                  aria-label={dict.remove}
-                  onClick={() =>
-                    set({ program: draft.program.filter((_, j) => j !== i) })
-                  }
-                  className="min-h-11 rounded-full border px-3 text-sm font-semibold"
-                >
-                  {dict.remove}
-                </button>
-              </div>
-            ))}
+            <ProgrammeOrder
+              program={draft.program}
+              onChange={(program) => set({ program })}
+              copy={{
+                time: dict.filmProgrammeTime,
+                programme: dict.filmProgramme,
+                remove: dict.remove,
+                drag: lang === "ar" ? "اسحب لترتيب الفقرة" : "Drag to reorder",
+                pickedUp: lang === "ar" ? "اتمسكت الفقرة" : "Programme row picked up",
+                dropped: lang === "ar" ? "اتحطت الفقرة" : "Programme row dropped",
+              }}
+            />
             {draft.program.length < 6 && (
               <button
                 type="button"

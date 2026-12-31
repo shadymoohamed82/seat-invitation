@@ -128,6 +128,7 @@ const [pinBusy, setPinBusy] = useState(false);
 // Progress + still outside (3s poll, same as the dashboard).
 const [progress, setProgress] = useState<DoorProgress | null>(null);
 const [showStillOutside, setShowStillOutside] = useState(false);
+const [showAllOutside, setShowAllOutside] = useState(false);
 // Scan.
 const [code, setCode] = useState("");
 const [busy, setBusy] = useState(false);
@@ -212,7 +213,8 @@ const lastScanRef = useRef<{ code: string; at: number }>({
     setScanOpen, metaError, setMetaError, metaLoading, setMetaLoading,
     pin, setPin, pinInput, setPinInput, unlocked, setUnlocked, pinError,
     setPinError, pinBusy, setPinBusy, progress, setProgress,
-    showStillOutside, setShowStillOutside, code, setCode, busy, setBusy,
+    showStillOutside, setShowStillOutside, showAllOutside, setShowAllOutside,
+    code, setCode, busy, setBusy,
     result, setResult, queuedCode, setQueuedCode, notice, setNotice,
     cameraOn, setCameraOn, cameraError, setCameraError, cameraOpening,
     setCameraOpening, query, setQuery, searching, setSearching, searched,

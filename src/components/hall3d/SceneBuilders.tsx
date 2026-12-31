@@ -12,6 +12,7 @@ import { useThree } from "@react-three/fiber";
 import { WORLD_D, WORLD_W, boxTableInstance, heroSeatInstance, planToWorld } from "./geometry";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
 import type { FlatSeat, SceneGeometries } from "./scene-shared";
+import { DanceInlay, EntranceArch, FurnitureDetails, StageArch, StringLights, WallPanels } from "./SceneDecor";
 
 type Box = { x: number; z: number };
 
@@ -195,6 +196,8 @@ export function FloorAndStage(props: {
       </mesh>
 
       <PerimeterShell theme={theme} geometries={geometries} />
+      <WallPanels theme={theme} geometries={geometries} />
+      <StringLights theme={theme} />
 
       {/* Stage — far end, with a gold top plate. Only when the
           hall lists one (A1: never invented). */}
@@ -217,6 +220,7 @@ export function FloorAndStage(props: {
       </mesh>
 
       </>)}
+      {stage && <StageArch theme={theme} geometries={geometries} stage={stage} />}
       {/* Screen — only when the venue lists one (A1). The old
           scene dressed every stage with a screen, podium and
           curtains whether the hall had them or not. */}
@@ -272,6 +276,8 @@ export function FloorAndStage(props: {
         </mesh>
       </>)}
 
+      {dance && <DanceInlay theme={theme} dance={dance} />}
+      {entrance && <EntranceArch theme={theme} geometries={geometries} entrance={entrance} />}
       {entrance && (<>
       {/* Entrance marker — the gold strip at the near end. */}
       <mesh
@@ -423,10 +429,11 @@ export function TablesAndSeats(props: {
             geometry={geometries.chairBack}
             raycast={() => null}
           >
-            <meshStandardMaterial color={theme.muted} roughness={0.9} />
+            <meshStandardMaterial color={theme.burgundy} roughness={0.95} />
           </instancedMesh>
       </>)}
 
+      <FurnitureDetails theme={theme} geometries={geometries} flatSeats={flatSeats} centrepieces={centrepieces} />
       {/* v2.28: centrepieces — a gold cylinder on every dressed
           table. Decoration only (no raycast). */}
       {centrepieces.length > 0 && (
@@ -437,93 +444,15 @@ export function TablesAndSeats(props: {
           geometry={geometries.centrepiece}
           raycast={() => null}
         >
-          <meshStandardMaterial color={theme.gold} roughness={0.3} metalness={0.9} emissive={theme.gold} emissiveIntensity={0.12} />
+          <meshStandardMaterial color={theme.burgundy} roughness={0.85} emissive={theme.burgundy} emissiveIntensity={0.08} />
         </instancedMesh>
       )}
 
   </>);
 }
 
-/** Hero seats — the guest's own (or just-picked) seats lit:
- * floor ring + still beam, shape and light never colour alone,
- * never raycast (taps pass through). Was up to 12 seats x 2
- * meshes, each with its own geometry + material (24 draw
- * calls); now two instanced meshes sharing one geometry +
- * material each, same transforms (heroSeatInstance). */
-export function HeroSeats(props: {
-  theme: VenueTheme;
-  heroSeats: FlatSeat[];
-  invalidate: () => void;
-}) {
-  const { theme, heroSeats, invalidate } = props;
-  const geometries = useMemo(
-    () => ({
-      ring: new THREE.RingGeometry(0.3, 0.42, 32),
-      beam: new THREE.ConeGeometry(0.42, 3.2, 24, 1, true),
-    }),
-    [],
-  );
-  useEffect(
-    () => () => {
-      geometries.ring.dispose();
-      geometries.beam.dispose();
-    },
-    [geometries],
-  );
-  const heroRingRef = useRef<THREE.InstancedMesh>(null);
-  const heroBeamRef = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const m = new THREE.Matrix4();
-    const e = new THREE.Euler();
-    const q = new THREE.Quaternion();
-    const s = new THREE.Vector3(1, 1, 1);
-    const p = new THREE.Vector3();
-    for (const [mesh, part] of [
-      [heroRingRef.current, "ring"],
-      [heroBeamRef.current, "beam"],
-    ] as const) {
-      if (!mesh) continue;
-      heroSeats.forEach((fs, i) => {
-        const t = heroSeatInstance(fs, part);
-        p.set(t.x, t.y, t.z);
-        e.set(t.rotX, 0, 0);
-        q.setFromEuler(e);
-        m.compose(p, q, s);
-        mesh.setMatrixAt(i, m);
-      });
-      mesh.count = heroSeats.length;
-      mesh.instanceMatrix.needsUpdate = true;
-    }
-    invalidate();
-  }, [heroSeats, invalidate]);
-  return (<>
-    {heroSeats.length > 0 && (<>
-      {/* data-hero-seat: named for the journey test + harness. */}
-      <instancedMesh
-        name="data-hero-seat"
-        key={`hero-rings-${heroSeats.length}`}
-        ref={heroRingRef}
-        args={[undefined, undefined, Math.max(1, heroSeats.length)]}
-        geometry={geometries.ring}
-        raycast={() => null}
-      >
-        <meshBasicMaterial color={theme.gold} transparent opacity={0.9} />
-      </instancedMesh>
-      <instancedMesh
-        key={`hero-beams-${heroSeats.length}`}
-        ref={heroBeamRef}
-        args={[undefined, undefined, Math.max(1, heroSeats.length)]}
-        geometry={geometries.beam}
-        raycast={() => null}
-      >
-        <meshBasicMaterial
-          color={theme.gold}
-          transparent
-          opacity={0.14}
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
-      </instancedMesh>
-    </>)}
-  </>);
-}
+
+/** Decoration never raycasts — taps reach the seat/table behind it. */
+const noRaycast = () => null;
+
+export { WallPanels, StageArch, EntranceArch, DanceInlay, StringLights, FurnitureDetails, HeroSeats } from "./SceneDecor";

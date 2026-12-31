@@ -115,7 +115,7 @@ describe("dashboardDerived — guest lists (moved out of Dashboard.tsx)", () => 
       makeGuest({ id: "f" }),
     ]);
     expect(lists.accessRequestCount).toBe(2);
-    expect(lists.waitingApprovalCount).toBe(1);
+    expect(lists.waitingApprovalCount).toBe(2); // one predicate = server: unapproved INVITED/CONFIRMED, source-independent
   });
 
   it("waitingApprovalCount ignores the never-written PENDING_APPROVAL status", () => {
@@ -126,8 +126,10 @@ describe("dashboardDerived — guest lists (moved out of Dashboard.tsx)", () => 
     const lists = deriveGuestLists([
       makeGuest({ id: "a", status: "PENDING_APPROVAL" }),
       makeGuest({ id: "b", status: "PENDING_APPROVAL", source: "general", approved: false }),
+      makeGuest({ id: "c", status: "DECLINED", source: "general", approved: false }),
+      makeGuest({ id: "d", status: "INVITED", source: "general", approved: false }),
     ]);
-    expect(lists.waitingApprovalCount).toBe(1);
+    expect(lists.waitingApprovalCount).toBe(1); // only d: server predicate
   });
 
   it("empty guest list derives empty lists and zero counts", () => {

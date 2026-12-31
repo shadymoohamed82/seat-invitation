@@ -15,6 +15,7 @@ import Link from "next/link";
 import { demoEventName, formatEventDateTime, venueLine } from "@/lib/i18n-client";
 import type { Event, Venue, VenueTheme } from "@/lib/types";
 import { BackLink } from "@/components/shared/back-link";
+import { localizedHref } from "@/lib/shared/public-lang";
 
 const MORE = {
   en: { more: "More" },
@@ -67,7 +68,7 @@ export default function DashboardHeader({
       {/* Named back (Design32): «‹ My events» in words above the
           occasion name — where-am-I reads My events › occasion,
           never a lone arrow. */}
-      <BackLink href="/home" label={dict.menuMyEvents} />
+      <BackLink href={localizedHref("/home", lang)} label={dict.menuMyEvents} />
       <div className="flex min-h-12 items-center gap-2">
         <h1 className="chrome-title min-w-0 flex-1 truncate text-2xl leading-tight" title={demoEventName(event.id, event.name, lang)}>
           <SansDigits text={demoEventName(event.id, event.name, lang)} />

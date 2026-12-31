@@ -66,7 +66,7 @@ describe("design-depth C craft", () => {
 
   it("seal/veil/typography craft present, names scale with card", () => {
     // Invite35 worlds: names scale per world voice, exact clamps.
-    expect(ceremonyCss).toContain("font-size: clamp(2.6rem, 12.5vw, 3.5rem)");
+    expect(ceremonyCss).toContain("font-size: clamp(3rem, 14vw, 4rem)");
     expect(ceremonyCss).toContain("font-size: clamp(2.3rem, 11vw, 3.1rem)");
     expect(ceremonyCss).toContain(".eyebrowRow");
     expect(ceremonyCss).toContain(".worldLinen .names");

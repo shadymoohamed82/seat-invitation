@@ -7,6 +7,24 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Efficiency37 complete-product round (2026-12-31): sample opens
+  on the invitation itself; three wedding worlds visible in the
+  catalogue with named starts; prefixed /{en,ar}/studio|home|
+  events/new redirect instead of 404; docs server-rendered index;
+  help signed-out previews first; invitation art kill list (no
+  lime inside art, names larger, world-accent reply verb); 2D hall
+  as furniture with chair shapes + redundant seat-state encoding,
+  no clipped table labels, zoom/pan/fit; 3D authored hall (walls,
+  stage arch/drape, string lights, velvet chairs), Enter/Whole
+  hall/My table viewpoints, tap-seat confirmation sheet; builder
+  shape presets, photo-read uncertainty in plain words, placement
+  gate refusing clipping layouts; organizer one waiting-approval
+  predicate matching the server, counter units, destructive
+  two-tap actions; one-row public header; motion-libraries
+  evaluation recorded (docs/motion-libraries-evaluation.md) —
+  nothing installed wholesale. Deferred gates untouched.
+  FIX-closer pending Shady eyes/phone; no PASS claimed.
+
 - Coherence36 coherence round (2026-12-31): one template
   catalogue and one world depiction feed landing, gallery,
   solutions, Egypt pages, samples, studio summary/preview and

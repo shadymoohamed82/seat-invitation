@@ -79,8 +79,8 @@ describe("one public chrome", () => {
     expect(sample).toContain("<PublicFooter");
     const docs = read("src/app/docs/page.tsx");
     expect(docs).toContain("<PublicHeader");
-    expect(docs).not.toContain('forceDarkModeState: "dark"');
-    expect(docs).toContain("resolvedTheme");
+    expect(docs + read("src/app/docs/DocsReference.tsx")).not.toContain('forceDarkModeState: "dark"');
+    expect(read("src/app/docs/DocsReference.tsx")).toContain("resolvedTheme");
   });
   it("solutions routes have content-shaped loading", () => {
     for (const p of [

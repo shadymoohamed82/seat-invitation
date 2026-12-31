@@ -89,12 +89,12 @@ export function SeatMapToolbar(props: {
             ? `${zoomedTable.displayName} · ${zoomedTable.label}`
             : zoomedTable.label}
           {" · "}
+          {dict.free}
+          {": "}
           {dict.capacitySeats.replace(
             "{seats}",
             String(zoomedTable.seats.filter((s) => s.status === "FREE").length),
           )}
-          {" · "}
-          {dict.free}
         </p>
       )}
       {(noWebGL || threeDFailed) && threeDEnabled && mode === "2d" && (
@@ -113,7 +113,7 @@ export function SeatMapToolbar(props: {
               <button
                 type="button"
                 onClick={() => setThreeDFailed(false)}
-                className="font-bold underline"
+                className="inline-flex min-h-11 items-center px-2 font-bold underline"
                 style={{ color: chromeInk }}
               >
                 {dict.tryAgain}
@@ -159,7 +159,11 @@ export function HallFeatureZones(props: {
             background: `${theme.ink}14`,
           }}
         >
-          {isRowHall ? `${dict.stage} · ${dict.mainScreen}` : dict.stage}
+          <span data-stage-arch aria-hidden className="pointer-events-none absolute inset-x-[6%] top-[8%] bottom-[18%] rounded-t-full border-2 border-b-0"
+            style={{ borderColor: `${theme.gold}99`, background: `repeating-linear-gradient(90deg, ${theme.burgundy}26 0 6px, transparent 6px 12px)` }} />
+          <span aria-hidden className="pointer-events-none absolute inset-x-[2%] bottom-[6%] h-[10%] rounded-sm"
+            style={{ background: `linear-gradient(180deg, ${theme.gold}55, ${theme.ink}33)` }} />
+          <span className="relative">{isRowHall ? `${dict.stage} · ${dict.mainScreen}` : dict.stage}</span>
         </div>
         )}
 
@@ -169,22 +173,35 @@ export function HallFeatureZones(props: {
             (see showDanceFloor above). */}
         {showDanceFloor && (
           <div
-            className="absolute rounded-lg border border-dashed flex items-center justify-center px-1 text-center text-xs font-semibold leading-tight caps uppercase"
+            data-dance-inlay
+            className="absolute rounded-lg border flex items-center justify-center px-1 text-center text-xs font-semibold leading-tight caps uppercase"
             style={{
               left: `${((danceBox ?? DANCE_FLOOR).x0 + (danceBox ?? DANCE_FLOOR).x1) / 2}%`,
               top: `${((danceBox ?? DANCE_FLOOR).y0 + (danceBox ?? DANCE_FLOOR).y1) / 2}%`,
               width: `${(danceBox ?? DANCE_FLOOR).x1 - (danceBox ?? DANCE_FLOOR).x0}%`,
               height: `${(danceBox ?? DANCE_FLOOR).y1 - (danceBox ?? DANCE_FLOOR).y0}%`,
               transform: "translate(-50%, -50%)",
-              borderColor: `${theme.gold}66`,
+              borderColor: `${theme.gold}99`,
               color: theme.ink,
-              background: `linear-gradient(135deg, ${theme.ink}14, ${theme.ink}08)`,
+              background: `radial-gradient(circle at 50% 50%, transparent 0 34%, ${theme.gold}2e 35% 38%, transparent 39%), repeating-conic-gradient(${theme.ink}14 0% 25%, ${theme.surface}66 0% 50%) 0 0 / 22px 22px, linear-gradient(135deg, ${theme.surface}, ${theme.ink}14)`,
+              boxShadow: `inset 0 0 0 3px ${theme.surface}99, inset 0 0 18px ${theme.gold}33`,
             }}
           >
-            {dict.danceFloor}
+            <span className="rounded-full px-2 py-0.5" style={{ background: `${theme.surface}cc` }}>{dict.danceFloor}</span>
           </div>
         )}
 
+        {!isRowHall && entranceBox && (
+          <div data-centre-aisle aria-hidden className="absolute -translate-x-1/2 rounded-full"
+            style={{
+              left: `${(entranceBox.x0 + entranceBox.x1) / 2}%`,
+              top: `${showDanceFloor && danceBox ? danceBox.y1 : 30}%`,
+              width: "7%",
+              height: `${entranceBox.y0 - (showDanceFloor && danceBox ? danceBox.y1 : 30)}%`,
+              background: `repeating-linear-gradient(180deg, ${theme.burgundy}30 0 10px, ${theme.burgundy}1c 10px 20px)`,
+              borderLeft: `1px dashed ${theme.gold}88`, borderRight: `1px dashed ${theme.gold}88`,
+            }} />
+        )}
         {/* Centre aisle — row halls only, between the stage and the entrance. */}
         {isRowHall && (
           <div
@@ -216,7 +233,11 @@ export function HallFeatureZones(props: {
             color: theme.ink,
           }}
         >
-          {dict.entrance}
+          <span data-entrance-doors aria-hidden className="pointer-events-none absolute inset-0 flex items-stretch justify-center gap-[6%] px-[8%] pt-[6%]">
+            <span className="flex-1 rounded-t-md border" style={{ borderColor: `${theme.gold}99`, background: `linear-gradient(180deg, ${theme.surface}, ${theme.ink}22)` }} />
+            <span className="flex-1 rounded-t-md border" style={{ borderColor: `${theme.gold}99`, background: `linear-gradient(180deg, ${theme.surface}, ${theme.ink}22)` }} />
+          </span>
+          <span className="relative rounded-full px-2" style={{ background: `${theme.surface}d9` }}>{dict.entrance}</span>
         </div>
         )}
 
@@ -279,18 +300,18 @@ export function SeatMapLegend(props: {
           style={{ color: chromeInk }}
         >
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-full border" style={{ backgroundColor: theme.gold, borderColor: deepGold(theme), boxShadow: `0 0 8px ${theme.gold}` }} />
+            <span className="inline-block h-3.5 w-3.5 rounded-full border-2" style={{ backgroundColor: theme.gold, borderColor: deepGold(theme), boxShadow: `inset 0 0 0 2px ${theme.surface}` }} />
             {dict.free}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: theme.burgundy }} />
+            <span className="relative inline-block h-3.5 w-3.5 rounded-full" style={{ backgroundColor: theme.burgundy }}><span className="absolute left-[15%] right-[15%] top-1/2 h-[2px] -translate-y-1/2 rounded" style={{ background: theme.surface }} /></span>
             {dict.booked}
           </span>
           {/* Transform2: HELD was a colour with no legend entry —
               state must never be colour-only. Same held tone as
               seatDotColors, ringed like the pulsing held dot. */}
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-full border-2" style={{ backgroundColor: mixHex(HELD_TONE, theme.ink, 0.2), borderColor: chromeInk }} />
+            <span className="inline-block h-3.5 w-3.5 rounded-full border-2 border-dashed" style={{ borderColor: mixHex(HELD_TONE, theme.ink, 0.2) }} />
             {dict.seatStateHeld}
           </span>
           <span className="flex items-center gap-1.5">

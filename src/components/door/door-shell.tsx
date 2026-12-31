@@ -9,6 +9,7 @@ import { formatEventDate, formatEventTime, formatGuestCount, formatPartyPeople }
 import { dismissRejected } from "@/lib/checkin-queue";
 import SampleBadge from "@/components/SampleBadge";
 import { recoverHref } from "@/lib/shared/share-link";
+import { normaliseAllDigits } from "@/lib/shared/input-normalize";
 import type { DoorCtx } from "./door-ctx";
 import identity from "@/components/identity33/identity.module.css";
 
@@ -110,7 +111,7 @@ return (
             type="password"
             value={pinInput}
             onChange={(e) =>
-              setPinInput(e.target.value.replace(/\D/g, "").slice(0, 8))
+              setPinInput(normaliseAllDigits(e.target.value).replace(/\D/g, "").slice(0, 8))
             }
             onKeyDown={(e) => {
               if (e.key === "Enter") void tryPin(pinInput, false);

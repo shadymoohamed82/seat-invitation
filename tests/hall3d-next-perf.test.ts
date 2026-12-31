@@ -72,8 +72,11 @@ describe("hall 3D empty instanced meshes — not mounted, no submission", () => 
     // No instanced mesh was deleted to achieve this: the 8
     // count-guarded ones, plus lane B's 2 PerimeterShell meshes
     // (skirting/trim instanced from 8 fixed meshes; constant
-    // count 4 each, never empty, so no count guard applies).
-    expect(builders.match(/<instancedMesh/g) ?? []).toHaveLength(10);
+    // count 4 each, never empty, so no count guard applies),
+    // plus Efficiency37's ONE FurnitureDetails mesh (chair legs
+    // + centrepiece stems, instance colours — authored furniture
+    // for a single extra draw call, gate §6).
+    expect(builders.match(/<instancedMesh/g) ?? []).toHaveLength(11);
   });
 
   it("characterisation: counts, taps, shadows, hero name unchanged", () => {

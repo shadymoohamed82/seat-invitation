@@ -117,7 +117,7 @@ describe("gallery card: preview is the real invitation, gold step", () => {
     expect(card).not.toContain("samplePreviewBadge"); // T1-T4: badge removed from card; sample page carries the honesty line
     // T1-T4: the miniature itself is the one preview step (no
     // duplicate gold CTA); quiet link targets creation.
-    expect(card.match(/sampleHrefFor\(entry\.key/g)?.length).toBe(1);
+    expect(card.match(/sampleHrefFor\(entry\.key/g)?.length).toBe(2); // Efficiency37: card preview + per-wedding-world see-it
     expect(card).not.toContain("btn-gold");
     // Design transformation 2026-12-22 §3.2 supersedes the leap
     // rank: start is the primary step, the miniature tap is the
@@ -125,7 +125,7 @@ describe("gallery card: preview is the real invitation, gold step", () => {
     expect(card).toContain("data-world-action=\"start\"");
     expect(card).toContain("data-world-action=\"guest\"");
     expect(card).toContain("min-h-11");
-    expect(card).toContain("galleryStartWith");
+    expect(card).toContain("copy.startWith"); // Efficiency37 named start
   });
 });
 
@@ -136,7 +136,8 @@ describe("sample page: ritual first, journey after the phone", () => {
     expect(page).toContain("journey.ritual");
     expect(page).toContain("journey.afterLook");
     expect(page).toContain("journey.steps");
-    expect(page).toContain("samplePreviewWhat");
+    expect(page).not.toContain("samplePreviewWhat"); // Efficiency37: one promise, repeated paragraphs deleted
+    expect(page).toContain("data-sample-make-yours");
     expect(page).toContain("entry.backHref");
     // Journey section renders after the phone preview.
     expect(page.indexOf("SamplePreview")).toBeLessThan(page.indexOf("journey.afterLook"));

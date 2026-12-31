@@ -8,6 +8,7 @@ import { PlatformMap } from "@/components/trust/PlatformMap";
 import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
 import Link from "next/link";
 import { HELP_JOURNEYS_COPY, helpJourneys } from "@/lib/help-journeys";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 
 // Transform5: no force-dynamic — this page stays dynamic via
 // the language cookie + per-request CSP nonce (root layout),
@@ -60,7 +61,13 @@ const HELP_COPY = {
 } as const;
 
 export default async function HelpPage() {
-  const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  // Efficiency37 defect 5: a signed-out stranger's path leads
+  // with a real preview; the occasions step is labelled as the
+  // sign-in step it is, never a wall dressed as a destination.
+  const signedIn =
+    (await verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value)) !== null;
   const dict = getDict(lang);
   const apiAction = { href: localizedHref("/docs", lang), label: dict.trustHelpApiAction };
   const help = HELP_COPY[lang];
@@ -113,12 +120,31 @@ export default async function HelpPage() {
                   </li>
                 ))}
               </ol>
-              <Link
-                href={localizedHref(journey.href, lang)}
-                className="chrome-btn-secondary mb-3 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold"
-              >
-                {journey.action}
-              </Link>
+              <span className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                {!signedIn && (
+                  <Link
+                    href={localizedHref(journey.previewHref, lang)}
+                    data-help-preview={journey.id}
+                    className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold"
+                  >
+                    {journey.preview}
+                  </Link>
+                )}
+                <Link
+                  href={localizedHref(journey.href, lang)}
+                  className={
+                    signedIn
+                      ? "chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold"
+                      : "quiet-link inline-flex min-h-11 items-center text-sm font-semibold"
+                  }
+                >
+                  {!signedIn && journey.href.startsWith("/home")
+                    ? lang === "ar"
+                      ? `سجّل دخولك — ${journey.action}`
+                      : `Sign in — ${journey.action.charAt(0).toLowerCase()}${journey.action.slice(1)}`
+                    : journey.action}
+                </Link>
+              </span>
             </details>
           ))}
           </div>

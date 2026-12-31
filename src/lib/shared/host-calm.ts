@@ -21,6 +21,7 @@
 import type { BookedSeatFact } from "./layout-consequences";
 import { buildPlaceCards, type PlaceCardGuest } from "./place-cards";
 import type { GuestStatus } from "@/lib/types";
+import { isWaitingApproval } from "./host-needs";
 
 export type EventPhase = "before" | "during" | "after";
 
@@ -66,15 +67,21 @@ export function buildExceptionInbox(
   opts: { seatRequests: number; phase: EventPhase },
 ): ExceptionItem[] {
   if (opts.phase === "after") return [];
+  // Count = PEOPLE (party sizes), matching Home Needs-you and
+  // eventStats — a party of 3 waiting is 3 people on every surface,
+  // never 3 on Home and 1 in the inbox under the same noun.
+  // Access stays requests (one per party); seat-request is queue depth.
   const pick = (kind: ExceptionKind, list: CalmGuest[]): ExceptionItem | null =>
     list.length
-      ? { kind, guestIds: list.map((g) => g.id), guestNames: list.map((g) => g.name), count: list.length }
+      ? { kind, guestIds: list.map((g) => g.id), guestNames: list.map((g) => g.name),
+          count: kind === "access" ? list.length
+            : list.reduce((n, g) => n + (g.partySize || 1), 0) }
       : null;
   const items: (ExceptionItem | null)[] = [
     // Wave 4 Slice 4: a person standing at the door outranks paperwork.
     pick("walkin", guests.filter((g) => g.isWalkin && g.status === "PENDING_APPROVAL")),
-    pick("unapproved", guests.filter((g) => !g.isWalkin && !g.isSample &&
-      (g.status === "PENDING_APPROVAL" || (g.status === "INVITED" && g.approved === false)))),
+    pick("unapproved", guests.filter((g) => !g.isWalkin &&
+      (g.status === "PENDING_APPROVAL" || isWaitingApproval(g)))),
     opts.seatRequests > 0
       ? { kind: "seat-request", guestIds: [], guestNames: [], count: opts.seatRequests }
       : null,

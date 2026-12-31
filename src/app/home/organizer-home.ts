@@ -76,6 +76,12 @@ export interface HomeEventCounts {
   invited: number;
   confirmed: number;
   arrived: number;
+  /** People still to reply / declined / waiting approval (server
+   *  stats, same read as confirmed) — readiness needs all three:
+   *  pending-approval-only is waiting, all-declined is add-guests. */
+  pending?: number;
+  declined?: number;
+  pendingApproval?: number;
 }
 
 /**
@@ -87,8 +93,13 @@ export interface HomeEventCounts {
 export type HomeReadiness = "add-guests" | "waiting" | "taking-shape";
 export function homeReadiness(counts: HomeEventCounts | null): HomeReadiness | null {
   if (!counts) return null;
-  if (counts.invited === 0) return "add-guests";
-  return counts.confirmed === 0 ? "waiting" : "taking-shape";
+  if (counts.confirmed > 0) return "taking-shape";
+  if ((counts.pending ?? 0) > 0 || (counts.pendingApproval ?? 0) > 0) return "waiting";
+  // Nobody confirmed and nobody left to reply: no guests yet, or
+  // everyone declined — the next step is adding guests either way,
+  // never "invitations out, replies on their way".
+  if (counts.pending !== undefined) return "add-guests";
+  return counts.invited === 0 ? "add-guests" : "waiting";
 }
 
 export interface HomeEvent {
@@ -165,6 +176,8 @@ type StatsLoader = (eventId: string) => Promise<{
   arrived: number;
   pendingApproval: number;
   pending: number;
+  declined?: number;
+  invited?: number;
 }>;
 
 /**
@@ -199,6 +212,8 @@ export async function assembleOrganizerHome(
     arrived: number;
     pendingApproval: number;
     pending: number;
+    declined?: number;
+    invited?: number;
   }
 
   async function toHomeEvent(
@@ -227,7 +242,11 @@ export async function assembleOrganizerHome(
         venueId: event.venueId ?? null,
         state: homeEventState(event),
         counts: stats
-          ? { invited: event.guestCount, confirmed: stats.confirmed, arrived: stats.arrived }
+          ? {
+              invited: stats.invited ?? event.guestCount, confirmed: stats.confirmed,
+              arrived: stats.arrived, pending: stats.pending,
+              declined: stats.declined, pendingApproval: stats.pendingApproval,
+            }
           : null,
       },
       stats,
@@ -309,6 +328,8 @@ export async function getOrganizerHome(
       arrived: s.arrived,
       pendingApproval: s.pendingApproval,
       pending: s.pending,
+      declined: s.declined,
+      invited: s.invited,
     };
   }, clientLabels);
 }

@@ -64,6 +64,9 @@ export interface OccasionWorld {
   sampleAt?: string;
   /** Katb-kitab counts quietly: days only, no ticking theatre. */
   countdownQuiet?: boolean;
+  /** Multi-day sample (conference): label spans sampleAt..+days,
+   *  year included, formatted from the one instant. */
+  sampleRangeDays?: number;
   /** Date clarity only (baby): sampleAt displays, never counts. */
   noCountdown?: boolean;
 }
@@ -147,7 +150,10 @@ export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
     palette: { ground: "#F6F5F1", ink: "#1D1D1A", muted: "#55554E", accent: "#31556E", soft: "#E3E7EA" },
     eyebrowKey: "worldConferenceEyebrow", inviteKey: "worldConferenceInvite",
     dateKey: "worldConferenceDate", venueKey: "worldConferenceVenue", noteKey: "worldConferenceNote",
-    programmeKeys: [], countdownDays: 30,
+    programmeKeys: [], countdownDays: null,
+    // Tue 8 – Wed 9 June 2027, 9am Cairo — the year rides the
+    // label like every sibling world (Efficiency37 defect 3).
+    sampleAt: "2027-06-08T09:00:00+03:00", sampleRangeDays: 1,
   }),
   "standing-reception": W({
     key: "standing-reception", layout: "terrace", typeVoice: "serif", hero: "full-bleed",
@@ -207,6 +213,15 @@ export function worldDateLabel(
     timeZone: "Africa/Cairo",
   }).formatToParts(new Date(rollingSampleInstant(world.sampleAt, now)));
   const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  if (world.sampleRangeDays) {
+    const end = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric",
+      timeZone: "Africa/Cairo",
+    }).formatToParts(new Date(rollingSampleInstant(world.sampleAt, now) + world.sampleRangeDays * 86_400_000));
+    const endPart = (type: string) => end.find((p) => p.type === type)?.value ?? "";
+    const range = `${part("weekday")} ${part("day")} – ${endPart("weekday")} ${endPart("day")} ${endPart("month")} ${endPart("year")}`;
+    return `${range} · ${dict[world.dateKey]}`;
+  }
   const date = `${part("weekday")}${lang === "ar" ? "،" : ","} ${part("day")} ${part("month")} ${part("year")}`;
   return `${date} · ${dict[world.dateKey]}`;
 }

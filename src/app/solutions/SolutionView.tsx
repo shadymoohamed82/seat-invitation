@@ -180,6 +180,13 @@ export function SeasonalEditionNote({ dict, lang }: { dict: Dict; lang: Lang }) 
     >
       <p className="eyebrow eyebrow-gold">{dict.christmasEyebrow}</p>
       <h2 className="chrome-title mt-2 text-2xl">{dict.christmasTitle}</h2>
+      {/* Efficiency37: seasonal framing in words — an edition
+          beside the launch invitations, in its season only. */}
+      <p data-seasonal-framing className="chrome-ink-2 mx-auto mt-2 max-w-md text-sm leading-relaxed">
+        {lang === "ar"
+          ? "إصدار موسمي جنب دعوات الإطلاق — بيظهر في موسمه بس."
+          : "A seasonal edition beside the launch invitations — here in its season only."}
+      </p>
       <p className="chrome-ink-2 mx-auto mt-2 max-w-md leading-relaxed">
         {dict.christmasBody}
       </p>

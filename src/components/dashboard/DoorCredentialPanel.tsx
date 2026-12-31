@@ -13,6 +13,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice } from "@/components/ui";
 import { noticeForCode, type ErrorNoticePayload } from "@/lib/error-ui";
 import { hostFetch } from "@/lib/host-client";
+import { normaliseAllDigits } from "@/lib/shared/input-normalize";
 
 const COPY = {
   title: { en: "Door team access", ar: "دخول فريق الباب" },
@@ -156,7 +157,7 @@ export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
         <span className="chrome-ink-2 mt-1 block text-sm">{dict.doorPinHint}</span>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <input value={pin} inputMode="numeric" dir="ltr" autoComplete="off" aria-label={dict.doorPinLabel}
-            onChange={(e) => { setSaved(false); setPin(e.target.value.replace(/\D/g, "").slice(0, 8)); }}
+            onChange={(e) => { setSaved(false); setPin(normaliseAllDigits(e.target.value).replace(/\D/g, "").slice(0, 8)); }}
             placeholder={dict.doorPinPlaceholder}
             className="w-40 rounded-xl border px-3 py-2 text-sm"
             style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }} />

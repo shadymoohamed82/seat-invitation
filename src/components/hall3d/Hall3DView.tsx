@@ -267,12 +267,23 @@ export default function Hall3DView({
   const [entryPushing, setEntryPushing] = useState(false);
   const backRef = useRef<HTMLButtonElement | null>(null);
   const [skipEntrySignal, setSkipEntrySignal] = useState(0);
+  const [viewResetSignal, setViewResetSignal] = useState(0);
   const focusedTable =
     tables.find((t) => t.label === focusedLabel) ?? null;
+  // Efficiency37 (gate §7): a tap in 3D never holds raw — it opens
+  // a confirmation sheet naming table + seat; Hold is the second
+  // tap, Cancel returns to looking. Picker stays ≤3 taps total.
+  const [pendingSeat, setPendingSeat] = useState<SeatView | null>(null);
+  const pendingTable = pendingSeat
+    ? tables.find((t) => t.seats.some((x) => x.id === pendingSeat.id)) ?? null
+    : null;
+  const handleSceneSeatClick = onSeatClick
+    ? (seat: SeatView) => setPendingSeat(seat)
+    : undefined;
   const myTableLabel = findMyTableLabel(tables, mySeatIds ?? new Set());
 
   return (
-    <div>
+    <div style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
       <div
         className="relative mx-auto aspect-[3/4] w-full max-w-[560px] overflow-hidden rounded-2xl border sm:aspect-[100/98]"
         style={{
@@ -289,11 +300,12 @@ export default function Hall3DView({
               theme={theme}
               mySeatIds={mySeatIds}
               selectedSeatIds={selectedSeatIds}
-              onSeatClick={onSeatClick}
+              onSeatClick={handleSceneSeatClick}
               focusedTableLabel={focusedLabel}
               onFocusTable={focusTable}
               onContextLost={onLoadFailed}
               skipEntrySignal={skipEntrySignal}
+              viewResetSignal={viewResetSignal}
               onEntryPushChange={setEntryPushing}
             />
           ) : (
@@ -380,12 +392,12 @@ export default function Hall3DView({
           tell where they stood). One gold next step: back. */}
       <div className="mt-3 flex flex-wrap items-center justify-center gap-2" role="group">
         {([
-          { mode: "door" as HallViewMode, label: dict.viewFromDoor, show: true,
-            go: () => setViewMode("door") },
-          { mode: "seat" as HallViewMode, label: dict.viewFromMySeat, show: !!myTableLabel,
-            go: () => { setFocusedLabel(myTableLabel); setViewMode("seat"); } },
-          { mode: "hall" as HallViewMode, label: dict.showWholeHall, show: true,
-            go: () => { setFocusedLabel(null); setViewMode("hall"); } },
+          { mode: "door" as HallViewMode, label: dict.viewEnter, show: true,
+            go: () => { setViewMode("door"); setViewResetSignal((n) => n + 1); } },
+          { mode: "seat" as HallViewMode, label: dict.viewMyTable, show: !!myTableLabel,
+            go: () => { setFocusedLabel(myTableLabel); setViewMode("seat"); setViewResetSignal((n) => n + 1); } },
+          { mode: "hall" as HallViewMode, label: dict.viewWholeHall, show: true,
+            go: () => { setFocusedLabel(null); setViewMode("hall"); setViewResetSignal((n) => n + 1); } },
         ]).filter((b) => b.show).map((b) => {
           const active = viewMode === b.mode;
           return (
@@ -412,6 +424,26 @@ export default function Hall3DView({
           {backLabel ?? dict.backToMap}
         </button>
       </div>
+      {pendingSeat && pendingTable && (
+        <div data-seat-confirm-sheet role="dialog" aria-label={dict.seatConfirmNear.replace("{table}", pendingTable.label).replace("{seat}", pendingSeat.label)}
+          className="mx-auto mt-3 flex max-w-[560px] flex-wrap items-center justify-center gap-2 rounded-2xl border px-4 py-3"
+          style={{ borderColor: `${theme.gold}88`, background: theme.surface, color: theme.ink }}>
+          <p className="w-full text-center text-base font-bold">
+            {dict.seatConfirmNear.replace("{table}", pendingTable.displayName ? `${pendingTable.displayName} · ${pendingTable.label}` : pendingTable.label).replace("{seat}", pendingSeat.label)}
+            {" · "}{dict.free}{": "}{dict.capacitySeats.replace("{seats}", String(freeSeatCount(pendingTable)))}
+          </p>
+          <button type="button" autoFocus
+            onClick={() => { const seat = pendingSeat; setPendingSeat(null); onSeatClick?.(seat); }}
+            className="btn-gold min-h-[44px] rounded-full px-5 py-2 text-sm font-bold">
+            {dict.seatConfirmHold}
+          </button>
+          <button type="button" onClick={() => setPendingSeat(null)}
+            className="min-h-[44px] rounded-full border px-4 py-2 text-sm font-bold"
+            style={{ borderColor: `${theme.gold}88`, color: theme.ink }}>
+            {dict.seatConfirmCancel}
+          </button>
+        </div>
+      )}
       <p className="mt-2 text-center text-sm" style={{ color: theme.muted }}>{dict.mapHint}</p>
     </div>
   );

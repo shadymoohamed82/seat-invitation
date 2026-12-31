@@ -67,7 +67,7 @@ export default async function PreparedPage() {
           {copy.signIn}{" "}
           <Link
             href={signInHref("/prepared")}
-            className="font-semibold underline"
+            className="inline-flex min-h-11 items-center font-semibold underline"
           >
             {copy.signInAction}
           </Link>
