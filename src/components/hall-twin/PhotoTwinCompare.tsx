@@ -38,7 +38,7 @@ export default function PhotoTwinCompare({
       <h3 className="font-serif text-xl font-semibold">{dict.twinCompareTitle}</h3>
       <p className="mt-1 text-sm chrome-ink-2">{dict.twinCompareWhat}</p>
       <div className="relative mx-auto mt-3 w-full max-w-[560px] overflow-hidden rounded-2xl">
-        <div aria-hidden={wipe > 95}>{children}</div>
+        <div aria-hidden={wipe > 95} inert={wipe > 95}>{children}</div>
         {/* Photo layer, clipped by the wipe. inset-inline-start
             keeps the wipe honest in RTL too. */}
         <div
@@ -55,14 +55,20 @@ export default function PhotoTwinCompare({
           }}
         >
           {/* Host's own upload preview (data URL or stored photo). */}
-          <img src={photo} alt={photoAlt} className="h-full w-full object-cover" />
+          <img src={photo} alt={photoAlt} className="h-full w-full object-contain" />
         </div>
-        <span className="pointer-events-none absolute start-3 top-3 rounded-full bg-black/55 px-3 py-1 text-xs font-bold text-white">
-          {dict.twinPhotoLabel}
-        </span>
-        <span className="pointer-events-none absolute end-3 top-3 rounded-full bg-black/55 px-3 py-1 text-xs font-bold text-white">
-          {dict.twinMapLabel}
-        </span>
+        {/* Labels only while their side is actually visible —
+            at the extremes a label over the other side lies. */}
+        {wipe > 8 && (
+          <span className="pointer-events-none absolute start-3 top-3 rounded-full bg-black/55 px-3 py-1 text-xs font-bold text-white">
+            {dict.twinPhotoLabel}
+          </span>
+        )}
+        {wipe < 92 && (
+          <span className="pointer-events-none absolute end-3 top-3 rounded-full bg-black/55 px-3 py-1 text-xs font-bold text-white">
+            {dict.twinMapLabel}
+          </span>
+        )}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 w-0.5 bg-white/90 shadow"
@@ -77,7 +83,7 @@ export default function PhotoTwinCompare({
           max={100}
           value={wipe}
           onChange={(e) => setWipe(Number(e.target.value))}
-          className="w-full" style={{ accentColor: "var(--chrome-accent-solid)" }}
+          className="h-11 w-full" style={{ accentColor: "var(--chrome-accent-solid)" }}
           aria-valuetext={`${wipe}%`}
         />
       </label>
@@ -90,14 +96,14 @@ export default function PhotoTwinCompare({
           <button
             type="button"
             onClick={onConfirm}
-            className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold"
+            className="btn-gold min-h-11 flex-1 rounded-full px-5 py-2.5 text-sm font-bold sm:flex-none"
           >
             {dict.twinConfirmAction}
           </button>
           <button
             type="button"
             onClick={onAdjust}
-            className="rounded-full border px-5 py-2.5 text-sm font-semibold"
+            className="min-h-11 flex-1 rounded-full border px-5 py-2.5 text-sm font-semibold sm:flex-none"
             style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {dict.twinAdjustAction}

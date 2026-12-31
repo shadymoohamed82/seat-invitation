@@ -24,7 +24,7 @@ interface Preview {
 type Notice = { title: string; reason?: string; action?: string };
 
 export default function AccountDataPanel() {
-  const { dict, lang } = useLang();
+  const { dict } = useLang();
   const [exportPassword, setExportPassword] = useState("");
   const [erasurePassword, setErasurePassword] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -170,7 +170,7 @@ export default function AccountDataPanel() {
     OPERATOR_ACCOUNT: dict.accountDataBlockerOperator,
   };
   const inputClass =
-    "mt-2 w-full rounded-xl border bg-transparent px-4 py-3 text-sm";
+    "mt-2 min-h-11 w-full rounded-xl border bg-transparent px-4 py-3 text-base";
   const buttonClass =
     "mt-3 rounded-full border px-5 py-3 text-sm font-semibold disabled:opacity-50";
 
@@ -201,9 +201,7 @@ export default function AccountDataPanel() {
         </label>
         {!exportPassword && busy === null && (
           <p className="chrome-ink-2 mt-2 text-sm">
-            {lang === "ar"
-              ? "اكتب كلمة السر عشان تكمل."
-              : "Enter your password to continue."}
+{dict.accountDataPasswordHint}
           </p>
         )}
         <button
@@ -249,7 +247,7 @@ export default function AccountDataPanel() {
             </p>
             {preview.blockers.map((b) => (
               <p key={b.code} className="mt-2 text-sm chrome-ink-2">
-                {blockerCopy[b.code] ?? b.code}
+                {blockerCopy[b.code] ?? dict.accountDataBlockerUnknown}
               </p>
             ))}
             <p className="mt-4 text-sm font-semibold">
@@ -273,19 +271,19 @@ export default function AccountDataPanel() {
               />
             </label>
             <label className="mt-3 flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={(e) => setConfirmed(e.target.checked)}
-                className="mt-1"
-              />
+              <span className="-m-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                  className="h-5 w-5"
+                />
+              </span>
               <span>{dict.accountDataConfirmLabel}</span>
             </label>
             {(!erasurePassword || !confirmed) && busy === null && (
               <p className="chrome-ink-2 mt-2 text-sm">
-                {lang === "ar"
-                  ? "اكتب كلمة السر وعلّم على التأكيد عشان تكمل."
-                  : "Enter your password and tick the confirmation to continue."}
+{dict.accountDataErasureHint}
               </p>
             )}
             <button

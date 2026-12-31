@@ -382,7 +382,7 @@ export const SeatMap = memo(function SeatMap({
             already says it for the end in view, so showing both
             would double the label (caught by the first screenshots).
             Up is the stage (far end); down is the entrance. */}
-        {zoomedTable && zoomedTable.y > 40 && (
+        {zoomedTable && stageBox && zoomedTable.y > 40 && (
           <div
             aria-hidden
             className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full border px-3 py-1 text-xs font-bold leading-none caps uppercase whitespace-nowrap"
@@ -391,7 +391,7 @@ export const SeatMap = memo(function SeatMap({
             {dict.stage}
           </div>
         )}
-        {zoomedTable && zoomedTable.y < 60 && (
+        {zoomedTable && entranceBox && zoomedTable.y < 60 && (
           <div
             aria-hidden
             className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border px-3 py-1 text-xs font-bold leading-none caps uppercase whitespace-nowrap"

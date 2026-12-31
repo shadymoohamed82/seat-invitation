@@ -45,11 +45,12 @@ describe("photo readability — scrim + frosted chip in a 16/10 frame", () => {
     );
     // Design41 Slice E: venue photo moved below the seat map as a
     // 21/9 strip so picking leads; scrim + frosted caption law holds.
-    expect(html).toContain("aspect-[21/9]");
+    expect(html).toContain("object-contain");
+    expect(html).not.toContain("object-cover");
     expect(html).toContain("photo-scrim");
     expect(html).toContain("backdrop-blur-md");
     expect(html).toContain(dict.thePlace);
-    expect(html.indexOf("aspect-[21/9]")).toBeGreaterThan(
+    expect(html.indexOf("object-contain")).toBeGreaterThan(
       html.indexOf("seat-map-plan"),
     );
   });
@@ -70,7 +71,8 @@ describe("photo readability — scrim + frosted chip in a 16/10 frame", () => {
         } as unknown as NewEventFormState,
       }),
     );
-    expect(html).toContain("aspect-[16/10]");
+    expect(html).toContain("object-contain");
+    expect(html).not.toContain("object-cover");
     expect(html).toContain("photo-scrim");
     expect(html).toContain("backdrop-blur-md");
     expect(html).toContain(dict.thePlace);

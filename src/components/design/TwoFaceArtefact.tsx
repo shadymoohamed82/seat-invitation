@@ -75,7 +75,7 @@ export default function TwoFaceArtefact({
   return (
     <div data-two-face>
       {/* One vivid step; its words and destination follow the face. */}
-      <div className="mt-5 flex flex-col items-center">
+      <div className="mt-4 flex flex-col items-center">
         <Link
           href={organizer ? ctaOrganizerHref : ctaGuestHref}
           data-landing-primary
@@ -108,7 +108,7 @@ export default function TwoFaceArtefact({
           faces below carry the meaning), sample numbers are
           labelled by the caption, no invented clients/proof. */}
       <div data-hero-proof data-night-scene className="night-scene">
-        <span aria-hidden="true" className="night-verdict">
+        <span aria-hidden="true" className="night-verdict whitespace-nowrap text-xs">
           <svg viewBox="0 0 16 16" className="night-verdict-check"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           {copy.verdict}
         </span>

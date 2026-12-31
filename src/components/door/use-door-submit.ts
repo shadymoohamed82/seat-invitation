@@ -188,6 +188,7 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
           title: dict.unknownCodeTitle,
           reason: dict.unknownCodeWhy,
           action: dict.doorUnknownCodeNext,
+          next: "search",
         });
         return;
       }

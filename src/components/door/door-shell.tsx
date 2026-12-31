@@ -11,6 +11,22 @@ import SampleBadge from "@/components/SampleBadge";
 import { recoverHref } from "@/lib/shared/share-link";
 import { normaliseAllDigits } from "@/lib/shared/input-normalize";
 import type { DoorCtx } from "./door-ctx";
+import type { Dict } from "@/lib/i18n-core";
+
+/** A refused offline scan in plain words — the stored code is
+ * never shown raw (it is English/internal), and an unmapped
+ * refusal still says the honest generic line above the list. */
+function rejectedReason(lastError: string | undefined, dict: Dict): string | null {
+  switch (lastError) {
+    case "INVALID_CODE": return dict.invalidCodeTitle;
+    case "NOT_FOUND": return dict.unknownCodeTitle;
+    case "NOT_APPROVED": return dict.waitingApprovalTitle;
+    case "NOT_CONFIRMED": return dict.notConfirmedTitle;
+    case "WRONG_HALL": return dict.wrongHallTitle;
+    case "CONFLICT": return dict.conflictTitle;
+    default: return null;
+  }
+}
 import identity from "@/components/identity33/identity.module.css";
 
 export interface DoorBlocks {
@@ -186,16 +202,33 @@ return (
         )}
         {outbox.rejectedEntries.length > 0 && (
           <>
-            <ul className="mt-2 space-y-1 text-sm">
-              {outbox.rejectedEntries.map((entry) => (
-                <li key={entry.operationId}>
-                  {entry.walkin ? (
-                    <bdi>{dict.doorSyncWalkInEntry.replace("{name}", entry.walkin.name)}</bdi>
-                  ) : (
-                    <span dir="ltr">{entry.code ?? dict.doorSyncManualEntry}</span>
-                  )}
-                </li>
-              ))}
+            <ul className="mt-2 space-y-2 text-sm">
+              {outbox.rejectedEntries.map((entry) => {
+                const reason = rejectedReason(entry.lastError, dict);
+                return (
+                  <li key={entry.operationId} className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1">
+                      {entry.walkin ? (
+                        <bdi>{dict.doorSyncWalkInEntry.replace("{name}", entry.walkin.name)}</bdi>
+                      ) : (
+                        <span dir="ltr">{entry.code ?? dict.doorSyncManualEntry}</span>
+                      )}
+                      {reason ? <span className="block font-semibold">{reason}</span> : null}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        dismissRejected(entry.operationId);
+                        refreshPending();
+                      }}
+                      className="pill-action min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-bold"
+                      style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)" }}
+                    >
+                      {dict.dismiss}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
             <button
               type="button"

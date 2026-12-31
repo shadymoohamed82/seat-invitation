@@ -240,7 +240,7 @@ export default async function Home() {
   const wedding = catalogueEntry("wedding")!;
 
   return (
-    <main className="ds-hero core-motion shape-shell celebration pb-24 pt-3 sm:pt-5">
+    <main className="ds-hero core-motion shape-shell celebration pb-16 pt-2 sm:pb-24 sm:pt-5">
       {/* Design32 bold celebration scene: day sky in light, deep
           night in dark — header, huge type, arch portal with
           floating surfaces, bento proof, all in one panel. */}
@@ -252,13 +252,13 @@ export default async function Home() {
 
       {/* Category in three lines, one gold step, one artefact
           with two faces. Emotion first: the guest face leads. */}
-      <section data-landing-hero className="shape-hero mx-auto max-w-6xl text-center" style={{ marginBlockStart: "1.25rem" }}>
-        <p data-landing-eyebrow className="eyebrow" style={{ letterSpacing: lang === "ar" ? 0 : "0.22em" }}>{copy.eyebrow}</p>
-        <h1 className="display-promise mx-auto mt-3">
+      <section data-landing-hero className="shape-hero mx-auto max-w-6xl text-center" style={{ marginBlockStart: "0.75rem" }}>
+        <p data-landing-eyebrow className="eyebrow" style={{ letterSpacing: lang === "ar" ? 0 : "0.08em", fontSize: "0.62rem" }}>{copy.eyebrow}</p>
+        <h1 className="display-promise mx-auto mt-2" style={{ fontSize: "clamp(2.7rem,12vw,5.5rem)" }}>
           <span className="promise-bold">{copy.promiseBold}</span>
           <span className="promise-thin">{copy.promiseThin}</span>
         </h1>
-        <p className="lede mx-auto mt-4" style={{ lineHeight: 1.6 }}>{copy.subline}</p>
+        <p className="lede mx-auto mt-3" style={{ lineHeight: 1.5, fontSize: "1rem" }}>{copy.subline}</p>
         <TwoFaceArtefact
           copy={{
             ctaGuest: copy.ctaGuest,

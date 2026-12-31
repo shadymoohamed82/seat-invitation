@@ -73,13 +73,14 @@ describe("efficiency37 defect 4: sample one promise, early make-it-yours", () =>
     expect(rendered).not.toContain("entry.whoKey");
     expect(page).toContain("journey.ritual");
   });
-  it("invitation first: preview before make-it-yours, repeated after", () => {
+  it("where-am-I first: h1 + make-it-yours before preview, repeated after (WorldClass39 mobile verdict supersedes preview-first: 390px shot had h1 at 515px under a blank card)", () => {
     const first = page.indexOf("{makeYours()}");
     const preview = page.indexOf("<SamplePreview");
     const last = page.lastIndexOf("{makeYours()}");
     expect(page).toContain("data-sample-make-yours");
     expect(first).toBeGreaterThan(-1);
-    expect(first).toBeGreaterThan(preview);
+    expect(first).toBeLessThan(preview);
+    expect(page.indexOf("<h1")).toBeLessThan(preview);
     expect(last).toBeGreaterThan(preview);
   });
 });

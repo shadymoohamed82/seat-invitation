@@ -87,9 +87,9 @@ export default async function HelpPage() {
           the same thing a second time, so they are gone. What
           stays is what the map cannot say: cost principle,
           password, developers. */}
-      <section data-editorial-summary className="trust-section chrome-card scroll-mt-8 rounded-t-[2.5rem] p-5 pt-7 text-center sm:p-6 sm:pt-8">
-        <h2 className="chrome-title text-2xl">{help.summaryTitle}</h2>
-        <p className="chrome-ink-2 mx-auto mt-2 max-w-xl text-sm leading-relaxed">{help.summary}</p>
+      <section data-editorial-summary className="trust-section chrome-card scroll-mt-8 p-4 sm:p-6">
+        <h2 className="chrome-title text-lg">{help.summaryTitle}</h2>
+        <p className="chrome-ink-2 mt-1 max-w-xl text-sm leading-relaxed">{help.summary}</p>
       </section>
       <PlatformMap lang={lang} currentPath="/help" />
       {/* Shape S10: help as "I want to…" journeys — each a few

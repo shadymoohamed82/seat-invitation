@@ -367,7 +367,7 @@ export default function CustomVenueEditor({
     "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-base font-bold disabled:opacity-40";
 
   return (
-    <section className="mt-4 rounded-2xl border bg-white/60 p-4" style={{ borderColor: `${theme.gold}44` }}>
+    <section className="mt-4 rounded-2xl border p-4" style={{ borderColor: `${theme.gold}44`, background: theme.surface, color: theme.ink }}>
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold">
           {formatSeatCount(seats, lang)}
@@ -405,7 +405,7 @@ export default function CustomVenueEditor({
         </div>
       )}
       {selected && selected.kind !== "row" && (
-        <div className="mt-4 rounded-2xl border bg-white p-4" style={{ borderColor: `${theme.gold}66` }}>
+        <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: `${theme.gold}66`, background: theme.surface, color: theme.ink }}>
           <p className="font-serif text-lg font-semibold">
             <SansDigits text={selectedName} />
           </p>
@@ -582,7 +582,7 @@ export default function CustomVenueEditor({
         <button type="button" onClick={reset} className={`${chip} pill-action`} style={chipStyle}>
           {dict.editorReset}
         </button>
-        <button type="button" onClick={() => onDone(tables)} className="btn-gold min-h-11 rounded-full px-5 text-xs font-bold">
+        <button type="button" onClick={() => onDone(tables)} className="btn-gold min-h-12 flex-1 rounded-full px-5 text-sm font-bold sm:flex-none">
           {dict.done}
         </button>
         <button type="button" onClick={onCancel} className={`${chip} pill-action`} style={chipStyle}>

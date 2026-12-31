@@ -35,7 +35,7 @@ import InvitationRoom from "./dashboard/InvitationRoom";
 import GuestManager from "./GuestManager";
 import GuestsSummary from "./guests/GuestsSummary";
 import DoorCredentialPanel from "./dashboard/DoorCredentialPanel";
-import NightVerdict from "./dashboard/NightReadiness";
+import NightVerdict, { doorPinSetOf } from "./dashboard/NightReadiness";
 import { nightVisible } from "./dashboard/dashboardPlaces";
 import HostMenu from "./host-menu/HostMenu";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
@@ -240,7 +240,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
               className="btn-gold mt-5 flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
               {dict.homeOpenDoor}
             </Link>
-            <DoorCredentialPanel eventId={eventId} />
+            <DoorCredentialPanel eventId={eventId} pinSet={doorPinSetOf(event)} />
             <DoorSetupChecklist event={event} theme={theme} simpleConfirmation={simpleConfirmation} />
             <RoomMore settingsRoom="night" dataAttr="data-night-more"
               extraIds={["print-plan", "print-cards", "print-pack", "night-report", "dashboard-access"]}>

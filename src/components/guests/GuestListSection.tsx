@@ -29,6 +29,7 @@ import type {
 export default function GuestListSection({
   hideHeading = false,
   guests,
+  doorBreakdownGuests,
   totalGuests,
   filter,
   onFilterChange,
@@ -80,6 +81,9 @@ export default function GuestListSection({
   hideHeading?: boolean;
   /** The filtered guests to show; totalGuests is the full count. */
   guests: GuestView[];
+  /** The whole list for the door breakdown: how the night ran
+   * must not change when a filter narrows the view. */
+  doorBreakdownGuests?: GuestView[];
   totalGuests: number;
   filter: GuestFilter;
   onFilterChange: (filter: GuestFilter) => void;
@@ -139,15 +143,16 @@ export default function GuestListSection({
         <div className="flex flex-wrap items-center justify-between gap-2">
           {!hideHeading && <h2 className="text-base font-bold">{dict.guests}</h2>}
           {/* v2.5 (A13): CSV export of the guest list / attendance. */}
-          <button
-            type="button"
-            onClick={onDownloadCsv}
-            disabled={totalGuests === 0}
-            className="pill-action rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-40"
-            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
-          >
-            {dict.csvExport}
-          </button>
+          {totalGuests > 0 && (
+            <button
+              type="button"
+              onClick={onDownloadCsv}
+              className="pill-action rounded-full border px-4 py-2 text-xs font-semibold"
+              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
+            >
+              {dict.csvExport}
+            </button>
+          )}
         </div>
         {/* Screen F: sticky filter bar under the guest header, then
             the bulk bar. Both act on the shown (filtered) set only. */}
@@ -194,7 +199,7 @@ export default function GuestListSection({
             and are not counted — unknown is unknown, never guessed. */}
         {(() => {
           const counts = { qr: 0, code: 0, name: 0, host: 0 };
-          for (const g of guests) {
+          for (const g of doorBreakdownGuests ?? guests) {
             if (g.status !== "ARRIVED") continue;
             if (g.checkinMethod === "qr") counts.qr++;
             else if (g.checkinMethod === "typed-code") counts.code++;
@@ -261,13 +266,15 @@ export default function GuestListSection({
               <li key={g.id} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm lg:rounded-none lg:bg-transparent lg:px-3 lg:py-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-start gap-2">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(g.id)}
-                      onChange={() => onToggleSelected(g.id)}
-                      aria-label={dict.guestSelectOne.replace("{name}", g.name)}
-                      className="mt-0.5 h-5 w-5 shrink-0"
-                    />
+                    <label className="-m-2 flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(g.id)}
+                        onChange={() => onToggleSelected(g.id)}
+                        aria-label={dict.guestSelectOne.replace("{name}", g.name)}
+                        className="h-5 w-5"
+                      />
+                    </label>
                     <span>
                     <strong>{g.name}</strong>
                     {/* Living Demo (D-LD2): every sample row is
@@ -352,7 +359,7 @@ export default function GuestListSection({
                   {/* Name-system: the name, editable in place — a
                       typo is fixable; link/seat/history untouched. */}
                   {!g.isSample && (
-                    <label className="flex items-center gap-1 text-xs chrome-ink-2">
+                    <label className="flex min-w-0 flex-1 items-center gap-2 text-xs chrome-ink-2 sm:flex-none">
                       {dict.guestNameLabel}
                       <input
                         key={g.name}
@@ -371,14 +378,16 @@ export default function GuestListSection({
                         onKeyDown={(e) => {
                           if (e.key === "Enter") (e.target as HTMLInputElement).blur();
                         }}
-                        className="w-44 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1 text-xs"
+                        className="min-h-11 min-w-0 flex-1 rounded-lg border bg-[var(--chrome-surface)] px-3 py-2 text-base sm:max-w-56"
                         style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                       />
                     </label>
                   )}
-                  <label className="flex items-center gap-1 text-xs chrome-ink-2">
+                  {!g.isSample && (
+                  <label className="flex min-w-0 flex-1 items-center gap-2 text-xs chrome-ink-2 sm:flex-none">
                     {dict.phoneLabel}
                     <input
+                      key={g.phone ?? ""}
                       defaultValue={g.phone ?? ""}
                       onBlur={(e) => {
                         const value = e.target.value.trim();
@@ -388,10 +397,11 @@ export default function GuestListSection({
                       }}
                       type="tel" inputMode="tel" autoComplete="tel" placeholder={dict.phonePlaceholder}
                       dir="ltr"
-                      className="w-40 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1 text-xs"
+                      className="min-h-11 min-w-0 flex-1 rounded-lg border bg-[var(--chrome-surface)] px-3 py-2 text-base sm:max-w-48"
                       style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     />
                   </label>
+                  )}
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {/* Living Demo (D-LD6): a sample guest has no

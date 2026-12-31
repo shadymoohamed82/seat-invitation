@@ -25,7 +25,6 @@ import {
 } from "@/lib/shared/solutions";
 import {
   SeasonalEditionNote,
-  SolutionBreadcrumb,
   SolutionFooter,
 } from "./SolutionView";
 import type { CSSProperties } from "react";
@@ -98,13 +97,12 @@ export default async function SolutionsIndexPage() {
       />
       <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
         <PublicHeader dict={dict} lang={lang} currentPath="/solutions" />
-        <div className="mt-4"><SolutionBreadcrumb dict={dict} lang={lang} /></div>
         <header className="relative text-center">
-          <p className="eyebrow eyebrow-gold pt-8 sm:pt-12">{labels.solutions}</p>
-          <h1 className="display-promise mx-auto mt-4 max-w-3xl">{copy.title}</h1>
-          <p className="lede mx-auto mt-5 max-w-xl">{copy.intro}</p>
+          <p className="eyebrow eyebrow-gold pt-4 sm:pt-10">{labels.solutions}</p>
+          <h1 className="display-promise display-page mx-auto mt-2 max-w-3xl">{copy.title}</h1>
+          <p className="lede mx-auto mt-3 max-w-xl" style={{ fontSize: "1rem", lineHeight: 1.5 }}>{copy.intro}</p>
         </header>
-        <div className="mt-12 space-y-6">
+        <div className="mt-6 space-y-5">
           {SOLUTION_SLUGS.map((slug) => {
             const solution = SOLUTIONS[slug];
             const world = solution.copy[lang];
@@ -128,7 +126,7 @@ export default async function SolutionsIndexPage() {
                   <Link
                     href={sampleHrefFor(solution.sample, lang)}
                     data-world-action="guest"
-                    className="mx-auto block max-w-md"
+                    className="mx-auto block max-w-[19rem] sm:max-w-md"
                   >
                     <span className="sr-only">
                       {`${journey.previewLabel}: ${world.eyebrow} — `}

@@ -127,7 +127,8 @@ export default function GuestReviewSection({
                     value={row.name}
                     onChange={(e) => updateRow(i, { name: e.target.value })}
                     dir="auto"
-                    className="min-w-0 flex-1 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5"
+                    aria-label={dict.guestNameLabel}
+                    className="min-h-11 min-w-0 flex-1 rounded-lg border bg-[var(--chrome-surface)] px-3 py-2 text-base"
                     style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                   />
                   <input
@@ -136,7 +137,7 @@ export default function GuestReviewSection({
                     max={20}
                     value={row.partySize}
                     onChange={(e) => updateRow(i, { partySize: Number(e.target.value) || 1 })}
-                    className="w-16 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5 text-center"
+                    className="min-h-11 w-20 rounded-lg border bg-[var(--chrome-surface)] px-2 py-2 text-center text-base"
                     style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     aria-label={dict.partySize}
                   />
@@ -147,7 +148,7 @@ export default function GuestReviewSection({
                     onChange={(e) => updateRow(i, { phone: e.target.value || null })}
                     placeholder={dict.phoneLabel}
                     dir="ltr"
-                    className="w-32 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5"
+                    className="min-h-11 w-36 rounded-lg border bg-[var(--chrome-surface)] px-3 py-2 text-base"
                     style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     aria-label={dict.phoneLabel}
                   />
@@ -156,7 +157,7 @@ export default function GuestReviewSection({
                     onChange={(e) => updateRow(i, { group: e.target.value || null })}
                     placeholder={dict.groupLabel}
                     dir="auto"
-                    className="w-24 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5"
+                    className="min-h-11 w-28 rounded-lg border bg-[var(--chrome-surface)] px-3 py-2 text-base"
                     style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                     aria-label={dict.groupLabel}
                   />
@@ -164,7 +165,7 @@ export default function GuestReviewSection({
                     <select
                       value={row.meal ?? ""}
                       onChange={(e) => updateRow(i, { meal: e.target.value || null })}
-                      className="rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5"
+                      className="min-h-11 rounded-lg border bg-[var(--chrome-surface)] px-3 py-2 text-base"
                       style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                       aria-label={dict.pasteMealNone}
                     >
@@ -178,7 +179,7 @@ export default function GuestReviewSection({
                     type="button"
                     onClick={() => onRemoveRow(i)}
                     className="min-h-11 rounded-full px-3 py-1 text-sm font-bold text-[var(--chrome-danger)]"
-                    aria-label={dict.remove}
+                    aria-label={`${dict.remove}: ${row.name}`}
                   >
                     <X aria-hidden className="h-4 w-4" />
                   </button>

@@ -34,6 +34,7 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
   const [name, setName] = useState("");
   const [inviteRole, setInviteRole] = useState<"admin" | "member" | "viewer">("member");
   const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteEmailInvalid, setInviteEmailInvalid] = useState(false);
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [joined, setJoined] = useState(false);
@@ -127,6 +128,7 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
     // An email/role chosen for one team must not invite that
     // person into the next team by inertia.
     setInviteEmail("");
+    setInviteEmailInvalid(false);
     setInviteRole("member");
   }, [selected]);
 
@@ -241,11 +243,11 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                   )}
                   {current.role === "owner" && m.role !== "owner" ? (
                     <select value={m.role} disabled={busy}
-                      aria-label={dict.teamMembers}
+                      aria-label={`${dict.teamRoleLabel}: ${m.displayName || m.email || roleLabel(m.role)}`}
                       onChange={(e) => void run(() => api(
                         `/api/team/workspaces/${current.id}/members/${m.accountId}`,
                         { method: "PATCH", body: JSON.stringify({ role: e.target.value }) }))}
-                      className="chrome-input rounded-full px-4 py-2 text-sm">
+                      className="chrome-input rounded-full px-4 py-2">
                       <option value="admin">{dict.teamRoleAdmin}</option>
                       <option value="member">{dict.teamRoleMember}</option>
                       <option value="viewer">{dict.teamRoleViewer}</option>
@@ -296,33 +298,52 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
             <section className="chrome-card p-5">
               <h2 className="chrome-title text-2xl">{dict.teamInviteTitle}</h2>
               <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{dict.teamInviteWhat}</p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <select value={effectiveInviteRole} aria-label={dict.teamInviteTitle}
-                  onChange={(e) => setInviteRole(e.target.value as typeof inviteRole)}
-                  className="chrome-input rounded-full px-4 py-3 text-sm">
-                  {current.role === "owner" && <option value="admin">{dict.teamRoleAdmin}</option>}
-                  <option value="member">{dict.teamRoleMember}</option>
-                  <option value="viewer">{dict.teamRoleViewer}</option>
-                </select>
-                <input value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)}
-                  type="email" placeholder={dict.teamInviteEmail} aria-label={dict.teamInviteEmail}
-                  className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm" />
-                <button type="button" disabled={busy}
-                  className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
-                  onClick={() => void run(
+              <form className="mt-4 flex flex-wrap gap-3" noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const email = inviteEmail.trim();
+                  // Optional, but a typed email must be whole:
+                  // refuse in place with the reason, never a
+                  // generic server error after the tap.
+                  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    setInviteEmailInvalid(true);
+                    return;
+                  }
+                  setInviteEmailInvalid(false);
+                  void run(
                     () => api(`/api/team/workspaces/${current.id}/invites`, {
                       method: "POST",
-                      body: JSON.stringify({ role: effectiveInviteRole, email: inviteEmail.trim() || null }),
+                      body: JSON.stringify({ role: effectiveInviteRole, email: email || null }),
                     }),
                     (d: { invitePath?: string }) => {
                       const link = inviteLinkFrom(window.location.origin, d);
                       if (!link) return false;
                       setInviteLink(link);
                       setCopied(false);
-                    })}>
+                    });
+                }}>
+                <select value={effectiveInviteRole} aria-label={dict.teamRoleLabel}
+                  onChange={(e) => setInviteRole(e.target.value as typeof inviteRole)}
+                  className="chrome-input rounded-full px-4 py-3">
+                  {current.role === "owner" && <option value="admin">{dict.teamRoleAdmin}</option>}
+                  <option value="member">{dict.teamRoleMember}</option>
+                  <option value="viewer">{dict.teamRoleViewer}</option>
+                </select>
+                <input value={inviteEmail} onChange={(e) => { setInviteEmail(e.target.value); setInviteEmailInvalid(false); }}
+                  type="email" autoComplete="email" inputMode="email" dir="ltr"
+                  placeholder={dict.teamInviteEmail} aria-label={dict.teamInviteEmail}
+                  aria-invalid={inviteEmailInvalid || undefined}
+                  className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3" />
+                <button type="submit" disabled={busy}
+                  className="btn-gold rounded-full px-5 py-3 text-sm font-bold">
                   {dict.teamInviteCreate}
                 </button>
-              </div>
+              </form>
+              {inviteEmailInvalid && (
+                <p role="alert" className="mt-2 text-sm font-semibold" style={{ color: "var(--chrome-danger)" }}>
+                  {dict.teamInviteEmailInvalid}
+                </p>
+              )}
               {inviteLink && (
                 <div className="mt-4">
                   <p className="text-sm font-semibold">{dict.teamInviteLinkOnce}</p>
@@ -363,45 +384,53 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
       )}
       <section className="chrome-card p-5">
         <h2 className="chrome-title text-2xl">{dict.teamCreateTitle}</h2>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80}
-            placeholder={dict.teamNamePlaceholder} aria-label={dict.teamNamePlaceholder}
-            className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm" />
-          <button type="button" disabled={busy || !name.trim()}
-            className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
-            onClick={() => void run(
+        <form className="mt-4 flex flex-wrap gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!name.trim()) return;
+            void run(
               () => api("/api/team/workspaces", { method: "POST", body: JSON.stringify({ name: name.trim() }) }),
               (d: { workspace?: Workspace }) => {
                 if (!d.workspace?.id) return false;
                 setName(""); setSelected(d.workspace.id);
-              })}>
+              });
+          }}>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80}
+            placeholder={dict.teamNamePlaceholder} aria-label={dict.teamNamePlaceholder}
+            className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3" />
+          <button type="submit" disabled={busy || !name.trim()}
+            className="btn-gold rounded-full px-5 py-3 text-sm font-bold">
             {dict.teamCreateAction}
           </button>
-        </div>
+        </form>
       </section>
 
         {current && current.role === "owner" && (
           <section className="chrome-card p-5">
             <h2 className="chrome-title text-2xl">{dict.teamManageTitle}</h2>
             <p className="mt-3 text-sm leading-relaxed chrome-ink-2">{dict.teamRenameWhat}</p>
-            <div className="mt-3 flex flex-wrap gap-3">
+            <form className="mt-3 flex flex-wrap gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!rename.trim() || rename.trim() === current.name) return;
+                void run(() => api(`/api/team/workspaces/${current.id}`,
+                  { method: "PATCH", body: JSON.stringify({ name: rename.trim() }) }));
+              }}>
               <input value={rename} onChange={(e) => setRename(e.target.value)} maxLength={80}
                 aria-label={dict.teamNamePlaceholder}
-                className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm" />
-              <button type="button" disabled={busy || !rename.trim() || rename.trim() === current.name}
-                className="chrome-btn-secondary rounded-full px-5 py-3 text-sm font-bold"
-                onClick={() => void run(() => api(`/api/team/workspaces/${current.id}`,
-                  { method: "PATCH", body: JSON.stringify({ name: rename.trim() }) }))}>
+                className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3" />
+              <button type="submit" disabled={busy || !rename.trim() || rename.trim() === current.name}
+                className="chrome-btn-secondary rounded-full px-5 py-3 text-sm font-bold">
                 {dict.teamSave}
               </button>
-            </div>
+            </form>
             {members.some((m) => m.role !== "owner") && (
               <>
                 <p className="mt-6 text-sm leading-relaxed chrome-ink-2">{dict.teamTransferWhat}</p>
                 <div className="mt-3 flex flex-wrap gap-3">
                   <select value={transferTo} onChange={(e) => { setTransferTo(e.target.value); setConfirming(null); }}
                     aria-label={dict.teamTransferAction}
-                    className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm">
+                    className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3">
                     <option value="">{dict.teamMembers}</option>
                     {members.filter((m) => m.role !== "owner").map((m) => (
                       <option key={m.accountId} value={m.accountId}>
@@ -468,8 +497,8 @@ function AssignRow({ event, workspaces, dict, busy, onAssign }: {
   return (
     <li className="flex flex-wrap items-center gap-3 text-sm">
       <span className="min-w-40 flex-1 font-semibold"><bdi>{event.name}</bdi></span>
-      <select value={choice} onChange={(e) => setChoice(e.target.value)} aria-label={event.name}
-        className="chrome-input rounded-full px-4 py-2 text-sm">
+      <select value={choice} onChange={(e) => setChoice(e.target.value)} aria-label={`${dict.teamAssignTitle}: ${event.name}`}
+        className="chrome-input rounded-full px-4 py-2">
         <option value="">{dict.teamAssignNone}</option>
         {workspaces.filter((w) => w.role === "owner").map((w) => (
           <option key={w.id} value={w.id}>{w.name}</option>

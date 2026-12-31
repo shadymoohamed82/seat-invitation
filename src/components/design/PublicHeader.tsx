@@ -61,12 +61,15 @@ export default function PublicHeader({
   const brand = (
     <>
       <ArchMark className="h-7 w-7 shrink-0" />
-      <span className="hidden truncate min-[480px]:inline">{dict.brand}</span>
+      <span className="whitespace-nowrap text-[0.82rem] sm:text-[0.88rem]">{dict.brand}</span>
     </>
   );
   return (
     <>
-    <header data-public-header className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3">
+    {/* Inline nowrap: globals header.flex{flex-wrap:wrap} at
+        <=400px is unlayered and beats Tailwind flex-nowrap —
+        landing header wrapped to 3 rows on a phone. */}
+    <header data-public-header style={{ flexWrap: "nowrap" }} className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3">
       {brandHome ? (
         <Link
           href={localizedHref("/", lang)}
@@ -109,11 +112,11 @@ export default function PublicHeader({
         <Link
           href={localizedHref("/home", lang)}
           data-public-signin
-          className="public-header-signin inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold"
+          className="public-header-signin inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-bold"
         >
           {dict.landingHostSignIn}
         </Link>
-        <ThemeToggle />
+        <span className="hidden min-[480px]:contents"><ThemeToggle /></span>
         <LanguageToggle />
       </div>
     </header>
@@ -125,7 +128,7 @@ export default function PublicHeader({
     <nav
       aria-label={copy.explore}
       data-public-nav-mobile
-      className="mt-1 flex flex-wrap items-center gap-2 min-[561px]:hidden"
+      className="mt-1 flex flex-nowrap items-center gap-1.5 min-[561px]:hidden"
     >
       {nav.map((item) => (
         <Link

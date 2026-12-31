@@ -122,13 +122,19 @@ describe("account home: today → needs (max 3) → occasions → asset rows →
   const page = read("src/app/home/page.tsx");
   const signedIn = page.slice(page.indexOf("async function SignedInHome"));
 
-  it("Needs-you caps at 3 rows and names the rest honestly", () => {
+  it("Needs-you shows 3 rows and expands the rest in place (WorldClass39)", () => {
     const items = Array.from({ length: 5 }, (_, i) => ({
       label: `Event ${i} — waiting`,
       href: `/events/e${i}#non-responders`,
     }));
     const html = renderToStaticMarkup(React.createElement(HomeNeedsYou, { items, dict: en }));
-    expect(html.match(/\/events\/e\d#non-responders/g)).toHaveLength(3);
+    // 3 visible rows; the other 2 live inside the disclosure,
+    // reachable in place — never dropped, never a link to a
+    // section that does not hold them.
+    expect(html.match(/\/events\/e\d#non-responders/g)).toHaveLength(5);
+    const detailsAt = html.indexOf("<details");
+    expect(detailsAt).toBeGreaterThan(html.indexOf("/events/e2#non-responders"));
+    expect(html.indexOf("/events/e3#non-responders")).toBeGreaterThan(detailsAt);
     expect(html).toContain(en.homeNeedsMore.replace("{count}", "2"));
     expect(html).not.toContain("font-serif");
     expect(html).not.toContain("chrome-card");

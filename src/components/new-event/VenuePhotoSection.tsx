@@ -33,7 +33,7 @@ export default function VenuePhotoSection({ form }: { form: NewEventFormState })
               banner + scrim + frosted chip as the guest and dashboard
               displays — the old 192×128 thumbnail was too small to
               judge whether the place reads. */}
-          <div className="relative aspect-[16/10] overflow-hidden rounded-2xl">
+          <div className="relative overflow-hidden rounded-2xl" style={{ background: pageTheme.bg }}>
             <Image
               src={photo}
               alt={selected ? venueName(selected, lang) : ""} // R2-2 H3: language-pure alt
@@ -41,7 +41,7 @@ export default function VenuePhotoSection({ form }: { form: NewEventFormState })
               height={500}
               loading="lazy"
               unoptimized={isDataPhoto(photo)}
-              className="absolute inset-0 h-full w-full object-cover"
+              className="block h-auto max-h-[60dvh] w-full object-contain"
             />
             <div className="photo-scrim absolute inset-0" aria-hidden />
             <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
@@ -51,7 +51,7 @@ export default function VenuePhotoSection({ form }: { form: NewEventFormState })
           <button
             type="button"
             onClick={removePhoto}
-            className="pill-action mt-2 rounded-full border px-3 py-1.5 text-xs font-semibold"
+            className="pill-action mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: `${pageTheme.gold}88` }}
           >
             {dict.remove}
@@ -62,7 +62,7 @@ export default function VenuePhotoSection({ form }: { form: NewEventFormState })
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={uploading}
-          className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
+          className="mt-3 min-h-11 w-full rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50 sm:w-auto"
           style={{ borderColor: `${pageTheme.gold}88` }}
         >
           {uploading ? dict.pendingUploadingPhoto : dict.addVenuePhoto}
@@ -73,7 +73,7 @@ export default function VenuePhotoSection({ form }: { form: NewEventFormState })
         type="file"
         accept={PHOTO_ACCEPT}
         className="hidden"
-        onChange={(e) => onPhoto(e.target.files?.[0])}
+        onChange={(e) => { const f = e.target.files?.[0]; e.currentTarget.value = ""; onPhoto(f); }}
       />
     </section>
   );

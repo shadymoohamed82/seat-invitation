@@ -200,28 +200,24 @@ async function SignedInHome({
   // go stale, and no prior data exists on a server render to
   // retain — retry is a fresh load of this same route.
   const load = await attemptHomeLoad(async () => {
-    const home = await getOrganizerHome(accountId, lang);
-    // Phase 4 (O3): the account's own templates below the events;
-    // the section hides itself when the account has none.
-    const templates = await getHomeTemplates(accountId);
-    // Phase 4 (O4): the account's own organizer profile card.
-    const profile = await getOrganizerProfile(accountId);
-    const isOperator = await isOperatorAccount(accountId);
-    // Wave 3 Slice 3: the account's own halls (owner-scoped in
-    // SQL; another host's halls never ride).
-    const halls = await listHalls(accountId);
-    // Slice 6: team events shared with this account (flag-gated;
-    // [] while off, so today's home is unchanged).
-    const shared = teamWorkspacesEnabled()
-      ? await listSharedWithMe(accountId)
-      : [];
-    // Market journey: a draft's publish entry on its home card —
-    // owner-scoped draft list, flag-gated (off = no read, no entry).
-    const drafts = accessFunnelEnabled()
-      ? await listUnpublishedDrafts(accountId)
-      : [];
-    const venues = await listVenues();
-    const prepared = await loadPreparedCounts(accountId);
+    // Every part is independent of the others (all keyed by the
+    // account), so they load in parallel — on a phone connection
+    // nine sequential round-trips were the home's first paint.
+    // All-or-nothing honesty is unchanged: any throw or malformed
+    // shape still renders the load-failed state, never a false
+    // empty/persona derived around a failed part.
+    const [home, templates, profile, isOperator, halls, shared, drafts, venues, prepared] =
+      await Promise.all([
+        getOrganizerHome(accountId, lang),
+        getHomeTemplates(accountId),
+        getOrganizerProfile(accountId),
+        isOperatorAccount(accountId),
+        listHalls(accountId),
+        teamWorkspacesEnabled() ? listSharedWithMe(accountId) : Promise.resolve([]),
+        accessFunnelEnabled() ? listUnpublishedDrafts(accountId) : Promise.resolve([]),
+        listVenues(),
+        loadPreparedCounts(accountId),
+      ]);
     return {
       home,
       templates,

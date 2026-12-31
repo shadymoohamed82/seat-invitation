@@ -218,13 +218,14 @@ const noticeBlock = (
         <button
           type="button"
           onClick={() => {
+            const toSearch = notice.next === "search";
             setNotice(null);
-            scrollToSearch(searchInputRef.current);
+            if (toSearch) scrollToSearch(searchInputRef.current);
           }}
           className="mt-4 min-h-14 w-full rounded-full border-2 px-6 py-3 text-base font-bold"
           style={{ borderColor: "var(--chrome-danger)" }}
         >
-          {dict.doorNoPhone}
+          {notice.next === "search" ? dict.doorNoPhone : dict.doorNextGuest}
         </button>
       </section>
     )}

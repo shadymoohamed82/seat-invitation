@@ -267,7 +267,7 @@ describe("DoorCredentialPanel malformed revoke/PIN responses", () => {
 
   it("PIN clear contradicted by doorPinSet:true is a failure, not Saved", async () => {
     const { container, cleanup } = render(
-      React.createElement(DoorCredentialPanel, { eventId: "ev-1" }),
+      React.createElement(DoorCredentialPanel, { eventId: "ev-1", pinSet: true }),
     );
     hostFetchMock.mockReturnValueOnce(okJson({ event: { doorPinSet: true } }) as never);
     act(() => buttonByText(container, "Remove PIN")?.click());

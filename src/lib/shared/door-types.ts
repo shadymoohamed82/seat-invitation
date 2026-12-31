@@ -61,6 +61,12 @@ export interface Notice {
   title: string;
   reason?: string;
   action?: string;
+  /** The one next step the verdict button offers. "search" only
+   * when finding the guest by name is the real fix (unknown
+   * code); every other exception returns to the express lane
+   * ("scan", the default) instead of sending the door team to
+   * search for a guest whose problem is not a missing phone. */
+  next?: "search" | "scan";
 }
 
 export interface DoorProgress {

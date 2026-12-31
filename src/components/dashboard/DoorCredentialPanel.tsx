@@ -26,15 +26,30 @@ const COPY = {
   savePin: { en: "Save PIN", ar: "حفظ الرقم السري" },
   clearPin: { en: "Remove PIN", ar: "إزالة الرقم السري" },
   saved: { en: "Saved.", ar: "تم الحفظ." },
+  rotate: {
+    en: "Create a new link — the one above stops working",
+    ar: "إنشاء رابط جديد — الرابط اللي فوق هيوقف",
+  },
+  rotateConfirm: {
+    en: "Tap again to replace the door link",
+    ar: "اضغطوا تاني لاستبدال رابط الباب",
+  },
 } as const;
 
-export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
+export default function DoorCredentialPanel({ eventId, pinSet = false }: {
+  eventId: string;
+  /** Server truth: a PIN exists. Clear is offered only then —
+   * clearing nothing and claiming "Saved" was a dead control. */
+  pinSet?: boolean;
+}) {
   const { dict, lang } = useLang();
   const t = (k: keyof typeof COPY) => COPY[k][lang];
   const [doorLink, setDoorLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState("");
   const [saved, setSaved] = useState(false);
+  const [rotateArmed, setRotateArmed] = useState(false);
+  const [pinCleared, setPinCleared] = useState(false);
   const [error, setError] = useState<ErrorNoticePayload | null>(null);
 
   // Save honesty: a failed create/revoke/PIN must never look done.
@@ -74,6 +89,7 @@ export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
         return;
       }
       setDoorLink(data.doorLink);
+      setRotateArmed(false);
     } catch { if (seq === seqRef.current) setError(noticeForCode(dict, undefined, 0)); }
     finally { end(seq); }
   }
@@ -122,6 +138,7 @@ export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
         return;
       }
       setSaved(true); setPin("");
+      if (value === null) setPinCleared(true);
     } catch { if (seq === seqRef.current) setError(noticeForCode(dict, undefined, 0)); }
     finally { end(seq); }
   }
@@ -133,9 +150,15 @@ export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
         <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{t("why")}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={busy} onClick={() => void create()}
+        <button type="button" disabled={busy}
+          onClick={() => {
+            // Recreating rotates: the shown link dies. Arm first
+            // so one stray tap never strands the door team.
+            if (doorLink && !rotateArmed) { setRotateArmed(true); return; }
+            void create();
+          }}
           className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-60">
-          {t("create")}
+          {doorLink ? (rotateArmed ? t("rotateConfirm") : t("rotate")) : t("create")}
         </button>
         {doorLink && (
           <>
@@ -159,17 +182,19 @@ export default function DoorCredentialPanel({ eventId }: { eventId: string }) {
           <input value={pin} inputMode="numeric" dir="ltr" autoComplete="off" aria-label={dict.doorPinLabel}
             onChange={(e) => { setSaved(false); setPin(normaliseAllDigits(e.target.value).replace(/\D/g, "").slice(0, 8)); }}
             placeholder={dict.doorPinPlaceholder}
-            className="w-40 rounded-xl border px-3 py-2 text-sm"
+            className="min-h-11 w-44 rounded-xl border px-3 py-2 text-base"
             style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }} />
           <button type="button" disabled={busy || pin.length < 4}
             onClick={() => void savePin(pin)}
             className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60">
             {t("savePin")}
           </button>
-          <button type="button" disabled={busy} onClick={() => void savePin(null)}
-            className="inline-flex min-h-11 items-center rounded-full px-4 py-2.5 text-sm font-semibold underline underline-offset-4">
-            {t("clearPin")}
-          </button>
+          {pinSet && !pinCleared && (
+            <button type="button" disabled={busy} onClick={() => void savePin(null)}
+              className="inline-flex min-h-11 items-center rounded-full px-4 py-2.5 text-sm font-semibold underline underline-offset-4">
+              {t("clearPin")}
+            </button>
+          )}
           {saved && <span className="text-sm font-semibold">{t("saved")}</span>}
         </div>
       </div>

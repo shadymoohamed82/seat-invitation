@@ -23,7 +23,6 @@ import {
 } from "@/components/templates/template-catalogue";
 import PublicFooter from "@/components/design/PublicFooter";
 import Reveal from "@/components/design/Reveal";
-import MotionReveal from "@/components/motion/MotionReveal";
 import { worldJourney } from "@/lib/shared/world-journey";
 
 // Transform5: no force-dynamic — this page stays dynamic via
@@ -110,15 +109,17 @@ export default async function TemplatesGalleryPage({
   // template-catalogue, never a page-local starter/name map.
   const ordered = catalogueForPersona(persona);
 
+  // WorldClass39 mobile: cards are the product — they render
+  // visible, never opacity-0 behind a scroll reveal (390px
+  // screenshot: title, lede, blank half-screen).
   const card = (entry: (typeof ordered)[number], i = 0) => (
-    <MotionReveal key={entry.key} index={i}>
-      <TemplateLiveCard
-        entry={entry}
-        dict={dict}
-        lang={lang}
-        priority={i === 0}
-      />
-    </MotionReveal>
+    <TemplateLiveCard
+      key={entry.key}
+      entry={entry}
+      dict={dict}
+      lang={lang}
+      priority={i === 0}
+    />
   );
 
   const hallsWorld = occasionWorld("halls")!;
@@ -163,9 +164,9 @@ export default async function TemplatesGalleryPage({
           signed-in spine read as an app bottom-nav here and
           confused strangers (390px audit 2026-12-22). */}
       <PublicHeader dict={dict} lang={lang} currentPath="/templates" />
-      <div className="pt-10 text-center sm:pt-14">
-        <h1 className="display-promise mx-auto max-w-3xl">{active ? dict[active.titleKey] : GALLERY_COPY[lang].title}</h1>
-        {!active && <p className="lede mx-auto mt-5 max-w-xl">{GALLERY_COPY[lang].what}</p>}
+      <div className="pt-4 text-center sm:pt-10">
+        <h1 className="display-promise display-page mx-auto max-w-3xl">{active ? dict[active.titleKey] : GALLERY_COPY[lang].title}</h1>
+        {!active && <p className="lede mx-auto mt-3 max-w-xl" style={{ fontSize: "1rem", lineHeight: 1.5 }}>{GALLERY_COPY[lang].what}</p>}
       </div>
 
       {active && active.id === "halls" && (
@@ -182,7 +183,7 @@ export default async function TemplatesGalleryPage({
         /* Crowding diet: the masthead already says what this is;
            a second heading+lede pushed the first invitation
            below the fold. Cards are the distinct element. */
-        <section aria-label={dict.galleryTitle} className="mt-8">
+        <section aria-label={dict.galleryTitle} className="mt-5">
           <div className="gallery-shelf">{ordered.map(card)}</div>
         </section>
       ) : (

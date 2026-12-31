@@ -312,7 +312,7 @@ export default function HallStep({
           Built-in venues ship photo: null, so any photo here is
           the organizer's own, never stock. */}
       {venue.photo && (
-        <div className="relative mt-4 aspect-[21/9] overflow-hidden rounded-2xl">
+        <div className="relative mt-4 overflow-hidden rounded-2xl" style={{ background: theme.surface }}>
           <Image
             src={venue.photo}
             alt={venueName(venue, lang)}
@@ -320,7 +320,7 @@ export default function HallStep({
             height={343}
             loading="lazy"
             unoptimized={venue.photo.startsWith("data:")}
-            className="absolute inset-0 h-full w-full object-cover"
+            className="block h-auto max-h-[70dvh] w-full object-contain"
           />
           <div className="photo-scrim absolute inset-0" aria-hidden />
           <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">

@@ -452,6 +452,7 @@ export default function GuestManager({ eventId, isDemo = false, embedded = false
       <GuestListSection
         hideHeading={embedded}
         guests={filteredGuests}
+        doorBreakdownGuests={guests}
         totalGuests={guests.length}
         filter={filter}
         onFilterChange={changeFilter}

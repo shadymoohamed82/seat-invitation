@@ -137,7 +137,7 @@ export default function GuestFilterBar({
           onChange={(e) => onFilterChange({ ...filter, query: e.target.value })}
           placeholder={dict.guestFilterSearch}
           aria-label={dict.guestFilterSearch}
-          className="min-h-11 w-full rounded-full border bg-transparent py-2 pe-11 ps-4 text-sm"
+          className="min-h-11 w-full rounded-full border bg-transparent py-2 pe-11 ps-4 text-base"
           style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         />
         {filter.query !== "" && (

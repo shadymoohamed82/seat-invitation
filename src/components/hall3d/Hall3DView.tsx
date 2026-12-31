@@ -277,10 +277,42 @@ export default function Hall3DView({
   const pendingTable = pendingSeat
     ? tables.find((t) => t.seats.some((x) => x.id === pendingSeat.id)) ?? null
     : null;
+  // The sheet must judge the seat as it is NOW: the poll can flip
+  // it FREE -> BOOKED while the guest reads the sheet, and a Hold
+  // button for a taken seat is a false promise on a phone.
+  const pendingSeatNow = pendingSeat
+    ? pendingTable?.seats.find((x) => x.id === pendingSeat.id) ?? null
+    : null;
+  const pendingTaken = !!pendingSeatNow
+    && pendingSeatNow.status !== "FREE"
+    && !(mySeatIds?.has(pendingSeatNow.id) ?? false);
+  const closePendingSeat = () => {
+    setPendingSeat(null);
+    // The sheet unmounts with focus inside it — return focus to a
+    // stable control instead of dropping it on <body>.
+    backRef.current?.focus({ preventScroll: true });
+  };
+  const pendingCancelRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    // Hold unmounts the moment the seat flips taken; if it held
+    // focus, move focus to the remaining action, never to body.
+    if (pendingTaken) pendingCancelRef.current?.focus({ preventScroll: true });
+  }, [pendingTaken]);
+  useEffect(() => {
+    if (!pendingSeat) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closePendingSeat();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // closePendingSeat only touches state + a ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingSeat]);
   const handleSceneSeatClick = onSeatClick
     ? (seat: SeatView) => setPendingSeat(seat)
     : undefined;
   const myTableLabel = findMyTableLabel(tables, mySeatIds ?? new Set());
+  const twin = resolveTwinFeatures(tables, features);
 
   return (
     <div style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
@@ -338,20 +370,24 @@ export default function Hall3DView({
             their seat the stage needs no caption. Letter-spacing
             is English-only — tracking Arabic disconnects its
             joined letters (before-shot finding). */}
-        {viewMode !== "seat" && (
+        {/* Gated on the twin truth: a hall with no stage (or a
+            feature occupying its band) gets no stage label, and
+            the entrance label sits over the entrance's real
+            centre — a left/right door is not bottom-centre. */}
+        {twin.stage && viewMode !== "seat" && (
           <div
             aria-hidden
-            className={`pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full border px-3 py-1 text-xs font-bold leading-none whitespace-nowrap ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}
-            style={{ color: theme.ink, background: `${theme.surface}e6`, borderColor: `${theme.gold}88` }}
+            className={`pointer-events-none absolute top-2 -translate-x-1/2 rounded-full border px-3 py-1 text-xs font-bold leading-none whitespace-nowrap ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}
+            style={{ left: `${Math.min(88, Math.max(12, (twin.stage.x0 + twin.stage.x1) / 2))}%`, color: theme.ink, background: `${theme.surface}e6`, borderColor: `${theme.gold}88` }}
           >
             {dict.stage}
           </div>
         )}
-        {(viewMode === "hall" || viewMode === "table") && (
+        {twin.entrance && (viewMode === "hall" || viewMode === "table") && (
           <div
             aria-hidden
-            className={`pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border px-3 py-1 text-xs font-bold leading-none whitespace-nowrap ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}
-            style={{ color: theme.ink, background: `${theme.surface}e6`, borderColor: `${theme.gold}88` }}
+            className={`pointer-events-none absolute bottom-2 -translate-x-1/2 rounded-full border px-3 py-1 text-xs font-bold leading-none whitespace-nowrap ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}
+            style={{ left: `${Math.min(88, Math.max(12, (twin.entrance.x0 + twin.entrance.x1) / 2))}%`, color: theme.ink, background: `${theme.surface}e6`, borderColor: `${theme.gold}88` }}
           >
             {dict.entrance}
           </div>
@@ -424,27 +460,33 @@ export default function Hall3DView({
           {backLabel ?? dict.backToMap}
         </button>
       </div>
-      {pendingSeat && pendingTable && (
-        <div data-seat-confirm-sheet role="dialog" aria-label={dict.seatConfirmNear.replace("{table}", pendingTable.label).replace("{seat}", pendingSeat.label)}
+      {pendingSeatNow && pendingTable && (
+        <div data-seat-confirm-sheet role="dialog" aria-label={pendingTaken ? dict.seatTakenTitle : dict.seatConfirmNear.replace("{table}", pendingTable.label).replace("{seat}", pendingSeatNow.label)}
           className="mx-auto mt-3 flex max-w-[560px] flex-wrap items-center justify-center gap-2 rounded-2xl border px-4 py-3"
           style={{ borderColor: `${theme.gold}88`, background: theme.surface, color: theme.ink }}>
-          <p className="w-full text-center text-base font-bold">
-            {dict.seatConfirmNear.replace("{table}", pendingTable.displayName ? `${pendingTable.displayName} · ${pendingTable.label}` : pendingTable.label).replace("{seat}", pendingSeat.label)}
-            {" · "}{dict.free}{": "}{dict.capacitySeats.replace("{seats}", String(freeSeatCount(pendingTable)))}
+          <p className="w-full text-center text-base font-bold" role={pendingTaken ? "alert" : undefined}>
+            {pendingTaken
+              ? `${dict.seatTakenTitle} — ${dict.seatTakenNext}`
+              : <>{dict.seatConfirmNear.replace("{table}", pendingTable.displayName ? `${pendingTable.displayName} · ${pendingTable.label}` : pendingTable.label).replace("{seat}", pendingSeatNow.label)}
+                {" · "}{dict.free}{": "}{dict.capacitySeats.replace("{seats}", String(freeSeatCount(pendingTable)))}</>}
           </p>
-          <button type="button" autoFocus
-            onClick={() => { const seat = pendingSeat; setPendingSeat(null); onSeatClick?.(seat); }}
-            className="btn-gold min-h-[44px] rounded-full px-5 py-2 text-sm font-bold">
-            {dict.seatConfirmHold}
-          </button>
-          <button type="button" onClick={() => setPendingSeat(null)}
-            className="min-h-[44px] rounded-full border px-4 py-2 text-sm font-bold"
+          {!pendingTaken && (
+            <button type="button" autoFocus
+              onClick={() => { const seat = pendingSeatNow; setPendingSeat(null); onSeatClick?.(seat); }}
+              className="btn-gold min-h-[44px] flex-1 rounded-full px-5 py-2 text-sm font-bold sm:flex-none">
+              {dict.seatConfirmHold}
+            </button>
+          )}
+          <button type="button" ref={pendingCancelRef} autoFocus={pendingTaken} onClick={closePendingSeat}
+            className="min-h-[44px] flex-1 rounded-full border px-4 py-2 text-sm font-bold sm:flex-none"
             style={{ borderColor: `${theme.gold}88`, color: theme.ink }}>
-            {dict.seatConfirmCancel}
+            {pendingTaken ? dict.dismiss : dict.seatConfirmCancel}
           </button>
         </div>
       )}
-      <p className="mt-2 text-center text-sm" style={{ color: theme.muted }}>{dict.mapHint}</p>
+      <p className="mt-2 text-center text-sm" style={{ color: theme.muted }}>
+        {onSeatClick ? dict.hall3dHint : dict.hall3dLookHint}
+      </p>
     </div>
   );
 }

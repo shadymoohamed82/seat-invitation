@@ -5,6 +5,25 @@ historical numbering gap, and the separate API/MCP/migration numbers
 are defined in `docs/versioning.md`. Historical entries below keep
 their original labels; no tags or releases are invented for them.
 
+## Unreleased — WorldClass39 mobile-first self-rejection (2027-01-01)
+
+- Shady's phone verdict (garbage/failed) treated as binding
+  rejection; reproduced at 390px before fixing. Landing/
+  templates/sample first screens now show product, not words
+  or blank reveal; header brand visible, no 3-row wrap.
+- Organizer: needs-you expands in place, Enter submits team
+  forms, 44px/16px guest fields, honest PIN/link/resend/
+  seat-cap states, no raw internal codes.
+- Hall/door: no invented stage/entrance labels, photo compare
+  uncropped with thumb targets, builder dead ends named,
+  door refusals return to express lane except unknown code,
+  offline reasons plain EN/AR, 3D seat sheet never holds a
+  taken seat. Guest/invitation lane execution-blocked by a
+  fresh notice — named NOT-done, not claimed.
+- Libraries: Motion/dnd-kit stay where adopted; a Motion
+  reveal hiding product was removed; no new library.
+  Deferred gates untouched. FIX, not PASS.
+
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
 - Rebuild38 frontend/usage rebuild (2026-12-31): public IA

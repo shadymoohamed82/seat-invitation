@@ -442,7 +442,7 @@ export default function SamplePreview({
         </ol>
         <div className="mt-4 flex items-center justify-between gap-3 px-2 pb-2">
           <button type="button" disabled={at === 0} onClick={() => goTo(at - 1)}
-            className="quiet-link text-sm font-semibold disabled:opacity-40">{dict.samplePreviewBack}</button>
+            className="quiet-link inline-flex min-h-11 items-center px-2 text-sm font-semibold disabled:opacity-40">{dict.samplePreviewBack}</button>
           {last ? (
             <button type="button" onClick={restart} className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold">
               {dict.samplePreviewRestart}

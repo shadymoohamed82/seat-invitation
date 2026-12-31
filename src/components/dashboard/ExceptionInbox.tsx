@@ -11,6 +11,7 @@
  * so they are not a row here. Empty = one calm line.
  * Nothing sends automatically; every action is the host's tap.
  */
+import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import {
   buildExceptionInbox, eventPhase, type CateringSnapshot, type ExceptionKind,
@@ -51,7 +52,6 @@ const COVERED: Partial<Record<ExceptionKind, ProducerCardKind>> = {
   waitlist: "waitlist",
 };
 const MAX_ROWS = 3;
-const MAX_NAMES = 8;
 
 export interface Shortfall {
   guestId: string;
@@ -91,6 +91,10 @@ export default function ExceptionInbox({
   onWalkin?: (id: string, action: "admit" | "decline") => void;
 }) {
   const { dict } = useLang();
+  // Overflow expands in place: hidden rows include VIP/shortfall
+  // work that lives in this room's hall fold, so a link away to
+  // Guests stranded exactly the rows it claimed to reveal.
+  const [showAllRows, setShowAllRows] = useState(false);
   const d = dict as unknown as Record<string, string>;
   const phase = eventPhase(eventDate, new Date());
   const items = buildExceptionInbox(guests, { seatRequests, phase })
@@ -151,7 +155,7 @@ export default function ExceptionInbox({
   ].filter((r): r is NeedsRow => r !== null);
 
   const producerRows = producer.card ? 1 : 0;
-  const visible = rows.slice(0, MAX_ROWS - producerRows);
+  const visible = showAllRows ? rows : rows.slice(0, MAX_ROWS - producerRows);
   const hidden = rows.length - visible.length;
 
   if (rows.length === 0 && !producer.card) {
@@ -214,25 +218,15 @@ export default function ExceptionInbox({
             <span aria-hidden className="chrome-ink-2">⌄</span>
           </summary>
           <ul className="space-y-1 pb-2 ps-1 text-sm">
-            {row.names?.slice(0, MAX_NAMES).map((n) => (
+            {row.names?.map((n) => (
               <li key={n.id} className="flex min-h-11 items-center justify-between gap-2">
                 <span className="truncate">{n.name}</span>
                 {nameAction(n)}
               </li>
             ))}
-            {row.details?.slice(0, MAX_NAMES).map((line) => (
+            {row.details?.map((line) => (
               <li key={line} className="chrome-ink-2 flex min-h-11 items-center">{line}</li>
             ))}
-            {((row.names?.length ?? 0) > MAX_NAMES || (row.details?.length ?? 0) > MAX_NAMES) && (
-              <li>
-                <a href="#place-guests" className="chrome-ink-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-                  {dict.needsYouMore.replace(
-                    "{count}",
-                    String(Math.max(row.names?.length ?? 0, row.details?.length ?? 0) - MAX_NAMES),
-                  )}
-                </a>
-              </li>
-            )}
           </ul>
         </details>
       </li>
@@ -250,11 +244,13 @@ export default function ExceptionInbox({
         {visible.map((row, i) => renderRow(row, i === 0 && !producer.card))}
         {hidden > 0 && (
           <li data-needs-more>
-            <a href="#place-guests"
-              className="chrome-ink-2 flex min-h-11 items-center py-1 text-sm font-semibold">
-              {dict.needsYouMore.replace("{count}", String(hidden))}
-              <span aria-hidden className="ms-1 rtl:-scale-x-100">›</span>
-            </a>
+            <button type="button" data-needs-show-more
+              aria-expanded={showAllRows}
+              onClick={() => setShowAllRows(true)}
+              className="chrome-ink-2 flex min-h-11 w-full items-center py-1 text-start text-sm font-semibold underline underline-offset-4">
+              {dict.needsShowMoreHere.replace("{count}", String(hidden))}
+              <span aria-hidden className="ms-1">⌄</span>
+            </button>
           </li>
         )}
       </ul>

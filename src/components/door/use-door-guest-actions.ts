@@ -301,6 +301,7 @@ async function manualCheckIn(
           title: dict.unknownCodeTitle,
           reason: dict.unknownCodeWhy,
           action: dict.doorUnknownCodeNext,
+          next: "search",
         });
         return;
       }

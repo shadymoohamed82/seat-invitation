@@ -117,6 +117,20 @@ export default async function TemplateSamplePage({
       {/* Public buying surface: the ONE public header (brand,
           sign-in, theme, language) — never the signed-in spine. */}
       <PublicHeader dict={dict} lang={lang} currentPath="/templates" />
+      {/* WorldClass39 mobile: where am I + one next step BEFORE
+          the preview. Before, a phone met a blank-ish card, two
+          competing vivid CTAs, and the h1 a screen later. */}
+      <div data-sample-honesty className="mt-3 text-center">
+        <p className="eyebrow eyebrow-gold">{dict.samplePreviewTitle} · {dict[entry.nameKey]}</p>
+        <h1 className="display-promise display-page mt-1">{dict[def.nameKey]}</h1>
+        <p className="mx-auto mt-2 max-w-xl text-base font-semibold leading-relaxed">{journey.ritual}</p>
+        <p className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+          {makeYours()}
+          <Link href={localizedHref(entry.backHref, lang)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">
+            {dict[entry.backKey]}
+          </Link>
+        </p>
+      </div>
       <div className="mt-4">
         <SamplePreview
           def={def}
@@ -127,23 +141,7 @@ export default async function TemplateSamplePage({
           startLabelKey={entry.startKey}
         />
       </div>
-      <p className="eyebrow eyebrow-gold mt-10 text-center">{dict.samplePreviewTitle} · {dict[entry.nameKey]}</p>
-      <h1 className="display-promise display-page mt-3 text-center">{dict[def.nameKey]}</h1>
-      <p className="mx-auto mt-4 max-w-xl text-center text-xl font-bold leading-relaxed">
-        {journey.ritual}
-      </p>
-      <p className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-        {makeYours()}
-        <Link href={localizedHref(entry.backHref, lang)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">
-          {dict[entry.backKey]}
-        </Link>
-      </p>
-      <p data-sample-honesty className="chrome-ink-2 mx-auto mt-3 max-w-md text-center text-xs leading-relaxed">
-        {lang === "ar"
-          ? "عينة حية — جرّبوا كل خطوة، ومفيش حاجة بتتسجّل."
-          : "A live sample — try every step, nothing is saved."}
-      </p>
-      <section aria-label={journey.afterLook} className="mx-auto mt-14 max-w-2xl">
+      <section aria-label={journey.afterLook} className="mx-auto mt-10 max-w-2xl">
         <h2 className="eyebrow eyebrow-gold text-center">{journey.afterLook}</h2>
         <ol data-template-journey className="mt-6 grid gap-3 text-sm sm:grid-cols-3">
           {journey.steps.map((step, i) => (

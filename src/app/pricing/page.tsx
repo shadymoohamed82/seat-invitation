@@ -28,10 +28,8 @@ const COPY = {
   en: {
     title: "Pricing",
     subline: "One occasion, or every event you organize — free to build first.",
-    what: "Build and preview free, with your own names — nothing locks your occasion today and no payment is taken here yet. These founding amounts show what opening will cost, confirmed with you before any payment.",
+    what: "Build and preview free — nothing locks your occasion today, and no payment is taken here yet. These founding amounts show what opening will cost, confirmed before any payment. Guests never pay.",
     freeTitle: "Start free",
-    freeWhat:
-      "Explore, build and preview the full invitation free. An account is only for saving your occasion; guests never pay, register or see a price.",
     entry: "Entry",
     entryWhat: "The invitation and replies for one occasion — one link for everyone, confirmation in seconds.",
     complete: "Complete",
@@ -59,10 +57,8 @@ const COPY = {
   ar: {
     title: "الأسعار",
     subline: "مناسبة واحدة، أو كل مناسبة بتنظّمها — والبناء مجانًا الأول.",
-    what: "ابنِ واتفرّج مجانًا، بأسمائكم انتم. مفيش حاجة مقفولة عليك النهاردة ومفيش دفع بيتم هنا لسه — مبالغ التأسيس دي بتوريك الفتح هيكلّف كام، وبتتأكد معاك قبل أي دفع.",
+    what: "ابنِ واتفرّج مجانًا، بأسمائكم انتم. مفيش حاجة مقفولة عليك النهاردة ومفيش دفع بيتم هنا لسه — مبالغ التأسيس دي بتوريك الفتح هيكلّف كام، وبتتأكد معاك قبل أي دفع. والضيوف عمرهم ما يدفعوا ولا يسجّلوا.",
     freeTitle: "ابدأ مجانًا",
-    freeWhat:
-      "اتفرّج وابنِ وشوف الدعوة كاملة مجانًا. الحساب بس لحفظ المناسبة؛ والضيوف عمرهم ما يدفعوا ولا يسجّلوا ولا يشوفوا سعر.",
     entry: "الأساسية",
     entryWhat: "الدعوة والردود لمناسبة واحدة — رابط واحد للكل، والتأكيد في ثواني.",
     complete: "الكاملة",
@@ -113,15 +109,14 @@ export default async function PricingPage() {
       {/* Same public header as landing/templates: brand home,
           sign-in, language — never a dead-end top. */}
       <PublicHeader dict={getDict(lang)} lang={lang} currentPath="/pricing" />
-      <h1 className="display-promise display-page mt-8">{copy.title}</h1>
+      <h1 className="display-promise display-page mt-4 sm:mt-8">{copy.title}</h1>
       <p className="chrome-ink-2 mt-2 max-w-xl leading-relaxed">{copy.subline}</p>
       {/* Honesty banner, said once: free to build, founding
           amounts, lock off, no payment yet — never repeated
           per card below. */}
-      <section data-pricing-honesty className="chrome-card mt-6 rounded-t-[2.5rem] p-5 pt-7 text-center sm:p-6 sm:pt-8" aria-label={copy.freeTitle}>
+      <section data-pricing-honesty className="chrome-card mt-5 p-5 text-center sm:p-6" aria-label={copy.freeTitle}>
         <h2 className="chrome-title text-2xl">{copy.freeTitle}</h2>
         <p className="chrome-ink-2 mx-auto mt-2 max-w-xl leading-relaxed">{copy.what}</p>
-        <p className="chrome-ink-2 mx-auto mt-2 max-w-xl text-sm leading-relaxed">{copy.freeWhat}</p>
         {/* One honest next action, reachable before the amounts:
             build free now; no payment is taken here (lock off). */}
         <Link

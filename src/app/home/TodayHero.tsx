@@ -118,6 +118,14 @@ export default function TodayHero({
             {EMPTY_COPY[lang].occasionsSample}
           </Link>
         )}
+        {step.need && step.need.eventId !== next?.id && (
+          /* The gold step may act on a different occasion than
+             the hero's next one — name it, or the tap lands
+             somewhere the organizer did not expect. */
+          <span data-today-step-event className="chrome-ink-2 text-sm font-semibold">
+            <bdi>{step.need.eventName}</bdi>
+          </span>
+        )}
         {next && (
           <Link
             href="/studio"

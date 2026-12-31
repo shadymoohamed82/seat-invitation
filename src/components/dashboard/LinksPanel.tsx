@@ -53,6 +53,9 @@ export default function LinksPanel({
   // paint (and any re-render with the same count) stays still.
   const prevWaiting = useRef(waitingCount);
   const [badgeChanged, setBadgeChanged] = useState(false);
+  // A refused seat cap names its reason beside the field —
+  // silently reverting the typed value taught nothing.
+  const [capInvalid, setCapInvalid] = useState(false);
   useEffect(() => {
     if (prevWaiting.current !== waitingCount) {
       prevWaiting.current = waitingCount;
@@ -183,26 +186,35 @@ export default function LinksPanel({
                     onBlur={(e) => {
                       const raw = e.target.value.trim();
                       if (raw === "") {
+                        setCapInvalid(false);
                         if (event.seatCap !== null) onPatchSettings({ seatCap: null });
                         return;
                       }
                       const parsed = parseCountInput(raw);
                       if (parsed === null || parsed > 1000) {
+                        setCapInvalid(true);
                         e.target.value = event.seatCap === null ? "" : String(event.seatCap);
                         return;
                       }
+                      setCapInvalid(false);
                       if (parsed !== event.seatCap) onPatchSettings({ seatCap: parsed });
                       e.target.value = String(parsed);
                     }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") e.currentTarget.blur();
                     }}
-                    className="w-20 rounded-lg border px-2 py-1"
+                    aria-invalid={capInvalid || undefined}
+                    className="min-h-11 w-24 rounded-lg border px-2 py-1 text-base"
                     style={{ borderColor: `${theme.gold}66` }}
                   />
                 </label>
               )}
             </div>
+            {capInvalid && (
+              <p role="alert" className="text-sm font-semibold" style={{ color: "var(--chrome-danger)" }}>
+                {dict.seatCapInvalid}
+              </p>
+            )}
             {/* The open count, honestly — one count per browser,
                 not per person. Next to the link it counts. */}
             <p className="text-sm">
@@ -262,9 +274,9 @@ export default function LinksPanel({
           <div className="mt-4">
             <p className="text-sm font-semibold">{dict.resendsTitle}</p>
             <ul className="mt-1 space-y-1 text-sm chrome-ink-2">
-              {resends.slice(0, 5).map((r) => (
+              {resends.map((r) => (
                 <li key={`${r.guestId}-${r.requestedAt}`}>
-                  {r.guestName} · <span dir="ltr">{r.method}</span>
+                  <bdi>{r.guestName}</bdi> · {r.method === "phone" ? dict.resendByPhone : dict.resendByEntryCode}
                 </li>
               ))}
             </ul>

@@ -95,6 +95,15 @@ export default function HallBuilder() {
       setError(err instanceof Error ? translateKnownMessage(err.message, dict) : dict.customDrawFailed);
     }
   }
+  function onRemovePhoto() {
+    // The photo is optional: removing it must never trap the host
+    // behind a compare gate for a photo they no longer want. The
+    // drawn map stays — it is checked on its own below.
+    setPhoto(null);
+    setTwinConfirmed(false);
+    setFromPhoto(false);
+    setError(null);
+  }
   async function onReadPhoto() {
     if (!photo || busy) return;
     setBusy(true);
@@ -168,7 +177,7 @@ export default function HallBuilder() {
   }
   const seats = layout?.reduce((n, t) => n + t.seats, 0) ?? 0;
   const clipped = layout ? placementIssues(layout, 390) : [];
-  const field = "mt-1 min-h-11 w-full rounded-xl border bg-transparent px-3 py-2";
+  const field = "mt-1 min-h-12 w-full rounded-xl border bg-transparent px-3 py-2 text-base";
   return (
     <div className="mt-8 space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -228,19 +237,27 @@ export default function HallBuilder() {
         <input
           ref={fileRef} type="file" accept={PHOTO_ACCEPT}
           className="hidden"
-          onChange={(e) => void onPhoto(e.target.files?.[0])}
+          onChange={(e) => { const f = e.target.files?.[0]; e.currentTarget.value = ""; void onPhoto(f); }}
         />
         <div className="mt-3 flex flex-wrap gap-2">
           <button
-            type="button" onClick={() => fileRef.current?.click()}
-            className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"
+            type="button" disabled={busy} onClick={() => fileRef.current?.click()}
+            className="min-h-11 flex-1 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50 sm:flex-none"
           >
-            {dict.hallPhotoAction}
+            {photo ? dict.hallChangePhoto : dict.hallPhotoAction}
           </button>
           {photo ? (
             <button
+              type="button" disabled={busy} onClick={onRemovePhoto}
+              className="min-h-11 flex-1 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50 sm:flex-none"
+            >
+              {dict.hallRemovePhoto}
+            </button>
+          ) : null}
+          {photo ? (
+            <button
               type="button" disabled={busy} onClick={() => void onReadPhoto()}
-              className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+              className="min-h-11 flex-1 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50 sm:flex-none"
             >
               {busy ? dict.visionReading : dict.hallReadPhotoAction}
             </button>
@@ -248,15 +265,18 @@ export default function HallBuilder() {
         </div>
         {photo ? (
           // Local preview of the host's own upload before saving.
-          <img src={photo} alt={name || dict.hallNewTitle} className="mt-3 h-36 w-full rounded-xl object-cover" />
+          <img src={photo} alt={name || dict.hallNewTitle} className="mt-3 max-h-64 w-full rounded-xl object-contain" />
         ) : null}
       </div>
       <button
-        type="button" onClick={onDraw} disabled={!description.trim()}
-        className="btn-gold min-h-11 rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50"
+        type="button" onClick={onDraw} disabled={busy || !description.trim()}
+        className="btn-gold min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50 sm:w-auto"
       >
         {dict.hallDrawAction}
       </button>
+      {!description.trim() ? (
+        <p className="text-sm chrome-ink-2">{dict.hallDescribeFirst}</p>
+      ) : null}
       {error ? <p role="alert" className="text-sm font-semibold">{error}</p> : null}
       {layout && spec ? (
         <section aria-label={dict.checkMapTitle} className="rounded-2xl border p-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
@@ -312,10 +332,13 @@ export default function HallBuilder() {
               {layoutStale ? (
                 <p role="status" className="mt-2 text-center text-sm font-semibold">{dict.hallLayoutStale}</p>
               ) : null}
+              {!name.trim() ? (
+                <p role="status" className="mt-2 text-center text-sm font-semibold">{dict.hallNameFirst}</p>
+              ) : null}
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
-                  type="button" onClick={() => setEditing(true)}
-                  className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"
+                  type="button" disabled={busy} onClick={() => setEditing(true)}
+                  className="min-h-12 flex-1 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50 sm:flex-none"
                 >
                   {dict.hallEditMapAction}
                 </button>
@@ -323,7 +346,7 @@ export default function HallBuilder() {
                   type="button" disabled={busy || layoutStale || clipped.length > 0 || !name.trim() || (!!photo && !twinConfirmed)}
                   aria-busy={busy}
                   onClick={() => void onSave()}
-                  className="btn-gold min-h-11 rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50"
+                  className="btn-gold min-h-12 flex-1 rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50 sm:flex-none"
                 >
                   {busy ? dict.pendingSavingMap : dict.hallSaveAction}
                 </button>
