@@ -134,15 +134,15 @@ describe("2. creation chrome wears the occasion accent, gold wedding-only", () =
         step: 1, stepTitle: en.pickYourHall, dict: en, eventType: "birthday",
       } as never),
     );
-    expect(html).toContain("#0F6B5C"); // OCCASION_WORLDS.birthday accent
+    expect(html).toContain("#B83A1E"); // Invite35 Party Poster accent
     expect(html).not.toContain("#C9A227");
     expect(html).not.toContain("--gold-text");
   });
 
-  it("graduation stepper uses its deep blue, engagement its rose", () => {
+  it("graduation stepper uses its violet, engagement its rose", () => {
     for (const [eventType, accent] of [
-      ["graduation", "#274B73"],
-      ["engagement", "#8E3B5C"],
+      ["graduation", "#9C7FF0"], // Invite35 Violet Academic
+      ["engagement", "#9C1C4E"], // Invite35 Rose Garden
       ["conference", "#31556E"],
     ] as const) {
       const html = renderToString(
@@ -328,10 +328,11 @@ describe("6. opening lands focus on the hero heading, both ceremonies", () => {
 
 /* ---------------- 7. EntryCard eyebrow ---------------- */
 
-describe("7. EntryCard eyebrow derives from the theme", () => {
-  it("eyebrowGold(theme), never the fixed #6e5613", () => {
+describe("7. EntryCard eyebrow rides the proven muted pair", () => {
+  it("theme.muted eyebrow (Invite35 chrome), never gold text or #6e5613", () => {
     const src = read("src/components/invite/EntryCard.tsx");
-    expect(src).toContain("eyebrowGold(theme)");
+    expect(src).toContain('className="eyebrow" style={{ color: theme.muted }}');
+    expect(src).not.toContain("eyebrowGold");
     expect(src.toLowerCase()).not.toContain("#6e5613");
   });
 });

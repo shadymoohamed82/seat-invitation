@@ -22,18 +22,20 @@ const occCss = read("src/components/invite/occasion-ceremony.module.css");
 
 describe("design32 bold invitation", () => {
   it("names are the largest element, calligraphic per language", () => {
-    expect(css).toContain("font-size: clamp(3.7rem, 17.5vw, 5.1rem)");
+    // Invite35 world voices: names largest, exact clamps.
+    expect(css).toContain("font-size: clamp(2.6rem, 12.5vw, 3.5rem)");
+    expect(css).toContain("font-size: clamp(2.3rem, 11vw, 3.1rem)"); // Dusk
     // Arabic names: Amiri bold, generous line-height, no spacing.
-    expect(css).toMatch(
-      /html\[dir="rtl"\]\) \.names \{[^}]*font-family: "Amiri", serif;[^}]*font-weight: 700;[^}]*letter-spacing: 0;/s,
-    );
+    expect(css).toContain("line-height: 1.38; letter-spacing: 0;");
+    expect(css).toContain('.worldLinen .names, .worldWinter .names {');
+    expect(css).toContain('font-family: "Amiri", serif; font-weight: 700;');
     expect(occCss).toContain(".nameScript { font-size: clamp(3.3rem, 15.5vw, 4.2rem); }");
     // Engagement Arabic stays light — its own world, not the wedding's.
     expect(occCss).toMatch(/html\[dir="rtl"\] \.nameEngagement \{\s*font-family: "Amiri", serif; font-weight: 400;/);
   });
 
   it("seal is a round gold medallion; square design variant survives", () => {
-    expect(css).toMatch(/\.sealRing \{\s*transform: none;\s*border-radius: 50%;/);
+    expect(css).toMatch(/\.sealRing \{[^}]*transform: none; border-radius: 50%;/s);
     expect(css).toContain('[data-seal="square"] .sealRing');
     expect(sealed).toContain("styles.sealWax");
     // Open hero + masthead keep the seal (sealed→open continuity).
@@ -56,7 +58,8 @@ describe("design32 bold invitation", () => {
   it("bold date hierarchy and countdown tiles on open + masthead", () => {
     expect(wedding).toContain("styles.dateBold");
     expect(wedding).toContain("styles.venueLine");
-    expect(wedding).toContain("styles.countdownTiles");
+    // Invite35: wedding countdown is the quiet line.
+    expect(wedding).toContain("CeremonyCountdownLine");
     expect(masthead).toContain("styles.dateBold");
     expect(masthead).toContain("styles.countdownTiles");
     expect(css).toContain(".countdownTiles > div > span");
@@ -68,7 +71,7 @@ describe("design32 bold invitation", () => {
     expect(wedding).toContain("styles.replyVerb");
     expect(masthead).toContain("styles.replyVerb");
     expect(css).toMatch(/\.envelope \.tapPill,\s*\.replyVerb \{[^}]*background: var\(--vivid\);[^}]*color: var\(--vivid-ink\);/s); // Identity34: lime action, gold seal-only
-    expect(css).toMatch(/html\[dir="rtl"\]\) \.replyVerb \{ letter-spacing: 0; \}/);
+    expect(css).toContain(":global(html[dir=\"rtl\"]) .replyVerb { letter-spacing: 0; line-height: 1.5; }");
     expect(occasion).toContain("min-h-14");
   });
 
@@ -77,7 +80,7 @@ describe("design32 bold invitation", () => {
     const waiting = read("src/components/invite/WaitingForApproval.tsx");
     expect(hall).toContain("dict.backToInvitation");
     expect(hall).toMatch(/onClick=\{onBack\}[\s\S]{0,200}rounded-full border/);
-    expect(waiting).toMatch(/onClick=\{onBackToMap\}[\s\S]{0,200}rounded-full border/);
+    expect(waiting).toMatch(/onClick=\{onBackToMap\}[\s\S]{0,200}chrome-btn-secondary/);
   });
 
   it("persona-true absence: sealed card has no QR/countdown ghost", () => {

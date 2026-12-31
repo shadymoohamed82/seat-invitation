@@ -17,6 +17,7 @@
  * renderer, calm real photo, no price/lock/registration, no
  * internal copy, no mascot on the formal guest face.
  */
+import { useTheme } from "next-themes";
 import { useLang } from "@/components/LanguageProvider";
 import type { StudioDraft } from "@/lib/shared/studio-draft";
 import { studioFilm, studioPreviewEvent } from "@/lib/shared/studio-draft";
@@ -26,7 +27,7 @@ import {
   localizeCeremonyFeed,
   occasionRichFromFeed,
 } from "@/lib/shared/ceremony-feed";
-import { DEFAULT_EVENT_THEME } from "@/lib/types";
+import { DEFAULT_EVENT_THEME, toDarkTheme } from "@/lib/types";
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
 import OccasionCeremony from "@/components/invite/OccasionCeremony";
 import WeddingCeremony from "@/components/invite/WeddingCeremony";
@@ -50,6 +51,18 @@ export default function StudioPreview({
   guestTest?: boolean;
 }) {
   const { dict, lang } = useLang();
+  const { resolvedTheme } = useTheme();
+  // Preview truth (Invite35): the incoming theme only decides
+  // the viewer's dark derivation, exactly as on the guest page
+  // (useInviteFlow effectiveTheme). A fixed light theme showed
+  // hosts a light invitation their dark-mode guests never see.
+  // The design's own palette rides the feed (catalogueGuestDesign
+  // / pattern), and venue stays null honestly: a studio draft has
+  // no venue — the host's place words ride mapQuery/locationNote,
+  // same as the published no-hall event.
+  const incomingTheme = resolvedTheme === "dark"
+    ? toDarkTheme(DEFAULT_EVENT_THEME)
+    : DEFAULT_EVENT_THEME;
   const event = studioPreviewEvent(draft, sampleName);
   // Preview-only copy: the film guests will read, switched on so
   // the ceremony shows; publish saves the draft's own film.
@@ -86,7 +99,7 @@ export default function StudioPreview({
           <WeddingCeremony
             event={event}
             venue={null}
-            theme={DEFAULT_EVENT_THEME}
+            theme={incomingTheme}
             rich={(() => {
               const feed = ceremonyFeedFromFilm(
                 film,

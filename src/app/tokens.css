@@ -531,16 +531,19 @@ html.dark {
   --world-muted: #6e5b45; --world-soft: #f1e6cf; --world-on-accent: #fbf7ee;
 }
 [data-palette="engagement"] {
-  --world-60: #fbf3f5; --world-30: #38202b; --world-10: #8e3b5c;
-  --world-muted: #7a5566; --world-soft: #f3dce5; --world-on-accent: #fbf3f5;
+  /* Invite35 Rose Garden, mirrors occasion-worlds.ts. */
+  --world-60: #fdeef2; --world-30: #571c33; --world-10: #9c1c4e;
+  --world-muted: #7a4459; --world-soft: #ffd9e6; --world-on-accent: #ffffff;
 }
 [data-palette="birthday"] {
-  --world-60: #fff6e9; --world-30: #26332e; --world-10: #0f6b5c;
-  --world-muted: #54665c; --world-soft: #d9ede4; --world-on-accent: #fff6e9;
+  /* Invite35 Party Poster, mirrors occasion-worlds.ts. */
+  --world-60: #fff0d6; --world-30: #571f10; --world-10: #b83a1e;
+  --world-muted: #7a4a2b; --world-soft: #ffe3b8; --world-on-accent: #ffffff;
 }
 [data-palette="graduation"] {
-  --world-60: #f2f4f8; --world-30: #1b2a44; --world-10: #274b73;
-  --world-muted: #54637c; --world-soft: #dce4ef; --world-on-accent: #f2f4f8;
+  /* Invite35 Violet Academic, mirrors occasion-worlds.ts. */
+  --world-60: #1d1445; --world-30: #efeaff; --world-10: #9c7ff0;
+  --world-muted: #c9b8ff; --world-soft: #2a1a6e; --world-on-accent: #1d1445;
 }
 [data-palette="organizer"] {
   --world-60: #faf6ef; --world-30: #2a1d13; --world-10: #6e5613;

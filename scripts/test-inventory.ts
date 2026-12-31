@@ -368,6 +368,7 @@ export const SCRIPT_FILE_CLASSES: Record<string, "entry" | "helper" | "operator"
   "verify-v251.ts": "operator",
   "write-favicon-ico.ts": "helper",
   "write-og-seal.ts": "helper",
+  "write-invite-fonts.ts": "helper",
   "deploy-upload.sh": "operator",
   "generate-wedding-music.py": "operator",
   "k6/night-300.js": "entry",

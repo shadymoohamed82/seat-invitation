@@ -11,18 +11,21 @@ const read = (rel: string) =>
   fs.readFileSync(path.join(process.cwd(), rel), "utf8");
 
 describe("lane D guest/door/hall cohesion", () => {
-  it("every guest state screen renders inside the arch StateFrame with an h1", () => {
+  it("every guest state screen renders inside the chrome StateFrame with an h1", () => {
     const src = read("src/components/invite/InviteFlowStates.tsx");
     expect(src).toContain("function StateFrame");
-    expect(src).toContain('borderRadius: "10rem 10rem 1.5rem 1.5rem"');
+    // Invite35 Lane D: one neutral chrome frame — no arch, no
+    // diamond-seal loading ghost, neutral loading words.
+    expect(src).toContain("chrome-card");
+    expect(src).not.toContain("10rem 10rem");
+    expect(src).not.toContain("rotate-45");
+    expect(src).toContain("dict.invitationOnItsWay");
     expect(src).toContain("<h1");
     // No bare opacity body text on state screens (contrast pair instead).
     expect(src).not.toContain("opacity-80");
     // Exits are 44px+.
     expect(src).toContain("min-h-11");
     expect(src).toContain("min-h-12");
-    // Skeleton keeps the sealed card's diamond-seal silhouette.
-    expect(src).toContain("rotate-45");
   });
 
   it("door refusal verdict is hero-size like queued/already-entered", () => {

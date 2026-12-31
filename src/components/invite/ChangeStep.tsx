@@ -13,7 +13,7 @@
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice } from "@/components/ui";
 import { mealDisplayName } from "@/lib/i18n-client";
-import { eyebrowGold, type Event, type SeatView, type VenueTheme } from "@/lib/types";
+import type { Event, SeatView, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 
 export default function ChangeStep({
@@ -47,7 +47,7 @@ export default function ChangeStep({
   const { dict, lang } = useLang();
   return (
     <section className="rise mt-4">
-      <p className="eyebrow text-center" style={{ color: eyebrowGold(theme) }}>
+      <p className="eyebrow text-center" style={{ color: theme.muted }}>
         {step === "change-meal" ? dict.changeMealTitle : dict.changeTitle}
       </p>
       {notice && (
@@ -58,7 +58,7 @@ export default function ChangeStep({
           onDismiss={onDismissNotice}
         />
       )}
-      <div className="mt-6 rounded-2xl border p-6 shadow-md" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
+      <div className="chrome-card mt-6 p-6">
         {step === "change-confirm" && (
           <p className="font-semibold">
             {changeSeats.map((x) => seatLabelOf(x)).join(", ") || dict.changePickNew}
@@ -73,11 +73,16 @@ export default function ChangeStep({
               type="button"
               onClick={() => onChangeMeal(m)}
               aria-pressed={changeMeal === m}
-              className="min-h-11 break-words rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md [overflow-wrap:anywhere]"
-              style={{
-                borderColor: changeMeal === m ? theme.gold : `${theme.gold}44`,
-                background: changeMeal === m ? `${theme.gold}22` : "transparent",
-              }}
+              className="chrome-border min-h-11 break-words rounded-2xl border-2 p-4 text-center font-semibold transition [overflow-wrap:anywhere]"
+              style={
+                changeMeal === m
+                  ? {
+                      borderColor: "var(--chrome-ink)",
+                      background:
+                        "color-mix(in srgb, var(--vivid) 22%, var(--chrome-surface))",
+                    }
+                  : undefined
+              }
             >
               {changeMeal === m && <span aria-hidden className="me-1 font-bold">✓</span>}
               {mealDisplayName(event.mealOptions, event.mealOptionsAr, m, lang)}
@@ -94,12 +99,12 @@ export default function ChangeStep({
           {busy ? dict.pendingSavingChange : dict.changeConfirm}
         </button>
         {step === "change-meal" && !changeMeal && !busy && (
-          <p className="mt-2 text-center text-sm opacity-80">{dict.pickMealFirst}</p>
+          <p className="chrome-ink-2 mt-2 text-center text-sm">{dict.pickMealFirst}</p>
         )}
         <button
           type="button"
           onClick={onCancel}
-          className="mt-2 flex min-h-11 w-full items-center justify-center text-sm underline opacity-70"
+          className="chrome-ink-2 mt-2 flex min-h-11 w-full items-center justify-center text-sm font-semibold underline underline-offset-4"
         >
           {dict.cancel}
         </button>

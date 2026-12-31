@@ -86,16 +86,22 @@ describe("figma polish — gold is never failing text on light", () => {
     expect(checklist).not.toContain("#2a1d13");
     expect(read("src/app/tokens.css")).toContain("--ink-on-gold: #2a1d13");
   });
-  it("venue-surface gold text derives from the venue (eyebrowGold)", () => {
-    expect(read("src/components/invite/ChangeStep.tsx")).toContain("eyebrowGold(theme)");
-    expect(read("src/components/invite/ConfirmStep.tsx")).toContain("eyebrowGold(theme)");
-    expect(read("src/components/invite/GuestAsk.tsx")).toContain("eyebrowGold(theme)");
+  it("working-step eyebrows ride the muted pair, never gold text (Invite35 chrome)", () => {
+    for (const f of ["ChangeStep.tsx", "ConfirmStep.tsx"]) {
+      const src = read(`src/components/invite/${f}`);
+      expect(src, f).toContain('className="eyebrow text-center" style={{ color: theme.muted }}');
+      expect(src, f).not.toContain("eyebrowGold");
+    }
+    const ask = read("src/components/invite/GuestAsk.tsx");
+    expect(ask).toContain("chrome-ink-2");
+    expect(ask).not.toContain("eyebrowGold");
     // S-B: SettingsGuestPreview deleted; editor preview is the
     // real guest renderer (eyebrowGold asserted above on it).
   });
-  it("entry ticket eyebrow derives from the theme (eyebrowGold), no fixed gold", () => {
+  it("entry ticket eyebrow rides the muted pair, no gold text (Invite35 chrome)", () => {
     const entry = read("src/components/invite/EntryCard.tsx");
-    expect(entry).toContain("eyebrowGold(theme)");
+    expect(entry).toContain('className="eyebrow" style={{ color: theme.muted }}');
+    expect(entry).not.toContain("eyebrowGold");
     expect(entry.toLowerCase()).not.toContain("#6e5613");
   });
 });

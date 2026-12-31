@@ -78,10 +78,13 @@ describe("wedding design catalogue — four own-identity looks", () => {
     const venueTheme = { ...DEFAULT_EVENT_THEME, bg: "#14100D", ink: "#F5EEDD" };
     expect(designThemeFor(null, venueTheme)).toBe(venueTheme);
     expect(designThemeFor(undefined, venueTheme)).toBe(venueTheme);
-    expect(designThemeFor("garden-dusk", DEFAULT_EVENT_THEME).bg).toBe("#F3F2E9");
-    // Dark viewer: design hues survive, derived dark.
+    // Invite35: garden-dusk is the Kosha night world — velvet
+    // ground exact in both modes, never re-derived paler.
+    expect(designThemeFor("garden-dusk", DEFAULT_EVENT_THEME).bg).toBe("#0D2A20");
     const dark = designThemeFor("garden-dusk", venueTheme);
+    expect(dark.bg).toBe("#0D2A20");
     expect(contrastRatio(dark.ink, dark.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(dark.muted, dark.bg)).toBeGreaterThanOrEqual(4.5);
     expect(resolveWeddingDesign("castle").id).toBe("arch-ivory");
   });
 });

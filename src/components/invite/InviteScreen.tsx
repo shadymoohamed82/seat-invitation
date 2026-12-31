@@ -7,7 +7,7 @@
  * reserved seat here and goes straight to confirmation; everyone else
  * goes to the hall map.
  */
-import { useRef, useState } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -35,7 +35,7 @@ import type { MapNotice } from "./HallStep";
  * Bundle slice A: the hall moment carries the whole seat map, and
  * only a guest whose event HAS a hall ever sees it — a no-hall
  * wedding guest must not download the twin on first load. Lazy
- * chunk, arch-shaped delayed skeleton in its place; the ceremony
+ * chunk, neutral delayed skeleton in its place; the ceremony
  * seal above it stays static and paints first. (The general-link
  * form still imports it statically; that route is not this one.)
  */
@@ -43,8 +43,9 @@ const HallInviteMoment = dynamic(() => import("./HallInviteMoment"), {
   ssr: false,
   loading: () => (
     <DelayedLoading>
-      <div aria-hidden className="mx-auto mt-6 w-full max-w-md">
-        <Skeleton className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-[18px]" />
+      <div aria-hidden className="chrome-card mx-auto mt-6 w-full max-w-md p-4">
+        <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+        <Skeleton className="mx-auto mt-4 h-11 w-48 rounded-full" />
       </div>
     </DelayedLoading>
   ),
@@ -144,9 +145,6 @@ export default function InviteScreen({
   });
   const weekday = date.toLocaleDateString(locale, { weekday: "long" });
   const timeStr = formatEventTime(date, lang);
-  // B-INVITE: the chevron scrolls the page to the CTA — it reads as
-  // "scroll", never as "tap here" (the CTA itself opens the map).
-  const ctaRef = useRef<HTMLButtonElement>(null);
   const [filmPhase, setFilmPhase] = useState<WeddingPhase | null>(null);
   // Close-round (a): no masthead/CTA flash. A wedding link holds
   // its masthead until the film fetch settles (filmKnown) — the
@@ -171,6 +169,11 @@ export default function InviteScreen({
     // Slice B: occasion guests open their own ceremony first.
     (isOccasionCeremony(event.eventType) && !ceremonyOpened);
   const openingClosed = envelopeClosed || ceremonyClosed;
+  // The ceremony art owns a fixed music pill (bottom-4 end-4,
+  // silence by default). Chrome must never slide under it: when the
+  // feed carries music, the sticky RSVP bar floats above the pill
+  // zone and the section keeps bottom room for it.
+  const musicPresent = Boolean(ceremonyFeed?.musicSrc);
   const filmBlocksReply = filmPhase === "save-the-date" || filmPhase === "thank-you";
   // Lifecycle (L3+L2): once replies have closed (the day after,
   // every persona) the invitation becomes thank-you / keepsake /
@@ -188,16 +191,6 @@ export default function InviteScreen({
     !repliesOpen && filmPhase !== "thank-you" && !isOccasionCeremony(event.eventType)
       ? lifecycle.notice
       : null;
-  const scrollToCta = () => {
-    ctaRef.current?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-        .matches
-        ? "auto"
-        : "smooth",
-      block: "center",
-    });
-  };
-
   // Premium round: paper hairline frame (curtain retired).
   // The burgundy is the locked booked-seat burgundy, reused as
   // fabric — the darker fold is the same burgundy mixed toward the
@@ -231,7 +224,7 @@ export default function InviteScreen({
     ) : null;
 
   return (
-    <section className="night-curtain rise mt-4 text-center" style={curtainVars}>
+    <section className={`night-curtain rise mt-4 text-center ${musicPresent ? "pb-24" : ""}`} style={curtainVars}>
       {/* Market journey: film on = the film is the invitation;
           the masthead must not repeat its names/date above it.
           The guest's own name still greets them under the film. */}
@@ -281,7 +274,7 @@ export default function InviteScreen({
         >
           {dayNumeral}
         </span>
-        <span className={`text-start text-[11px] font-semibold leading-relaxed opacity-80 ${lang === "ar" ? "" : "uppercase tracking-wide"}`}>
+        <span className={`text-start text-[11px] font-semibold leading-relaxed ${lang === "ar" ? "" : "uppercase tracking-wide"}`} style={{ color: theme.muted }}>
           <span className="block">
             <bdi>{monthYear}</bdi>
           </span>
@@ -300,24 +293,24 @@ export default function InviteScreen({
           time, its entrance and its note. The payload carries only
           this hall; [] means the host has not assigned one yet. */}
       {event.hallSections && (
-        <div className="mx-auto mt-6 max-w-sm rounded-2xl border p-4" style={{ borderColor: `${theme.gold}66` }}>
+        <div className="chrome-card mx-auto mt-6 max-w-sm p-4 text-start">
           {event.hallSections[0] ? (
             <>
               <p className="font-semibold">
                 {dict.sepHallsYourHall}: <bdi>{lang === "ar" ? event.hallSections[0].labelAr : event.hallSections[0].labelEn}</bdi>
               </p>
               {event.hallSections[0].startsAt && (
-                <p className="mt-1 text-sm opacity-80">
+                <p className="chrome-ink-2 mt-1 text-sm">
                   {dict.sepHallsTime}: <span dir="ltr">{formatEventTime(new Date(event.hallSections[0].startsAt), lang)}</span>
                 </p>
               )}
               {(lang === "ar" ? event.hallSections[0].gateAr : event.hallSections[0].gateEn) && (
-                <p className="mt-1 text-sm opacity-80">
+                <p className="chrome-ink-2 mt-1 text-sm">
                   {dict.sepHallsGate}: <bdi>{lang === "ar" ? event.hallSections[0].gateAr : event.hallSections[0].gateEn}</bdi>
                 </p>
               )}
               {(lang === "ar" ? event.hallSections[0].noteAr : event.hallSections[0].noteEn) && (
-                <p className="mt-1 text-sm opacity-80">
+                <p className="chrome-ink-2 mt-1 text-sm">
                   <bdi>{lang === "ar" ? event.hallSections[0].noteAr : event.hallSections[0].noteEn}</bdi>
                 </p>
               )}
@@ -357,12 +350,9 @@ export default function InviteScreen({
           surface, not fixed white — on the Summit Hall's dark
           background, ivory text on a white card read at ~1.4:1. */}
       {repliesOpen && guest.mode === "assigned" && seatsSummary ? (
-        <div
-          className="mt-6 rounded-2xl border p-4 shadow-sm"
-          style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
-        >
+        <div className="chrome-card mx-auto mt-6 max-w-md p-4">
           <p className="font-semibold">{dict.yourReservedSeat}</p>
-          <p className="mt-1 text-sm opacity-80">
+          <p className="chrome-ink-2 mt-1 text-sm">
             {seatsSummary} — {dict.confirmMealOnly}
           </p>
         </div>
@@ -386,12 +376,9 @@ export default function InviteScreen({
           masthead, never the seat truth. */}
       {isOccasionCeremony(event.eventType) && !openingClosed && repliesOpen &&
         guest.mode === "assigned" && seatsSummary ? (
-        <div
-          className="mx-auto mt-6 max-w-md rounded-2xl border p-4 shadow-sm"
-          style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
-        >
+        <div className="chrome-card mx-auto mt-6 max-w-md p-4">
           <p className="font-semibold">{dict.yourReservedSeat}</p>
-          <p className="mt-1 text-sm opacity-80">
+          <p className="chrome-ink-2 mt-1 text-sm">
             {seatsSummary} — {dict.confirmMealOnly}
           </p>
         </div>
@@ -455,40 +442,6 @@ export default function InviteScreen({
       {lifecycleNotice && (
         <LifecycleNotice notice={lifecycleNotice} accent={theme.gold} surface={theme.surface} />
       )}
-      {!filmBlocksReply && repliesOpen && (
-      <button
-        type="button"
-        ref={ctaRef}
-        onClick={onChooseSeat}
-        className={`night-cta-gold sticky z-10 mt-8 min-h-14 w-full rounded-full px-6 py-4 text-base font-bold shadow-lg ${lang === "ar" ? "" : "tracking-wide"}`}
-        style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
-      >
-        {/* Phase 3 (M3): a seatless guest confirms attendance — there
-            is no seat to choose. */}
-        {hallViewOnly
-          ? dict.seeTheHall
-          : !hasSeating
-            ? dict.confirmAttendance
-          : guest.mode === "assigned"
-            ? dict.confirmYourSeat
-            : dict.chooseYourSeat}
-      </button>
-      )}
-      {/* B-INVITE: a small bouncing chevron inviting scroll to the
-          next frame. It scrolls the page to the CTA — it never opens
-          the map itself, so it reads as "scroll", not "tap here".
-          Hidden under reduced motion (see globals.css (former night-unfolds section)). */}
-      {repliesOpen && !filmBlocksReply && (
-      <button
-        type="button"
-        onClick={scrollToCta}
-        aria-label={dict.nightScrollHint}
-        className="night-chevron mx-auto mt-2 flex h-11 w-11 items-center justify-center text-xl"
-        style={{ color: theme.gold }}
-      >
-        <span aria-hidden>⌄</span>
-      </button>
-      )}
       {/* Wave 6 (K3): the decline failure notice — rendered where the
           confirm dialog was, so the guest sees why they are still
           invited instead of a dialog that just closed. */}
@@ -500,54 +453,91 @@ export default function InviteScreen({
           onDismiss={onDismissNotice}
         />
       )}
-      {/* v2.5 (B): "Can't make it" asks first — the first tap arms the
-          confirm ("Are you sure?"), the second declines. The armed
-          button says so and offers a way back. */}
-      {filmBlocksReply || !repliesOpen ? null : declineArmed ? (
-        <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: `${theme.gold}66`, background: theme.surface }}>
-          <p className="text-sm font-semibold">{dict.declineConfirmTitle}</p>
-          <p className="mt-1 text-xs opacity-70">{dict.declineConfirmBody}</p>
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              onClick={onDecline}
-              disabled={busy}
-              className="pill-action min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"
-              style={{ borderColor: theme.burgundy, color: theme.burgundy }}
-            >
-              {dict.declineConfirmYes}
-            </button>
-            <button
-              type="button"
-              onClick={onCancelDecline}
-              className="btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold"
-            >
-              {dict.declineConfirmNo}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={onDecline}
-          disabled={busy}
-          className="mt-2 inline-flex min-h-11 items-center px-3 text-sm underline opacity-70"
+      {/* Invite35 Lane D: one sticky chrome RSVP bar after the hero —
+          vivid primary (56px) + the decline path inside the same
+          platform card, safe-area aware, floating above the music
+          pill zone when the art carries music. The redundant scroll
+          chevron is deleted: the bar is already always visible.
+          Decline logic is untouched (two-tap arm, then decline). */}
+      {!filmBlocksReply && repliesOpen && (
+        <div
+          data-chrome-rsvp
+          className="chrome-card sticky z-10 mx-auto mt-8 max-w-md p-3"
+          style={{
+            bottom: musicPresent
+              ? "calc(4.75rem + env(safe-area-inset-bottom))"
+              : "calc(0.75rem + env(safe-area-inset-bottom))",
+          }}
         >
-          {dict.cantMakeIt}
-        </button>
+          {declineArmed ? (
+            <div>
+              <p className="text-sm font-semibold">{dict.declineConfirmTitle}</p>
+              <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.declineConfirmBody}</p>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={onDecline}
+                  disabled={busy}
+                  className="chrome-danger min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"
+                >
+                  {dict.declineConfirmYes}
+                </button>
+                <button
+                  type="button"
+                  onClick={onCancelDecline}
+                  className="btn-gold min-h-11 flex-1 rounded-full px-4 py-2.5 text-sm font-bold"
+                >
+                  {dict.declineConfirmNo}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onChooseSeat}
+                className={`night-cta-gold min-h-14 w-full rounded-full px-6 py-4 text-base font-bold ${lang === "ar" ? "" : "tracking-wide"}`}
+              >
+                {/* Phase 3 (M3): a seatless guest confirms attendance —
+                    there is no seat to choose. */}
+                {hallViewOnly
+                  ? dict.seeTheHall
+                  : !hasSeating
+                    ? dict.confirmAttendance
+                    : guest.mode === "assigned"
+                      ? dict.confirmYourSeat
+                      : dict.chooseYourSeat}
+              </button>
+              <button
+                type="button"
+                onClick={onDecline}
+                disabled={busy}
+                className="chrome-ink-2 mx-auto mt-1 flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-4"
+              >
+                {dict.cantMakeIt}
+              </button>
+            </>
+          )}
+        </div>
       )}
-      {/* Step 5 (D4): the demo invitation's discreet funnel footer —
-          a visitor looking at the finished dinner can start from
-          its setup. Below the guest's own actions, small and
-          unobtrusive, so the invitation stays the guest's screen.
-          Real invitations render nothing here. */}
+      {/* Sample framing lives OUTSIDE the template art: a chrome
+          card below the guest's own actions, never copy inside the
+          invitation a host is judging. Real invitations: nothing. */}
       {isDemo && demoDuplicateHref && (
-        <p className="mx-auto mt-8 max-w-sm text-sm leading-relaxed opacity-70">
-          {dict.demoUseSetupWhat}{" "}
-          <Link href={demoDuplicateHref} className="inline-flex min-h-11 items-center font-semibold underline">
+        <div
+          data-sample-framing
+          className="chrome-card mx-auto mt-8 max-w-md p-4 text-start"
+        >
+          <p className="chrome-ink-2 text-sm leading-relaxed">
+            {dict.demoUseSetupWhat}
+          </p>
+          <Link
+            href={demoDuplicateHref}
+            className="chrome-btn-secondary mt-3 inline-flex min-h-11 items-center px-5 py-2.5 text-sm"
+          >
             {dict.demoUseSetup}
           </Link>
-        </p>
+        </div>
       )}
       </>)}
     </section>

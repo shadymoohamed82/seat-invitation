@@ -24,6 +24,45 @@ screens → before/after his eyes judge). The design-lead record
 below (base `71e86ed`) is kept as history; where it conflicts with
 this header, the header and the code win.
 
+**Invite35 invitation worlds (2026-12-30):** templates are
+distinct creative worlds; platform identity governs chrome
+only — sticky RSVP bar, entry ticket, states, ask and the
+general-link reply form speak one chrome grammar (chrome
+card/input, vivid primary, selected = ink + vivid tint, no
+opacity-as-ink). Wedding worlds: Linen Letter, Night of the
+Kosha, Dusk Bank, Winter Arch edition; launch occasions:
+Rose Garden, Party Poster, Violet Academic — material-exact
+in both modes, while light wedding designs follow the
+viewer's dark derivation on guest, studio and sample alike.
+Fonts are self-hosted OFL WOFF2, deduplicated flat under
+`public/fonts/` and carried as base64 text in
+`src/lib/fonts/` (materialised by
+`scripts/write-invite-fonts.ts`). Wedding worlds are
+labelled The Linen Letter رسالة الكتّان (`arch-ivory`), Night
+of the Kosha ليلة الكوشة (`garden-dusk`), The Dusk Bank
+ضفّة المغرب (`quiet-line`); Winter Arch (`winter-arch`) stays
+the seasonal edition. designIds are unchanged — labels only,
+mapping in `occasion-defaults.ts` (`WEDDING_WORLD_LABELS`) and
+i18n `designArchIvory/GardenDusk/QuietLine`. Template
+versioning: no per-template version field exists; the design
+document carries `v: 1` and the film carries `designId`, so a
+sent invitation keeps its stored design until the host
+switches (switch preserves all host content). Honest limit:
+restyling a world's art under the same designId would reach
+already-sent invitations — a future art revision that must not
+touch them needs a new designId or a version field then; no
+migration was made. Chapters are named افتحوا الليلة · إحنا ·
+الليلة ماشية إزاي · مكانكم · قولولنا جايين؟ (Open the night ·
+Us · How the night goes · Your place · Tell us — are you
+coming?), keys `chapterOpen/Us/Flow/Place/Reply`; existing
+heading keys speak the same names. Host sections (story,
+families, dress, doors, parking, children, gifts) reach every
+occasion through the ceremony feed — adding is the opt-in,
+off/absent leaves no ghost, `showInCeremony=false` hides all.
+Studio preview = published renderer with the viewer's dark
+derivation; a studio draft has no venue, so place truth is the
+host's map words, as published.
+
 **Design32 bold celebration landing (2026-12-30, approved
 proposal `design-bold-proposal-20261230`):** the public landing
 is one immersive scene panel — day sky in light, deep night in

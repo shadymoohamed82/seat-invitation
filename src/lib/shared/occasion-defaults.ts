@@ -115,3 +115,29 @@ export function occasionDefaults(
     ? OCCASION_DEFAULTS[eventType as OccasionKey]
     : null;
 }
+
+/**
+ * Wedding world labels (Invite35) — presentation names over the
+ * UNCHANGED catalogue designIds. Template versioning truth:
+ * there is no per-template version field; the design document
+ * carries `v: 1` (design-studio InvitationDesignDoc) and the
+ * film carries `designId`. A sent invitation keeps rendering
+ * its stored designId until the host switches it — no silent
+ * restyle of identity. Honest limit: restyling a world's ART
+ * under the same designId would reach already-sent invitations,
+ * because nothing pins an art version per event; a future art
+ * revision that must not touch sent invitations needs a new
+ * designId (additive, no migration) or a version field then.
+ */
+export const WEDDING_WORLD_LABELS: Record<
+  "arch-ivory" | "garden-dusk" | "quiet-line" | "winter-arch",
+  { worldEn: string; worldAr: string }
+> = {
+  "arch-ivory": { worldEn: "The Linen Letter", worldAr: "رسالة الكتّان" },
+  "garden-dusk": { worldEn: "Night of the Kosha", worldAr: "ليلة الكوشة" },
+  "quiet-line": { worldEn: "The Dusk Bank", worldAr: "ضفّة المغرب" },
+  "winter-arch": {
+    worldEn: "Winter Arch — Christmas Edition",
+    worldAr: "قوس الشتاء — إصدار الكريسماس",
+  },
+};

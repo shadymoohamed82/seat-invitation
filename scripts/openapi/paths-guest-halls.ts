@@ -107,7 +107,7 @@ export const guestHallPaths: ZodOpenApiPathsObject = {
   [`${T}/ask`]: {
     post: op(`${T}/ask`, {
       id: "guestAsk", tag: "Guest invitation", security: "guestToken", stub405: true,
-      summary: "Ask about your evening (guest Q&A, own record only)",
+      summary: "Ask about your invitation (guest Q&A, own record only)",
       description: "Answers from the guest's OWN record only: chips and classified questions answer deterministically at zero model calls; refusals (other guests, host-private, write requests, injection) are HTTP 200 answers, never an oracle. Only an unmatched free-text question may spend one model call, after the daily cap and budget guard. An unapproved general-link guest gets approval-status only. Q&A never writes and never messages the host.",
       body: guestAskBodySchema,
       response: payload({ answer: str(), known: bool(), source: str() }),

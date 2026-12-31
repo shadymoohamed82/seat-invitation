@@ -1,9 +1,22 @@
 /**
  * Wedding design catalogue — pure leaf (client-safe).
  *
- * Three own-identity designs a couple chooses between (the named
- * gap vs catalogue competitors, study-never-copy): each is a
- * measured 60-30-10 world (ground / ink / one accent), one distinct
+ * Invite35 (approved wedding-worlds proposal, 2026-12-30): the
+ * three catalogue ids are three wedding WORLDS, each a material
+ * and a ritual, never one skeleton recoloured —
+ *   arch-ivory  = The Linen Letter (رسالة الكتّان): daylight
+ *                 linen envelope, flap lifts, instant-print
+ *                 photo or pressed flower, Fraunces/Amiri names.
+ *   garden-dusk = Night of the Kosha (ليلة الكوشة): bottle-green
+ *                 velvet panels part to string lights and a rose
+ *                 arch, Playfair/Naskh names, families equal.
+ *   quiet-line  = The Dusk Bank (ضفّة المغرب): mashrabiya shadow
+ *                 slides aside to a dusk horizon and one lotus
+ *                 line, Archivo/Changa names, katb → zaffa stops.
+ *   winter-arch = Winter Arch, the seasonal edition, preserved.
+ * Ids never change (sent invitations keep their design); only the
+ * world each id opens into was rebuilt. Each is a measured
+ * 60-30-10 world (ground / ink / one accent), one distinct
  * element (the couple's names), one next step (open, then reply).
  * A design is presentation only — capability still branches on
  * data (hall/seating/meals/QR stay independent opt-ins, wedding
@@ -18,13 +31,16 @@
  * settings without tapping never re-themes an existing wedding.
  */
 import {
-  DEFAULT_EVENT_THEME,
   relativeLuminance,
   toDarkTheme,
   type VenueTheme,
 } from "@/lib/types";
 
 export type WeddingDesignId = "arch-ivory" | "garden-dusk" | "quiet-line" | "winter-arch";
+
+/** The world a design id opens into (Invite35). Presentation
+ *  vocabulary only — capability still branches on data. */
+export type WeddingWorldId = "linen" | "kosha" | "dusk-bank" | "winter";
 
 export interface WeddingDesign {
   id: WeddingDesignId;
@@ -33,6 +49,8 @@ export interface WeddingDesign {
   /** 60 ground / 30 ink / 10 accent, declared and contrast-tested. */
   theme: VenueTheme;
   ornament: "arch" | "botanical" | "line" | "winter";
+  /** Invite35 world this id renders as (ceremony composition). */
+  world: WeddingWorldId;
   /** How the couple's names are set — the one distinct element. */
   nameStyle: "script" | "serif" | "modern";
   seal: "round" | "square";
@@ -42,52 +60,73 @@ export interface WeddingDesign {
 
 export const WEDDING_DESIGNS: WeddingDesign[] = [
   {
-    // The house look, named: ivory paper, champagne gold, the arch.
+    // The Linen Letter: warm linen ground, sage-olive ink, blush
+    // note, gold only as a line. Daylight, couple-led, one link
+    // for all guests. Contrast: ink/linen 10.9:1, muted 6.3:1,
+    // dark derivation ink 11.5:1 / muted 7.2:1 — pinned in tests.
     id: "arch-ivory",
     nameKey: "designArchIvory",
     descKey: "designArchIvoryDesc",
-    theme: { ...DEFAULT_EVENT_THEME },
+    theme: {
+      bg: "#F3EDDC",
+      surface: "#FBF7EA",
+      ink: "#2E3520",
+      muted: "#4E5A38",
+      gold: "#A07C2C",
+      goldDeep: "#75591C",
+      burgundy: "#9A5B63",
+    },
     ornament: "arch",
+    world: "linen",
     nameStyle: "script",
     seal: "round",
     suggestedMusicTrackId: "golden-hour",
   },
   {
-    // A garden at dusk: sage-ivory ground, deep leaf ink, bronze
-    // accent, botanical sprigs, names in calm serif.
+    // Night of the Kosha: bottle-green velvet night in both modes
+    // (the night IS the design, like Winter Arch), ivory ink,
+    // string-light gold, one rose note. Grand, formal, families
+    // equal. Contrast: ivory/velvet 13.4:1, muted 10.0:1, gold
+    // text 8.1:1 — pinned in tests.
     id: "garden-dusk",
     nameKey: "designGardenDusk",
     descKey: "designGardenDuskDesc",
     theme: {
-      bg: "#F3F2E9",
-      surface: "#FBFAF3",
-      ink: "#2C382A",
-      muted: "#4F5E4A",
-      gold: "#8A6D3B",
-      goldDeep: "#6E5626",
-      burgundy: "#7A3B4F",
+      bg: "#0D2A20",
+      surface: "#14382B",
+      ink: "#F6EFE0",
+      muted: "#C7D5BF",
+      gold: "#D9B96A",
+      goldDeep: "#B08D3C",
+      burgundy: "#C4707F",
     },
     ornament: "botanical",
+    world: "kosha",
     nameStyle: "serif",
     seal: "round",
     suggestedMusicTrackId: "evening-garden",
   },
   {
-    // Minimal modern: paper white, ink, one hairline, names set
-    // plain and wide (Latin only — Arabic never letterspaced).
+    // The Dusk Bank: river-sand ground, deep dusk-teal ink,
+    // sunset gold, terracotta note; mashrabiya shadow over a
+    // dusk horizon, one lotus line. Contemporary Egyptian,
+    // multi-event (katb/iklil → zaffa as plain stops). Names set
+    // strong and wide (Latin only — Arabic never letterspaced).
+    // Contrast: ink/sand 10.0:1, muted 5.9:1 — pinned in tests.
     id: "quiet-line",
     nameKey: "designQuietLine",
     descKey: "designQuietLineDesc",
     theme: {
-      bg: "#FAFAF7",
-      surface: "#FFFFFF",
-      ink: "#1D1D1A",
-      muted: "#55554E",
-      gold: "#8C7A4A",
-      goldDeep: "#6E5E36",
-      burgundy: "#6D1A2D",
+      bg: "#F1E4CC",
+      surface: "#FAF0DC",
+      ink: "#24363B",
+      muted: "#46585C",
+      gold: "#A96F2E",
+      goldDeep: "#7C4F1D",
+      burgundy: "#8A4A3A",
     },
     ornament: "line",
+    world: "dusk-bank",
     nameStyle: "modern",
     seal: "square",
     suggestedMusicTrackId: "golden-hour",
@@ -114,6 +153,7 @@ export const WEDDING_DESIGNS: WeddingDesign[] = [
       burgundy: "#A63A50",
     },
     ornament: "winter",
+    world: "winter",
     nameStyle: "script",
     seal: "round",
     suggestedMusicTrackId: "evening-garden",
@@ -159,14 +199,28 @@ export function designThemeFor(
 ): VenueTheme {
   if (!isWeddingDesignId(designId)) return incoming;
   const design = resolveWeddingDesign(designId);
+  // A night world (Kosha velvet, Winter Arch) is exact in both
+  // modes — the night is the design, never re-derived paler.
+  if (relativeLuminance(design.theme.bg) < 0.2) return design.theme;
   return relativeLuminance(incoming.bg) < 0.2
     ? toDarkTheme(design.theme)
     : design.theme;
 }
 
+/** World for a design id; unknown/absent = the house world
+ *  (Linen Letter), exactly what a never-chosen wedding opens. */
+export function weddingWorldForDesignId(
+  designId: string | null | undefined,
+): WeddingWorldId {
+  return resolveWeddingDesign(designId).world;
+}
+
 /** Name typography per name setting; Arabic is never letterspaced
  *  or uppercased (joining script), it takes the serif setting.
- *  One source for catalogue designs and guest design shapes. */
+ *  One source for catalogue designs and guest design shapes.
+ *  Invite35: inside the ceremony the world CSS sets the display
+ *  face (Fraunces/Amiri, Playfair/Naskh, Archivo/Changa); this
+ *  class remains the picker/film fallback voice and the size. */
 export function nameStyleClass(
   nameStyle: WeddingDesign["nameStyle"],
   lang: "en" | "ar",

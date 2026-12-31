@@ -10,11 +10,11 @@
  * guest never sees a blank page while their link loads). No behaviour
  * change, no copy change.
  *
- * Lane D cohesion (2026-12-29): every state now sits inside the same
- * arch-framed scene the sealed invitation opens with — one distinct
- * element (the diamond marker + serif title), one next step, body
- * text on the verified chrome-ink-2 pair instead of opacity, and
- * 44px exits. A dead link still looks like this product, calmly.
+ * Invite35 Lane D: exits are platform chrome, not template art —
+ * one neutral chrome-card frame (vivid seat-dot, sans title,
+ * chrome-ink-2 body, 44px exits) for deleted/closed/invalid/
+ * removed/error, and a neutral skeleton that teaches no occasion's
+ * sealed shape to the others (audit §4 rows 23-25).
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
@@ -23,7 +23,6 @@ import {
   DelayedLoading,
   LoadingRegion,
   Skeleton,
-  TableConstellation,
 } from "@/components/shared/loading";
 import Link from "next/link";
 import identity from "@/components/identity33/identity.module.css";
@@ -39,9 +38,8 @@ function Toggles() {
   );
 }
 
-/** The framed scene every guest state shares: arch crown, inset
- *  hairline ring (spatial depth without decoration), diamond marker
- *  as the one distinct element, title as the page's h1. */
+/** The one chrome frame every guest state shares: platform card,
+ *  vivid seat-dot as the one distinct element, title as the h1. */
 function StateFrame({
   title,
   children,
@@ -52,18 +50,13 @@ function StateFrame({
   return (
     <main className={`mx-auto max-w-xl px-4 pb-16 pt-6 ${identity.scope}`}>
       <Toggles />
-      <section
-        className="card-live mt-6 px-6 pb-10 pt-14 text-center"
-        style={{
-          borderRadius: "10rem 10rem 1.5rem 1.5rem",
-          boxShadow:
-            "inset 0 0 0 1px var(--gold-hairline), 0 18px 44px -28px rgba(59,42,30,0.45)",
-        }}
-      >
-        <p aria-hidden="true" className="text-[10px]" style={{ color: "var(--vivid-deep)" }}>
-          ◆
-        </p>
-        <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight">
+      <section className="chrome-card mt-6 px-6 pb-10 pt-10 text-center">
+        <span
+          aria-hidden="true"
+          className="mx-auto block h-2.5 w-2.5 rounded-full border"
+          style={{ background: "var(--vivid)", borderColor: "var(--vivid-deep)" }}
+        />
+        <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight">
           {title}
         </h1>
         {children}
@@ -247,29 +240,20 @@ export function InviteLoadingSkeleton({
   return (
     <DelayedLoading>
     <main className={`mx-auto max-w-xl px-4 pb-16 pt-6 ${identity.scope}`}>
-      <LoadingRegion label={dict.nightBeingSet}>
+      <LoadingRegion label={dict.invitationOnItsWay}>
       <div className="flex justify-end gap-2">
         <Skeleton className="h-7 w-7 rounded-full" />
         <Skeleton className="h-7 w-20 rounded-full" />
       </div>
-      {/* The sealed card's own silhouette — arch crown, diamond
-          seal, names, one reply pill — so loading already looks
-          like the invitation it becomes (preview = published). */}
-      <div
-        className="card-live mt-6 flex flex-col items-center px-6 pb-10 pt-14"
-        style={{
-          borderRadius: "10rem 10rem 1.5rem 1.5rem",
-          boxShadow: "inset 0 0 0 1px var(--gold-hairline)",
-        }}
-      >
-        <Skeleton className="h-14 w-14 rotate-45 rounded-2xl" />
-        <Skeleton className="mt-8 h-3 w-40 rounded-full" />
-        <Skeleton className="mt-4 h-14 w-72 max-w-full rounded-2xl" />
-        <Skeleton className="mt-6 h-8 w-48 rounded-2xl" />
-        <Skeleton className="mt-4 h-4 w-64 max-w-full rounded-2xl" />
+      {/* Neutral chrome skeleton — title bar, fact lines, one reply
+          pill. No occasion's sealed object (arch/ribbon/candle/
+          certificate) is taught to the others while loading. */}
+      <div className="chrome-card mt-6 flex flex-col items-center px-6 pb-10 pt-10">
+        <Skeleton className="h-2.5 w-2.5 rounded-full" />
+        <Skeleton className="mt-6 h-8 w-64 max-w-full rounded-2xl" />
+        <Skeleton className="mt-4 h-4 w-48 max-w-full rounded-full" />
+        <Skeleton className="mt-3 h-4 w-56 max-w-full rounded-full" />
         <Skeleton className="mt-8 h-12 w-full max-w-xs rounded-full" />
-        <TableConstellation className="mt-8 w-full max-w-sm" />
-        <p className="chrome-ink-2 mt-4 text-sm font-semibold">{dict.nightBeingSet}</p>
       </div>
       </LoadingRegion>
     </main>

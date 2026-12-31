@@ -7,6 +7,37 @@ their original labels; no tags or releases are invented for them.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)
 
+- Invite35 invitation worlds (2026-12-30): wedding Linen
+  Letter / Night of the Kosha / Dusk Bank (+ Winter Arch
+  edition), engagement Rose Garden, birthday Party Poster,
+  graduation Violet Academic — each its own material, type
+  voice and opening ritual; platform chrome grammar governs
+  everything that does something (sticky RSVP bar, entry
+  ticket, states, ask, general-link reply form). Self-hosted
+  OFL WOFF2 fonts (19, deduplicated flat) are checked in as
+  base64 text in `src/lib/fonts/` and materialised into
+  `public/fonts/` by `scripts/write-invite-fonts.ts`
+  (prebuild/predev/pretest) — the OG-image precedent.
+- Invite35 Lane C system/data/copy/studio (2026-12-30):
+  silent drops closed — host-typed story,
+  families, dress, doors, parking, children and gifts (words +
+  https links) now reach every occasion renderer through the
+  ceremony feed (`occasionRichFromFeed` carries them; gifts
+  joined the feed, film on or off, `showInCeremony` privacy
+  unchanged). Copy voice per AUDIT §5: traditional defaults
+  replaced EN+AR, chapters named افتحوا الليلة / إحنا /
+  الليلة ماشية إزاي / مكانكم / قولولنا جايين؟ with EN mirrors
+  (`chapterOpen/Us/Flow/Place/Reply`), wedding worlds labelled
+  The Linen Letter رسالة الكتّان / Night of the Kosha
+  ليلة الكوشة / The Dusk Bank ضفّة المغرب over unchanged
+  designIds (arch-ivory/garden-dusk/quiet-line; winter-arch
+  stays the seasonal edition). Studio preview follows the
+  viewer's dark derivation like the guest page; template/
+  occasion switch preserves host content (pinned). No
+  per-template version field exists — sent invitations keep
+  their stored designId; restyling art under the same id
+  would reach them (honest limit, see DESIGN.md).
+
 - Identity34 one-identity deepening (2026-12-30): navigation
   grammar everywhere (named landmarks, 44px breadcrumbs that
   shorten to the parent on phones, spine menus with keyboard +

@@ -81,7 +81,9 @@ export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
   }),
   engagement: W({
     key: "engagement", layout: "ribbon", typeVoice: "serif", hero: "full-bleed",
-    palette: { ground: "#FBF3F5", ink: "#38202B", muted: "#7A5566", accent: "#8E3B5C", soft: "#F3DCE5" },
+    // Invite35 Rose Garden: dawn-rose material (board 03) —
+    // ink/muted/accent AA on ground and soft (tests pin ratios).
+    palette: { ground: "#FDEEF2", ink: "#571C33", muted: "#7A4459", accent: "#9C1C4E", soft: "#FFD9E6" },
     eyebrowKey: "worldEngagementEyebrow", inviteKey: "worldEngagementInvite",
     dateKey: "worldEngagementDate", venueKey: "worldEngagementVenue", noteKey: "worldEngagementNote",
     programmeKeys: ["worldEngagementProg1", "worldEngagementProg2", "worldEngagementProg3"],
@@ -107,7 +109,9 @@ export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
   }),
   birthday: W({
     key: "birthday", layout: "numeral", typeVoice: "modern", hero: "numeral-back",
-    palette: { ground: "#FFF6E9", ink: "#26332E", muted: "#54665C", accent: "#0F6B5C", soft: "#D9EDE4" },
+    // Invite35 Party Poster: warm ticket ground under the sunset
+    // field; facts sit on the ticket, accent text AA on both.
+    palette: { ground: "#FFF0D6", ink: "#571F10", muted: "#7A4A2B", accent: "#B83A1E", soft: "#FFE3B8" },
     eyebrowKey: "worldBirthdayEyebrow", inviteKey: "worldBirthdayInvite",
     dateKey: "worldBirthdayDate", venueKey: "worldBirthdayVenue", noteKey: "worldBirthdayNote",
     programmeKeys: ["worldBirthdayProg1", "worldBirthdayProg2", "worldBirthdayProg3"],
@@ -115,7 +119,9 @@ export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
   }),
   graduation: W({
     key: "graduation", layout: "certificate", typeVoice: "display", hero: "frame-top",
-    palette: { ground: "#F2F4F8", ink: "#1B2A44", muted: "#54637C", accent: "#274B73", soft: "#DCE4EF" },
+    // Invite35 Violet Academic: violet-night material, lavender
+    // plaque soft; ink/muted/accent AA on the night ground.
+    palette: { ground: "#1D1445", ink: "#EFEAFF", muted: "#C9B8FF", accent: "#9C7FF0", soft: "#2A1A6E" },
     eyebrowKey: "worldGraduationEyebrow", inviteKey: "worldGraduationInvite",
     dateKey: "worldGraduationDate", venueKey: "worldGraduationVenue", noteKey: "worldGraduationNote",
     programmeKeys: ["worldGraduationProg1", "worldGraduationProg2", "worldGraduationProg3"],

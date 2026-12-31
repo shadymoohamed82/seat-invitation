@@ -65,9 +65,13 @@ describe("design-depth C craft", () => {
   });
 
   it("seal/veil/typography craft present, names scale with card", () => {
-    expect(ceremonyCss).toContain(".sealStud");
-    expect(ceremonyCss).toContain("clamp(3.1rem, 15.5vw, 4.35rem)");
-    expect(ceremony).toContain("styles.eyebrowRow");
+    // Invite35 worlds: names scale per world voice, exact clamps.
+    expect(ceremonyCss).toContain("font-size: clamp(2.6rem, 12.5vw, 3.5rem)");
+    expect(ceremonyCss).toContain("font-size: clamp(2.3rem, 11vw, 3.1rem)");
+    expect(ceremonyCss).toContain(".eyebrowRow");
+    expect(ceremonyCss).toContain(".worldLinen .names");
+    expect(ceremonyCss).toContain(".worldKosha .names");
+    expect(ceremonyCss).toContain(".worldDusk .names");
     // Arabic names: taller line-height, never letterspaced.
     expect(ceremonyCss).toContain('html[dir="rtl"]) .names');
   });

@@ -272,7 +272,9 @@ describe("wedding invitation look (Shady 2026-12-14 priority)", () => {
   });
 
   it("reply verb copy is pure in both languages", () => {
-    expect(en.invitationReplyVerb).toMatch(/reply/i);
+    // Invite35 chapter voice, exact both languages.
+    expect(en.invitationReplyVerb).toBe("Tell us — are you coming?");
+    expect(ar.invitationReplyVerb).toBe("قولولنا جايين؟");
     expect(ar.invitationReplyVerb).not.toMatch(/[A-Za-z]/);
   });
 });

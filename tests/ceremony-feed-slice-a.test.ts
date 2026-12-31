@@ -5,7 +5,8 @@
  * reach the DEFAULT wedding ceremony even when the full film was
  * never enabled (adding is the opt-in; `enabled` governs only the
  * film phases). Privacy: an explicit showInCeremony=false hides
- * everything; the guest projection never carries gifts, hall
+ * everything; the guest projection carries the host's gifts
+ * chapter words + https gift links (Invite35), never hall
  * choice, phase internals, price or lock. No-photo parity: an
  * empty film feeds null, so the typographic ceremony stands alone
  * with no ghost sections. Occasion-agnostic shape: the same feed
@@ -91,13 +92,16 @@ describe("ceremony feed projection: added content reaches the default ceremony",
     expect(feed?.showMap).toBe(true);
   });
 
-  it("guest projection never carries gifts, thank-you draft, hall choice or phase internals", () => {
+  it("guest projection carries gifts chapter + https links, never thank-you draft, hall choice or phase internals", () => {
     const feed = ceremonyFeedFromFilm(richFilm(), "wedding");
     const wire = JSON.stringify(feed);
-    expect(wire).not.toContain("secret gift words");
-    expect(wire).not.toContain("gifts.example");
+    // Invite35: the host's gifts chapter is guest content, exact.
+    expect(feed?.giftsEn).toBe("secret gift words");
+    expect(feed?.giftLinks).toEqual([
+      { label: "Registry", url: "https://gifts.example/x" },
+    ]);
     expect(wire).not.toContain("secret thank-you draft");
-    for (const key of ["giftLinks", "hallChoice", "hallPhoto", "phaseMode", "saveTheDateUntil", "enabled", "price", "lock"]) {
+    for (const key of ["hallChoice", "hallPhoto", "phaseMode", "saveTheDateUntil", "enabled", "price", "lock"]) {
       expect(feed).not.toHaveProperty(key);
     }
   });

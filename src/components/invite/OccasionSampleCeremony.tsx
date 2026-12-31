@@ -9,6 +9,14 @@
  * stays silent by default — dignity before spectacle); a real
  * invitation without them recomposes cleanly. Always closed: the
  * tap is the showcase, so it replays on every visit.
+ *
+ * Dark parity (Invite35 union): the occasion worlds are material
+ * objects (Rose Garden dawn, Party Poster sunset, Violet
+ * Academic night) exact in both modes — the guest ceremony
+ * itself takes no viewer-dark derivation, so the sample invents
+ * none either; sample and guest link render the identical
+ * palette. (The wedding sample differs: its guest page derives
+ * light designs dark, so WeddingSampleCeremony follows suit.)
  */
 import { useLang } from "@/components/LanguageProvider";
 import { OCCASION_WORLDS } from "@/lib/shared/occasion-worlds";

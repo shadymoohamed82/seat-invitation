@@ -96,7 +96,7 @@ describe("guest occasion ceremony honours the editor", () => {
       sectionOrder: ["countdown"], hiddenSections: [],
     })).not.toContain("countdown");
   });
-  it("feed projects to occasion rich with order/hidden/note, no gifts", () => {
+  it("feed projects to occasion rich with order/hidden/note and the gifts chapter", () => {
     const film = {
       ...emptyWeddingFilm(),
       program: [{ time: "19:00", labelEn: "Welcome", labelAr: "الاستقبال" }],
@@ -115,7 +115,8 @@ describe("guest occasion ceremony honours the editor", () => {
     expect(rich.locationNote).toBe("Parking beside the gate");
     expect(rich.sectionOrder).toEqual(["gallery", "programme"]);
     expect(rich.hiddenSections).toEqual(["music"]);
-    expect(JSON.stringify(rich)).not.toContain("secret-gift-words");
+    // Invite35: the gifts chapter reaches the occasion guest.
+    expect(rich.gifts).toBe("secret-gift-words");
   });
 });
 

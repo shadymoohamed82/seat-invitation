@@ -9,7 +9,10 @@
  * film switch. Persona-true fix: ADDING is the opt-in. What the
  * couple added feeds the default ceremony; `film.enabled` keeps
  * governing only the full film (save-the-date / thank-you phases,
- * gifts, hall presentation). The explicit privacy switch is
+ * hall presentation). Invite35: gifts joined the feed — host-typed
+ * gifts/story/families/dress/doors/parking/children were silently
+ * dropped for engagement/birthday/graduation (and gifts for
+ * film-off weddings), AUDIT S1. The explicit privacy switch is
  * `showInCeremony` (default true, legacy rows included): false =
  * private draft, guests get the typographic ceremony alone.
  *
@@ -21,7 +24,7 @@
  *
  * Guest boundary law: this projection is the ONLY film-derived
  * shape a guest surface may receive for the ceremony. It never
- * carries gifts/gift links, hall choice/photo, phase internals,
+ * carries hall choice/photo, phase internals,
  * price, lock or registration state. Every field is re-validated
  * here (defense in depth over the stored-row validation): photos
  * are capped data-URL images, music resolves through the bundled
@@ -35,6 +38,7 @@ import {
   weddingPhotoBytes,
   weddingTrack,
   effectivePhotos,
+  MAX_GIFT_LINKS,
   MAX_WEDDING_PHOTOS,
   MAX_WEDDING_PHOTO_BYTES,
   type WeddingFilm,
@@ -89,6 +93,11 @@ export interface CeremonyFeed {
   parkingAr: string;
   childrenEn: string;
   childrenAr: string;
+  /** Gifts, display-only: host words + https links (Invite35 —
+   *  adding them is the opt-in, every occasion, film on or off). */
+  giftsEn: string;
+  giftsAr: string;
+  giftLinks: { label: string; url: string }[];
   /** The couple's section choices; off stays off. */
   showCountdown: boolean;
   showMap: boolean;
@@ -188,6 +197,14 @@ export function ceremonyFeedFromFilm(
     parkingAr: clean(film.parkingAr, 600),
     childrenEn: clean(film.childrenEn, 600),
     childrenAr: clean(film.childrenAr, 600),
+    giftsEn: clean(film.giftsEn, 600),
+    giftsAr: clean(film.giftsAr, 600),
+    giftLinks: (film.giftLinks ?? [])
+      .slice(0, MAX_GIFT_LINKS)
+      .flatMap((link) => {
+        const url = httpsOrNull(link?.url);
+        return url ? [{ label: clean(link?.label, 80) || url, url }] : [];
+      }),
     showCountdown: film.showCountdown !== false,
     showMap: film.showMap !== false,
     sectionOrder: [...(film.sectionOrder ?? [])],
@@ -205,11 +222,12 @@ export function ceremonyFeedFromFilm(
     feed.mapQuery !== "" ||
     feed.sectionOrder.length > 0 ||
     feed.hiddenSections.length > 0 ||
+    feed.giftLinks.length > 0 ||
     [
       feed.familiesEn, feed.familiesAr, feed.storyEn, feed.storyAr,
       feed.doorsTime, feed.locationNoteEn, feed.locationNoteAr,
       feed.dressEn, feed.dressAr, feed.parkingEn, feed.parkingAr,
-      feed.childrenEn, feed.childrenAr,
+      feed.childrenEn, feed.childrenAr, feed.giftsEn, feed.giftsAr,
     ].some(Boolean);
   return hasContent ? feed : null;
 }
@@ -234,6 +252,8 @@ export interface LocalizedCeremonyRich {
   doorsTime?: string;
   parking?: string;
   children?: string;
+  gifts?: string;
+  giftLinks: { label: string; url: string }[];
   mapsUrl: string | null;
   musicSrc: string | null;
   showCountdown: boolean;
@@ -269,6 +289,8 @@ export function localizeCeremonyFeed(
     doorsTime: feed.doorsTime || undefined,
     parking: pick(feed.parkingEn, feed.parkingAr),
     children: pick(feed.childrenEn, feed.childrenAr),
+    gifts: pick(feed.giftsEn ?? "", feed.giftsAr ?? ""),
+    giftLinks: feed.giftLinks ?? [],
     mapsUrl: feed.mapsUrl,
     musicSrc: feed.musicSrc,
     showCountdown: feed.showCountdown,
@@ -285,11 +307,22 @@ export function localizeCeremonyFeed(
  * Occasion-ceremony rich props from the localized feed (slice A):
  * the one projection both guest surfaces and the settings live
  * preview share, so what the host previews is what guests open.
- * Still guest-safe: no gifts, hall choice, price or lock state.
+ * Invite35: carries EVERY host section (story, families, dress,
+ * doors, parking, children, gifts) — the earlier narrow shape
+ * silently dropped them for engagement/birthday/graduation.
+ * Still guest-safe: no hall choice, price or lock state.
  */
 export interface OccasionRich {
   photos: { src: string; caption?: string }[];
   programme: { time: string; label: string; mapsUrl?: string }[];
+  story?: string;
+  families?: string;
+  dress?: string;
+  doorsTime?: string;
+  parking?: string;
+  children?: string;
+  gifts?: string;
+  giftLinks: { label: string; url: string }[];
   mapsUrl: string | null;
   mapQuery: string;
   locationNote?: string;
@@ -305,6 +338,14 @@ export function occasionRichFromFeed(rich: LocalizedCeremonyRich): OccasionRich 
   return {
     photos: rich.photos,
     programme: rich.programme,
+    story: rich.story,
+    families: rich.families,
+    dress: rich.dress,
+    doorsTime: rich.doorsTime,
+    parking: rich.parking,
+    children: rich.children,
+    gifts: rich.gifts,
+    giftLinks: rich.giftLinks ?? [],
     mapsUrl: rich.mapsUrl,
     mapQuery: rich.mapQuery,
     locationNote: rich.locationNote,

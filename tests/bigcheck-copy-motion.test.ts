@@ -67,7 +67,8 @@ describe("occasion motion parity with wedding", () => {
     expect(occ).toContain("setInstant(true)");
     expect(occ).toContain("motion.pressable");
     const sections = read("src/components/invite/OccasionCeremonySections.tsx");
-    expect(sections.match(/data-reveal/g)?.length).toBe(3);
+    // Invite35 restored chapters reveal too: 6 reveal blocks.
+    expect(sections.match(/data-reveal/g)?.length).toBe(6);
     expect(sections).toContain("motion.pressable");
     expect(sections).toContain("motion.lift");
     // Reduced-motion still is the shared motion module's contract.
@@ -79,7 +80,7 @@ describe("occasion motion parity with wedding", () => {
     // T1: wedding calendar is a quiet 44px text link (reply is
     // the one gold verb); occasion keeps its pill.
     expect(read("src/components/invite/WeddingCeremony.tsx")).toContain(
-      "motion.pressable} inline-flex min-h-11 items-center text-sm font-semibold underline");
+      "motion.pressable} inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4");
     expect(read("src/components/invite/OccasionCeremony.tsx")).toContain(
       "motion.pressable} pill-action inline-flex min-h-11 items-center rounded-full border px-5 py-2.5");
   });

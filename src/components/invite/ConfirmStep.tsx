@@ -16,7 +16,7 @@ import { formatPartyEcho, mealDisplayName } from "@/lib/i18n-client";
 import { hasWebGL } from "@/lib/shared/webgl";
 import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { PlateIcon } from "@/components/icons";
-import { eyebrowGold, type Event, type Guest, type HallFeature, type TableWithSeats, type VenueTheme } from "@/lib/types";
+import type { Event, Guest, HallFeature, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 
 export default function ConfirmStep({
@@ -162,13 +162,13 @@ export default function ConfirmStep({
 
   return (
     <section className="rise mt-4" data-chapter="reply">
-      <p className="eyebrow text-center" style={{ color: eyebrowGold(theme) }}>
+      <p className="eyebrow text-center" style={{ color: theme.muted }}>
         {dict.almostThere}
       </p>
       <h2 className="font-extrabold tracking-tight mt-2 text-center text-3xl">
         {hasSeating ? dict.confirmYourSeat : dict.confirmAttendance}
       </h2>
-      <p data-addressee dir="auto" className="mt-2 break-words text-center font-serif text-lg font-semibold [overflow-wrap:anywhere]">
+      <p data-addressee dir="auto" className="mt-2 break-words text-center text-lg font-bold [overflow-wrap:anywhere]">
         {dict.ceremonyForGuest.replace("{name}", guest.name)}
       </p>
       {notice && (
@@ -204,7 +204,7 @@ export default function ConfirmStep({
           </div>
         </div>
       ) : (
-      <div className="mt-6 rounded-2xl border p-6 shadow-md" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
+      <div className="chrome-card mt-6 p-6">
         {/* v1.5 (P0-2): the card and the note field use the venue's
             surface, not fixed white — see InviteScreen for why.
             Phase 3 (M3): a seatless guest has no seat summary, no
@@ -230,13 +230,12 @@ export default function ConfirmStep({
           <button
             type="button"
             onClick={() => setShow3D(true)}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border-2 px-6 py-3.5 text-sm font-bold"
-            style={{ borderColor: `${theme.gold}aa`, color: theme.ink }}
+            className="chrome-btn-secondary mt-4 flex min-h-11 w-full items-center justify-center gap-2 px-6 py-3.5 text-sm"
           >
             {dict.viewMyTable3D}
           </button>
         ) : (
-          <p className="mt-4 text-center text-sm opacity-70">
+          <p className="chrome-ink-2 mt-4 text-center text-sm leading-relaxed">
             {!threeDAvailable ? (
               dict.threeDUnavailable
             ) : (
@@ -245,8 +244,7 @@ export default function ConfirmStep({
                 <button
                   type="button"
                   onClick={() => setThreeDFailed(false)}
-                  className="inline-flex min-h-11 items-center px-2 font-bold underline"
-                  style={{ color: theme.ink }}
+                  className="inline-flex min-h-11 items-center px-2 font-bold underline underline-offset-4"
                 >
                   {dict.tryAgain}
                 </button>
@@ -255,7 +253,7 @@ export default function ConfirmStep({
           </p>
         ))}
         {shortfall && (
-          <div className="mt-4 rounded-xl border p-4" style={{ borderColor: `${theme.gold}66` }}>
+          <div className="chrome-border mt-4 rounded-xl border p-4">
             <p className="text-sm font-semibold">
               {dict.partyShortfallTitle
                 .replace("{held}", String(heldCount))
@@ -266,8 +264,7 @@ export default function ConfirmStep({
               <select
                 value={partyComing ?? heldCount}
                 onChange={(e) => onPartyComing(Number(e.target.value))}
-                className="mt-2 w-full rounded-xl border px-4 py-3 text-base"
-                style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+                className="chrome-input mt-2 min-h-11 w-full px-4 py-3 text-base"
               >
                 {comingOptions.map((n) => (
                   <option key={n} value={n}>
@@ -276,7 +273,7 @@ export default function ConfirmStep({
                 ))}
               </select>
             </label>
-            <p className="mt-2 text-[13px] opacity-75">{dict.comingCountHint}</p>
+            <p className="chrome-ink-2 mt-2 text-[13px] leading-relaxed">{dict.comingCountHint}</p>
           </div>
         )}
         {/* Phase 3 (M3): the meal section exists only when the event
@@ -287,32 +284,33 @@ export default function ConfirmStep({
             <h3 className="mt-6 font-extrabold tracking-tight text-xl">{dict.chooseYourMeal}</h3>
             <div className="mt-4 grid grid-cols-2 gap-4" role="group" aria-label={dict.chooseYourMeal} aria-describedby={hasMeals && !meal ? "meal-required-hint" : undefined}>
               {event.mealOptions.map((m) => (
-                // Step 8 (F P9a): the meal picker ceremony — the plate
-                // mark above the name, a gold selected state, and a
-                // check. A plain border change was the whole ceremony
-                // before; the meal is the guest's last choice before
-                // the ticket, so the pick reads as a pick.
+                // Meal picker: plate mark, chrome selected state
+                // (ink border + vivid tint + vivid check — selected
+                // never wears the primary fill), so the pick reads
+                // as a pick without competing with Confirm.
                 <button
                   key={m}
                   type="button"
                   onClick={() => onMeal(m)}
                   aria-pressed={meal === m}
-                  className="relative min-h-11 break-words rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md [overflow-wrap:anywhere]"
-                  style={{
-                    borderColor: meal === m ? theme.gold : `${theme.gold}44`,
-                    background: meal === m ? `${theme.gold}22` : "transparent",
-                  }}
+                  className="chrome-border relative min-h-11 break-words rounded-2xl border-2 p-4 text-center font-semibold transition [overflow-wrap:anywhere]"
+                  style={
+                    meal === m
+                      ? {
+                          borderColor: "var(--chrome-ink)",
+                          background:
+                            "color-mix(in srgb, var(--vivid) 22%, var(--chrome-surface))",
+                        }
+                      : undefined
+                  }
                 >
-                  <span
-                    className="mb-2 block"
-                    style={{ color: meal === m ? theme.gold : undefined }}
-                  >
+                  <span className="mb-2 block">
                     <PlateIcon className="mx-auto h-7 w-7" />
                   </span>
                   {meal === m && (
                     <span
                       className="absolute end-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold"
-                      style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
+                      style={{ background: "var(--vivid)", color: "var(--vivid-ink)", border: "1px solid var(--vivid-deep)" }}
                       aria-hidden
                     >
                       ✓
@@ -338,8 +336,7 @@ export default function ConfirmStep({
                     onAnswers({ ...answers, [q]: e.target.value })
                   }
                   maxLength={200}
-                  className="mt-2 w-full rounded-xl border px-4 py-3 text-base"
-                  style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+                  className="chrome-input mt-2 min-h-11 w-full px-4 py-3 text-base"
                 />
               </label>
             ))}
@@ -360,18 +357,23 @@ export default function ConfirmStep({
             <span aria-hidden="true" className="ms-1">⌄</span>
           </summary>
           <div className="mt-2">
-          <p className="mt-1 text-sm opacity-70">
+          <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">
             {hasSeating ? dict.accessChoiceTitle : dict.accessChoiceTitleSeatless}
           </p>
           <div className="mt-3 space-y-2">
             {accessOptions.map(([value, label]) => (
               <label
                 key={String(value)}
-                className="flex min-h-11 items-center gap-2 rounded-xl border p-3 text-sm font-semibold"
-                style={{
-                  borderColor: accessRequest === value ? theme.gold : `${theme.gold}44`,
-                  background: accessRequest === value ? `${theme.gold}22` : "transparent",
-                }}
+                className="chrome-border flex min-h-11 items-center gap-2 rounded-xl border-2 p-3 text-sm font-semibold"
+                style={
+                  accessRequest === value
+                    ? {
+                        borderColor: "var(--chrome-ink)",
+                        background:
+                          "color-mix(in srgb, var(--vivid) 22%, var(--chrome-surface))",
+                      }
+                    : undefined
+                }
               >
                 <input
                   type="radio"
@@ -392,14 +394,13 @@ export default function ConfirmStep({
             value={note}
             onChange={(e) => onNote(e.target.value)}
             maxLength={280}
-            className="mt-2 w-full rounded-xl border px-4 py-3 text-base"
-            style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+            className="chrome-input mt-2 min-h-11 w-full px-4 py-3 text-base"
           />
         </label>
         {/* Door mode (§2): what the night will ask at the door —
             read before the guest taps confirm. */}
-        <div data-sticky-reply className="sticky z-10 mt-6 rounded-3xl border p-3 shadow-lg" style={{ background: theme.surface, borderColor: `${theme.gold}44`, bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
-        <p className="text-center text-sm opacity-80">{doorLine}</p>
+        <div data-sticky-reply className="sticky z-10 -mx-3 mt-6 rounded-3xl p-3" style={{ background: "var(--chrome-surface)", boxShadow: "0 -1px 0 var(--chrome-line), var(--identity-card-shadow)", bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
+        <p className="chrome-ink-2 text-center text-sm leading-relaxed">{doorLine}</p>
         <button
           type="button"
           onClick={onConfirm}
@@ -427,14 +428,14 @@ export default function ConfirmStep({
             Phase 3 (M3): only when meals exist — with no meals the
             button is never meal-disabled. */}
         {hasMeals && !meal && !busy && (
-          <p id="meal-required-hint" className="mt-2 text-center text-sm opacity-80">{dict.pickMealFirst}</p>
+          <p id="meal-required-hint" className="chrome-ink-2 mt-2 text-center text-sm">{dict.pickMealFirst}</p>
         )}
         {/* Phase 3 (M3): no seat to change on a seatless event. */}
         {hasSeating && guest.mode !== "assigned" && (
           <button
             type="button"
             onClick={onChangeSeat}
-            className="mt-2 flex min-h-11 w-full items-center justify-center text-sm underline opacity-70"
+            className="chrome-ink-2 mt-2 flex min-h-11 w-full items-center justify-center text-sm font-semibold underline underline-offset-4"
           >
             {dict.changeSeat}
           </button>

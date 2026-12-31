@@ -1,7 +1,7 @@
 /**
  * Guest Q&A (Wave 4 Slice 5, AI Stage 2) — pure rules, client-safe.
  *
- * "Ask about your evening": the guest meets their own evening,
+ * "Ask about your invitation": the guest meets their own invitation,
  * answered — seat, meal, time, venue — from their OWN record
  * only. Chips are deterministic record lookups (zero Gemini
  * calls, works with the model down or the quota shed); free text
@@ -238,7 +238,7 @@ export function buildGuestQaPrompt(
   language: "en" | "ar",
 ): string {
   const lines = [
-    `You answer one guest's question about their own evening at a private event.`,
+    `You answer one guest's question about their own invitation to a private event.`,
     `Answer in ${language === "ar" ? "Arabic" : "English"} only, at most 60 words, warm and plain.`,
     `Use ONLY these facts. If they do not answer the question, reply exactly {"text":"[UNSURE]"}. Never invent a fact, a name, a time, a place, or a contact.`,
     `Facts:`,

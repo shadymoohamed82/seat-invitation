@@ -5,17 +5,23 @@ import { MASTERPIECE_KEYS, galleryKeysForPersona } from "@/lib/shared/reimagine"
 
 const read = (p: string) => readFileSync(p, "utf8");
 
-function hue(hex: string): number {
-  const n = parseInt(hex.slice(1), 16);
-  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-  if (d === 0) return 0;
-  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return ((h * 60) + 360) % 360;
+/** CIE76 ΔE in Lab — perceptual colour distance. Invite35:
+ *  wedding gold vs Party Poster vermilion sit 28° apart in hue
+ *  but ΔE 41.6 apart perceptually (dark gold-brown vs bright
+ *  red-orange); hue alone misjudges warm pairs, ΔE does not. */
+function lab(hex: string): [number, number, number] {
+  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const xyz = [
+    (rgb[0] * 0.4124 + rgb[1] * 0.3576 + rgb[2] * 0.1805) / 0.95047,
+    rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722,
+    (rgb[0] * 0.0193 + rgb[1] * 0.1192 + rgb[2] * 0.9505) / 1.08883,
+  ].map((t) => (t > 0.008856 ? t ** (1 / 3) : 7.787 * t + 16 / 116));
+  return [116 * xyz[1] - 16, 500 * (xyz[0] - xyz[1]), 200 * (xyz[1] - xyz[2])];
 }
-const hueGap = (a: string, b: string) => {
-  const d = Math.abs(hue(a) - hue(b));
-  return Math.min(d, 360 - d);
+const deltaE = (a: string, b: string) => {
+  const [la, lb] = [lab(a), lab(b)];
+  return Math.hypot(la[0] - lb[0], la[1] - lb[1], la[2] - lb[2]);
 };
 
 describe("T1-T4 masterpiece templates (2026-12-20)", () => {
@@ -29,12 +35,16 @@ describe("T1-T4 masterpiece templates (2026-12-20)", () => {
     expect(new Set(worlds.map((w) => w.layout)).size).toBe(4);
     expect(new Set(worlds.map((w) => w.hero)).size).toBe(4);
     expect(new Set(worlds.map((w) => w.typeVoice)).size).toBe(4);
-    // One accent per world (reel lesson) and accents are not the
-    // same warm-gold family recoloured: pairwise hue gap >= 35deg.
+    // One accent per world (reel lesson), exact Invite35 values,
+    // and accents are not one family recoloured: pairwise
+    // perceptual distance ΔE >= 35 (measured min 41.2).
+    expect(worlds.map((w) => w.palette.accent)).toEqual([
+      "#8A651F", "#9C1C4E", "#B83A1E", "#9C7FF0",
+    ]);
     for (let i = 0; i < worlds.length; i++)
       for (let j = i + 1; j < worlds.length; j++)
         expect(
-          hueGap(worlds[i].palette.accent, worlds[j].palette.accent),
+          deltaE(worlds[i].palette.accent, worlds[j].palette.accent),
           `${worlds[i].key} vs ${worlds[j].key} accent`,
         ).toBeGreaterThanOrEqual(35);
   });

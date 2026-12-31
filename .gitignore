@@ -18,3 +18,6 @@ public/og-graduation.png
 
 # Generated at build time by scripts/write-favicon-ico.ts (bytes live as text in src/lib/favicon-ico-b64.ts)
 public/favicon.ico
+
+# Generated at build/dev/test time by scripts/write-invite-fonts.ts (bytes live as text in src/lib/fonts/*-b64.ts)
+public/fonts/*.woff2

@@ -1,0 +1,265 @@
+/* Invite35 occasion worlds — three distinct material worlds,
+   not one card recoloured (boards 2026-12-30: Rose Garden /
+   Party Poster / Violet Academic; typography + backgrounds
+   proposals). Display faces carry emotion, Manrope / IBM Plex
+   Sans Arabic carry facts; a decorative face never explains a
+   date, address or button. Script faces are NAMES ONLY.
+   Atmosphere, not wallpaper: dawn-rose mesh, sunset field with
+   confetti in the material, violet night with crest glow.
+   Every text zone is calm and AA at its brightest point
+   (ratios pinned in tests/invite35-occasions.test.ts).
+   One signature move per world, then stillness; reduced-motion
+   = final frame. Fonts self-hosted OFL WOFF2 (public/fonts),
+   browser fetches only the faces a world actually uses. */
+
+@font-face { font-family: "Alex Brush"; src: url("/fonts/alex-brush-latin-400.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2019, U+0026; }
+@font-face { font-family: "Aref Ruqaa"; src: url("/fonts/aref-ruqaa-arabic-700.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Archivo"; src: url("/fonts/archivo-latin-800.woff2") format("woff2"); font-weight: 800; font-display: swap; unicode-range: U+0000-00FF; }
+@font-face { font-family: "Archivo"; src: url("/fonts/archivo-latin-900.woff2") format("woff2"); font-weight: 900; font-display: swap; unicode-range: U+0000-00FF; }
+@font-face { font-family: "Marhey"; src: url("/fonts/marhey-arabic-700.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Cinzel"; src: url("/fonts/cinzel-latin-700.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF; }
+@font-face { font-family: "Noto Kufi Arabic"; src: url("/fonts/noto-kufi-arabic-arabic-800.woff2") format("woff2"); font-weight: 800; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Manrope"; src: url("/fonts/manrope-latin-500.woff2") format("woff2"); font-weight: 500; font-display: swap; unicode-range: U+0000-00FF; }
+@font-face { font-family: "Manrope"; src: url("/fonts/manrope-latin-700.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF; }
+@font-face { font-family: "Manrope"; src: url("/fonts/manrope-latin-800.woff2") format("woff2"); font-weight: 800; font-display: swap; unicode-range: U+0000-00FF; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/ibm-plex-sans-arabic-arabic-400.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/ibm-plex-sans-arabic-arabic-600.woff2") format("woff2"); font-weight: 600; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("/fonts/ibm-plex-sans-arabic-arabic-700.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+
+/* Facts voice — dates, places, programme, details, buttons. */
+.facts { font-family: "Manrope", system-ui, sans-serif; }
+html[dir="rtl"] .facts {
+  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+/* ——— World material (the whole invitation sheet) ——— */
+.world {
+  position: relative;
+  border-radius: 30px;
+  padding: 0.85rem 0.85rem 2.2rem;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 30px 60px -32px rgba(20, 8, 24, 0.55);
+}
+/* Grain ≤6% behind text, CSS only. */
+.world::before {
+  content: ""; position: absolute; inset: 0; z-index: 0;
+  pointer-events: none; opacity: 0.05;
+  background-image: radial-gradient(circle, currentColor 0.6px, transparent 0.7px);
+  background-size: 5px 5px;
+}
+.world > * { position: relative; z-index: 1; }
+
+.worldEngagement {
+  color: var(--occ-ink);
+  background:
+    radial-gradient(380px 300px at 50% -30px, #fff0d6, transparent 58%),
+    radial-gradient(340px 340px at 95% 100%, #e87aa5, transparent 58%),
+    linear-gradient(180deg, #fff3e8, #ffd9e6 58%, #f4a9c4);
+}
+.worldBirthday {
+  color: #fff8ec;
+  background:
+    radial-gradient(circle at 12% 8%, #ffe45e 0 5px, transparent 6px),
+    radial-gradient(circle at 88% 6%, #7dd7ff 0 6px, transparent 7px),
+    radial-gradient(circle at 78% 30%, #ff8ac2 0 5px, transparent 6px),
+    radial-gradient(circle at 6% 42%, #c8f542 0 4px, transparent 5px),
+    radial-gradient(circle at 94% 58%, #ffe45e 0 4px, transparent 5px),
+    radial-gradient(circle at 10% 82%, #7dd7ff 0 5px, transparent 6px),
+    radial-gradient(420px 340px at 90% -5%, #ffb03a, transparent 58%),
+    linear-gradient(165deg, #ff5a3c, #f43f5e 68%, #c81e5b);
+}
+.worldGraduation {
+  color: var(--occ-ink);
+  background:
+    radial-gradient(420px 300px at 50% -50px, #6d4bd8, transparent 62%),
+    radial-gradient(320px 320px at 95% 105%, #2a1a6e, transparent 60%),
+    linear-gradient(180deg, #1d1445, #100a2e 75%);
+}
+/* A confirmed host design re-skins the material from its own
+   palette vars — the world's silhouette stays, its colours are
+   the host's choice. */
+.world[data-design] {
+  color: var(--occ-ink);
+  background:
+    radial-gradient(380px 300px at 50% -30px, var(--occ-soft), transparent 58%),
+    linear-gradient(180deg, var(--occ-ground), var(--occ-soft) 130%);
+}
+
+/* Hero card inside the material. */
+.heroCard { background: transparent; box-shadow: none; }
+.worldEngagement .heroCard {
+  border-radius: 999px 999px 26px 26px;
+  border: 1px solid color-mix(in srgb, var(--occ-accent) 38%, transparent);
+  background: linear-gradient(180deg, rgba(255, 248, 236, 0.82), rgba(255, 217, 230, 0.45));
+}
+.worldEngagement .heroCard::after {
+  /* Garden arch, drawn inside the card edge. */
+  content: ""; position: absolute; inset: 12px; pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--occ-accent) 34%, transparent);
+  border-radius: 999px 999px 20px 20px;
+}
+.worldBirthday .heroCard { border: 0; border-radius: 26px; color: #fff8ec; }
+.worldBirthday [data-part="photo"] { background: #fff8ec; padding-bottom: 0.6rem; }
+.worldGraduation .heroCard {
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--occ-accent) 55%, transparent);
+  background: linear-gradient(180deg, rgba(42, 26, 110, 0.55), rgba(16, 10, 46, 0.35));
+  box-shadow: 0 0 44px -12px rgba(109, 75, 216, 0.75);
+}
+
+/* ——— Names: one display voice per world, wrap by word only ——— */
+.nameFit {
+  display: block;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  text-wrap: balance;
+}
+.nameLong { font-size: calc(var(--ns) * 0.8) !important; }
+.nameVeryLong { font-size: calc(var(--ns) * 0.64) !important; }
+
+/* Engagement: Alex Brush / Aref Ruqaa — names only, nowhere else. */
+.nameRose {
+  --ns: clamp(3.3rem, 15vw, 4.4rem);
+  font-family: "Alex Brush", cursive; font-weight: 400;
+  font-size: var(--ns); line-height: 1.18;
+}
+html[dir="rtl"] .nameRose {
+  --ns: clamp(2.7rem, 12.5vw, 3.6rem);
+  font-family: "Aref Ruqaa", serif; font-weight: 700;
+  letter-spacing: 0; text-transform: none; line-height: 1.55;
+}
+/* Birthday: Archivo 900 poster / Marhey 700. */
+.namePoster {
+  --ns: clamp(2.9rem, 13.5vw, 4.1rem);
+  font-family: "Archivo", system-ui, sans-serif; font-weight: 900;
+  font-size: var(--ns); line-height: 0.98;
+  letter-spacing: -0.015em; text-transform: uppercase;
+}
+html[dir="rtl"] .namePoster {
+  --ns: clamp(2.8rem, 13vw, 3.9rem);
+  font-family: "Marhey", system-ui, sans-serif; font-weight: 700;
+  letter-spacing: 0; text-transform: none; line-height: 1.4;
+}
+/* Graduation: Cinzel 700 engraved / Noto Kufi 800. Sized so a
+   long word fits whole at 390px — never a mid-word break. */
+.nameCrest {
+  --ns: clamp(1.95rem, 8.6vw, 2.75rem);
+  font-family: "Cinzel", serif; font-weight: 700;
+  font-size: var(--ns); line-height: 1.22;
+  letter-spacing: 0.04em; text-transform: uppercase;
+}
+html[dir="rtl"] .nameCrest {
+  --ns: clamp(2.3rem, 10.5vw, 3.2rem);
+  font-family: "Noto Kufi Arabic", system-ui, sans-serif; font-weight: 800;
+  letter-spacing: 0; text-transform: none; line-height: 1.5;
+}
+
+/* Chapter titles take the display voice (never the script). */
+.chapterTitle { font-size: 1.45rem; line-height: 1.25; }
+.worldBirthday .chapterTitle {
+  font-family: "Archivo", system-ui, sans-serif; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.01em;
+}
+html[dir="rtl"] .worldBirthday .chapterTitle {
+  font-family: "Marhey", system-ui, sans-serif; font-weight: 700;
+  text-transform: none; letter-spacing: 0;
+}
+.worldGraduation .chapterTitle {
+  font-family: "Cinzel", serif; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+html[dir="rtl"] .worldGraduation .chapterTitle {
+  font-family: "Noto Kufi Arabic", system-ui, sans-serif; font-weight: 800;
+  text-transform: none; letter-spacing: 0;
+}
+.worldEngagement .chapterTitle { font-weight: 800; }
+
+/* Date furniture: warm ticket (birthday) / lavender plaque
+   (graduation) / quiet line under the arch (engagement). */
+.ticket {
+  color: #571f10;
+  background: linear-gradient(155deg, #fff8ec, #ffe3b8);
+  border-radius: 18px;
+  padding: 1.15rem 1.1rem 1rem;
+  transform: rotate(-1deg);
+  box-shadow: 0 18px 34px -20px rgba(87, 31, 16, 0.65);
+  border-top: 2px dashed rgba(184, 58, 30, 0.55);
+}
+html[dir="rtl"] .ticket { transform: rotate(1deg); }
+.plaque {
+  color: #1d1445;
+  background: linear-gradient(150deg, #e6dcff, #c9b8ff);
+  border-radius: 14px;
+  padding: 1.05rem 1.1rem 0.95rem;
+  box-shadow: 0 18px 36px -20px rgba(109, 75, 216, 0.9);
+}
+
+/* Quiet countdown: one calm facts line, no ticking theatre. */
+.quietCount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700; letter-spacing: 0.02em;
+  white-space: nowrap; font-size: 0.92em;
+}
+html[dir="rtl"] .quietCount { letter-spacing: 0; }
+
+/* ——— Chapters in the world's material ——— */
+.world [data-chapter]:not([data-chapter="close"]) {
+  border-radius: 22px;
+  padding: 1.6rem 1.25rem 1.4rem;
+}
+.worldEngagement [data-chapter]:not([data-chapter="close"]) {
+  background: linear-gradient(180deg, rgba(255, 248, 236, 0.72), rgba(255, 217, 230, 0.4));
+  border: 1px solid color-mix(in srgb, var(--occ-accent) 30%, transparent);
+  border-radius: 999px 999px 22px 22px;
+  padding-top: 2.4rem;
+}
+.worldBirthday [data-chapter]:not([data-chapter="close"]) {
+  color: #571f10;
+  background: linear-gradient(155deg, #fff8ec, #ffe3b8);
+  border-top: 2px dashed rgba(184, 58, 30, 0.55);
+  box-shadow: 0 18px 34px -22px rgba(87, 31, 16, 0.6);
+}
+.worldGraduation [data-chapter]:not([data-chapter="close"]) {
+  background: linear-gradient(180deg, rgba(42, 26, 110, 0.62), rgba(16, 10, 46, 0.45));
+  border: 1px solid color-mix(in srgb, var(--occ-accent) 45%, transparent);
+}
+/* Vertical programme: time column, then the moment. */
+.progRow {
+  display: grid; grid-template-columns: 4.6rem 1fr; gap: 0.9rem;
+  align-items: baseline; text-align: start;
+  padding-block: 0.8rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.progRow:last-child { border-bottom: 0; }
+.progTime { font-weight: 800; font-variant-numeric: tabular-nums; }
+.progNumeral {
+  font-family: "Cinzel", serif; font-weight: 700; font-size: 1.1rem;
+}
+html[dir="rtl"] .progNumeral {
+  font-family: "Noto Kufi Arabic", system-ui, sans-serif; font-weight: 800;
+}
+
+/* Signature moves, once: rings lock, confetti settles, crest
+   glow breathes in. Then stillness. */
+.ringL { animation: occ-ring-l 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ringR { animation: occ-ring-r 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes occ-ring-l { from { transform: translateX(-7px); } to { transform: translateX(0); } }
+@keyframes occ-ring-r { from { transform: translateX(7px); } to { transform: translateX(0); } }
+.confettiBurst { animation: occ-burst 640ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: center; }
+@keyframes occ-burst {
+  from { opacity: 0; transform: scale(0.6) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.crestGlow { animation: occ-crest 760ms ease-out both; }
+@keyframes occ-crest {
+  from { opacity: 0.35; filter: drop-shadow(0 0 0 rgba(201, 184, 255, 0)); }
+  to { opacity: 1; filter: drop-shadow(0 0 14px rgba(201, 184, 255, 0.65)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ringL, .ringR, .confettiBurst, .crestGlow { animation: none; }
+  .ticket, html[dir="rtl"] .ticket { transform: none; }
+}

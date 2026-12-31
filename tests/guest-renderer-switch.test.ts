@@ -109,7 +109,8 @@ describe("pure resolver: guestInvitationSource merge law", () => {
     const head = patternedDoc();
     const live: WeddingFilm = { ...head.film, designId: "garden-dusk" };
     const source = guestInvitationSource(head, live);
-    expect(source.design?.theme.bg).toBe("#F3F2E9");
+    // Invite35: garden-dusk opens the Kosha night world.
+    expect(source.design?.theme.bg).toBe("#0D2A20");
     expect(source.design?.shape.nameStyle).toBe("serif");
     expect(source.design?.shape.motif).toBe("botanical");
   });
@@ -162,14 +163,15 @@ describe("ceremony feed carries the design, nothing internal", () => {
     expect(ceremonyFeedFromFilm(source.film, "wedding", source.design)).toBeNull();
   });
 
-  it("wire carries no pattern id, price, lock, gifts or phase internals", () => {
+  it("wire carries no pattern id, price, lock or phase internals (gifts chapter rides)", () => {
     const head = patternedDoc({ giftsEn: "secret gift words" });
     const source = guestInvitationSource(head, { ...head.film, storyEn: "Ours." });
     const feed = ceremonyFeedFromFilm(source.film, "wedding", source.design);
     const wire = JSON.stringify(feed);
     expect(wire).not.toContain("midnight-foil");
-    expect(wire).not.toContain("secret gift words");
-    for (const key of ["patternId", "price", "lock", "giftLinks", "phaseMode", "enabled"]) {
+    // Invite35: gifts chapter words are guest content, exact.
+    expect(feed?.giftsEn).toBe("secret gift words");
+    for (const key of ["patternId", "price", "lock", "phaseMode", "enabled"]) {
       expect(feed).not.toHaveProperty(key);
     }
   });
@@ -232,7 +234,7 @@ describe("GET wedding-film: the switch at the guest boundary", () => {
       ...emptyWeddingFilm(), designId: "garden-dusk", storyEn: "Ours.",
     });
     const { body } = await getFilm(event.id);
-    expect(body.ceremony.design.theme.bg).toBe("#F3F2E9");
+    expect(body.ceremony.design.theme.bg).toBe("#0D2A20"); // Kosha night (Invite35)
     expect(body.ceremony.storyEn).toBe("Ours.");
   });
 

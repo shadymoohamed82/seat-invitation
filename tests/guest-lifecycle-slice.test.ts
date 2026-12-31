@@ -118,11 +118,15 @@ describe("guest lifecycle wiring (L3+L2)", () => {
     expect(src).toContain('data.code === "REPLIES_CLOSED"');
   });
 
-  it("invite screen: CTA, chevron and decline gated; notice shown", () => {
+  it("invite screen: sticky CTA and decline gated; notice shown (no chevron)", () => {
     const src = read("src/components/invite/InviteScreen.tsx");
     expect(src).toContain("guestLifecycleView");
+    // Invite35 Lane D: one sticky chrome RSVP bar, gated whole;
+    // decline two-tap lives inside it. Chevron deleted.
     expect(src).toContain("{!filmBlocksReply && repliesOpen && (");
-    expect(src).toContain("{filmBlocksReply || !repliesOpen ? null : declineArmed ? (");
+    expect(src).toContain("data-chrome-rsvp");
+    expect(src).toContain("{declineArmed ? (");
+    expect(src).not.toContain("night-chevron");
     expect(src).toContain("LifecycleNotice");
   });
 

@@ -69,9 +69,11 @@ const WeddingSampleCeremony = dynamic(
 import { isOccasionCeremony } from "@/components/invite/occasion-ceremony-logic";
 import WorldMotif from "./WorldMotif";
 import {
+  designThemeFor,
   resolveWeddingDesign,
   type WeddingDesignId,
 } from "@/lib/shared/wedding-design";
+import { DEFAULT_EVENT_THEME, toDarkTheme } from "@/lib/types";
 import { occasionDefaults } from "@/lib/shared/occasion-defaults";
 import { occasionWorld, worldCountdownTarget, worldDateLabel, worldVars, type OccasionWorld } from "@/lib/shared/occasion-worlds";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
@@ -166,6 +168,20 @@ export default function SamplePreview({
   initialDesignId?: WeddingDesignId | null;
 }) {
   const { dict, lang } = useLang();
+  // Dark truth is the html.dark class the theme provider sets
+  // before paint; read it mounted + observed (this page chunk
+  // must not depend on a second next-themes context copy).
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const read = () =>
+      setDark(document.documentElement.classList.contains("dark"));
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(document.documentElement, {
+      attributes: true, attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
   const [at, setAt] = useState(0);
   // No preselected answer — same rule as the real guest RSVP:
   // the sample must not teach a reply the guest never chose.
@@ -205,9 +221,19 @@ export default function SamplePreview({
     setAt(next);
   }
 
+  // Invite35 union: the wedding frame ground follows the same
+  // dark derivation the ceremony inside it renders with —
+  // a light frame under a dark-derived ceremony left the
+  // closing words pale on cream.
+  const weddingTheme = designThemeFor(
+    designId,
+    dark
+      ? toDarkTheme(DEFAULT_EVENT_THEME)
+      : DEFAULT_EVENT_THEME,
+  );
   const worldStyle: CSSProperties | undefined = world
     ? def.key === "wedding"
-      ? { ...worldVars(world), "--w-ground": design.theme.bg, "--w-ink": design.theme.ink, "--w-muted": design.theme.muted, "--w-accent": design.theme.goldDeep } as CSSProperties
+      ? { ...worldVars(world), "--w-ground": weddingTheme.bg, "--w-ink": weddingTheme.ink, "--w-muted": weddingTheme.muted, "--w-accent": weddingTheme.goldDeep } as CSSProperties
       : worldVars(world) as CSSProperties
     : undefined;
 
@@ -225,7 +251,7 @@ export default function SamplePreview({
         designId={designId}
         onOpened={() => setCeremonyOpened(true)}
       />
-      <p className="mx-auto mt-10 max-w-[19rem] text-sm leading-relaxed" style={{ color: world.palette.muted }}>
+      <p className="mx-auto mt-10 max-w-[19rem] text-sm leading-relaxed" style={{ color: weddingTheme.muted }}>
         {dict[world.noteKey]}
       </p>
     </div>

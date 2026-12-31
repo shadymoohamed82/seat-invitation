@@ -39,6 +39,11 @@ import { hallRecord } from "@/lib/shared/hall-identity";
 import { normalizeHttpsUrl } from "@/lib/shared/input-normalize";
 import { resolveSectionOrder } from "@/lib/shared/invitation-editor";
 import type { EditorSectionId } from "@/lib/shared/wedding-film";
+import {
+  weddingWorldForDesignId,
+  type WeddingWorldId,
+} from "@/lib/shared/wedding-design";
+import type { GuestDesign } from "@/lib/shared/guest-design";
 
 export interface CeremonyFacts {
   photoCount: number;
@@ -155,4 +160,57 @@ export function ceremonyCalendarUrl(input: {
  *  RSVP, never replay the film). One marker per event, this browser. */
 export function ceremonyOpenedKey(eventId: string): string {
   return `ceremony-opened:${eventId}`;
+}
+
+/* ---- Invite35 wedding worlds ----------------------------------
+ * World resolution + the quiet countdown line. The world is
+ * presentation vocabulary (material, ritual, composition); it
+ * never gates a capability — sections still exist only when
+ * their data does. */
+
+export type { WeddingWorldId };
+
+/**
+ * Which world the ceremony renders. The couple's designId is the
+ * truth; a confirmed GuestDesign without an id (agent pattern)
+ * maps by its exact catalogue shape combo, anything else opens
+ * in the house world (Linen Letter) dressed in its own theme —
+ * never a crash, never a recoloured skeleton pretending.
+ */
+export function weddingWorldFor(
+  designId: string | null | undefined,
+  design?: GuestDesign | null,
+): WeddingWorldId {
+  if (designId) return weddingWorldForDesignId(designId);
+  const shape = design?.shape;
+  if (!shape) return "linen";
+  if (shape.motif === "winter" || shape.layout === "night-arch") return "winter";
+  if (shape.layout === "letter-column" && shape.motif === "botanical") return "kosha";
+  if (shape.layout === "editorial-grid" && shape.motif === "line") return "dusk-bank";
+  return "linen";
+}
+
+export interface CountdownLineParts {
+  days: number;
+  hours: number;
+  minutes: number;
+}
+
+/**
+ * The countdown as one quiet line (Invite35 research: a line,
+ * not dashboard tiles). Null once the day has begun or the date
+ * is invalid — the section then simply does not exist.
+ */
+export function countdownLineParts(
+  eventDateIso: string,
+  now: Date,
+): CountdownLineParts | null {
+  const diff = Date.parse(eventDateIso) - now.getTime();
+  if (!Number.isFinite(diff) || diff <= 0) return null;
+  const minutes = Math.floor(diff / 60_000);
+  return {
+    days: Math.floor(minutes / (24 * 60)),
+    hours: Math.floor((minutes % (24 * 60)) / 60),
+    minutes: minutes % 60,
+  };
 }

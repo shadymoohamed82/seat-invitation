@@ -47,7 +47,8 @@ describe("guest fields: errors wired, 16px, right keyboard", () => {
     expect(general).toContain('aria-describedby={nameError ? "rsvp-name-error" : undefined}');
     expect(general).toContain('id="rsvp-name-error"');
     expect(general).toContain('autoComplete="name"');
-    expect(general).toMatch(/rounded-xl border px-4 py-3 text-base/);
+    // Invite35 chrome grammar: chrome-input, still 16px.
+    expect(general).toMatch(/chrome-input mt-3 min-h-11 w-full px-4 py-3 text-base/);
   });
   it("resend fields 16px, dark-safe, tel keyboard, 44px exits", () => {
     expect(resend).not.toContain("bg-white");
@@ -58,7 +59,8 @@ describe("guest fields: errors wired, 16px, right keyboard", () => {
     expect(resend).toContain("inline-flex min-h-11 items-center");
   });
   it("ask + confirm fields are 16px; meal hint describedby", () => {
-    expect(ask).toMatch(/rounded-full border bg-transparent px-3 py-2 text-base/);
+    expect(ask).toContain("chrome-input");
+    expect(ask).toMatch(/chrome-input[^"]*text-base/);
     expect(confirm).not.toMatch(/rounded-xl border px-4 py-3"/);
     expect(confirm).toContain('id="meal-required-hint"');
   });
@@ -82,7 +84,8 @@ describe("seat hold warning + detail polish", () => {
   });
   it("tap pill text at least 12px", () => {
     const css = read("src/components/invite/wedding-ceremony.module.css");
-    expect(css).toContain("clamp(0.85rem, 3.8vw, 0.95rem)"); // Identity34: larger, still >=12px
+    // Invite35 tap pill: 0.88rem floor = 14.08px, above the 12px bar.
+    expect(css).toContain("font-size: clamp(0.88rem, 3.8vw, 1rem)");
   });
   it("guest note lives outside the access disclosure", () => {
     const confirm = read("src/components/invite/ConfirmStep.tsx");

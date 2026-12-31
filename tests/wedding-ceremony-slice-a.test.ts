@@ -108,7 +108,9 @@ describe("wiring: wedding ceremony by default, other personas untouched", () => 
     expect(ceremony).toContain("data-ceremony-seal");
     expect(ceremony).toContain("ceremonyOpenedKey(event.id)");
     expect(ceremony).toContain("rich?.musicSrc &&");
-    expect(ceremony).toContain("FilmCountdown");
+    // Invite35: the quiet countdown line is the ceremony's own.
+    expect(ceremony).toContain("CeremonyCountdownLine");
+    expect(ceremony).toContain('sections.includes("countdown")');
     expect(ceremony).toContain("dict.filmDirections");
     expect(ceremony).toContain("dict.choiceProgram");
   });

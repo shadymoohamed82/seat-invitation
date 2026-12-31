@@ -77,21 +77,23 @@ describe("CSS gates: transform/opacity only, stills visible", () => {
     expect(css).toContain(".envelope:active .seal");
     expect(css).toContain("ceremony-seal-crack");
     expect(css).toContain("perspective: 900px");
-    // Cohesion22 delete pass: flap diagonals + rotateX flap
-    // fold are gone — one arch keyline only; the seal crack
-    // (press -> split-pop -> lift) carries the opening.
-    expect(css).toContain("flap diagonals deleted (cohesion22)");
-    expect(css).not.toContain("rotateX(");
+    // Invite35: each world opens by its own material move
+    // (linen flap, velvet panels, mashrabiya slide); no flap
+    // diagonals, no rotateX fold; the seal crack carries it.
+    expect(css).toContain(".linenFlapOpening");
+    expect(css).toContain(".velvetOpening");
+    expect(css).toContain(".mashrabiyaOpening");
+    // The one rotateX is the linen flap lift, exact.
+    expect(css).toContain(".linenFlapOpening { transform: rotateX(-74deg);");
     expect(css).toContain("@keyframes ceremony-seal-crack");
-    expect(css).toContain("@keyframes ceremony-seal-split");
   });
 });
 
 describe("wiring: minimal hooks, skip on revisit, no new deps", () => {
   it("ceremony uses reveal/timeline/stagger/pressable + instant skip", () => {
     const src = read("src/components/invite/WeddingCeremony.tsx");
-    for (const hook of ["useReveal", "motion.stagger", "motion.timelineLine",
-      "motion.timelineItem", "motion.pressable", "data-reveal", "OPENING_MS"]) {
+    for (const hook of ["useReveal", "motion.stagger",
+      "motion.pressable", "motion.lift", "data-reveal", "OPENING_MS"]) {
       expect(src).toContain(hook);
     }
     expect(src).toContain("setInstant(true)"); // return visit: no replay

@@ -1,7 +1,7 @@
 "use client";
 /**
- * Guest Q&A (Wave 4 Slice 5, AI Stage 2) — "Ask about your
- * evening", a quiet line on the invitation, never a floating
+ * Guest Q&A (Wave 4 Slice 5, AI Stage 2) — a quiet chrome line
+ * on the invitation, never a floating
  * robot on a guest page (icon honesty). State-aware chips answer
  * from the guest's own record; free text is secondary. An
  * unknown answer offers a draft the guest copies and sends to
@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { guestChipsFor, type GuestChip } from "@/lib/shared/guest-qa";
-import { eyebrowGold, type VenueTheme } from "@/lib/types";
+import type { VenueTheme } from "@/lib/types";
 
 const CHIP_LABEL: Record<GuestChip, string> = {
   where: "askChipWhere", when: "askChipWhen", seat: "askChipSeat",
@@ -32,6 +32,7 @@ export default function GuestAsk({
   status: string;
   hasSeat: boolean;
   hasMeal: boolean;
+  /** Kept for caller compatibility; chrome is not theme-painted. */
   theme: VenueTheme;
 }) {
   const { dict, lang } = useLang();
@@ -42,6 +43,7 @@ export default function GuestAsk({
   const [lastQuestion, setLastQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  void theme;
   const chips = guestChipsFor({ status, hasSeat, hasMeal });
 
   const ask = async (body: { chip?: GuestChip; question?: string }) => {
@@ -68,8 +70,7 @@ export default function GuestAsk({
     return (
       <p className="mt-6 text-center">
         <button type="button" onClick={() => setOpen(true)} aria-expanded={false}
-          className="inline-flex min-h-11 items-center px-3 text-sm font-semibold underline"
-          style={{ color: eyebrowGold(theme) }}>
+          className="chrome-btn-secondary inline-flex min-h-11 items-center px-5 py-2.5 text-sm">
           {d.askTitle}
         </button>
       </p>
@@ -78,21 +79,20 @@ export default function GuestAsk({
 
   return (
     <section aria-label={d.askTitle} aria-busy={busy}
-      className="mx-auto mt-6 max-w-md rounded-3xl border p-4 text-start"
-      style={{ borderColor: `${theme.gold}66`, background: theme.surface }}>
+      className="chrome-card mx-auto mt-6 max-w-md p-4 text-start">
       <div className="flex items-start justify-between gap-2">
         <h2 className="font-extrabold tracking-tight text-lg">{d.askTitle}</h2>
         <button type="button" onClick={() => setOpen(false)} aria-expanded={true}
           aria-label={dict.cancel}
-          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border text-sm font-semibold">
+          className="chrome-btn-secondary flex min-h-11 min-w-11 shrink-0 items-center justify-center text-sm">
           ✕
         </button>
       </div>
-      <p className="mt-1 text-sm opacity-70">{d.askWhat}</p>
+      <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{d.askWhat}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {chips.map((chip) => (
           <button key={chip} type="button" disabled={busy}
-            className="pill-action min-h-11 rounded-full border px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
+            className="chrome-btn-secondary min-h-11 px-3.5 py-1.5 text-sm disabled:opacity-50"
             onClick={() => void ask({ chip })}>
             {d[CHIP_LABEL[chip]]}
           </button>
@@ -102,7 +102,7 @@ export default function GuestAsk({
         <div className="mt-3 flex gap-2">
           <input value={question} onChange={(e) => setQuestion(e.target.value)}
             placeholder={d.askPlaceholder} aria-label={d.askPlaceholder}
-            className="min-h-11 min-w-0 flex-1 rounded-full border bg-transparent px-3 py-2 text-base"
+            className="chrome-input min-h-11 min-w-0 flex-1 rounded-full px-4 py-2 text-base"
             onKeyDown={(e) => {
               if (e.key === "Enter" && question.trim()) {
                 void ask({ question: question.trim() });
@@ -110,7 +110,7 @@ export default function GuestAsk({
               }
             }} />
           <button type="button" disabled={busy || !question.trim()}
-            className="pill-action min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            className="btn-gold min-h-11 shrink-0 rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50"
             onClick={() => {
               void ask({ question: question.trim() });
               setQuestion("");
@@ -120,12 +120,12 @@ export default function GuestAsk({
         </div>
       )}
       {result && (
-        <div className="mt-3 rounded-2xl border p-3 text-sm" aria-live="polite">
+        <div className="chrome-border mt-3 rounded-2xl border p-3 text-sm leading-relaxed" aria-live="polite">
           <p>{result.answer}</p>
           {result.link && (
             <p className="mt-2">
               <a href={result.link} target="_blank" rel="noreferrer"
-                className="inline-flex min-h-11 items-center font-semibold underline" style={{ color: eyebrowGold(theme) }}>
+                className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
                 {d.askDirections}
               </a>
             </p>
@@ -133,7 +133,7 @@ export default function GuestAsk({
           {!result.known && lastQuestion && (
             <>
               <button type="button" aria-live="polite"
-                className="pill-action mt-2 min-h-11 rounded-full border px-3 py-1 font-semibold"
+                className="chrome-btn-secondary mt-2 min-h-11 px-4 py-1 text-sm"
                 onClick={async () => {
                   // Copy honesty (the shared CopyButton pattern in
                   // ui.tsx, inlined so the lazy guest chunk does not
@@ -171,7 +171,7 @@ export default function GuestAsk({
                 // "Copy it by hand" must be real: the draft the
                 // clipboard refused is shown, selectable, instead
                 // of living only in the cleared input.
-                <p className="mt-2 select-all rounded-xl border px-3 py-2">
+                <p className="chrome-border mt-2 select-all rounded-xl border px-3 py-2">
                   {lastQuestion}
                 </p>
               )}
@@ -179,7 +179,7 @@ export default function GuestAsk({
           )}
         </div>
       )}
-      <p className="mt-3 text-[13px] opacity-75">{d.askDisclosure}</p>
+      <p className="chrome-ink-2 mt-3 text-[13px] leading-relaxed">{d.askDisclosure}</p>
     </section>
   );
 }

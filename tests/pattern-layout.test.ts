@@ -114,7 +114,13 @@ describe("guest surfaces consume the composition", () => {
       const src = read(path);
       expect(src).toContain("guestCompositionFor");
       expect(src).toContain("data-layout");
-      expect(src).toContain("pattern-layout");
+      // Invite35: the wedding ceremony's layout dress is its
+      // world module; the other surfaces keep pattern-layout.
+      if (name === "wedding ceremony") {
+        expect(src).toContain("wedding-ceremony.module.css");
+      } else {
+        expect(src).toContain("pattern-layout");
+      }
     });
   }
 

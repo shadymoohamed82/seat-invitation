@@ -96,8 +96,19 @@ describe("Slice C — chapters are composition data, distinct per world", () => 
     expect(occasion).toContain("min-h-11");
     for (const key of ["engagement", "birthday", "graduation"] as const) {
       const cfg = occasionCeremonyConfig(key);
-      expect(contrast("#FFFFFF", cfg.accentText), key).toBeGreaterThanOrEqual(4.5);
-      expect(cfg.onAccentText).toBe("#FFFFFF");
+      // The exact pair that renders: onAccentText on accentText.
+      // Invite35 Violet Academic is dark ink on lavender, never
+      // white-on-lavender; rose/poster keep white on deep accent.
+      expect(contrast(cfg.onAccentText, cfg.accentText), key)
+        .toBeGreaterThanOrEqual(4.5);
+      expect(cfg.onAccentText, key).toBe(
+        key === "graduation" ? "#1D1445" : "#FFFFFF",
+      );
+      // Accent text itself is AA on the world ground.
+      expect(
+        contrast(cfg.accentText, OCCASION_WORLDS[key].palette.ground),
+        key,
+      ).toBeGreaterThanOrEqual(4.5);
     }
     // Henna's light gold accent takes dark ink, never white.
     const henna = occasionCeremonyConfig("henna");
@@ -119,7 +130,12 @@ describe("Slice C — reply in-world (presentation only, logic untouched)", () =
     expect(WORLD_COMPOSITIONS.wedding.reply.acceptKey).not.toBe(
       WORLD_COMPOSITIONS.birthday.reply.acceptKey,
     );
-    expect(dicts.en[WORLD_COMPOSITIONS.wedding.reply.acceptKey]).toMatch(/joyfully/i);
+    // Invite35 copy voice: plain human words, exact in both
+    // languages — the wedding accepts as a couple, warmly.
+    expect(dicts.en[WORLD_COMPOSITIONS.wedding.reply.acceptKey])
+      .toBe("We are coming");
+    expect(dicts.ar[WORLD_COMPOSITIONS.wedding.reply.acceptKey])
+      .toBe("جايين نفرح معاكم");
   });
 
   it("general-link reply card wears the world: frame data, accent, verbs, 44px", () => {
@@ -127,8 +143,9 @@ describe("Slice C — reply in-world (presentation only, logic untouched)", () =
     expect(general).toContain("worldComposition");
     expect(general).toContain("acceptKey");
     expect(general).toContain("declineKey");
-    // Gold filled action is wedding's; other launch worlds fill
-    // with their own accent (rose/teal/navy), never btn-gold.
+    // Invite35 union: the reply form is chrome grammar — vivid
+    // primary, selected choice ink+vivid tint, never btn-gold;
+    // the chapter marker/accent stays the world's own.
     expect(general).toContain("replyAccent");
     expect(general).toMatch(/min-h-11[^"]*"[^>]*onClick=\{\(\) => setAttending\(true\)\}|onClick=\{\(\) => setAttending\(true\)\}[^>]*min-h-11/);
   });
@@ -158,7 +175,8 @@ describe("Slice C — reply in-world (presentation only, logic untouched)", () =
 
   it("accent stays ~10%: filled accent is the reply action only in sections", () => {
     expect(sections).not.toContain("background: accentText");
-    expect(OCCASION_WORLDS.engagement.palette.accent).toBe("#8E3B5C");
+    // Invite35 Rose Garden accent, exact.
+    expect(OCCASION_WORLDS.engagement.palette.accent).toBe("#9C1C4E");
   });
 });
 

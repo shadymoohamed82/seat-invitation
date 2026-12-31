@@ -107,9 +107,10 @@ describe("focal persistence + guest feed", () => {
   it("every guest crop honours focal; venue photos untouched", () => {
     const wedding = read("src/components/invite/WeddingCeremony.tsx")
       + read("src/components/invite/WeddingSealedEnvelope.tsx"); // cover extracted 2026-12-20
-    expect(wedding.match(/focalObjectPosition\(cover\)/g)).toHaveLength(1);
-    expect(wedding.match(/focalObjectPosition\(hero\)/g)).toHaveLength(1);
-    expect(wedding.match(/focalObjectPosition\(photo\)/g)).toHaveLength(1);
+    // Invite35: sealed cover crops (both worlds) honour focal.
+    expect(wedding.match(/focalObjectPosition\(cover\)/g)).toHaveLength(2);
+    expect(wedding.match(/focalObjectPosition\(hero\)/g)).toHaveLength(2);
+    expect(wedding.match(/focalObjectPosition\(photo\)/g)).toHaveLength(2);
     expect(read("src/components/invite/OccasionCeremony.tsx")).toContain("focalObjectPosition(hero)");
     expect(read("src/components/invite/OccasionCeremonySections.tsx")).toContain("focalObjectPosition(photo)");
     const film = read("src/components/wedding-film/WeddingFilmSection.tsx");

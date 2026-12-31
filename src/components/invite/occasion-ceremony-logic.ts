@@ -54,16 +54,13 @@ export interface OccasionCeremonyConfig {
   eyebrowKey: keyof Dict;
   sealedKey: keyof Dict;
   /**
-   * Accent TEXT colour, WCAG AA on the world ground. For the
-   * launch worlds this IS the world accent (rose/teal/navy each
-   * pass AA as text — gold is wedding's accent and is never
-   * borrowed by another world; design lane C deleted the brown/
-   * orange/gold impostors that made three worlds read wedding).
+   * Accent TEXT colour, WCAG AA on the world ground/soft.
+   * Invite35 worlds: rose / sunset-ink / lavender — gold stays
+   * wedding's accent and is never borrowed by another world.
    */
   accentText: string;
-  /** Text on the filled accent (the one reply action). White on
-   *  rose/teal/navy; dark ink on henna's light gold — AA either
-   *  way, pinned in design42 tests. */
+  /** Text on the filled accent. White on rose/sunset-ink;
+   *  violet-night ink on lavender; dark on henna gold. */
   onAccentText: string;
   /** Muted darkened where the world muted misses AA by a hair. */
   mutedText?: string;
@@ -75,7 +72,7 @@ const CONFIGS: Record<OccasionCeremonyKey, OccasionCeremonyConfig> = {
     motif: "rings", programmeStyle: "ribbon-timeline",
     countdown: "full", nameVoice: "serif", align: "start",
     eyebrowKey: "worldEngagementEyebrow",
-    sealedKey: "ceremonySealedEngagement", accentText: "#8E3B5C", onAccentText: "#FFFFFF",
+    sealedKey: "ceremonySealedEngagement", accentText: "#9C1C4E", onAccentText: "#FFFFFF",
   },
   "katb-kitab": {
     key: "katb-kitab", opening: "curtain", layout: "curtain-column",
@@ -96,14 +93,14 @@ const CONFIGS: Record<OccasionCeremonyKey, OccasionCeremonyConfig> = {
     motif: "candles", programmeStyle: "party",
     countdown: "full", nameVoice: "modern", align: "center",
     eyebrowKey: "ceremonyBirthdayEyebrow",
-    sealedKey: "ceremonySealedBirthday", accentText: "#0F6B5C", onAccentText: "#FFFFFF",
+    sealedKey: "ceremonySealedBirthday", accentText: "#B83A1E", onAccentText: "#FFFFFF",
   },
   graduation: {
     key: "graduation", opening: "certificate", layout: "certificate-frame",
     motif: "cap", programmeStyle: "agenda",
     countdown: "full", nameVoice: "serif", align: "center",
     eyebrowKey: "worldGraduationEyebrow",
-    sealedKey: "ceremonySealedGraduation", accentText: "#274B73", onAccentText: "#FFFFFF",
+    sealedKey: "ceremonySealedGraduation", accentText: "#D8CCFF", onAccentText: "#1D1445",
   },
   "baby-shower": {
     key: "baby-shower", opening: "cloud", layout: "cloud-scallop",
@@ -121,7 +118,35 @@ export function occasionCeremonyConfig(
 }
 
 export type OccasionSection =
-  | "hero" | "countdown" | "programme" | "location" | "gallery";
+  | "hero" | "countdown" | "story" | "programme" | "location"
+  | "details" | "gifts" | "gallery";
+
+/** Invite35 launch worlds — distinct material worlds (Rose
+ *  Garden / Party Poster / Violet Academic). Non-launch occasions
+ *  keep their ceremony shape until they inherit a world. */
+export const LAUNCH_OCCASION_KEYS = [
+  "engagement", "birthday", "graduation",
+] as const;
+export type LaunchOccasionKey = (typeof LAUNCH_OCCASION_KEYS)[number];
+export function isLaunchOccasion(
+  key: OccasionCeremonyKey,
+): key is LaunchOccasionKey {
+  return (LAUNCH_OCCASION_KEYS as readonly string[]).includes(key);
+}
+
+/** Long-name fit (Invite35): names wrap by WORD, never mid-word
+ *  (the graduation sample broke inside a word at 390px). The
+ *  longest word picks a size tier so that word fits the card
+ *  column whole; Arabic words count the same way. */
+export type NameFitTier = "name" | "nameLong" | "nameVeryLong";
+export function nameFitTier(name: string): NameFitTier {
+  const longest = name
+    .split(/\s+/)
+    .reduce((max, word) => Math.max(max, [...word].length), 0);
+  if (longest >= 14) return "nameVeryLong";
+  if (longest >= 10) return "nameLong";
+  return "name";
+}
 
 export interface OccasionFacts {
   photoCount: number;
@@ -130,6 +155,11 @@ export interface OccasionFacts {
   countdownLive: boolean;
   /** Host added a place/directions without a hall (slice A). */
   hasPlace?: boolean;
+  /** Invite35 restored chapters: host words exist (story /
+   *  practical details / gifts). Absent = no ghost chapter. */
+  hasStory?: boolean;
+  hasDetails?: boolean;
+  hasGifts?: boolean;
 }
 
 export interface OccasionSectionPrefs {
@@ -158,9 +188,16 @@ export function occasionSections(
   // removed sections absent, empty sections absent. A place the
   // host typed (no hall) is a real location section — directions
   // must not need a venue row to exist.
+  // Chapter order (Invite35): Us, briefly (story) → how the
+  // night flows (programme) → your place (location) → good to
+  // know (details) → gifts → moments (gallery). The host's
+  // editor order still overrides this default ranking.
   const present: OccasionSection[] = [];
+  if (facts.hasStory) present.push("story");
   if (facts.programmeCount > 0) present.push("programme");
   if (facts.hasVenue || facts.hasPlace) present.push("location");
+  if (facts.hasDetails) present.push("details");
+  if (facts.hasGifts) present.push("gifts");
   // The first photo is the hero; the gallery is the rest.
   if (facts.photoCount > 1) present.push("gallery");
   const order = prefs?.sectionOrder ?? [];

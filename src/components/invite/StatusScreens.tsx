@@ -18,7 +18,7 @@
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, SansDigits } from "@/components/ui";
 import { formatEventDate, formatEventTime, venueLine } from "@/lib/i18n-client";
-import { eyebrowGold, type Event, Guest, Venue, VenueTheme } from "@/lib/types";
+import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 // Lazy like every later step (lazy-steps): a static import here
 // pulled the whole ticket (+ mascot) into the sealed first load
 // of every guest, defeating the lazy EntryCard (finish3).
@@ -52,18 +52,19 @@ export function DeclinedScreen({
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
+  void theme;
   return (
-    <section className="rise mt-10 text-center">
-      <p dir="auto" className="break-words text-sm font-bold [overflow-wrap:anywhere]" style={{ color: eyebrowGold(theme) }}>
+    <section className="chrome-card rise mx-auto mt-10 max-w-md p-6 text-center">
+      <p dir="auto" className="chrome-ink-2 break-words text-sm font-bold [overflow-wrap:anywhere]">
         {event.name}
       </p>
       <h2 className="font-extrabold tracking-tight mt-4 text-4xl">{dict.declinedTitle}</h2>
       {guestName && (
-        <p data-addressee dir="auto" className="mt-3 break-words font-serif text-xl font-semibold [overflow-wrap:anywhere]">
+        <p data-addressee dir="auto" className="mt-3 break-words text-xl font-bold [overflow-wrap:anywhere]">
           {dict.ceremonyForGuest.replace("{name}", guestName)}
         </p>
       )}
-      <p className="mt-4 text-sm opacity-80">
+      <p className="chrome-ink-2 mt-4 text-sm leading-relaxed">
         <bdi>{formatEventDate(date, lang)}</bdi> · <span dir="ltr">{formatEventTime(date, lang)}</span>
         {venue && (
           <>
@@ -72,7 +73,7 @@ export function DeclinedScreen({
           </>
         )}
       </p>
-      <p className="mt-4 text-sm opacity-80">{dict.declinedBody}</p>
+      <p className="chrome-ink-2 mt-4 text-sm leading-relaxed">{dict.declinedBody}</p>
       {notice && (
         <ErrorNotice
           title={notice.title}
@@ -81,12 +82,12 @@ export function DeclinedScreen({
           onDismiss={onDismissNotice}
         />
       )}
-      <p className="mx-auto mt-6 max-w-sm text-sm opacity-80">{dict.declinedChangeMindWhat}</p>
+      <p className="chrome-ink-2 mx-auto mt-6 max-w-sm text-sm leading-relaxed">{dict.declinedChangeMindWhat}</p>
       <button
         type="button"
         onClick={onRejoin}
         disabled={busy}
-        className="btn-gold mt-8 min-h-11 rounded-full px-6 py-3.5 text-sm font-bold"
+        className="btn-gold mt-8 min-h-12 rounded-full px-6 py-3.5 text-sm font-bold"
       >
         {dict.undoDecline}
       </button>
@@ -140,10 +141,11 @@ export function WaitingScreen({
         hasSeating={false}
         awaitingApproval
       />
-      <p className="mt-4 flex items-center justify-center gap-2 text-center text-sm font-semibold">
+      <div className="chrome-card mx-auto mt-4 max-w-md p-4 text-center">
+      <p className="flex items-center justify-center gap-2 text-sm font-semibold">
         <span
-          className="inline-block h-2.5 w-2.5 animate-pulse rounded-full motion-reduce:animate-none"
-          style={{ background: theme.gold }}
+          className="inline-block h-2.5 w-2.5 animate-pulse rounded-full border motion-reduce:animate-none"
+          style={{ background: "var(--vivid)", borderColor: "var(--vivid-deep)" }}
           aria-hidden
         />
         {dict.waitingLive}
@@ -157,19 +159,15 @@ export function WaitingScreen({
         />
       )}
       {declineArmed ? (
-        <div
-          className="mx-auto mt-4 max-w-sm rounded-2xl border p-4 text-center"
-          style={{ borderColor: `${theme.gold}66`, background: theme.surface }}
-        >
+        <div className="mt-4 text-center">
           <p className="text-sm font-semibold">{dict.declineConfirmTitle}</p>
-          <p className="mt-1 text-xs opacity-70">{dict.declineConfirmBody}</p>
+          <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.declineConfirmBody}</p>
           <div className="mt-3 flex gap-2">
             <button
               type="button"
               onClick={onDecline}
               disabled={busy}
-              className="pill-action min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"
-              style={{ borderColor: theme.burgundy, color: theme.burgundy }}
+              className="chrome-danger min-h-11 flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"
             >
               {dict.declineConfirmYes}
             </button>
@@ -183,17 +181,18 @@ export function WaitingScreen({
           </div>
         </div>
       ) : (
-        <p className="mt-2 text-center">
+        <p className="mt-1 text-center">
           <button
             type="button"
             onClick={onDecline}
             disabled={busy}
-            className="inline-flex min-h-11 items-center px-3 text-sm underline opacity-70"
+            className="chrome-ink-2 inline-flex min-h-11 items-center px-3 text-sm font-semibold underline underline-offset-4"
           >
             {dict.cantMakeIt}
           </button>
         </p>
       )}
+      </div>
     </div>
   );
 }

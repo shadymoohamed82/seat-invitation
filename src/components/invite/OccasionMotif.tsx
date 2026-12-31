@@ -11,13 +11,21 @@
 import type { ReactNode } from "react";
 import type { OccasionCeremonyKey } from "./occasion-ceremony-logic";
 import styles from "./occasion-ceremony.module.css";
+import world from "./occasion-worlds.module.css";
 
+/** Invite35 Rose Garden: interlocked rings — the rear ring is
+ *  broken where the front ring passes over it (a weave, not two
+ *  circles side by side). They lock once on open, then still. */
 function Rings() {
   return (
-    <svg viewBox="0 0 96 56" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <circle cx="38" cy="34" r="17" />
-      <circle cx="58" cy="34" r="17" />
-      <path d="M48 6l5 7-5 7-5-7z" fill="currentColor" stroke="none" />
+    <svg viewBox="0 0 96 60" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
+      <g className={world.ringL}>
+        <circle cx="37" cy="36" r="17" />
+      </g>
+      <g className={world.ringR}>
+        <path d="M51.8 51.4A17 17 0 1 0 45.1 45.8" strokeLinecap="round" />
+      </g>
+      <path d="M48 4l5.5 7.5L48 19l-5.5-7.5z" fill="currentColor" stroke="none" />
     </svg>
   );
 }
@@ -61,21 +69,15 @@ function Candles({ lit }: { lit: boolean }) {
       {flame(82, 16)}
       <path d="M21 38h14v34H21zM48 28h14v44H48zM75 38h14v34H75z" />
       <path d="M10 76h90" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/** Graduation's object is the rosette seal on the folio — ring,
- *  inner ring, diamond heart, ribbon tails. Not a cap icon: the
- *  stamp of pride the folio reveals when it opens. */
-function Rosette() {
-  return (
-    <svg viewBox="0 0 96 104" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <path d="M36 62l-8 34 14-8 6 10 4-30" strokeLinejoin="round" />
-      <path d="M60 62l8 34-14-8-6 10-4-30" strokeLinejoin="round" />
-      <circle cx="48" cy="40" r="30" />
-      <circle cx="48" cy="40" r="21" opacity=".55" />
-      <path d="M48 28l8 12-8 12-8-12z" fill="currentColor" stroke="none" />
+      {lit && (
+        <g className={world.confettiBurst} stroke="none">
+          <circle cx="8" cy="20" r="3" fill="#ffe45e" />
+          <circle cx="102" cy="14" r="3.4" fill="#7dd7ff" />
+          <rect x="94" y="34" width="6" height="3" rx="1.5" fill="#ff8ac2" transform="rotate(24 97 35)" />
+          <rect x="2" y="44" width="6" height="3" rx="1.5" fill="#c8f542" transform="rotate(-20 5 45)" />
+          <circle cx="55" cy="2" r="2.6" fill="#fff8ec" />
+        </g>
+      )}
     </svg>
   );
 }
@@ -89,6 +91,48 @@ function Moon() {
       <circle cx="60" cy="58" r="2" fill="currentColor" stroke="none" />
     </svg>
   );
+}
+
+/** Invite35 Violet Academic crest: shield, open book, star —
+ *  academic pride, not a cap icon and not a wedding seal. */
+function Crest() {
+  return (
+    <svg viewBox="0 0 96 104" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden className={world.crestGlow}>
+      <path d="M48 6l34 10v34c0 24-15 40-34 48C29 90 14 74 14 50V16z" strokeLinejoin="round" />
+      <path d="M48 15l25 7.5V50c0 19-11 31.5-25 38.5C34 81.5 23 69 23 50V22.5z" opacity=".5" strokeLinejoin="round" />
+      <path d="M48 34l3.2 6.8 7.3 1-5.3 5.1 1.3 7.3L48 50.7l-6.5 3.5 1.3-7.3-5.3-5.1 7.3-1z" fill="currentColor" stroke="none" />
+      <path d="M30 66c6-3 12-3 18 0 6-3 12-3 18 0v10c-6-3-12-3-18 0-6-3-12-3-18 0z" strokeLinejoin="round" />
+      <path d="M48 66v10" />
+    </svg>
+  );
+}
+
+export function CardVeil({ occasion }: { occasion: OccasionCeremonyKey }) {
+  // The composition's frame furniture — present closed and open,
+  // so the tap reveals the same object, not a different card.
+  // Engagement/birthday: no veil furniture — the ribbon crossing
+  // and the tier block are the closed object itself (below).
+  if (occasion === "engagement" || occasion === "birthday") return null;
+  if (occasion === "katb-kitab") {
+    return (
+      <>
+        <span aria-hidden className={`${styles.curtainSide} ${styles.curtainStart}`} />
+        <span aria-hidden className={`${styles.curtainSide} ${styles.curtainEnd}`} />
+      </>
+    );
+  }
+  if (occasion === "henna") return <div aria-hidden className={styles.patternBand} />;
+  if (occasion === "graduation") {
+    return (
+      <>
+        <span aria-hidden className={`${styles.corner} ${styles.cornerTL}`} />
+        <span aria-hidden className={`${styles.corner} ${styles.cornerTR}`} />
+        <span aria-hidden className={`${styles.corner} ${styles.cornerBL}`} />
+        <span aria-hidden className={`${styles.corner} ${styles.cornerBR}`} />
+      </>
+    );
+  }
+  return <div aria-hidden className={styles.scallop} />;
 }
 
 export default function OccasionMotif({
@@ -107,7 +151,7 @@ export default function OccasionMotif({
       {occasion === "katb-kitab" && <ArchDiamond />}
       {occasion === "henna" && <Paisley />}
       {occasion === "birthday" && <Candles lit={lit} />}
-      {occasion === "graduation" && <Rosette />}
+      {occasion === "graduation" && <Crest />}
       {occasion === "baby-shower" && <Moon />}
     </span>
   );
@@ -137,58 +181,52 @@ export function OccasionClosedObject({
   tapPill: ReactNode;
 }) {
   if (occasion === "engagement") {
-    // Start-aligned editorial: eyebrow + stacked names, then the
-    // ribbon crosses the whole card — knot at its centre — and
-    // slides away on tap. Date and the one verb below it.
+    // Rose Garden: garden arch, interlocked rings above the
+    // script names, dawn material — the ring is the object.
     return (
-      <span className="relative flex flex-col items-start px-8 pb-12 pt-12">
-        <span className={`${styles.closedVeil} flex flex-col items-start gap-4`}>
-          {eyebrow}
-          {names}
+      <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-12 pt-14 text-center`}>
+        {eyebrow}
+        <span data-part="motif" style={{ color: accentText }} className="mt-6 block w-24">
+          <OccasionMotif occasion={occasion} lit={false} />
         </span>
-        <span aria-hidden data-part="ribbon" className={`${styles.ribbonCross} my-8`} />
-        <span className={`${styles.closedVeil} flex flex-col items-start gap-3`}>
-          <span style={{ color: muted }}>{dateWords}</span>
-          {sealedLine}
-          {addressee}
-          <span className="mt-3">{tapPill}</span>
-        </span>
+        <span className="mt-5">{names}</span>
+        <span className="mt-5" style={{ color: muted }}>{dateWords}</span>
+        <span className="mt-3">{sealedLine}</span>
+        {addressee && <span className="mt-3">{addressee}</span>}
+        <span className="mt-7">{tapPill}</span>
       </span>
     );
   }
   if (occasion === "birthday") {
-    // Poster name, candle row standing on the tier block that
-    // fills the card's foot; flames unlit until the tap.
+    // Party Poster: poster name on the sunset field, candles
+    // unlit, date on the warm ticket at the foot.
     return (
-      <span className={`${styles.closedVeil} relative flex flex-col items-center px-10 pb-12 pt-12`}>
+      <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-10 pt-12 text-center`}>
         {eyebrow}
         <span className="mt-4">{names}</span>
-        <span data-part="motif" style={{ color: accentText }} className="mt-8 block w-44">
+        <span data-part="motif" style={{ color: accentText }} className="mt-7 block w-44">
           <OccasionMotif occasion={occasion} lit={false} />
         </span>
-        <span className={`${styles.tierBlock} flex flex-col items-center gap-3`}>
-          <span style={{ color: muted }}>{dateWords}</span>
+        <span className={`${world.ticket} mt-7 flex w-full flex-col items-center gap-2.5`}>
+          {dateWords}
           {sealedLine}
           {addressee}
-          <span className="mt-2">{tapPill}</span>
+          <span className="mt-1.5">{tapPill}</span>
         </span>
       </span>
     );
   }
   if (occasion === "graduation") {
-    // Certificate folio: engraved name, fold hairline, the
-    // rosette the folio reveals, date set as a stamp.
+    // Violet Academic: crest glowing on violet night, engraved
+    // name, date set on the lavender plaque.
     return (
-      <span className={`${styles.closedVeil} relative flex flex-col items-center px-10 pb-12 pt-14`}>
+      <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-12 pt-12 text-center`}>
         {eyebrow}
-        <span className="mt-5">{names}</span>
-        <span aria-hidden className={`${styles.folioFold} mt-8`} />
         <span data-part="motif" style={{ color: accentText }} className="mt-6 block w-24">
           <OccasionMotif occasion={occasion} lit={false} />
         </span>
-        <span className={`${styles.dateStamp} mt-7`}>
-          {dateWords}
-        </span>
+        <span className="mt-5">{names}</span>
+        <span className={`${world.plaque} mt-7`}>{dateWords}</span>
         <span className="mt-6">{sealedLine}</span>
         {addressee && <span className="mt-3">{addressee}</span>}
         <span className="mt-6">{tapPill}</span>

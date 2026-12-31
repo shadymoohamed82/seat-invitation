@@ -34,11 +34,13 @@ describe("Identity33 Lane C — one identity, guest/hall/door/mascot/AI", () => 
     expect(general.match(/identity\.scope/g)?.length).toBeGreaterThanOrEqual(6);
   });
 
-  it("GeneralLink: no hardcoded hex, selected/submit are vivid primary", () => {
+  it("GeneralLink: no hardcoded hex, chrome grammar, vivid submit", () => {
     expect(general).not.toMatch(/#[0-9A-Fa-f]{6}/);
     expect(general).not.toContain("replyOnAccent");
-    expect(general).toContain('attending === true ? "btn-gold');
-    expect(general).toContain('attending === false ? "btn-gold');
+    // Invite35 union: selected = ink + vivid tint, submit vivid.
+    expect(general).toContain("selectedChoice");
+    expect(general).toContain("night-cta-gold");
+    expect(general).not.toContain("btn-gold");
     // Occasion accent survives inside: marker/border/eyebrow only.
     expect(general).toContain("replyAccent");
     expect(general).toContain("var(--chrome-bg)");

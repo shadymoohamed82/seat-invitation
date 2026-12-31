@@ -223,7 +223,9 @@ describe("split render pins (no effects run, no fetch)", () => {
       path.resolve("src/components/invite/InviteFlowStates.tsx"), "utf8");
     expect(states).toContain("DelayedLoading");
     expect(states).toContain("LoadingRegion");
-    expect(states).toContain("dict.nightBeingSet");
+    // Invite35 Lane D: neutral loading words, no night ghost.
+    expect(states).toContain("dict.invitationOnItsWay");
+    expect(states).not.toContain("dict.nightBeingSet");
   });
 
   it("the extracted state screens keep their copy", () => {

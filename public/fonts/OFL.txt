@@ -1,0 +1,18 @@
+Occasion-world fonts in this directory are self-hosted WOFF2 subsets,
+used under the SIL Open Font License, Version 1.1 (OFL-1.1).
+Full licence text: https://openfontlicense.org
+
+Families (all OFL-1.1, verified via Fontsource metadata in the
+2026-12-30 invitation typography proposal):
+- Alex Brush (engagement names, Latin)
+- Aref Ruqaa (engagement names, Arabic)
+- Archivo (birthday display, Latin)
+- Marhey (birthday display, Arabic)
+- Cinzel (graduation display, Latin)
+- Noto Kufi Arabic (graduation display, Arabic)
+- Manrope (shared facts/body, Latin)
+- IBM Plex Sans Arabic (shared facts/body, Arabic)
+
+The fonts are not sold by themselves, are not renamed, and no
+Reserved Font Name is used for a modified version; the files here
+are unmodified subsets as distributed by Fontsource.

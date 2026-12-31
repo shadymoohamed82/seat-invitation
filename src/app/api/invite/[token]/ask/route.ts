@@ -1,6 +1,6 @@
 /**
  * POST /api/invite/[token]/ask — Guest Q&A (AI Stage 2, Wave 4
- * Slice 5). "Ask about your evening": answers from the guest's
+ * Slice 5). "Ask about your invitation": answers from the guest's
  * OWN record only.
  *
  * Order: token → guest lookup → access gate → per-minute limit

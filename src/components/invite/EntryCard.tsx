@@ -30,15 +30,14 @@
  * .entry-ticket rule) — on a dark theme the event ink is light cream,
  * which would be unreadable on white (v1.2).
  *
- * Design41 Slice E material (beat 5): the ticket now belongs to the
- * invitation the guest just scrolled — an arch top (the hall
- * doorway's shape), a gold hairline inset frame, and a perforated
- * stub line above the door section, so the last object of the night
- * looks like the first. Hierarchy, order and ink are unchanged;
- * a confirmation-only guest gets no perforation theatre (nothing
- * to show at a door = no stub).
+ * Invite35 Lane D: the ticket is chrome (the guest's proof), not
+ * wedding art for every occasion — neutral rounded card, sans
+ * identity, proven ticket ink (no opacity-as-ink, no script), and
+ * an optional artHeader slot at the top where a template may head
+ * its ticket with its own art. Hierarchy/order unchanged; a
+ * confirmation-only guest gets no perforation theatre.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
 import { DelayedLoading, LoadingRegion, Skeleton } from "@/components/shared/loading";
@@ -58,7 +57,7 @@ import OrganizerMark from "@/components/invite/OrganizerMark";
 import ArchSealSuccess from "@/components/invite/motion/ArchSealSuccess";
 import { SeatMascot } from "@/components/mascot";
 import { CrownIcon, PlateIcon } from "@/components/icons";
-import { eyebrowGold, type Event, Guest, Venue, VenueTheme } from "@/lib/types";
+import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 
 /**
  * L-06 (full-team round, Phase 2) + D11 (market readiness): the hero
@@ -145,6 +144,7 @@ export default function EntryCard({
   seatLabel,
   hasSeating: hasSeatingProp,
   organizer,
+  artHeader,
 }: {
   guest: Guest;
   event: Event;
@@ -204,6 +204,9 @@ export default function EntryCard({
    * typecheck — absent reads as no host line.
    */
   organizer?: EffectiveOrganizerIdentity | null;
+  /** Template art may head the ticket (photo/motif band). Chrome
+   *  owns everything below it; absent = plain chrome identity. */
+  artHeader?: ReactNode;
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
@@ -251,6 +254,10 @@ export default function EntryCard({
     hasSeating,
     mealCount: event.mealOptions.length,
   });
+  // Secondary ticket ink as a real colour (ticket ink mixed toward
+  // ticket paper), never opacity over an unknown ground.
+  const ticketMuted =
+    "color-mix(in srgb, var(--ticket-ink) 72%, var(--ticket-bg))";
   const accessNote =
     guest.accessRequest === "step-free"
       ? dict.ticketAccessStepFree
@@ -273,41 +280,43 @@ export default function EntryCard({
         </div>
       )}
       <div aria-live="polite">
-        {/* Accent follows the occasion world (gold is wedding-only)
-            and stays AA on the page ground, light or dark. */}
-        <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
+        {/* One chrome voice for confirmed and waiting alike; the
+            eyebrow rides the ground's proven muted pair. */}
+        <p className="eyebrow" style={{ color: theme.muted }}>
           {awaitingApproval ? dict.waitingApprovalTitle : dict.youAreIn}
         </p>
-        {awaitingApproval ? (
-          <h2 className="mt-2 font-extrabold tracking-tight text-3xl leading-snug">
-            {dict.waitingApprovalWhy}
-          </h2>
-        ) : (
-          <h2 className="font-script mt-2 text-6xl leading-[1.35]">{dict.seeYouThere}</h2>
-        )}
+        <h2 className="mt-2 font-extrabold tracking-tight text-4xl leading-tight">
+          {awaitingApproval ? dict.waitingApprovalWhy : dict.seeYouThere}
+        </h2>
       </div>
       <div
-        className="entry-ticket mx-auto mt-6 max-w-sm border-2 px-6 pb-6 pt-10"
+        className="entry-ticket mx-auto mt-6 max-w-sm overflow-hidden border px-6 pb-6 pt-6"
         style={{
-          borderColor: `${theme.gold}66`,
+          borderColor:
+            "color-mix(in srgb, var(--ticket-ink) 22%, var(--ticket-bg))",
           color: "var(--ticket-ink)",
-          borderRadius: "999px 999px 24px 24px",
-          boxShadow: `inset 0 0 0 1px ${theme.gold}38, 0 24px 48px -24px rgba(59,42,30,.45)`,
+          borderRadius: "1.5rem",
+          boxShadow: "0 24px 48px -24px rgba(59,42,30,.45)",
         }}
       >
-        {/* (1) Event identity — name + date + time + venue (seal removed, Shady 2026-12-13). */}
-        <p className="font-script mt-3 break-words text-3xl leading-snug [overflow-wrap:anywhere]">
+        {artHeader ? (
+          <div data-ticket-art-header className="-mx-6 -mt-6 mb-5 overflow-hidden">
+            {artHeader}
+          </div>
+        ) : null}
+        {/* (1) Event identity — name + date + time + venue. */}
+        <p className="break-words text-2xl font-extrabold leading-snug tracking-tight [overflow-wrap:anywhere]">
           <SansDigits text={event.name} />
         </p>
-        <p className="mt-2 text-sm opacity-70">
+        <p className="mt-2 text-sm" style={{ color: ticketMuted }}>
           <bdi>{dateStr}</bdi>
         </p>
-        <p className="mt-0.5 text-sm opacity-70">
+        <p className="mt-0.5 text-sm" style={{ color: ticketMuted }}>
           <span dir="ltr">{timeStr}</span>
         </p>
         {/* Phase 3 (M3): no venue line for a no-hall event. */}
         {venue && (
-          <p className="mt-0.5 break-words text-sm opacity-70 [overflow-wrap:anywhere]">
+          <p className="mt-0.5 break-words text-sm [overflow-wrap:anywhere]" style={{ color: ticketMuted }}>
             <SansDigits text={venueName(venue, lang)} />
             {" · "}
             <SansDigits text={venueCity(venue, lang)} />
@@ -324,7 +333,7 @@ export default function EntryCard({
             reaches the card through the gold spots (the dividers,
             the border, the crown). The mark itself is full-strength
             ink (it is 20 px; dimming it would blur it) while the
-            text keeps the line's opacity-70. The card hierarchy
+            text keeps the muted ticket ink. The card hierarchy
             (seal + event name → guest name → table/seat hero
             numbers → meal → QR + code) is not reordered. */}
         {organizer &&
@@ -334,7 +343,7 @@ export default function EntryCard({
             return (
               <p className={`mt-2 flex items-center justify-center gap-1.5 text-xs ${lang === "ar" ? "" : "tracking-wide"}`}>
                 <OrganizerMark organizer={organizer} lang={lang} tone="dark" />
-                <span className="opacity-70">
+                <span style={{ color: ticketMuted }}>
                   {dict.profileHostedBy}{" "}
                   <bdi className="font-bold">{name.value}</bdi>
                 </span>
@@ -342,21 +351,21 @@ export default function EntryCard({
             );
           })()}
 
-        <div className="mx-auto my-4 h-px w-24" style={{ background: `${theme.gold}66` }} aria-hidden />
+        <div className="mx-auto my-4 h-px w-24" style={{ background: "color-mix(in srgb, var(--ticket-ink) 22%, var(--ticket-bg))" }} aria-hidden />
 
         {/* (2) Guest name + party size. In name-list mode the name
             is the credential the guest speaks aloud, so it is the
             largest text on the card. */}
         <p
           dir="auto"
-          className={`break-words font-serif font-semibold leading-tight [overflow-wrap:anywhere] ${
+          className={`break-words font-extrabold tracking-tight leading-tight [overflow-wrap:anywhere] ${
             nameList || awaitingApproval ? "text-4xl" : "text-3xl"
           }`}
         >
           <SansDigits text={guest.name} />
         </p>
         {guest.partySize > 1 && (
-          <p dir="auto" className="mt-1 break-words text-sm font-semibold opacity-80 [overflow-wrap:anywhere]">
+          <p dir="auto" className="mt-1 break-words text-sm font-semibold [overflow-wrap:anywhere]" style={{ color: ticketMuted }}>
             {/* One count (agentic6 A): "Party of 2 — Sara + 1" said
                 the same fact twice in two numbers. */}
             {formatPartyPeople(guest.partySize, lang)}
@@ -371,7 +380,7 @@ export default function EntryCard({
             <div className="flex items-end justify-center gap-4">
               {heroTable && (
                 <span className="text-center">
-                  <span className={`block text-xs font-bold opacity-75 ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}>
+                  <span className={`block text-xs font-bold ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`} style={{ color: ticketMuted }}>
                     {dict.table}
                   </span>
                   <span
@@ -386,7 +395,7 @@ export default function EntryCard({
               )}
               {heroSeat && (
                 <span className="text-center">
-                  <span className={`block text-xs font-bold opacity-75 ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}>
+                  <span className={`block text-xs font-bold ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`} style={{ color: ticketMuted }}>
                     {dict.seat}
                   </span>
                   <span className="block text-2xl font-bold leading-tight tabular-nums" dir="ltr">
@@ -404,8 +413,8 @@ export default function EntryCard({
               <button
                 type="button"
                 onClick={onFindMyTable}
-                className="pill-action mt-3 inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
-                style={{ borderColor: `${theme.gold}88`, color: "var(--ticket-ink)" }}
+                className="mt-3 inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
+                style={{ borderColor: ticketMuted, color: "var(--ticket-ink)" }}
               >
                 {dict.findMyTable}
               </button>
@@ -426,17 +435,15 @@ export default function EntryCard({
             Absent for a simple confirmation — no stub, no theatre. */}
         {!simpleConfirmation && !awaitingApproval && guest.entryCode && (
           <div data-ticket-perforation aria-hidden className="relative -mx-6 my-5">
-            <div className="border-t-2 border-dashed" style={{ borderColor: `${theme.gold}59` }} />
+            <div className="border-t-2 border-dashed" style={{ borderColor: "color-mix(in srgb, var(--ticket-ink) 30%, var(--ticket-bg))" }} />
             {/* No .entry-ticket class here: its position:relative
                 (globals, after @tailwind utilities) overrides
                 .absolute and threw the diamond to the card edge.
                 Paper ground inline instead, masking the dashes. */}
             <span
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2 text-xs"
-              style={{ color: theme.gold, background: "var(--ticket-bg)" }}
-            >
-              ◆
-            </span>
+              className="absolute left-1/2 top-1/2 block h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border"
+              style={{ background: "var(--vivid)", borderColor: "var(--vivid-deep)", boxShadow: "0 0 0 6px var(--ticket-bg)" }}
+            />
           </div>
         )}
 
@@ -446,7 +453,7 @@ export default function EntryCard({
             instead of the large type, the fallback proof (§6), not
             the hero. */}
         {awaitingApproval || simpleConfirmation || !guest.entryCode ? null : nameList ? (
-          <p className="mt-4 text-sm opacity-80">
+          <p className="mt-4 text-sm" style={{ color: ticketMuted }}>
             {dict.ticketCodeIfAsked}{" "}
             <span className="whitespace-nowrap font-mono font-bold" dir="ltr">
               {guest.entryCode}
@@ -458,7 +465,7 @@ export default function EntryCard({
               <img src={qrUrl} alt={`${dict.entryCode}: ${guest.entryCode}`} width={224} height={224} className="mx-auto h-56 w-56" />
             ) : qrFailed ? null : (
               <DelayedLoading>
-                <LoadingRegion label={dict.nightBeingSet} className="mx-auto h-56 w-56">
+                <LoadingRegion label={dict.invitationOnItsWay} className="mx-auto h-56 w-56">
                   <Skeleton className="h-56 w-56 rounded-2xl" />
                 </LoadingRegion>
               </DelayedLoading>
@@ -471,7 +478,7 @@ export default function EntryCard({
 
         {/* (6) Access note — only if present, as a quiet line. */}
         {accessNote && (
-          <p className="mt-3 text-sm opacity-70">{accessNote}</p>
+          <p className="mt-3 text-sm" style={{ color: ticketMuted }}>{accessNote}</p>
         )}
       </div>
 
@@ -480,7 +487,7 @@ export default function EntryCard({
           M7-FIX (D1): the table/seat claim is gated on seating too —
           a seatless name-list guest gets the list line, never a
           table/seat that is not on their card. */}
-      <p className="mt-4 text-sm opacity-70">
+      <p className="mt-4 text-sm leading-relaxed" style={{ color: theme.muted }}>
         {awaitingApproval
           ? dict.waitingApprovalNext
           : simpleConfirmation
@@ -505,8 +512,7 @@ export default function EntryCard({
               href={directionsUrl}
               target="_blank"
               rel="noreferrer noopener"
-              className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold"
-              style={{ borderColor: `${theme.gold}88` }}
+              className="chrome-btn-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
             >
               {dict.filmDirections}
             </a>
@@ -515,16 +521,15 @@ export default function EntryCard({
             <button
               type="button"
               onClick={onSeeHallAgain}
-              className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold"
-              style={{ borderColor: `${theme.gold}88` }}
+              className="chrome-btn-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
             >
-              {dict.seeHallAgain}
+              {dict.view3D}
             </button>
           )}
         </div>
       )}
       {!awaitingApproval && !simpleConfirmation && guest.entryCode && (
-        <p className="mt-3 text-sm opacity-70">{dict.ticketKeepScreenshot}</p>
+        <p className="mt-3 text-sm leading-relaxed" style={{ color: theme.muted }}>{dict.ticketKeepScreenshot}</p>
       )}
       {!awaitingApproval && (onChangeSeat || onChangeMeal) && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -532,8 +537,7 @@ export default function EntryCard({
             <button
               type="button"
               onClick={onChangeSeat}
-              className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold"
-              style={{ borderColor: `${theme.gold}88` }}
+              className="chrome-btn-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
             >
               {dict.changeMySeat}
             </button>
@@ -542,8 +546,7 @@ export default function EntryCard({
             <button
               type="button"
               onClick={onChangeMeal}
-              className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-semibold"
-              style={{ borderColor: `${theme.gold}88` }}
+              className="chrome-btn-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
             >
               {dict.changeMyMeal}
             </button>

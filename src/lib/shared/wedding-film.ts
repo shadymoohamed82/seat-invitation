@@ -67,7 +67,7 @@ export interface GiftLink {
 export type HallChoiceMode = "photo" | "shape" | "ready" | "none";
 
 export interface WeddingFilm {
-  /** Full-film switch: phases (save-the-date/thank-you), gifts and
+  /** Full-film switch: phases (save-the-date/thank-you) and
    *  hall presentation on the link. It does NOT gate the default
    *  ceremony feed — adding photos/programme/music/dress is itself
    *  the opt-in there (see ceremony-feed.ts); showInCeremony is

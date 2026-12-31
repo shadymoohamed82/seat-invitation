@@ -178,24 +178,30 @@ export default function HallInviteMoment({
       aria-label={venueName(venue, lang)}
       className={embedded ? "mx-auto w-full max-w-md text-center" : "mx-auto mt-14 w-full max-w-md text-center"}
     >
-      {!embedded && (<>
-      <p className="eyebrow" style={{ color: gold }}>
-        {dict.hallMomentEyebrow}
-      </p>
-      <h2 className="mt-3 break-words font-extrabold tracking-tight text-3xl">
-        <bdi>{venueName(venue, lang)}</bdi>
-      </h2>
-      {venueCity(venue, lang) && (
-        <p className="mt-1 text-sm" style={{ color: theme.muted }}>
-          <bdi>{venueCity(venue, lang)}</bdi>
+      {/* Merged framing (Invite35 Lane D): one header grammar in
+          both placements — same eyebrow, same arrival line. The
+          venue name/city render only standalone; embedded, the
+          place chapter above already names it (no repeat). */}
+      <div data-hall-framing>
+        <p className="eyebrow" style={{ color: theme.muted }}>
+          {dict.hallMomentEyebrow}
         </p>
-      )}
-      {/* Beat 1: emotion + the guest's facts, before any tap. The
-          ◆ + words carry the seat — never colour alone. */}
-      <p className="mt-2 text-[15px]" style={{ color: theme.muted }}>
-        {arrivalLine}
-      </p>
-      </>)}
+        {!embedded && (
+          <>
+            <h2 className="mt-3 break-words font-extrabold tracking-tight text-3xl">
+              <bdi>{venueName(venue, lang)}</bdi>
+            </h2>
+            {venueCity(venue, lang) && (
+              <p className="mt-1 text-sm" style={{ color: theme.muted }}>
+                <bdi>{venueCity(venue, lang)}</bdi>
+              </p>
+            )}
+          </>
+        )}
+        <p className="mt-2 text-[15px] leading-relaxed" style={{ color: theme.muted }}>
+          {arrivalLine}
+        </p>
+      </div>
       {mySeat && (
         <p data-hall-seat-readout className="mt-1 text-base font-bold">
           <span aria-hidden style={{ color: gold }}>◆</span>{" "}
@@ -209,7 +215,7 @@ export default function HallInviteMoment({
         style={{
           borderColor: `${theme.gold}59`,
           background: theme.surface,
-          borderRadius: "999px 999px 18px 18px",
+          borderRadius: "1.5rem",
           boxShadow: "0 18px 44px -28px rgba(59,42,30,.45)",
         }}
       >
@@ -330,8 +336,7 @@ export default function HallInviteMoment({
               ref={skipRef}
               type="button"
               onClick={skipDoors}
-              className="absolute bottom-3 end-3 z-10 flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold shadow-sm"
-              style={{ borderColor: `${theme.gold}aa`, background: theme.surface, color: theme.ink }}
+              className="chrome-btn-secondary absolute bottom-3 end-3 z-10 flex min-h-11 items-center px-4 py-2 text-sm shadow-sm"
             >
               {dict.hallArrivalSkip}
             </button>
@@ -345,8 +350,7 @@ export default function HallInviteMoment({
           ref={threeDRef}
           type="button"
           onClick={() => setThreeDRequest((n) => n + 1)}
-          className="mx-auto mt-2 flex min-h-11 items-center px-4 py-2 text-[15px] font-bold underline underline-offset-4"
-          style={{ color: theme.ink }}
+          className="chrome-btn-secondary mx-auto mt-3 flex min-h-11 items-center px-5 py-2 text-[15px]"
         >
           {quietThreeDLabel}
         </button>

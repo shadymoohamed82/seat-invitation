@@ -117,12 +117,16 @@ describe("HallStep — map leads, hero 3D deleted, sticky confirm", () => {
   });
 });
 
-describe("beat 5 — perforated arch ticket, in-world material", () => {
-  it("arch top + perforated stub line above the door section", () => {
+describe("beat 5 — perforated ticket, chrome shape (Invite35)", () => {
+  it("chrome ticket + perforated stub line above the door section, no arch", () => {
     const src = entryCard();
     expect(src).toContain("data-ticket-perforation");
     expect(src).toContain("border-dashed");
-    expect(src).toContain("999px 999px");
+    // Lane D: the ticket is platform chrome with an art header
+    // slot; the wedding arch top is gone from the entry card.
+    expect(src).not.toContain("999px 999px");
+    expect(src).toContain("data-ticket-art-header");
+    expect(src).toContain("chrome-btn-secondary");
     // No stub theatre when there is nothing to show at a door —
     // and none while awaiting approval either (Design44: the
     // waiting state hides seat/meal/code/QR until accepted).

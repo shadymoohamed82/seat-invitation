@@ -23,6 +23,7 @@ import {
   WORLD_COMPOSITIONS,
   worldComposition,
 } from "@/lib/shared/world-composition";
+import { contrastRatio } from "@/lib/types";
 import {
   occasionCeremonyConfig,
   occasionSections,
@@ -144,10 +145,24 @@ describe("Slice A — composition contract as data", () => {
 });
 
 describe("Slice B — four objects, accent discipline, Arabic voices, stillness", () => {
-  it("accent text IS the world accent (rose/teal/navy — gold stays wedding's)", () => {
-    for (const key of ["engagement", "birthday", "graduation"] as const) {
+  it("accent text is the world accent voice, AA on its ground (gold stays wedding's)", () => {
+    // Rose Garden / Party Poster: accent text IS the accent.
+    for (const key of ["engagement", "birthday"] as const) {
       expect(occasionCeremonyConfig(key).accentText)
         .toBe(OCCASION_WORLDS[key].palette.accent);
+    }
+    // Violet Academic: the accent #9C7FF0 is furniture on violet
+    // night; text takes the AA lavender derivation, exact.
+    expect(OCCASION_WORLDS.graduation.palette.accent).toBe("#9C7FF0");
+    expect(occasionCeremonyConfig("graduation").accentText).toBe("#D8CCFF");
+    for (const key of ["engagement", "birthday", "graduation"] as const) {
+      expect(
+        contrastRatio(
+          occasionCeremonyConfig(key).accentText,
+          OCCASION_WORLDS[key].palette.ground,
+        ),
+        key,
+      ).toBeGreaterThanOrEqual(4.5);
     }
     for (const key of LAUNCH_WORLD_KEYS) {
       // Accent appears only on the named furniture, ~10%.
@@ -158,10 +173,16 @@ describe("Slice B — four objects, accent discipline, Arabic voices, stillness"
 
   it("each launch occasion has its own closed-object branch, not the generic skeleton", () => {
     const objects = read("src/components/invite/OccasionMotif.tsx");
-    expect(objects).toContain("styles.ribbonCross");
-    expect(objects).toContain("styles.tierBlock");
-    expect(objects).toContain("styles.dateStamp");
-    expect(objects).toContain("Rosette");
+    // Invite35 material worlds: each launch occasion has its own
+    // closed-object branch (rings / poster ticket / plaque).
+    expect(objects).toContain('occasion === "engagement"');
+    expect(objects).toContain('occasion === "birthday"');
+    expect(objects).toContain('occasion === "graduation"');
+    expect(objects).toContain("world.ticket");
+    expect(objects).toContain("world.plaque");
+    expect(objects).not.toContain("styles.ribbonCross");
+    expect(objects).not.toContain("styles.tierBlock");
+    expect(objects).not.toContain("styles.dateStamp");
     expect(occasionTsx).toContain("<OccasionClosedObject");
   });
 

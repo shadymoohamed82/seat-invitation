@@ -1,18 +1,12 @@
 "use client";
 
 /**
- * Occasion ceremony — the guest's opening for the six non-wedding
- * occasions (slice B). Each opens its own closed object (ribbon,
- * curtain, henna pattern, candles, certificate, cloud), taps it
- * open, and scrolls: name/date hero → countdown + calendar →
- * programme → place/map → gallery → the reply below. Sections
- * exist only when their data does; photos, music, programme and
- * hall stay the host's independent opt-ins, fed in as props.
- *
- * Waheed checks, per screen: emotion first, measured 60-30-10,
- * one distinct element, one next step, calm real imagery (the
- * host's own photo or none). Return visits skip the opening.
- * Composition contract: src/lib/shared/world-composition.ts.
+ * Occasion ceremony — guest opening per occasion. Invite35
+ * launch worlds: engagement Rose Garden, birthday Party Poster,
+ * graduation Violet Academic (material + type in
+ * occasion-worlds.module.css); other occasions keep their
+ * closed-object ceremony. Sections exist only when their data
+ * does; return visits skip the opening.
  */
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -34,27 +28,24 @@ import {
 import {
   ceremonyTickDelayMs,
   daysUntil,
+  isLaunchOccasion,
+  nameFitTier,
   occasionCeremonyConfig,
   occasionSections,
   type OccasionCeremonyKey,
 } from "./occasion-ceremony-logic";
-import OccasionMotif, { OccasionClosedObject } from "./OccasionMotif";
+import OccasionMotif, { CardVeil, OccasionClosedObject } from "./OccasionMotif";
 import OccasionCeremonySections from "./OccasionCeremonySections";
-import {
-  guestLifecycleCopyKeys,
-  guestLifecycleView,
-} from "@/lib/shared/guest-lifecycle";
+import { guestLifecycleCopyKeys, guestLifecycleView } from "@/lib/shared/guest-lifecycle";
 import LifecycleNotice from "./LifecycleNotice";
 import styles from "./occasion-ceremony.module.css";
+import worldStyles from "./occasion-worlds.module.css";
 import motion from "./motion/motion.module.css";
 import { useReveal } from "./motion/useReveal";
 import { useSealedHeadingFocus } from "./use-sealed-heading-focus";
 import { focalObjectPosition } from "@/lib/shared/photo-focal";
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
-import {
-  occasionPaletteForDesign,
-  type GuestDesign,
-} from "@/lib/shared/guest-design";
+import { occasionPaletteForDesign, type GuestDesign } from "@/lib/shared/guest-design";
 import { guestCompositionFor } from "@/lib/shared/guest-layout";
 import pattern from "./pattern-layout.module.css";
 
@@ -70,9 +61,17 @@ export interface OccasionCeremonyRich {
   showMap?: boolean;
   /** Track the host chose; absent = silence, no pill. */
   musicSrc?: string | null;
-  /** Confirmed design identity (S3 step 4); absent/null = the
-   *  occasion world palette stands exactly as before. */
+  /** Confirmed design; absent = world palette. */
   design?: GuestDesign | null;
+  /** Invite35 restored chapters — host words via the feed;
+   *  absent = nothing renders. */
+  story?: string;
+  families?: string;
+  dress?: string;
+  parking?: string;
+  children?: string;
+  doorsTime?: string;
+  gifts?: string;
 }
 
 const CARD_CLASS: Record<OccasionCeremonyKey, string> = {
@@ -83,34 +82,6 @@ const CARD_CLASS: Record<OccasionCeremonyKey, string> = {
   graduation: styles.certificateCard,
   "baby-shower": styles.cloudCard,
 };
-
-function CardVeil({ occasion }: { occasion: OccasionCeremonyKey }) {
-  // The composition's frame furniture — present closed and open,
-  // so the tap reveals the same object, not a different card.
-  // Engagement/birthday: no veil furniture — the ribbon crossing
-  // and the tier block are the closed object itself (below).
-  if (occasion === "engagement" || occasion === "birthday") return null;
-  if (occasion === "katb-kitab") {
-    return (
-      <>
-        <span aria-hidden className={`${styles.curtainSide} ${styles.curtainStart}`} />
-        <span aria-hidden className={`${styles.curtainSide} ${styles.curtainEnd}`} />
-      </>
-    );
-  }
-  if (occasion === "henna") return <div aria-hidden className={styles.patternBand} />;
-  if (occasion === "graduation") {
-    return (
-      <>
-        <span aria-hidden className={`${styles.corner} ${styles.cornerTL}`} />
-        <span aria-hidden className={`${styles.corner} ${styles.cornerTR}`} />
-        <span aria-hidden className={`${styles.corner} ${styles.cornerBL}`} />
-        <span aria-hidden className={`${styles.corner} ${styles.cornerBR}`} />
-      </>
-    );
-  }
-  return <div aria-hidden className={styles.scallop} />;
-}
 
 export default function OccasionCeremony({
   event,
@@ -129,14 +100,11 @@ export default function OccasionCeremony({
   rich?: OccasionCeremonyRich;
   replyHref?: string;
   onOpened?: () => void;
-  /** Sample only: every mount starts closed, nothing remembered. */
+  /** Sample only: always starts closed. */
   alwaysSealed?: boolean;
-  /** Host editor preview only: show the opened invitation so
-   *  edits are visible as they type. Guests always tap to open. */
+  /** Editor preview only: start opened. */
   startOpen?: boolean;
-  /** Host editor preview only: tapping a part opens its editor
-   *  section (wedding parity). Absent for guests — no editor
-   *  affordance, links and music behave as guests expect. */
+  /** Editor preview only: tap-to-edit. */
   onPreviewTap?: (part: PreviewPart) => void;
 }) {
   const { dict, lang } = useLang();
@@ -165,9 +133,8 @@ export default function OccasionCeremony({
   const hidden = new Set(rich?.hiddenSections ?? []);
   if (rich?.showCountdown === false) hidden.add("countdown");
   if (rich?.showMap === false) hidden.add("location");
-  // Editor parity (slice A): removed gallery = no photos at all
-  // (hero included), removed music = silence and no pill. The
-  // host's section order decides below-the-card sequence.
+  // Editor parity: removed gallery = no photos, removed
+  // music = silence; host section order rules below the card.
   const galleryHidden = hidden.has("gallery");
   const musicHidden = hidden.has("music");
   const sections = occasionSections(occasion, {
@@ -176,6 +143,11 @@ export default function OccasionCeremony({
     hasVenue: venue != null,
     countdownLive: date.getTime() > now.getTime(),
     hasPlace: Boolean(rich?.mapsUrl || rich?.mapQuery || rich?.locationNote),
+    hasStory: Boolean(rich?.story?.trim()),
+    hasDetails: Boolean(
+      rich?.doorsTime || rich?.dress || rich?.parking || rich?.children,
+    ),
+    hasGifts: Boolean(rich?.gifts?.trim()),
   }, {
     sectionOrder: rich?.sectionOrder ?? [],
     hiddenSections: [...hidden],
@@ -193,11 +165,8 @@ export default function OccasionCeremony({
     location: venue ? venueLine(venue, lang) : null,
   });
 
-  // Lifecycle (L3+L2): a finished occasion opens as a memory,
-  // not an invitation — the sealed line names the thank-you /
-  // keepsake / look-back, the reply verb is gone once replies
-  // have closed, and the notice sits inside the card. Phase
-  // display only; nothing promises the link itself will close.
+  // Lifecycle: a finished occasion opens as a memory, not an
+  // invitation — reply verb gone once replies have closed.
   const lifecycle = guestLifecycleView({
     date: event.date,
     eventType: event.eventType,
@@ -223,7 +192,22 @@ export default function OccasionCeremony({
     "--occ-soft": palette?.soft ?? world.palette.soft,
   } as React.CSSProperties;
   const accentText = palette?.accentText ?? config.accentText;
-  const alignClass = config.align === "start" ? "text-start" : "text-center";
+  // Invite35: launch occasions are material worlds; the sheet,
+  // hero silhouette and name voice come from the world module.
+  const launch = isLaunchOccasion(occasion);
+  const worldClass = launch
+    ? `${worldStyles.world} ${worldStyles.facts} ${{
+        engagement: worldStyles.worldEngagement,
+        birthday: worldStyles.worldBirthday,
+        graduation: worldStyles.worldGraduation,
+      }[occasion as "engagement" | "birthday" | "graduation"]}`
+    : "";
+  // On the sunset field the hero words are cream (AA on the
+  // deepest stop); the ticket/chapters keep the ink accent.
+  const onSunset = launch && occasion === "birthday" && !palette;
+  const heroAccent = onSunset ? "#FFF8EC" : accentText;
+  const heroMuted = onSunset ? "#FFE9D6" : muted;
+  const alignClass = launch || config.align !== "start" ? "text-center" : "text-start";
   const nameClass = rich?.design
     ? rich.design.shape.nameStyle === "script"
       ? styles.nameScript
@@ -231,14 +215,21 @@ export default function OccasionCeremony({
         ? styles.nameModern
         : styles.nameSerif
     : occasion === "engagement"
-      ? styles.nameEngagement
-      : occasion === "graduation"
-        ? styles.nameGraduation
-        : config.nameVoice === "modern"
-          ? styles.nameModern
-          : config.nameVoice === "display"
-            ? styles.nameDisplay
-            : styles.nameSerif;
+      ? `${worldStyles.nameRose} ${worldStyles.nameFit}`
+      : occasion === "birthday"
+        ? `${worldStyles.namePoster} ${worldStyles.nameFit}`
+        : occasion === "graduation"
+          ? `${worldStyles.nameCrest} ${worldStyles.nameFit}`
+          : config.nameVoice === "modern"
+            ? styles.nameModern
+            : config.nameVoice === "display"
+              ? styles.nameDisplay
+              : styles.nameSerif;
+  // Long names shrink by tier and wrap by word — never mid-word.
+  const fitClass = launch && !rich?.design
+    ? { name: "", nameLong: worldStyles.nameLong, nameVeryLong: worldStyles.nameVeryLong }[nameFitTier(event.name)]
+    : "";
+  const nameWrap = launch ? "" : "break-words";
 
   const markOpened = () => {
     if (openedRef.current) return;
@@ -267,13 +258,8 @@ export default function OccasionCeremony({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event.id]);
 
-  // One wake at the next instant `now` changes what is rendered
-  // (ceremonyTickDelayMs) — every countdown mode, not just full:
-  // quiet-days must cross midnight, and every mode must drop its
-  // calendar link / reply verb on time. Ticking on open first
-  // clears the stale mount-time `now` a sealed-card dwell left
-  // behind; hidden tabs pause and refresh on return, so tab sleep
-  // never shows a stale minute or day.
+  // One wake at the next instant `now` changes the render
+  // (ceremonyTickDelayMs); hidden tabs pause, refresh on return.
   useEffect(() => {
     if (state !== "open") return;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -330,18 +316,14 @@ export default function OccasionCeremony({
   ) : null;
 
   if (state !== "open") {
-    // Shared closed-object words; each launch world arranges them
-    // around its own object (ribbon / candles on tier / folio
-    // rosette) instead of one skeleton recoloured. Non-launch
-    // occasions keep the generic closed card until they inherit
-    // the composition contract.
+    // Closed-object words, arranged per world in OccasionMotif.
     const eyebrow = (
-      <span className="eyebrow" style={{ color: accentText }}>
+      <span className="eyebrow" style={{ color: heroAccent }}>
         {dict[config.eyebrowKey]}
       </span>
     );
     const names = (
-      <span dir="auto" data-part="names" className={`${nameClass} break-words`}>
+      <span dir="auto" data-part="names" className={`${nameClass} ${fitClass} ${nameWrap}`}>
         <SansDigits text={event.name} />
       </span>
     );
@@ -353,7 +335,7 @@ export default function OccasionCeremony({
       </span>
     );
     const addressee = guestName ? (
-      <span data-sealed-addressee dir="auto" className="break-words font-serif text-lg font-semibold">
+      <span data-sealed-addressee dir="auto" className={`break-words text-lg font-semibold ${launch ? "" : "font-serif"}`}>
         {dict.ceremonyForGuest.replace("{name}", guestName)}
       </span>
     ) : null;
@@ -373,13 +355,13 @@ export default function OccasionCeremony({
     );
 
     const closedObject = (
-      <OccasionClosedObject occasion={occasion} accentText={accentText}
+      <OccasionClosedObject occasion={occasion} accentText={heroAccent}
         muted={muted} eyebrow={eyebrow} names={names} dateWords={dateWords}
         sealedLine={sealedLine} addressee={addressee} tapPill={tapPill} />
     );
 
     return (
-      <div className={`${pattern.root} mx-auto w-full max-w-md`} data-layout={composition?.layout ?? undefined} style={vars}>
+      <div className={`${pattern.root} ${worldClass} mx-auto w-full max-w-md`} data-layout={composition?.layout ?? undefined} data-design={palette ? "" : undefined} style={vars}>
         {audio}
         <button
           type="button"
@@ -387,7 +369,7 @@ export default function OccasionCeremony({
           data-part="card"
           onClick={open}
           // No aria-label: accessible name = visible text (label-in-name, P1-C).
-          className={`${styles.card} ${CARD_CLASS[occasion]} ${state === "opening" ? styles.opening : ""} w-full ${alignClass}`}
+          className={`${styles.card} ${CARD_CLASS[occasion]} ${launch ? worldStyles.heroCard : ""} ${state === "opening" ? styles.opening : ""} w-full ${alignClass}`}
         >
           <CardVeil occasion={occasion} />
           {closedObject}
@@ -409,58 +391,63 @@ export default function OccasionCeremony({
       ref={rootRef}
       data-occasion-ceremony={occasion}
       data-layout={composition?.layout ?? undefined}
-      className={`${pattern.root} ${instant ? "" : styles.reveal} mx-auto w-full max-w-md ${alignClass}`}
-      style={{ ...vars, color: palette?.ink ?? world.palette.ink }}
+      data-design={palette ? "" : undefined}
+      className={`${pattern.root} ${worldClass} ${instant ? "" : styles.reveal} mx-auto w-full max-w-md ${alignClass}`}
+      style={launch ? vars : { ...vars, color: palette?.ink ?? world.palette.ink }}
     >
       {audio}
-      <div data-part="card" className={`${styles.card} ${CARD_CLASS[occasion]}`}>
+      <div data-part="card" className={`${styles.card} ${CARD_CLASS[occasion]} ${launch ? worldStyles.heroCard : ""}`}>
         <CardVeil occasion={occasion} />
         <div className="relative px-8 pb-10 pt-10">
           <span
             data-part="motif"
-            style={{ color: accentText }}
+            style={{ color: heroAccent }}
             className={`block ${
-              occasion === "birthday" ? "w-40" : occasion === "engagement" ? "w-16" : "w-20"
-            } ${config.align === "start" ? "" : "mx-auto"}`}
+              occasion === "birthday" ? "w-44" : occasion === "engagement" ? "w-24" : "w-20"
+            } ${launch || config.align !== "start" ? "mx-auto" : ""}`}
           >
             <OccasionMotif occasion={occasion} />
           </span>
-          <p className="eyebrow mt-6" style={{ color: accentText }}>
+          <p className="eyebrow mt-6" style={{ color: heroAccent }}>
             {dict[config.eyebrowKey]}
           </p>
           {onPreviewTap ? (
             <button type="button" ref={(el) => { headingRef.current = el; }} onClick={() => onPreviewTap("names")} aria-label={dict.designEditNames}
-              dir="auto" data-part="names" className={`${nameClass} mt-4 block w-full cursor-pointer break-words ${config.align === "start" ? "text-start" : "text-center"}`}>
+              dir="auto" data-part="names" className={`${nameClass} ${fitClass} mt-4 block w-full cursor-pointer ${nameWrap} ${alignClass}`}>
               <SansDigits text={event.name} />
             </button>
           ) : (
-            <h1 ref={(el) => { headingRef.current = el; }} tabIndex={-1} dir="auto" data-part="names" className={`${nameClass} mt-4 break-words`}>
+            <h1 ref={(el) => { headingRef.current = el; }} tabIndex={-1} dir="auto" data-part="names" className={`${nameClass} ${fitClass} mt-4 ${nameWrap}`}>
               <SansDigits text={event.name} />
             </h1>
           )}
-          {occasion === "engagement" && (
-            <div aria-hidden data-part="ribbon" className={`${styles.ribbonRule} mt-7`} />
+          {rich?.families && (
+            <p dir="auto" data-part="families" className="mx-auto mt-5 max-w-sm break-words text-[15px] font-semibold leading-relaxed" style={{ color: heroMuted }}>
+              {rich.families}
+            </p>
           )}
           {guestName && (
-            <p dir="auto" className="mt-5 break-words font-serif text-2xl font-semibold">
+            <p dir="auto" className={`mt-5 break-words text-2xl font-semibold ${launch ? "" : "font-serif"}`}>
               <SansDigits text={guestName} />
             </p>
           )}
           {event.inviteText && (
             <p
               dir="auto"
-              className={`mt-5 max-w-sm break-words font-serif text-[17px] italic leading-relaxed ${config.align === "center" ? "mx-auto" : ""}`}
-              style={{ color: muted }}
+              className={`mt-5 max-w-sm break-words text-[17px] leading-relaxed ${launch ? "" : "font-serif italic"} ${alignClass === "text-center" ? "mx-auto" : ""}`}
+              style={{ color: heroMuted }}
             >
               {event.inviteText}
             </p>
           )}
-          {/* Date: each world sets it in its own furniture. */}
-          <div className={occasion === "birthday" ? `${styles.tier} mt-9 px-4 pb-2 pt-5` : "mt-9"}>
-            <p className={`text-xl font-extrabold leading-snug text-balance ${occasion === "graduation" ? styles.dateStamp : ""}`}>
+          {/* Date: each world sets it in its own furniture —
+              warm ticket, lavender plaque, quiet arch line. The
+              quiet countdown rides inside the same furniture. */}
+          <div className={launch && occasion === "birthday" && !palette ? `${worldStyles.ticket} mt-9` : launch && occasion === "graduation" && !palette ? `${worldStyles.plaque} mt-9` : occasion === "birthday" ? `${styles.tier} mt-9 px-4 pb-2 pt-5` : "mt-9"}>
+            <p className="text-xl font-extrabold leading-snug text-balance">
               <bdi>{dateLine}</bdi>
             </p>
-            <p className="mt-1 text-sm font-semibold" style={{ color: accentText }}>
+            <p className="mt-1 text-[15px] font-semibold" style={{ color: launch && !palette && occasion !== "engagement" ? "inherit" : accentText }}>
               <span dir="ltr">{formatEventTime(date, lang)}</span>
               {venue && (
                 <>
@@ -471,7 +458,19 @@ export default function OccasionCeremony({
             </p>
           </div>
 
-          {sections.includes("countdown") && parts && (
+          {launch && sections.includes("countdown") && parts && (
+            <p
+              data-quiet-countdown
+              className={`${worldStyles.quietCount} mt-6 text-[15px]`}
+              style={{ color: heroMuted }}
+              {...(onPreviewTap
+                ? { onClick: () => onPreviewTap("countdown"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditCountdown }
+                : { role: "timer" as const, "aria-label": formatDaysToGo(parts.days, lang) })}
+            >
+              <SansDigits text={`${parts.days} ${dict.filmCountdownDays} · ${parts.hours} ${dict.filmCountdownHours} · ${parts.minutes} ${dict.filmCountdownMinutes}`} />
+            </p>
+          )}
+          {!launch && sections.includes("countdown") && parts && (
             <div
               {...(onPreviewTap ? { onClick: () => onPreviewTap("countdown"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditCountdown,
                 onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPreviewTap("countdown"); } } } : {})}
@@ -507,7 +506,7 @@ export default function OccasionCeremony({
                 rel="noreferrer noopener"
                 onClick={onPreviewTap ? (e) => { e.preventDefault(); onPreviewTap("countdown"); } : undefined}
                 className={`${motion.pressable} pill-action inline-flex min-h-11 items-center rounded-full border px-5 py-2.5 text-sm font-semibold`}
-                style={{ color: accentText, borderColor: `${palette?.accent ?? world.palette.accent}66` }}
+                style={{ color: heroAccent, borderColor: onSunset ? "#FFF8EC99" : `${palette?.accent ?? world.palette.accent}66` }}
               >
                 {dict.ceremonyCalendar}
               </a>
@@ -532,7 +531,7 @@ export default function OccasionCeremony({
           )}
           {/* Photo after date/countdown/reply (Identity34). */}
           {hero && (
-            <figure data-part="photo" className="mt-7 overflow-hidden rounded-2xl"
+            <figure data-part="photo" className={`mt-7 overflow-hidden ${occasion === "engagement" ? styles.photoArch : occasion === "birthday" ? styles.photoTilt : occasion === "graduation" ? styles.photoFramed : "rounded-2xl"}`}
               {...(onPreviewTap ? { onClick: () => onPreviewTap("photo"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditPhoto,
                 onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPreviewTap("photo"); } } } : {})}>
               <Image
@@ -545,7 +544,7 @@ export default function OccasionCeremony({
                 style={{ objectPosition: focalObjectPosition(hero) }}
               />
               {hero.caption && (
-                <figcaption className="mt-3 font-serif text-sm italic" style={{ color: muted }}>
+                <figcaption className={`mt-3 text-sm ${launch ? "" : "font-serif italic"}`} style={{ color: onSunset ? "#7A4A2B" : heroMuted }}>
                   {hero.caption}
                 </figcaption>
               )}
@@ -566,6 +565,12 @@ export default function OccasionCeremony({
         directions={directions}
         placeLabel={rich?.mapQuery || undefined}
         locationNote={rich?.locationNote}
+        story={rich?.story}
+        details={{
+          doorsTime: rich?.doorsTime, dress: rich?.dress,
+          parking: rich?.parking, children: rich?.children,
+        }}
+        gifts={rich?.gifts}
         onPreviewTap={onPreviewTap}
       />
 
@@ -579,7 +584,7 @@ export default function OccasionCeremony({
           className="pill-action fixed bottom-4 end-4 z-40 flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
           style={{
             borderColor: `${palette?.accent ?? world.palette.accent}66`,
-            color: world.palette.ink,
+            color: launch && occasion === "birthday" && !palette ? "#571F10" : world.palette.ink,
             background: world.palette.ground,
             marginBottom: "env(safe-area-inset-bottom)",
           }}

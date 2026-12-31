@@ -14,7 +14,9 @@
  * visitor picks in the catalogue below the frame rethemes this
  * exact ceremony, as it would their guests' link.
  */
+import { useTheme } from "next-themes";
 import { useLang } from "@/components/LanguageProvider";
+import { DEFAULT_EVENT_THEME, toDarkTheme } from "@/lib/types";
 import { HALL_IDENTITIES } from "@/lib/shared/hall-identity";
 import {
   resolveWeddingDesign,
@@ -31,7 +33,17 @@ export default function WeddingSampleCeremony({
   onOpened?: () => void;
 }) {
   const { dict } = useLang();
+  const { resolvedTheme } = useTheme();
   const design = resolveWeddingDesign(designId ?? "arch-ivory");
+  // Dark parity (Invite35 union): the incoming theme only decides
+  // the viewer's dark derivation, exactly as on the guest page
+  // (useInviteFlow effectiveTheme) and in StudioPreview — the
+  // design's own palette rides rich.designId and designThemeFor
+  // derives it dark for a dark-mode viewer (night worlds exact).
+  // Passing design.theme here pinned the sample light forever.
+  const incomingTheme = resolvedTheme === "dark"
+    ? toDarkTheme(DEFAULT_EVENT_THEME)
+    : DEFAULT_EVENT_THEME;
   const event = {
     id: "sample-wedding",
     name: dict.sampleNameWedding,
@@ -54,7 +66,7 @@ export default function WeddingSampleCeremony({
       <WeddingCeremony
         event={event}
         venue={venue}
-        theme={design.theme}
+        theme={incomingTheme}
         onOpened={onOpened}
         alwaysSealed
         rich={{

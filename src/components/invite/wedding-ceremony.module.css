@@ -1,317 +1,458 @@
-/* Wedding ceremony — own identity: an arched paper card sealed with
-   a diamond-ring seal (our divider diamond, not a wax blob), hairline
-   flap folds, ivory ground from theme tokens. Gold is the 10%:
-   seal, hairlines, eyebrows, one reply verb. Motion is one-shot
-   transform/opacity (seal crack 680ms — world-composition.ts),
-   still by default: no breathing seal, no drifting photo, no
-   falling decoration on a wedding. Reduced-motion = final frame. */
+/* Wedding worlds (Invite35, approved proposal 2026-12-30).
+   Three materials, three rituals, one content spine:
+     linen     — daylight linen letter, flap lifts, pressed
+                 flower / instant print, Fraunces + Amiri names;
+     kosha     — bottle-green velvet panels part to string
+                 lights + rose arch, Playfair + Naskh names;
+     dusk-bank — mashrabiya shadow slides aside to a dusk
+                 horizon + lotus line, Archivo + Changa names;
+     winter    — Winter Arch seasonal edition, preserved.
+   Facts/body/buttons always Manrope + IBM Plex Sans Arabic;
+   display faces carry emotion only. Arabic never letter-spaced.
+   Colours ride theme vars (--w-*) set from the design theme, so
+   light/dark derivations keep verified contrast pairs; gold is
+   a line, never a fill (seal medallion excepted).
+   Motion: one signature move per world, transform/opacity,
+   still under prefers-reduced-motion. Old skeleton styles
+   (arch-paper chapters for every world, ceremony countdown
+   tiles, sparkle field over every world) deleted, not layered. */
+
+/* Self-hosted world fonts (OFL-1.1, Fontsource subsets; the
+   browser downloads only families a world actually sets). */
+@font-face { font-family: "Fraunces"; font-weight: 600; font-display: swap;
+  src: url("/fonts/fraunces-latin-600.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Playfair Display"; font-weight: 800; font-display: swap;
+  src: url("/fonts/playfair-display-latin-800.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Archivo"; font-weight: 700; font-display: swap;
+  src: url("/fonts/archivo-latin-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Archivo"; font-weight: 900; font-display: swap;
+  src: url("/fonts/archivo-latin-900.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Changa"; font-weight: 800; font-display: swap;
+  src: url("/fonts/changa-arabic-800.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Noto Naskh Arabic"; font-weight: 700; font-display: swap;
+  src: url("/fonts/noto-naskh-arabic-arabic-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Manrope"; font-weight: 500; font-display: swap;
+  src: url("/fonts/manrope-latin-500.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Manrope"; font-weight: 700; font-display: swap;
+  src: url("/fonts/manrope-latin-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Manrope"; font-weight: 800; font-display: swap;
+  src: url("/fonts/manrope-latin-800.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 500; font-display: swap;
+  src: url("/fonts/ibm-plex-sans-arabic-arabic-500.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 700; font-display: swap;
+  src: url("/fonts/ibm-plex-sans-arabic-arabic-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+
+/* Shared ground */
+.world {
+  --w-facts: "Manrope", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  font-family: var(--w-facts);
+  color: var(--w-ink);
+}
+:global(html[dir="rtl"]) .world { line-height: 1.75; }
+.world :global(.italic) { font-style: normal; }
 
 .envelope {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  perspective: 900px;
-  -webkit-tap-highlight-color: transparent;
+  position: relative; overflow: hidden; isolation: isolate;
+  perspective: 900px; -webkit-tap-highlight-color: transparent;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .envelope:hover { transform: translateY(-2px); }
+  .envelope:active { transform: translateY(0) scale(0.998); }
+}
+.envelope:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 4px; }
+.archGlow { filter: drop-shadow(0 22px 38px color-mix(in srgb, var(--w-accent) 30%, transparent)); }
+
+/* Names: the one distinct element. Long names wrap by word,
+   never shrink below readable, never burst the card. */
+.names {
+  font-size: clamp(2.6rem, 12.5vw, 3.5rem); line-height: 1.1;
+  text-wrap: balance; overflow-wrap: normal; word-break: normal; hyphens: none;
+}
+:global(html[dir="rtl"]) .names {
+  font-size: clamp(2.6rem, 12vw, 3.6rem); line-height: 1.38; letter-spacing: 0;
+}
+.worldLinen .names, .worldWinter .names {
+  font-family: "Fraunces", "Amiri", serif; font-weight: 600; }
+:global(html[dir="rtl"]) .worldLinen .names,
+:global(html[dir="rtl"]) .worldWinter .names { font-family: "Amiri", serif; font-weight: 700; }
+.worldKosha .names {
+  font-family: "Playfair Display", "Noto Naskh Arabic", serif; font-weight: 800; }
+:global(html[dir="rtl"]) .worldKosha .names { font-family: "Noto Naskh Arabic", serif; font-weight: 700; }
+.worldDusk .names {
+  font-family: "Archivo", "Changa", sans-serif; font-weight: 900;
+  font-size: clamp(2.3rem, 11vw, 3.1rem); line-height: 1.06;
+  text-transform: uppercase; letter-spacing: 0.01em;
+}
+:global(html[dir="rtl"]) .worldDusk .names {
+  font-family: "Changa", sans-serif; font-weight: 800;
+  text-transform: none; letter-spacing: 0; line-height: 1.3;
 }
 
-/* One arch keyline only: flap diagonals deleted (cohesion22). */
+/* Chapter titles: display voice, smaller than names. */
+.chapterTitle { font-size: clamp(1.55rem, 7vw, 2rem); line-height: 1.2; text-wrap: balance; }
+.worldLinen .chapterTitle, .worldWinter .chapterTitle {
+  font-family: "Fraunces", "Amiri", serif; font-weight: 600; }
+.worldKosha .chapterTitle {
+  font-family: "Playfair Display", "Noto Naskh Arabic", serif; font-weight: 800; }
+.worldDusk .chapterTitle {
+  font-family: "Archivo", "Changa", sans-serif; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.02em;
+  font-size: clamp(1.35rem, 6vw, 1.7rem); }
+:global(html[dir="rtl"]) .chapterTitle { line-height: 1.45; letter-spacing: 0; text-transform: none; }
+:global(html[dir="rtl"]) .worldLinen .chapterTitle,
+:global(html[dir="rtl"]) .worldWinter .chapterTitle { font-family: "Amiri", serif; font-weight: 700; }
+:global(html[dir="rtl"]) .worldKosha .chapterTitle { font-family: "Noto Naskh Arabic", serif; font-weight: 700; }
+:global(html[dir="rtl"]) .worldDusk .chapterTitle { font-family: "Changa", sans-serif; font-weight: 800; }
 
-/* The seal: a rotated square ring holding the initials upright —
-   the divider diamond grown into a seal. */
+/* Facts: readable voice, verified pairs, no opacity-as-ink. */
+.dateBold { font-size: 1.125rem; font-weight: 800; line-height: 1.45; letter-spacing: 0; }
+:global(html[dir="rtl"]) .dateBold { line-height: 1.6; letter-spacing: 0; }
+.venueLine { font-size: 1rem; font-weight: 600; line-height: 1.55; }
+:global(html[dir="rtl"]) .venueLine { line-height: 1.7; letter-spacing: 0; }
+.dateLine { letter-spacing: 0.14em; font-weight: 700; }
+:global(html[dir="rtl"]) .dateLine { letter-spacing: 0; }
+.factText { font-size: 1.0625rem; line-height: 1.65; }
+:global(html[dir="rtl"]) .factText { font-size: 1.125rem; line-height: 1.85; }
+
+.eyebrowRow { display: flex; align-items: center; gap: 0.85rem; white-space: nowrap; }
+.eyebrowLine {
+  inline-size: clamp(1.2rem, 7vw, 2.1rem); block-size: 1px; flex: none;
+  background: linear-gradient(to right, transparent, var(--w-accent));
+}
+.eyebrowLine:last-child { background: linear-gradient(to left, transparent, var(--w-accent)); }
+.eyebrowRow :global(.eyebrow) { letter-spacing: 0.22em; }
+:global(html[dir="rtl"]) .eyebrowRow :global(.eyebrow) { letter-spacing: 0; }
+
+/* The one verb: platform lime on every occasion (Identity34);
+   world accent stays material/ritual only. */
+.envelope .tapPill,
+.replyVerb {
+  background: var(--vivid);
+  color: var(--vivid-ink);
+  font-weight: 800;
+  box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--vivid-deep) 65%, transparent);
+}
+.tapPill {
+  position: relative; overflow: hidden; white-space: normal;
+  text-wrap: balance; justify-content: center;
+  min-height: 3.25rem; display: inline-flex; align-items: center;
+  padding-inline: 1.7rem; font-size: clamp(0.88rem, 3.8vw, 1rem);
+  inline-size: fit-content; align-self: center;
+  letter-spacing: 0.02em;
+}
+.replyVerb { min-height: 3.5rem; padding-inline: 2.4rem; font-size: 1rem; letter-spacing: 0.02em; }
+:global(html[dir="rtl"]) .tapPill,
+:global(html[dir="rtl"]) .replyVerb { letter-spacing: 0; line-height: 1.5; }
+
+/* Seal medallion (initials), kept across worlds, sized by world. */
 .seal {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 4.5rem;
-  height: 4.5rem;
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 4.5rem; height: 4.5rem;
   transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
-/* The tap lands on the seal: it presses like wax under a thumb,
-   with a spring settle on release. */
-.envelope:active .seal {
-  transform: scale(0.92);
-}
+.envelope:active .seal { transform: scale(0.92); }
 @media (hover: hover) {
-  .envelope:hover .seal {
-    transform: scale(1.045);
-  }
-  .envelope:active .seal {
-    transform: scale(0.92);
-  }
+  .envelope:hover .seal { transform: scale(1.045); }
+  .envelope:active .seal { transform: scale(0.92); }
 }
-
 .sealRing {
-  position: absolute;
-  inset: 0;
-  transform: rotate(45deg);
-  border: 1.5px solid var(--ceremony-gold);
-  border-radius: 0.9rem;
-  background: var(--ceremony-seal-bg);
-  box-shadow: 0 10px 24px -12px rgba(59, 42, 30, 0.55);
+  position: absolute; inset: 0; transform: none; border-radius: 50%;
+  border: 1.5px solid var(--w-accent); background: var(--w-surface);
+  box-shadow: 0 10px 24px -12px rgba(40, 30, 18, 0.5);
 }
-
 .sealRing::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid var(--ceremony-line);
-  border-radius: 0.65rem;
+  content: ""; position: absolute; inset: 6px;
+  border: 1px solid var(--w-line); border-radius: 50%;
 }
-
-/* Crack: press in, split-pop, lift away as the flap rises. */
-.opening .seal {
-  animation: ceremony-seal-crack 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+[data-seal="square"] .sealRing { border-radius: 0.4rem; }
+[data-seal="square"] .sealRing::after { border-radius: 0.25rem; }
+.sealWax { background: var(--ceremony-gold); border: none;
+  box-shadow: 0 14px 28px -10px rgba(90, 64, 16, 0.55),
+    inset 0 1px 0 rgba(255, 248, 225, 0.55),
+    inset 0 -4px 8px rgba(70, 48, 8, 0.35); }
+.sealWax::after { border-color: rgba(255, 248, 225, 0.55); }
+.sealWax::before {
+  content: ""; position: absolute; inset: 9px; border-radius: 50%;
+  border: 1px solid rgba(255, 248, 225, 0.5);
+  box-shadow: inset 0 1px 3px rgba(70, 48, 8, 0.45);
 }
+[data-seal="square"] .sealWax::before { border-radius: 0.4rem; }
+.sealInitials {
+  letter-spacing: 0.06em; color: #2a1d13;
+  text-shadow: 0 -1px 1px rgba(70, 48, 8, 0.4), 0 1px 1px rgba(255, 248, 225, 0.45);
+}
+:global(html[dir="rtl"]) .sealInitials { letter-spacing: 0; }
+.sealStud {
+  position: absolute; bottom: 0.55rem; left: 50%;
+  inline-size: 5px; block-size: 5px; transform: translateX(-50%) rotate(45deg);
+  background: rgba(255, 248, 225, 0.85);
+}
+.opening .seal { animation: ceremony-seal-crack 680ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes ceremony-seal-crack {
   0% { opacity: 1; transform: scale(0.92); }
   32% { opacity: 1; transform: scale(1.1) rotate(5deg); }
   100% { opacity: 0; transform: translateY(-22px) scale(0.94) rotate(9deg); }
 }
-/* The ring's inner hairline splits open with the crack. */
-.opening .sealRing::after {
-  animation: ceremony-seal-split 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes ceremony-seal-split {
-  0% { opacity: 1; transform: scale(1) rotate(0deg); }
-  100% { opacity: 0; transform: scale(1.35) rotate(14deg); }
-}
-
-.reveal {
-  animation: ceremony-rise 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.heroSeal {
+  display: flex; align-items: center; justify-content: center;
+  width: 3.75rem; height: 3.75rem; margin-inline: auto; border-radius: 50%;
+  background: var(--ceremony-gold);
+  box-shadow: 0 14px 28px -10px rgba(90, 64, 16, 0.55),
+    inset 0 0 0 1px rgba(255, 248, 225, 0.5),
+    inset 0 -4px 8px rgba(70, 48, 8, 0.35);
+  color: #2a1d13;
 }
 
+/* Materials */
+.paper { background-color: var(--w-surface); }
+.worldLinen .paper {
+  background-image:
+    radial-gradient(ellipse 90% 50% at 50% 0%, color-mix(in srgb, var(--w-rose) 14%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 40% at 100% 100%, color-mix(in srgb, var(--w-muted) 16%, transparent), transparent 70%),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--w-ink) 5%, transparent) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--w-ink) 4%, transparent) 0 1px, transparent 1px 4px);
+}
+.worldKosha .paper {
+  background-image:
+    radial-gradient(ellipse 85% 45% at 50% 0%, color-mix(in srgb, var(--w-accent) 22%, transparent), transparent 72%),
+    repeating-linear-gradient(90deg,
+      rgba(0, 0, 0, 0.13) 0 26px, rgba(255, 255, 255, 0.03) 26px 40px,
+      rgba(0, 0, 0, 0.07) 40px 74px, rgba(255, 255, 255, 0.015) 74px 92px);
+}
+.worldDusk .paper {
+  background-image:
+    linear-gradient(to top,
+      color-mix(in srgb, var(--w-rose) 30%, transparent) 0%,
+      color-mix(in srgb, var(--w-accent) 18%, transparent) 16%,
+      transparent 42%),
+    radial-gradient(ellipse 80% 40% at 50% 108%, color-mix(in srgb, var(--w-accent) 26%, transparent), transparent 70%);
+}
+.worldWinter .paper {
+  background-image:
+    radial-gradient(ellipse 92% 52% at 50% 0%, rgba(242, 201, 107, 0.16), transparent 72%),
+    radial-gradient(ellipse 80% 46% at 50% 108%, rgba(242, 201, 107, 0.1), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(247, 239, 220, 0.014) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(247, 239, 220, 0.01) 0 1px, transparent 1px 3px);
+}
+.innerFrame { position: relative; }
+.innerFrame::after {
+  content: ""; position: absolute; inset: 11px; pointer-events: none;
+  border: 1px solid var(--w-line); border-radius: inherit; opacity: 0.9;
+}
+.worldLinen .innerFrame::after { border-style: dashed; }
+.veil {
+  background: linear-gradient(to bottom,
+    rgba(24, 16, 8, 0.18) 0%, transparent 45%, var(--w-surface) 97%);
+  transition: opacity 520ms ease;
+}
+.opening .veil { opacity: 0.3; }
+.foil { color: color-mix(in srgb, var(--w-accent) 78%, var(--w-ink)); }
+
+/* Linen flap: triangular envelope fold, lifts on open. */
+.linenFlap {
+  position: absolute; inset: 0 0 auto 0; block-size: 11rem;
+  pointer-events: none; z-index: 1;
+  background:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--w-ink) 6%, transparent) 0 1px, transparent 1px 4px),
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--w-muted) 24%, var(--w-surface)),
+      color-mix(in srgb, var(--w-muted) 10%, var(--w-surface)));
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top center;
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1), opacity 680ms ease;
+}
+.linenFlapOpening { transform: rotateX(-74deg); opacity: 0.25; }
+.pressedFlower { inline-size: 4.6rem; block-size: auto; }
+
+/* Kosha velvet panels part; string lights + rose arch above. */
+.velvetPanel {
+  position: absolute; top: 0; bottom: 0; inline-size: 15%;
+  pointer-events: none; z-index: 1;
+  background: repeating-linear-gradient(90deg,
+    rgba(0, 0, 0, 0.3) 0 18px, rgba(255, 255, 255, 0.045) 18px 28px,
+    rgba(0, 0, 0, 0.18) 28px 52px);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.velvetStart { inset-inline-start: 0;
+  border-inline-end: 1px solid color-mix(in srgb, var(--w-accent) 45%, transparent); }
+.velvetEnd { inset-inline-end: 0;
+  border-inline-start: 1px solid color-mix(in srgb, var(--w-accent) 45%, transparent); }
+.velvetStart.velvetOpening { transform: translateX(-72%); }
+.velvetEnd.velvetOpening { transform: translateX(72%); }
+:global(html[dir="rtl"]) .velvetStart.velvetOpening { transform: translateX(72%); }
+:global(html[dir="rtl"]) .velvetEnd.velvetOpening { transform: translateX(-72%); }
+.stringLights {
+  position: absolute; inset: 0 6% auto 6%; inline-size: 88%; block-size: 3.4rem;
+  pointer-events: none; z-index: 2;
+}
+.roseArch {
+  position: absolute; inset: 1.8rem 13% auto 13%; inline-size: 74%;
+  block-size: 10.5rem; pointer-events: none; z-index: 0; opacity: 0.9;
+}
+
+/* Dusk Bank: mashrabiya shadow screen + horizon band. */
+.mashrabiya {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background-image:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--w-ink) 13%, transparent) 0 2px, transparent 2px 26px),
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--w-ink) 13%, transparent) 0 2px, transparent 2px 26px),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--w-ink) 8%, transparent) 0 2px, transparent 2px 26px),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--w-ink) 8%, transparent) 0 2px, transparent 2px 26px);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 62%);
+  mask-image: linear-gradient(to bottom, black 0%, transparent 62%);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1), opacity 680ms ease;
+}
+.mashrabiyaOpening { transform: translateX(38%); opacity: 0; }
+:global(html[dir="rtl"]) .mashrabiyaOpening { transform: translateX(-38%); }
+.duskHorizon {
+  position: absolute; inset: auto 0 0 0; block-size: 7.5rem;
+  pointer-events: none; z-index: 0; opacity: 0.55;
+  background: linear-gradient(to top,
+    color-mix(in srgb, var(--w-ink) 55%, transparent) 0%,
+    color-mix(in srgb, var(--w-rose) 55%, transparent) 34%,
+    color-mix(in srgb, var(--w-accent) 45%, transparent) 58%,
+    transparent 100%);
+}
+.lotusDivider { inline-size: 8.5rem; block-size: auto; margin-inline: auto; display: block; }
+.worldDusk .lotusDivider { margin-inline: 0; }
+.worldDusk .eyebrowRow, .worldDusk [data-part="names"],
+.worldDusk [data-part="divider"], .worldDusk .tapPill { align-self: flex-start; }
+.worldDusk .heroSeal { margin-inline: 0; }
+
+/* Dividers */
+.roseDivider { display: flex; align-items: center; gap: 0.8rem; justify-content: center; }
+.worldDusk .roseDivider { justify-content: flex-start; }
+.dividerLine {
+  inline-size: 3.2rem; block-size: 1px;
+  background: linear-gradient(to right, transparent, var(--w-accent));
+}
+.dividerLine:last-child { background: linear-gradient(to left, transparent, var(--w-accent)); }
+.roseDot {
+  inline-size: 0.85rem; block-size: 0.85rem; border-radius: 50%;
+  background: var(--w-rose);
+  box-shadow: inset 0 0 0 2.5px var(--w-surface), inset 0 0 0 4px var(--w-rose);
+}
+.pressedDot {
+  inline-size: 0.7rem; block-size: 0.7rem; border-radius: 50% 0 50% 50%;
+  background: var(--w-rose); opacity: 0.85; transform: rotate(45deg);
+}
+.winterStar { color: var(--w-accent); font-size: 0.8rem; }
+
+/* Photo treatments per world */
+.instantPrint {
+  background: #fffdf6; padding: 0.55rem 0.55rem 2.4rem;
+  box-shadow: 0 18px 36px -18px rgba(46, 53, 32, 0.55);
+  transform: rotate(-2deg);
+}
+.instantPrint img { display: block; }
+.pressedCard {
+  border: 1px dashed var(--w-line);
+  background: color-mix(in srgb, var(--w-rose) 8%, var(--w-surface));
+}
+.archPhoto { border-radius: 999px 999px 14px 14px; }
+.worldKosha .archPhoto { border: 1px solid var(--w-line); }
+.worldDusk .archPhoto { border-radius: 6px; }
+.worldLinen .archPhoto { border-radius: 4px; }
+
+/* Chapters: named sections, each world's frame grammar. */
+.sectionFrame {
+  position: relative; border: 1px solid var(--w-line);
+  padding: 2.1rem 1.35rem 2rem; text-align: center;
+  background-color: var(--w-surface);
+}
+.worldLinen .sectionFrame { border-radius: 18px; }
+.worldLinen .sectionFrame::after {
+  content: ""; position: absolute; inset: 8px; pointer-events: none;
+  border: 1px dashed var(--w-line); border-radius: 12px; opacity: 0.8;
+}
+.worldKosha .sectionFrame, .worldWinter .sectionFrame {
+  border-radius: 140px 140px 18px 18px; padding-top: 2.6rem;
+}
+.worldDusk .sectionFrame { border-radius: 8px; text-align: start; }
+.worldDusk .sectionFrame::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; block-size: 3px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(to right, var(--w-ink), var(--w-rose), var(--w-accent));
+}
+.heroCard { position: relative; overflow: hidden; border: 1px solid var(--w-line); }
+.worldLinen .heroCard { border-radius: 22px; }
+.worldKosha .heroCard, .worldWinter .heroCard { border-radius: 999px 999px 20px 20px; }
+.worldDusk .heroCard { border-radius: 10px; text-align: start; }
+.sealedCard { position: relative; }
+.worldLinen .sealedCard { border-radius: 22px; }
+.worldKosha .sealedCard, .worldWinter .sealedCard { border-radius: 999px 999px 20px 20px; }
+.worldDusk .sealedCard { border-radius: 10px; }
+
+/* Programme: one vertical timeline, start-edge line, still. */
+.timeline { position: relative; margin-inline: auto; max-inline-size: 20rem; text-align: start; }
+.timeline::before {
+  content: ""; position: absolute; top: 0.6rem; bottom: 0.6rem;
+  inset-inline-start: 5.4rem; inline-size: 1px;
+  background: linear-gradient(to bottom, transparent, var(--w-line) 12%, var(--w-line) 88%, transparent);
+}
+.timelineItem {
+  position: relative; display: grid;
+  grid-template-columns: 4.6rem 1.6rem 1fr;
+  align-items: baseline; padding-block: 0.65rem;
+}
+.timelineTime { font-weight: 800; font-size: 0.95rem; color: var(--w-accent-text); text-align: end; }
+.timelineDot {
+  inline-size: 0.55rem; block-size: 0.55rem; border-radius: 50%;
+  background: var(--w-rose); justify-self: center; align-self: center;
+  box-shadow: 0 0 0 3px var(--w-surface);
+}
+.timelineLabel { font-size: 1.0625rem; font-weight: 600; line-height: 1.5; }
+:global(html[dir="rtl"]) .timelineLabel { line-height: 1.75; }
+
+/* Countdown: one quiet line, not tiles. */
+.countdownLine {
+  display: flex; flex-wrap: nowrap; justify-content: center; gap: 0.35rem 0.6rem;
+  font-size: clamp(0.85rem, 4vw, 1rem); font-weight: 600; color: var(--w-muted);
+  white-space: nowrap;
+}
+.countdownLine b { color: var(--w-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+.worldDusk .countdownLine { justify-content: flex-start; }
+
+/* Resealed closing */
+.closing { text-align: center; }
+.worldDusk .closing { text-align: start; }
+
+/* Reveal + music eq */
+.reveal { animation: ceremony-rise 720ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes ceremony-rise {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
 }
-
-
-/* Music equaliser in the pill: three bars, still when paused. */
-.eq {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 12px;
-}
-
+.eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
 .eq span {
-  width: 3px;
-  height: 12px;
-  border-radius: 2px;
-  background: currentColor;
-  transform: scaleY(0.34);
-  transform-origin: bottom center;
+  width: 3px; height: 12px; border-radius: 2px; background: currentColor;
+  transform: scaleY(0.34); transform-origin: bottom center;
 }
-
-.eqPlaying span {
-  animation: ceremony-eq 900ms ease-in-out infinite alternate;
-}
-
-.eqPlaying span:nth-child(2) {
-  animation-delay: 180ms;
-}
-
-.eqPlaying span:nth-child(3) {
-  animation-delay: 360ms;
-}
-
+.eqPlaying span { animation: ceremony-eq 900ms ease-in-out infinite alternate; }
+.eqPlaying span:nth-child(2) { animation-delay: 180ms; }
+.eqPlaying span:nth-child(3) { animation-delay: 360ms; }
 @keyframes ceremony-eq {
   from { transform: scaleY(0.34); }
   to { transform: scaleY(1); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .seal {
-    transition: none;
-  }
-  .envelope:hover .seal,
-  .envelope:active .seal {
-    transform: none;
-  }
-  .reveal,
-  .eqPlaying span,
-  .opening .seal,
-  .opening .sealRing::after {
-    animation: none;
-  }
-}
-
-/* Beauty round 2026-12-15 (research: Mithaq/Farhetna/Koroty sealed
-   object + vellum layering + arch die-cut + oversized names;
-   Waheed gate). Paper, veil, foil — material, not decoration. */
-.paper {
-  background-image:
-    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(255,255,255,.75), transparent 70%),
-    repeating-linear-gradient(0deg, rgba(120,90,50,.008) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgba(120,90,50,.006) 0 1px, transparent 1px 3px);
-}
-.innerFrame { position: relative; }
-.innerFrame::after {
-  content: ""; position: absolute; inset: 10px; pointer-events: none;
-  border: 1px solid var(--ceremony-line);
-  border-radius: 999px 999px 12px 12px;
-}
-.veil {
-  background: linear-gradient(to bottom, rgba(30,20,12,.08), transparent 38%, var(--ceremony-seal-bg) 96%);
-}
-.foil {
-  /* Gold stays the wedding 10%, deepened toward ink so the
-     countdown numerals clear large-text AA on ivory (raw foil
-     gold measured 2.37:1 — P1-C axe proof). */
-  color: color-mix(in srgb, var(--ceremony-gold) 78%, #2e2118);
-}
-.sealWax {
-  background: var(--ceremony-gold);
-  border: none !important;
-  box-shadow: 0 14px 28px -10px rgba(90,64,16,.55), inset 0 1px 0 rgba(255,248,225,.55);
-}
-.sealWax::after { border-color: rgba(255,248,225,.55); }
-.opening .tapPill {
-  background: var(--ceremony-gold);
-  /* Dark ink on gold: ivory measured 2.32:1 (axe studio EN). */
-  color: #2A1D13; box-shadow: 0 12px 26px -12px rgba(90,64,16,.55);
-}
-.sectionFrame {
-  position: relative; border: 1px solid var(--ceremony-line);
-  border-radius: 999px 999px 18px 18px;
-  padding: 2.6rem 1.25rem 2.2rem;
-  background-image: radial-gradient(ellipse 90% 40% at 50% 0%, rgba(255,255,255,.6), transparent 70%);
-}
-.sectionFrame::before {
-  content: "◆"; position: absolute; top: .85rem; left: 50%; transform: translateX(-50%);
-  font-size: 8px; color: var(--ceremony-gold);
-}
-.archPhoto { border-radius: 999px 999px 14px 14px; }
-
-/* ============================================================
-   Design-depth C — material, light, typography (2026-12-15).
-   Same sealed object, finer craft: wax with a light source,
-   vellum that feathers instead of fading hard, names that
-   scale with the card (long names never burst the arch),
-   and Winter Arch as candlelit evergreen material on the
-   SAME ceremony — no tree, no red-green, no bear on the
-   formal face. Motion stays transform/opacity only and
-   stills under prefers-reduced-motion (block at the end).
-   ============================================================ */
-
-/* Names: the one distinct element, sized by the card itself.
-   Great Vibes needs air; Amiri (RTL) needs line-height and
-   never letterspacing. Balance keeps two-name lines even. */
-.names {
-  font-size: clamp(3.1rem, 15.5vw, 4.35rem);
-  line-height: 1.08;
-  text-wrap: balance;
-  text-shadow: 0 1px 0 rgba(255, 252, 240, 0.55);
-}
-:global(html[dir="rtl"]) .names {
-  font-size: clamp(2.7rem, 13vw, 3.8rem);
-  line-height: 1.32;
-  text-shadow: none;
-}
-.dateLine { letter-spacing: 0.24em; }
-:global(html[dir="rtl"]) .dateLine { letter-spacing: 0; }
-
-/* Eyebrow flanked by foil hairlines that fade outward —
-   the divider diamond's grammar, quieter. */
-.eyebrowRow {
-  display: flex; align-items: center; gap: 0.85rem; white-space: nowrap;
-}
-.eyebrowLine {
-  inline-size: clamp(1.2rem, 7vw, 2.1rem); block-size: 1px; flex: none;
-  background: linear-gradient(to right, transparent, var(--ceremony-gold));
-}
-.eyebrowLine:last-child {
-  background: linear-gradient(to left, transparent, var(--ceremony-gold));
-}
-
-/* The sealed card answers a hand: a 2px lift and a warmer
-   shadow on hover-capable pointers, press settles it back.
-   Focus gets a foil ring a keyboard guest can actually see. */
-.envelope { transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .envelope:hover { transform: translateY(-2px); }
-  .envelope:active { transform: translateY(0) scale(0.998); }
-}
-.envelope:focus-visible {
-  outline: 2px solid var(--ceremony-gold);
-  outline-offset: 4px;
-}
-
-/* Wax, not a gold sticker: one light source top-left, a
-   pressed inner ring, a darker foot where the stamp lifted,
-   initials embossed (light below, shade above), one stud. */
-.sealWax { background: var(--ceremony-gold); }
-.sealWax::before {
-  content: ""; position: absolute; inset: 9px; border-radius: 0.55rem;
-  border: 1px solid rgba(255, 248, 225, 0.5);
-  box-shadow: inset 0 1px 3px rgba(70, 48, 8, 0.45), 0 1px 0 rgba(255, 248, 225, 0.35);
-}
-.sealInitials {
-  letter-spacing: 0.06em;
-  text-shadow: 0 -1px 1px rgba(70, 48, 8, 0.55), 0 1px 1px rgba(255, 248, 225, 0.45);
-}
-:global(html[dir="rtl"]) .sealInitials { letter-spacing: 0; }
-.sealStud {
-  position: absolute; bottom: 0.62rem; left: 50%;
-  inline-size: 5px; block-size: 5px; transform: translateX(-50%) rotate(45deg);
-  background: rgba(255, 248, 225, 0.85);
-  box-shadow: 0 1px 2px rgba(70, 48, 8, 0.5);
-}
-
-/* Vellum veil: a top vignette for depth, a long feather
-   into the paper so the photo melts instead of ending. */
-.veil {
-  background: linear-gradient(to bottom,
-    rgba(24, 16, 8, 0.22) 0%, rgba(24, 16, 8, 0.04) 30%,
-    transparent 52%, var(--ceremony-seal-bg) 97%);
-  transition: opacity 520ms ease;
-}
-.opening .veil { opacity: 0.35; }
-
-/* Paper: warmer centre light, finer laid lines. */
-.paper {
-  background-image:
-    radial-gradient(ellipse 92% 52% at 50% 0%, rgba(255, 253, 244, 0.85), transparent 72%),
-    radial-gradient(ellipse 80% 46% at 50% 108%, rgba(196, 154, 74, 0.1), transparent 70%),
-    repeating-linear-gradient(0deg, rgba(120, 90, 50, 0.01) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgba(120, 90, 50, 0.008) 0 1px, transparent 1px 3px);
-}
-.innerFrame::after { inset: 11px; opacity: 0.9; }
-
-/* Tap pill: one line, one verb, a sheen that crosses on
-   hover — foil catching light, never a bouncing button. */
-.tapPill {
-  position: relative; overflow: hidden; white-space: normal;
-  text-wrap: balance; justify-content: center;
-  min-height: 3rem; display: inline-flex; align-items: center;
-  letter-spacing: 0.08em;
-}
-:global(html[dir="rtl"]) .tapPill { letter-spacing: 0; }
-
-/* Sections: the arch crown stays, the cavern goes. */
-.sectionFrame {
-  /* T1: calmer dome — sections are chapters, not empty arches. */
-  border-radius: 120px 120px 18px 18px;
-  padding: 2rem 1.25rem 2rem;
-}
-
-/* ---- Winter Arch material --------------------------------
-   Evergreen night at the crown, candlelight pooling behind
-   the seal, fine still snow in the veil, foil frame warmed.
-   Decoration only: ink, names and the reply keep the theme's
-   verified pairs; nothing seasonal is forced on other designs. */
+/* Winter Arch material — preserved. */
 .winter .veil {
   background: linear-gradient(to bottom,
-    rgba(10, 28, 20, 0.66) 0%, rgba(16, 41, 29, 0.38) 38%,
-    transparent 58%, var(--ceremony-seal-bg) 97%);
+    rgba(6, 20, 13, 0.55) 0%, rgba(10, 32, 22, 0.3) 38%,
+    transparent 58%, var(--w-surface) 97%);
 }
 .winterSnow {
   pointer-events: none; opacity: 0.85;
@@ -330,217 +471,35 @@
     rgba(242, 201, 107, 0.34), transparent 70%);
 }
 .heroGlow {
-  position: absolute; inset: 0 0 auto 0; block-size: 15rem;
+  position: absolute; inset: 0 0 auto 0; block-size: 15rem; pointer-events: none;
   background: radial-gradient(ellipse 70% 90% at 50% 0%,
     rgba(242, 201, 107, 0.22), transparent 72%);
 }
-.winter .sealWax {
-  box-shadow:
-    0 16px 34px -8px rgba(242, 201, 107, 0.45),
-    0 16px 30px -10px rgba(16, 41, 29, 0.55),
-    inset 0 1px 2px rgba(255, 252, 235, 0.8),
-    inset 0 -4px 8px rgba(70, 48, 8, 0.5);
-}
-.winter .innerFrame::after { border-color: rgba(221, 187, 107, 0.55); }
-.winter .sectionFrame::before { content: "✦"; font-size: 9px; }
-
-/* CI250 — the card itself is the evergreen night. The theme now
-   carries deep-evergreen ground/card with ivory ink; the paper
-   material must stop washing it milky-white and instead pool
-   candlelight at the crown and foot, so sealed, open hero and
-   sections all read candlelit evergreen, never pale ivory. */
-.winter.paper,
-.winter .paper {
-  background-image:
-    radial-gradient(ellipse 92% 52% at 50% 0%, rgba(242, 201, 107, 0.16), transparent 72%),
-    radial-gradient(ellipse 80% 46% at 50% 108%, rgba(242, 201, 107, 0.1), transparent 70%),
-    repeating-linear-gradient(0deg, rgba(247, 239, 220, 0.014) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgba(247, 239, 220, 0.01) 0 1px, transparent 1px 3px);
-}
-.winter .sectionFrame {
-  background-image: radial-gradient(ellipse 90% 40% at 50% 0%, rgba(242, 201, 107, 0.13), transparent 70%);
-}
-.winter .veil {
-  background: linear-gradient(to bottom,
-    rgba(6, 20, 13, 0.55) 0%, rgba(10, 32, 22, 0.3) 38%,
-    transparent 58%, var(--ceremony-seal-bg) 97%);
-}
-.winter .names { text-shadow: 0 2px 18px rgba(242, 201, 107, 0.28); }
-:global(html[dir="rtl"]) .winter .names { text-shadow: none; }
-
-@media (prefers-reduced-motion: reduce) {
-  .envelope, .veil { transition: none; }
-  .envelope:hover, .envelope:active { transform: none; }
-}
-/* Specificity: .eyebrow tracking (0.28em) must not burst the pill. */
-.envelope .tapPill { letter-spacing: 0.02em; font-size: clamp(0.85rem, 3.8vw, 0.95rem); padding-inline: 1.6rem; max-inline-size: 100%; }
-:global(html[dir="rtl"]) .envelope .tapPill { letter-spacing: 0; }
-.eyebrowRow :global(.eyebrow) { letter-spacing: 0.22em; }
-:global(html[dir="rtl"]) .eyebrowRow :global(.eyebrow) { letter-spacing: 0; }
-
-/* S3 step 4: a square-seal design sets the ring upright — the
-   same seal, squared; round keeps the divider diamond. */
-[data-seal="square"] .sealRing {
-  transform: none;
-  border-radius: 0.4rem;
-}
-[data-seal="square"] .sealRing::after {
-  border-radius: 0.25rem;
-}
-
-/* ============================================================
-   Design32 bold invitation (approved proposal 04, 2026-12-30):
-   the sealed arch is a celebration object, not a form — round
-   gold medallion seal (the design's own "round" seal, finally
-   round), names the largest thing on the card in one
-   calligraphic voice per language (Great Vibes EN / Amiri 700
-   AR, never letter-spaced), a gold sparkle field in the cover,
-   an arch halo lifting the card off the scene, and ONE filled
-   reply verb. Light/dark ride the theme tokens (surface/ink/
-   gold re-derive per mode); no new colour is invented here —
-   the proposal's lime CTA waits on the token lane, gold is
-   the wedding accent until then. Motion unchanged: one-shot,
-   reduced-motion still.
-   ============================================================ */
-
-/* Names largest: proposal scale, card-relative so long names
-   still never burst the arch. */
-.names {
-  font-size: clamp(3.7rem, 17.5vw, 5.1rem);
-  line-height: 1.04;
-}
-:global(html[dir="rtl"]) .names {
-  font-family: "Amiri", serif;
-  font-weight: 700;
-  font-size: clamp(3.2rem, 15vw, 4.5rem);
-  line-height: 1.38;
-  letter-spacing: 0;
-}
-
-/* Round gold medallion seal with one light source; the square
-   design variant keeps its squared ring (rule above), initials
-   embossed at reading size. */
-.seal { width: 5rem; height: 5rem; }
-.sealRing {
-  transform: none;
-  border-radius: 50%;
-}
-.sealRing::after { inset: 6px; border-radius: 50%; }
-.sealWax {
-  /* Flat brass (cohesion22 material rule): the medallion reads
-     through ring, emboss and shadow, flat brass. */
-  background: var(--ceremony-gold);
-  box-shadow:
-    0 18px 34px -10px rgba(90, 64, 16, 0.6),
-    inset 0 1px 0 rgba(255, 248, 225, 0.6),
-    inset 0 -5px 10px rgba(70, 48, 8, 0.35);
-}
-.sealWax::before { inset: 10px; border-radius: 50%; }
-.sealStud { display: none; }
-[data-seal="square"] .sealWax::before { border-radius: 0.4rem; }
-
-/* Celebration sparkle field: still gold points in the cover
-   crown, denser near the arch — atmosphere, never confetti
-   rain, and it never sits over the names. */
 .sparkles {
   pointer-events: none;
   background-image:
-    radial-gradient(circle, color-mix(in srgb, var(--ceremony-gold) 85%, white) 1.6px, transparent 2.4px),
-    radial-gradient(circle, color-mix(in srgb, var(--ceremony-gold) 65%, transparent) 1.2px, transparent 2px),
-    radial-gradient(circle, color-mix(in srgb, var(--ceremony-gold) 45%, transparent) 1px, transparent 1.7px);
-  background-size: 92px 110px, 64px 84px, 44px 58px;
-  background-position: 14px 10px, 38px 30px, 8px 44px;
+    radial-gradient(circle, color-mix(in srgb, var(--w-accent) 85%, white) 1.6px, transparent 2.4px),
+    radial-gradient(circle, color-mix(in srgb, var(--w-accent) 60%, transparent) 1.1px, transparent 1.9px);
+  background-size: 92px 110px, 58px 76px;
+  background-position: 14px 10px, 38px 30px;
   -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
   mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
 }
 
-/* Arch halo: the card floats in its scene (proposal portal
-   glow) in both modes, derived from the ceremony gold. */
-.archGlow {
-  filter: drop-shadow(0 22px 38px color-mix(in srgb, var(--ceremony-gold) 34%, transparent));
-}
-
-/* The one verb, filled and unmissable — sealed tap and open
-   reply share it. Identity34 (board 05): the action is the
-   platform lime on every occasion; gold stays the wedding
-   seal/ritual accent only. Arabic never letter-spaced. */
-.envelope .tapPill,
-.replyVerb {
-  background: var(--vivid);
-  color: var(--vivid-ink);
-  font-weight: 800;
-  box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--vivid-deep) 65%, transparent);
-}
-.envelope .tapPill {
-  min-height: 3.25rem;
-  padding-inline: 2rem;
-  font-size: clamp(0.85rem, 3.8vw, 0.95rem);
-}
-.replyVerb {
-  min-height: 3.5rem;
-  padding-inline: 2.4rem;
-  font-size: 1rem;
-  letter-spacing: 0.02em;
-}
-:global(html[dir="rtl"]) .replyVerb { letter-spacing: 0; }
-
-/* Open hero date hierarchy (proposal): bold date + time line,
-   venue beneath in clear UI voice — details read at arm's
-   length, names stay the largest. */
-.dateBold {
-  font-size: 1.125rem;
-  font-weight: 800;
-  line-height: 1.45;
-  letter-spacing: 0;
-}
-.venueLine {
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.55;
-}
-
-/* Countdown as celebration tiles (proposal): each unit a soft
-   gold-tinted tile, numeral bold. Wraps FilmCountdown without
-   touching its logic or ticking. */
+/* Masthead countdown tiles (chrome surface, kept defined). */
 .countdownTiles > div { gap: 0.7rem; margin-top: 2rem; }
 .countdownTiles > div > span {
-  min-width: 4.6rem;
-  padding: 0.85rem 0.5rem 0.7rem;
-  border-radius: 16px;
+  min-width: 4.6rem; padding: 0.85rem 0.5rem 0.7rem; border-radius: 16px;
   background: color-mix(in srgb, var(--ceremony-gold) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--ceremony-gold) 30%, transparent);
 }
-.countdownTiles > div > span > span:first-child {
-  font-weight: 800;
-  font-size: 1.9rem;
-}
+.countdownTiles > div > span > span:first-child { font-weight: 800; font-size: 1.9rem; }
 
-/* Open hero seal medallion: the opened invitation keeps its
-   seal, smaller, crowning the names — sealed→open continuity. */
-.heroSeal {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 4rem;
-  height: 4rem;
-  margin-inline: auto;
-  border-radius: 50%;
-  /* Flat brass (cohesion22 material rule): the medallion reads
-     through ring, emboss and shadow, flat brass. */
-  background: var(--ceremony-gold);
-  box-shadow:
-    0 14px 28px -10px rgba(90, 64, 16, 0.6),
-    inset 0 0 0 1px rgba(255, 248, 225, 0.5),
-    inset 0 -4px 8px rgba(70, 48, 8, 0.35);
-  color: #2a1d13;
+@media (prefers-reduced-motion: reduce) {
+  .envelope, .seal, .veil, .linenFlap, .velvetPanel, .mashrabiya { transition: none; }
+  .envelope:hover, .envelope:active, .envelope:hover .seal,
+  .envelope:active .seal { transform: none; }
+  .reveal, .eqPlaying span, .opening .seal { animation: none; }
+  .linenFlapOpening, .velvetStart.velvetOpening,
+  .velvetEnd.velvetOpening, .mashrabiyaOpening { transform: none; opacity: 0; }
 }
-
-/* Identity34 typography: Arabic facts get line-height air,
-   tracking stays zero (blanket guard + explicit here). */
-:global(html[dir="rtl"]) .dateBold { line-height: 1.6; letter-spacing: 0; }
-:global(html[dir="rtl"]) .venueLine { line-height: 1.7; letter-spacing: 0; }
-:global(html[dir="rtl"]) .tapPill,
-:global(html[dir="rtl"]) .replyVerb { line-height: 1.5; }
-:global(html[dir="rtl"]) .paper :global(.italic),
-:global(html[dir="rtl"]) .envelope :global(.italic),
-:global(html[dir="rtl"]) .sectionFrame :global(.italic) { font-style: normal; }

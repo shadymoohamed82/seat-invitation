@@ -18,11 +18,13 @@ import { worldComposition } from "@/lib/shared/world-composition";
 import type { Event, Venue } from "@/lib/types";
 import type { CeremonyPhoto, CeremonyProgrammeItem } from "./ceremony-logic";
 import {
+  isLaunchOccasion,
   occasionCeremonyConfig,
   type OccasionCeremonyKey,
   type OccasionSection,
 } from "./occasion-ceremony-logic";
 import styles from "./occasion-ceremony.module.css";
+import worldStyles from "./occasion-worlds.module.css";
 import motion from "./motion/motion.module.css";
 import { focalObjectPosition } from "@/lib/shared/photo-focal";
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
@@ -43,6 +45,9 @@ export default function OccasionCeremonySections({
   directions,
   placeLabel,
   locationNote,
+  story,
+  details,
+  gifts,
   onPreviewTap,
 }: {
   /** Confirmed design identity (S3 step 4); null = world palette. */
@@ -56,6 +61,14 @@ export default function OccasionCeremonySections({
   /** Place exactly as the host typed it (no hall needed). */
   placeLabel?: string;
   locationNote?: string;
+  /** Invite35 restored chapters — host words only, absent =
+   *  no chapter. Gifts render only words the host typed. */
+  story?: string;
+  details?: {
+    doorsTime?: string; dress?: string;
+    parking?: string; children?: string;
+  };
+  gifts?: string;
   /** Host editor preview only: section taps open the editor;
    *  directions links must not navigate the host away. */
   onPreviewTap?: (part: PreviewPart) => void;
@@ -87,19 +100,59 @@ export default function OccasionCeremonySections({
     ? { arch: styles.photoArch, "soft-arch": styles.photoArch,
         "tilted-print": styles.photoTilt, framed: styles.photoFramed }[comp.photoShape]
     : "";
+  const launch = isLaunchOccasion(occasion);
+  const facts = launch ? "" : "font-serif";
   const chapterHead = (title: string) => (
-    <h2 className="eyebrow" style={{ color: accentText }}>
+    <h2
+      className={launch ? worldStyles.chapterTitle : "eyebrow"}
+      style={{ color: accentText }}
+    >
       {comp && <span aria-hidden className={`${styles.chapterMarker} ${markerClass}`} />}
       {title}
     </h2>
   );
+  const detailRows = [
+    { label: dict.filmDoorsTime, value: details?.doorsTime },
+    { label: dict.filmDress, value: details?.dress },
+    { label: dict.filmParking, value: details?.parking },
+    { label: dict.filmChildren, value: details?.children },
+  ].filter((row) => row.value?.trim());
   const muted = palette?.muted ?? config.mutedText ?? world.palette.muted;
   const blocks: Partial<Record<OccasionSection, React.ReactNode>> = {
+    story: sections.includes("story") && story?.trim() ? (
+  <section data-reveal data-part="section" data-chapter="story" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass}`} aria-label={onPreviewTap ? dict.designEditStory : dict.filmOurStory} {...tap("story")}>
+    {chapterHead(dict.filmOurStory)}
+    <p dir="auto" className={`mx-auto mt-5 max-w-sm break-words text-[17px] leading-relaxed ${facts}`}>
+      {story}
+    </p>
+  </section>
+    ) : null,
+    details: sections.includes("details") && detailRows.length > 0 ? (
+  <section data-reveal data-part="section" data-chapter="details" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass}`} aria-label={dict.ceremonyDetails}>
+    {chapterHead(dict.ceremonyDetails)}
+    <dl className="mx-auto mt-6 max-w-sm space-y-3 text-start">
+      {detailRows.map((row) => (
+        <div key={row.label} className="flex items-baseline justify-between gap-4">
+          <dt className={`text-xs font-bold ${lang === "ar" ? "" : "uppercase tracking-wide"}`} style={{ color: accentText }}>{row.label}</dt>
+          <dd dir="auto" className={`break-words text-base ${facts}`}><SansDigits text={row.value!} /></dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+    ) : null,
+    gifts: sections.includes("gifts") && gifts?.trim() ? (
+  <section data-reveal data-part="section" data-chapter="gifts" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass}`} aria-label={dict.filmGifts}>
+    {chapterHead(dict.filmGifts)}
+    <p dir="auto" className={`mx-auto mt-5 max-w-sm break-words text-[17px] leading-relaxed ${facts}`}>
+      {gifts}
+    </p>
+  </section>
+    ) : null,
     programme: sections.includes("programme") ? (
   <section data-reveal data-part="section" data-chapter="programme" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass}`} aria-label={onPreviewTap ? dict.designEditProgramme : dict.worldProgrammeTitle} {...tap("programme")}>
     {chapterHead(dict.worldProgrammeTitle)}
     <ol
-      className={`mx-auto mt-6 max-w-xs text-start ${
+      className={`mx-auto mt-6 ${launch ? "max-w-sm" : "max-w-xs"} text-start ${
         config.programmeStyle === "ribbon-timeline"
           ? styles.progRibbon
           : config.programmeStyle === "henna-trail"
@@ -110,7 +163,7 @@ export default function OccasionCeremonySections({
       {programme.map((item, i) => (
         <li
           key={i}
-          className={`relative py-3 ps-8 ${
+          className={launch ? worldStyles.progRow : `relative py-3 ps-8 ${
             config.programmeStyle === "agenda"
               ? styles.progAgendaRow
               : config.programmeStyle === "council"
@@ -118,6 +171,27 @@ export default function OccasionCeremonySections({
                 : ""
           }`}
         >
+          {launch ? (
+            <>
+              <span className={`${worldStyles.progTime} text-sm`} style={{ color: accentText }}>
+                {occasion === "graduation" && (
+                  <span aria-hidden className={`${worldStyles.progNumeral} me-2`}><span dir="ltr">{i + 1}</span></span>
+                )}
+                <SansDigits text={item.time} />
+              </span>
+              <span className="min-w-0">
+                <span dir="auto" className="block break-words text-[17px] font-semibold leading-snug">{item.label}</span>
+                {item.mapsUrl && (
+                  <a href={item.mapsUrl} target="_blank" rel="noreferrer noopener"
+                    className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+                    style={{ color: accentText }}>
+                    {dict.filmDirections}
+                  </a>
+                )}
+              </span>
+            </>
+          ) : (
+            <>
           {comp?.chapterFrame === "folio-section" ? (
             <span aria-hidden className={styles.progNumeral} style={{ color: accentText }}>
               <span dir="ltr">{i + 1}</span>
@@ -137,7 +211,7 @@ export default function OccasionCeremonySections({
           <span className="block text-xs font-bold" style={{ color: accentText }}>
             <SansDigits text={item.time} />
           </span>
-          <span className="mt-0.5 block font-serif text-lg">{item.label}</span>
+          <span className={`mt-0.5 block text-lg ${facts}`}>{item.label}</span>
           {item.mapsUrl && (
             <a
               href={item.mapsUrl}
@@ -149,6 +223,8 @@ export default function OccasionCeremonySections({
               {dict.filmDirections}
             </a>
           )}
+            </>
+          )}
         </li>
       ))}
     </ol>
@@ -158,7 +234,7 @@ export default function OccasionCeremonySections({
   <section data-reveal data-part="section" data-chapter="location" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass}`} aria-label={onPreviewTap ? dict.designEditPlace : dict.worldLocationTitle} {...tap("location")}>
     {chapterHead(dict.worldLocationTitle)}
     {(venue || placeLabel) && (
-      <p className="mt-4 font-serif text-2xl font-semibold">
+      <p className={`mt-4 text-2xl font-semibold ${facts}`}>
         <bdi>{venue ? venueName(venue, lang) : placeLabel}</bdi>
       </p>
     )}
@@ -221,7 +297,7 @@ export default function OccasionCeremonySections({
             style={{ objectPosition: focalObjectPosition(photo) }}
           />
           {photo.caption && (
-            <figcaption className="mt-2 font-serif text-sm italic" style={{ color: muted }}>
+            <figcaption className={`mt-2 text-sm ${launch ? "" : "font-serif italic"}`} style={{ color: muted }}>
               {photo.caption}
             </figcaption>
           )}
@@ -241,7 +317,7 @@ export default function OccasionCeremonySections({
       {comp && (
         <p data-chapter="close" className="mt-14 text-center">
           <span aria-hidden className={`${styles.chapterMarker} ${markerClass}`} />
-          <span dir="auto" className="block break-words font-serif text-lg font-semibold">
+          <span dir="auto" className={`block break-words text-lg font-semibold ${facts}`}>
             <SansDigits text={event.name} />
           </span>
         </p>

@@ -85,7 +85,12 @@ export function guestDesignThemeFor(
   design: GuestDesign,
   incoming: VenueTheme,
 ): VenueTheme {
+  // Invite35: a night world carries its night in the theme itself
+  // (Kosha velvet bg is dark although its catalogue shape still
+  // says groundTone "light" — that shape is pinned to the agent
+  // catalogue). Dark ground = exact in both modes, like Winter.
   if (design.shape.groundTone === "dark") return design.theme;
+  if (relativeLuminance(design.theme.bg) < 0.2) return design.theme;
   return relativeLuminance(incoming.bg) < 0.2
     ? toDarkTheme(design.theme)
     : design.theme;

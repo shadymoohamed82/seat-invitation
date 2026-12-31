@@ -86,9 +86,10 @@ describe("journey 2 — guest: invitation, RSVP, confirmation", () => {
 
   it("confirmation card: long event/venue names wrap at 390px", () => {
     const card = read("src/components/invite/EntryCard.tsx");
-    expect(card).toContain(
-      'className="font-script mt-3 break-words text-3xl leading-snug [overflow-wrap:anywhere]"' // Identity34 Arabic line-height air,
-    );
+    // Invite35 chrome ticket: guest name is extrabold sans (no
+    // wedding script on the entry card), still wrapping anywhere.
+    expect(card).toContain("break-words font-extrabold tracking-tight leading-tight [overflow-wrap:anywhere]");
+    expect(card).not.toContain("font-script");
   });
 });
 

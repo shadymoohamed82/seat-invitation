@@ -27,10 +27,10 @@ function StepLoading() {
   const { dict } = useLang();
   return (
     <DelayedLoading>
-      <LoadingRegion label={dict.nightBeingSet}>
-        <div className="mt-10 flex flex-col items-center" aria-hidden>
+      <LoadingRegion label={dict.invitationOnItsWay}>
+        <div className="chrome-card mx-auto mt-10 flex max-w-md flex-col items-center p-6" aria-hidden>
           <Skeleton className="h-3 w-40 rounded-full" />
-          <Skeleton className="mt-4 h-14 w-72 rounded-2xl" />
+          <Skeleton className="mt-4 h-10 w-72 max-w-full rounded-2xl" />
           <Skeleton className="mt-4 h-11 w-48 rounded-full" />
         </div>
       </LoadingRegion>
