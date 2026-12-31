@@ -329,7 +329,7 @@ No other contract gap is claimed: route coverage + secret scan run in
 
 ## 3. Host needs HN1–HN5 — DONE in code; live proof is CI's, not re-run here
 
-- HN1 chasing: `src/components/dashboard/SendQueue.tsx`,
+- HN1 chasing: guest-row send/remind (`src/components/guests/guest-send.ts`; Rebuild38 deleted the duplicate SendQueue),
   `src/lib/shared/host-needs.ts`, per-guest opened tracking
   (`src/app/api/invite/[token]/opened/route.ts`), remind-only-pending,
   manual sending only (constant). DONE.

@@ -11,7 +11,8 @@ their original labels; no tags or releases are invented for them.
   simplified with mobile nav row, studio one next step with
   publish bar, organizer Today + one guest list, invitation
   CTA in world colour, door portrait camera, tokens/journey
-  measurement harness; CI542 whoKey pins strengthened; table
+  measurement harness; dead RoomDoors/SendQueue deleted;
+  CI542 whoKey pins strengthened; table
   zoom is a real button (axe label-in-name fixed, 17/17).
   Deferred gates untouched. FIX pending Shady eyes/phone.
 
