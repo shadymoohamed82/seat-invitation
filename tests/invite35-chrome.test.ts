@@ -2,9 +2,9 @@
  * Invite35 Lane D — chrome/states/RSVP/entry grammar pins.
  * Audit §4 rows 15-30: template art stays free; everything that
  * DOES something (reply, decline, waiting, entry, ask, loading,
- * exits) speaks one platform chrome grammar: chrome-card surface,
+ * exits) speaks one platform chrome grammar: card surface,
  * chrome-ink-2 secondary ink (never opacity-as-ink), vivid primary,
- * chrome-btn-secondary secondary, 44px targets, safe-area sticky.
+ * btn-secondary secondary, 44px targets, safe-area sticky.
  * Logic pins at the bottom guard RSVP/privacy/waiting-code-hidden.
  */
 import { describe, expect, it } from "vitest";
@@ -53,7 +53,7 @@ describe("invite35 chrome grammar", () => {
     expect(src).toContain("4.75rem");
     // Sample/demo framing is a chrome card outside the art.
     expect(src).toContain("data-sample-framing");
-    expect(src).toContain("chrome-card");
+    expect(src).toContain("card");
     // Hall-moment loading is neutral, not a wedding arch.
     expect(src).not.toContain("rounded-t-[999px]");
   });
@@ -63,7 +63,7 @@ describe("invite35 chrome grammar", () => {
     expect(src).not.toContain("rotate-45");
     expect(src).not.toContain("10rem 10rem");
     expect(src).not.toContain("TableConstellation");
-    expect(src).toContain("chrome-card");
+    expect(src).toContain("card");
     expect(src).toContain("dict.invitationOnItsWay");
     expect(src).not.toContain("nightBeingSet");
     const lazy = invite("lazy-steps.tsx");
@@ -73,15 +73,15 @@ describe("invite35 chrome grammar", () => {
 
   it("waiting/declined/closed share the chrome card shape", () => {
     const status = invite("StatusScreens.tsx");
-    expect(status).toContain("chrome-card");
+    expect(status).toContain("card");
     expect(status).not.toContain("font-serif");
     expect(status).toContain("chrome-danger");
     const waiting = invite("WaitingForApproval.tsx");
-    expect(waiting).toContain("chrome-card");
+    expect(waiting).toContain("card");
     expect(waiting).toContain("chrome-ink-2");
-    expect(waiting).toContain("chrome-btn-secondary");
+    expect(waiting).toContain("btn-secondary");
     const life = invite("LifecycleNotice.tsx");
-    expect(life).toContain("chrome-card");
+    expect(life).toContain("card");
     expect(life).not.toContain("font-serif");
   });
 
@@ -92,7 +92,7 @@ describe("invite35 chrome grammar", () => {
     expect(src).not.toContain("999px 999px");
     expect(src).toContain("artHeader");
     expect(src).toContain("data-ticket-art-header");
-    expect(src).toContain("chrome-btn-secondary");
+    expect(src).toContain("btn-secondary");
     // One 3D verb across hall moment + ticket.
     expect(src).toContain("dict.view3D");
     expect(src).not.toContain("seeHallAgain");
@@ -100,15 +100,19 @@ describe("invite35 chrome grammar", () => {
 
   it("GuestAsk + working steps use chrome controls", () => {
     const ask = invite("GuestAsk.tsx");
-    expect(ask).toContain("chrome-card");
-    expect(ask).toContain("chrome-input");
+    expect(ask).toContain("card");
+    expect(ask).toContain("field");
     expect(ask).toContain("chrome-ink-2");
-    for (const f of ["ConfirmStep.tsx", "ChangeStep.tsx"]) {
-      const src = invite(f);
-      expect(src, f).toContain("chrome-card");
-      expect(src, f).not.toContain("theme.gold");
-    }
-    expect(invite("ConfirmStep.tsx")).toContain("chrome-input");
+    // Design40 supersedes: confirm stays in the invitation world
+    // (world frame + accent), never platform chrome, never vivid.
+    const confirm = invite("ConfirmStep.tsx");
+    expect(confirm).toContain("data-confirm-world");
+    expect(confirm).toContain("theme.gold");
+    expect(confirm).not.toContain('"card'); // no chrome card class in world
+    expect(confirm).not.toContain("#C8F542");
+    const change = invite("ChangeStep.tsx");
+    expect(change).toContain("card");
+    expect(invite("ConfirmStep.tsx")).toContain("field");
     expect(invite("ConfirmStep.tsx")).toContain("data-sticky-reply");
   });
 

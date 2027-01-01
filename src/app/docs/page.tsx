@@ -91,7 +91,7 @@ export default async function DocsPage() {
       <div className="mx-auto max-w-6xl px-5 pt-6 sm:px-8">
         <PublicHeader dict={dict} lang={lang} currentPath="/docs" />
         <header className="mx-auto max-w-3xl pt-4 text-center sm:pt-10">
-          <p className="eyebrow eyebrow-gold">{dict.trustHelpApiTitle}</p>
+          <p className="eyebrow">{dict.trustHelpApiTitle}</p>
           <h1 className="display-promise display-page mx-auto mt-2">{copy.title}</h1>
           <p className="lede mx-auto mt-5 max-w-xl">{copy.what}</p>
         </header>

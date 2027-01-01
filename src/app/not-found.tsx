@@ -15,7 +15,7 @@ export default async function NotFound() {
   const dict = getDict(lang);
   return (
     <CalmExit
-      eyebrow={<p className="eyebrow eyebrow-gold">{dict.brand}</p>}
+      eyebrow={<p className="eyebrow">{dict.brand}</p>}
       title={dict.notFoundTitle}
       why={dict.notFoundWhy}
       href="/"

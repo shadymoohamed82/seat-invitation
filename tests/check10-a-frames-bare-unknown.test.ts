@@ -36,7 +36,7 @@ describe("check10-a bare routes land, never bare-404", () => {
 describe("check10-a unknown event: one calm labelled exit", () => {
   const exit = read("src/app/_frame/CalmExit.tsx");
   it("the exit is one shape with exactly one gold next step", () => {
-    expect(exit.match(/btn-gold/g)).toHaveLength(1);
+    expect(exit.match(/btn-primary/g)).toHaveLength(1);
     expect(exit).toContain('href="/home"');
     expect(exit).toContain("dict.navOrganizerHome");
     expect(exit).toContain('href="/invite/recover"');

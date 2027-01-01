@@ -50,7 +50,7 @@ describe("recovery1a landing truth: title/meta = H1 positioning", () => {
   });
 
   it("fold ceilings: one gold CTA, two faces, two persona doors", () => {
-    expect(count(page + artefact, "btn-gold")).toBe(1);
+    expect(count(page + artefact, "btn-primary")).toBe(1);
     expect(count(artefact, "data-landing-primary")).toBe(1);
     expect(count(page, 'data-entrance="')).toBe(2);
     expect(page).toContain("As a guest");

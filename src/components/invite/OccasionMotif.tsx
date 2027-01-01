@@ -181,57 +181,71 @@ export function OccasionClosedObject({
   if (occasion === "engagement") {
     // Rose Garden: garden arch, interlocked rings above the
     // script names, dawn material — the ring is the object.
+    // Design40: the ribbon is real — a deep-rose band crossing
+    // the whole sheet below the script names, knot at its centre;
+    // date and reply sit under the band. No arch outline.
     return (
-      <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-8 pt-8 text-center`}>
+      <span data-closed={occasion} className={`${styles.closedVeil} relative flex flex-1 flex-col items-center px-6 pb-6 pt-8 text-center`}>
         {eyebrow}
-        <span data-part="motif" style={{ color: accentText }} className="mt-4 block w-20">
+        <span data-part="motif" style={{ color: accentText }} className="mt-3 block w-16">
           <OccasionMotif occasion={occasion} lit={false} />
         </span>
-        <span className="mt-4">{names}</span>
-        <span className="mt-4" style={{ color: muted }}>{dateWords}</span>
+        <span className="mt-2">{names}</span>
+        <span aria-hidden data-part="ribbon" className={`${styles.ribbonCross} mt-6`} />
+        <span className="mt-6" style={{ color: muted }}>{dateWords}</span>
         <span className="mt-2">{sealedLine}</span>
         {addressee && <span className="mt-2">{addressee}</span>}
-        <span className="mt-5">{tapPill}</span>
+        <span className="mt-auto w-full self-stretch pt-6">{tapPill}</span>
       </span>
     );
   }
   if (occasion === "birthday") {
     // Party Poster: poster name on the sunset field, candles
     // unlit, date on the warm ticket at the foot.
+    // Design40 poster: start-aligned huge names on the sunset,
+    // candles as the one distinct element, date in poster ink —
+    // no ticket stub, no cream card stitched underneath.
     return (
-      <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-8 pt-8 text-center`}>
+      <span data-closed={occasion} className={`${styles.closedVeil} relative flex flex-1 flex-col items-start px-6 pb-6 pt-8 text-start`}>
         {eyebrow}
-        <span className="mt-4">{names}</span>
-        <span data-part="motif" style={{ color: accentText }} className="mt-3 block w-28">
+        <span className="mt-3">{names}</span>
+        <span data-part="motif" style={{ color: accentText }} className="mt-4 block w-36">
           <OccasionMotif occasion={occasion} lit={false} />
         </span>
-        <span className={`${world.ticket} mt-4 flex w-full flex-col items-center gap-2.5`}>
-          {dateWords}
-          {addressee}
-          <span className="mt-1.5">{tapPill}</span>
-        </span>
+        <span className="mt-5">{dateWords}</span>
+        <span className="mt-2">{sealedLine}</span>
+        {addressee && <span className="mt-2">{addressee}</span>}
+        <span className="mt-auto w-full self-stretch pt-6">{tapPill}</span>
       </span>
     );
   }
   if (occasion === "graduation") {
     // Violet Academic: stage light on violet night, engraved
     // name, date set on the lavender plaque.
+    // Design40 certificate: double-rule frame with corner marks,
+    // medallion centre, date as a certificate stamp line — never
+    // a lavender UI chip.
     return (
-      <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-8 pt-8 text-center`}>
+      <span data-closed={occasion} className={`${styles.closedVeil} relative flex flex-1 flex-col items-center px-6 pb-6 pt-8 text-center`}>
+        <span aria-hidden className={`${styles.corner} ${styles.cornerTL}`} />
+        <span aria-hidden className={`${styles.corner} ${styles.cornerTR}`} />
+        <span aria-hidden className={`${styles.corner} ${styles.cornerBL}`} />
+        <span aria-hidden className={`${styles.corner} ${styles.cornerBR}`} />
         {eyebrow}
-        <span data-part="motif" style={{ color: accentText }} className="mt-2 block w-28">
+        <span data-part="motif" style={{ color: accentText }} className="mt-3 block w-28">
           <OccasionMotif occasion={occasion} lit={false} />
         </span>
         <span className="mt-3">{names}</span>
-        <span className={`${world.plaque} mt-4`}>{dateWords}</span>
+        <span aria-hidden className={`${styles.folioFold} mt-5 w-full`} />
+        <span className={`${styles.dateStamp} mt-5`}>{dateWords}</span>
         <span className="mt-3">{sealedLine}</span>
         {addressee && <span className="mt-3">{addressee}</span>}
-        <span className="mt-5">{tapPill}</span>
+        <span className="mt-auto w-full self-stretch pt-6">{tapPill}</span>
       </span>
     );
   }
   return (
-    <span className={`${styles.closedVeil} relative flex flex-col items-center px-10 pb-8 pt-8`}>
+    <span className={`${styles.closedVeil} relative flex flex-1 flex-col items-center px-6 pb-6 pt-8`}>
       <span data-part="motif" style={{ color: accentText }} className="block w-24">
         <OccasionMotif occasion={occasion} lit={false} />
       </span>
@@ -240,7 +254,7 @@ export function OccasionClosedObject({
       <span className="mt-4" style={{ color: muted }}>{dateWords}</span>
       <span className="mt-7">{sealedLine}</span>
       {addressee && <span className="mt-3">{addressee}</span>}
-      <span className="mt-5">{tapPill}</span>
+      <span className="mt-auto w-full self-stretch pt-6">{tapPill}</span>
     </span>
   );
 }

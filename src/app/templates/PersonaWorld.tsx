@@ -72,7 +72,7 @@ export default function PersonaWorld({
       <p className="world-panel-motif" aria-hidden="true">
         <WorldMotif layout={world.layout} className="mx-auto h-9 w-32" />
       </p>
-      <p className="mt-5 text-center text-2xl font-extrabold tracking-tight">
+      <p className="sys-heading mt-5">
         {journey.who}
       </p>
       <p className="world-panel-what mx-auto mt-2 max-w-xl text-center leading-relaxed">
@@ -92,7 +92,7 @@ export default function PersonaWorld({
               {String(i + 1).padStart(2, "0")}
             </span>
             <span>
-              <span className="block text-xl font-extrabold tracking-tight">
+              <span className="sys-heading block">
                 {row.title}
               </span>
               <span className="world-panel-what mt-1 block text-[0.9375rem] leading-relaxed">
@@ -106,10 +106,10 @@ export default function PersonaWorld({
         {journey.optIns}
       </p>
       </details>
-      <p className="mt-4 text-center">
+      <p className="mt-4">
         <Link
           href={sampleHrefFor(PERSONA_SAMPLE[persona], lang)}
-          className="world-panel-sample inline-flex min-h-11 items-center text-sm font-bold"
+          className="sys-link"
         >
           {journey.previewLabel}
         </Link>

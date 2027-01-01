@@ -110,7 +110,7 @@ export default function ProposePanel(
   }
 
   return (
-    <section className="chrome-card p-5" aria-labelledby="agent-propose-title">
+    <section className="card p-5" aria-labelledby="agent-propose-title">
       <h2 id="agent-propose-title" className="text-lg font-bold">
         {dict.agentProposeTitle}
       </h2>
@@ -139,7 +139,7 @@ export default function ProposePanel(
             </label>
             <select
               id="agent-propose-event"
-              className="chrome-input mt-2 w-full px-4 py-3 text-base"
+              className="field mt-2 w-full px-4 py-3 text-base"
               value={eventId}
               disabled={busy}
               onChange={(event) =>
@@ -158,7 +158,7 @@ export default function ProposePanel(
             </label>
             <input
               id="agent-propose-name"
-              className="chrome-input mt-2 w-full px-4 py-3 text-base"
+              className="field mt-2 w-full px-4 py-3 text-base"
               value={newName}
               maxLength={120}
               autoComplete="off"
@@ -183,7 +183,7 @@ export default function ProposePanel(
           <button
             type="submit"
             disabled={busy}
-            className="btn-gold min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+            className="btn-primary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
           >
             {busy ? dict.agentProposePreparing : dict.agentProposeButton}
           </button>

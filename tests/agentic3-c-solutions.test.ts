@@ -244,9 +244,11 @@ describe("one next step, own world, internal linking", () => {
     expect(SOLUTIONS.venues.persona).toBe("halls");
   });
 
-  it("view: one gold CTA, own photo band, labelled landmarks, h2/h3 order", () => {
+  it("view: one vivid CTA, own photo band, labelled landmarks, h2/h3 order", () => {
     const view = read("src/app/solutions/SolutionView.tsx");
-    expect(view.split("btn-gold").length - 1).toBe(1);
+    // Design40: btn-primary alias deleted, true name btn-primary.
+    expect(view.split("btn-primary").length - 1).toBe(1);
+    expect(view.match(/btn-primary/g)).toHaveLength(1); // one vivid CTA
     expect(view).toContain("TemplateWorldPreview"); // Coherence36 catalogue depiction
     expect(view).toContain("<main");
     expect(view).toContain("aria-label={labels.solutions}");
@@ -255,20 +257,21 @@ describe("one next step, own world, internal linking", () => {
     expect(view).toContain("<h3");
     expect(view.split("<h1").length - 1).toBe(1); // Detail30: public masthead owns the one h1
     const index = read("src/app/solutions/page.tsx");
-    expect(index).not.toContain("btn-gold"); // choosing a world is the step
+    expect(index).not.toContain("btn-primary"); // choosing a world is the step
+    expect(index).not.toContain("btn-primary");
     expect(index).toContain("<main");
   });
 
-  it("landing + templates link quietly, landing keeps exactly one gold step", () => {
+  it("landing + templates link quietly, landing keeps exactly one vivid step", () => {
     const landing = read("src/app/page.tsx") + read("src/components/design/TwoFaceArtefact.tsx"); // Design40: gold CTA in artefact component
     // Coherence36: one header nav (templates/solutions/pricing)
     // on every public page; worlds live on /solutions + entrances.
     expect(read("src/components/design/PublicHeader.tsx")).toContain('"/solutions"');
-    expect(landing).toContain("landing-footer-link");
-    expect(landing.split("btn-gold").length - 1).toBe(1); // visible leap: one gold primary
+    expect(landing).toContain("sys-link"); // Design40 tertiary link
+    expect(landing.split("btn-primary").length - 1).toBe(1); // artefact primary, design/ owner renames at union
     const templates = read("src/app/templates/page.tsx");
     // S3: solutions wall left the gallery; one quiet organizing entrance.
     expect(templates).toContain('data-organizing-entrance');
-    expect(templates).toContain("quiet-link");
+    expect(templates).toContain("sys-link"); // Design40 tertiary link
   });
 });

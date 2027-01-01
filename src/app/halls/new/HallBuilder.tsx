@@ -169,7 +169,7 @@ export default function HallBuilder() {
       <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
         <h2 className="chrome-title text-2xl">{dict.hallSavedTitle}</h2>
         <p className="mt-1 text-sm chrome-ink-2">{dict.hallSavedWhat}</p>
-        <Link href="/home" className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold">
+        <Link href="/home" className="btn-primary mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold">
           {dict.hallGoHomeAction}
         </Link>
       </section>
@@ -179,7 +179,7 @@ export default function HallBuilder() {
   const clipped = layout ? placementIssues(layout, 390) : [];
   const field = "mt-1 min-h-12 w-full rounded-xl border bg-transparent px-3 py-2 text-base";
   return (
-    <div className="mt-8 space-y-5">
+    <div className="mt-4 space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm">
           <span className="font-semibold">{dict.hallNameLabel}</span>
@@ -270,7 +270,7 @@ export default function HallBuilder() {
       </div>
       <button
         type="button" onClick={onDraw} disabled={busy || !description.trim()}
-        className="btn-gold min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50 sm:w-auto"
+        className={layout ? "min-h-12 w-full rounded-full border px-5 py-3 text-sm font-bold disabled:opacity-50 sm:w-auto" : "btn-primary min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50 sm:w-auto"}
       >
         {dict.hallDrawAction}
       </button>
@@ -302,20 +302,20 @@ export default function HallBuilder() {
                   onAdjust={() => setEditing(true)}
                 >
                   <SeatMap
+                    presentation="canvas"
                     tables={layoutTablesToPreview(layout)}
                     theme={THEME}
                     features={featuresForLayout(spec, layout)}
                     viewOnly3D
-                    showLegend={false}
                   />
                 </PhotoTwinCompare>
               ) : (
                 <SeatMap
+                  presentation="canvas"
                   tables={layoutTablesToPreview(layout)}
                   theme={THEME}
                   features={featuresForLayout(spec, layout)}
                   viewOnly3D
-                  showLegend={false}
                 />
               )}
               {fromPhoto && photo ? (
@@ -346,7 +346,7 @@ export default function HallBuilder() {
                   type="button" disabled={busy || layoutStale || clipped.length > 0 || !name.trim() || (!!photo && !twinConfirmed)}
                   aria-busy={busy}
                   onClick={() => void onSave()}
-                  className="btn-gold min-h-12 flex-1 rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50 sm:flex-none"
+                  className="btn-primary min-h-12 flex-1 rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50 sm:flex-none"
                 >
                   {busy ? dict.pendingSavingMap : dict.hallSaveAction}
                 </button>

@@ -63,7 +63,7 @@ export default function WeddingSampleCeremony({
   } as Venue;
   return (
     <div data-wedding-sample-ceremony>
-      <WeddingCeremony
+      <WeddingCeremony namesHeadingLevel={2}
         event={event}
         venue={venue}
         theme={incomingTheme}

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { localizedHref } from "@/lib/shared/public-lang";
 import ArchMark from "./ArchMark";
@@ -38,6 +37,10 @@ const NAV_COPY = {
  * worlds live one tap away on /solutions and in the landing
  * entrances; guest/door stay landing footer utilities, never
  * entrances (choice diet, Waheed: one next step per screen).
+ * Plain anchors, not next/link: public destinations are
+ * server pages; the link client chunk cost every public
+ * route ~3.3kB gzip for prefetch nobody asked for (pricing
+ * margin was 0.3kB). Anchors work with no JS at all.
  */
 export default function PublicHeader({
   dict,
@@ -60,8 +63,8 @@ export default function PublicHeader({
   ];
   const brand = (
     <>
-      <ArchMark className="h-7 w-7 shrink-0" />
-      <span className="whitespace-nowrap text-[0.82rem] sm:text-[0.88rem]">{dict.brand}</span>
+      <ArchMark className="h-6 w-6 shrink-0 sm:h-7 sm:w-7" />
+      <span className="hidden whitespace-nowrap text-[0.82rem] min-[641px]:inline sm:text-[0.88rem]">{dict.brand}</span>
     </>
   );
   return (
@@ -69,17 +72,18 @@ export default function PublicHeader({
     {/* Inline nowrap: globals header.flex{flex-wrap:wrap} at
         <=400px is unlayered and beats Tailwind flex-nowrap —
         landing header wrapped to 3 rows on a phone. */}
-    <header data-public-header style={{ flexWrap: "nowrap" }} className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3">
+    <header data-public-header style={{ flexWrap: "nowrap" }} className="flex flex-nowrap items-center justify-between gap-1 sm:gap-3">
       {brandHome ? (
-        <Link
+        <a
           href={localizedHref("/", lang)}
           aria-label={dict.brand}
-          className="public-header-brand flex min-h-11 min-w-0 items-center gap-2 font-bold"
+          style={{ minWidth: 24, flex: "none" }}
+          className="public-header-brand flex min-h-11 min-w-6 shrink-0 items-center justify-center gap-2 font-bold"
         >
           {brand}
-        </Link>
+        </a>
       ) : (
-        <p className="flex min-h-11 min-w-0 items-center gap-2 font-bold">{brand}</p>
+        <p style={{ minWidth: 24, flex: "none" }} className="flex min-h-11 min-w-6 shrink-0 items-center justify-center gap-2 font-bold">{brand}</p>
       )}
       {/* Rebuild38 root cause, screenshot-caught: unlayered
           globals .scene-nav{display:flex} beat Tailwind's
@@ -90,61 +94,36 @@ export default function PublicHeader({
           (shared); .scene-nav rules are now unused here. */}
       <nav
         aria-label={copy.explore}
-        data-public-nav-desktop
-        className="hidden min-w-0 items-center gap-1 overflow-x-auto min-[561px]:flex"
+        data-public-nav
+        className="flex min-w-0 items-center gap-0 sm:gap-1"
       >
         {nav.map((item) => (
-          <Link
+          <a
             key={item.href}
             href={localizedHref(item.href, lang)}
             aria-current={item.href === currentPath ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-full px-3 text-[0.92rem] font-bold ${
+            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-1 text-[0.7rem] tracking-tight font-bold min-[641px]:px-3 min-[641px]:text-[0.92rem] ${
               item.href === currentPath
                 ? "font-extrabold underline underline-offset-[5px]"
                 : ""
             }`}
           >
             {item.label}
-          </Link>
+          </a>
         ))}
       </nav>
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-        <Link
+        <a
           href={localizedHref("/home", lang)}
           data-public-signin
-          className="public-header-signin inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-bold"
+          className="public-header-signin inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-1 text-[0.7rem] font-bold min-[641px]:px-3 min-[641px]:text-sm"
         >
           {dict.landingHostSignIn}
-        </Link>
-        <span className="hidden min-[480px]:contents"><ThemeToggle /></span>
-        <LanguageToggle />
+        </a>
+        <span className="hidden min-[641px]:contents"><ThemeToggle /></span>
+        <span className="public-header-lang contents"><LanguageToggle /></span>
       </div>
     </header>
-    {/* Rebuild38: below 561px the nav used to vanish — a phone
-        visitor could not reach Templates / Who it's for /
-        Pricing from the top of any public page (footer only,
-        after the whole page). Same three destinations, one
-        thumb row, current marked. Desktop keeps the one row. */}
-    <nav
-      aria-label={copy.explore}
-      data-public-nav-mobile
-      className="mt-1 flex flex-nowrap items-center gap-1.5 min-[561px]:hidden"
-    >
-      {nav.map((item) => (
-        <Link
-          key={item.href}
-          href={localizedHref(item.href, lang)}
-          aria-current={item.href === currentPath ? "page" : undefined}
-          className={`inline-flex min-h-11 items-center rounded-full border border-current/25 px-4 text-sm ${
-            item.href === currentPath
-              ? "font-extrabold underline underline-offset-4"
-              : "font-semibold"
-          }`}
-        >
-          {item.label}
-        </Link>
-      ))}
-    </nav>
     </>
   );
 }

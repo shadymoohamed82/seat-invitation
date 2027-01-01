@@ -74,7 +74,7 @@ describe("efficiency37 lane D — hall/3D/seating/door ops", () => {
     expect(src).toContain("dict.hallLayoutStale");
     expect(src).toContain("dict.visionReading");
     expect(src).toContain("dict.pendingSavingMap");
-    expect(src).toContain('className="btn-gold min-h-12 flex-1 rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50 sm:flex-none"');
+    expect(src).toContain('className="btn-primary min-h-12 flex-1 rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50 sm:flex-none"');
     expect(src).toContain("dict.hallSaveAction");
   });
 

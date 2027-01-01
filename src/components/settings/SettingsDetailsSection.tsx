@@ -32,7 +32,7 @@ function InvitationLookCard({label,theme,selected,onSelect,lookId}:{label:string
 
 export function SettingsNameDateSection({name,setName,date,setDate,originalDate}:{name:string;setName:Dispatch<SetStateAction<string>>;date:string;setDate:Dispatch<SetStateAction<string>>;originalDate:string}) {
   const {dict}=useLang();
-  return <div className="chrome-card mt-4 space-y-6 p-5"><label id="settings-name" className="block scroll-mt-24">
+  return <div className="card mt-4 space-y-6 p-5"><label id="settings-name" className="block scroll-mt-24">
             <span className="eyebrow chrome-ink-2">{dict.eventName}</span>
             <input
               value={name}
@@ -71,7 +71,7 @@ export function SettingsNameDateSection({name,setName,date,setDate,originalDate}
 export function SettingsInvitationLookSection({venue,previewTheme,themeKey,setThemeKey,customTheme}:{venue:Venue|undefined;previewTheme:(t:VenueTheme)=>VenueTheme;themeKey:string;setThemeKey:Dispatch<SetStateAction<string>>;customTheme:VenueTheme|null}) {
   const {dict,lang}=useLang();
   return (
-    <div className="chrome-card mt-4 space-y-6 p-5">
+    <div className="card mt-4 space-y-6 p-5">
       <div id="settings-theme" className="block scroll-mt-24">
         <h2 className="chrome-title text-xl">{dict.invitationLook}</h2>
         <span className="chrome-ink-2 mt-1 block text-sm">{dict.invitationLookHint}</span>
@@ -96,7 +96,7 @@ export function SettingsInvitationLookSection({venue,previewTheme,themeKey,setTh
  * questions (Guests) — one home each, split from the old bundle. */
 export function SettingsInviteTextSection({inviteText,setInviteText}:{inviteText:string;setInviteText:Dispatch<SetStateAction<string>>}) {
   const {dict}=useLang();
-  return <div className="chrome-card mt-4 space-y-6 p-5"><label id="settings-invite" className="block scroll-mt-24">
+  return <div className="card mt-4 space-y-6 p-5"><label id="settings-invite" className="block scroll-mt-24">
             <span className="eyebrow chrome-ink-2">{dict.inviteText}</span>
             <input
               id="settings-invite-text"
@@ -114,7 +114,7 @@ export function SettingsInviteTextSection({inviteText,setInviteText}:{inviteText
 
 export function SettingsMealsSection({meals,setMeals,mealCounts,mealDeleteArmed,setMealDeleteArmed,setRemovedMealNames,seatingNow}:{meals:{en:string;ar:string}[];setMeals:Dispatch<SetStateAction<{en:string;ar:string}[]>>;mealCounts:Record<string,number>;mealDeleteArmed:number|null;setMealDeleteArmed:Dispatch<SetStateAction<number|null>>;setRemovedMealNames:Dispatch<SetStateAction<string[]>>;seatingNow:boolean}) {
   const {dict,lang}=useLang();
-  return <div className="chrome-card mt-4 space-y-6 p-5">
+  return <div className="card mt-4 space-y-6 p-5">
           <div id="settings-meals" className="block scroll-mt-24">
             <span className="eyebrow chrome-ink-2">{dict.mealOptions}</span>
             <div className="mt-2 space-y-2">
@@ -236,7 +236,7 @@ export function SettingsMealsSection({meals,setMeals,mealCounts,mealDeleteArmed,
 
 export function SettingsQuestionsSection({questions,setQuestions}:{questions:string[];setQuestions:Dispatch<SetStateAction<string[]>>}) {
   const {dict}=useLang();
-  return <div className="chrome-card mt-4 space-y-6 p-5">
+  return <div className="card mt-4 space-y-6 p-5">
           <div id="settings-questions" className="block scroll-mt-24">
             <span className="eyebrow chrome-ink-2">{dict.customQuestions}</span>
             <span className="mt-1 block text-xs chrome-ink-3">{dict.customQuestionsHint}</span>

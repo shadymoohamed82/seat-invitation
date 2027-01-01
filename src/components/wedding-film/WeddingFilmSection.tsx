@@ -531,7 +531,7 @@ export default function WeddingFilmSection({
               onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}
               aria-label={onPreviewTap ? dict.designEditMusic : `${playing ? dict.filmMusicPause : dict.filmMusicPlay} — ${dict[track.nameKey]}`}
               aria-pressed={playing}
-              className="pill-action fixed bottom-4 end-4 z-40 flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
+              className="btn-secondary fixed bottom-4 end-4 z-40 flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
               style={{
                 borderColor: `${theme.gold}66`,
                 color: theme.ink,

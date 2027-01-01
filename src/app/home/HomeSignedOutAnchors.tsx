@@ -34,7 +34,7 @@ const ROWS: { id: string; titleKey: keyof Dict; whatKey: keyof Dict }[] = [
 export default function HomeSignedOutAnchors({ dict }: { dict: Dict }) {
   return (
     <section id="organizer-tools" aria-label={dict.organizerBandTitle} className="home-anchor mt-10 scroll-mt-8">
-      <p className="eyebrow eyebrow-gold">{dict.organizerBandEyebrow}</p>
+      <p className="eyebrow">{dict.organizerBandEyebrow}</p>
       <h2 className="chrome-title mt-2 text-2xl">{dict.organizerBandTitle}</h2>
       <p className="chrome-ink-2 mt-1 max-w-xl text-sm leading-relaxed">
         {dict.organizerBandWhat}
@@ -44,7 +44,7 @@ export default function HomeSignedOutAnchors({ dict }: { dict: Dict }) {
           <li
             key={row.id}
             id={row.id}
-            className="chrome-card home-anchor scroll-mt-8 p-4"
+            className="card home-anchor scroll-mt-8 p-4"
           >
             <h3 className="text-sm font-bold">{dict[row.titleKey]}</h3>
             <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">

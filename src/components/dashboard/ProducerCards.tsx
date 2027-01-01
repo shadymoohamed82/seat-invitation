@@ -160,19 +160,19 @@ export function ProducerRow({ producer }: { producer: ProducerSuggestion }) {
       <span className="min-w-0 flex-1 text-sm font-semibold">{producer.line}</span>
       {card.kind === "chase" ? (
         <button type="button" aria-live="polite"
-          className="pill-action shrink-0 rounded-full border px-3 py-1 text-sm font-semibold"
+          className="btn-secondary shrink-0 rounded-full border px-3 py-1 text-sm font-semibold"
           onClick={producer.copyDraft}>
           {producer.copyState === "copied" ? d.producerCopied
             : producer.copyState === "failed" ? d.copyFailed : d.producerCopyDraft}
         </button>
       ) : (
         <a href={card.href}
-          className="pill-action shrink-0 rounded-full border px-3 py-1 text-sm font-semibold">
+          className="btn-secondary shrink-0 rounded-full border px-3 py-1 text-sm font-semibold">
           {d[VERB[card.kind]]}
         </a>
       )}
       <button type="button" aria-label={d.producerSnooze} title={d.producerSnooze}
-        className="pill-action min-h-11 min-w-11 shrink-0 rounded-full border px-2 py-1 text-sm chrome-ink-2"
+        className="btn-secondary min-h-11 min-w-11 shrink-0 rounded-full border px-2 py-1 text-sm chrome-ink-2"
         onClick={producer.snooze}>
         ×
       </button>

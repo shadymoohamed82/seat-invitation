@@ -131,7 +131,7 @@ describe("solutions coherence — every door, one gold step", () => {
     expect(page).toContain("EGYPT_OCCASIONS_INDEX[lang].title");
     expect(page).toContain("path: EGYPT_OCCASIONS_PATH");
     expect(page).toContain('current="index"');
-    expect(page).not.toContain("btn-gold"); // choosing is the step
+    expect(page).not.toContain("btn-primary"); // choosing is the step
   });
   it("seasonal note is quiet, in-season, weddings/companies only", () => {
     const view = read("src/app/solutions/SolutionView.tsx");
@@ -141,9 +141,9 @@ describe("solutions coherence — every door, one gold step", () => {
     );
     const note = view.slice(view.indexOf("SeasonalEditionNote"));
     expect(note.slice(0, note.indexOf("export default")))
-      .not.toContain("btn-gold");
+      .not.toContain("btn-primary");
     // The one gold CTA of the world page is untouched.
-    expect(view.match(/btn-gold/g)).toHaveLength(1);
+    expect(view.match(/btn-primary/g)).toHaveLength(1);
   });
   it("footer never links the page it sits on", () => {
     const view = read("src/app/solutions/SolutionView.tsx");

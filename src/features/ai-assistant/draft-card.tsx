@@ -227,7 +227,7 @@ export function AiDraftCard({
           type="button"
           onClick={draft.kind === "note" ? onCopyNote : onApprove}
           disabled={approveDisabled}
-          className="btn-gold rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-40"
+          className="btn-primary rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-40"
         >
           {dict.aiWriteApprove}
         </button>

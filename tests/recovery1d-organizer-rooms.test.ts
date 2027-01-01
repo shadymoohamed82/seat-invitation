@@ -28,7 +28,7 @@ describe("P1-D account home: one verdict, one gold next step", () => {
     expect(home).not.toContain("<TeachingEmptyState");
     const hero = read("src/app/home/TodayHero.tsx");
     // Exactly one gold action in the hero; sample stays a quiet link.
-    expect(hero.match(/btn-gold/g)).toHaveLength(1);
+    expect(hero.match(/btn-primary/g)).toHaveLength(1);
     expect(hero).toContain("/templates/sample/wedding");
     expect(hero).toContain("occasionsSample");
   });

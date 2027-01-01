@@ -53,7 +53,7 @@ describe("lane A mobile first screens", () => {
     const pricing = read("src/app/pricing/page.tsx");
     expect(pricing).not.toContain("freeWhat");
     const help = read("src/app/help/page.tsx");
-    expect(help).toContain("data-editorial-summary className=\"trust-section chrome-card scroll-mt-8 p-4");
+    expect(help).toContain("data-editorial-summary className=\"trust-section card scroll-mt-8 p-4");
   });
 
   it("studio: preview is phone-sized so step 1 reaches the fold", () => {

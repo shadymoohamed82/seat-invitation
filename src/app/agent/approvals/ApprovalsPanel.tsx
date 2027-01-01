@@ -197,7 +197,7 @@ export default function ApprovalsPanel(
           && item.summary.kind !== "unknown";
         const expiry = expiryText(item);
         return (
-          <section key={item.taskId} className="chrome-card p-5">
+          <section key={item.taskId} className="card p-5">
             <p className="text-base font-semibold leading-relaxed">
               <bdi>{summaryText(item)}</bdi>
             </p>
@@ -216,7 +216,7 @@ export default function ApprovalsPanel(
                 <button
                   type="button"
                   disabled={busyId !== null}
-                  className="btn-gold min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+                  className="btn-primary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
                   onClick={() => void decide(item, "approve")}
                 >
                   {dict.agentApprovalsApprove}
@@ -225,7 +225,7 @@ export default function ApprovalsPanel(
               <button
                 type="button"
                 disabled={busyId !== null}
-                className="chrome-btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+                className="btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
                 onClick={() => void decide(item, "reject")}
               >
                 {dict.agentApprovalsReject}

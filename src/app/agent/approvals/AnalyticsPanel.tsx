@@ -36,7 +36,7 @@ export default function AnalyticsPanel({ dict, lang, analysis }: {
   ].filter((line): line is string => line !== null);
   return (
     <section
-      className="chrome-card p-5"
+      className="card p-5"
       aria-labelledby="agent-analytics-title"
     >
       <h2 id="agent-analytics-title" className="text-lg font-bold">

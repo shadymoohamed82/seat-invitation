@@ -28,7 +28,7 @@ export default function SettingsDoorSection({
   simpleConfirmation?: boolean;
 }) {
   return (
-        <div className="chrome-card mt-4 space-y-6 p-5">
+        <div className="card mt-4 space-y-6 p-5">
           {/* Full-team round, Phase 2, door mode (design §1.2): the
               door rule lives in Settings, under the Door heading
               (the PIN moved to Access) — same two radio

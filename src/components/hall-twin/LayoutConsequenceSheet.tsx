@@ -74,7 +74,7 @@ export default function LayoutConsequenceSheet({
           type="button"
           disabled={busy}
           onClick={onApply}
-          className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50"
+          className="btn-primary rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50"
         >
           {dict.consequenceApply}
         </button>

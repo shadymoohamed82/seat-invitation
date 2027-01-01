@@ -34,7 +34,7 @@ export default function SuggestionsSection({
         <button
           type="button"
           onClick={onRefresh}
-          className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
+          className="btn-secondary rounded-full border px-3 py-1.5 text-xs font-semibold"
           style={{ borderColor: `${theme.gold}88` }}
         >
           {dict.getSuggestions}

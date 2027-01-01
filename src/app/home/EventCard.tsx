@@ -142,7 +142,7 @@ export default function EventCard({
           <Link
             href={publishHref}
             data-publish-draft
-            className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
+            className="btn-primary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
           >
             {dict.draftOpenButton}
           </Link>
@@ -151,7 +151,7 @@ export default function EventCard({
             Open stays a clear bordered step; the rest quiet. */}
         <Link
           href={`/events/${event.id}`}
-          className="pill-action inline-flex min-h-11 items-center rounded-full border px-5 py-3 text-sm font-semibold"
+          className="btn-secondary inline-flex min-h-11 items-center rounded-full border px-5 py-3 text-sm font-semibold"
           style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         >
           {dict.homeOpen}

@@ -55,7 +55,7 @@ export default function HostHeader({
             <LanguageToggle />
           </div>
         )}
-        <p className="eyebrow eyebrow-gold pt-12 sm:pt-16">{eyebrow}</p>
+        <p className="eyebrow pt-12 sm:pt-16">{eyebrow}</p>
         <h1 className="display-promise mx-auto mt-5 max-w-3xl">{title}</h1>
         {subline && <p className="lede mx-auto mt-6 max-w-xl">{subline}</p>}
       </header>

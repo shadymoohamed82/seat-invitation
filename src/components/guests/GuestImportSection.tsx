@@ -97,7 +97,7 @@ export default function GuestImportSection({
           <button
             type="button"
             onClick={onReview}
-            className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold"
+            className="btn-primary rounded-full px-5 py-2.5 text-sm font-bold"
           >
             {dict.parse}
           </button>

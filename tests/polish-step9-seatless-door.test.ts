@@ -280,6 +280,14 @@ describe.skipIf(!HAS_JSDOM)("Step 9 item 4 — seatless door success has no seat
   }
 
   async function checkInByCode(el: HTMLDivElement) {
+    if (!el.querySelector(`input[placeholder="${dicts.en.entryCodePlaceholder}"]`)) {
+      const open = [...el.querySelectorAll("button")].find(
+        (b) => b.textContent?.trim() === dicts.en.doorTypeCode,
+      );
+      expect(open, "type-code button").toBeDefined();
+      await act(async () => { open!.click(); });
+      await flushMicrotasks();
+    }
     const input = el.querySelector(
       `input[placeholder="${dicts.en.entryCodePlaceholder}"]`,
     ) as HTMLInputElement;

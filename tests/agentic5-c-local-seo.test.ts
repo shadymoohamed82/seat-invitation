@@ -103,7 +103,7 @@ expect(rules.map((r) => r.userAgent)).toEqual([...SEARCH_CRAWLERS, ...TRAINING_C
     const index = read("src/app/solutions/egypt/page.tsx");
     expect(index).toContain("alternatesFor(EGYPT_OCCASIONS_PATH, lang)");
     expect(index).toContain("solutionsIndexStructuredData(");
-    expect(index).not.toContain("btn-gold"); // choosing the night is the step
+    expect(index).not.toContain("btn-primary"); // choosing the night is the step
   });
 });
 
@@ -274,7 +274,7 @@ describe("one next step, own world, internal linking", () => {
 
   it("shared view: one gold CTA, parent breadcrumb, footer links the Egypt index", () => {
     const view = read("src/app/solutions/SolutionView.tsx");
-    expect(view.split("btn-gold").length - 1).toBe(1);
+    expect(view.split("btn-primary").length - 1).toBe(1);
     expect(view).toContain("TemplateWorldPreview");
     expect(view).toContain('localizedHref("/solutions/egypt", lang)');
     expect(view).toContain("parent");

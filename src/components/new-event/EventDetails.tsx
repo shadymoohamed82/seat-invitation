@@ -60,7 +60,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
   // preview theme — never the hardcoded #C9A227 (the Metropolitan
   // gold is #D4AF37). The link-mode / dial pills used to FILL with
   // gold when active; gold never fills a button — the active pill
-  // now wears .btn-gold (ink + gold border + ivory text), like the
+  // now wears .btn-primary (ink + gold border + ivory text), like the
   // Create button below.
   const pageTheme = previewTheme(
     noHall ? DEFAULT_EVENT_THEME : (selected?.theme ?? roundDefault.theme),
@@ -79,7 +79,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
     >
       <h2 className="chrome-title text-xl">{dict.eventDetailsTitle}</h2>
       <label className="block">
-        <span className="eyebrow eyebrow-gold">{dict.eventName}</span>
+        <span className="eyebrow">{dict.eventName}</span>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -107,7 +107,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         <span className="mt-1 block text-xs chrome-ink-2">{dict.nameLimitHint}</span>
       </label>
       <label className="block">
-        <span className="eyebrow eyebrow-gold">{dict.eventDate}</span>
+        <span className="eyebrow">{dict.eventDate}</span>
         <input
           type="datetime-local"
           value={date}
@@ -127,7 +127,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           form is never lost. */}
       {designId && (
         <div data-design-at-creation={eventType}>
-          <span className="eyebrow eyebrow-gold">{dict.designCatalogueTitle}</span>
+          <span className="eyebrow">{dict.designCatalogueTitle}</span>
           <p className="mb-3 mt-1 text-xs opacity-70">{dict.designCatalogueWhat}</p>
           <WeddingDesignPicker
             value={designId}
@@ -156,7 +156,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           picks one at confirmation; the Arabic invitation shows the
           Arabic name (v1.2 — P1-3). */}
       <div className="block">
-        <span className="eyebrow eyebrow-gold">{dict.mealOptions}</span>
+        <span className="eyebrow">{dict.mealOptions}</span>
         <div className="mt-2 space-y-2">
           {meals.map((meal, i) => (
             // v1.5 (P2-3): each meal box now carries a VISIBLE label
@@ -236,12 +236,12 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           pre-filled this from the hall type; the host can change it
           here, with the consequences stated, not discovered later. */}
       <div className="block">
-        <span className="eyebrow eyebrow-gold">{dict.linkModeTitle}</span>
+        <span className="eyebrow">{dict.linkModeTitle}</span>
         <div className="mt-2 flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setLinkMode("private")}
-            className={`rounded-full px-4 py-2 text-sm font-semibold${linkMode === "private" ? " btn-gold" : ""}`}
+            className={`rounded-full px-4 py-2 text-sm font-semibold${linkMode === "private" ? " btn-primary" : ""}`}
             style={linkMode === "private" ? undefined : { border: `1px solid ${pageTheme.gold}88` }}
           >
             {dict.privatePerGuest}
@@ -249,7 +249,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           <button
             type="button"
             onClick={() => setLinkMode("general")}
-            className={`rounded-full px-4 py-2 text-sm font-semibold${linkMode === "general" ? " btn-gold" : ""}`}
+            className={`rounded-full px-4 py-2 text-sm font-semibold${linkMode === "general" ? " btn-primary" : ""}`}
             style={linkMode === "general" ? undefined : { border: `1px solid ${pageTheme.gold}88` }}
           >
             {dict.generalLink}
@@ -264,12 +264,12 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         {/* v2.8 Wave 2 — control dial at creation (§c.1), next to the
             link-mode choice, with the per-mode guidance. */}
         <div className="mt-4">
-          <span className="eyebrow eyebrow-gold">{dict.dialTitle}</span>
+          <span className="eyebrow">{dict.dialTitle}</span>
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setPickMode("instant")}
-              className={`rounded-full px-4 py-2 text-sm font-semibold${pickMode === "instant" ? " btn-gold" : ""}`}
+              className={`rounded-full px-4 py-2 text-sm font-semibold${pickMode === "instant" ? " btn-primary" : ""}`}
               style={pickMode === "instant" ? undefined : { border: `1px solid ${pageTheme.gold}88` }}
             >
               {dict.dialInstant}
@@ -277,7 +277,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
             <button
               type="button"
               onClick={() => setPickMode("approval")}
-              className={`rounded-full px-4 py-2 text-sm font-semibold${pickMode === "approval" ? " btn-gold" : ""}`}
+              className={`rounded-full px-4 py-2 text-sm font-semibold${pickMode === "approval" ? " btn-primary" : ""}`}
               style={pickMode === "approval" ? undefined : { border: `1px solid ${pageTheme.gold}88` }}
             >
               {dict.dialApproval}
@@ -294,13 +294,13 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
             option itself — the host opts into the weaker mode with
             the trade-off in front of them. */}
         <div className="mt-4">
-          <span className="eyebrow eyebrow-gold">{dict.doorModeTitle}</span>
+          <span className="eyebrow">{dict.doorModeTitle}</span>
           <p className="mt-1 text-xs opacity-70">{dict.doorModeHelp}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setDoorMode("qr")}
-              className={`rounded-full px-4 py-2 text-sm font-semibold${doorMode === "qr" ? " btn-gold" : ""}`}
+              className={`rounded-full px-4 py-2 text-sm font-semibold${doorMode === "qr" ? " btn-primary" : ""}`}
               style={doorMode === "qr" ? undefined : { border: `1px solid ${pageTheme.gold}88` }}
             >
               {dict.doorModeQr}
@@ -308,7 +308,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
             <button
               type="button"
               onClick={() => setDoorMode("name-list")}
-              className={`rounded-full px-4 py-2 text-sm font-semibold${doorMode === "name-list" ? " btn-gold" : ""}`}
+              className={`rounded-full px-4 py-2 text-sm font-semibold${doorMode === "name-list" ? " btn-primary" : ""}`}
               style={doorMode === "name-list" ? undefined : { border: `1px solid ${pageTheme.gold}88` }}
             >
               {dict.doorModeNameList}
@@ -330,7 +330,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         />
       )}
       <label id="new-invite" className="block">
-        <span className="eyebrow eyebrow-gold">{dict.inviteText}</span>
+        <span className="eyebrow">{dict.inviteText}</span>
         <input
           value={inviteText}
           onChange={(e) => setInviteText(e.target.value)}
@@ -372,7 +372,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
                     )
                   : "/home"
               }
-              className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+              className="btn-primary inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
             >
               {error.code === "ACCOUNT_REQUIRED"
                 ? dict.accountCreate
@@ -394,7 +394,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         onClick={create}
         disabled={saving || !name.trim() || !date}
         aria-busy={saving}
-        className={`btn-gold mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide ${saving ? "btn-shimmer" : "disabled:opacity-50"}`}
+        className={`btn-primary mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide ${saving ? "btn-shimmer" : "disabled:opacity-50"}`}
       >
         {saving ? (
           <span className="inline-flex items-center justify-center gap-2">

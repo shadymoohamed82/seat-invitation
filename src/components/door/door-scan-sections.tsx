@@ -52,7 +52,7 @@ export function doorScanSections(ctx: DoorCtx) {
   const { dict, lang, hasSeating, mealOptions, mealOptionsAr, walkinPolicy, rush,
     setRush, online, syncReport, isNameList, unlocked, progress, code, setCode, busy,
     result, queuedCode, notice, setNotice, cameraOn, cameraError, cameraOpening, hallSections, doorSection,
-    searchInputRef, pending, queuedGuest, finished, videoRef, canvasRef, stopCamera, expected, selected,
+    searchInputRef, pending, queuedGuest, finished, videoRef, canvasRef, stopCamera, expected, selected, typeCodeOpen, setTypeCodeOpen,
     startCamera, submitCode, recordWalkInAtDoor, accessLabel, partyLine, arrivedParty } = ctx;
 const rushBlock = unlocked && !finished ? (
   <>
@@ -70,7 +70,7 @@ const scanBlock = (
     {unlocked && !finished && (
       <>
         <section
-          className="mt-6 chrome-card p-4"
+          className="mt-6 card p-4"
           style={{ borderColor: "var(--chrome-line)" }}
         >
           {!cameraOn ? (
@@ -79,8 +79,8 @@ const scanBlock = (
               onClick={startCamera}
               // P1-F one gold step: with a guest detail open, the
               // detail's check-in is the job — scan goes quiet.
-              className={selected ? "w-full rounded-full border px-6 py-4 text-base font-bold" : "btn-gold w-full rounded-full px-6 py-4 text-base font-bold"}
-              style={selected ? { borderColor: "var(--chrome-line-strong)" } : undefined}
+              className={selected || typeCodeOpen ? "min-h-14 w-full rounded-full border px-6 py-4 text-base font-bold" : "btn-primary mx-auto block min-h-14 w-full max-w-[300px] rounded-full px-6 py-4 text-base font-bold"}
+              style={selected || typeCodeOpen ? { borderColor: "var(--chrome-line-strong)" } : undefined}
             >
               {/* D-C2: one label for one action — the same
                   "Scan with camera" as /checkin (dict.scanCamera).
@@ -100,7 +100,7 @@ const scanBlock = (
                   ref={videoRef}
                   playsInline
                   muted
-                  className="aspect-[4/5] max-h-[62dvh] w-full rounded-xl bg-black object-cover sm:aspect-video"
+                  className="aspect-square max-h-[62dvh] w-full rounded-[20px] bg-black object-cover sm:aspect-video"
                 />
                 {/* Aiming frame: the guest's code goes inside the
                     corners — alignment is the scan, in a rush. */}
@@ -111,7 +111,7 @@ const scanBlock = (
               <button
                 type="button"
                 onClick={stopCamera}
-                className="pill-action mt-3 min-h-11 w-full rounded-full border px-6 py-2.5 text-sm font-semibold"
+                className="btn-secondary mt-3 min-h-14 w-full rounded-full border px-6 py-2.5 text-base font-semibold"
                 style={{ borderColor: "var(--chrome-line-strong)" }}
               >
                 {dict.stopCamera}
@@ -133,15 +133,23 @@ const scanBlock = (
 const typeCodeBlock = (
   <>
     {unlocked && !finished && (
-      /* Cohesion22: typed code is the fallback, not a second
-         filled primary beside the scanner — one quiet disclosure,
-         opened only when a code will not scan. */
-      <details data-door-type-code className="mt-2">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center text-sm font-semibold underline underline-offset-4 [&::-webkit-details-marker]:hidden">
+      /* Design40: typed code is the express lane's fallback — a
+         visible 56px secondary button a stressed volunteer finds
+         without hunting, never a buried disclosure. Opening it
+         makes its submit the one vivid primary (scan goes quiet). */
+      <div data-door-type-code className="mt-3">
+        <button
+          type="button"
+          aria-expanded={typeCodeOpen}
+          onClick={() => setTypeCodeOpen(!typeCodeOpen)}
+          className="flex min-h-14 w-full items-center justify-center rounded-full border-2 px-6 py-3 text-base font-bold"
+          style={{ borderColor: "var(--chrome-line-strong)" }}
+        >
           {dict.doorTypeCode}
-        </summary>
+        </button>
+        {typeCodeOpen && (
         <section
-          className="mt-2 chrome-card p-4"
+          className="mt-2 card p-4"
           style={{ borderColor: "var(--chrome-line)" }}
         >
           <label className="block">
@@ -166,7 +174,7 @@ const typeCodeBlock = (
             type="button"
             onClick={() => void submitCode(code)}
             disabled={busy || !code.trim()}
-            className="btn-gold mt-4 w-full rounded-full px-6 py-4 text-base font-bold disabled:opacity-50"
+            className="btn-primary mx-auto mt-4 block min-h-14 w-full max-w-[300px] rounded-full px-6 py-4 text-base font-bold disabled:opacity-50"
           >
             {busy ? dict.pendingCheckingIn : dict.doorGo}
           </button>
@@ -185,13 +193,14 @@ const typeCodeBlock = (
             <button
               type="button"
               onClick={() => scrollToSearch(searchInputRef.current)}
-              className="mt-2 flex min-h-11 w-full items-center justify-center text-center text-sm font-semibold underline"
+              className="mt-2 flex min-h-11 w-full items-center justify-center text-center text-base font-semibold underline"
             >
               {dict.doorNoPhone}
             </button>
           )}
         </section>
-      </details>
+        )}
+      </div>
     )}
   </>
 );
@@ -202,7 +211,7 @@ const noticeBlock = (
       <section
         data-door-verdict="not-admitted"
         role="alert"
-        className="mt-6 rounded-[2rem] p-6 text-center"
+        className="mt-6 rounded-[20px] p-6 text-center"
         style={{
           backgroundColor: "var(--chrome-danger-bg)",
           color: "var(--chrome-danger)",
@@ -259,7 +268,7 @@ const resultBlock = (
         reads it at arm's length in a loud, dark hall. */}
     {(result || queuedCode || queuedGuest) && (
       <section
-        className="rise sticky top-2 z-10 mt-6 rounded-[2rem] p-6 text-center shadow-[inset_0_0_0_1px_var(--chrome-line)]"
+        className="rise sticky top-2 z-10 mt-6 rounded-[20px] p-6 text-center shadow-[inset_0_0_0_1px_var(--chrome-line)]"
         data-door-result={
           queuedCode || queuedGuest ? "queued" : result?.alreadyEntered ? "already-entered" : "entered"
         }
@@ -350,7 +359,7 @@ const resultBlock = (
               </>
             ) : (
               <>
-                <p className="eyebrow eyebrow-gold">
+                <p className="eyebrow">
                   <EnteredIcon />
                 </p>
                 <p className="mt-2 break-words text-4xl font-extrabold tracking-tight leading-tight [overflow-wrap:anywhere]">

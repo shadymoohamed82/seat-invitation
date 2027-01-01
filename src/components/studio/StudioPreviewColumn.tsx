@@ -55,7 +55,7 @@ export default function StudioPreviewColumn({
             aria-pressed={guestTest}
             data-studio-guest-test-toggle
             onClick={onToggleGuestTest}
-            className="min-h-11 rounded-full border px-5 py-2.5 text-sm font-semibold"
+            className="btn-secondary"
           >
             {guestTest ? dict.studioGuestTestBack : dict.studioGuestTest}
           </button>

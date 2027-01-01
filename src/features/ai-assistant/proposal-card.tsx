@@ -6,7 +6,7 @@
  * (both themes), ten rows in the creation form's order, each row
  * editable in place, one "(assumed)" tag form (C-CARD-6), the secret
  * line INSIDE the card foot (C-CARD-9). Below the card, on the black
- * panel: Create this event (the shipped `.btn-gold`, full width) →
+ * panel: Create this event (the shipped `.btn-primary`, full width) →
  * Not yet → Start over. While streaming there is no Confirm — only
  * the skeleton (ten row skeletons, C-CARD-4) and the waiting line.
  *
@@ -565,7 +565,7 @@ export function AiProposalCard({
               setEditingRow(null);
               onConfirm(p);
             }}
-            className="btn-gold block h-14 w-full rounded-full text-base font-semibold disabled:opacity-40"
+            className="btn-primary block h-14 w-full rounded-full text-base font-semibold disabled:opacity-40"
           >
             {creating ? d.aiCreateCreating : d.aiCreateConfirmButton}
           </button>

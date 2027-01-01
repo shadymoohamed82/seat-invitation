@@ -39,8 +39,8 @@ describe("event workspace frame", () => {
     expect(header).not.toContain("#dashboard-share");
   });
   it("no gold in the slim bar; the room owns the next step", () => {
-    expect(header.match(/btn-gold/g) ?? []).toHaveLength(0);
-    expect(header).toContain("min-h-12");
+    expect(header.match(/btn-primary/g) ?? []).toHaveLength(0);
+    expect(header).toContain("min-h-11");
   });
   it("places named by the heading landed on (S8 single source)", () => {
     expect(menu).toContain("visibleDestinations");
@@ -61,9 +61,9 @@ describe("event workspace frame", () => {
     expect(frame).toContain("min-h-14");
   });
   it("deep event pages: gold New event yields inside an event; crumb back is My events", () => {
-    expect(host).toContain('pathname.startsWith("/events/")');
+    expect(host).not.toContain("vividNext");
     expect(host).toContain("parent ? copy.occasionsBusiness : copy.today");
-    expect(host).toContain('d.id === "create" && active !== "create" && !insideEvent');
+    expect(host).not.toContain("next={");
   });
   it("seating off leaves no ghost section or menu destination", () => {
     const dash = read("src/components/Dashboard.tsx");

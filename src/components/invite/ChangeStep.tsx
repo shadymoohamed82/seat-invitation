@@ -59,7 +59,7 @@ export default function ChangeStep({
           onDismiss={onDismissNotice}
         />
       )}
-      <div className="chrome-card mt-6 p-6">
+      <div className="card mt-6 p-6">
         {step === "change-confirm" && (
           <p className="font-semibold">
             {changeSeats.map((x) => seatLabelOf(x)).join(", ") || dict.changePickNew}
@@ -80,14 +80,14 @@ export default function ChangeStep({
                   ? {
                       borderColor: "var(--chrome-ink)",
                       background:
-                        "color-mix(in srgb, var(--vivid) 22%, var(--chrome-surface))",
+                        `color-mix(in srgb, ${theme.gold} 22%, ${theme.surface})`,
                     }
                   : undefined
               }
             >
               {changeMeal === m && (
                     <span aria-hidden className="absolute end-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold"
-                      style={{ background: "var(--vivid)", color: "var(--vivid-ink)", border: "1px solid var(--vivid-deep)" }}>✓</span>
+                      style={{ background: theme.ink, color: theme.surface }}>✓</span>
                   )}
               {mealDisplayName(event.mealOptions, event.mealOptionsAr, m, lang)}
             </button>

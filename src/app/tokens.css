@@ -1,5 +1,5 @@
 /* ============================================================
-   Token tiers — S9 visual system consolidation (behind shape).
+   Design40 SYSTEM — one shape system (DESIGN.md system map).
    THE single token source, imported FIRST in layout.tsx. S-A
    (2026-12-20): three layers total — this file, globals.css
    (base+components, former patch layers merged verbatim in
@@ -139,7 +139,7 @@
   --font-display-ar: var(--font-arabic-ui);
   --font-display-birthday-ar: var(--font-arabic-ui);
   /* Chrome roles (R2-1): calm constant host chrome; see design-tokens CHROME_*. */
-  --chrome-bg: #eef6ff; --chrome-surface: #ffffff; --chrome-raised: #f4f8ff; --chrome-overlay: #ffffff;
+  --chrome-bg: #f2f7fc; --chrome-surface: #ffffff; --chrome-raised: #f4f8ff; --chrome-overlay: #ffffff;
   --chrome-ink: #06263f; --chrome-ink-2: #33566e; --chrome-ink-3: #47657c;
   --chrome-line: #d4e2f2; --chrome-line-strong: #a9c3de;
   --chrome-accent: #0b5a94; --chrome-accent-strong: #084a7a; --chrome-accent-solid: #c8f542;
@@ -222,29 +222,22 @@ html.dark {
 
 /* from design-system.css */
 :root {
-  --ds-display: clamp(2.9rem, 9vw, 5.75rem);
-  --ds-section: clamp(2.1rem, 5.5vw, 3.25rem);
-  --ds-lede: clamp(1.05rem, 2.6vw, 1.25rem);
-  --ds-space-section: clamp(5rem, 12vw, 8.5rem);
+  --ds-display: var(--type-display);
+  --ds-section: var(--type-title);
+  --ds-lede: var(--type-body);
   --ds-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ds-dur: 700ms;
-  --ds-paper: #faf6ef;
-  --ds-night: #16110c;
-  --ds-gold: #c9a227;
-  --ds-gold-deep: #8a6d1b;
-  --ds-burgundy: #6d1a2d;
-  --ds-radius: 24px;
-  --ds-shadow: 0 24px 60px -24px rgb(59 42 30 / 0.28);
+  --ds-radius: var(--radius-card);
+  --ds-shadow: var(--elev-2);
 }
 
 /* from design-system.css */
 html.dark {
-  --ds-paper: #16110c;
-  --ds-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.7);
+  --ds-shadow: var(--elev-2);
 }
 
 /* from design-system.css */
-:root { --ds-dur-fast: 160ms; --ds-dur-med: 320ms; --ds-spring: cubic-bezier(0.34, 1.4, 0.4, 1); }
+:root { --ds-dur-fast: 160ms; --ds-dur-med: 320ms; }
 
 /* from identity.css */
 :root {
@@ -285,24 +278,21 @@ html.dark {
   --xmas-ink: #f7efdc;
   --xmas-ink-2: #e6d9bc;
   --xmas-foil-text: var(--foil-3);
-  --xmas-cta-ink: #2a1d13;
   --xmas-burgundy: var(--burgundy-9, #6d1a2d);
   --xmas-berry: #a63a4e;
   --xmas-snow: #fdfbf4;
 
   /* Arch doorway geometry — the brand silhouette, one token
      set so hero panel, occasion art and campaign scene agree. */
-  --arch-radius: 999px 999px 24px 24px;
-  --arch-radius-sm: 999px 999px 16px 16px;
-  --arch-radius-inner: 999px 999px 18px 18px;
+  --arch-radius: var(--radius-arch);
+  --arch-radius-sm: var(--radius-arch);
 
   /* Focus + depth refinements (light). */
   --identity-focus-ring: 0 0 0 4px
     color-mix(in srgb, var(--chrome-accent-solid) 28%, transparent);
-  --identity-shadow: 0 24px 60px -24px rgb(59 42 30 / 0.28);
-  --identity-shadow-lift: 0 32px 72px -28px rgb(59 42 30 / 0.38);
-  --identity-card-shadow: 0 1px 2px rgb(28 25 23 / 0.04),
-    0 14px 36px -18px rgb(28 25 23 / 0.16);
+  --identity-shadow: var(--elev-2);
+  --identity-shadow-lift: var(--elev-2);
+  --identity-card-shadow: var(--elev-1);
 }
 
 /* from identity.css */
@@ -314,10 +304,9 @@ html.dark {
   --xmas-ground-2: var(--evergreen-11);
   --foil-hairline: color-mix(in srgb, var(--foil-3) 50%, transparent);
   --foil-hairline-soft: color-mix(in srgb, var(--foil-3) 30%, transparent);
-  --identity-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.7);
-  --identity-shadow-lift: 0 32px 72px -28px rgb(0 0 0 / 0.8);
-  --identity-card-shadow: 0 1px 2px rgb(0 0 0 / 0.3),
-    0 14px 36px -18px rgb(0 0 0 / 0.55);
+  --identity-shadow: var(--elev-2);
+  --identity-shadow-lift: var(--elev-2);
+  --identity-card-shadow: var(--elev-1);
 }
 
 /* from identity.css */
@@ -344,10 +333,8 @@ html.dark {
   --depth-well: inset 0 1px 3px rgb(59 42 30 / 0.08);
   --depth-hairline: linear-gradient(90deg, transparent,
     var(--foil-hairline) 18%, var(--foil-hairline) 82%, transparent);
-  --depth-elev-1: 0 1px 2px rgb(28 25 23 / 0.05),
-    0 10px 28px -16px rgb(28 25 23 / 0.18);
-  --depth-elev-2: 0 2px 4px rgb(28 25 23 / 0.06),
-    0 22px 44px -20px rgb(28 25 23 / 0.28);
+  --depth-elev-1: var(--elev-1);
+  --depth-elev-2: var(--elev-2);
 }
 
 /* from identity.css */
@@ -359,32 +346,15 @@ html.dark {
   --depth-edge: inset 0 1px 0 rgb(245 238 221 / 0.09);
   --depth-edge-soft: inset 0 1px 0 rgb(245 238 221 / 0.06);
   --depth-well: inset 0 1px 3px rgb(0 0 0 / 0.35);
-  --depth-elev-1: 0 1px 2px rgb(0 0 0 / 0.35),
-    0 10px 28px -16px rgb(0 0 0 / 0.6);
-  --depth-elev-2: 0 2px 4px rgb(0 0 0 / 0.4),
-    0 22px 44px -20px rgb(0 0 0 / 0.75);
+  --depth-elev-1: var(--elev-1);
+  --depth-elev-2: var(--elev-2);
 }
 
-/* from identity.css */
-:root {
-  /* Figma variable aliases — 1:1 names for the design file.
-     Values resolve through the existing identity tokens, so
-     light/dark/RTL follow automatically. */
-  --figma-ivory: var(--chrome-bg);
-  --figma-ivory-card: var(--chrome-surface);
-  --figma-evergreen: var(--evergreen-12);
-  --figma-evergreen-lift: var(--evergreen-10);
-  --figma-foil: var(--foil-2);
-  --figma-foil-text: var(--chrome-accent-strong);
-  --figma-ink: var(--chrome-ink);
-  --figma-radius-card: var(--card-radius);
-  --figma-radius-arch: var(--arch-radius);
-  --figma-radius-pill: 999px;
-}
+/* Design40: dead alias generation deleted (zero consumers). */
 
 /* from frame-unify.css */
 :root {
-  --frame-item-radius: 14px;
+  --frame-item-radius: var(--radius-control);
   --frame-touch: 44px;
   --frame-dot: 4px;
   --frame-focus: 2px solid var(--chrome-accent-strong);
@@ -394,72 +364,65 @@ html.dark {
 :root {
   --screen-touch: 44px;
   --screen-focus: 2px solid var(--chrome-accent-strong);
-  --screen-lift: 0 28px 56px -24px rgb(59 42 30 / 0.34);
+  --screen-lift: var(--elev-2);
   /* Wide, short cards take a measured arch, not the full
      999px dome the tall invitation paper carries. */
-  --screen-arch-card: 3rem 3rem 1rem 1rem;
+  --screen-arch-card: var(--radius-arch);
 }
 
 /* from screens-depth.css */
 html.dark {
-  --screen-lift: 0 28px 56px -24px rgb(0 0 0 / 0.78);
+  --screen-lift: var(--elev-2);
 }
 
 /* from shape-system.css */
 :root {
   /* Adaptive type scale (fluid between phone and desktop). */
-  --shape-text-display: clamp(2.55rem, 1.9rem + 4.6vw, 4.6rem);
-  --shape-text-title: clamp(1.85rem, 1.45rem + 2.4vw, 2.9rem);
-  --shape-text-lede: clamp(1.02rem, 0.97rem + 0.5vw, 1.22rem);
-  --shape-text-body: clamp(0.95rem, 0.93rem + 0.2vw, 1.03rem);
-  --shape-text-small: 0.875rem;
+  --shape-text-display: var(--type-display);
+  --shape-text-title: var(--type-title);
+  --shape-text-lede: var(--type-body);
 
   /* Adaptive spacing rhythm: one section beat everywhere. */
   --shape-space-section: clamp(3.5rem, 2.6rem + 5vw, 6.5rem);
   --shape-space-block: clamp(1.5rem, 1.15rem + 2vw, 2.75rem);
   --shape-space-card: clamp(1.25rem, 1rem + 1.6vw, 2.25rem);
   --shape-gutter: clamp(1.25rem, 4.5vw, 2.5rem);
-  --shape-gap: clamp(1rem, 0.8rem + 1.4vw, 1.75rem);
 
   /* Arch radius family + measures + touch floor. */
-  --shape-radius-arch: 999px 999px 1.5rem 1.5rem;
-  --shape-radius-card: 1.5rem;
-  --shape-radius-pill: 999px;
+  --shape-radius-arch: var(--radius-arch);
+  --shape-radius-card: var(--radius-card);
+  --shape-radius-pill: var(--radius-pill);
   --shape-measure: 72rem;
   --shape-measure-home: 48rem;
   --shape-touch: 3.25rem;
-  --shape-shadow: 0 24px 60px -28px rgb(59 42 30 / 0.32);
-  --shape-shadow-gold: 0 14px 32px -12px
-    color-mix(in srgb, var(--brand-gold) 62%, transparent);
+  --shape-shadow: var(--elev-2);
+  --shape-shadow-gold: var(--elev-1);
 }
 
 /* from shape-system.css */
 html.dark {
-  --shape-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.72);
-  --shape-shadow-gold: 0 14px 32px -12px
-    color-mix(in srgb, var(--gold-9) 55%, transparent);
+  --shape-shadow: var(--elev-2);
+  --shape-shadow-gold: var(--elev-1);
 }
 
 /* Tier 3 — component tokens: one card, one CTA. Values are the
    final computed treatment the layers converged on (identity
-   overrides folded in); .btn-gold/.card-admin/.card-live in
+   overrides folded in); .btn-primary/.card-admin/.card-live in
    globals.css are the single definition sites consuming these. */
 :root {
   --card-bg: var(--chrome-surface);
   --card-ink: var(--chrome-ink);
   --card-border: var(--chrome-line);
-  --card-radius: 26px;
-  /* One card elevation: card-admin and chrome-card are the same
-     card; the former --card-shadow:none made admin cards flat
-     beside shadowed chrome cards on the same screen. */
-  --card-shadow: var(--identity-card-shadow);
+  --card-radius: var(--radius-card);
+  /* Design40 E1: card is surface + 1px line, no shadow. */
+  --card-shadow: var(--elev-1);
   /* Coherence36 Lane D — canonical control/field grammar.
      Every button/field primitive consumes these; page utilities
      may widen (w-full, px-6) but never shrink below the floor. */
   --control-min-h: 44px;
   --control-pad-y: 0.625rem;
   --control-pad-x: 1.25rem;
-  --control-font-size: 0.9375rem;
+  --control-font-size: 1rem;
   --control-line-height: 1.25;
   --field-min-h: 48px;
   --field-pad-y: 0.75rem;
@@ -482,11 +445,10 @@ html.dark {
   --cta-bg-active: var(--vivid);
   --cta-ink: var(--vivid-ink);
   --cta-border: var(--vivid-deep);
-  --cta-radius: 999px;
-  --cta-min-h: 2.75rem;
-  --cta-shadow: inset 0 0 0 1px var(--foil-hairline-soft),
-    0 2px 10px rgb(42 29 19 / 0.18);
-  --cta-shadow-hover: 0 4px 16px rgb(42 29 19 / 0.24);
+  --cta-radius: var(--radius-pill);
+  --cta-min-h: var(--btn-primary-h);
+  --cta-shadow: none;
+  --cta-shadow-hover: none;
   --mask-opaque: #000;
   --world-art-ink: #fff;
   --preview-night: #0b0b0b;
@@ -494,7 +456,6 @@ html.dark {
   --xmas-ground-deep: #081a11;
   --xmas-ground-deep-dark: #06140d;
   --preview-ink: #111111;
-  --event-tonight-bg: #1a1a1a;
   --scalar-bg-3: #16265a;
   --scalar-ink-2: #c3d2f2;
   /* Fixed anchors behind tailwind.config colours (theme-fixed,
@@ -511,8 +472,7 @@ html.dark {
   --cta-bg: var(--vivid);
   --cta-bg-hover: var(--vivid-hover);
   --cta-border: var(--vivid);
-  --cta-shadow: inset 0 0 0 1px var(--foil-hairline-soft),
-    0 2px 10px rgb(0 0 0 / 0.4);
+  --cta-shadow: none;
   --cta-bg-active: var(--vivid);
   --cta-shadow-hover: var(--cta-shadow);
 }
@@ -521,6 +481,7 @@ html.dark {
 @media (min-width: 768px) {
   :root {
     --ai-icon-offset: 20px;
+    --gutter: 24px;
   }
 }
 @media (min-width: 1024px) {
@@ -621,7 +582,7 @@ html.dark {
      sits inside the accent allowance at <=3%. */
   --budget-ground: 60%;
   --budget-structure: 30%;
-  --budget-accent: 10%;
+  --budget-accent: 5%;
   --budget-accent-ops: 5%;
   --budget-brass: 3%;
 
@@ -676,7 +637,7 @@ html.dark {
      rules; new work uses this scale. */
   --motion-micro: 120ms;
   --motion-standard: 200ms;
-  --motion-enter: 280ms;
+  --motion-enter: 260ms;
   --motion-exit: 180ms;
   --motion-staged: 900ms;
   --motion-stagger: 50ms;
@@ -705,14 +666,16 @@ html.dark {
      light), E2 floating, E3 modal over --scrim. One
      separation method per element — border OR shadow OR
      background shift, never two. No glass, no blur panels. */
-  --radius-control: 18px;
-  --radius-guest-control: 18px;
-  --radius-surface: 26px;
-  --radius-sheet: 32px;
+  --radius-nested: 12px;
+  --radius-control: 14px;
+  --radius-card: 20px;
+  --radius-arch: 999px 999px 20px 20px;
+  --radius-surface: var(--radius-card);
+  --radius-sheet: 24px;
   --radius-pill: 999px;
   --elev-0: none;
   --elev-1: none;
-  --elev-2: 0 8px 24px rgb(18 16 30 / 0.14);
+  --elev-2: 0 24px 48px -24px rgb(6 38 63 / 0.28);
   --scrim: rgb(18 16 30 / 0.45);
   --touch-min: 44px;
   --touch-door: 56px;
@@ -740,10 +703,34 @@ html.dark {
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
-  --space-10: 40px;
   --space-12: 48px;
   --space-16: 64px;
   --space-24: 96px;
+
+  /* Design40 closed type set (platform chrome): 44/28/20/16/14/12.
+     AR display 40 / body 17 (optical size, tracking always 0).
+     Template worlds own display type for names; facts use these. */
+  --type-display: 44px;
+  --type-title: 28px;
+  --type-heading: 20px;
+  --type-body: 16px;
+  --type-small: 14px;
+  --type-caption: 12px;
+  --type-display-ar: 40px;
+  --type-body-ar: 17px;
+
+  /* Design40 geometry: one 56px header grammar, two button shapes
+     (52 primary / 48 secondary), rows 56/64, sticky <= 64 total. */
+  --header-h: 56px;
+  --btn-primary-h: 52px;
+  --btn-secondary-h: 48px;
+  --row-h: 56px;
+  --row-h-two-line: 64px;
+  --sticky-bar-max-h: 64px;
+  --shell-max: 1120px;
+  --shell-reading-max: 720px;
+  --shell-studio-max: 430px;
+  --gutter: 20px;
 
   /* Alpha primitives: every translucent colour the rule
      layers use, named by base + percent. Rule layers carry
@@ -786,7 +773,7 @@ html.dark {
   --alpha-white-8: rgb(255 255 255 / 0.08);
 }
 html.dark {
-  --elev-2: 0 8px 24px rgb(0 0 0 / 0.5);
+  --elev-2: 0 24px 48px -24px rgb(0 0 0 / 0.7);
   --scrim: rgb(0 0 0 / 0.6);
 }
 /* Reduced motion (spec §7.3): staged moments collapse to an
@@ -851,10 +838,10 @@ html.dark {
   --scene-seat-warm: #f5c04e;
   --scene-arch-line: rgb(255 255 255 / 0.85);
   --scene-arch-glow: rgb(255 255 255 / 0.45);
-  --scene-shadow: 0 34px 70px -28px rgb(4 47 82 / 0.55);
-  --scene-card-shadow: 0 30px 55px -18px rgb(4 47 82 / 0.5);
-  --scene-display: clamp(3.1rem, 2rem + 7.5vw, 7rem);
-  --scene-radius-panel: clamp(1.75rem, 4vw, 2.75rem);
+  --scene-shadow: var(--elev-2);
+  --scene-card-shadow: var(--elev-2);
+  --scene-display: clamp(2.75rem, 2rem + 7.5vw, 5rem);
+  --scene-radius-panel: var(--radius-card);
 }
 html.dark {
   --scene-sky-top: #04081f;
@@ -880,22 +867,18 @@ html.dark {
   --vivid-deep: #a3d635;
   --scene-arch-line: rgb(200 245 66 / 0.75);
   --scene-arch-glow: rgb(200 245 66 / 0.28);
-  --scene-shadow: 0 34px 70px -28px rgb(0 0 0 / 0.8);
-  --scene-card-shadow: 0 30px 55px -18px rgb(0 0 0 / 0.75);
+  --scene-shadow: var(--elev-2);
+  --scene-card-shadow: var(--elev-2);
 }
 
 /* Identity33 Lane A — ONE identity (approved boards 2026-12-30):
    celebration sky by day / deep night by dark, cloud surfaces,
-   vivid lime #C8F542 the one action everywhere (btn-gold class
+   vivid lime #C8F542 the one action everywhere (btn-primary class
    name kept for call-site stability, treatment is the vivid
    pill), Montserrat EN / Cairo AR, gold only the couple's seal.
    Chrome/CTA/scene tokens above carry it; occasion accent lives
    inside this system, never a second palette family. */
 :root {
-  --identity-sky: #0b7fe0;
-  --identity-night: #0b1740;
-  --identity-cloud: #eef6ff;
-  --identity-action: var(--vivid);
   --identity-field: linear-gradient(180deg, var(--scene-sky-horizon), var(--chrome-bg) 46%);
 }
 html.dark {

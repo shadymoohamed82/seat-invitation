@@ -71,7 +71,7 @@ export default function OccasionSampleCeremony({
   });
   return (
     <div data-occasion-sample-ceremony={occasion}>
-      <OccasionCeremony
+      <OccasionCeremony namesHeadingLevel={2}
         event={event}
         venue={venue}
         onOpened={onOpened}

@@ -64,7 +64,7 @@ export default function HomeBusiness({
         {calendar.length === 0 ? null : (
           calendar.map((month) => (
             <div key={month.monthKey} className="mt-4">
-              <h3 className="eyebrow eyebrow-gold"><bdi>{monthName(month.monthKey)}</bdi></h3>
+              <h3 className="eyebrow"><bdi>{monthName(month.monthKey)}</bdi></h3>
               <ul className="mt-1 divide-y" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
                 {month.items.map((event) => (
                   <li key={event.id}>
@@ -132,7 +132,7 @@ export default function HomeBusiness({
           <p className="chrome-ink-2 text-sm leading-relaxed">{dict.homeTeamWhat}</p>
           <Link
             href="/team"
-            className="chrome-btn-secondary mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold"
+            className="btn-secondary mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold"
           >
             {dict.homeTeamOpen}
           </Link>

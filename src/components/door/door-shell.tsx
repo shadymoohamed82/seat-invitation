@@ -38,11 +38,23 @@ export interface DoorBlocks {
 export function doorShell(ctx: DoorCtx, blocks: DoorBlocks) {
   const { eventId, dict, lang, eventName, eventDate, pinSet, isNameList, scanOpen,
     setScanOpen, metaError, metaLoading, pinInput, setPinInput, unlocked, pinError, doorLocked,
-    pinBusy, outbox, arrivedList, historyError, retryHistory, finished, sync, tryPin, loadMeta, refreshPending } = ctx;
+    pinBusy, outbox, arrivedList, historyError, retryHistory, finished, sync, tryPin, loadMeta, refreshPending, result, queuedCode, queuedGuest, notice } = ctx;
   const { rushBlock, scanBlock, typeCodeBlock, noticeBlock, resultBlock,
     searchBlock, detailBlock, listBlock } = blocks;
+  // Design40: the verdict owns the ground. The whole door page
+  // takes the verdict tint (entered / already / queued / refused)
+  // so the answer reads at arm's length before any word is read;
+  // the card keeps its own contrast-safe surface on top.
+  const verdictKind = notice ? "not-admitted"
+    : queuedCode || queuedGuest ? "queued"
+    : result ? (result.alreadyEntered ? "already-entered" : "entered") : null;
+  const verdictGround = verdictKind === "entered" ? "var(--chrome-success-bg)"
+    : verdictKind === "already-entered" ? "var(--chrome-warning-bg)"
+    : verdictKind === "not-admitted" ? "var(--chrome-danger-bg)"
+    : verdictKind === "queued" ? "color-mix(in srgb, var(--chrome-ink) 10%, var(--chrome-bg))"
+    : undefined;
 return (
-  <main className={`door-screen mx-auto max-w-xl px-4 pb-16 pt-4 ${identity.scope}`}>
+  <main data-door-ground={verdictKind ?? undefined} className={`door-screen mx-auto min-h-dvh max-w-xl px-4 pb-16 pt-4 ${identity.scope}`} style={verdictGround ? { backgroundColor: verdictGround, transition: "background-color 200ms ease" } : undefined}>
     <header className="flex min-h-12 items-center gap-2">
       <div className="min-w-0 flex-1">
         <h1 className="break-words text-xl font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere]">
@@ -75,7 +87,7 @@ return (
         <button
           type="button"
           onClick={() => void loadMeta()}
-          className="pill-action mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
+          className="btn-secondary mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
           style={{ borderColor: "var(--chrome-line-strong)" }}
         >
           {dict.tryAgain}
@@ -99,7 +111,7 @@ return (
     {/* Security A: no door credential on this device — the event
         link alone cannot open the door. */}
     {eventName && doorLocked && !unlocked && (
-      <section className="mt-4 chrome-card p-4" style={{ borderColor: "var(--chrome-line)" }} aria-label={dict.doorLinkGateTitle}>
+      <section className="mt-4 card p-4" style={{ borderColor: "var(--chrome-line)" }} aria-label={dict.doorLinkGateTitle}>
         <h2 className="text-xl font-extrabold tracking-tight">{dict.doorLinkGateTitle}</h2>
         <p className="mt-1 text-sm chrome-ink-2">{dict.doorLinkGateWhy}</p>
         {/* Ready-A: a locked gate still owes one next step — paste
@@ -113,7 +125,7 @@ return (
     {/* PIN gate — the door PIN, once per device per night. */}
     {eventName && pinSet && !unlocked && (
       <section
-        className="mt-4 chrome-card p-4"
+        className="mt-4 card p-4"
         style={{ borderColor: "var(--chrome-line)" }}
         aria-label={dict.doorPinGateTitle}
       >
@@ -151,7 +163,7 @@ return (
           type="button"
           onClick={() => void tryPin(pinInput, false)}
           disabled={pinBusy || !pinInput.trim()}
-          className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+          className="btn-primary mx-auto mt-4 block min-h-14 w-full max-w-[300px] rounded-full px-6 py-3.5 text-base font-bold disabled:opacity-50"
         >
           {pinBusy ? dict.pendingCheckingIn : dict.doorGo}
         </button>
@@ -177,7 +189,7 @@ return (
           <button
             type="button"
             onClick={sync}
-            className="pill-action min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-bold"
+            className="btn-secondary min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-bold"
             style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)" }}
           >
             {dict.syncNow}
@@ -221,7 +233,7 @@ return (
                         dismissRejected(entry.operationId);
                         refreshPending();
                       }}
-                      className="pill-action min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-bold"
+                      className="btn-secondary min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-bold"
                       style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)" }}
                     >
                       {dict.dismiss}
@@ -236,7 +248,7 @@ return (
                 dismissRejected();
                 refreshPending();
               }}
-              className="pill-action mt-3 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
+              className="btn-secondary mt-3 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
               style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)" }}
             >
               {dict.doorSyncDismissRejected}
@@ -247,7 +259,7 @@ return (
     )}
 
     {finished && unlocked && (
-      <p className="mt-4 chrome-card p-4 text-sm font-semibold" style={{ borderColor: "var(--chrome-line)" }}>
+      <p className="mt-4 card p-4 text-sm font-semibold" style={{ borderColor: "var(--chrome-line)" }}>
         {dict.doorFinishedTitle} — {dict.doorFinishedWhy}
       </p>
     )}
@@ -291,6 +303,9 @@ return (
         {typeCodeBlock}
         {noticeBlock}
         {resultBlock}
+        {unlocked && !finished && (
+          <h2 data-door-exceptions className="mt-10 text-base font-extrabold chrome-ink-2">{dict.doorOtherWays}</h2>
+        )}
         {searchBlock}
         {detailBlock}
         {listBlock}
@@ -305,7 +320,7 @@ return (
         <button
           type="button"
           onClick={retryHistory}
-          className="pill-action mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
+          className="btn-secondary mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
           style={{ borderColor: "var(--chrome-line-strong)" }}
         >
           {dict.tryAgain}
@@ -316,7 +331,7 @@ return (
     {/* Finished-event history: who arrived, with entry times. */}
     {finished && unlocked && arrivedList.length > 0 && (
       <section
-        className="mt-6 chrome-card p-4"
+        className="mt-6 card p-4"
         style={{ borderColor: "var(--chrome-line)" }}
       >
         <h2 className="text-xl font-extrabold tracking-tight">

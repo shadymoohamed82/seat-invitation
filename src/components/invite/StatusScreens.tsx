@@ -54,7 +54,7 @@ export function DeclinedScreen({
   const { dict, lang } = useLang();
   const date = new Date(event.date);
   return (
-    <section className="chrome-card rise mx-auto mt-10 max-w-md p-6 text-center">
+    <section className="card rise mx-auto mt-10 max-w-md p-6 text-center">
       <p dir="auto" className="chrome-ink-2 break-words text-sm font-bold [overflow-wrap:anywhere]">
         {event.name}
       </p>
@@ -141,7 +141,7 @@ export function WaitingScreen({
         hasSeating={false}
         awaitingApproval
       />
-      <div className="chrome-card mx-auto mt-4 max-w-md p-4 text-center">
+      <div className="card mx-auto mt-4 max-w-md p-4 text-center">
       <p className="flex items-center justify-center gap-2 text-sm font-semibold">
         <span
           className="inline-block h-2.5 w-2.5 animate-pulse rounded-full border motion-reduce:animate-none"

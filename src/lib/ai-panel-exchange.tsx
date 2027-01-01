@@ -120,7 +120,7 @@ export function AiPanelExchange({
       return (
         <div>
           <p className="font-serif text-base leading-relaxed">{dict.aiPanelSessionBody}</p>
-          <button type="button" onClick={ai.goSignIn} className="btn-gold mt-3 rounded-full px-4 py-2 text-sm font-semibold">
+          <button type="button" onClick={ai.goSignIn} className="btn-primary mt-3 rounded-full px-4 py-2 text-sm font-semibold">
             {dict.aiPanelSignIn}
           </button>
         </div>
@@ -263,7 +263,7 @@ export function AiPanelExchange({
         return (
           <div>
             <p className="font-serif text-base leading-relaxed">{dict.aiPanelSessionBody}</p>
-            <button type="button" onClick={ai.goSignIn} className="btn-gold mt-3 rounded-full px-4 py-2 text-sm font-semibold">
+            <button type="button" onClick={ai.goSignIn} className="btn-primary mt-3 rounded-full px-4 py-2 text-sm font-semibold">
               {dict.aiPanelSignIn}
             </button>
           </div>
@@ -414,7 +414,7 @@ export function AiPanelExchange({
             </div>
             <p className="mt-2 text-xs opacity-80">{dict.aiCreatePartialNote}</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" onClick={() => ai.continueExchange(exchange.id)} className="btn-gold rounded-full px-4 py-2 text-sm font-semibold">
+              <button type="button" onClick={() => ai.continueExchange(exchange.id)} className="btn-primary rounded-full px-4 py-2 text-sm font-semibold">
                 {dict.aiPanelContinue}
               </button>
               <button type="button" onClick={() => ai.discardPartial(exchange.id)} className="rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-strong)" }}>
@@ -556,7 +556,7 @@ export function AiPanelExchange({
               {exchange.status === "stopped" ? dict.aiPanelStoppedNote : dict.aiPanelPartialNote}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" onClick={() => ai.continueExchange(exchange.id)} className="btn-gold rounded-full px-4 py-2 text-sm font-semibold">
+              <button type="button" onClick={() => ai.continueExchange(exchange.id)} className="btn-primary rounded-full px-4 py-2 text-sm font-semibold">
                 {dict.aiPanelContinue}
               </button>
               <button type="button" onClick={() => ai.discardPartial(exchange.id)} className="rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-strong)" }}>

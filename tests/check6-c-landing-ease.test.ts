@@ -62,7 +62,7 @@ describe("landing ease: organizer told once, journey ends on a next step", () =>
     expect(count(journey, 'href="/studio"')).toBe(1);
     expect(count(journey, "dict.journeySeeAllOccasions")).toBe(1);
     // No rival gold primary inside the card.
-    expect(journey).not.toContain("btn-gold");
+    expect(journey).not.toContain("btn-primary");
     // Next step sits after the lifetime block, before organizer extra.
     expect(journey.indexOf("journeyLifetimeEditNote")).toBeLessThan(
       journey.indexOf("data-journey-next-step"),

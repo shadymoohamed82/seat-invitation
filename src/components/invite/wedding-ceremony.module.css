@@ -147,12 +147,12 @@
 .tapPill {
   position: relative; overflow: hidden; white-space: normal;
   text-wrap: balance; justify-content: center;
-  min-height: 3.25rem; display: inline-flex; align-items: center;
+  min-height: 3.5rem; display: inline-flex; align-items: center;
   padding-inline: 1.7rem; font-size: clamp(0.88rem, 3.8vw, 1rem);
-  inline-size: fit-content; align-self: center;
+  inline-size: 100%; align-self: stretch;
   letter-spacing: 0.02em;
 }
-.replyVerb { min-height: 3.5rem; padding-inline: 2.4rem; font-size: 1rem; letter-spacing: 0.02em; }
+.replyVerb { min-height: 3.5rem; padding-inline: 2rem; font-size: 1.0625rem; font-weight: 800; letter-spacing: 0.02em; }
 :global(html[dir="rtl"]) .tapPill,
 :global(html[dir="rtl"]) .replyVerb { letter-spacing: 0; line-height: 1.5; }
 
@@ -259,8 +259,7 @@
 }
 .worldLinen .innerFrame::after { opacity: 0.55; }
 .veil {
-  background: linear-gradient(to bottom,
-    rgba(24, 16, 8, 0.18) 0%, transparent 45%, var(--w-surface) 97%);
+  background: linear-gradient(to bottom, transparent 55%, var(--w-surface) 97%);
   transition: opacity 520ms ease;
 }
 .opening .veil { opacity: 0.3; }
@@ -360,9 +359,7 @@
   transform: rotate(-2deg);
 }
 .instantPrint img { display: block; }
-.pressedCard {
-  background: radial-gradient(ellipse 90% 80% at 50% 38%, color-mix(in srgb, var(--w-rose) 26%, transparent), transparent 72%);
-}
+.pressedCard { background: transparent; }
 .archPhoto { border-radius: 999px 999px 14px 14px; }
 .worldKosha .archPhoto { border: 1px solid var(--w-line); }
 .worldDusk .archPhoto { border-radius: 6px; }
@@ -371,16 +368,16 @@
 /* Chapters: named sections, each world's frame grammar. */
 .sectionFrame {
   position: relative; border: 1px solid var(--w-line);
-  padding: 2.1rem 1.35rem 2rem; text-align: center;
+  padding: 1.5rem 1.25rem 1.4rem; text-align: center;
   background-color: var(--w-surface);
 }
-.worldLinen .sectionFrame { border-radius: 18px; }
+.worldLinen .sectionFrame { border-radius: 6px; }
 .worldLinen .sectionFrame::after {
   content: ""; position: absolute; inset: 8px; pointer-events: none;
   border: 1px solid var(--w-line); border-radius: 12px; opacity: 0.45;
 }
 .worldKosha .sectionFrame, .worldWinter .sectionFrame {
-  border-radius: 140px 140px 18px 18px; padding-top: 2.6rem;
+  border-radius: 999px 999px 12px 12px; padding-top: 2.2rem;
 }
 .worldDusk .sectionFrame { border-radius: 8px; text-align: start; }
 .worldDusk .sectionFrame::before {
@@ -389,13 +386,13 @@
   background: linear-gradient(to right, var(--w-ink), var(--w-rose), var(--w-accent));
 }
 .heroCard { position: relative; overflow: hidden; border: 1px solid var(--w-line); }
-.worldLinen .heroCard { border-radius: 22px; }
-.worldKosha .heroCard, .worldWinter .heroCard { border-radius: 999px 999px 20px 20px; }
-.worldDusk .heroCard { border-radius: 10px; text-align: start; }
+.worldLinen .heroCard { border-radius: 6px; }
+.worldKosha .heroCard, .worldWinter .heroCard { border-radius: 999px 999px 12px 12px; }
+.worldDusk .heroCard { border-radius: 8px; text-align: start; }
 .sealedCard { position: relative; }
-.worldLinen .sealedCard { border-radius: 22px; }
-.worldKosha .sealedCard, .worldWinter .sealedCard { border-radius: 999px 999px 20px 20px; }
-.worldDusk .sealedCard { border-radius: 10px; }
+.worldLinen .sealedCard { border-radius: 6px; }
+.worldKosha .sealedCard, .worldWinter .sealedCard { border-radius: 999px 999px 12px 12px; }
+.worldDusk .sealedCard { border-radius: 8px; }
 
 /* Programme: one vertical timeline, start-edge line, still. */
 .timeline { position: relative; margin-inline: auto; max-inline-size: 20rem; text-align: start; }
@@ -504,4 +501,43 @@
   .reveal, .eqPlaying span, .opening .seal { animation: none; }
   .linenFlapOpening, .velvetStart.velvetOpening,
   .velvetEnd.velvetOpening, .mashrabiyaOpening { transform: none; opacity: 0; }
+}
+
+/* Design40 guest worlds — composition, not recolour. The sealed
+   object owns the first screen (100dvh minus the one chrome row
+   above it, --guest-top set by sample/guest chrome); one 56px
+   pill pinned to its foot; each world places names/seal/ritual
+   differently: Linen = letter (start-aligned, flower taped
+   top-end, seal bottom-start), Kosha = stage (arch aperture,
+   velvet sides, names inside the arch), Dusk = horizon (names
+   on the horizon line, sun disc end), Winter = Kosha geometry
+   in its seasonal material. Opened hero fills the first screen
+   with names/date/place/reply; chapters are one compact scroll. */
+.sealedCard { min-height: calc(100dvh - var(--guest-top, 7.5rem)); }
+.sealedCard .tapPill { margin-top: auto; }
+.worldLinen .tapPill, .worldLinen .replyVerb { border-radius: 6px; }
+.worldKosha .tapPill, .worldWinter .tapPill,
+.worldKosha .replyVerb, .worldWinter .replyVerb { border-radius: 999px; }
+.worldDusk .tapPill, .worldDusk .replyVerb { border-radius: 8px; }
+.worldLinen .sealedCard [data-part="cover"] { align-self: flex-end; margin-top: 0.5rem; }
+.worldLinen .sealedCard [data-part="seal"] { align-self: flex-start; margin-top: 1.25rem; }
+.worldLinen .sealedCard [data-part="eyebrow"],
+.worldLinen .sealedCard [data-part="names"],
+.worldLinen .sealedCard [data-part="divider"] { align-self: flex-start; }
+.worldLinen .heroCard { align-items: flex-start; text-align: start; }
+.worldLinen .heroCard .heroSeal { margin-inline: 0; align-self: flex-start; }
+.worldKosha .velvetPanel, .worldWinter .velvetPanel { inline-size: 20%; }
+.worldKosha .roseArch { inset: 2.4rem 8% auto 8%; inline-size: 84%; block-size: 13rem; }
+.worldKosha .sealedCard [data-part="cover"], .worldWinter .sealedCard [data-part="cover"] { margin-top: auto; }
+.worldDusk .duskHorizon { block-size: 36%; }
+.worldDusk .sealedCard [data-part="eyebrow"] { margin-top: auto; }
+.worldDusk .sealedCard .tapPill { margin-top: 1.25rem; }
+.heroCard { min-height: calc(100dvh - var(--guest-top, 7.5rem) - 1rem); justify-content: center; }
+.heroCard .names { font-size: clamp(2.4rem, 11vw, 3.2rem); }
+:global(html[dir="rtl"]) .heroCard .names { font-size: clamp(2.2rem, 10vw, 3rem); }
+.heroCard .heroSeal { width: 3rem; height: 3rem; }
+.world [data-chapter] { margin-top: 1.5rem; }
+.timelineItem { padding-block: 0.45rem; }
+@media (min-width: 768px) {
+  .sealedCard, .heroCard { min-height: min(calc(100dvh - var(--guest-top, 7.5rem)), 52rem); }
 }

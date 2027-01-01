@@ -33,9 +33,9 @@ describe("P1-F door one-job", () => {
 
   it("one gold step: scan in QR mode, search only in name-list, detail demotes scan", () => {
     const guest = read("src/components/door/door-guest-sections.tsx");
-    expect(guest).toMatch(/isNameList && !selected \? "btn-gold/);
+    expect(guest).toMatch(/isNameList && !selected \? "btn-primary/);
     const scan = read("src/components/door/door-scan-sections.tsx");
-    expect(scan).toMatch(/selected \? [^:]*: "btn-gold/);
+    expect(scan).toMatch(/selected \? [^:]*: "btn-primary/);
   });
 
   it("queued verdict reads QUEUED first at hero size, never as a welcome", () => {

@@ -129,7 +129,7 @@ export default function ShareLinkSheet({
             type="button"
             onClick={() => setRevealed((v) => !v)}
             aria-pressed={revealed}
-            className="chrome-btn-secondary px-3 py-1.5 text-xs font-semibold"
+            className="btn-secondary px-3 py-1.5 text-xs font-semibold"
           >
             {revealed ? dict.shareHideLink : dict.shareReveal}
           </button>
@@ -138,7 +138,7 @@ export default function ShareLinkSheet({
           type="button"
           onClick={() => setQrOpen((v) => !v)}
           aria-expanded={qrOpen}
-          className="chrome-btn-secondary px-3 py-1.5 text-xs font-semibold"
+          className="btn-secondary px-3 py-1.5 text-xs font-semibold"
         >
           {qrOpen ? dict.shareHideQr : dict.shareShowQr}
         </button>
@@ -148,7 +148,7 @@ export default function ShareLinkSheet({
             target="_blank"
             rel="noreferrer"
             onClick={onWhatsApp}
-            className="bg-whatsapp-solid pill-action rounded-full px-3 py-1.5 text-xs font-bold"
+            className="bg-whatsapp-solid btn-secondary rounded-full px-3 py-1.5 text-xs font-bold"
           >
             {dict.sendWhatsApp}<span className="sr-only"> {dict.opensWhatsApp}</span>
           </a>

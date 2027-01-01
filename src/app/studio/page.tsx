@@ -61,13 +61,13 @@ export default async function StudioPage({
       {/* Shape S1: the Studio joins the nav spine — it was an
           orphan reachable by one quiet link. Create is lit here;
           the spine owns the theme/language toggles. */}
-      <OrganizerShell>
-      <div className="mx-auto max-w-6xl px-4 pt-4">
+      <div data-sys="studio"><OrganizerShell>
+      <div className="mx-auto max-w-6xl px-4 pt-2">
         <NavSpine title={dict.editorTitle} />
         <BackLink href={localizedHref("/home", lang)} label={dict.menuMyEvents} />
       </div>
       <StudioClient signedIn={session !== null} initialOccasion={initialOccasion} initialDesignId={initialDesignId} />
-      </OrganizerShell>
+      </OrganizerShell></div>
     </>
   );
 }

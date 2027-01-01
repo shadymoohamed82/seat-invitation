@@ -1,11 +1,11 @@
 /**
- * Agentic3-D — one secondary-action touch floor ("pill-action").
+ * Agentic3-D — one secondary-action touch floor ("btn-secondary").
  * Gap proven in code before this slice: the gold primary had a
- * 44px floor (.btn-gold min-height in identity.css) but its paired
+ * 44px floor (.btn-primary min-height in identity.css) but its paired
  * secondary actions did not — plain `rounded-full border` pills at
  * py-1/py-1.5/py-2 rendered ~28–36px tall beside a 44px primary
  * (ragged pairs, sub-44 targets on dashboard/guest/door/editor),
- * and .chrome-btn-secondary's unlayered border-radius:12px beat
+ * and .btn-secondary's unlayered border-radius:12px beat
  * the layered Tailwind rounded-full utility, so secondaries that
  * asked for a pill rendered 12px corners next to pill primaries.
  * Also: sample seat buttons 32px, home search-clear 36px, invite
@@ -76,8 +76,8 @@ function actionClasses(src: string): string[] {
   return out;
 }
 
-describe("agentic3-d pill-action touch floor", () => {
-  it("identity.css gives primary, secondary and pill-action one 44px floor", () => {
+describe("agentic3-d btn-secondary touch floor", () => {
+  it("identity.css gives primary, secondary and btn-secondary one 44px floor", () => {
     const css = read("src/app/identity.css");
     // S9: primary floor is the Tier 3 --cta-min-h token (2.75rem).
     expect(read("src/app/tokens.css")).toContain("--cta-min-h: 2.75rem");
@@ -86,9 +86,9 @@ describe("agentic3-d pill-action touch floor", () => {
     // definition site (globals.css chrome primitives, tokenised);
     // identity.css keeps only the layered layout defaults.
     const globals = read("src/app/globals.css");
-    expect(globals).toMatch(/\.btn-secondary, \.chrome-btn-secondary, \.pill-action \{[^}]*border-radius: var\(--radius-pill\);[^}]*min-height: var\(--control-min-h\)/);
+    expect(globals).toMatch(/\.btn-secondary, \.btn-secondary, \.btn-secondary \{[^}]*border-radius: var\(--radius-pill\);[^}]*min-height: var\(--control-min-h\)/);
     expect(read("src/app/tokens.css")).toContain("--control-min-h: 44px");
-    expect(css).toContain(".pill-action: one definition site");
+    expect(css).toContain(".btn-secondary: one definition site");
     // Proof frame from remote head survives (tree-assembly drift guard).
     expect(css).toContain(".proof-frame");
   });
@@ -99,7 +99,7 @@ describe("agentic3-d pill-action touch floor", () => {
       for (const cls of actionClasses(read(rel))) {
         const literal = cls.replace(/\$\{[^}]*\}/g, " ");
         if (!/\brounded-full\b/.test(literal) || !/\bborder\b/.test(literal)) continue;
-        if (/\b(btn-gold|chrome-btn-secondary|pill-action|min-h-11|min-h-\[44px\]|h-11)\b/.test(literal)) continue;
+        if (/\b(btn-primary|btn-secondary|btn-secondary|min-h-11|min-h-\[44px\]|h-11)\b/.test(literal)) continue;
         offenders.push(`${rel}: ${literal.trim()}`);
       }
     }
@@ -111,7 +111,7 @@ describe("agentic3-d pill-action touch floor", () => {
     expect(read("src/components/templates/SamplePreview.tsx")).toContain("h-11 w-11 rounded-full");
     expect(read("src/app/home/HomeDivision.tsx")).not.toContain("h-9 w-9");
     expect(read("src/components/invite/InviteScreen.tsx")).not.toContain("night-chevron mx-auto mt-2 flex h-10 w-10");
-    expect(read("src/components/ui.tsx")).toContain("pill-action min-w-11 shrink-0 rounded-full");
+    expect(read("src/components/ui.tsx")).toContain("btn-secondary min-w-11 shrink-0 rounded-full");
   });
 
   it("door sync action uses the warning token, not a raw amber utility", () => {

@@ -87,7 +87,7 @@ export default function FrameNavItem({
   // Gold material (demo setup pill) replaces the pill material —
   // still exactly one gold, still the 44px floor below.
   const variantClass =
-    variant === "pill" && className.includes("btn-gold") ? "" : VARIANT_CLASS[variant];
+    variant === "pill" && className.includes("btn-primary") ? "" : VARIANT_CLASS[variant];
   const cls = [
     "frame-item",
     variantClass,

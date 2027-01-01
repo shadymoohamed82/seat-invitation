@@ -51,7 +51,7 @@ export default function VenuePhotoSection({ form }: { form: NewEventFormState })
           <button
             type="button"
             onClick={removePhoto}
-            className="pill-action mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"
+            className="btn-secondary mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: `${pageTheme.gold}88` }}
           >
             {dict.remove}

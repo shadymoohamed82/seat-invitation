@@ -44,7 +44,7 @@ describe("landing proof: framed sample, honest trust", () => {
     expect(landing.split("data-demo-guest-cta").length - 1).toBe(1);
     // CI362 root fix: pin was stale (zero gold) vs the landed
     // one-gold-primary landing pinned by check5/check7/agentic3.
-    // Intent is "no rival primary": exactly one btn-gold.
-    expect(landing.split("btn-gold").length - 1).toBe(1);
+    // Intent is "no rival primary": exactly one btn-primary.
+    expect(landing.split("btn-primary").length - 1).toBe(1);
   });
 });

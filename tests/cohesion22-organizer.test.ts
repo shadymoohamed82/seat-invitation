@@ -35,7 +35,7 @@ describe("cohesion22 organizer heart", () => {
     expect(card).toContain("formatPartyPeople");
     const hero = read("src/app/home/TodayHero.tsx");
     // One filled step: New occasion is a quiet link, not a second pill.
-    expect(hero).not.toContain("chrome-btn-secondary");
+    expect(hero).not.toContain("btn-secondary");
   });
 
   it("guests summary: people pluralised, invitations separate", () => {
@@ -46,10 +46,13 @@ describe("cohesion22 organizer heart", () => {
     expect(gm).not.toContain("{dict.importGuests}");
   });
 
-  it("door: scan is the one filled step, typed code is quiet", () => {
+  it("door: scan is the one filled step, typed code is a visible secondary", () => {
     const scan = read("src/components/door/door-scan-sections.tsx");
     expect(scan).toContain("data-door-type-code");
-    expect(scan).toContain("<details");
+    // Design40 supersedes the quiet <details>: a visible 56px
+    // secondary button, its submit the one primary only when open.
+    expect(scan).not.toContain("<details");
+    expect(scan).toContain("aria-expanded={typeCodeOpen}");
     const rush = read("src/components/door/DoorRush.tsx");
     // Offline wording only when actually offline; queued-only is honest.
     expect(rush).toMatch(/\{online\s*\?/);
@@ -62,7 +65,7 @@ describe("cohesion22 organizer heart", () => {
     // the editor sits in the room's one More disclosure.
     expect(dash).not.toContain("TemplatesSection");
     expect(dash).toContain("data-invitation-more");
-    expect(read("src/components/dashboard/InvitationRoom.tsx")).not.toContain("btn-gold");
+    expect(read("src/components/dashboard/InvitationRoom.tsx")).not.toContain("btn-primary");
     expect(read("src/components/dashboard/LinksPanel.tsx")).not.toContain("(${guests.length})");
   });
 
@@ -98,6 +101,6 @@ describe("cohesion22 organizer heart", () => {
   it("guest ticket: one hall door, calendar is quiet", () => {
     const entry = read("src/components/invite/EntryCard.tsx");
     expect(entry).toContain("onSeeHallAgain && !onFindMyTable");
-    expect(entry).not.toContain('className="pill-action block w-full');
+    expect(entry).not.toContain('className="btn-secondary block w-full');
   });
 });

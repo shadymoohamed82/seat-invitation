@@ -12,6 +12,7 @@ import { listOperatorErasureQueue } from "@/features/account-data";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import HostHeader from "@/components/HostHeader";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
+import WorkGround from "@/components/organizer/WorkGround";
 import OperatorClient from "./OperatorClient";
 import OperatorErasureSupport from "./OperatorErasureSupport";
 
@@ -39,7 +40,7 @@ export default async function OperatorPage() {
   const operator = session ? await isOperatorAccount(session.account.id) : false;
 
   return (
-    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="room-interior mx-auto max-w-5xl px-4 ai-icon-safe-area pt-8 pb-16">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><WorkGround><main className="room-interior mx-auto max-w-5xl px-4 ai-icon-safe-area pt-8 pb-16">
       <HostHeader
         eyebrow={dict.brand}
         title={dict.operatorTitle}
@@ -48,7 +49,7 @@ export default async function OperatorPage() {
       {!session ? (
         <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
           <p className="text-base">{dict.operatorSignedOut}</p>
-          <Link href="/home" className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold">
+          <Link href="/home" className="btn-primary mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold">
             {dict.homeTitle}
           </Link>
         </section>
@@ -59,7 +60,7 @@ export default async function OperatorPage() {
       ) : (
         <OperatorSurface accountId={session.account.id} dict={dict} />
       )}
-    </main></OrganizerShell>
+    </main></WorkGround></OrganizerShell>
   );
 }
 
@@ -130,7 +131,7 @@ function OverviewSection({ overview: o, dict, funnelEnabled }: {
   return (
     <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
       aria-label={dict.operatorOverviewTitle}>
-      <h2 className="chrome-title text-2xl">{dict.operatorAttentionTitle}</h2>
+      <h2 data-work-verdict className="chrome-title">{dict.operatorAttentionTitle}{attention.length > 0 ? ` · ${attention.length}` : ""}</h2>
       {attention.length === 0 ? (
         <p className="mt-3 text-sm chrome-ink-2">{dict.operatorAttentionEmpty}</p>
       ) : (

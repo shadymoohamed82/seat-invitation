@@ -32,7 +32,7 @@ export function CreateDesignsLink({ lang }: { lang: Lang }) {
     <Link
       href={localizedHref("/templates", lang)}
       data-create-designs
-      className="ms-3 inline-flex min-h-11 items-center text-sm font-semibold underline"
+      className="sys-link ms-3"
     >
       {COPY[lang].designs}
     </Link>
@@ -41,16 +41,16 @@ export function CreateDesignsLink({ lang }: { lang: Lang }) {
 
 export function CreateProfessional({ lang }: { lang: Lang }) {
   return (
-    <details data-create-professional className="chrome-card p-4">
-      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">
+    <details data-create-professional className="sys-card sys-disclosure">
+      <summary>
         {COPY[lang].proTitle}
       </summary>
-      <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">
+      <p className="sys-small sys-muted mt-2">
         {COPY[lang].proWhat}
       </p>
       <Link
         href={localizedHref("/events/new", lang)}
-        className="mt-3 inline-flex min-h-11 items-center rounded-full border border-[var(--chrome-line)] px-4 py-2.5 text-sm font-semibold"
+        className="btn-secondary mt-3"
       >
         {COPY[lang].proAction}
       </Link>

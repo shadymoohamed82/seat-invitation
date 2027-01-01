@@ -13,6 +13,7 @@ import { listVenues } from "@/features/seating";
 import { toTablePreviews } from "@/lib/shared/table-preview";
 import HostHeader from "@/components/HostHeader";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
+import WorkGround from "@/components/organizer/WorkGround";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import EventCard from "./EventCard";
 import HomeNeedsYou from "./HomeNeedsYou";
@@ -97,10 +98,10 @@ export default async function OrganizerHomePage({
   const params = await searchParams;
   if (!sessionLoad.ok) {
     return (
-      <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4">
+      <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><WorkGround><main className="room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4">
         <HostHeader eyebrow={dict.brand} title={dict.homeTitle} slim />
         <HomeLoadFailed dict={dict} retryHref={homeRetryHref(params.view)} />
-      </main></OrganizerShell>
+      </main></WorkGround></OrganizerShell>
     );
   }
   const session = sessionLoad.data;
@@ -108,7 +109,7 @@ export default async function OrganizerHomePage({
   if (session && nextPath) redirect(nextPath);
 
   return (
-    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><WorkGround><main className="room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4">
       {!session ? (
         <>
           <HostHeader
@@ -122,19 +123,19 @@ export default async function OrganizerHomePage({
               does not own yet. Start card + sign-in below are
               the two divisions, named by their own headings;
               the palette returns signed-in, over own events. */}
-          <section id="start" className="chrome-card home-anchor shape-home-start scroll-mt-8" aria-label={dict.newEvent}>
+          <section id="start" className="card home-anchor shape-home-start scroll-mt-8" aria-label={dict.newEvent}>
             <h2 className="chrome-title text-2xl">{dict.homeSignedOutCeremony}</h2>
             <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">{dict.homeStarterWhat}</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <Link
                 href={localizedHref("/studio", lang)}
-                className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
+                className="btn-primary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
               >
                 {dict.studioGuideEyebrow}
               </Link>
               <Link
                 href={`/events/${DEMO_EVENT_ID}`}
-                className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
+                className="btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
               >
                 {dict.exploreDemo}
               </Link>
@@ -161,7 +162,7 @@ export default async function OrganizerHomePage({
               preview whose rows carry every legacy anchor
               (#clients #calendar #team #repeat #my-halls
               #home-templates) as sign-in rows. */}
-          <details data-professional-preview className="chrome-card mt-10 p-5">
+          <details data-professional-preview className="card mt-10 p-5">
             <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold [&::-webkit-details-marker]:hidden">
               {dict.homeProfessionalPreview}
               <span aria-hidden="true" className="ms-2">⌄</span>
@@ -176,7 +177,7 @@ export default async function OrganizerHomePage({
       ) : (
         <SignedInHome accountId={session.account.id} requestedView={params.view} />
       )}
-    </main></OrganizerShell>
+    </main></WorkGround></OrganizerShell>
   );
 }
 
@@ -358,7 +359,7 @@ async function SignedInHome({
           or venue gets the operations rows below occasions.
           The standalone team button that duplicated the team
           asset row is deleted. */}
-      <TodayHero today={today} lang={lang} dict={dict} newOccasionLabel={dict.newEvent} />
+      <TodayHero today={today} lang={lang} dict={dict} />
 
       <Reveal><HomeNeedsYou items={needItems} dict={dict} /></Reveal>
 
@@ -492,7 +493,7 @@ function HomeLoadFailed({
     <section
       role="alert"
       aria-label={dict.loadFailedTitle}
-      className="chrome-card mt-10 p-5"
+      className="card mt-10 p-5"
     >
       <h2 className="chrome-title text-2xl">{dict.loadFailedTitle}</h2>
       <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">
@@ -503,7 +504,7 @@ function HomeLoadFailed({
             primary stays the Today hero's next step. */}
         <Link
           href={retryHref}
-          className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
+          className="btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
         >
           {dict.tryAgain}
         </Link>

@@ -26,7 +26,7 @@ export function DeletedView({ eventName }: { eventName: string }) {
           {dict.eventDeletedWhy.replace("{name}", eventName)}
         </p>
       )}
-      <p className="mt-8"><Link href="/home" className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold">{dict.navOrganizerHome}</Link></p>
+      <p className="mt-8"><Link href="/home" className="btn-primary inline-block rounded-full px-5 py-3 text-sm font-bold">{dict.navOrganizerHome}</Link></p>
     </main>
   );
 }
@@ -57,7 +57,7 @@ export function LoadErrorView({
         <button
           type="button"
           onClick={onRetry}
-          className="pill-action mt-6 min-h-11 rounded-full border px-5 py-2.5 text-sm font-bold"
+          className="btn-secondary mt-6 min-h-11 rounded-full border px-5 py-2.5 text-sm font-bold"
         >
           {dict.tryAgain}
         </button>
@@ -148,7 +148,7 @@ export function SavedFeedback({ savedAt }: { savedAt: number | null }) {
        bar, visible wherever the organizer is scrolled in the room —
        page-top text read as no feedback at all on a phone. */
     <p role="status" data-saved-feedback
-      className="chrome-card pointer-events-none fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold shadow-xl lg:bottom-8">
+      className="card pointer-events-none fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold shadow-xl lg:bottom-8">
       {/* Calm drawn check (motion patterns); words unchanged,
           the glyph became a stroke that settles, no fanfare. */}
       <span aria-hidden className="motion-success-check">

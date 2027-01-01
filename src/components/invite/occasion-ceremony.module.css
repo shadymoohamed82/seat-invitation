@@ -40,10 +40,11 @@
      while the words lift — untying, not fading. */
 .ribbonCard { border-radius: 22px; border: 1px solid color-mix(in srgb, var(--occ-accent) 38%, transparent); }
 .ribbonCross {
-  position: relative; align-self: stretch; height: 2.9rem;
-  margin-inline: -2rem;
-  background: linear-gradient(90deg, transparent, var(--occ-soft) 14%, var(--occ-soft) 86%, transparent);
-  border-block: 1px solid color-mix(in srgb, var(--occ-accent) 45%, transparent);
+  position: relative; align-self: stretch; height: 3.5rem;
+  margin-inline: -1.5rem;
+  transform: rotate(-3deg);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--occ-accent) 72%, var(--occ-ink)), var(--occ-accent) 18%, var(--occ-accent) 82%, color-mix(in srgb, var(--occ-accent) 72%, var(--occ-ink)));
+  box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--occ-accent) 80%, transparent);
   transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 700ms ease;
 }
 .ribbonCross::after {
@@ -60,8 +61,8 @@
   transform: translate(-50%, -50%) rotate(45deg);
   background: var(--occ-accent);
 }
-.opening .ribbonCross { transform: translateX(-104%); opacity: 0; }
-[dir="rtl"] .opening .ribbonCross { transform: translateX(104%); }
+.opening .ribbonCross { transform: rotate(-3deg) translateX(-104%); opacity: 0; }
+[dir="rtl"] .opening .ribbonCross { transform: rotate(3deg) translateX(104%); }
 /* Open hero: the ribbon, untied, rests as one rule under the names
    — same element, quieter job. */
 .ribbonRule {
@@ -370,3 +371,13 @@ html[dir="rtl"] .nameEngagement { letter-spacing: 0; }
 /* Identity34: Arabic has no italic — never synthesize a slant
    on Amiri/Cairo inside the ceremony card. */
 html[dir="rtl"] .card :global(.italic) { font-style: normal; }
+
+/* Design40: non-launch sealed objects also own the first screen. */
+.card[data-occasion-sealed] { display: flex; flex-direction: column;
+  min-height: calc(100dvh - var(--guest-top, 7.5rem)); }
+@media (prefers-reduced-motion: reduce) {
+  .ribbonCross { transform: none; }
+}
+
+/* Centre the closed object in its screen (poster stays top). */
+.closedVeil:not([data-closed="birthday"]) > :first-child { margin-top: auto; }

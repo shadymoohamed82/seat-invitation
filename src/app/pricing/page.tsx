@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/shared/public-lang";
@@ -105,26 +104,26 @@ export default async function PricingPage() {
   const money = (n: number) => n.toLocaleString("en-US");
   const egp = (n: number) => (lang === "ar" ? `${money(n)} جنيه` : `EGP ${money(n)}`);
   return (
-    <main className="core-motion mx-auto max-w-3xl px-5 pb-24 pt-6 sm:px-8">
+    <main data-sys="pricing" className="core-motion mx-auto max-w-3xl px-5 pb-24 pt-6 sm:px-8">
       {/* Same public header as landing/templates: brand home,
           sign-in, language — never a dead-end top. */}
       <PublicHeader dict={getDict(lang)} lang={lang} currentPath="/pricing" />
-      <h1 className="display-promise display-page mt-4 sm:mt-8">{copy.title}</h1>
-      <p className="chrome-ink-2 mt-2 max-w-xl leading-relaxed">{copy.subline}</p>
+      <h1 className="sys-title mt-4 sm:mt-8">{copy.title}</h1>
+      <p className="sys-body sys-muted mt-2 max-w-xl">{copy.subline}</p>
       {/* Honesty banner, said once: free to build, founding
           amounts, lock off, no payment yet — never repeated
           per card below. */}
-      <section data-pricing-honesty className="chrome-card mt-5 p-5 text-center sm:p-6" aria-label={copy.freeTitle}>
-        <h2 className="chrome-title text-2xl">{copy.freeTitle}</h2>
-        <p className="chrome-ink-2 mx-auto mt-2 max-w-xl leading-relaxed">{copy.what}</p>
+      <section data-pricing-honesty className="sys-card mt-5 text-center" aria-label={copy.freeTitle}>
+        <h2 className="sys-heading">{copy.freeTitle}</h2>
+        <p className="sys-body sys-muted mx-auto mt-2 max-w-xl">{copy.what}</p>
         {/* One honest next action, reachable before the amounts:
             build free now; no payment is taken here (lock off). */}
-        <Link
+        <a
           href={localizedHref("/studio", lang)}
-          className="btn-gold mt-5 inline-flex min-h-[52px] items-center rounded-full px-8 py-3.5 text-base font-bold"
+          className="btn-primary mt-5"
         >
           {copy.start}
-        </Link>
+        </a>
       </section>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -132,50 +131,49 @@ export default async function PricingPage() {
           <section
             key={amount.id}
             data-pricing-amount={amount.id}
-            className={`chrome-card p-5 sm:p-6 ${amount.headline ? "pricing-headline" : ""}`}
-            style={amount.headline ? { borderColor: "var(--vivid-deep)", borderWidth: 2 } : undefined}
+            className={`sys-card ${amount.headline ? "pricing-headline" : ""}`}
             aria-label={coupleCopy[amount.id as "entry" | "complete"][0]}
           >
-            <h2 className="chrome-title text-2xl">{coupleCopy[amount.id as "entry" | "complete"][0]}</h2>
-            <p className="mt-2 text-3xl font-bold tabular-nums">
+            <h2 className="sys-heading">{coupleCopy[amount.id as "entry" | "complete"][0]}</h2>
+            <p className="sys-title mt-2 tabular-nums">
               {egp(amount.amountEgp)}
             </p>
-            <p className="chrome-ink-2 mt-1 text-sm">{copy.perOccasion}</p>
-            <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{coupleCopy[amount.id as "entry" | "complete"][1]}</p>
+            <p className="sys-small sys-muted mt-1">{copy.perOccasion}</p>
+            <p className="sys-small sys-muted mt-3">{coupleCopy[amount.id as "entry" | "complete"][1]}</p>
           </section>
         ))}
       </div>
 
-      <section className="chrome-card mt-4 p-5 sm:p-6" aria-label={copy.organizerTitle}>
-        <h2 className="chrome-title text-2xl">{copy.organizerTitle}</h2>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-2xl font-bold tabular-nums">
+      <section className="sys-card mt-4" aria-label={copy.organizerTitle}>
+        <h2 className="sys-heading">{copy.organizerTitle}</h2>
+        <p className="sys-title mt-2 flex flex-wrap items-baseline gap-x-2 tabular-nums">
           {egp(amountOf("organizer"))}
-          <span className="chrome-ink-2 font-sans text-sm font-normal">
+          <span className="sys-small sys-muted font-normal">
             {lang === "ar" ? "لكل مناسبة" : "per event"}
           </span>
         </p>
-        <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.organizerWhat}</p>
-        <h3 className="chrome-title mt-5 text-xl">{copy.venueTitle}</h3>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xl font-bold tabular-nums">
+        <p className="sys-small sys-muted mt-2 max-w-xl">{copy.organizerWhat}</p>
+        <h3 className="sys-heading mt-5">{copy.venueTitle}</h3>
+        <p className="sys-title mt-2 flex flex-wrap items-baseline gap-x-2 tabular-nums">
           {egp(amountOf("venue"))}
-          <span className="chrome-ink-2 font-sans text-sm font-normal">
+          <span className="sys-small sys-muted font-normal">
             {lang === "ar" ? "كل شهر، بعد التجربة المجانية" : "a month, after the free pilot"}
           </span>
         </p>
-        <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.venueWhat}</p>
-        <h3 className="chrome-title mt-5 text-xl">{copy.doneForYouTitle}</h3>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xl font-bold tabular-nums">
+        <p className="sys-small sys-muted mt-2 max-w-xl">{copy.venueWhat}</p>
+        <h3 className="sys-heading mt-5">{copy.doneForYouTitle}</h3>
+        <p className="sys-title mt-2 flex flex-wrap items-baseline gap-x-2 tabular-nums">
           {egp(amountOf("done-for-you"))}
-          <span className="chrome-ink-2 font-sans text-sm font-normal">
+          <span className="sys-small sys-muted font-normal">
             {lang === "ar" ? "إجمالي، بالاتفاق" : "in total, by arrangement"}
           </span>
         </p>
-        <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{copy.doneForYouWhat}</p>
+        <p className="sys-small sys-muted mt-2 max-w-xl">{copy.doneForYouWhat}</p>
       </section>
 
-      <section className="chrome-card mt-4 p-5 sm:p-6" aria-label={copy.howTitle}>
-        <h2 className="chrome-title text-2xl">{copy.howTitle}</h2>
-        <ol className="chrome-ink-2 mt-3 list-decimal space-y-2 ps-5 text-sm leading-relaxed">
+      <section className="sys-card mt-4" aria-label={copy.howTitle}>
+        <h2 className="sys-heading">{copy.howTitle}</h2>
+        <ol className="sys-small sys-muted mt-3 list-decimal space-y-2 ps-5">
           {copy.howSteps.map((step) => (
             <li key={step}>{step}</li>
           ))}
@@ -185,15 +183,15 @@ export default async function PricingPage() {
       <RefundTerms dict={getDict(lang)} />
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
-        <Link
+        <a
           href={localizedHref("/studio", lang)}
-          className="chrome-btn-secondary inline-flex min-h-[52px] items-center rounded-full px-8 py-3.5 text-base font-bold"
+          className="btn-secondary"
         >
           {copy.start}
-        </Link>
-        <Link href={sampleHrefFor("wedding", lang)} className="landing-secondary-cta">
+        </a>
+        <a href={sampleHrefFor("wedding", lang)} className="sys-link">
           {copy.sample}
-        </Link>
+        </a>
       </div>
       <PublicFooter dict={getDict(lang)} lang={lang} currentPath="/pricing" />
     </main>

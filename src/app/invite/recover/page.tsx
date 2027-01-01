@@ -47,7 +47,7 @@ export default async function RecoverPage({
     <main className={`rise mx-auto max-w-xl px-4 pb-16 pt-6 ${identity.scope}`}>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="eyebrow eyebrow-gold">{dict.brand}</p>
+          <p className="eyebrow">{dict.brand}</p>
           <h1 className="mt-2 text-4xl font-extrabold leading-tight tracking-tight">
             {dict.recoverTitle}
           </h1>

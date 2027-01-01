@@ -14,7 +14,6 @@
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { guestTestReply, GUEST_TEST_IDLE, type GuestTestAction } from "./guest-test";
-import { roomFieldClass } from "@/components/shared/room-state";
 
 export default function StudioGuestTest({
   onRestart,
@@ -32,37 +31,37 @@ export default function StudioGuestTest({
       id="studio-guest-test-reply"
       aria-label={dict.studioGuestTest}
       data-studio-guest-test={state.phase}
-      className="chrome-card mx-auto mt-4 w-full max-w-sm scroll-mt-6 border-dashed p-5"
+      className="sys-card mx-auto mt-4 w-full max-w-sm scroll-mt-6 border-dashed"
     >
-      <p className="eyebrow eyebrow-gold">{dict.studioGuestTest}</p>
-      <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">
+      <p className="sys-caption">{dict.studioGuestTest}</p>
+      <p className="sys-small sys-muted mt-1">
         {dict.studioGuestTestWhat}
       </p>
 
       {state.phase === "replying" ? (
         <div className="mt-4">
           <label className="block">
-            <span className="eyebrow">{dict.studioGuestTestName}</span>
+            <span className="sys-label">{dict.studioGuestTestName}</span>
             <input
               value={state.name}
               onChange={(e) => act({ type: "name", name: e.target.value })}
               maxLength={120}
               autoComplete="off"
-              className={`mt-2 ${roomFieldClass}`}
+              className="sys-field mt-2"
             />
           </label>
           <div className="mt-4 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => act({ type: "accept" })}
-              className="btn-gold min-h-11 rounded-full px-6 py-3 font-semibold"
+              className="btn-secondary"
             >
               {dict.studioGuestTestAccept}
             </button>
             <button
               type="button"
               onClick={() => act({ type: "decline" })}
-              className="min-h-11 rounded-full border px-5 py-2.5 text-sm font-semibold"
+              className="btn-secondary"
             >
               {dict.studioGuestTestDecline}
             </button>

@@ -82,7 +82,7 @@ describe("lane C — 44px floor, no plain sub-44 pill/link in owned dirs", () =>
         /<(button|a|Link|summary)\b[^>]*?className=(?:"([^"]*)"|\{`([^`]*)`\})/gs,
       )) {
         const cls = (m[2] ?? m[3] ?? "").replace(/\$\{[^}]*\}/g, " ");
-        if (/\b(btn-gold|chrome-btn-secondary|pill-action|min-h-11|min-h-12|h-11|h-12|min-h-14)\b/.test(cls)) continue;
+        if (/\b(btn-primary|btn-secondary|btn-secondary|min-h-11|min-h-12|h-11|h-12|min-h-14)\b/.test(cls)) continue;
         if (!/rounded-full|underline|cursor-pointer/.test(cls)) continue;
         // Inline links inside a sentence keep the WCAG inline
         // exception: claim-open + privacy/help in prose.

@@ -522,7 +522,7 @@ function HostCeremonySection({
         type="button"
         onClick={save}
         disabled={busy}
-        className="btn-gold mt-4 rounded-full px-6 py-3 text-sm font-bold"
+        className="btn-primary mt-4 rounded-full px-6 py-3 text-sm font-bold"
       >
         {dict.filmSave}
       </button>

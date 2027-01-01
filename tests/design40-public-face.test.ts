@@ -62,7 +62,7 @@ describe("design40 public face: two-face artefact, deletions, one gold", () => {
   });
 
   it("one gold CTA splits by face; quiet sample link; no second gold", () => {
-    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "btn-primary")).toBe(1);
     expect(count(landing, "data-landing-primary")).toBe(1);
     expect(artefact).toContain("organizer ? ctaOrganizerHref : ctaGuestHref");
     expect(page).toContain('ctaGuestHref={localizedHref("/studio", lang)}');

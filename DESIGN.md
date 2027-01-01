@@ -43,6 +43,163 @@ scattered/inconsistent, no patchwork; the whole-frontend
 review-and-fix round is the current work, verdict still his eyes
 and phone, never PASS on tests.
 
+## Design40 system map — one shape system for the whole platform
+
+Local package at base `1ed8542`, NO push; Shady's before/after eyes
+remain the PASS. This section is the contract every lane builds on:
+details below are justified by the whole map, never by one page.
+Where older sections below conflict with this map, this map wins
+for platform chrome; invitation template worlds keep their own art.
+
+### Persona — who each shape serves
+- **Stranger / couple:** understands the offer in seconds, sees a real
+  invitation, starts without an account wall; wedding default is one
+  link for all guests, invitation + RSVP, no hall/QR forced.
+- **Organizer / company / venue:** account-based, returns to all their
+  occasions, reuses identity/templates/venues; professional power
+  (guests, seats, meals, team, door) appears only when enabled by data.
+- **Guest:** one link, no app/account/price/lock; the invitation owns
+  the screen, reply reachable in the first opened screen.
+- **Door team:** one-handed, sunlight, offline-honest verdicts;
+  targets >= 56px, verdict by shape + word + colour, never colour alone.
+- **Team member:** own account, per-member permissions set by the
+  organizer; no secret organizer link in any form.
+- **Operator (ours):** counts-only verdict + exception rows; never
+  customer names/content, never a second visual language.
+
+### Journey — one connected picture
+Choose template -> edit with live preview -> publish/share -> guests
+reply -> organizer manages (Guests & replies / Invitation / Night) ->
+door admits -> report. Every surface answers: where am I (56px header
+grammar), what is true now (one verdict), what next (one primary).
+Public nav row, studio step row and organizer app-bar are variants of
+the same 56px geometry; studio has no bottom bar; door has no header;
+**Night absent when door is off** — no ghost tab, step or disabled
+teaser anywhere (capability branches on data, never on type label).
+
+### Data — four separations, capability by data
+Account/login, organizer-or-institution identity, occasion identity
+and its owners, and event ownership + managers' permissions stay
+separate in every design. Hall/seating/meals/QR/music/photos are
+independent opt-ins: venue set = hall view, venue + tables = seat
+picking, meal list non-empty = meals, door mode = door shape; off
+leaves no ghost step. Counters always carry units (people !=
+invitations != seats), never show zero segments, and the verdict is
+stated once, never contradicted below it. Guest data is minimum
+necessary, isolated per account, never in AI prompts, never auto-sent:
+every send is exact-text approved by the organizer.
+
+### State — one grammar everywhere
+Empty teaches + first action; no-results says why + how to widen;
+loading is skeleton in final geometry; error says what/why/next with
+retry in place; success confirms in place; disabled is a named
+readable pair plus the reason beside it, never opacity. Waiting,
+duplicate, wrong-hall and offline-queued door states differ in shape
+and word at arm's length. Sheets edit, pages read/decide; rows are
+repeated things, cards are summaries only (one per section).
+
+### Closed sets (tokens.css is the single source)
+- Radii exactly {12 nested, 14 control, 20 card, 24 sheet, 999
+  pill/chip/button, arch `999px 999px 20px 20px`}. Arch is reserved
+  ONLY for the invitation/media focal object — never nav, cards,
+  bands or buttons — so the brand gesture stays a gesture.
+- Type exactly 44 display / 28 title / 20 heading / 16 body / 14
+  small / 12 caption (AR display 40, AR body 17, Arabic tracking 0,
+  leading body 1.55 EN / 1.75 AR). Display fonts are for emotion and
+  names inside template worlds; facts always use the readable UI face.
+- Three elevations: E0 ground, E1 card = surface + 1px line, no
+  shadow, E2 floating = `0 24px 48px -24px` (light ink / dark black).
+  Border OR shadow OR ground shift — never two on one element.
+- Colour measured 60-30-10 with vivid `#C8F542` at **<=5%** of pixels
+  platform-wide and **one primary** per screen (plus selected nav
+  label); ground cloud `#F2F7FC` light / night `#0B1740` dark, ink
+  navy, sky only inside the bounded hero scene, gold only on the
+  couple's seal inside invitation art. Contrast >= 4.5:1 both themes.
+- Geometry: gutter 20 mobile / 24 desktop, shell max 1120 marketing /
+  720 reading / 430 studio canvas; spacing 4/8/12/16/24/32/48/64/96;
+  header 56, buttons two shapes only (filled pill 52 primary, outline
+  pill 48 secondary, text-link tertiary in prose), rows 56 / 64
+  two-line (44 compact operator/door list), sticky bar <= 64 total,
+  field 48 high / 16px type / radius 14, touch floor 44 (door 56),
+  motion 120-260ms transform/opacity only, reduced-motion = same end
+  state instantly. Teddy docks in a reserved corner with safe-area;
+  layout reserves it, so it never occludes canvas, rows or the primary.
+
+### Primitives contract (other lanes: use, never re-state)
+`src/components/shared/system.tsx` — `PageShell`, `AppHeader`,
+`PrimaryAction`, `SecondaryAction`, `ListRow`, `VerdictBlock`,
+`StickyActionBar`, `SheetShell` — over `.sys-*` classes in
+globals.css, plus existing `StateNotice` / `ErrorNotice` / `BackLink`
+/ `PageIntro` speaking the same grammar. A bare primitive is finished:
+call sites add only layout (margin/width), never padding, radius,
+font-size, shadow or opacity. **btn-primary is a deprecated alias** of
+`.btn-primary` (one rule, vivid pill — the name lies, gold never
+fills chrome); `.card`, `.btn-secondary`, `.btn-secondary`
+and `.field` are likewise deprecated aliases resolving into
+the closed set. New code uses the true names; surface lanes delete
+alias call sites as they touch pages, and union deletes the aliases
+when the count reaches zero. Legacy token generations
+(`--ds-*`, `--shape-*`, `--screen-*`, `--frame-*`, `--depth-*`,
+`--scene-*`, `--xmas-*`) resolve into the closed sets above where
+they name chrome geometry; they are migration debt with an owner per
+surface, not a vocabulary for new work. Dead generations with no
+consumers (`--figma-*` and friends) are deleted in this package.
+
+### Impossible / problem states — root cause + options
+1. **Deleting every legacy generation inside the SYSTEM lane alone is
+   impossible without breaking other lanes.** Root cause: 408 tokens /
+   609 definitions are consumed by surface files this lane does not
+   own (chrome tokens ~735 uses, scene ~210, ds ~106; btn-primary 190
+   mentions in 76 files), invitation worlds own their art, and
+   `src/lib/design-tokens.ts` mirrors the colour scales. Options:
+   (a) big-bang rewrite of all files — rejected, parallel-lane
+   collision and ownership breach; (b) a tenth alias layer — rejected,
+   that is the ruin mechanism; (c) chosen: canonical closed sets,
+   delete dead generations, re-point every legacy chrome token/class
+   INTO the closed set in owned files, name remaining call-site debt
+   per lane, gate at union on zero alias uses before deleting aliases.
+2. **One primary / vivid <=5% cannot be enforced by CSS alone, and a
+   full-width 52px primary at 390px is mathematically 5.5% of the
+   viewport before any other vivid pixel.** Root cause: count and
+   pixel area are content properties, and button height x full width
+   exceeds the budget. Options: (a) measure vivid over the whole
+   document — rejected, first screen is what the eye judges;
+   (b) shrink primary height — rejected, 52 is the touch/emotion
+   size; (c) chosen: primary auto-width capped at 288px in the
+   primitive (door verdict + guest sticky reply are named
+   exceptions), vivid banned outside the primary, screenshot gate
+   measures placements + area per surface; a DOM lint is the
+   follow-up if a lane reintroduces a second vivid fill.
+3. **Type cap 44 vs huge hero type and invitation names.** Root cause:
+   emotion type and fact type were one scale. Chosen: 44 caps platform
+   chrome; template worlds own display type for names; the landing
+   scene display token is named public-lane debt — shrink it into the
+   bounded hero or justify it there, never leak it into chrome.
+4. **Arch everywhere vs arch as brand gesture.** Chosen: arch only
+   the invitation object; existing arch nav/cards/loading migrate in
+   their lanes, loading arch stays because it depicts the invitation.
+5. **Teddy always-present vs never occluding.** Root cause: overlay
+   without reserved space. Chosen: reserved dock + content padding,
+   hidden on ceremony/door and during studio editing steps; nudging
+   per page is banned.
+6. **Reply in first screen + short document vs host-added sections.**
+   Root cause: opt-in content has no length budget. Chosen: absent
+   when off, sticky reply, chapters in priority order; the <=2700px
+   budget is a fixture gate for default worlds, not a cap that deletes
+   host content — if a host adds everything, reachability still holds.
+7. **Offline door truth.** A queued scan is not an admitted guest:
+   state says saved-on-this-phone with count, sync is idempotent, and
+   duplicate/wrong-hall verdicts keep their own shapes. Never fake
+   server truth to make the screen calm.
+8. **Dark mode vs material-exact worlds.** Chrome dark is the same
+   room at night (same shapes/spacing, night ground); invitation
+   worlds keep their material in both modes. One derivation rule per
+   territory, stated here so lanes stop re-deciding it per page.
+9. **Deferred gates stay deferred.** Pricing amounts, payment number,
+   domain/email sender, access lock, providers, MCP/model execution:
+   the system renders their honest states (e.g. pricing honesty card)
+   and invents no numbers, senders or activation.
+
 **Invite35 invitation worlds (2026-12-30):** templates are
 distinct creative worlds; platform identity governs chrome
 only — sticky RSVP bar, entry ticket, states, ask and the
@@ -407,7 +564,7 @@ editor: input wells (inset shadow), hover foil border, focus
 ```
 Waheed per surface: emotion first (light, arch, working beats),
 60-30-10 measured (ground/surface-ink/foil-line-and-glow; foil
-never a fill except the existing .btn-gold CTA), one distinct
+never a fill except the existing .btn-primary CTA), one distinct
 element (working strip / loud number / calm form), one next step,
 choice diet unchanged (no new choices, no new copy keys).
 Material tokens `--depth-*` in identity.css (light + dark
@@ -461,13 +618,13 @@ emotion first, one vivid next step (60-30-10), choice diet —
 one primary, one secondary, one quiet link per surface.
 Audit that forced this: 506 class selectors / 1,530 definition
 occurrences across 12 CSS files; `.btn-primary` duplicated
-`.btn-gold` verbatim at the file tail; `.chrome-btn-secondary`
-defined in 3 places; `.host-interior .chrome-card` redefined
+`.btn-primary` verbatim at the file tail; `.btn-secondary`
+defined in 3 places; `.host-interior .card` redefined
 3× with conflicting treatments (de-carded, then re-carded);
 `state-notice-no-results` existed in the component union with
 no CSS rule; disabled had NO system style (identical to
 enabled in the matrix, pages improvised `disabled:opacity-*`
-95×); bare `.chrome-input` was 19px tall / 13.3px type on
+95×); bare `.field` was 19px tall / 13.3px type on
 desktop (padding/font lived only in call-site utilities);
 global `a:hover{opacity:.85}` + `button:hover{brightness}`
 washed measured contrast pairs; identity.css flattened the
@@ -479,13 +636,13 @@ re-state size/padding/type (543 `<button>`, 647 `rounded-full`,
 Contract (page lanes A/B/C): a bare primitive is finished —
 add only layout utilities (margin/width), never re-state
 padding/radius/font-size/opacity. Primary `.btn-primary`
-(legacy alias `.btn-gold`, same rule) vivid pill, 44px floor,
-15px; secondary `.btn-secondary` (aliases `.chrome-btn-secondary`,
-`.pill-action`) surface pill; quiet `.quiet-link`; back
+(legacy alias `.btn-primary`, same rule) vivid pill, 44px floor,
+15px; secondary `.btn-secondary` (aliases `.btn-secondary`,
+`.btn-secondary`) surface pill; quiet `.quiet-link`; back
 `.back-link` via `BackLink` (named destination, 44px). Field
-`.field` (alias `.chrome-input`) 48px, 16px type, placeholder
+`.field` (alias `.field`) 48px, 16px type, placeholder
 ink-3, `[aria-invalid]` danger ring, disabled named pair.
-Card `.card` (alias `.chrome-card`, `.card-admin` same
+Card `.card` (alias `.card`, `.card-admin` same
 treatment; `.card-live` night artefact only). States
 `StateNotice` empty/no-results/error/success/info + shaped
 `.skeleton` loading; `ErrorNotice` speaks the same grammar.
@@ -501,7 +658,7 @@ Measured pairs: primary 14.27:1 (hover 15.90), secondary
 NOT done here: page call sites still carry redundant
 px/py/text/opacity utilities (harmless, utilities win layout,
 system wins colour/state) — lanes A/B/C strip them as they
-touch pages; `.btn-gold` rename waits for that sweep;
+touch pages; `.btn-primary` rename waits for that sweep;
 host-interior card overrides remain a deliberate denser
 variant; raw hex in invitation-world CSS modules is template
 art, not platform chrome.

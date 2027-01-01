@@ -27,7 +27,7 @@ const searchBlock = (
         results appear as the door types, and rows sort A–Z. */}
     {unlocked && !finished && (
       <section
-        className="mt-6 chrome-card p-4"
+        className="mt-6 card p-4"
         style={{ borderColor: "var(--chrome-line)" }}
       >
         <label className="block">
@@ -55,7 +55,7 @@ const searchBlock = (
           // P1-F one gold step: search is the primary job only in
           // name-list mode (and yields to an open guest detail);
           // in QR mode it is the quiet fallback beside the scanner.
-          className={`${isNameList && !selected ? "btn-gold" : "border"} mt-3 min-h-11 w-full rounded-full px-6 py-3 text-sm font-bold ${searching ? "btn-shimmer" : "disabled:opacity-50"}`}
+          className={`${isNameList && !selected ? "btn-primary" : "border"} mx-auto block mt-3 min-h-14 w-full max-w-[300px] rounded-full px-6 py-3 text-base font-bold ${searching ? "btn-shimmer" : "disabled:opacity-50"}`}
           style={isNameList && !selected ? undefined : { borderColor: "var(--chrome-line-strong)" }}
         >
           {searching ? (
@@ -140,7 +140,7 @@ const detailBlock = (
     {/* Guest detail. */}
     {selected && (
       <section
-        className="mt-6 chrome-card p-6"
+        className="mt-6 card p-6"
         style={{ borderColor: "var(--chrome-line-strong)" }}
         aria-label={dict.doorGuestDetail}
       >
@@ -151,7 +151,7 @@ const detailBlock = (
           <button
             type="button"
             onClick={() => setSelected(null)}
-            className="pill-action min-h-11 min-w-11 shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
+            className="btn-secondary min-h-11 min-w-11 shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
             style={{ borderColor: "var(--chrome-line-strong)" }}
             aria-label={dict.cancel}
           >
@@ -250,7 +250,7 @@ const detailBlock = (
                   }
                 }}
                 disabled={manualBusy}
-                className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+                className="btn-primary mx-auto mt-4 block min-h-14 w-full max-w-[300px] rounded-full px-6 py-3.5 text-base font-bold disabled:opacity-50"
               >
                 {manualBusy
                   ? dict.pendingCheckingIn
@@ -309,7 +309,7 @@ const listBlock = (
         fold, as today — the scan is faster than the list there. */}
     {unlocked && progress && (
       <section
-        className="mt-6 chrome-card p-4"
+        className="mt-6 card p-4"
         style={{ borderColor: "var(--chrome-line)" }}
       >
         <div className="flex items-center justify-between gap-2">
@@ -324,7 +324,7 @@ const listBlock = (
           <button
             type="button"
             onClick={() => setShowStillOutside((v) => !v)}
-            className="pill-action min-h-11 min-w-11 shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
+            className="btn-secondary min-h-11 min-w-11 shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
             style={{ borderColor: "var(--chrome-line-strong)" }}
           >
             {showStillOutside

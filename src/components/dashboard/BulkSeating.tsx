@@ -539,7 +539,7 @@ export default function BulkSeating({
                 onRefreshSuggestions();
                 setShowPlan(true);
               }}
-              className="pill-action rounded-full border px-4 py-2.5 text-sm font-semibold"
+              className="btn-secondary rounded-full border px-4 py-2.5 text-sm font-semibold"
               style={{ borderColor: `${theme.gold}88` }}
             >
               {dict.bulkAutoSeat}

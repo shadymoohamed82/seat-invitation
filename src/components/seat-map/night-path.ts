@@ -56,10 +56,11 @@ export function zoomTransform2DInset(
   table: TableWithSeats | null,
   mapWidthPx: number,
   insetPct: number = MAP_FRAME_INSET_PCT,
+  heightRatio: number = 1 / HALL_ASPECT,
 ): string {
   if (!table) return "none";
   const s = ZOOM_2D_SCALE;
-  const mapHeightPx = mapWidthPx / HALL_ASPECT;
+  const mapHeightPx = mapWidthPx * heightRatio;
   const insetX = (insetPct / 100) * mapWidthPx;
   const insetY = (insetPct / 100) * mapHeightPx;
   const planW = mapWidthPx * (1 - (2 * insetPct) / 100);

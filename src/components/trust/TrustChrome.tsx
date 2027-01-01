@@ -75,7 +75,7 @@ export function TrustSection({
   action?: { href: string; label: string };
 }) {
   return (
-    <section id={id} className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
+    <section id={id} className="trust-section card scroll-mt-8 p-5 sm:p-6">
       <h2 className="chrome-title text-2xl">{title}</h2>
       <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{what}</p>
       {action && (
@@ -92,17 +92,17 @@ export function TrustContact({ dict }: { dict: Dict }) {
   const contact = supportContact();
   if (!hasSupportContact(contact)) return null;
   return (
-    <section className="trust-section chrome-card mt-8 p-5 sm:p-6">
+    <section className="trust-section card mt-8 p-5 sm:p-6">
       <h2 className="chrome-title text-2xl">{dict.trustContactTitle}</h2>
       <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{dict.trustContactWhat}</p>
       <div className="mt-4 flex flex-wrap gap-3">
         {contact.email && (
-          <a href={`mailto:${contact.email}`} className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide">
+          <a href={`mailto:${contact.email}`} className="btn-primary inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide">
             {dict.trustContactEmail}
           </a>
         )}
         {contact.whatsappUrl && (
-          <a href={contact.whatsappUrl} className="chrome-btn-secondary inline-block rounded-full px-5 py-3 text-sm font-semibold">
+          <a href={contact.whatsappUrl} className="btn-secondary inline-block rounded-full px-5 py-3 text-sm font-semibold">
             {dict.trustContactWhatsapp}
           </a>
         )}

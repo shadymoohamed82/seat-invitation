@@ -74,7 +74,7 @@ export default function SeatingRulesList({
                         <button
                           type="button"
                           onClick={() => changeRule(rule)}
-                          className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
+                          className="btn-secondary rounded-full border px-3 py-1.5 text-xs font-semibold"
                           style={{ borderColor: `${theme.gold}88` }}
                         >
                           {dict.rulesChange}
@@ -82,7 +82,7 @@ export default function SeatingRulesList({
                         <button
                           type="button"
                           onClick={scrollToSwap}
-                          className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
+                          className="btn-secondary rounded-full border px-3 py-1.5 text-xs font-semibold"
                           style={{ borderColor: `${theme.gold}88` }}
                         >
                           {dict.rulesMoveGuest}
@@ -94,7 +94,7 @@ export default function SeatingRulesList({
                               ? void removeRule(rule.id)
                               : setConfirmRemoveId(rule.id)
                           }
-                          className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
+                          className="btn-secondary rounded-full border px-3 py-1.5 text-xs font-semibold"
                           style={{ borderColor: `${theme.gold}88` }}
                         >
                           {confirmRemoveId === rule.id
@@ -142,7 +142,7 @@ export default function SeatingRulesList({
                         ? void removeRule(rule.id)
                         : setConfirmRemoveId(rule.id)
                     }
-                    className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
+                    className="btn-secondary rounded-full border px-3 py-1.5 text-xs font-semibold"
                     style={{ borderColor: `${theme.gold}88` }}
                     aria-label={dict.rulesRemove}
                   >

@@ -24,10 +24,10 @@ describe("crowding diet", () => {
   it("studio: gold is the step, not every label; floating preview is quiet", () => {
     const client = read("src/components/studio/StudioClient.tsx");
     // Field labels are muted eyebrows; only numbered steps keep gold.
-    const goldLabels = client.match(/className="eyebrow eyebrow-gold">\{dict\.(editorNames|eventDate|editorMapPlace|inviteText|editorCoverPhoto|filmProgramme)/g) ?? [];
+    const goldLabels = client.match(/className="eyebrow">\{dict\.(editorNames|eventDate|editorMapPlace|inviteText|editorCoverPhoto|filmProgramme)/g) ?? [];
     expect(goldLabels.length).toBe(0);
     const tap = client.slice(client.indexOf("data-studio-preview-tap"));
-    expect(tap.slice(0, 400)).not.toContain("btn-gold");
+    expect(tap.slice(0, 400)).not.toContain("btn-primary");
   });
 
   it("home signed-out: no duplicate anchor chips, no search over nothing owned", () => {
@@ -58,7 +58,7 @@ describe("crowding diet", () => {
   it("event card: gold only for publish; open/duplicate/report quiet", () => {
     const card = read("src/app/home/EventCard.tsx");
     const open = card.slice(card.indexOf("Crowding diet: gold is Today"), card.indexOf("dict.homeOpen"));
-    expect(open).not.toContain("btn-gold");
+    expect(open).not.toContain("btn-primary");
     expect(card).toContain("data-publish-draft");
   });
 

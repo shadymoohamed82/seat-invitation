@@ -17,7 +17,6 @@ import { PHOTO_ACCEPT } from "@/lib/photo";
 import { occasionEditorSections } from "@/lib/shared/invitation-editor";
 import type { EditorSectionId } from "@/lib/shared/wedding-film";
 import type { StudioDraft } from "@/lib/shared/studio-draft";
-import { roomFieldClass } from "@/components/shared/room-state";
 import ProgrammeOrder from "./ProgrammeOrder";
 import type { StudioCopy } from "./studio-copy";
 import type { StudioMissing } from "./studio-flow";
@@ -45,9 +44,9 @@ export default function StudioDetails({
   onToggleSection: (id: EditorSectionId) => void;
 }) {
   const { dict, lang } = useLang();
-  const field = `mt-2 ${roomFieldClass}`;
+  const field = "sys-field mt-2";
   const ring = (id: string) =>
-    `scroll-mt-24 rounded-2xl ${highlight === id ? "ring-2 ring-[var(--chrome-accent-solid)] ring-offset-2" : ""}`;
+    `scroll-mt-24 ${highlight === id ? "ring-2 ring-offset-2" : ""}`;
   return (
     <>
       {/* Only the date is required; everything after it is
@@ -56,7 +55,7 @@ export default function StudioDetails({
           as one field, not five obligations. */}
       <div id="studio-field-date" className={ring("studio-field-date")}>
       <label className="block">
-        <span className="eyebrow">{dict.eventDate} <span className="chrome-ink-2 normal-case tracking-normal">· {copy.required}</span></span>
+        <span className="sys-label">{dict.eventDate} <span className="sys-muted font-normal">· {copy.required}</span></span>
         <input
           type="datetime-local"
           value={draft.date}
@@ -68,26 +67,26 @@ export default function StudioDetails({
         />
       </label>
       {draft.date && missing.includes("date") && (
-        <p id="studio-date-error" role="alert" className="core-enter mt-2 text-sm font-semibold" style={{ color: "var(--chrome-danger)" }}>
+        <p id="studio-date-error" role="alert" className="core-enter sys-error mt-2">
           {copy.datePast}
         </p>
       )}
       </div>
       <div id="studio-field-place" className={ring("studio-field-place")}>
       <label className="block">
-        <span className="eyebrow">{dict.editorMapPlace} <span className="chrome-ink-2 normal-case tracking-normal">· {copy.optional}</span></span>
+        <span className="sys-label">{dict.editorMapPlace} <span className="sys-muted font-normal">· {copy.optional}</span></span>
         <input
           value={draft.place}
           onChange={(e) => set({ place: e.target.value })}
           maxLength={200}
           className={field}
         />
-        <span className="chrome-ink-2 mt-1 block text-xs">{dict.editorMapPlaceWhat}</span>
+        <span className="sys-small sys-muted mt-1 block">{dict.editorMapPlaceWhat}</span>
       </label>
       </div>
       <div id="studio-field-invite-text" className={ring("studio-field-invite-text")}>
       <label className="block">
-        <span className="eyebrow">{dict.inviteText} <span className="chrome-ink-2 normal-case tracking-normal">· {copy.optional}</span></span>
+        <span className="sys-label">{dict.inviteText} <span className="sys-muted font-normal">· {copy.optional}</span></span>
         <textarea
           value={draft.inviteText}
           onChange={(e) => set({ inviteText: e.target.value })}
@@ -96,17 +95,17 @@ export default function StudioDetails({
           maxLength={4000}
           className={field}
         />
-        <span className="chrome-ink-2 mt-1 block text-xs">{dict.inviteTextHint}</span>
+        <span className="sys-small sys-muted mt-1 block">{dict.inviteTextHint}</span>
       </label>
       </div>
       <div id="studio-field-photo" className={ring("studio-field-photo")}>
-        <span className="eyebrow">{dict.editorCoverPhoto} <span className="chrome-ink-2 normal-case tracking-normal">· {copy.optional}</span></span>
+        <span className="sys-label">{dict.editorCoverPhoto} <span className="sys-muted font-normal">· {copy.optional}</span></span>
         {draft.coverPhoto && (
           // The chosen photo, visible where it was chosen —
           // before, the only proof sat inside the sealed
           // preview. Same data URL publish saves.
           // eslint-disable-next-line @next/next/no-img-element -- local draft data URL
-          <img src={draft.coverPhoto} alt="" className="mt-2 h-28 w-44 rounded-2xl object-cover shadow-sm" />
+          <img src={draft.coverPhoto} alt="" className="mt-2 h-28 w-44 object-cover" style={{borderRadius:12}} />
         )}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button
@@ -114,7 +113,7 @@ export default function StudioDetails({
             disabled={photoBusy}
             aria-busy={photoBusy}
             onClick={() => fileRef.current?.click()}
-            className="min-h-11 rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
+            className="btn-secondary"
           >
             {photoBusy ? copy.photoWorking
               : draft.coverPhoto ? copy.changePhoto
@@ -124,14 +123,14 @@ export default function StudioDetails({
             <button
               type="button"
               onClick={() => set({ coverPhoto: null })}
-              className="min-h-11 rounded-full border px-4 py-2.5 text-sm font-semibold"
+              className="btn-secondary"
             >
               {dict.editorCoverPhotoRemove}
             </button>
           )}
         </div>
         {photoError && (
-          <p role="alert" className="core-enter mt-2 text-sm font-semibold" style={{ color: "var(--chrome-danger)" }}>{photoError}</p>
+          <p role="alert" className="core-enter sys-error mt-2">{photoError}</p>
         )}
         <input
           ref={fileRef}
@@ -149,9 +148,9 @@ export default function StudioDetails({
       </div>
       {/* Declutter r2: programme/sections summary-then-detail. */}
       <details id="studio-field-programme" data-studio-programme-details className={`${ring("studio-field-programme")} pt-2`}>
-        <summary className="eyebrow flex min-h-11 cursor-pointer items-center">{dict.filmProgramme} <span className="chrome-ink-2 ms-2 normal-case tracking-normal">· {copy.optional}</span></summary>
+        <summary className="sys-label flex min-h-11 cursor-pointer items-center">{dict.filmProgramme} <span className="sys-muted ms-2 font-normal">· {copy.optional}</span></summary>
         <div className="space-y-4 pt-2">
-      <p className="chrome-ink-2 text-xs">{dict.filmProgrammeWhat}</p>
+      <p className="sys-small sys-muted">{dict.filmProgrammeWhat}</p>
       <ProgrammeOrder
         program={draft.program}
         onChange={(program) => set({ program })}
@@ -173,7 +172,7 @@ export default function StudioDetails({
           onClick={() =>
             set({ program: [...draft.program, { time: "", label: "" }] })
           }
-          className="min-h-11 rounded-full border px-4 py-2.5 text-sm font-semibold"
+          className="btn-secondary"
         >
           {dict.filmProgrammeAdd}
         </button>
@@ -186,9 +185,9 @@ export default function StudioDetails({
           return (
             <li
               key={id}
-              className="chrome-card flex items-center justify-between gap-3 px-4 py-3"
+              className="sys-row justify-between"
             >
-              <span className={hidden ? "chrome-ink-2" : "font-semibold"}>
+              <span className={hidden ? "sys-muted" : "font-semibold"}>
                 {dict[labelKey]}
               </span>
               <button
@@ -196,7 +195,7 @@ export default function StudioDetails({
                 aria-pressed={!hidden}
                 aria-label={`${hidden ? dict.editorAddSection : dict.editorRemoveSection}: ${dict[labelKey]}`}
                 onClick={() => onToggleSection(id)}
-                className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"
+                className="btn-secondary"
               >
                 {hidden ? dict.editorAddSection : dict.editorRemoveSection}
               </button>

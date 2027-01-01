@@ -79,8 +79,8 @@ export default function StudioPreview({
           row so the sealed names sit fully above the fixed
           teddy/pill row at the phone fold. */}
       <figcaption className="flex flex-wrap items-baseline justify-center gap-x-2 px-5 py-1 text-center">
-        <span className="eyebrow chrome-ink-2">{dict.editorPreview}</span>
-        <span className="chrome-ink-2 text-xs leading-relaxed">
+        <span className="sys-caption sys-muted">{dict.editorPreview}</span>
+        <span className={`sys-small sys-muted ${guestTest ? "" : "hidden sm:inline"}`}>
           {guestTest
             ? dict.studioGuestTestWhat
             : dict.studioPreviewTapHint}
@@ -96,7 +96,7 @@ export default function StudioPreview({
         {draft.occasion === "wedding" ? (
           // T1 parity: the published wedding page itself,
           // sealed-first — tap the seal exactly as guests do.
-          <WeddingCeremony
+          <WeddingCeremony namesHeadingLevel={2}
             event={event}
             venue={null}
             theme={incomingTheme}
@@ -113,7 +113,7 @@ export default function StudioPreview({
             onPreviewTap={guestTest ? undefined : onPreviewTap}
           />
         ) : (
-          <OccasionCeremony
+          <OccasionCeremony namesHeadingLevel={2}
             event={event}
             venue={null}
             rich={(() => {

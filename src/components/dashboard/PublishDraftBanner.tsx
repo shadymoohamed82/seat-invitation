@@ -30,7 +30,7 @@ export default function PublishDraftBanner({ href }: { href: string }) {
       </p>
       <Link
         href={href}
-        className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+        className="btn-primary mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
       >
         {dict.draftOpenButton}
       </Link>

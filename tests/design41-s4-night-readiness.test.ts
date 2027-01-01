@@ -102,7 +102,7 @@ describe("S4 — Night composition: verdict, one gold, credential, row, More", (
     expect(at("<DoorSetupChecklist")).toBeLessThan(at("data-night-more"));
   });
   it("exactly one gold in Night, and it is Open the door to /door", () => {
-    expect(night.match(/btn-gold/g)).toHaveLength(1);
+    expect(night.match(/btn-primary/g)).toHaveLength(1);
     expect(night).toContain("href={`/door?event=${eventId}`}");
     expect(night).toContain("dict.homeOpenDoor");
     // The small underlined header voice is gone for EVERY place —
@@ -137,7 +137,7 @@ describe("S4 — Night composition: verdict, one gold, credential, row, More", (
     expect(checklist).not.toContain("/door?event=");
   });
   it("credential create is no longer a second gold competing with Open-the-door", () => {
-    expect(read("src/components/dashboard/DoorCredentialPanel.tsx")).not.toContain("btn-gold");
+    expect(read("src/components/dashboard/DoorCredentialPanel.tsx")).not.toContain("btn-primary");
   });
   it("Dashboard ratchet holds (≤265 lines, never raised)", () => {
     expect(dash.split("\n").length - 1).toBeLessThanOrEqual(265);

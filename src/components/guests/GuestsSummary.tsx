@@ -41,18 +41,31 @@ export default function GuestsSummary({ guests }: { guests: GuestView[] }) {
     invitationCount === 1 ? dict.guestsInvitationsOne
     : invitationCount === 2 ? dict.guestsInvitationsTwo
     : dict.guestsInvitationsMany.replace("{count}", String(invitationCount));
+  // Design40 verdict rule: the sentence that needs the organizer
+  // leads; counters carry units and zero segments are absent —
+  // never a wall of zeros, never people/invitations mixed.
+  const verdict =
+    waitingApproval > 0
+      ? dict.guestsSummaryApproval.replace("{people}", formatPartyPeople(waitingApproval, lang)).replace(/^\s*·\s*/, "")
+      : waiting > 0
+        ? dict.guestsSummaryLine.split("·")[0].trim()
+            .replace("{waiting}", formatPartyPeople(waiting, lang))
+        : confirmed > 0
+          ? dict.guestsSummaryConfirmed.replace("{people}", formatPartyPeople(confirmed, lang))
+          : (dict.guestsSummaryLine.split("·")[1]?.trim()
+              .replace("{declined}", formatPartyPeople(declined, lang)) ?? invitations);
+  const facts: string[] = [];
+  if (confirmed > 0 && verdict !== dict.guestsSummaryConfirmed.replace("{people}", formatPartyPeople(confirmed, lang)))
+    facts.push(dict.guestsSummaryConfirmed.replace("{people}", formatPartyPeople(confirmed, lang)));
+  if (declined > 0 && (waitingApproval > 0 || waiting > 0 || confirmed > 0))
+    facts.push(dict.guestsSummaryLine.split("·")[1]?.trim()
+      .replace("{declined}", formatPartyPeople(declined, lang)) ?? "");
+  facts.push(invitations);
   return (
-    <div data-guests-summary className="mt-4">
-      <p className="text-[20px] font-semibold leading-snug">
-        {dict.guestsSummaryConfirmed.replace("{people}", formatPartyPeople(confirmed, lang))}
-      </p>
+    <div data-guests-summary className="mt-2">
+      <p data-work-verdict className="font-semibold leading-snug">{verdict}</p>
       <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">
-        {dict.guestsSummaryLine
-          .replace("{waiting}", formatPartyPeople(waiting, lang))
-          .replace("{declined}", formatPartyPeople(declined, lang))
-          .replace("{invitations}", invitations)}
-        {waitingApproval > 0 &&
-          dict.guestsSummaryApproval.replace("{people}", formatPartyPeople(waitingApproval, lang))}
+        {facts.filter(Boolean).join(" · ")}
       </p>
     </div>
   );

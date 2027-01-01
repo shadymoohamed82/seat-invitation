@@ -151,8 +151,9 @@ function WorldCard({
       tabIndex={tabbable ? 0 : -1}
       data-world-object={worldObjectKind(def.id)}
       onClick={() => onPick(def.id)}
-      className="min-h-11 rounded-2xl border p-3 text-center shadow-sm transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="min-h-11 border p-3 text-center"
       style={{
+        borderRadius: 20,
         background: palette.ground,
         color: palette.ink,
         borderColor: active ? palette.accent : palette.soft,
@@ -160,7 +161,7 @@ function WorldCard({
       }}
     >
       <span
-        className="block text-[11px] font-bold uppercase tracking-widest"
+        className="sys-caption block"
         style={{ color: palette.accent }}
       >
         {dict[def.nameKey]}
@@ -172,7 +173,7 @@ function WorldCard({
         <bdi>{shownName}</bdi>
       </span>
       <span
-        className="mt-1 block text-xs leading-relaxed"
+        className="sys-small mt-1 block"
         style={{ color: palette.muted }}
       >
         {dateLabel ?? dict[def.descKey]}

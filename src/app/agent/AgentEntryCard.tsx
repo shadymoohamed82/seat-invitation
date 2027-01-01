@@ -20,7 +20,7 @@ export default function AgentEntryCard({ lang }: { lang: Lang }) {
   if (!agentToolsEnabled()) return null;
   const copy = agentCopy[lang];
   return (
-    <section className="chrome-card p-5" aria-labelledby="agent-entry-title">
+    <section className="card p-5" aria-labelledby="agent-entry-title">
       <div className="flex items-center gap-3">
         <Sparkles aria-hidden className="h-5 w-5 shrink-0" />
         <h2 id="agent-entry-title" className="text-base font-bold">
@@ -32,7 +32,7 @@ export default function AgentEntryCard({ lang }: { lang: Lang }) {
       </p>
       <Link
         href="/prepared#waiting"
-        className="chrome-btn-secondary mt-4 inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
+        className="btn-secondary mt-4 inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
       >
         {copy.entryAction}
       </Link>

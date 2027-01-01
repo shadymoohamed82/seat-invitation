@@ -332,7 +332,7 @@ export default function IdentityOverridesSection({
           <p className="mt-1 text-sm chrome-ink-2">{dict.identityUnclaimedWhat}</p>
           <a
             href={`/events/${eventId}`}
-            className="pill-action mt-3 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
+            className="btn-secondary mt-3 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: "var(--chrome-line-strong)" }}
           >
             {dict.identityUnclaimedOpen}
@@ -555,7 +555,7 @@ export default function IdentityOverridesSection({
           {/* R2-3 H4: say why colours differ when an organizer
               accent applies (or why it does not, under a look). */}
           {draftEffective?.accent && (
-            <p className="chrome-card mt-6 flex items-start gap-2 p-3 text-sm" role="note">
+            <p className="card mt-6 flex items-start gap-2 p-3 text-sm" role="note">
               <span aria-hidden className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{background:draftEffective.accent}} />
               <span>{hasLookOverride ? dict.accentOverriddenByLookNote : dict.accentAppliesNote}</span>
             </p>

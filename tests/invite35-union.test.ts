@@ -118,16 +118,16 @@ describe("invite35 union general-link chrome grammar", () => {
   const src = read("src/components/GeneralLinkForm.tsx");
 
   it("reply form: chrome card/input/ink, vivid primary", () => {
-    expect(src).toContain("chrome-card");
-    expect(src).toContain("chrome-input");
+    expect(src).toContain("card");
+    expect(src).toContain("field");
     expect(src).toContain("chrome-ink-2");
-    expect(src).toContain("chrome-btn-secondary");
+    expect(src).toContain("btn-secondary");
     expect(src).toContain("night-cta-gold");
     expect(src).toContain("min-h-14");
     // Selected choice = ink border + vivid tint, never primary fill.
     expect(src).toContain("selectedChoice");
     expect(src).toContain("var(--vivid) 22%");
-    expect(src).not.toContain("btn-gold");
+    expect(src).not.toContain("btn-primary");
   });
 
   it("no opacity-as-ink anywhere in the form", () => {

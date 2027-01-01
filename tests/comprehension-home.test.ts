@@ -54,7 +54,7 @@ describe("signed-out /home: labelled divisions in reading order", () => {
   });
 
   it("exactly one gold primary in the signed-out page body; demo quiet, no CmdK", () => {
-    expect(signedOut.match(/btn-gold/g)).toHaveLength(1);
+    expect(signedOut.match(/btn-primary/g)).toHaveLength(1);
     expect(signedOut).toContain("dict.exploreDemo");
     // Simplify1: search palette deleted entirely; own occasions
     // are listed on the page itself.
@@ -108,8 +108,8 @@ describe("signed-in /home: needs first, divisions labelled", () => {
 
   it("exactly one gold primary in the signed-in page body", () => {
     // S5: the one gold is the Today hero's next step.
-    expect(signedIn.match(/btn-gold/g) ?? []).toHaveLength(0);
-    expect(read("src/app/home/TodayHero.tsx").match(/btn-gold/g)).toHaveLength(1);
+    expect(signedIn.match(/btn-primary/g) ?? []).toHaveLength(0);
+    expect(read("src/app/home/TodayHero.tsx").match(/btn-primary/g)).toHaveLength(1);
   });
 
   it("persona + flag behaviour untouched", () => {
@@ -137,8 +137,8 @@ describe("division leaves: plain labels, no competing gold", () => {
     expect(html).toContain(en.homeSearchLabel);
     expect(html).toContain(`${en.homeUpcoming} · 0`);
     expect(html).toContain(`${en.homeFinished} · 0`);
-    expect(html).not.toContain("btn-gold");
-    expect(read("src/app/home/HomeDivision.tsx")).not.toContain("btn-gold");
+    expect(html).not.toContain("btn-primary");
+    expect(read("src/app/home/HomeDivision.tsx")).not.toContain("btn-primary");
   });
 
   it("HomeNeedsYou: named, items are 44px links, empty says so plainly", () => {

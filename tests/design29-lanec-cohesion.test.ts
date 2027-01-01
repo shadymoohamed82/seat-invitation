@@ -45,10 +45,10 @@ describe("lane C — rooms by data, Night absent door-off (Rebuild38: no room-do
 });
 
 describe("lane C — one verdict, one notice", () => {
-  it("verdict is the confident 22px line; phase line uses it", () => {
+  it("verdict is the Design40 sys-verdict (28px title) line; phase line uses it", () => {
     const html = render("ar", React.createElement(PhaseLine, { phase: "before" }));
     expect(html).toContain('data-phase-line="before"');
-    expect(html).toContain("text-[22px]");
+    expect(html).toContain("sys-verdict");
     expect(html).toContain("كل حاجة بتتجهز.");
   });
   it("no dashboard/studio surface re-copies the old 20px verdict", () => {
@@ -68,7 +68,7 @@ describe("lane C — one verdict, one notice", () => {
     expect(ok).toContain('role="status"');
     expect(ok).toContain("var(--chrome-success)");
     expect(renderToStaticMarkup(React.createElement(VerdictLine, { children: "Ready." })))
-      .toContain("text-[22px]");
+      .toContain("sys-verdict");
   });
   it("point-of-action notices replace the copied boxes + raw red", () => {
     for (const f of [

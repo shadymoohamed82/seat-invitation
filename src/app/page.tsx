@@ -240,7 +240,7 @@ export default async function Home() {
   const wedding = catalogueEntry("wedding")!;
 
   return (
-    <main className="ds-hero core-motion shape-shell celebration pb-16 pt-2 sm:pb-24 sm:pt-5">
+    <main data-sys="landing" className="ds-hero core-motion shape-shell celebration pb-16 pt-2 sm:pb-24 sm:pt-5">
       {/* Design32 bold celebration scene: day sky in light, deep
           night in dark — header, huge type, arch portal with
           floating surfaces, bento proof, all in one panel. */}
@@ -253,12 +253,12 @@ export default async function Home() {
       {/* Category in three lines, one gold step, one artefact
           with two faces. Emotion first: the guest face leads. */}
       <section data-landing-hero className="shape-hero mx-auto max-w-6xl text-center" style={{ marginBlockStart: "0.75rem" }}>
-        <p data-landing-eyebrow className="eyebrow" style={{ letterSpacing: lang === "ar" ? 0 : "0.08em", fontSize: "0.62rem" }}>{copy.eyebrow}</p>
-        <h1 className="display-promise mx-auto mt-2" style={{ fontSize: "clamp(2.7rem,12vw,5.5rem)" }}>
+        <p data-landing-eyebrow className="sys-caption">{copy.eyebrow}</p>
+        <h1 className="display-promise mx-auto mt-2">
           <span className="promise-bold">{copy.promiseBold}</span>
           <span className="promise-thin">{copy.promiseThin}</span>
         </h1>
-        <p className="lede mx-auto mt-3" style={{ lineHeight: 1.5, fontSize: "1rem" }}>{copy.subline}</p>
+        <p className="lede mx-auto mt-3">{copy.subline}</p>
         <TwoFaceArtefact
           copy={{
             ctaGuest: copy.ctaGuest,
@@ -319,19 +319,19 @@ export default async function Home() {
           track — in our words, nothing copied). The
           nothing-sent promise lives once, inside step two. */}
       <section data-how-it-works aria-label={copy.stepsLabel} className="mx-auto mt-4 max-w-6xl px-1 pb-2 pt-8 sm:pt-10">
-        <h2 className="section-title text-center">{copy.stepsLabel}</h2>
+        <h2 className="sys-title text-center">{copy.stepsLabel}</h2>
         <ol className="mt-6 grid gap-4 text-start sm:grid-cols-3 sm:gap-5">
           {copy.steps.map(([title, body], i) => (
             <li
               key={title}
               {...(i === 1 ? { "data-nothing-sent": true } : {})}
-              className="chrome-card p-5 sm:p-6"
+              className="sys-card"
             >
-              <span aria-hidden="true" className="chrome-ink-2 text-sm font-extrabold tabular-nums">
+              <span aria-hidden="true" className="sys-caption sys-muted tabular-nums">
                 {i + 1}
               </span>
-              <h3 className="mt-1 text-base font-bold leading-snug">{title}</h3>
-              <p className="chrome-ink-2 mt-1.5 text-sm leading-relaxed">{body}</p>
+              <h3 className="sys-heading mt-1">{title}</h3>
+              <p className="sys-small sys-muted mt-1.5">{body}</p>
             </li>
           ))}
         </ol>
@@ -342,21 +342,21 @@ export default async function Home() {
           its own world. No demo links here — the artefact above
           already offers both faces. */}
       <section data-entrances aria-label={copy.entrancesTitle} className="shape-doors">
-        <h2 className="section-title text-center">{copy.entrancesTitle}</h2>
+        <h2 className="sys-title text-center">{copy.entrancesTitle}</h2>
         <div className="mt-7 grid gap-4 sm:grid-cols-5 sm:gap-5">
-          <Link href={localizedHref("/templates", lang)} data-entrance="invitations" data-palette="wedding" className="chrome-card door-bento group flex h-full flex-col p-6 text-start sm:col-span-3 sm:p-8" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
+          <Link href={localizedHref("/templates", lang)} data-entrance="invitations" data-palette="wedding" className="sys-card door-bento group flex h-full flex-col text-start sm:col-span-3" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
             <span aria-hidden="true" className="door-visual door-visual-arches"><i /><i /><i /></span>
-            <h3 className="mt-4 text-xl font-bold leading-snug">{copy.invitations}</h3>
-            <span className="mt-2 block text-sm leading-relaxed" style={{ color: "var(--world-muted)" }}>{copy.invitationsWhat}</span>
+            <h3 className="sys-heading mt-4">{copy.invitations}</h3>
+            <span className="sys-small mt-2 block" style={{ color: "var(--world-muted)" }}>{copy.invitationsWhat}</span>
             <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-4 text-sm font-bold">
               <span>{copy.invitationsStep}</span>
               <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
             </span>
           </Link>
-          <Link href={localizedHref("/home", lang)} data-entrance="organizing" data-palette="organizer" className="chrome-card door-bento group flex h-full flex-col p-6 text-start sm:col-span-2 sm:p-8">
+          <Link href={localizedHref("/home", lang)} data-entrance="organizing" data-palette="organizer" className="sys-card door-bento group flex h-full flex-col text-start sm:col-span-2">
             <span aria-hidden="true" className="door-visual door-visual-rows"><i /><i /><i /></span>
-            <h3 className="mt-4 text-xl font-bold leading-snug">{copy.organizing}</h3>
-            <span className="chrome-ink-2 mt-2 block text-sm leading-relaxed">{copy.organizingWhat}</span>
+            <h3 className="sys-heading mt-4">{copy.organizing}</h3>
+            <span className="sys-small sys-muted mt-2 block">{copy.organizingWhat}</span>
             <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-4 text-sm font-bold">
               <span>{copy.organizingStep}</span>
               <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
@@ -370,11 +370,11 @@ export default async function Home() {
             their link, door staff tonight on the organizer's link.
             Neither is a public entrance. */}
         <nav aria-label={dict.menuMore} className="hairline-rule flex flex-col gap-1 pt-8 text-sm">
-          <Link href="/invite/recover" data-utility-guest className="landing-footer-link">
+          <Link href="/invite/recover" data-utility-guest className="sys-link">
             <Link2 className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{copy.guestUtility}</span>
           </Link>
-          <Link href="/door" data-utility-door className="landing-footer-link">
+          <Link href="/door" data-utility-door className="sys-link">
             <ScanLine className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{copy.doorUtility}</span>
           </Link>

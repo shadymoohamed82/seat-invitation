@@ -56,7 +56,7 @@ describe("slice B deletions (delete/merge first)", () => {
   it("guest reply is sticky and ticket calendar is quiet, not filled", () => {
     expect(read("src/components/invite/ConfirmStep.tsx")).toContain("data-sticky-reply");
     const entry = read("src/components/invite/EntryCard.tsx");
-    expect(entry).not.toContain('className="btn-gold block rounded-full');
+    expect(entry).not.toContain('className="btn-primary block rounded-full');
   });
   it("guest/door surfaces carry no price/lock/registration copy keys", () => {
     for (const p of ["src/components/door/door-shell.tsx", "src/components/invite/EntryCard.tsx", "src/components/invite/ConfirmStep.tsx"]) {

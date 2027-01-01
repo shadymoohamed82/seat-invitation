@@ -226,7 +226,7 @@ export default function AgentSurface({
             const Icon = CAPABILITY_ICON[capability.id];
             const card = copy.capabilities[capability.id];
             return (
-              <article key={capability.id} className="chrome-card p-5">
+              <article key={capability.id} className="card p-5">
                 <div className="flex items-center gap-3">
                   <Icon aria-hidden className="h-5 w-5 shrink-0" />
                   <h3 className="text-base font-bold">{card.title}</h3>
@@ -239,7 +239,7 @@ export default function AgentSurface({
                 </p>
                 <a
                   href={`#${capability.anchor}`}
-                  className="chrome-btn-secondary mt-4 inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
+                  className="btn-secondary mt-4 inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
                 >
                   {card.action}
                 </a>
@@ -253,7 +253,7 @@ export default function AgentSurface({
       {part !== "done" && (
       <section
         id="agent-request"
-        className="chrome-card scroll-mt-24 p-5"
+        className="card scroll-mt-24 p-5"
         aria-labelledby="agent-request-title"
       >
         <h2 id="agent-request-title" className="text-lg font-bold">
@@ -272,7 +272,7 @@ export default function AgentSurface({
             </p>
             <button
               type="button"
-              className="chrome-btn-secondary mt-3 min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+              className="btn-secondary mt-3 min-h-11 rounded-full px-5 py-3 text-sm font-bold"
               onClick={() => void loadOwn()}
             >
               {dict.tryAgain}
@@ -298,7 +298,7 @@ export default function AgentSurface({
               </label>
               <select
                 id="agent-request-event"
-                className="chrome-input mt-2 w-full px-4 py-3 text-base"
+                className="field mt-2 w-full px-4 py-3 text-base"
                 value={eventId}
                 disabled={busy}
                 onChange={(event) =>
@@ -332,7 +332,7 @@ export default function AgentSurface({
                     boxShadow:
                       "inset 0 0 0 1px var(--chrome-accent-strong)",
                   } : undefined}
-                  className="chrome-btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+                  className="btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
                 >
                   {kindLabel(value)}
                 </button>
@@ -345,7 +345,7 @@ export default function AgentSurface({
                 </label>
                 <select
                   id="agent-request-mood"
-                  className="chrome-input mt-2 w-full px-4 py-3 text-base"
+                  className="field mt-2 w-full px-4 py-3 text-base"
                   value={mood}
                   disabled={busy}
                   onChange={(event) => changed(() =>
@@ -367,7 +367,7 @@ export default function AgentSurface({
                 </label>
                 <textarea
                   id="agent-request-venue"
-                  className="chrome-input mt-2 w-full px-4 py-3 text-base"
+                  className="field mt-2 w-full px-4 py-3 text-base"
                   value={description}
                   maxLength={500}
                   rows={3}
@@ -393,7 +393,7 @@ export default function AgentSurface({
             <button
               type="submit"
               disabled={busy}
-              className="btn-gold min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+              className="btn-primary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
             >
               {busy ? copy.preparing : copy.prepare}
             </button>
@@ -410,7 +410,7 @@ export default function AgentSurface({
       <>
       <section
         id="agent-checks"
-        className="chrome-card scroll-mt-24 p-5"
+        className="card scroll-mt-24 p-5"
         aria-labelledby="agent-checks-title"
       >
         <h2 id="agent-checks-title" className="text-lg font-bold">

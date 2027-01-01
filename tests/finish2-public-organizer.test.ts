@@ -32,7 +32,7 @@ describe("finish2 pricing + trust public headers", () => {
   it("pricing: public header, exactly one gold, no repeated founding line", () => {
     const page = read("src/app/pricing/page.tsx");
     expect(page).toContain("<PublicHeader"); // Detail30 one public header
-    expect(count(page, "btn-gold")).toBe(1);
+    expect(count(page, "btn-primary")).toBe(1);
     expect(page).not.toContain("{copy.founding}");
     expect(page).not.toContain('className="rise');
   });
@@ -82,7 +82,7 @@ describe("finish2 admin + dashboard targets", () => {
     expect(page.indexOf("operatorAttentionTitle")).toBeLessThan(page.indexOf("<details"));
     expect(page).not.toContain('className="rise');
     for (const f of ["src/app/operator/OperatorClient.tsx", "src/app/operator/OperatorRecovery.tsx"]) {
-      expect(read(f)).toContain('const plainBtn = "pill-action ');
+      expect(read(f)).toContain('const plainBtn = "btn-secondary ');
     }
   });
   it("small raw actions carry a 44px target", () => {

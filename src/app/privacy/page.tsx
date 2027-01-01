@@ -115,11 +115,11 @@ export default async function PrivacyPage() {
   return (
     <TrustShell dict={dict} title={dict.trustPrivacyTitle} what={dict.trustPrivacyWhat} currentPath="/privacy" lang={lang}>
       {/* Editorial template: plain summary first, detail after. */}
-      <section data-editorial-summary className="trust-section chrome-card scroll-mt-8 rounded-t-[2.5rem] p-5 pt-7 text-center sm:p-6 sm:pt-8">
+      <section data-editorial-summary className="trust-section card scroll-mt-8 rounded-t-[2.5rem] p-5 pt-7 text-center sm:p-6 sm:pt-8">
         <h2 className="chrome-title text-2xl">{c.summaryTitle}</h2>
         <p className="chrome-ink-2 mx-auto mt-2 max-w-xl text-sm leading-relaxed">{c.summary}</p>
       </section>
-      <section className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
+      <section className="trust-section card scroll-mt-8 p-5 sm:p-6">
         <h2 className="chrome-title text-2xl">{c.promiseTitle}</h2>
         <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{c.promiseWhat}</p>
         <ul className="mt-4 max-w-xl space-y-2 text-sm leading-relaxed">

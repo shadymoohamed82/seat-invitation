@@ -43,8 +43,8 @@ export default function StudioShareCard({
   return (
     <figure aria-label={dict.studioShareCardTitle} data-studio-share-card>
       <figcaption>
-        <span className="eyebrow">{dict.studioShareCardTitle}</span>
-        <span className="chrome-ink-2 mt-1 block text-sm leading-relaxed">
+        <span className="sys-caption">{dict.studioShareCardTitle}</span>
+        <span className="sys-small sys-muted mt-1 block">
           {linkMode === "private"
             ? dict.studioShareCardPrivateWhat
             : dict.studioShareCardWhat}
@@ -52,7 +52,7 @@ export default function StudioShareCard({
       </figcaption>
       {/* Chat-card proportions: image band, title, description,
           host line — the shape WhatsApp renders, calm and still. */}
-      <div className="mt-3 max-w-sm overflow-hidden rounded-2xl border bg-white shadow-sm">
+      <div className="sys-share-frame mt-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- the exact OG asset guests' chats fetch */}
         <img
           src={card.image}
@@ -61,14 +61,14 @@ export default function StudioShareCard({
           height={630}
           className="aspect-[1200/630] w-full object-cover"
         />
-        <div className="px-4 py-3 text-start text-[#1B2A44]">
-          <p className="break-words font-semibold leading-snug" dir="auto">
+        <div className="px-4 py-3 text-start">
+          <p className="sys-heading break-words" dir="auto">
             <bdi>{card.title}</bdi>
           </p>
-          <p className="mt-0.5 text-sm leading-relaxed opacity-70" dir="auto">
+          <p className="sys-small mt-0.5 opacity-70" dir="auto">
             {card.description ?? dict.studioShareCardDateHint}
           </p>
-          <p className="mt-1 text-xs opacity-70" dir="ltr">
+          <p className="sys-caption mt-1 opacity-70" dir="ltr">
             {card.brand}
           </p>
         </div>

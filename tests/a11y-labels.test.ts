@@ -110,7 +110,7 @@ describe("gold eyebrow — AA on every real background", () => {
     // the token-class pin follows it, HostHeader still passes it.
     expect(host).toContain("<PageIntro eyebrow={eyebrow}");
     expect(read("src/components/shared/page-intro.tsx")).toContain(
-      'className="eyebrow eyebrow-gold"',
+      'className="eyebrow"',
     );
     expect(host).not.toContain("#C9A227");
     const dash = read("src/components/dashboard/DashboardHeader.tsx");

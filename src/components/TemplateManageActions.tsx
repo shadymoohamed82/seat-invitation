@@ -43,7 +43,7 @@ export function TemplateManageActions({
   /**
    * Optional button styling for a themed surface (the dashboard
    * passes its venue theme). Without it the buttons use the shared
-   * gold/danger treatment (btn-gold + the Grand Hall burgundy).
+   * gold/danger treatment (btn-primary + the Grand Hall burgundy).
    */
   buttonStyles?: {
     primary?: CSSProperties;
@@ -82,7 +82,7 @@ export function TemplateManageActions({
   const outlineClass = "rounded-full border px-4 py-2 text-sm font-bold";
   const primaryClass = primaryStyle
     ? "rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50"
-    : "btn-gold rounded-full px-4 py-2 text-sm font-bold";
+    : "btn-primary rounded-full px-4 py-2 text-sm font-bold";
 
   if (renaming) {
     return (

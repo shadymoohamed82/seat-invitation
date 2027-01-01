@@ -47,25 +47,21 @@ export default function StudioStep({
         aria-controls={`${anchor}-panel`}
         aria-current={open ? "step" : undefined}
         onClick={onOpen}
-        className={`chrome-card flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-start ${
-          open ? "border-[var(--chrome-accent-solid)]" : ""
-        }`}
+        className={`sys-card flex w-full items-center justify-between gap-3 text-start ${open ? "ring-2 ring-inset" : ""}`}
       >
-        <span className="eyebrow eyebrow-gold flex shrink-0 items-center gap-2">
+        <span className="sys-caption flex shrink-0 items-center gap-2">
           <span
             aria-hidden
-            className={`flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-bold ${
-              done || open ? "chrome-accent-solid border-transparent" : ""
-            }`}
+            className={`flex h-6 w-6 items-center justify-center rounded-full border text-xs font-bold ${done || open ? "border-transparent bg-[var(--sys-ink)] text-[var(--sys-ground)]" : ""}`}
           >
             {done && !open ? "✓" : number}
           </span>
           {title}
         </span>
-        <span className="min-w-0 break-words text-end text-sm font-semibold">
+        <span className="sys-small min-w-0 break-words text-end font-semibold">
           {summary}
         </span>
-        <span aria-hidden className="chrome-ink-2 shrink-0 text-xs font-bold">
+        <span aria-hidden className="sys-small sys-muted shrink-0 font-bold">
           {open ? "●" : "+"}
         </span>
       </button>
@@ -89,7 +85,7 @@ export function StudioNextButton({
         type="button"
         data-studio-next
         onClick={onNext}
-        className="chrome-accent-solid min-h-11 rounded-full px-6 py-2.5 text-sm font-bold transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        className="btn-secondary"
       >
         {label}{" "}
         <span aria-hidden className="inline-block rtl:rotate-180">→</span>

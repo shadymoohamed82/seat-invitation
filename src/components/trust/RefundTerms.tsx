@@ -19,7 +19,7 @@ export function RefundTerms({ dict }: { dict: Dict }) {
   return (
     <section
       id="refunds"
-      className="trust-section chrome-card mt-4 scroll-mt-8 p-5 sm:p-6"
+      className="trust-section card mt-4 scroll-mt-8 p-5 sm:p-6"
       aria-label={dict.trustRefundTitle}
     >
       <h2 className="chrome-title text-2xl">{dict.trustRefundTitle}</h2>

@@ -178,16 +178,16 @@ export default function ExceptionInbox({
     if (n.kind === "walkin" && onWalkin) {
       return (
         <span className="flex shrink-0 gap-2">
-          <button type="button" className="pill-action rounded-full border px-3 py-1 font-semibold"
+          <button type="button" className="btn-secondary rounded-full border px-3 py-1 font-semibold"
             onClick={() => onWalkin(n.id, "admit")}>{dict.rushAdmit}</button>
-          <button type="button" className="pill-action rounded-full border px-3 py-1 font-semibold"
+          <button type="button" className="btn-secondary rounded-full border px-3 py-1 font-semibold"
             onClick={() => onWalkin(n.id, "decline")}>{dict.rushDecline}</button>
         </span>
       );
     }
     if (n.kind === "unapproved") {
       return (
-        <button type="button" className="pill-action shrink-0 rounded-full border px-3 py-1 font-semibold"
+        <button type="button" className="btn-secondary shrink-0 rounded-full border px-3 py-1 font-semibold"
           onClick={() => onApprove(n.id)}>{dict.calmApprove}</button>
       );
     }

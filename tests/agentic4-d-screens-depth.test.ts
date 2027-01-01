@@ -27,7 +27,7 @@ describe("agentic4-d screens depth: landing/dashboard/editor hierarchy", () => {
     expect(css).not.toMatch(/\.ds-hero-panel \{ height: 26rem/);
     // The sheet adds no second gold: it never fills with foil.
     expect(css).not.toMatch(/background:\s*var\(--foil-gradient\)/);
-    expect(css).not.toContain("btn-gold:hover");
+    expect(css).not.toContain("btn-primary:hover");
   });
 
   it("persona doors: equal-height worlds, open-row pinned, own accent only", () => {

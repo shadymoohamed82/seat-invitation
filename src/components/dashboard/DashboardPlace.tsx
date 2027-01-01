@@ -142,7 +142,7 @@ export default function DashboardPlace({
       data-place-distinct={def.distinctEn}
       aria-labelledby={headingId}
       hidden={!active}
-      className={`mt-6 scroll-mt-6 ${!active && placeId === "night" ? "print:block" : ""}`}
+      className={`mt-4 scroll-mt-6 ${!active && placeId === "night" ? "print:block" : ""}`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 id={headingId} className="chrome-title text-xl">
@@ -170,11 +170,13 @@ export default function DashboardPlace({
           </Link>
         )}
       </div>
-      {verdict ?? (
-        <VerdictLine>
-          {dict[def.purposeKey]}
-        </VerdictLine>
-      )}
+      <div data-work-verdict>
+        {verdict ?? (
+          <VerdictLine>
+            {dict[def.purposeKey]}
+          </VerdictLine>
+        )}
+      </div>
       <div className="host-group-body">{children}</div>
     </section>
   );

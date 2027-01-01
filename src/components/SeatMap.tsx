@@ -90,6 +90,7 @@ export const SeatMap = memo(function SeatMap({
   selectedTableLabel = null,
   allow3D,
   compact = false,
+  presentation = "embedded",
   showLegend = true,
   initialZoomTableLabel = null,
   viewOnly3D = false,
@@ -107,6 +108,10 @@ export const SeatMap = memo(function SeatMap({
   onTableResizeEnd,
 }: SeatMapProps) {
   const { dict } = useLang();
+  // Design40 canvas: full-journey surfaces only (see props.ts).
+  const canvas = presentation === "canvas" && !compact;
+  const heightRatio = canvas ? 1.52 : 1.28;
+  const stretchY = heightRatio / 1.28;
 
   // D-C4: the chrome ink — the surface's ink, defaulting to the
   // venue theme's ink (every light-surface caller is unchanged).
@@ -259,8 +264,7 @@ export const SeatMap = memo(function SeatMap({
       ? findMyTableLabel(tables, mySeatIds)
       : null;
 
-  return (
-    <div style={hallStyle}>
+  const toolbar = (
       <SeatMapToolbar
         dict={dict} theme={theme} chromeInk={chromeInk}
         threeDEnabled={threeDEnabled} mode={mode} viewOnly3D={viewOnly3D} hideThreeDPill={hideThreeDPill}
@@ -269,6 +273,13 @@ export const SeatMap = memo(function SeatMap({
         setZoomedTable={setZoomedTable} myTableLabel={myTableLabel}
         tables={tables}
       />
+  );
+  return (
+    <div
+      style={canvas ? { ...hallStyle, width: "min(calc(100vw - 32px), 560px)", marginInline: "calc(50% - min(calc(100vw - 32px), 560px) / 2)" } : hallStyle}
+      data-hall-presentation={canvas ? "canvas" : "embedded"}
+    >
+      {!canvas && toolbar}
 
       {mode === "3d" && threeDEnabled ? (
         <Hall3DView
@@ -284,6 +295,7 @@ export const SeatMap = memo(function SeatMap({
           // for (hero: the 2D-zoomed table or the whole hall;
           // hold card: the held table), else the 2D zoom.
           initialFocusLabel={threeDFocus ?? zoomedTable?.label ?? null}
+          presentation={canvas ? "canvas" : "embedded"}
           onBackToMap={() => setMode("2d")}
           onLoadFailed={() => {
             setThreeDFailed(true);
@@ -304,9 +316,10 @@ export const SeatMap = memo(function SeatMap({
         }}
         onPointerUp={() => { panDragRef.current = null; }}
         onPointerCancel={() => { panDragRef.current = null; }}
-        className="relative mx-auto w-full max-w-[560px] overflow-hidden rounded-2xl border"
+        data-hall-canvas={canvas ? "2d" : undefined}
+        className="relative mx-auto w-full max-w-[560px] overflow-hidden rounded-[20px] border"
         style={{
-          aspectRatio: "100 / 128",
+          aspectRatio: canvas ? "100 / 152" : "100 / 128",
           borderColor: `${theme.gold}55`,
           // Step 9 (item 6): the bottom stop is the same 18% wash
           // as an OPAQUE mix, not a translucent ink — the old
@@ -330,20 +343,20 @@ export const SeatMap = memo(function SeatMap({
           className="seat-map-plan absolute"
           style={{
             inset: `${frameInsetPct}%`,
-            transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${manualScale}) ${zoomedTable ? zoomTransform2DInset(zoomedTable, mapWidth, frameInsetPct) : ""}`,
+            transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${manualScale}) ${zoomedTable ? zoomTransform2DInset(zoomedTable, mapWidth, frameInsetPct, heightRatio) : ""}`,
             transformOrigin: "0 0",
             transition: reducedMotion ? "none" : "transform 0.25s ease",
           }}
         >
         <HallFeatureZones
-          dict={dict} theme={theme} mapWidth={mapWidth}
+          dict={dict} theme={theme} mapWidth={mapWidth} stretchY={stretchY}
           stageBox={stageBox} entranceBox={entranceBox}
           isRowHall={isRowHall} showDanceFloor={showDanceFloor} danceBox={twin.danceFloor}
           rowTop={rowTop} rowBottom={rowBottom}
           extraFeatures={extraFeatures}
         />
         <SeatMapTables
-          tables={tables} theme={theme} dict={dict} mapWidth={mapWidth}
+          tables={tables} theme={theme} dict={dict} mapWidth={mapWidth} stretchY={stretchY}
           compact={compact} mySeatIds={mySeatIds}
           selectedSeatIds={selectedSeatIds} onSeatClick={onSeatClick}
           pendingSeatId={pendingSeatId} shakenSeatId={shakenSeatId}
@@ -495,8 +508,13 @@ export const SeatMap = memo(function SeatMap({
       </div>
       )}
 
-      {showLegend && mode !== "3d" && (
-        <SeatMapLegend dict={dict} theme={theme} chromeInk={chromeInk} />
+      {canvas && mode !== "3d" && (
+        <div data-hall-control-bar className="mx-auto max-w-[560px]">
+          {toolbar}
+        </div>
+      )}
+      {(showLegend || canvas) && mode !== "3d" && (
+        <SeatMapLegend dict={dict} theme={theme} chromeInk={chromeInk} honesty={canvas} />
       )}
     </div>
   );

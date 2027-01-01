@@ -40,6 +40,7 @@ export interface DoorCtx {
   syncReport: SyncReport | null; setSyncReport: Setter<SyncReport | null>;
   isNameList: boolean;
   scanOpen: boolean; setScanOpen: Setter<boolean>;
+  typeCodeOpen: boolean; setTypeCodeOpen: Setter<boolean>;
   metaError: boolean; setMetaError: Setter<boolean>;
   metaLoading: boolean; setMetaLoading: Setter<boolean>;
   pin: string; setPin: Setter<string>;

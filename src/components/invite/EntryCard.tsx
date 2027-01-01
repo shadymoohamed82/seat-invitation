@@ -243,7 +243,7 @@ export default function EntryCard({
           borderColor:
             "color-mix(in srgb, var(--ticket-ink) 22%, var(--ticket-bg))",
           color: "var(--ticket-ink)",
-          borderRadius: "1.5rem",
+          borderRadius: event.eventType === "graduation" ? "0.375rem" : "1.25rem",
           boxShadow: "0 24px 48px -24px rgba(59,42,30,.45)",
         }}
       >
@@ -391,7 +391,7 @@ export default function EntryCard({
                 Paper ground inline instead, masking the dashes. */}
             <span
               className="absolute left-1/2 top-1/2 block h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border"
-              style={{ background: "var(--vivid)", borderColor: "var(--vivid-deep)", boxShadow: "0 0 0 6px var(--ticket-bg)" }}
+              style={{ background: theme.gold, borderColor: theme.gold, boxShadow: "0 0 0 6px var(--ticket-bg)" }}
             />
           </div>
         )}
@@ -461,7 +461,7 @@ export default function EntryCard({
               href={directionsUrl}
               target="_blank"
               rel="noreferrer noopener"
-              className="chrome-btn-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
+              className="btn-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
             >
               {dict.filmDirections}
             </a>
@@ -470,7 +470,7 @@ export default function EntryCard({
             <button
               type="button"
               onClick={onSeeHallAgain}
-              className="chrome-btn-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
+              className="btn-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
             >
               {dict.view3D}
             </button>
@@ -486,7 +486,7 @@ export default function EntryCard({
             <button
               type="button"
               onClick={onChangeSeat}
-              className="chrome-btn-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
+              className="btn-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
             >
               {dict.changeMySeat}
             </button>
@@ -495,7 +495,7 @@ export default function EntryCard({
             <button
               type="button"
               onClick={onChangeMeal}
-              className="chrome-btn-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
+              className="btn-secondary inline-flex min-h-11 items-center px-4 py-2 text-sm"
             >
               {dict.changeMyMeal}
             </button>
@@ -504,7 +504,7 @@ export default function EntryCard({
       )}
       {!awaitingApproval && onWithdraw && (
         withdrawArmed ? (
-          <div className="chrome-card mx-auto mt-5 max-w-sm p-4">
+          <div className="card mx-auto mt-5 max-w-sm p-4">
             <p className="text-sm font-semibold">{dict.declineConfirmTitle}</p>
             <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.declineConfirmBody}</p>
             <div className="mt-3 flex gap-2">

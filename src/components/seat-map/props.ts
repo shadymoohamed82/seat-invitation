@@ -41,6 +41,16 @@ export interface SeatMapProps {
    */
   allow3D?: boolean;
   compact?: boolean;
+  /**
+   * Design40: "canvas" is the full-journey hall surface (guest hall
+   * step, builder check/edit) — the plan owns >=62dvh on a phone
+   * (aspect 100/152, table/feature heights rescaled so circles stay
+   * circles), one control bar + legend + honesty line beneath it.
+   * "embedded" (default) is every preview/thumbnail/dashboard card:
+   * the historic 100/128 plan, unchanged. One seat truth, two
+   * presentations — never a second map.
+   */
+  presentation?: "embedded" | "canvas";
   showLegend?: boolean;
   /**
    * v2.8 (§e.1): open the map zoomed to this table (guest maps —

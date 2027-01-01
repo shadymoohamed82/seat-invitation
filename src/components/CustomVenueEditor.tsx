@@ -386,6 +386,7 @@ export default function CustomVenueEditor({
       </div>
       <div className="mt-3">
         <SeatMap
+          presentation="canvas"
           tables={preview}
           theme={theme}
           onTableClick={onTableClick}
@@ -509,7 +510,7 @@ export default function CustomVenueEditor({
                 <button
                   type="button"
                   onClick={toggleVip}
-                  className={`${chip} pill-action`}
+                  className={`${chip} btn-secondary`}
                   style={{ borderColor: selected.vip ? theme.gold : `${theme.gold}88`, background: selected.vip ? `${theme.gold}22` : undefined }}
                 >
                   {dict.vip} {selected.vip ? "✓" : ""}
@@ -535,7 +536,7 @@ export default function CustomVenueEditor({
                 type="button"
                 onClick={deleteSelected}
                 disabled={tables.length <= 1}
-                className={`${chip} pill-action mt-4`}
+                className={`${chip} btn-secondary mt-4`}
                 style={{ borderColor: "#8E2438" }}
               >
                 {deleteArming
@@ -576,16 +577,16 @@ export default function CustomVenueEditor({
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={addTable} className={`${chip} pill-action`} style={chipStyle}>
+        <button type="button" onClick={addTable} className={`${chip} btn-secondary`} style={chipStyle}>
           + {dict.editorAddTable}
         </button>
-        <button type="button" onClick={reset} className={`${chip} pill-action`} style={chipStyle}>
+        <button type="button" onClick={reset} className={`${chip} btn-secondary`} style={chipStyle}>
           {dict.editorReset}
         </button>
-        <button type="button" onClick={() => onDone(tables)} className="btn-gold min-h-12 flex-1 rounded-full px-5 text-sm font-bold sm:flex-none">
+        <button type="button" onClick={() => onDone(tables)} className="btn-primary min-h-12 flex-1 rounded-full px-5 text-sm font-bold sm:flex-none">
           {dict.done}
         </button>
-        <button type="button" onClick={onCancel} className={`${chip} pill-action`} style={chipStyle}>
+        <button type="button" onClick={onCancel} className={`${chip} btn-secondary`} style={chipStyle}>
           {dict.dismiss}
         </button>
       </div>

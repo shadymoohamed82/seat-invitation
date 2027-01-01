@@ -246,7 +246,7 @@ export default function SamplePreview({
     <div
       data-sample-world={world.key}
       data-sample-layout={world.layout}
-      className="world-card overflow-hidden rounded-[1.75rem] px-4 pb-10 pt-6 text-center"
+      className="world-card overflow-hidden rounded-3xl text-center"
       style={worldStyle}
     >
       <WeddingSampleCeremony
@@ -262,7 +262,7 @@ export default function SamplePreview({
     <div
       data-sample-world={world.key}
       data-sample-layout={world.layout}
-      className="world-card overflow-hidden rounded-[1.75rem] px-4 pb-10 pt-6 text-center"
+      className="world-card overflow-hidden rounded-3xl text-center"
       style={worldStyle}
     >
       <OccasionSampleCeremony
@@ -300,9 +300,9 @@ export default function SamplePreview({
       data-sample-world={world.key}
       data-sample-layout={world.layout}
       data-sample-masthead
-      className="overflow-hidden rounded-[1.75rem] text-center"
+      className="overflow-hidden rounded-3xl text-center"
     >
-      <InvitationMasthead
+      <InvitationMasthead namesHeadingLevel={2}
         event={sampleEvent}
         venue={null}
         theme={{
@@ -350,7 +350,7 @@ export default function SamplePreview({
         <div className="text-center">
           {step === "invitation" && invitation}
           {step === "rsvp" && (
-            <div className="chrome-card mx-auto max-w-sm p-5 text-start" data-sample-reply>
+            <div className="card mx-auto max-w-sm p-5 text-start" data-sample-reply>
               <p className="eyebrow chrome-accent-strong">{dict.invitationReplyVerb}</p>
               <p className="mt-2 break-words text-xl font-extrabold tracking-tight" dir="auto">{name}</p>
               <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.worldRsvpLine}</p>
@@ -360,7 +360,7 @@ export default function SamplePreview({
                     aria-pressed={attending === yes}
                     className="min-h-14 rounded-full border-2 px-4 py-3 text-sm font-bold transition"
                     style={attending === yes
-                      ? { borderColor: "var(--chrome-ink)", background: "color-mix(in srgb, var(--vivid) 22%, var(--chrome-surface))", color: "var(--chrome-ink)" }
+                      ? { borderColor: "var(--chrome-ink)", background: "color-mix(in srgb, var(--w-accent, var(--chrome-ink)) 18%, var(--chrome-surface))", color: "var(--chrome-ink)" }
                       : { borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
                     {yes ? (entry.joyfulReply ? dict.samplePreviewAttending : dict.confirmAttendance) : (entry.joyfulReply ? dict.samplePreviewDeclining : dict.filmCantCome)}
                   </button>
@@ -373,10 +373,10 @@ export default function SamplePreview({
                 <div className="mt-6 text-center">
                   <p className="chrome-ink-2 text-sm">{dict.samplePreviewParty}</p>
                   <div className="mt-2 flex items-center justify-center gap-4">
-                    <button type="button" aria-label={dict.stepperFewer} className="chrome-btn-secondary h-11 w-11 rounded-full font-bold"
+                    <button type="button" aria-label={dict.stepperFewer} className="btn-secondary h-11 w-11 rounded-full font-bold"
                       onClick={() => setParty(Math.max(1, party - 1))}>−</button>
                     <span className="text-xl font-bold" dir="ltr">{party}</span>
-                    <button type="button" aria-label={dict.stepperMore} className="chrome-btn-secondary h-11 w-11 rounded-full font-bold"
+                    <button type="button" aria-label={dict.stepperMore} className="btn-secondary h-11 w-11 rounded-full font-bold"
                       onClick={() => setParty(Math.min(10, party + 1))}>+</button>
                   </div>
                   <p className="mt-1.5 text-sm font-semibold" aria-live="polite">{formatPartyEcho(party, lang)}</p>
@@ -392,7 +392,7 @@ export default function SamplePreview({
             />
           )}
           {step === "meal" && (
-            <div className="chrome-card mx-auto max-w-sm p-5 text-start" data-sample-meal>
+            <div className="card mx-auto max-w-sm p-5 text-start" data-sample-meal>
               <h3 className="text-xl font-extrabold tracking-tight">{dict.chooseYourMeal}</h3>
               <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.samplePreviewMealWhat}</p>
               <div className="mt-4 grid grid-cols-2 gap-4">
@@ -400,7 +400,7 @@ export default function SamplePreview({
                   <button key={m} type="button" onClick={() => setMeal(m)} aria-pressed={meal === m}
                     className="min-h-11 break-words rounded-2xl border-2 p-4 text-center font-semibold transition [overflow-wrap:anywhere]"
                     style={meal === m
-                      ? { borderColor: "var(--chrome-ink)", background: "color-mix(in srgb, var(--vivid) 22%, var(--chrome-surface))", color: "var(--chrome-ink)" }
+                      ? { borderColor: "var(--chrome-ink)", background: "color-mix(in srgb, var(--w-accent, var(--chrome-ink)) 18%, var(--chrome-surface))", color: "var(--chrome-ink)" }
                       : { borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
                     {meal === m && <span aria-hidden className="me-1 font-bold">✓</span>}
                     {m}
@@ -411,7 +411,7 @@ export default function SamplePreview({
           )}
           {(step === "confirmation" || step === "entry-card") && (
             attending === false ? (
-              <div className="chrome-card mx-auto max-w-sm p-6" data-sample-declined>
+              <div className="card mx-auto max-w-sm p-6" data-sample-declined>
                 <p className="break-words text-xl font-extrabold tracking-tight" dir="auto">{name}</p>
                 <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.samplePreviewDeclinedWhat}</p>
               </div>
@@ -425,6 +425,12 @@ export default function SamplePreview({
                 seatLabel={seatLabel}
                 meal={meal}
                 door={step === "entry-card"}
+                theme={def.key === "wedding" ? design.theme : world ? {
+                  bg: world.palette.ground, surface: world.palette.soft,
+                  ink: world.palette.ink, muted: world.palette.muted,
+                  gold: world.palette.accent, goldDeep: world.palette.accent,
+                  burgundy: world.palette.accent,
+                } : undefined}
               />
             )
           )}
@@ -437,7 +443,7 @@ export default function SamplePreview({
           {steps.map((s, i) => (
             <li key={s} aria-current={i === at ? "step" : undefined}
               className="h-2 w-2 rounded-full"
-              style={{ background: i <= at ? "var(--vivid)" : "var(--chrome-line-strong)" }} />
+              style={{ background: i <= at ? "var(--chrome-ink)" : "var(--chrome-line-strong)" }} />
           ))}
         </ol>
         {step === "invitation" && !canNext && (
@@ -445,29 +451,31 @@ export default function SamplePreview({
             {dict.filmTapToOpen}
           </p>
         )}
-        <div className="mt-4 flex items-center justify-between gap-3 px-2 pb-2">
+        {(step !== "invitation" || canNext) && (<div data-sample-next-bar className="sticky bottom-3 z-30 mt-4 flex items-center justify-between gap-3 rounded-full p-1.5" style={{ background: "var(--chrome-surface)", boxShadow: "0 12px 32px -12px rgba(20,16,40,.35), 0 0 0 1px var(--chrome-line)" }}>
           <button type="button" disabled={at === 0} onClick={() => goTo(at - 1)}
-            className="quiet-link inline-flex min-h-11 items-center px-2 text-sm font-semibold disabled:opacity-40">{dict.samplePreviewBack}</button>
+            className="quiet-link inline-flex min-h-11 items-center px-3 text-sm font-semibold disabled:opacity-40">{dict.samplePreviewBack}</button>
           {last ? (
-            <button type="button" onClick={restart} className="btn-gold min-h-11 rounded-full px-5 py-2.5 text-sm font-bold">
+            <button type="button" onClick={restart} className="min-h-14 flex-1 rounded-full px-5 py-2.5 text-base font-extrabold" style={{ background: "var(--chrome-ink)", color: "var(--chrome-surface)" }}>
               {dict.samplePreviewRestart}
             </button>
           ) : (
             <button type="button" disabled={!canNext} onClick={() => goTo(at + 1)}
-              className="btn-gold min-h-11 rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-40">
+              className="min-h-14 flex-1 rounded-full px-5 py-2.5 text-base font-extrabold disabled:opacity-40" style={{ background: "var(--chrome-ink)", color: "var(--chrome-surface)" }}>
               {step === "invitation" ? dict[STEP_LABEL[steps[at + 1]]] : dict.samplePreviewNext}
             </button>
           )}
-        </div>
+        </div>)}
       </div>
       {def.key === "wedding" && (
-        <div className="mt-6">
-          <p className="mb-3 text-center text-sm font-bold">{dict.designCatalogueTitle}</p>
+        <details className="mt-6">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center text-sm font-extrabold underline underline-offset-4 [&::-webkit-details-marker]:hidden">{dict.designCatalogueTitle}</summary>
+          <div className="mt-3">
           <WeddingDesignPicker value={designId} onChange={setDesignId}
             suggestedId={occasion?.designId ?? design.id} sampleName={name} />
-        </div>
+          </div>
+        </details>
       )}
-      <Link href={startHref} className="btn-gold mt-6 flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-center text-sm font-bold">
+      <Link href={startHref} className="mt-6 flex min-h-11 items-center justify-center px-5 py-3 text-center text-sm font-extrabold underline underline-offset-4">
         {dict[startLabelKey]}
       </Link>
     </div>

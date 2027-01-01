@@ -129,6 +129,8 @@ describe("Identity34 union axe fix", () => {
 describe("Identity34 union wiring", () => {
   it("footer callers pass currentPath so the mark is real, not dead code", () => {
     expect(read("src/app/solutions/SolutionView.tsx")).toContain('currentPath="/solutions"');
-    expect(read("src/app/templates/sample/[key]/page.tsx")).toContain('currentPath="/templates"');
+    expect(read("src/app/templates/page.tsx")).toContain('currentPath="/templates"');
+    // Design40 sample: slim bar back to its own door, no footer.
+    expect(read("src/app/templates/sample/[key]/page.tsx")).not.toContain("<PublicFooter");
   });
 });

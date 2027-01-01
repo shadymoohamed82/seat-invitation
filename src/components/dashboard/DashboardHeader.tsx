@@ -59,25 +59,28 @@ export default function DashboardHeader({
   const quiet =
     "quiet-link inline-flex min-h-11 items-center px-1 text-sm font-semibold";
   return (
-    <header className="core-motion core-enter">
+    <header data-work-appbar className="core-motion core-enter">
       {/* Named back (Design32): «‹ My events» in words above the
           occasion name — where-am-I reads My events › occasion,
           never a lone arrow. */}
-      <BackLink href={localizedHref("/home", lang)} label={dict.menuMyEvents} />
-      <div className="flex min-h-12 items-center gap-2">
-        <h1 className="chrome-title min-w-0 flex-1 truncate text-2xl leading-tight" title={demoEventName(event.id, event.name, lang)}>
-          <SansDigits text={demoEventName(event.id, event.name, lang)} />
-        </h1>
+      <div className="flex min-h-11 items-center gap-2">
+        <BackLink href={localizedHref("/home", lang)} label={dict.menuMyEvents} />
+        <span className="flex-1" />
         <div className="flex shrink-0 items-center gap-1">
           <ThemeToggle />
           <LanguageToggle />
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-3">
-        <p className="chrome-ink-2 min-w-0 flex-1 text-[13px] leading-relaxed">
-          {venue ? <>{venueLine(venue, lang)} · </> : null}
-          <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
-        </p>
+      <div className="flex min-h-11 w-full items-center gap-x-3">
+        <div className="min-w-0 flex-1">
+          <h1 style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} className="chrome-title min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[17px] leading-[22px]" title={demoEventName(event.id, event.name, lang)}>
+            <SansDigits text={demoEventName(event.id, event.name, lang)} />
+          </h1>
+          <p className="chrome-ink-2 min-w-0 truncate text-[13px] leading-[18px]">
+            {venue ? <>{venueLine(venue, lang)} · </> : null}
+            <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
+          </p>
+        </div>
         <details ref={moreRef} className="dashboard-more relative shrink-0 lg:hidden">
           <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold [&::-webkit-details-marker]:hidden">
             {dict.menuMore}
@@ -85,7 +88,7 @@ export default function DashboardHeader({
           </summary>
           <nav
             aria-label={dict.menuMore}
-            className="dashboard-more-panel chrome-card absolute end-0 z-30 flex w-52 flex-col p-2"
+            className="dashboard-more-panel card absolute end-0 z-30 flex w-52 flex-col p-2"
           >
             <Link href={settingsHref} id="settings-link" className={quiet}>
               {dict.eventSettings}

@@ -144,7 +144,7 @@ describe("Slice C — reply in-world (presentation only, logic untouched)", () =
     expect(general).toContain("acceptKey");
     expect(general).toContain("declineKey");
     // Invite35 union: the reply form is chrome grammar — vivid
-    // primary, selected choice ink+vivid tint, never btn-gold;
+    // primary, selected choice ink+vivid tint, never btn-primary;
     // the chapter marker/accent stays the world's own.
     expect(general).toContain("replyAccent");
     expect(general).toMatch(/min-h-11[^"]*"[^>]*onClick=\{\(\) => setAttending\(true\)\}|onClick=\{\(\) => setAttending\(true\)\}[^>]*min-h-11/);

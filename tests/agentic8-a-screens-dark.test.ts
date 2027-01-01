@@ -100,7 +100,7 @@ describe("agentic8-a dark matrix defects", () => {
     expect(src).toContain('localStorage.getItem("theme")');
     // Identity33 cloud/night, vivid action — never the old warm
     // ivory ground or the evergreen night.
-    expect(src).toContain('dark ? "#0b1740" : "#eef6ff"');
+    expect(src).toContain('dark ? "#0b1740" : "#f2f7fc"');
     expect(src).toContain('"#c8f542"');
     expect(src).not.toContain("#171310");
     expect(src).not.toContain("#faf6ef");

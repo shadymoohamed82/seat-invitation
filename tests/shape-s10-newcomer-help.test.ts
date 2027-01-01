@@ -132,7 +132,7 @@ describe("S10 empty states teach by example", () => {
     expect(home).not.toContain("<TeachingEmptyState");
     const hero = read("src/app/home/TodayHero.tsx");
     expect(hero).toContain("/templates/sample/wedding");
-    expect(hero.match(/btn-gold/g)).toHaveLength(1);
+    expect(hero.match(/btn-primary/g)).toHaveLength(1);
     expect(home).not.toContain("{dict.homeNoEventsWhat}</p>");
   });
 

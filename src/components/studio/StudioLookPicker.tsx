@@ -131,8 +131,9 @@ export default function StudioLookPicker({
             data-studio-look={look.patternId}
             data-look-world={world}
             onClick={() => onPick(look)}
-            className="overflow-hidden rounded-2xl border text-center shadow-sm transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2"
+            className="overflow-hidden border text-center focus-visible:outline-2"
             style={{
+              borderRadius: 20,
               background: look.theme.bg,
               color: look.theme.ink,
               borderColor: active ? look.theme.gold : `${look.theme.gold}55`,
@@ -147,12 +148,12 @@ export default function StudioLookPicker({
                 {sampleName}
               </span>
               <span className="mt-3 text-sm font-bold">{look.name[lang]}</span>
-              <span className="mt-1 text-xs leading-relaxed"
+              <span className="sys-small mt-1"
                 style={{ color: look.theme.muted }}>
                 {look.why[lang]}
               </span>
               {i === 0 && (
-                <span className="mt-3 rounded-full border px-2.5 py-1 text-[11px] font-bold"
+                <span className="sys-caption mt-3 rounded-full border px-2.5 py-1"
                   style={{
                     borderColor: `${look.theme.gold}88`,
                     color: `color-mix(in srgb, ${look.theme.goldDeep} 60%, ${look.theme.ink})`,

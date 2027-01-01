@@ -73,7 +73,7 @@ export default function ClaimLegacyEvent({ dict }: { dict: Dict }) {
   }
 
   return (
-    <section className="chrome-card mt-8 p-5" aria-label={dict.homeClaimTitle}>
+    <section className="card mt-8 p-5" aria-label={dict.homeClaimTitle}>
       <h2 className="chrome-title text-2xl">{dict.homeClaimTitle}</h2>
       <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">
         {dict.homeClaimWhat}
@@ -89,7 +89,7 @@ export default function ClaimLegacyEvent({ dict }: { dict: Dict }) {
           autoComplete="off"
           spellCheck={false}
           dir="ltr"
-          className="chrome-input w-full rounded-full px-4 py-3"
+          className="field w-full rounded-full px-4 py-3"
         />
         </RoomField>
         </div>
@@ -97,7 +97,7 @@ export default function ClaimLegacyEvent({ dict }: { dict: Dict }) {
           type="button"
           disabled={busy || !link.trim()}
           onClick={() => void claim()}
-          className="chrome-btn-secondary rounded-full px-5 py-3 text-sm font-semibold"
+          className="btn-secondary rounded-full px-5 py-3 text-sm font-semibold"
         >
           {dict.homeClaimAction}
         </button>

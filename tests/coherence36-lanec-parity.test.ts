@@ -92,7 +92,7 @@ describe("one state frame, one masthead", () => {
 });
 
 describe("door one-job chrome", () => {
-  it("door facts are sans, cards are chrome-card", () => {
+  it("door facts are sans, cards are card", () => {
     for (const f of [
       "src/components/door/door-shell.tsx",
       "src/components/door/door-scan-sections.tsx",

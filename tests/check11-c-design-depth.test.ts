@@ -11,7 +11,7 @@ describe("check11-c design depth: frame, single gold, event breadcrumb, skeleton
   });
   it("nav pill is single-gold: Create ring yields when Create is active or inside an event", () => {
     const h = read("src/components/NavSpine.tsx");
-    expect(h).toContain('d.id === "create" && active !== "create" && !insideEvent');
+    expect(h).not.toContain("vividNext"); // Design40: nav is quiet chrome, page owns vivid
     const css = read("src/app/globals.css");
     expect(css).toContain(".wayfinding-link.is-active.is-next");
   });
@@ -49,7 +49,7 @@ describe("check11-c design depth: frame, single gold, event breadcrumb, skeleton
     expect(d).toContain("href={duplicateHref}");
     expect(d).toContain("isDemo ? dict.demoUseSetup : dict.duplicateEvent");
     expect(d).toContain("min-h-11");
-    expect(d.match(/btn-gold/g) ?? []).toHaveLength(0);
+    expect(d.match(/btn-primary/g) ?? []).toHaveLength(0);
     expect(d).not.toContain("FrameNavItem");
     expect(d).not.toContain("host-action-pill");
     expect(d).not.toContain("ScanLine"); // door is a room, not a header pill

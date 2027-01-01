@@ -57,7 +57,7 @@ export default function WalkinPolicyForm({
     ["closed", dict.rushPolicyClosed, dict.rushPolicyClosedWhy],
   ] as const;
   return (
-    <section className="chrome-card mt-4 p-5"
+    <section className="card mt-4 p-5"
       aria-label={dict.rushPolicy}>
       <span className="eyebrow chrome-ink-2">{dict.rushPolicy}</span>
       <div className="mt-3 space-y-2" role="radiogroup" aria-label={dict.rushPolicy}>

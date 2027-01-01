@@ -27,7 +27,7 @@ export function VerdictLine({
   dataAttrs?: Record<string, string | boolean>;
 }) {
   return (
-    <p {...dataAttrs} className="mt-1 text-[22px] font-semibold leading-snug">
+    <p {...dataAttrs} className="sys-verdict mt-1">
       {children}
     </p>
   );
@@ -36,7 +36,7 @@ export function VerdictLine({
 /** The one fact line under a verdict: unit-carrying, quiet. */
 export function FactLine({ children }: { children: ReactNode }) {
   return (
-    <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{children}</p>
+    <p className="sys-fact">{children}</p>
   );
 }
 
@@ -65,7 +65,7 @@ export function StateNotice({
     <div
       role={tone === "danger" ? "alert" : "status"}
       data-state-notice={tone}
-      className={`core-enter chrome-card border-s-4 p-4 text-sm font-semibold leading-relaxed ${className}`}
+      className={`core-enter card border-s-4 p-4 text-sm font-semibold leading-relaxed ${className}`}
       style={{ borderInlineStartColor: NOTICE_EDGE[tone] }}
     >
       {children}
@@ -79,7 +79,7 @@ export function StateNotice({
  * glaring in dark mode. 44px floor via min-h-11 + py-3.
  */
 export const roomFieldClass =
-  "min-h-11 w-full rounded-xl border border-[var(--chrome-line)] bg-[var(--chrome-surface)] px-4 py-3 text-[var(--chrome-ink)]";
+  "field w-full";
 
 /** Quiet helper text under a field/section — token ink-2
  * (6.57:1), never opacity-faded ink that drops under AA. */
@@ -118,7 +118,7 @@ export function RoomField({
     <div>
       <label htmlFor={id} className="eyebrow block">{label}</label>
       <div className="mt-2">{field}</div>
-      {hint && <p id={`${id}-hint`} className="chrome-ink-2 mt-1 text-sm leading-relaxed">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="sys-fact">{hint}</p>}
       {error && (
         <p id={`${id}-error`} role="alert"
           className="mt-1 text-sm font-semibold leading-relaxed"
@@ -148,7 +148,7 @@ export function PasswordToggle({ shown, onToggle, showLabel, hideLabel }: {
 }) {
   return (
     <button type="button" aria-pressed={shown} onClick={onToggle}
-      className="pill-action shrink-0 rounded-full border px-4 py-2 text-sm font-semibold">
+      className="btn-secondary shrink-0">
       {shown ? hideLabel : showLabel}
     </button>
   );

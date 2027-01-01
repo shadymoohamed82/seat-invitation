@@ -121,15 +121,15 @@ export default function LinksPanel({
           no copy sheet below — the host reopens it first, or guests
           only ever meet the closed screen (Recovery2 B). */}
       {(!isGeneral || event.generalOpen) && (
-      <div data-share-sticky className="sticky top-3 z-20 mt-4">
+      <div data-share-sticky data-work-sticky className="sticky z-20 mt-4">
         {isGeneral ? (
           <a href={generalWhatsAppHref()} target="_blank" rel="noreferrer"
-            className="btn-gold flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
+            className="btn-primary flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
             {dict.shareOneLink}<span className="sr-only"> {dict.opensWhatsApp}</span>
           </a>
         ) : (
           <a href="#links"
-            className="btn-gold flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
+            className="btn-primary flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
             {dict.shareGuestLinks}
           </a>
         )}

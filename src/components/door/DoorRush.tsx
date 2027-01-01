@@ -163,7 +163,7 @@ export function WalkInLane({
                 {hallSections.map((s) => (
                   <button key={s.id} type="button" aria-pressed={sectionId === s.id}
                     onClick={() => setSectionId(s.id)}
-                    className={sectionId === s.id ? "btn-gold min-h-12 flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "min-h-12 flex-1 rounded-full border-2 px-4 py-2.5 text-sm font-semibold"}>
+                    className={sectionId === s.id ? "min-h-12 flex-1 rounded-full bg-[var(--chrome-ink)] px-4 py-2.5 text-sm font-bold text-[var(--chrome-bg)]" : "min-h-12 flex-1 rounded-full border-2 px-4 py-2.5 text-sm font-semibold"}>
                     {lang === "ar" ? s.labelAr : s.labelEn}
                   </button>
                 ))}
@@ -171,7 +171,7 @@ export function WalkInLane({
             </fieldset>
           )}
           <button type="button" onClick={submit} disabled={busy || !name.trim() || (!!hallSections && !sectionId)}
-            className="btn-gold mt-4 min-h-12 w-full rounded-full px-6 py-3 text-base font-bold disabled:opacity-50">
+            className="mt-4 min-h-14 w-full rounded-full border-2 px-6 py-3 text-base font-bold disabled:opacity-50">
             {dict.rushWalkInRecord}
           </button>
         </>

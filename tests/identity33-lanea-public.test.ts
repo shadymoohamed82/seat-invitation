@@ -26,18 +26,18 @@ const contrast = (a: string, b: string) => {
 };
 
 describe("one identity tokens", () => {
-  it("vivid lime is the one action (btn-gold treatment redefined)", () => {
+  it("vivid lime is the one action (btn-primary, btn-primary deprecated alias)", () => {
     expect(tokens).toContain("--vivid: #c8f542");
     expect(tokens).toContain("--cta-bg: var(--vivid)");
     expect(tokens).not.toContain("--cta-bg: var(--brand-gold)");
-    expect(globals).toMatch(/\.btn-gold,\n\.btn-primary \{[^}]*border-radius: var\(--radius-pill\)/); // Coherence36 Lane D one primary rule
+    expect(globals).toMatch(/\.btn-primary,\n\.btn-primary \{[^}]*border-radius: var\(--radius-pill\)/); // Coherence36 Lane D one primary rule
     expect(contrast("#0a1a05", "#c8f542")).toBeGreaterThanOrEqual(4.5);
   });
   it("cloud light / deep-night dark chrome, AA ink pairs", () => {
-    expect(tokens).toContain("--chrome-bg: #eef6ff");
+    expect(tokens).toContain("--chrome-bg: #f2f7fc");
     expect(tokens).toContain("--chrome-bg: #0b1740");
     expect(tokens).toContain("--chrome-accent-solid: #c8f542");
-    expect(contrast("#06263f", "#eef6ff")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("#06263f", "#f2f7fc")).toBeGreaterThanOrEqual(4.5);
     expect(contrast("#47657c", "#ffffff")).toBeGreaterThanOrEqual(4.5);
     expect(contrast("#eef3ff", "#0b1740")).toBeGreaterThanOrEqual(4.5);
     expect(contrast("#a9bde6", "#1d3170")).toBeGreaterThanOrEqual(4.5);
@@ -52,7 +52,7 @@ describe("one identity tokens", () => {
   });
   it("theme-color + favicon + OG carry the identity", () => {
     const layout = read("src/app/layout.tsx");
-    expect(layout).toContain('"#eef6ff"');
+    expect(layout).toContain('"#f2f7fc"');
     expect(layout).toContain('"#0b1740"');
     expect(layout).not.toContain("#0d231a");
     const fav = read("public/favicon.svg");
@@ -74,9 +74,11 @@ describe("one public chrome", () => {
   it("trust + sample + docs use the public header, not copies/spine/forced-dark", () => {
     expect(read("src/components/trust/TrustChrome.tsx")).toContain("<PublicHeader");
     const sample = read("src/app/templates/sample/[key]/page.tsx");
-    expect(sample).toContain("<PublicHeader");
+    // Design40: sample art owns the screen; one slim bar, no
+    // public header/footer chrome above the invitation.
+    expect(sample).not.toContain("<PublicHeader");
     expect(sample).not.toContain("HostHeader");
-    expect(sample).toContain("<PublicFooter");
+    expect(sample).not.toContain("<PublicFooter");
     const docs = read("src/app/docs/page.tsx");
     expect(docs).toContain("<PublicHeader");
     expect(docs + read("src/app/docs/DocsReference.tsx")).not.toContain('forceDarkModeState: "dark"');
@@ -99,7 +101,7 @@ describe("honest states, one voice", () => {
     expect(err).not.toContain("xmas");
     expect(err).toContain("dict.errorWhy");
     expect(err).toContain("dict.errorNext");
-    expect(err).toContain("btn-gold");
+    expect(err).toContain("btn-primary");
     const global = read("src/app/global-error.tsx");
     expect(global).toContain("#c8f542");
     expect(global).not.toContain("#153222");

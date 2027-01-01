@@ -7,8 +7,8 @@
  * professional setup are quiet disclosures inside Create.
  *
  * Waheed, visible: one distinct element — Create carries the
- * single vivid pill (the next step) and yields it only when
- * Create itself is where you are; choice diet — five places,
+ * quiet wayfinding only — the screen's one vivid primary
+ * belongs to the page's next step, never to chrome; choice diet — five places,
  * menus of three-to-five named rooms; where-am-I — the active
  * destination is lit with aria-current, never colour alone.
  * Persona words follow the variant; a couple's spine has no
@@ -61,16 +61,13 @@ function useHash(): string {
 }
 
 function SpineMenu({
-  destination, label, itemLabel, active, vividNext, open, onToggle, onClose,
+  destination, label, itemLabel, active, open, onToggle, onClose,
   currentHref,
 }: {
   destination: SpineDestination;
   label: string;
   itemLabel: (key: SpineDestination["labelKey"]) => string;
   active: boolean;
-  /** Single vivid next step; yields inside one event, where that
-      event's work — never "create another" — is the next step. */
-  vividNext: boolean;
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
@@ -119,7 +116,6 @@ function SpineMenu({
         label={<>{label}<ChevronDown aria-hidden="true" size={14} className="spine-chevron" data-open={open || undefined} /></>}
         Icon={ICONS[destination.id]}
         active={active}
-        next={vividNext}
         onClick={onToggle}
         onKeyDown={onTriggerKey}
         buttonRef={triggerRef}
@@ -165,7 +161,6 @@ export default function NavSpine({
   const rootRef = useRef<HTMLDivElement>(null);
   const copy = SPINE_COPY[lang];
   const active = activeSpineId(pathname, hash);
-  const insideEvent = pathname.startsWith("/events/") && pathname !== "/events/new";
   const destinations = spineDestinations(variant);
   const deep = pathname.split("/").filter(Boolean).length > 1;
 
@@ -195,7 +190,6 @@ export default function NavSpine({
                   label={copy[d.labelKey]}
                   itemLabel={(key) => copy[key]}
                   active={active === d.id}
-                  vividNext={d.id === "create" && active !== "create" && !insideEvent}
                   open={openId === d.id}
                   onToggle={() => setOpenId(openId === d.id ? null : d.id)}
                   onClose={() => setOpenId(null)}
@@ -208,7 +202,6 @@ export default function NavSpine({
                   label={copy[d.labelKey]}
                   Icon={ICONS[d.id]}
                   active={active === d.id}
-                  next={d.id === "create" && active !== "create" && !insideEvent}
                 />
               )}
             </li>

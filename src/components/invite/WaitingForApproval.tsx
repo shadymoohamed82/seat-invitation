@@ -32,7 +32,7 @@ export default function WaitingForApproval({
   const { dict } = useLang();
   void theme;
   return (
-    <section className="chrome-card rise mx-auto mt-4 max-w-md p-6 text-center">
+    <section className="card rise mx-auto mt-4 max-w-md p-6 text-center">
       <p className="eyebrow chrome-ink-2">{dict.waitingTitle}</p>
       <h2 className="font-extrabold tracking-tight mt-2 text-3xl">
         {dict.waitingSeat
@@ -53,7 +53,7 @@ export default function WaitingForApproval({
         <button
           type="button"
           onClick={onBackToMap}
-          className="chrome-btn-secondary mx-auto mt-5 flex min-h-11 items-center justify-center px-5 py-2.5 text-sm"
+          className="btn-secondary mx-auto mt-5 flex min-h-11 items-center justify-center px-5 py-2.5 text-sm"
         >
           {dict.waitingBackToMap}
         </button>

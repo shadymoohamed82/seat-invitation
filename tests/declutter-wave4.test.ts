@@ -84,7 +84,7 @@ describe("door surfaces stay decluttered (structural)", () => {
     expect(page).not.toContain("TemplateFinder");
     // Exactly one gold primary style site for the starter action
     // (plus halls entry / all-view chips, gated by persona).
-    expect(page.match(/btn-gold/g)?.length).toBeLessThanOrEqual(4);
+    expect(page.match(/btn-primary/g)?.length).toBeLessThanOrEqual(4);
   });
 
   it("/events/new from a door: focus + no demo bleed", () => {
@@ -108,7 +108,7 @@ describe("door surfaces stay decluttered (structural)", () => {
   it("homepage: doors primary, demo proof demoted, no duplicate golds", () => {
     const page = read("src/app/page.tsx");
     // The standalone gold New-event row duplicated every door.
-    expect(page).not.toMatch(/href="\/events\/new"[\s\S]{0,120}btn-gold/);
+    expect(page).not.toMatch(/href="\/events\/new"[\s\S]{0,120}btn-primary/);
     // Demo hero keeps ONE action (guests duplicate removed there).
     expect(page).not.toContain("handoverGoGuests");
     expect(page).toContain("See a sample night"); // Design40 sample link copy replaces heroTryDemo on landing

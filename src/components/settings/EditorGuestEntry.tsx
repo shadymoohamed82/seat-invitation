@@ -97,7 +97,7 @@ export default function EditorGuestEntry(props: EntryProps) {
               href={generalLink}
               target="_blank"
               rel="noreferrer"
-              className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold"
+              className="btn-primary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold"
               data-editor-open-real
             >
               {entry.openRealLabel}
@@ -118,14 +118,14 @@ export default function EditorGuestEntry(props: EntryProps) {
         ) : entry.state === "private" ? (
           <Link
             href={`/events/${props.eventId}/guests`}
-            className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold"
+            className="btn-primary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold"
           >
             {entry.guestListLabel}
           </Link>
         ) : (
           <Link
             href={`/events/${props.eventId}#links`}
-            className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold"
+            className="btn-primary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold"
           >
             {entry.linksLabel}
           </Link>

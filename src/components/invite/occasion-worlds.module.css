@@ -36,8 +36,8 @@ html[dir="rtl"] .facts {
 /* ——— World material (the whole invitation sheet) ——— */
 .world {
   position: relative;
-  border-radius: 30px;
-  padding: 0.85rem 0.85rem 2.2rem;
+  border-radius: 24px;
+  padding: 0 0 1.5rem;
   overflow: hidden;
   isolation: isolate;
   box-shadow: 0 30px 60px -32px rgba(20, 8, 24, 0.55);
@@ -90,21 +90,18 @@ html[dir="rtl"] .facts {
 /* Hero card inside the material. */
 .heroCard { background: transparent; box-shadow: none; }
 .worldEngagement .heroCard {
-  border-radius: 999px 999px 26px 26px;
-  border: 1px solid color-mix(in srgb, var(--occ-accent) 38%, transparent);
-  background: linear-gradient(180deg, rgba(255, 248, 236, 0.82), rgba(255, 217, 230, 0.45));
+  border-radius: 24px;
+  border: 0;
+  background: linear-gradient(180deg, rgba(255, 248, 236, 0.55), rgba(255, 217, 230, 0.25));
 }
-.worldEngagement .heroCard::after {
-  /* Garden arch, drawn inside the card edge. */
-  content: ""; position: absolute; inset: 12px; pointer-events: none;
-  border: 1px solid color-mix(in srgb, var(--occ-accent) 34%, transparent);
-  border-radius: 999px 999px 20px 20px;
-}
-.worldBirthday .heroCard { border: 0; border-radius: 26px; color: #fff8ec; }
+.worldBirthday { border-radius: 8px; }
+.worldBirthday .heroCard { border: 0; border-radius: 8px; color: #fff8ec; }
 .worldBirthday [data-part="photo"] { background: #fff8ec; padding-bottom: 0.6rem; }
 .worldGraduation .heroCard {
-  border-radius: 18px;
-  border: 1px solid color-mix(in srgb, var(--occ-accent) 55%, transparent);
+  border-radius: 6px;
+  border: 1.5px solid color-mix(in srgb, var(--occ-accent) 55%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--occ-accent) 40%, transparent);
+  outline-offset: -10px;
   background: linear-gradient(180deg, rgba(42, 26, 110, 0.55), rgba(16, 10, 46, 0.35));
   box-shadow: 0 0 44px -12px rgba(109, 75, 216, 0.75);
 }
@@ -207,14 +204,15 @@ html[dir="rtl"] .quietCount { letter-spacing: 0; }
 
 /* ——— Chapters in the world's material ——— */
 .world [data-chapter]:not([data-chapter="close"]) {
-  border-radius: 22px;
-  padding: 1.6rem 1.25rem 1.4rem;
+  border-radius: 20px;
+  padding: 1.4rem 1.25rem 1.25rem;
+  margin-top: 1.25rem;
 }
 .worldEngagement [data-chapter]:not([data-chapter="close"]) {
   background: linear-gradient(180deg, rgba(255, 248, 236, 0.72), rgba(255, 217, 230, 0.4));
   border: 1px solid color-mix(in srgb, var(--occ-accent) 30%, transparent);
-  border-radius: 999px 999px 22px 22px;
-  padding-top: 2.4rem;
+  border-radius: 24px;
+  padding-top: 1.6rem;
 }
 .worldBirthday [data-chapter]:not([data-chapter="close"]) {
   color: #571f10;
@@ -262,4 +260,14 @@ html[dir="rtl"] .progNumeral {
 @media (prefers-reduced-motion: reduce) {
   .ringL, .ringR, .confettiBurst, .stageGlow { animation: none; }
   .ticket, html[dir="rtl"] .ticket { transform: none; }
+}
+
+/* Design40: sealed object + opened hero own the first screen;
+   one 56px pill at the foot (JSX), chapters one compact scroll. */
+.world [data-occasion-sealed] { display: flex; flex-direction: column;
+  min-height: calc(100dvh - var(--guest-top, 7.5rem)); }
+.world [data-part="card"] { min-height: calc(100dvh - var(--guest-top, 7.5rem) - 1rem); }
+@media (min-width: 768px) {
+  .world [data-occasion-sealed], .world [data-part="card"] {
+    min-height: min(calc(100dvh - var(--guest-top, 7.5rem)), 52rem); }
 }

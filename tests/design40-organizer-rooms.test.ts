@@ -190,7 +190,10 @@ describe("S1 — Today fold + Home More + gold primary (Rebuild38)", () => {
   it("composer: one More disclosure on Home, one gold primary, verdict replaces purpose stack", () => {
     const dash = read("src/components/Dashboard.tsx");
     expect(dash).toContain("data-home-primary");
-    expect(dash.match(/btn-gold/g)).toHaveLength(2);
+    // Home primary + Night primary (two mutually exclusive branches:
+    // not-ready fixes Guests, ready opens door — one renders).
+    expect(dash.match(/btn-primary/g)).toHaveLength(3);
+    expect(dash.match(/data-night-primary/g)).toHaveLength(2);
     expect(dash).toContain("data-night-primary");
     const place = read("src/components/dashboard/DashboardPlace.tsx");
     expect(place).toContain("verdict");
@@ -212,7 +215,7 @@ describe("S3 — Invitation share-first", () => {
   it("general: sticky gold share, quiet switch, no parallel guests route, no mode war", () => {
     const html = panel("en", "general");
     expect(html).toContain("data-share-sticky");
-    expect(html).toContain("btn-gold");
+    expect(html).toContain("btn-primary");
     expect(html).toContain("private link for each guest instead");
     expect(html).not.toContain("/events/e1/guests");
     expect(html).not.toContain("card-admin");
@@ -236,7 +239,7 @@ describe("S3 — Invitation share-first", () => {
     expect(room).not.toContain("640px");
     expect(room).toContain("#settings-invite");
     expect(room).not.toContain("#settings-wedding-film");
-    expect(room).not.toContain("btn-gold"); // gold is Share, in LinksPanel
+    expect(room).not.toContain("btn-primary"); // gold is Share, in LinksPanel
   });
   it("new dict keys exist EN/AR, AR pure", () => {
     const en = getDict("en") as unknown as Record<string, string>;
@@ -251,5 +254,52 @@ describe("S3 — Invitation share-first", () => {
       expect(ar[k], k).toBeTruthy();
       expect(ar[k].replace(/\{\w+\}/g, ""), k).not.toMatch(/[A-Za-z]/);
     }
+  });
+});
+
+describe("design40 work ground (organizer lane)", () => {
+  const globals = read("src/app/globals.css");
+  const css = globals.slice(globals.indexOf("[data-work-ground] {"));
+  it("flat work ground, no scene gradient; 56 app bar; verdict 24; sticky <=64; fields 48/16", () => {
+    expect(css).toContain("background: var(--work-ground)");
+    expect(css).not.toContain("radial-gradient");
+    expect(css).toContain("min-height: 56px");
+    expect(css).toContain("font-size: 24px");
+    expect(css).toContain("max-height: 64px");
+    expect(css).toContain("font-size: 16px; min-height: 48px");
+  });
+  it("selected ink/deep not lime; notices semantic tokens both themes", () => {
+    expect(css).toContain('[aria-pressed="true"]:not(.btn-primary)');
+    expect(css).toContain("var(--chrome-warning-bg)");
+    expect(css).toContain("var(--chrome-danger-bg)");
+  });
+  it("only owned rooms mount WorkGround", () => {
+    for (const p of ["src/app/home/page.tsx","src/app/team/page.tsx","src/app/operator/page.tsx",
+      "src/app/home/profile/page.tsx","src/app/prepared/page.tsx",
+      "src/app/settings/integrations/page.tsx","src/components/Dashboard.tsx"])
+      expect(read(p), p).toContain("WorkGround");
+  });
+  it("guests: verdict first, zero segments absent, filter scrolls, edit in sheet", () => {
+    const s = read("src/components/guests/GuestsSummary.tsx");
+    expect(s).toContain("data-work-verdict");
+    expect(s).toContain("facts.filter(Boolean)");
+    const f = read("src/components/guests/GuestFilterBar.tsx");
+    expect(f).toContain("data-work-filter");
+    expect(f).not.toContain("btn-primary");
+    const l = read("src/components/guests/GuestListSection.tsx");
+    expect(l).toContain("data-work-row");
+    expect(l).toContain("data-work-sheet");
+  });
+  it("night primary matches verdict; invitation preview capped; one vivid operator/profile", () => {
+    const d = read("src/components/Dashboard.tsx");
+    expect(d).toContain('night?.state === "not-ready"');
+    expect(d).toContain("data-night-door-quiet");
+    expect(read("src/components/dashboard/InvitationRoom.tsx")).toContain("max-h-[480px]");
+    expect(read("src/app/operator/OperatorClient.tsx").match(/btn-primary/g)).toHaveLength(1);
+    expect(read("src/app/home/profile/ProfileEditor.tsx").match(/btn-primary/g)).toHaveLength(1);
+  });
+  it("profile deep card muted ink is deep-surface ink (axe contrast)", () => {
+    expect(read("src/app/home/profile/ProfileIdentitySections.tsx")).toContain("data-work-deep-card");
+    expect(css).toContain("[data-work-deep-card] .chrome-ink-2");
   });
 });

@@ -20,12 +20,10 @@ export default function TodayHero({
   today,
   lang,
   dict,
-  newOccasionLabel,
 }: {
   today: TodayModel;
   lang: Lang;
   dict: Dict;
-  newOccasionLabel: string;
 }) {
   const copy = {
     title: dict.todayTitle, tonight: dict.todayTonight, nextUp: dict.todayNextUp,
@@ -60,15 +58,15 @@ export default function TodayHero({
   return (
     <section
       data-today-hero={next ? next.state : "empty"}
-      className="chrome-card home-anchor mt-4 scroll-mt-8 p-5"
+      className="home-anchor mt-4 scroll-mt-8 border-b pb-5" data-work-verdict-block
       aria-label={copy.title}
     >
-      <p className="eyebrow eyebrow-gold">
+      <p className="eyebrow">
         {next ? (next.state === "tonight" ? copy.tonight : copy.nextUp) : copy.title}
       </p>
       {next ? (
         <>
-          <h2 className="chrome-title mt-2 break-words text-3xl leading-tight [overflow-wrap:anywhere] sm:text-4xl">
+          <h2 data-work-verdict className="chrome-title mt-2 break-words [overflow-wrap:anywhere]">
             <SansDigits text={next.name} />
           </h2>
           <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">
@@ -91,7 +89,7 @@ export default function TodayHero({
         </>
       ) : (
         <>
-          <h2 className="chrome-title mt-2 text-3xl leading-tight sm:text-4xl">
+          <h2 data-work-verdict className="chrome-title mt-2">
             {copy.emptyTitle}
           </h2>
           <p className="chrome-ink-2 mt-1 max-w-xl text-sm leading-relaxed">
@@ -104,7 +102,7 @@ export default function TodayHero({
         <Link
           href={stepHref}
           data-today-next-step={step.kind}
-          className="btn-gold inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
+          className="btn-primary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
         >
           {stepLabel}
         </Link>
@@ -125,14 +123,6 @@ export default function TodayHero({
           <span data-today-step-event className="chrome-ink-2 text-sm font-semibold">
             <bdi>{step.need.eventName}</bdi>
           </span>
-        )}
-        {next && (
-          <Link
-            href="/studio"
-            className="quiet-link inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
-          >
-            {newOccasionLabel}
-          </Link>
         )}
       </div>
     </section>

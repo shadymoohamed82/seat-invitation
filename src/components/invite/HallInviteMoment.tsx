@@ -337,7 +337,7 @@ export default function HallInviteMoment({
               ref={skipRef}
               type="button"
               onClick={skipDoors}
-              className="chrome-btn-secondary absolute bottom-3 end-3 z-10 flex min-h-11 items-center px-4 py-2 text-sm shadow-sm"
+              className="btn-secondary absolute bottom-3 end-3 z-10 flex min-h-11 items-center px-4 py-2 text-sm shadow-sm"
             >
               {dict.hallArrivalSkip}
             </button>
@@ -351,7 +351,7 @@ export default function HallInviteMoment({
           ref={threeDRef}
           type="button"
           onClick={() => setThreeDRequest((n) => n + 1)}
-          className="chrome-btn-secondary mx-auto mt-3 flex min-h-11 items-center px-5 py-2 text-[15px]"
+          className="btn-secondary mx-auto mt-3 flex min-h-11 items-center px-5 py-2 text-[15px]"
         >
           {quietThreeDLabel}
         </button>

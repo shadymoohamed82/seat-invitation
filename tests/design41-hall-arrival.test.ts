@@ -126,7 +126,7 @@ describe("beat 5 — perforated ticket, chrome shape (Invite35)", () => {
     // slot; the wedding arch top is gone from the entry card.
     expect(src).not.toContain("999px 999px");
     expect(src).toContain("data-ticket-art-header");
-    expect(src).toContain("chrome-btn-secondary");
+    expect(src).toContain("btn-secondary");
     // No stub theatre when there is nothing to show at a door —
     // and none while awaiting approval either (Design44: the
     // waiting state hides seat/meal/code/QR until accepted).

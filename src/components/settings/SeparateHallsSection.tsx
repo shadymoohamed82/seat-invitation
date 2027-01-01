@@ -274,7 +274,7 @@ export default function SeparateHallsSection({
     );
   };
   return (
-    <section className="chrome-card mt-4 p-5" aria-label={dict.sepHallsTitle}>
+    <section className="card mt-4 p-5" aria-label={dict.sepHallsTitle}>
       <span className="eyebrow chrome-ink-2">{dict.sepHallsTitle}</span>
       <span className="mt-1 block text-xs chrome-ink-3">{dict.sepHallsHelp}</span>
       <div className="mt-2 space-y-2">

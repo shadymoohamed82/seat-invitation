@@ -574,7 +574,7 @@ export default function TemplatePicker({
           <button
             type="button"
             onClick={onClear}
-            className="pill-action rounded-full border px-4 py-2 text-sm font-bold"
+            className="btn-secondary rounded-full border px-4 py-2 text-sm font-bold"
           >
             {dict.templatesCancel}
           </button>

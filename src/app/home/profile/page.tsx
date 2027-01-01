@@ -6,6 +6,7 @@ import { getOrganizerProfile } from "@/features/organizer";
 import { listBuiltInVenues } from "@/features/seating";
 import HostHeader from "@/components/HostHeader";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
+import WorkGround from "@/components/organizer/WorkGround";
 import HomeSignInForm from "../HomeSignInForm";
 import { authBetterEnabled } from "@/lib/shared/auth-better-mode";
 import SignedInProfile from "./SignedInProfile";
@@ -50,7 +51,7 @@ export default async function OrganizerProfilePage() {
   );
 
   return (
-    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="room-interior rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><WorkGround><main className="room-interior rise mx-auto max-w-3xl px-4 pb-16 pt-8">
       <HostHeader
         eyebrow={dict.brand}
         title={dict.profilePageTitle}
@@ -67,7 +68,7 @@ export default async function OrganizerProfilePage() {
       ) : (
         <SignedInProfileSection accountId={session.account.id} />
       )}
-    </main></OrganizerShell>
+    </main></WorkGround></OrganizerShell>
   );
 }
 

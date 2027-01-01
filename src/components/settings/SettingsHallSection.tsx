@@ -314,7 +314,7 @@ export default function SettingsHallSection({
               onClick={changeVenue}
               disabled={isDemo || venueChanging || !newVenueId || newVenueId === event.venueId}
               aria-busy={venueChanging}
-              className={`pill-action rounded-full border px-4 py-2.5 text-sm font-semibold ${venueChanging ? "btn-shimmer" : "disabled:opacity-40"}`}
+              className={`btn-secondary rounded-full border px-4 py-2.5 text-sm font-semibold ${venueChanging ? "btn-shimmer" : "disabled:opacity-40"}`}
               style={{
                 borderColor: venueChangeArmed ? "var(--chrome-danger)" : "var(--chrome-line-strong)",
                 color: venueChangeArmed ? "var(--chrome-danger)" : undefined,
@@ -368,7 +368,7 @@ export default function SettingsHallSection({
               <button
                 type="button"
                 onClick={removePhoto}
-                className="pill-action rounded-full border px-3 py-1.5 text-xs font-semibold"
+                className="btn-secondary rounded-full border px-3 py-1.5 text-xs font-semibold"
                 style={{ borderColor: "var(--chrome-line-strong)" }}
               >
                 {dict.remove}

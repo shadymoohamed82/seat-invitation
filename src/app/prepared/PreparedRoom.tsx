@@ -115,7 +115,7 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
         ] as const).map(([id, label]) => (
           <a
             key={id} href={`#${id}`}
-            className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
+            className="btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-bold"
           >
             {label}
           </a>
@@ -176,7 +176,7 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
           />
         )}
         {automationWaitingEmpty && (
-          <p data-prepared-empty className="chrome-card p-5 text-sm font-semibold leading-relaxed">
+          <p data-prepared-empty className="card p-5 text-sm font-semibold leading-relaxed">
             {dict.automationInboxEmpty}
           </p>
         )}
@@ -197,7 +197,7 @@ export default function PreparedRoom({ dict, lang, agentOn, automationOn }: {
               {Object.values(agentCopy[lang].capabilities).map((card) => (
                 <li
                   key={card.title}
-                  className="chrome-card rounded-full px-4 py-2 text-sm font-semibold"
+                  className="card rounded-full px-4 py-2 text-sm font-semibold"
                 >
                   {card.title}
                 </li>

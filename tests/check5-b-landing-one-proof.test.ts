@@ -53,7 +53,7 @@ describe("landing: exactly one live-sample proof moment", () => {
     expect(count(page, "dict.demoTryOrganizer")).toBe(0);
     // Quiet labelled secondary; no rival primary, no pill CTA.
     expect(count(landing, "landing-secondary-cta")).toBe(0);
-    expect(count(landing, "btn-gold")).toBe(1); // the one gold is the hero start step
+    expect(count(landing, "btn-primary")).toBe(1); // the one gold is the hero start step
   });
 
   it("proof keeps the demo hall theme; names are the wedding sample", () => {

@@ -55,11 +55,11 @@ describe("declutter round 2", () => {
 
   it("help: numerals are wayfinding, gold means start-here only", () => {
     const page = read("src/app/help/page.tsx");
-    expect(page).not.toContain('className="eyebrow eyebrow-gold">{i + 1}');
+    expect(page).not.toContain('className="eyebrow">{i + 1}');
     expect(page).toContain("data-help-journey");
     // Start-here gold stays in the platform map (one per door).
     const map = read("src/components/trust/PlatformMap.tsx");
-    expect(map).toContain("eyebrow eyebrow-gold");
+    expect(map).toContain("eyebrow");
   });
 
   it("constants: no internal copy, guest surfaces untouched here", () => {

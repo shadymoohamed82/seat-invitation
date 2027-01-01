@@ -53,7 +53,7 @@ export default function SettingsGuestsSection({
   const { dict } = useLang();
   if (!seatingNow && !generalLink) return null;
   return (
-        <div className="chrome-card mt-4 space-y-6 p-5">
+        <div className="card mt-4 space-y-6 p-5">
           {/* v2.8 Wave 2 (control dial, §c.1): one setting, two modes,
               named in plain words. Instant is the default and the
               product as it works today; Approval sends every pick to

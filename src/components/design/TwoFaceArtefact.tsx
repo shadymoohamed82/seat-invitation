@@ -80,7 +80,7 @@ export default function TwoFaceArtefact({
           href={organizer ? ctaOrganizerHref : ctaGuestHref}
           data-landing-primary
           data-cta-face={face}
-          className="btn-gold inline-flex min-h-[56px] items-center gap-2 rounded-full px-8 py-3.5 text-base font-bold"
+          className="btn-primary inline-flex min-h-[56px] items-center gap-2 rounded-full px-8 py-3.5 text-base font-bold"
         >
           <span>{organizer ? copy.ctaOrganizer : copy.ctaGuest}</span>
           <ArrowRight className="door-arrow h-5 w-5 shrink-0 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />

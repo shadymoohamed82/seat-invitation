@@ -95,12 +95,12 @@ export default async function SolutionsIndexPage() {
           __html: serializeJsonLd(data),
         }}
       />
-      <main className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
+      <main data-sys="solutions" className="solutions-screen rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
         <PublicHeader dict={dict} lang={lang} currentPath="/solutions" />
-        <header className="relative text-center">
-          <p className="eyebrow eyebrow-gold pt-4 sm:pt-10">{labels.solutions}</p>
-          <h1 className="display-promise display-page mx-auto mt-2 max-w-3xl">{copy.title}</h1>
-          <p className="lede mx-auto mt-3 max-w-xl" style={{ fontSize: "1rem", lineHeight: 1.5 }}>{copy.intro}</p>
+        <header className="relative">
+          <p className="sys-caption pt-4 sm:pt-10">{labels.solutions}</p>
+          <h1 className="sys-title mt-2 max-w-3xl">{copy.title}</h1>
+          <p className="sys-body sys-muted mt-3 max-w-xl">{copy.intro}</p>
         </header>
         <div className="mt-6 space-y-5">
           {SOLUTION_SLUGS.map((slug) => {
@@ -111,7 +111,7 @@ export default async function SolutionsIndexPage() {
             return (
               <Reveal key={slug}>
                 <article
-                  className="solution-world-card chrome-card p-5 sm:p-7"
+                  className="solution-world-card sys-card"
                   data-solution-world={slug}
                   data-world={occasion.layout}
                   style={{
@@ -126,7 +126,7 @@ export default async function SolutionsIndexPage() {
                   <Link
                     href={sampleHrefFor(solution.sample, lang)}
                     data-world-action="guest"
-                    className="mx-auto block max-w-[19rem] sm:max-w-md"
+                    className="block max-w-[19rem] sm:max-w-md"
                   >
                     <span className="sr-only">
                       {`${journey.previewLabel}: ${world.eyebrow} — `}
@@ -138,15 +138,15 @@ export default async function SolutionsIndexPage() {
                       openLabel={journey.previewLabel}
                     />
                   </Link>
-                  <p className="eyebrow mt-3 text-center" style={{ color: "var(--w-accent)" }}>
+                  <p className="sys-caption mt-3" style={{ color: "var(--w-accent)" }}>
                     {world.eyebrow}
                   </p>
-                  <h2 className="mt-2 text-center font-serif text-2xl font-semibold">{world.title}</h2>
-                  <p className="mt-3 text-center font-semibold">{journey.who}</p>
-                  <p className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+                  <h2 className="sys-heading mt-2">{world.title}</h2>
+                  <p className="sys-body mt-3 font-semibold">{journey.who}</p>
+                  <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
                     <Link
                       href={localizedHref(solution.path, lang)}
-                      className="solution-world-open inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
+                      className="sys-link"
                       style={{ color: "var(--w-ink)" }}
                     >
                       {lang === "ar" ? `افتح ${world.eyebrow}` : `Open ${world.eyebrow}`}{" "}
@@ -162,24 +162,24 @@ export default async function SolutionsIndexPage() {
             own, not a footer afterthought: engagement, katb
             kitab and henna are how many couples first arrive. */}
         <Reveal>
-          <article className="solution-world-card chrome-card mt-6 p-5 text-center sm:p-7">
-            <p className="eyebrow eyebrow-gold">{labels.egyptOccasions}</p>
+          <article className="solution-world-card sys-card mt-6">
+            <p className="sys-caption">{labels.egyptOccasions}</p>
             {/* Efficiency37: framed honestly beside the launch
                 invitations — engagement is one of them; katb
                 kitab and henna sit alongside, not sold as
                 launch occasions. */}
-            <p data-egypt-framing className="chrome-ink-2 mx-auto mt-2 max-w-xl text-sm leading-relaxed">
+            <p data-egypt-framing className="sys-small sys-muted mt-2 max-w-xl">
               {lang === "ar"
                 ? "الخطوبة من دعوات الإطلاق، وكتب الكتاب والحنة جنبها للي ليلتهم ماشية كده — كل واحدة في عالمها."
                 : "Engagement is one of the launch invitations; katb kitab and henna sit alongside it for couples whose celebration runs that way — each in its own world."}
             </p>
-            <h2 className="chrome-title mt-2 text-2xl">
+            <h2 className="sys-heading mt-2">
               {EGYPT_OCCASIONS_INDEX[lang].title}
             </h2>
             <p className="mt-4">
               <Link
                 href={localizedHref(EGYPT_OCCASIONS_PATH, lang)}
-                className="solution-world-open inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
+                className="sys-link"
               >
                 {lang === "ar" ? `افتح ${labels.egyptOccasions}` : `Open ${labels.egyptOccasions}`}{" "}
                 <span aria-hidden="true" className="inline-block rtl:-scale-x-100">›</span>

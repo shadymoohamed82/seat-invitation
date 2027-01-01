@@ -39,7 +39,7 @@ export function PlatformMap({
 }) {
   const ar = lang === "ar";
   return (
-    <section id="system-map" className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
+    <section id="system-map" className="trust-section card scroll-mt-8 p-5 sm:p-6">
       <h2 className="chrome-title text-2xl">{ar ? TITLE.ar : TITLE.en}</h2>
       <div className="mt-5 space-y-7">
         {PLATFORM_MAP.map((door) => {
@@ -60,13 +60,13 @@ export function PlatformMap({
                       data-map-primary={d.primary ? door.id : undefined}
                       className={
                         d.primary
-                          ? "chrome-card flex min-h-11 flex-col justify-center rounded-xl px-3 py-2 hover:underline"
+                          ? "card flex min-h-11 flex-col justify-center rounded-xl px-3 py-2 hover:underline"
                           : "flex min-h-11 flex-col justify-center rounded-xl px-3 py-2 hover:underline"
                       }
                     >
                       <span className="text-sm font-semibold">
                         {d.primary && (
-                          <span className="eyebrow eyebrow-gold me-2">
+                          <span className="eyebrow me-2">
                             {ar ? START_HERE.ar : START_HERE.en}
                           </span>
                         )}

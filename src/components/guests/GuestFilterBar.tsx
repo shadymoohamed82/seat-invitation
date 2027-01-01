@@ -62,7 +62,7 @@ function SecondarySelect({
         aria-label={label}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
-        className="min-h-11 max-w-44 rounded-full border bg-transparent px-3 py-2 text-sm"
+        className="min-h-12 max-w-44 rounded-xl border bg-transparent px-3 py-2 text-base"
         style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
       >
         <option value="">{anyLabel}</option>
@@ -116,19 +116,14 @@ export default function GuestFilterBar({
   );
   const chipStyle = (selected: boolean) =>
     selected
-      ? { background: "var(--chrome-accent-solid)", color: "var(--ink-on-gold)", borderColor: "var(--chrome-accent-solid)" }
+      ? { background: "var(--scene-deep)", color: "var(--scene-deep-ink)", borderColor: "var(--scene-deep)" }
       : { borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" };
   const hasSecondary =
     options.meals !== null || options.tables !== null || options.groups !== null;
 
   return (
-    <div
-      className="sticky top-0 z-20 -mx-5 mt-4 border-y px-5 py-3"
-      style={{
-        background: "var(--neutral-1)",
-        borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))",
-      }}
-    >
+    <div data-work-filter className="mt-4 border-y py-3"
+      style={{ borderColor: "var(--chrome-line)" }}>
       <div className="flex items-center gap-2">
       <div className="relative min-w-0 flex-1">
         <input
@@ -137,7 +132,7 @@ export default function GuestFilterBar({
           onChange={(e) => onFilterChange({ ...filter, query: e.target.value })}
           placeholder={dict.guestFilterSearch}
           aria-label={dict.guestFilterSearch}
-          className="min-h-11 w-full rounded-full border bg-transparent py-2 pe-11 ps-4 text-base"
+          className="min-h-12 w-full rounded-xl border bg-transparent py-2 pe-11 ps-4 text-base"
           style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         />
         {filter.query !== "" && (
@@ -157,7 +152,7 @@ export default function GuestFilterBar({
           data-add-guests-button
           aria-expanded={addOpen}
           onClick={onAddGuests}
-          className="btn-gold min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-bold"
+          className="btn-secondary min-h-12 shrink-0 rounded-full px-4 py-2 text-sm font-bold"
         >
           {dict.guestsAdd}
         </button>

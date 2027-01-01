@@ -45,7 +45,7 @@ const HallInviteMoment = dynamic(() => import("./HallInviteMoment"), {
   ssr: false,
   loading: () => (
     <DelayedLoading>
-      <div aria-hidden className="chrome-card mx-auto mt-6 w-full max-w-md p-4">
+      <div aria-hidden className="card mx-auto mt-6 w-full max-w-md p-4">
         <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
         <Skeleton className="mx-auto mt-4 h-11 w-48 rounded-full" />
       </div>
@@ -228,7 +228,7 @@ export default function InviteScreen({
   // No .rise on the section: its fill-both transform would trap
   // the fixed reply bar below the fold (containing block).
   return (
-    <section className={`night-curtain mt-4 text-center ${!openingClosed && repliesOpen && !filmBlocksReply ? "pb-44" : musicPresent ? "pb-24" : ""}`} style={curtainVars}>
+    <section className={`night-curtain mt-4 text-center ${!openingClosed && repliesOpen && !filmBlocksReply ? "pb-44" : musicPresent ? "pb-24" : ""}`} style={{ ...curtainVars, "--guest-top": "7.5rem" } as React.CSSProperties}>
       {/* Market journey: film on = the film is the invitation;
           the masthead must not repeat its names/date above it.
           The guest's own name still greets them under the film. */}
@@ -251,7 +251,7 @@ export default function InviteScreen({
           time, its entrance and its note. The payload carries only
           this hall; [] means the host has not assigned one yet. */}
       {event.hallSections && (
-        <div className="chrome-card mx-auto mt-6 max-w-sm p-4 text-start">
+        <div className="card mx-auto mt-6 max-w-sm p-4 text-start">
           {event.hallSections[0] ? (
             <>
               <p className="font-semibold">
@@ -308,7 +308,7 @@ export default function InviteScreen({
           surface, not fixed white — on the Summit Hall's dark
           background, ivory text on a white card read at ~1.4:1. */}
       {repliesOpen && guest.mode === "assigned" && seatsSummary ? (
-        <div className="chrome-card mx-auto mt-6 max-w-md p-4">
+        <div className="card mx-auto mt-6 max-w-md p-4">
           <p className="font-semibold">{dict.yourReservedSeat}</p>
           <p className="chrome-ink-2 mt-1 text-sm">
             {seatsSummary} — {dict.confirmMealOnly}
@@ -334,7 +334,7 @@ export default function InviteScreen({
           masthead, never the seat truth. */}
       {isOccasionCeremony(event.eventType) && !openingClosed && repliesOpen &&
         guest.mode === "assigned" && seatsSummary ? (
-        <div className="chrome-card mx-auto mt-6 max-w-md p-4">
+        <div className="card mx-auto mt-6 max-w-md p-4">
           <p className="font-semibold">{dict.yourReservedSeat}</p>
           <p className="chrome-ink-2 mt-1 text-sm">
             {seatsSummary} — {dict.confirmMealOnly}
@@ -420,8 +420,10 @@ export default function InviteScreen({
       {!filmBlocksReply && repliesOpen && (
         <div
           data-chrome-rsvp
-          className="chrome-card fixed inset-x-4 z-30 mx-auto max-w-md p-3"
+          className="fixed inset-x-4 z-30 mx-auto max-w-md rounded-3xl p-2"
           style={{
+            background: theme.surface, color: theme.ink,
+            boxShadow: `0 0 0 1px ${theme.gold}59, 0 18px 44px -20px rgba(40,30,18,.5)`,
             bottom: musicPresent
               ? "calc(4.75rem + env(safe-area-inset-bottom))"
               : "calc(0.75rem + env(safe-area-inset-bottom))",
@@ -484,14 +486,14 @@ export default function InviteScreen({
       {isDemo && demoDuplicateHref && (
         <div
           data-sample-framing
-          className="chrome-card mx-auto mt-8 max-w-md p-4 text-start"
+          className="card mx-auto mt-8 max-w-md p-4 text-start"
         >
           <p className="chrome-ink-2 text-sm leading-relaxed">
             {dict.demoUseSetupWhat}
           </p>
           <Link
             href={demoDuplicateHref}
-            className="chrome-btn-secondary mt-3 inline-flex min-h-11 items-center px-5 py-2.5 text-sm"
+            className="btn-secondary mt-3 inline-flex min-h-11 items-center px-5 py-2.5 text-sm"
           >
             {dict.demoUseSetup}
           </Link>

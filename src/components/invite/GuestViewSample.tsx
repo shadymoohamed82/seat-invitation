@@ -116,10 +116,10 @@ export default function GuestViewSample({ eventId, embedded = false }: { eventId
         </p>
         <section className="rise mt-4 text-center">
           {!wedding && !occasion && (
-            <InvitationMasthead event={event} venue={venue} theme={theme} replyHref="#sample-reply" />
+            <InvitationMasthead namesHeadingLevel={2} event={event} venue={venue} theme={theme} replyHref="#sample-reply" />
           )}
           {occasion && (
-            <OccasionCeremony event={event} venue={venue} alwaysSealed
+            <OccasionCeremony namesHeadingLevel={2} event={event} venue={venue} alwaysSealed
               rich={ceremonyFeed ? occasionRichFromFeed(localizeCeremonyFeed(ceremonyFeed, lang)) : undefined}
               replyHref="#sample-reply" onOpened={() => setOpened(true)} />
           )}
@@ -127,7 +127,7 @@ export default function GuestViewSample({ eventId, embedded = false }: { eventId
             <HallInviteMoment venue={venue} theme={theme} tables={[]} mode="view" />
           )}
           {wedding && filmKnown && !filmPhase && (
-            <WeddingCeremony event={event} venue={venue} theme={theme} alwaysSealed
+            <WeddingCeremony namesHeadingLevel={2} event={event} venue={venue} theme={theme} alwaysSealed
               rich={ceremonyFeed ? localizeCeremonyFeed(ceremonyFeed, lang) : undefined}
               replyHref="#sample-reply" onOpened={() => setOpened(true)}
               hallMoment={hallMoment} />
@@ -140,7 +140,7 @@ export default function GuestViewSample({ eventId, embedded = false }: { eventId
             hasVenue={venue != null} venuePhoto={venue?.photo ?? null}
             hallMoment={hallMoment} />
           {(opened || (!wedding && !occasion)) && (
-            <div id="sample-reply" className="chrome-card mx-auto mt-10 max-w-sm scroll-mt-6 p-5 text-start">
+            <div id="sample-reply" className="card mx-auto mt-10 max-w-sm scroll-mt-6 p-5 text-start">
               <p className="eyebrow chrome-accent-strong">{dict.invitationReplyVerb}</p>
               <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">{t("sampleReply")}</p>
             </div>

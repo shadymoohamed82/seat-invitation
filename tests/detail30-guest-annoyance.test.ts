@@ -47,8 +47,8 @@ describe("guest fields: errors wired, 16px, right keyboard", () => {
     expect(general).toContain('aria-describedby={nameError ? "rsvp-name-error" : undefined}');
     expect(general).toContain('id="rsvp-name-error"');
     expect(general).toContain('autoComplete="name"');
-    // Invite35 chrome grammar: chrome-input, still 16px.
-    expect(general).toMatch(/chrome-input mt-3 min-h-11 w-full px-4 py-3 text-base/);
+    // Invite35 chrome grammar: field, still 16px.
+    expect(general).toMatch(/field mt-3 min-h-11 w-full px-4 py-3 text-base/);
   });
   it("resend fields 16px, dark-safe, tel keyboard, 44px exits", () => {
     expect(resend).not.toContain("bg-white");
@@ -59,8 +59,8 @@ describe("guest fields: errors wired, 16px, right keyboard", () => {
     expect(resend).toContain("inline-flex min-h-11 items-center");
   });
   it("ask + confirm fields are 16px; meal hint describedby", () => {
-    expect(ask).toContain("chrome-input");
-    expect(ask).toMatch(/chrome-input[^"]*text-base/);
+    expect(ask).toContain("field");
+    expect(ask).toMatch(/field[^"]*text-base/);
     expect(confirm).not.toMatch(/rounded-xl border px-4 py-3"/);
     expect(confirm).toContain('id="meal-required-hint"');
   });

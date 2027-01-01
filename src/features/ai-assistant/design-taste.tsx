@@ -245,7 +245,7 @@ export function AiDesignTaste({
           <button
             type="button"
             onClick={goSaveFirst}
-            className="btn-gold mt-3 min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold"
+            className="btn-primary mt-3 min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold"
           >
             {dict.designSaveFirstVersion}
           </button>
@@ -277,7 +277,7 @@ export function AiDesignTaste({
             type="button"
             disabled={busy}
             onClick={() => void ask()}
-            className="btn-gold mt-3 min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
+            className="btn-primary mt-3 min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
           >
             {dict.designDirectionsAsk}
           </button>
@@ -335,7 +335,7 @@ export function AiDesignTaste({
               type="button"
               disabled={busy}
               onClick={() => void applySelected()}
-              className="btn-gold min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
+              className="btn-primary min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
             >
               {dict.designDirectionApply}
             </button>

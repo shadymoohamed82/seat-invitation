@@ -8,7 +8,7 @@ const general = read("src/components/GeneralLinkForm.tsx");
 describe("Identity33 Lane C — one identity, guest/hall/door/mascot/AI", () => {
   it("scope re-points the one primary contract at vivid, all states", () => {
     expect(css).toContain("--id33-primary: var(--vivid)");
-    expect(css).toContain(".scope :global(.btn-gold)");
+    expect(css).toContain(".scope :global(.btn-primary)");
     expect(css).toContain("background: var(--id33-primary-hover)");
     expect(css).toContain("outline: 3px solid var(--id33-primary-text)");
     expect(css).toContain("prefers-reduced-motion: reduce");
@@ -43,7 +43,7 @@ describe("Identity33 Lane C — one identity, guest/hall/door/mascot/AI", () => 
     // Invite35 union: selected = ink + vivid tint, submit vivid.
     expect(general).toContain("selectedChoice");
     expect(general).toContain("night-cta-gold");
-    expect(general).not.toContain("btn-gold");
+    expect(general).not.toContain("btn-primary");
     // Occasion accent survives inside: marker/border/eyebrow only.
     expect(general).toContain("replyAccent");
     expect(general).toContain("var(--chrome-bg)");

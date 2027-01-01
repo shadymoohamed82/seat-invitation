@@ -101,7 +101,7 @@ export function SkeletonRows({
     <LoadingRegion label={label} className={className}>
       <ul className="space-y-2">
         {Array.from({ length: rows }, (_, i) => (
-          <li key={i} className="skeleton-row chrome-card flex items-center gap-3 p-3">
+          <li key={i} className="skeleton-row card flex items-center gap-3 p-3">
             <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
             <div className="min-w-0 flex-1">
               <Skeleton className="h-4 w-2/5 rounded" />

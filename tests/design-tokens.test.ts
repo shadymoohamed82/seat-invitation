@@ -14,7 +14,7 @@
  * - The #8A1A2D / #B3261E reds: semantic danger tokens, not venue
  *   colours.
  * - globals.css: the brand tokens are DEFINED there (:root vars);
- *   the pin is that .btn-gold consumes the vars, not literals.
+ *   the pin is that .btn-primary consumes the vars, not literals.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -46,12 +46,12 @@ describe("v2.23 tokens — no hardcoded brand hex in themed components", () => {
     expect(code).toContain("previewTheme");
   });
 
-  it("tokens.css defines the brand tokens once and .btn-gold uses them (S9)", () => {
+  it("tokens.css defines the brand tokens once and .btn-primary uses them (S9)", () => {
     const css = read("app/tokens.css") + read("app/globals.css");
     for (const v of ["--brand-gold:", "--brand-ink:", "--brand-ivory:", "--brand-paper:"]) {
       expect(css).toContain(v);
     }
-    const btn = css.slice(css.indexOf("\n.btn-gold,"), css.indexOf(".btn-gold:hover")); // Coherence36 Lane D: one merged primary rule
+    const btn = css.slice(css.indexOf("\n.btn-primary,"), css.indexOf(".btn-primary:hover")); // Coherence36 Lane D: one merged primary rule
     // Rebuild slice B, stronger: the primary is FILLED gold —
     // ink-on-gold pair on the brand-gold fill, never the old
     // dark slab with ivory text and a gold edge.

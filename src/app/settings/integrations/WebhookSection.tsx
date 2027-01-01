@@ -116,7 +116,7 @@ export default function WebhookSection(
   }
 
   return (
-    <section className="chrome-card p-5" aria-labelledby="automation-webhook-title">
+    <section className="card p-5" aria-labelledby="automation-webhook-title">
       <h2 id="automation-webhook-title" className="text-lg font-bold">
         {dict.automationWebhookTitle}
       </h2>
@@ -150,12 +150,12 @@ export default function WebhookSection(
                 id="webhook-url" required type="url" dir="ltr"
                 value={url} placeholder="https://example.com/notes"
                 onChange={(e) => setUrl(e.target.value)}
-                className="chrome-input mt-2 w-full px-4 py-3 text-base"
+                className="field mt-2 w-full px-4 py-3 text-base"
               />
             </div>
             <button
               type="submit" disabled={busy !== null || !url.trim()}
-              className="btn-gold min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+              className="btn-primary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
             >
               {busy === "webhook-add"
                 ? dict.automationWebhookAdding : dict.automationWebhookAdd}
@@ -181,7 +181,7 @@ export default function WebhookSection(
               </p>
               <button
                 type="button"
-                className="chrome-btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+                className="btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
                 onClick={() => void copySecret()}
               >
                 {copied ? dict.automationWebhookCopied : dict.automationWebhookCopy}
@@ -212,7 +212,7 @@ export default function WebhookSection(
                   <div className="flex flex-wrap gap-3">
                     <button
                       type="button" disabled={busy !== null}
-                      className="chrome-btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+                      className="btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
                       onClick={() => void act(endpoint.id, {
                         action: "set_webhook_endpoint_enabled",
                         endpointId: endpoint.id, enabled: !endpoint.enabled,
@@ -224,7 +224,7 @@ export default function WebhookSection(
                     </button>
                     <button
                       type="button" disabled={busy !== null}
-                      className="chrome-btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+                      className="btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
                       onClick={() => void withSecret(`rotate-${endpoint.id}`, {
                         action: "rotate_webhook_endpoint",
                         endpointId: endpoint.id,
@@ -258,7 +258,7 @@ export default function WebhookSection(
                 <select
                   id="webhook-trigger" value={trigger}
                   onChange={(e) => setTrigger(e.target.value)}
-                  className="chrome-input mt-2 w-full px-4 py-3 text-base"
+                  className="field mt-2 w-full px-4 py-3 text-base"
                 >
                   {triggers.map((t) => (
                     <option key={t} value={t}>{triggerLabel(t)}</option>
@@ -272,7 +272,7 @@ export default function WebhookSection(
                 <select
                   id="webhook-endpoint" value={chosenEndpoint}
                   onChange={(e) => setEndpointId(e.target.value)}
-                  className="chrome-input mt-2 w-full px-4 py-3 text-base"
+                  className="field mt-2 w-full px-4 py-3 text-base"
                 >
                   {enabledEndpoints.map((endpoint) => (
                     <option key={endpoint.id} value={endpoint.id}>
@@ -283,7 +283,7 @@ export default function WebhookSection(
               </div>
               <button
                 type="submit" disabled={busy !== null || !chosenEndpoint}
-                className="btn-gold min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+                className="btn-primary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
               >
                 {dict.automationWebhookCreate}
               </button>

@@ -47,7 +47,7 @@ describe("landing demo CTAs land where their labels say", () => {
   });
 
   it("still exactly one gold primary on the landing (the nav)", () => {
-    expect(count(landing, "btn-gold")).toBe(1); // Design40 gold in artefact hero
+    expect(count(landing, "btn-primary")).toBe(1); // Design40 gold in artefact hero
     expect(count(landing, "landing-secondary-cta")).toBe(0); // quiet text sample link
   });
 

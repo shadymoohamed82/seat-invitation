@@ -137,9 +137,9 @@ export default function HallChoicePicker({
               onChange={(e) => set({ hallNoteAr: e.target.value })} />
           </label>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
-            <a href="/halls/new" className="btn-gold rounded-full px-4 py-2 text-sm font-bold">{dict.choiceBuildHall}</a>
+            <a href="/halls/new" className="btn-primary rounded-full px-4 py-2 text-sm font-bold">{dict.choiceBuildHall}</a>
             <button type="button" onClick={scrollToHall}
-              className="pill-action rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--chrome-line-strong)" }}>
+              className="btn-secondary rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--chrome-line-strong)" }}>
               {dict.choicePickReady}
             </button>
           </div>
@@ -148,7 +148,7 @@ export default function HallChoicePicker({
 
       {film.hallChoice === "ready" && (
         <button type="button" onClick={scrollToHall}
-          className="btn-gold mt-3 rounded-full px-4 py-2 text-sm font-bold">
+          className="btn-primary mt-3 rounded-full px-4 py-2 text-sm font-bold">
           {dict.choicePickReady}
         </button>
       )}

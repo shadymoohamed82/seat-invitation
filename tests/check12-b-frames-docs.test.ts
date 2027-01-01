@@ -33,8 +33,8 @@ describe("check12-b frames markup merge: one item, every frame", () => {
     // Single-gold + icon pins from check11-c survive the merge;
     // the occasion bar itself carries no gold (the room's own
     // action owns the filled button).
-    expect(h).toContain('d.id === "create" && active !== "create" && !insideEvent');
-    expect(d.match(/btn-gold/g)).toBeNull();
+    expect(h).not.toContain("vividNext"); // Design40: nav is quiet chrome, page owns vivid
+    expect(d.match(/btn-primary/g)).toBeNull();
   });
   it("rail brand draws the same ArchMark as the wayfinding bar", () => {
     const m = read("src/components/host-menu/HostMenu.tsx");

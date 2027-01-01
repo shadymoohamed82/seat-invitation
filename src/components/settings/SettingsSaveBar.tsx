@@ -13,7 +13,7 @@ export default function SettingsSaveBar({changedCount,saving,saved,save,canSave}
       </p>
       {!canSave && !saving && <span className="chrome-ink-3 hidden text-xs sm:block">{dict.createNeedsDetails}</span>}
       <button type="button" onClick={save} disabled={saving||!canSave} aria-busy={saving}
-        className={`btn-gold shrink-0 rounded-full px-5 py-3 text-sm font-bold tracking-wide ${saving?"btn-shimmer":"disabled:opacity-50"}`}>
+        className={`btn-primary shrink-0 rounded-full px-5 py-3 text-sm font-bold tracking-wide ${saving?"btn-shimmer":"disabled:opacity-50"}`}>
         {saving?<span className="inline-flex items-center gap-2"><PendingSpinner />{dict.pendingSavingSettings}</span>:dict.saveSettings}
       </button>
     </div>

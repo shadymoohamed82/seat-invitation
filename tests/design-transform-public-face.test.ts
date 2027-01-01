@@ -31,7 +31,7 @@ describe("landing — arch doorway, one step, no paragraph wall", () => {
   });
   it("one gold primary stays; how-it-works deleted, nothing-sent once (Design40)", () => {
     const landing = page + read("src/components/design/TwoFaceArtefact.tsx");
-    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "btn-primary")).toBe(1);
     expect(page).not.toContain("data-how-beats"); // dead surface named
     expect(count(page, "data-nothing-sent")).toBe(1);
   });

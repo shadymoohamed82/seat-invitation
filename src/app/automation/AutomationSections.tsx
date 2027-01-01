@@ -86,7 +86,7 @@ export function AutomationWaiting({ dict, lang, data, busy, act }: SectionProps)
   return (
     <div className="space-y-4">
       {waiting.map((run) => (
-        <section key={run.id} className="chrome-card p-5">
+        <section key={run.id} className="card p-5">
           <p className="text-base font-semibold leading-relaxed">
             {triggerLabel(run.eventType)}
           </p>
@@ -99,7 +99,7 @@ export function AutomationWaiting({ dict, lang, data, busy, act }: SectionProps)
           <div className="mt-4 flex flex-wrap gap-3">
             <button
               type="button" disabled={busy !== null}
-              className="btn-gold min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+              className="btn-primary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
               onClick={() => void act(run.id, {
                 action: "decide_run", runId: run.id,
                 decision: "approve", bindingHash: run.bindingHash,
@@ -109,7 +109,7 @@ export function AutomationWaiting({ dict, lang, data, busy, act }: SectionProps)
             </button>
             <button
               type="button" disabled={busy !== null}
-              className="chrome-btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+              className="btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
               onClick={() => void act(run.id, {
                 action: "decide_run", runId: run.id,
                 decision: "reject", bindingHash: run.bindingHash,
@@ -121,7 +121,7 @@ export function AutomationWaiting({ dict, lang, data, busy, act }: SectionProps)
         </section>
       ))}
       {openInbox.map((item) => (
-        <section key={item.id} className="chrome-card p-5">
+        <section key={item.id} className="card p-5">
           <p className="text-base font-semibold leading-relaxed">
             {item.kind === "draft_message"
               ? dict.automationInboxDraft
@@ -138,7 +138,7 @@ export function AutomationWaiting({ dict, lang, data, busy, act }: SectionProps)
           <div className="mt-4 flex flex-wrap gap-3">
             <button
               type="button" disabled={busy !== null}
-              className="btn-gold min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+              className="btn-primary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
               onClick={() => void act(item.id, {
                 action: "triage_inbox", itemId: item.id, status: "done",
               })}
@@ -147,7 +147,7 @@ export function AutomationWaiting({ dict, lang, data, busy, act }: SectionProps)
             </button>
             <button
               type="button" disabled={busy !== null}
-              className="chrome-btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+              className="btn-secondary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
               onClick={() => void act(item.id, {
                 action: "triage_inbox", itemId: item.id, status: "dismissed",
               })}
@@ -170,7 +170,7 @@ export function AutomationWatching({ dict, lang, data, busy, act }: SectionProps
   const [askFirst, setAskFirst] = useState(false);
   return (
     <div className="space-y-6">
-      <section className="chrome-card p-5" aria-label={dict.automationPromise}>
+      <section className="card p-5" aria-label={dict.automationPromise}>
         <p className="text-base font-semibold leading-relaxed">
           {dict.automationPromise}
         </p>
@@ -182,7 +182,7 @@ export function AutomationWatching({ dict, lang, data, busy, act }: SectionProps
         </p>
         <button
           type="button" disabled={busy !== null}
-          className="chrome-btn-secondary mt-4 min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+          className="btn-secondary mt-4 min-h-11 rounded-full px-5 py-3 text-sm font-bold"
           onClick={() => void act("run-now", { action: "run_now" })}
         >
           {busy === "run-now" ? dict.automationRunning : dict.automationRunNow}
@@ -205,7 +205,7 @@ export function AutomationWatching({ dict, lang, data, busy, act }: SectionProps
         ) : (
           <div className="mt-4 space-y-4">
             {data.rules.map((rule) => (
-              <section key={rule.id} className="chrome-card p-5">
+              <section key={rule.id} className="card p-5">
                 <p className="text-base font-semibold leading-relaxed">
                   <bdi>{ruleLabel(rule)}</bdi>
                 </p>
@@ -223,7 +223,7 @@ export function AutomationWatching({ dict, lang, data, busy, act }: SectionProps
                 </p>
                 <button
                   type="button" disabled={busy !== null}
-                  className="chrome-btn-secondary mt-4 min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+                  className="btn-secondary mt-4 min-h-11 rounded-full px-5 py-3 text-sm font-bold"
                   onClick={() => void act(rule.id, {
                     action: "set_rule_enabled",
                     ruleId: rule.id, enabled: !rule.enabled,
@@ -237,7 +237,7 @@ export function AutomationWatching({ dict, lang, data, busy, act }: SectionProps
         )}
       </section>
 
-      <section className="chrome-card p-5" aria-labelledby="automation-create-title">
+      <section className="card p-5" aria-labelledby="automation-create-title">
         <h3 id="automation-create-title" className="text-base font-bold">
           {dict.automationCreateTitle}
         </h3>
@@ -259,7 +259,7 @@ export function AutomationWatching({ dict, lang, data, busy, act }: SectionProps
               id="automation-name" required maxLength={80} value={name}
               placeholder={dict.automationNameHint}
               onChange={(e) => setName(e.target.value)}
-              className="chrome-input mt-2 w-full px-4 py-3 text-base"
+              className="field mt-2 w-full px-4 py-3 text-base"
             />
           </div>
           <div>
@@ -269,7 +269,7 @@ export function AutomationWatching({ dict, lang, data, busy, act }: SectionProps
             <select
               id="automation-trigger" value={trigger}
               onChange={(e) => setTrigger(e.target.value)}
-              className="chrome-input mt-2 w-full px-4 py-3 text-base"
+              className="field mt-2 w-full px-4 py-3 text-base"
             >
               {AUTOMATION_TRIGGERS.map((t) => (
                 <option key={t} value={t}>{triggerLabel(t)}</option>
@@ -283,7 +283,7 @@ export function AutomationWatching({ dict, lang, data, busy, act }: SectionProps
             <select
               id="automation-kind" value={actionKind}
               onChange={(e) => setActionKind(e.target.value)}
-              className="chrome-input mt-2 w-full px-4 py-3 text-base"
+              className="field mt-2 w-full px-4 py-3 text-base"
             >
               <option value="organizer_task">{dict.automationTask}</option>
               <option value="draft_message">{dict.automationDraft}</option>
@@ -297,7 +297,7 @@ export function AutomationWatching({ dict, lang, data, busy, act }: SectionProps
               <select
                 id="automation-channel" value={channel}
                 onChange={(e) => setChannel(e.target.value)}
-                className="chrome-input mt-2 w-full px-4 py-3 text-base"
+                className="field mt-2 w-full px-4 py-3 text-base"
               >
                 <option value="whatsapp">{dict.automationChannelWhatsapp}</option>
                 <option value="email">{dict.automationChannelEmail}</option>
@@ -318,7 +318,7 @@ export function AutomationWatching({ dict, lang, data, busy, act }: SectionProps
           </label>
           <button
             type="submit" disabled={busy !== null || !name.trim()}
-            className="btn-gold min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+            className="btn-primary min-h-11 rounded-full px-5 py-3 text-sm font-bold"
           >
             {busy === "create" ? dict.automationCreating : dict.automationCreate}
           </button>
@@ -343,7 +343,7 @@ export function AutomationDone({ dict, lang, data, busy, act }: SectionProps) {
       {closedInbox.length > 0 && (
         <div className="space-y-4">
           {closedInbox.map((item) => (
-            <section key={item.id} className="chrome-card p-5">
+            <section key={item.id} className="card p-5">
               <p className="text-base font-semibold leading-relaxed">
                 {item.kind === "draft_message"
                   ? dict.automationInboxDraft
@@ -354,7 +354,7 @@ export function AutomationDone({ dict, lang, data, busy, act }: SectionProps) {
               <p className="mt-1 text-sm chrome-ink-2">{when(item.createdAt)}</p>
               <button
                 type="button" disabled={busy !== null}
-                className="chrome-btn-secondary mt-4 min-h-11 rounded-full px-5 py-3 text-sm font-bold"
+                className="btn-secondary mt-4 min-h-11 rounded-full px-5 py-3 text-sm font-bold"
                 onClick={() => void act(item.id, {
                   action: "triage_inbox", itemId: item.id, status: "open",
                 })}
@@ -376,7 +376,7 @@ export function AutomationDone({ dict, lang, data, busy, act }: SectionProps) {
         ) : (
           <ul className="mt-4 space-y-2">
             {data.runs.map((run) => (
-              <li key={run.id} className="chrome-card px-5 py-4 text-sm leading-relaxed">
+              <li key={run.id} className="card px-5 py-4 text-sm leading-relaxed">
                 {triggerLabel(run.eventType)} — {statusLabel(run.status)}
                 <span className="chrome-ink-2"> · {when(run.createdAt)}</span>
               </li>

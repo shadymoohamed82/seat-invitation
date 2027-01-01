@@ -3,7 +3,7 @@
  * Pins: (1) worldCtaPair clears WCAG AA 4.5:1 for every wedding
  * design theme (light + dark-derived) and the default theme;
  * (2) no guest step with a theme paints its primary with the
- * platform lime classes (btn-gold / night-cta-gold) — template
+ * platform lime classes (btn-primary / night-cta-gold) — template
  * worlds are independent of platform identity; state screens
  * with no event/world known (InviteFlowStates) are the named
  * exception; (3) door viewfinder is portrait-square for QR.
@@ -82,7 +82,7 @@ describe("no platform lime inside guest worlds", () => {
   for (const name of themed) {
     it(`${name} primary is world-painted`, () => {
       const src = readFileSync(`src/components/invite/${name}.tsx`, "utf8");
-      expect(src).not.toMatch(/className=(?:"|`)[^"`]*\b(btn-gold|night-cta-gold)\b/);
+      expect(src).not.toMatch(/className=(?:"|`)[^"`]*\b(btn-primary|night-cta-gold)\b/);
       expect(src).toContain("worldCtaStyle(theme)");
     });
   }

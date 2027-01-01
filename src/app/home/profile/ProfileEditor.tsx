@@ -327,7 +327,7 @@ export default function ProfileEditor({
             type="button"
             onClick={() => void save()}
             disabled={busy || logoBusy}
-            className="btn-gold rounded-full px-4 py-2 text-sm font-bold"
+            className="btn-primary rounded-full px-4 py-2 text-sm font-bold"
           >
             {busy ? dict.profileSaving : dict.profileSave}
           </button>
@@ -344,7 +344,7 @@ export default function ProfileEditor({
               setLogoError(null);
               setNotice(null);
             }}
-            className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
+            className="btn-secondary rounded-full border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
           >
             {dict.profileDiscardChanges}
@@ -392,7 +392,7 @@ export default function ProfileEditor({
           type="button"
           onClick={() => void save()}
           disabled={busy || logoBusy}
-          className="btn-gold rounded-full px-6 py-3 text-sm font-bold"
+          className="btn-secondary rounded-full px-6 py-3 text-sm font-bold"
         >
           {busy ? dict.profileSaving : dict.profileSave}
         </button>

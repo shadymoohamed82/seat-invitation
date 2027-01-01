@@ -341,7 +341,7 @@ export default function InvitationEditor({
             {textField("mapsUrl", dict.filmMapsUrl, { dir: "ltr" })}
             {directions ? (
               <a href={directions} target="_blank" rel="noreferrer noopener"
-                className="pill-action w-fit rounded-full border px-4 py-2 text-sm font-bold"
+                className="btn-secondary w-fit rounded-full border px-4 py-2 text-sm font-bold"
                 style={{ borderColor: theme.gold, color: "var(--chrome-ink)" }}>
                 {dict.editorMapCheck}
               </a>
@@ -532,7 +532,7 @@ export default function InvitationEditor({
           )}
           {id !== "cover" && (
             <button type="button"
-              className="pill-action min-h-11 rounded-full border px-3 py-1 text-xs font-bold"
+              className="btn-secondary min-h-11 rounded-full border px-3 py-1 text-xs font-bold"
               style={{ borderColor: "var(--chrome-line-strong)" }}
               onClick={() => setFilm(toggleSection(film, id))}>
               {hidden ? dict.editorAddSection : dict.editorRemoveSection}
@@ -561,13 +561,13 @@ export default function InvitationEditor({
           <div className="flex shrink-0 gap-2">
             <button type="button" data-editor-undo disabled={!undo.canUndo} onClick={undo.onUndo}
               aria-keyshortcuts="Control+Z Meta+Z"
-              className="pill-action min-h-11 rounded-full border px-4 py-2 text-sm font-bold disabled:opacity-40"
+              className="btn-secondary min-h-11 rounded-full border px-4 py-2 text-sm font-bold disabled:opacity-40"
               style={{ borderColor: "var(--chrome-line-strong)" }}>
               ↩ {dict.editorUndo}
             </button>
             <button type="button" data-editor-redo disabled={!undo.canRedo} onClick={undo.onRedo}
               aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
-              className="pill-action min-h-11 rounded-full border px-4 py-2 text-sm font-bold disabled:opacity-40"
+              className="btn-secondary min-h-11 rounded-full border px-4 py-2 text-sm font-bold disabled:opacity-40"
               style={{ borderColor: "var(--chrome-line-strong)" }}>
               {dict.editorRedo} ↪
             </button>

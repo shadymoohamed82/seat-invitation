@@ -62,7 +62,7 @@ export default function StudioShare({
         type="button"
         disabled={retryBusy}
         onClick={onRetrySave}
-        className="mt-3 min-h-11 rounded-full border px-5 py-2.5 font-semibold disabled:opacity-60"
+        className="btn-secondary mt-3"
       >
         {retryBusy ? dict.createEventSaving : dict.tryAgain}
       </button>
@@ -70,11 +70,11 @@ export default function StudioShare({
   );
   if (!share) {
     return (
-      <main className="room-interior mx-auto max-w-2xl px-4 pb-16 pt-10">
-        <h1 className="chrome-title text-3xl">
+      <main data-sys="studio" className="mx-auto max-w-2xl px-5 pb-16 pt-10">
+        <h1 className="sys-title">
           {dict.sharePrivateHandoverTitle}
         </h1>
-        <p className="chrome-ink-2 mt-2 leading-relaxed">{dict.sharePrivateHandoverWhat}</p>
+        <p className="sys-body sys-muted mt-2">{dict.sharePrivateHandoverWhat}</p>
         {alert}
         {/* Design43: the exact card each guest's own link shows
             when the organizer sends it themselves — the guest's
@@ -84,17 +84,10 @@ export default function StudioShare({
             linkMode="private" occasion={occasion} />
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            href={`/events/${eventId}/guests`}
-            style={primary}
-            className="inline-flex min-h-11 items-center rounded-full px-5 py-2.5 font-semibold"
-          >
+          <Link href={`/events/${eventId}/guests`} className="btn-primary">
             {dict.sharePrivateHandoverAction}
           </Link>
-          <Link
-            href={`/events/${eventId}`}
-            className="inline-flex min-h-11 items-center rounded-full border px-5 py-2.5 font-semibold"
-          >
+          <Link href={`/events/${eventId}`} className="btn-secondary">
             {dict.homeOpen}
           </Link>
         </div>
@@ -102,35 +95,26 @@ export default function StudioShare({
     );
   }
   return (
-    <main className="room-interior mx-auto max-w-2xl px-4 pb-16 pt-10">
-      <h1 className="chrome-title text-3xl">{dict.shareGeneralLabel}</h1>
-      <p className="chrome-ink-2 mt-2 leading-relaxed">{dict.shareGeneralOpens}</p>
+    <main data-sys="studio" className="mx-auto max-w-2xl px-5 pb-16 pt-10">
+      <h1 className="sys-title">{dict.shareGeneralLabel}</h1>
+      <p className="sys-body sys-muted mt-2">{dict.shareGeneralOpens}</p>
       {alert}
       {/* Design42: the exact WhatsApp card guests see when the
           host sends this link themselves — no auto-send. */}
       <div className="mt-6">
         <StudioShareCard name={name} sampleName={name} date={date} occasion={occasion} />
       </div>
-      <div className="chrome-card mt-6 flex items-center gap-2 px-3 py-2">
-        <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
+      <div className="sys-card mt-6 flex items-center gap-2">
+        <code className="sys-small min-w-0 flex-1 break-all" dir="ltr">
           {share.guestLink}
         </code>
         <CopyButton text={share.guestLink} label={dict.copyLink} />
       </div>
       <div className="mt-6 flex flex-wrap gap-3">
-        <a
-          href={share.whatsappHref}
-          target="_blank"
-          rel="noreferrer"
-          style={primary}
-          className="inline-flex min-h-11 items-center rounded-full px-5 py-2.5 font-semibold"
-        >
+        <a href={share.whatsappHref} target="_blank" rel="noreferrer" className="btn-primary">
           {dict.sendWhatsApp}<span className="sr-only"> {dict.opensWhatsApp}</span>
         </a>
-        <Link
-          href={`/events/${eventId}`}
-          className="inline-flex min-h-11 items-center rounded-full border px-5 py-2.5 font-semibold"
-        >
+        <Link href={`/events/${eventId}`} className="btn-secondary">
           {dict.homeOpen}
         </Link>
       </div>

@@ -139,7 +139,7 @@ export default function GuestListSection({
   return (
     <>
       {/* Guest list */}
-      <section className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
+      <section data-work-list className="mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           {!hideHeading && <h2 className="text-base font-bold">{dict.guests}</h2>}
           {/* v2.5 (A13): CSV export of the guest list / attendance. */}
@@ -147,7 +147,7 @@ export default function GuestListSection({
             <button
               type="button"
               onClick={onDownloadCsv}
-              className="pill-action rounded-full border px-4 py-2 text-xs font-semibold"
+              className="btn-secondary rounded-full border px-4 py-2 text-xs font-semibold"
               style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
             >
               {dict.csvExport}
@@ -234,7 +234,7 @@ export default function GuestListSection({
             <button
               type="button"
               onClick={onUndoRemove}
-              className="pill-action rounded-full border px-3 py-1 text-xs font-bold"
+              className="btn-secondary rounded-full border px-3 py-1 text-xs font-bold"
             >
               {dict.guestRemovedUndo}
             </button>
@@ -261,9 +261,9 @@ export default function GuestListSection({
             <span>{dict.guests}</span>
             <span>{dict.guestStatusHeading}</span>
           </div>
-          <ul data-guest-list className="mt-3 space-y-2 lg:mt-0 lg:space-y-0 lg:divide-y lg:divide-[color-mix(in_srgb,var(--scene-blue)_22%,var(--chrome-line))]">
+          <ul data-guest-list className="mt-2 divide-y" style={{ borderColor: "var(--chrome-line)" }}>
             {guests.map((g) => (
-              <li key={g.id} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm lg:rounded-none lg:bg-transparent lg:px-3 lg:py-2.5">
+              <li key={g.id} data-work-row className="flex-col !items-stretch py-2 text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-start gap-2">
                     <label className="-m-2 flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center">
@@ -355,6 +355,12 @@ export default function GuestListSection({
                 )}
                 {/* v2.5 (A13/A14): the phone, editable in place — it
                     feeds the WhatsApp invite. */}
+                {!g.isSample && (
+                <details data-work-sheet className="mt-1">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                    {dict.guestNameLabel} · {dict.phoneLabel}
+                    <span aria-hidden className="chrome-ink-2 ms-2">⌄</span>
+                  </summary>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {/* Name-system: the name, editable in place — a
                       typo is fixable; link/seat/history untouched. */}
@@ -403,6 +409,8 @@ export default function GuestListSection({
                   </label>
                   )}
                 </div>
+                </details>
+                )}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {/* Living Demo (D-LD6): a sample guest has no
                       invite link to copy — visitors join through the

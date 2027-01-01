@@ -37,7 +37,7 @@ export default function ProfileDefaultsSection({
           language — on the current cream card. Same fields, same
           order, same validation; only the grouping moved. */}
       <div
-        className="chrome-card mt-8 rounded-3xl p-5"
+        className="card mt-8 rounded-3xl p-5"
         style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
       >
       {/* Event defaults — visibly separate from branding. */}
@@ -134,7 +134,7 @@ export default function ProfileDefaultsSection({
                         draft.meals.filter((_, j) => j !== i),
                       )
                     }
-                    className="pill-action shrink-0 rounded-full border px-3 py-2 text-sm font-semibold disabled:opacity-40"
+                    className="btn-secondary shrink-0 rounded-full border px-3 py-2 text-sm font-semibold disabled:opacity-40"
                     style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                   >
                     {dict.remove}
@@ -146,7 +146,7 @@ export default function ProfileDefaultsSection({
               type="button"
               disabled={draft.meals.length >= MAX_MEALS}
               onClick={() => set("meals", [...draft.meals, { en: "", ar: "" }])}
-              className="pill-action mt-3 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-40"
+              className="btn-secondary mt-3 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-40"
               style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
             >
               {dict.profileDefaultMealsAdd}
@@ -165,7 +165,7 @@ export default function ProfileDefaultsSection({
               <button
                 type="button"
                 onClick={clearMealsDefault}
-                className="pill-action mt-3 ms-2 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
+                className="btn-secondary mt-3 ms-2 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
                 style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               >
                 {dict.profileDefaultMealsClear}

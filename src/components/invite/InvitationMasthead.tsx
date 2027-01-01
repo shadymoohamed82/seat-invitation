@@ -29,6 +29,7 @@ export default function InvitationMasthead({
   theme,
   guestName,
   replyHref = "#rsvp",
+  namesHeadingLevel = 1,
 }: {
   event: Event;
   venue: Venue | null;
@@ -39,7 +40,9 @@ export default function InvitationMasthead({
   /** Only once the general-link guest has typed their own name —
    *  anonymous visitors see no name, never a fake one. */
   guestName?: string;
+  namesHeadingLevel?: 1 | 2;
 }) {
+  const NamesHeading = namesHeadingLevel === 2 ? "h2" : "h1";
   const { dict, lang } = useLang();
   const date = new Date(event.date);
   const locale = lang === "ar" ? "ar-EG" : "en-US";
@@ -89,12 +92,12 @@ export default function InvitationMasthead({
       <p className={`eyebrow ${professional ? "" : "mt-6"}`} style={{ color: gold }}>
         {professional ?? dict.cordiallyInvited}
       </p>
-      <h1 dir="auto"
+      <NamesHeading dir="auto"
         className={`${professional ? "world-name-modern" : `${styles.names} font-script`} mt-5 break-words [overflow-wrap:anywhere]`}
         style={{ color: theme.ink }}
       >
         <SansDigits text={event.name} />
-      </h1>
+      </NamesHeading>
       <div className="divider-diamond mx-auto mt-6 max-w-[180px]" aria-hidden>
         <span className="text-xs" style={{ color: theme.gold }}>◆</span>
       </div>
@@ -139,7 +142,7 @@ export default function InvitationMasthead({
       {replyHref && (
       <a
         href={replyHref}
-        className={`pill-action ${styles.replyVerb} mt-7 inline-flex items-center justify-center rounded-full`}
+        className={`btn-secondary ${styles.replyVerb} mt-7 inline-flex items-center justify-center rounded-full`}
         style={{ "--ceremony-gold": theme.gold } as React.CSSProperties}
       >
         {dict.invitationReplyVerb}

@@ -95,7 +95,7 @@ export default function HallOneTap({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-gold rounded-full px-4 py-2 text-sm font-bold"
+        className="btn-primary rounded-full px-4 py-2 text-sm font-bold"
       >
         {dict.homeHallNewEvent}
       </button>
@@ -115,7 +115,7 @@ export default function HallOneTap({
           ) : null}
           <Link
             href={`/events/${created.id}`}
-            className="btn-gold inline-block rounded-full px-4 py-2 font-bold"
+            className="btn-primary inline-block rounded-full px-4 py-2 font-bold"
           >
             {dict.homeOpen}
           </Link>
@@ -177,7 +177,7 @@ export default function HallOneTap({
             <button
               type="button" disabled={busy || !name.trim() || !date} aria-busy={busy}
               onClick={() => void create()}
-              className="btn-gold rounded-full px-4 py-2 text-sm font-bold"
+              className="btn-primary rounded-full px-4 py-2 text-sm font-bold"
             >
               {conflicts.length > 0 ? dict.hallCreateAnywayAction : dict.hallCreateEventAction}
             </button>

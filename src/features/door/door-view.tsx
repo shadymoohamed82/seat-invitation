@@ -117,6 +117,7 @@ const isNameList = doorMode === "name-list";
 // §3.5) — a guest who shows a code still gets the fast lane.
 // QR mode: the scan is the primary action, always open.
 const [scanOpen, setScanOpen] = useState(true);
+const [typeCodeOpen, setTypeCodeOpen] = useState(false);
 const [metaError, setMetaError] = useState(false);
 const [metaLoading, setMetaLoading] = useState(true);
 // PIN gate: entered once per device per night.
@@ -209,7 +210,7 @@ const lastScanRef = useRef<{ code: string; at: number }>({
     mealOptions, setMealOptions, mealOptionsAr, setMealOptionsAr,
     doorMode, setDoorMode, walkinPolicy, setWalkinPolicy, hallSections, setHallSections,
     doorSection, setDoorSection, rush, setRush,
-    online, setOnline, syncReport, setSyncReport, isNameList, scanOpen,
+    online, setOnline, syncReport, setSyncReport, isNameList, scanOpen, typeCodeOpen, setTypeCodeOpen,
     setScanOpen, metaError, setMetaError, metaLoading, setMetaLoading,
     pin, setPin, pinInput, setPinInput, unlocked, setUnlocked, pinError,
     setPinError, pinBusy, setPinBusy, progress, setProgress,
@@ -428,7 +429,7 @@ useEffect(() => {
       <span className="text-sm font-semibold">{dict.sepHallsDoorLane}</span>
       {hallSections.map((s) => (
         <button key={s.id} type="button" role="radio" aria-checked={doorSection === s.id}
-          className={doorSection === s.id ? "btn-gold rounded-full px-4 py-2 text-sm font-bold" : "rounded-full border px-4 py-2 text-sm font-semibold"}
+          className={doorSection === s.id ? "min-h-11 rounded-full bg-[var(--chrome-ink)] px-4 py-2 text-sm font-bold text-[var(--chrome-bg)]" : "min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"}
           onClick={() => { setDoorSection(s.id); try { window.sessionStorage.setItem(`door-section:${eventId}`, s.id); } catch { /* lane just won't survive refresh */ } }}>
           {lang === "ar" ? s.labelAr : s.labelEn}
         </button>

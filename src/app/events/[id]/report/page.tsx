@@ -173,7 +173,7 @@ export default async function EventReportPage({
         <ReportPrintButton label={dict.reportPrint} />
         <Link
           href={`/events/${id}`}
-          className="pill-action rounded-full border px-5 py-3 text-sm font-semibold"
+          className="btn-secondary rounded-full border px-5 py-3 text-sm font-semibold"
           style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
         >
           {dict.reportBackToEvent}

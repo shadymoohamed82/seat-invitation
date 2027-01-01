@@ -71,7 +71,7 @@ export default function NightReport({ event, guests, theme }: {
               <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
                 <strong className="min-w-0 break-words">{g.name}</strong>
                 <a href={href} target="_blank" rel="noreferrer"
-                  className="pill-action shrink-0 rounded-full border px-4 py-2 text-sm font-semibold"
+                  className="btn-secondary shrink-0 rounded-full border px-4 py-2 text-sm font-semibold"
                   style={{ borderColor: `${theme.gold}88` }}>{dict.hnFollowUp}<span className="sr-only"> {dict.opensWhatsApp}</span></a>
               </li>
             );

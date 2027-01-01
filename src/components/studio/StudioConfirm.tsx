@@ -24,18 +24,18 @@ export function StudioConfirmBlock({
   });
   return (
     <div data-studio-confirm={draft.occasion}
-      className="mt-6 rounded-2xl border-s-4 px-4 py-3"
+      className="sys-card mt-6"
       style={{ backgroundColor: frame.soft, color: frame.ink,
         borderInlineStartColor: frame.accent }}>
-      <p className="text-xs font-bold uppercase tracking-widest"
+      <p className="sys-caption"
         style={{ color: frame.accent }}>
         {occasionName}
       </p>
-      <p className="mt-1 chrome-title text-lg">
+      <p className="sys-heading mt-1">
         {dict.studioConfirmTitle}
       </p>
-      <p className="mt-1 text-sm leading-relaxed">{dict[frame.nextKey]}</p>
-      <p className="mt-1 text-sm leading-relaxed">
+      <p className="sys-small mt-1">{dict[frame.nextKey]}</p>
+      <p className="sys-small mt-1">
         {dict[frame.secondKey]}
       </p>
     </div>
@@ -67,17 +67,14 @@ export function StudioPublishAction({
     occasion: draft.occasion, linkMode: draft.linkMode,
     pickMode: draft.pickMode, signedIn,
   });
-  const primary = {
-    backgroundColor: frame.accent, color: frame.onAccent,
-  } as const;
   return (
     <div
       data-studio-publish-bar
-      className="chrome-card sticky bottom-24 z-30 flex flex-col gap-3 px-4 py-3 pe-[5.5rem] shadow-xl sm:flex-row sm:flex-wrap sm:items-center lg:bottom-6 lg:pe-4"
+      className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
     >
       {missing.length > 0 ? (
         <>
-          <p className="min-w-0 text-sm font-semibold sm:flex-1">
+          <p className="sys-small min-w-0 font-semibold sm:flex-1">
             {missing.length === 2 ? copy.missingBoth : copy.stillNeeded}
           </p>
           <div className="flex gap-2">
@@ -87,7 +84,7 @@ export function StudioPublishAction({
                 type="button"
                 data-studio-missing={m}
                 onClick={() => onJumpMissing(m)}
-                className="chrome-accent-solid min-h-11 flex-1 rounded-full px-5 py-2.5 text-sm font-bold sm:flex-none"
+                className="btn-secondary flex-1 sm:flex-none"
               >
                 {m === "names" ? copy.missingNames : copy.missingDate}
               </button>
@@ -96,22 +93,20 @@ export function StudioPublishAction({
         </>
       ) : signInHref ? (
         <>
-          <Link href={signInHref} style={primary}
-            className="inline-flex min-h-11 items-center rounded-full px-6 py-3 font-semibold">
+          <Link href={signInHref} className="btn-primary">
             {dict.accountSaveToAccount}
           </Link>
-          <p className="chrome-ink-2 min-w-0 flex-1 text-sm">
+          <p className="sys-small sys-muted min-w-0 flex-1">
             {dict.accountSaveToAccountWhat}
           </p>
         </>
       ) : (
         <>
-          <button type="button" disabled={busy} aria-busy={busy} style={primary}
-            onClick={onPublish}
-            className="min-h-11 rounded-full px-6 py-3 font-semibold disabled:opacity-60">
+          <button type="button" disabled={busy} aria-busy={busy}
+            onClick={onPublish} className="btn-primary">
             {busy ? dict.createEventSaving : dict[frame.publishKey]}
           </button>
-          <p className="chrome-ink-2 min-w-0 flex-1 text-sm">
+          <p className="sys-small sys-muted min-w-0 flex-1">
             {copy.readyToPublish}
           </p>
         </>

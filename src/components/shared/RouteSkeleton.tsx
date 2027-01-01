@@ -85,7 +85,7 @@ function Pills({ n }: { n: number }) {
 /** Card with a title, a what-line and list rows (circle + 2 lines). */
 function ListCard({ n = 3, className = "" }: { n?: number; className?: string }) {
   return (
-    <section className={`chrome-card p-5 ${className}`}>
+    <section className={`card p-5 ${className}`}>
       <B className="h-7 w-44 rounded-xl" />
       <B className="mt-2 h-4 w-4/5 rounded-full" />
       <ul className="mt-4 space-y-4">
@@ -106,7 +106,7 @@ function ListCard({ n = 3, className = "" }: { n?: number; className?: string })
 /** Form card: label + field pairs, one primary pill at the foot. */
 function FormCard({ fields = 3, className = "" }: { fields?: number; className?: string }) {
   return (
-    <section className={`chrome-card p-5 ${className}`}>
+    <section className={`card p-5 ${className}`}>
       {rows(fields).map((i) => (
         <div key={i} className={i ? "mt-5" : ""}>
           <B className="h-3 w-32 rounded-full" />
@@ -123,7 +123,7 @@ function Stats({ n = 4 }: { n?: number }) {
   return (
     <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
       {rows(n).map((i) => (
-        <section key={i} className="chrome-card p-5">
+        <section key={i} className="card p-5">
           <B className="h-9 w-16 rounded-xl" />
           <B className="mt-2 h-3 w-24 rounded-full" />
         </section>
@@ -252,7 +252,7 @@ export default function RouteSkeleton({
             <Pills n={4} />
             <div className="mt-6 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
               <FormCard fields={4} />
-              <section className="chrome-card hidden p-5 lg:block">
+              <section className="card hidden p-5 lg:block">
                 <B className="h-64 w-full rounded-2xl" />
                 <B className="mx-auto mt-4 h-4 w-3/5 rounded-full" />
                 <B className="mx-auto mt-2 h-3 w-2/5 rounded-full" />
@@ -292,7 +292,7 @@ export default function RouteSkeleton({
           <B className="mx-auto mt-2 h-4 w-2/5 max-w-md rounded-full" />
           <div data-skeleton-gallery className="mt-8 grid gap-6 min-[720px]:grid-cols-2">
             {rows(4).map((i) => (
-              <section key={i} data-skeleton-card className="chrome-card overflow-hidden p-[1.1rem]">
+              <section key={i} data-skeleton-card className="card overflow-hidden p-[1.1rem]">
                 <B className="h-7 w-32 rounded-full" />
                 <B className="mt-2 h-4 w-3/5 rounded-full" />
                 <B className={`${TEMPLATE_HERO_SHAPES[i]} mt-4 w-full rounded-[18px]`} />
@@ -316,7 +316,7 @@ export default function RouteSkeleton({
           <PublicHeaderSkeleton />
           <B className="mt-8 h-11 w-44 rounded-2xl" />
           <B className="mt-3 h-4 w-4/5 max-w-xl rounded-full" />
-          <section className="chrome-card mt-6 rounded-t-[2.5rem] p-5 pt-7 sm:p-6 sm:pt-8">
+          <section className="card mt-6 p-5 pt-7 sm:p-6 sm:pt-8">
             <B className="mx-auto h-8 w-40 rounded-full" />
             <B className="mx-auto mt-3 h-4 w-4/5 rounded-full" />
             <B className="mx-auto mt-2 h-4 w-3/5 rounded-full" />
@@ -324,7 +324,7 @@ export default function RouteSkeleton({
           </section>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {rows(2).map((i) => (
-              <section key={i} className="chrome-card p-5 sm:p-6">
+              <section key={i} className="card p-5 sm:p-6">
                 <B className="h-8 w-32 rounded-full" />
                 <B className="mt-3 h-10 w-40 rounded-xl" />
                 <B className="mt-3 h-4 w-full rounded-full" />
@@ -486,7 +486,7 @@ export default function RouteSkeleton({
           <B className="mt-3 h-4 w-4/5 rounded-full" />
           <div className="mt-10 space-y-8">
             {rows(sections).map((i) => (
-              <section key={i} className="chrome-card p-5 sm:p-6">
+              <section key={i} className="card p-5 sm:p-6">
                 <B className="h-7 w-48 rounded-xl" />
                 <B className="mt-3 h-4 w-full max-w-xl rounded-full" />
                 <B className="mt-2 h-4 w-3/5 max-w-xl rounded-full" />

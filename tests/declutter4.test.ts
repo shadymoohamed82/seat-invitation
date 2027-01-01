@@ -22,7 +22,7 @@ describe("declutter4 gallery persona: previews carry the choice", () => {
     // Masthead inlined since declutter4: the galleryWhat lede
     // renders only with NO active persona — same subtraction,
     // now structural (no subline prop to pass prose through).
-    expect(page).toContain("{!active && <p className=\"lede mx-auto mt-3 max-w-xl\" style={{ fontSize: \"1rem\", lineHeight: 1.5 }}>{GALLERY_COPY[lang].what}</p>}");
+    expect(page).toContain("{!active && <p className=\"sys-body sys-muted mt-3 max-w-xl\">{GALLERY_COPY[lang].what}</p>}");
     expect(page).toContain("active ? dict[active.titleKey] : GALLERY_COPY[lang].title");
     expect(page).not.toContain("subline=");
   });
@@ -38,7 +38,10 @@ describe("declutter4 dashboard: exceptions above the phone fold", () => {
   it("demo steps stay visible in one scroll row, honesty lines kept", () => {
     const banner = read("src/components/DemoBanner.tsx");
     expect(banner).toContain("data-demo-try-steps");
-    expect(banner).toContain("dict.demoBannerBody");
+    expect(banner).toContain("dict.demoBanner");
+    expect(banner).not.toContain("demoBannerBody"); // reset stated once; dead key deleted
+    expect(read("src/lib/i18n/en.ts")).not.toContain("demoBannerBody");
+    expect(read("src/lib/i18n/ar.ts")).not.toContain("demoBannerBody");
     expect(banner).toContain("flex-nowrap");
     expect(banner).toContain("overflow-x-auto");
   });
@@ -46,7 +49,7 @@ describe("declutter4 dashboard: exceptions above the phone fold", () => {
     const header = read("src/components/dashboard/DashboardHeader.tsx");
     expect(header).not.toContain("PersonaPhoto");
     expect(header).not.toContain("flex-nowrap");
-    expect(header).toContain("min-h-12");
+    expect(header).toContain("min-h-11");
   });
 });
 
@@ -55,12 +58,13 @@ describe("declutter4 seeded home: quiet clear state, gold diet", () => {
     const needs = read("src/app/home/HomeNeedsYou.tsx");
     expect(needs).toContain('data-home-needs={items.length > 0 ? "open" : "clear"}');
     // Design42 S5: never a card — hairline rows, max 3 shown.
-    expect(needs).not.toContain("chrome-card");
+    expect(needs).not.toContain('className="card');
+    expect(needs).not.toContain("card-admin");
     expect(needs).toContain("items.slice(0, 3)");
   });
   it("profile setup/edit is bordered, hero keeps the gold next step", () => {
     const profile = read("src/app/home/HomeProfile.tsx");
-    expect(profile).not.toContain("btn-gold");
+    expect(profile).not.toContain("btn-primary");
     expect(profile).toContain("/home/profile");
   });
 });

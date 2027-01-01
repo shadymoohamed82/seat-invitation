@@ -92,11 +92,11 @@ describe("2 · confirm framing: world colour, honest next, account last", () => 
     expect(getDict("en").studioPublishPrivate).not.toMatch(/link/i);
   });
 
-  it("studio renders the frame and the one world-colour action, no btn-gold", () => {
+  it("studio renders the frame and the one world-colour action, no btn-primary", () => {
     expect(client).toContain("studioConfirmFrame");
     expect(client).toContain("data-studio-confirm");
-    expect(client).not.toContain("btn-gold");
-    expect(share).not.toContain("btn-gold");
+    expect(client).not.toContain("btn-primary");
+    expect(share).not.toContain("btn-primary");
   });
 
   it("next/account copy is honest: organizer sends, nothing automatic, account at save", () => {

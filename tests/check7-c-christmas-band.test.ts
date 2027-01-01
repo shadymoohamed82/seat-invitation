@@ -15,7 +15,7 @@ const rule = (css: string, sel: string) => {
  * Check7-C — Christmas band interruption audit (Waheed gate).
  * Before: the band split organizer value from how-to-start, its
  * foil-fill CTA was a second gold primary bigger than the nav's
- * (the one-gold test only counted the btn-gold class name), its
+ * (the one-gold test only counted the btn-primary class name), its
  * heading outgrew every section title, its top gap was the
  * page's largest void, and a Weddings secondary repeated a door
  * already in the nav + persona cards while narrowing the
@@ -41,7 +41,7 @@ describe("christmas band is an edition, not an interruption", () => {
 
   it("exactly one gold fill on the landing: the nav primary", () => {
     const landing = page + read("src/components/design/TwoFaceArtefact.tsx"); // Design40 CTA in artefact
-    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "btn-primary")).toBe(1);
     expect(landing).toContain("data-landing-primary");
     // The band + ribbon CTAs carry no foil/gold fill any more.
     for (const sel of [".xmas-cta", ".edition-ribbon-cta"]) {

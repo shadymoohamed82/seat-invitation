@@ -46,7 +46,7 @@ describe("agentic5-d screens depth: invitation/door/editor/dashboard", () => {
     );
     expect(shell).toContain('className="flex min-h-12 items-center gap-2"');
     expect(slice).toMatch(/\.door-screen > section\.card-live:not\(\.sticky\) p\.font-serif \{[^}]*clamp\(2rem, 7vw, 2\.6rem\)/);
-    expect(slice).toMatch(/\.door-screen \.btn-gold \{ min-height: 3\.5rem; \}/);
+    expect(slice).toMatch(/\.door-screen \.btn-primary \{ min-height: 3\.5rem; \}/);
     expect(slice).toMatch(/\.door-screen li > button \{ min-height: 3\.5rem; \}/);
     expect(slice).toMatch(/\.door-screen video \{ border-radius: var\(--screen-arch-card\); \}/);
     expect(slice).toContain(".door-screen button:focus-visible");

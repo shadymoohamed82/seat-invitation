@@ -300,7 +300,7 @@ describe("F-2 — counting units named", () => {
     );
     expect(htmlEn).toContain("4 people confirmed");
     expect(htmlEn).toContain("3 people");
-    expect(htmlEn).toContain("0 people");
+    expect(htmlEn).not.toContain("0 people"); // Design40: zero segments absent
     expect(htmlEn).toContain("2 invitations");
     const htmlAr = renderToStaticMarkup(
       React.createElement(

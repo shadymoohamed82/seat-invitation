@@ -79,7 +79,7 @@ export default function AnalyticsLoader(
           </label>
           <select
             id="agent-analytics-event"
-            className="chrome-input mt-2 w-full px-4 py-3 text-base"
+            className="field mt-2 w-full px-4 py-3 text-base"
             value={eventId}
             onChange={(event) => setEventId(event.target.value)}
           >

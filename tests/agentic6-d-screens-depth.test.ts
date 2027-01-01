@@ -20,18 +20,18 @@ describe("agentic6-d screens depth: solutions", () => {
     expect(slice).not.toMatch(/background:\s*var\(--foil/);
     expect(slice).toMatch(/\.solution-world-card::before,[\s\S]*?height: 2px;[\s\S]*?background: var\(--depth-hairline\)/);
     expect(slice).toMatch(/\.solution-step-num \{[^}]*border: 1px solid var\(--foil-hairline\)/);
-    expect(slice).not.toMatch(/\.solution-next-step \.btn-gold \{[^}]*background/);
+    expect(slice).not.toMatch(/\.solution-next-step \.btn-primary \{[^}]*background/);
     // Index + Egypt index: zero gold (choosing a world is the step).
-    expect(read("src/app/solutions/page.tsx")).not.toContain("btn-gold");
-    expect(read("src/app/solutions/egypt/page.tsx")).not.toContain("btn-gold");
+    expect(read("src/app/solutions/page.tsx")).not.toContain("btn-primary");
+    expect(read("src/app/solutions/egypt/page.tsx")).not.toContain("btn-primary");
     // Shared world view: exactly one gold next step.
-    expect(read("src/app/solutions/SolutionView.tsx").match(/btn-gold/g)).toHaveLength(1);
+    expect(read("src/app/solutions/SolutionView.tsx").match(/btn-primary/g)).toHaveLength(1);
   });
 
   it("44px targets: quiet links, open row, step chip; gold at thumb height", () => {
     expect(slice).toMatch(/\.solutions-screen \.quiet-link \{[^}]*min-height: var\(--screen-touch\)/);
     expect(read("src/app/tokens.css")).toContain("--screen-touch: 44px"); // S9
-    expect(slice).toMatch(/\.solution-next-step \.btn-gold \{[^}]*min-height: 3\.5rem/);
+    expect(slice).toMatch(/\.solution-next-step \.btn-primary \{[^}]*min-height: 3\.5rem/);
     expect(slice).toMatch(/\.solution-step-num \{[^}]*min-width: 2\.75rem;[^}]*min-height: 2\.75rem/);
     expect(slice).toContain(".solutions-screen a:focus-visible");
     expect(slice).toContain(".solution-world-card:focus-within");
@@ -45,7 +45,7 @@ describe("agentic6-d screens depth: solutions", () => {
     ]) {
       expect(read(f)).toContain('className="solutions-screen rise core-motion');
     }
-    expect(read("src/app/solutions/page.tsx")).toContain("solution-world-card chrome-card");
+    expect(read("src/app/solutions/page.tsx")).toContain("solution-world-card");
     expect(read("src/app/solutions/egypt/page.tsx")).toContain("solution-world-open quiet-link");
     const view = read("src/app/solutions/SolutionView.tsx");
     // Journey panel replaced the duplicated numbered list

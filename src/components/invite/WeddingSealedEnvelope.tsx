@@ -55,6 +55,7 @@ export default function WeddingSealedEnvelope({
   onOpen: () => void;
 }) {
   const dusk = world === "dusk-bank";
+  const startAligned = dusk || world === "linen";
   const winter = world === "winter";
   return (
     <div
@@ -74,7 +75,7 @@ export default function WeddingSealedEnvelope({
         onClick={onOpen}
         // No aria-label: the accessible name IS the visible
         // content — WCAG 2.5.3 label-in-name by construction.
-        className={`${styles.envelope} ${styles.sealedCard} ${styles.paper} ${styles.innerFrame} ${opening ? styles.opening : ""} flex w-full flex-col overflow-hidden border px-6 pb-8 pt-8 shadow-sm ${dusk ? "items-start text-start" : "items-center text-center"}`}
+        className={`${styles.envelope} ${styles.sealedCard} ${styles.paper} ${styles.innerFrame} ${opening ? styles.opening : ""} flex w-full flex-col overflow-hidden border px-6 pb-8 pt-8 shadow-sm ${startAligned ? "items-start text-start" : "items-center text-center"}`}
         style={{
           borderColor: `${theme.gold}59`,
           backgroundColor: theme.surface,
@@ -159,7 +160,7 @@ export default function WeddingSealedEnvelope({
             {dict.ceremonyForGuest.replace("{name}", guestName)}
           </span>
         )}
-        <span className={`${styles.tapPill} relative z-[2] mt-4 max-w-full rounded-full text-center`}>
+        <span className={`${styles.tapPill} relative z-[2] mt-4 w-full text-center`}>
           {dict.filmTapToOpen}
         </span>
       </button>

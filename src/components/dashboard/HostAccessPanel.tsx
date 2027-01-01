@@ -257,7 +257,7 @@ export default function HostAccessPanel({
               onClick={regenerate}
               disabled={busy}
               aria-busy={busy}
-              className={`pill-action relative overflow-hidden rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${arming ? "btn-danger-armed" : ""}`}
+              className={`btn-secondary relative overflow-hidden rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${arming ? "btn-danger-armed" : ""}`}
               style={arming ? undefined : { borderColor: `${theme.gold}88` }}
             >
               {arming ? dict.hostLinkRegenerateConfirm : dict.regenerateHostLink}
@@ -296,7 +296,7 @@ export default function HostAccessPanel({
               onClick={revokeDeputy}
               disabled={deputyBusy}
               aria-busy={deputyBusy}
-              className={`pill-action relative mt-3 overflow-hidden rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${deputyArmed ? "btn-danger-armed" : ""}`}
+              className={`btn-secondary relative mt-3 overflow-hidden rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${deputyArmed ? "btn-danger-armed" : ""}`}
               style={deputyArmed ? undefined : { borderColor: `${theme.gold}88` }}
             >
               {deputyArmed ? dict.deputyRevokeConfirm : dict.deputyRevoke}
@@ -320,7 +320,7 @@ export default function HostAccessPanel({
                 onClick={nameDeputy}
                 disabled={deputyBusy || !deputyInput.trim()}
                 aria-busy={deputyBusy}
-                className="pill-action relative self-start overflow-hidden rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50 sm:self-auto"
+                className="btn-secondary relative self-start overflow-hidden rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50 sm:self-auto"
                 style={{ borderColor: `${theme.gold}88` }}
               >
                 {dict.deputySave}
@@ -349,7 +349,7 @@ export default function HostAccessPanel({
             onClick={claimDemoLink}
             disabled={claiming}
             aria-busy={claiming}
-            className="pill-action relative mt-3 overflow-hidden rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            className="btn-secondary relative mt-3 overflow-hidden rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
             style={{ borderColor: `${theme.gold}88` }}
           >
             {dict.demoClaim}
@@ -371,7 +371,7 @@ export default function HostAccessPanel({
             onClick={resetDemo}
             disabled={busy}
             aria-busy={busy}
-            className={`pill-action relative mt-3 overflow-hidden rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${resetArming ? "btn-danger-armed" : ""}`}
+            className={`btn-secondary relative mt-3 overflow-hidden rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${resetArming ? "btn-danger-armed" : ""}`}
             style={resetArming ? undefined : { borderColor: `${theme.gold}88` }}
           >
             {resetArming ? dict.demoResetConfirm : dict.demoReset}

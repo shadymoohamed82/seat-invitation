@@ -35,10 +35,11 @@ import InvitationRoom from "./dashboard/InvitationRoom";
 import GuestManager from "./GuestManager";
 import GuestsSummary from "./guests/GuestsSummary";
 import DoorCredentialPanel from "./dashboard/DoorCredentialPanel";
-import NightVerdict, { doorPinSetOf } from "./dashboard/NightReadiness";
+import NightVerdict, { doorPinSetOf, nightReadiness } from "./dashboard/NightReadiness";
 import { nightVisible } from "./dashboard/dashboardPlaces";
 import HostMenu from "./host-menu/HostMenu";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
+import WorkGround from "@/components/organizer/WorkGround";
 import { RoomSettings, OptionalNightSettings } from "./dashboard/RoomSettings";
 import {
   homeFactLine, placeNeedCounts, placeNextSteps, type DashboardPlaceId, type PlaceCaps,
@@ -114,8 +115,9 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   });
   const homePrimary = nextSteps.home!;
 
+  const night = stats ? nightReadiness({ phase, arrived: stats.arrived, expected: stats.confirmed }) : null;
   return (
-    <OrganizerShell>
+    <OrganizerShell><WorkGround>
     {/* Menu outside <main>: fixed bar/rail vs page flow. First paint never washes out — no whole-page opacity entrance. */}
     <HostMenu eventName={event.name} settingsHref={d.settingsHref}
       duplicateHref={d.duplicateHref} needs={needs} caps={caps}
@@ -155,7 +157,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
             onApprove={(id) => void d.guestAction(id, "approve")}
             onWalkin={(id, action) => void d.walkinAction(id, action)} />
           <Link href={homePrimary.href} data-home-primary
-            className="btn-gold mt-5 flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
+            className="btn-primary mt-5 flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
             {homePrimary.label}
           </Link>
           {stats && (
@@ -236,10 +238,23 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           <DashboardPlace {...placeProps("night")}
             verdict={stats ? <NightVerdict phase={phase} arrived={stats.arrived} expected={stats.confirmed} /> : undefined}>
             {staleLine}
-            <Link href={`/door?event=${eventId}`} data-night-primary
-              className="btn-gold mt-5 flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
-              {dict.homeOpenDoor}
-            </Link>
+            {night?.state === "not-ready" ? (
+              <>
+                <a href="#place-guests" data-night-primary
+                  className="btn-primary mt-5 flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
+                  {dict.menuGuests}
+                </a>
+                <Link href={`/door?event=${eventId}`} data-night-door-quiet
+                  className="btn-secondary mt-2 flex min-h-11 w-full items-center justify-center rounded-full px-5 py-2 text-sm font-semibold">
+                  {dict.homeOpenDoor}
+                </Link>
+              </>
+            ) : (
+              <Link href={`/door?event=${eventId}`} data-night-primary
+                className="btn-primary mt-5 flex min-h-12 w-full items-center justify-center rounded-full px-5 py-3 text-sm font-bold tracking-wide">
+                {dict.homeOpenDoor}
+              </Link>
+            )}
             <DoorCredentialPanel eventId={eventId} pinSet={doorPinSetOf(event)} />
             <DoorSetupChecklist event={event} theme={theme} simpleConfirmation={simpleConfirmation} />
             <RoomMore settingsRoom="night" dataAttr="data-night-more"
@@ -253,6 +268,6 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         )}
       </div>
     </main>
-    </OrganizerShell>
+    </WorkGround></OrganizerShell>
   );
 }

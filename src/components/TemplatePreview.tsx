@@ -193,7 +193,7 @@ export default function TemplatePreview({
         {applyHref ? (
           <a
             href={applyHref}
-            className="btn-gold inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-bold"
+            className="btn-primary inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-bold"
           >
             {dict.templatesPreviewUse}
           </a>
@@ -201,7 +201,7 @@ export default function TemplatePreview({
           <button
             type="button"
             onClick={onApply}
-            className="btn-gold inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-bold"
+            className="btn-primary inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-bold"
           >
             {dict.templatesPreviewUse}
           </button>
@@ -210,7 +210,7 @@ export default function TemplatePreview({
           <button
             type="button"
             onClick={onClose}
-            className="pill-action inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
+            className="btn-secondary inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
           >
             {dict.templatesPreviewClose}
           </button>

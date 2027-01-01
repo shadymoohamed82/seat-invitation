@@ -16,7 +16,7 @@ describe("lane D guest/door/hall cohesion", () => {
     expect(src).toContain("function StateFrame");
     // Invite35 Lane D: one neutral chrome frame — no arch, no
     // diamond-seal loading ghost, neutral loading words.
-    expect(src).toContain("chrome-card");
+    expect(src).toContain("card");
     expect(src).not.toContain("10rem 10rem");
     expect(src).not.toContain("rotate-45");
     expect(src).toContain("dict.invitationOnItsWay");

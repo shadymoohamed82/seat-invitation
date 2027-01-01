@@ -105,7 +105,7 @@ describe("judged landing: what, who, demo explained, everything calmly", () => {
   });
 
   it("exactly one gold CTA; no invented clients, prices or scarcity", () => {
-    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "btn-primary")).toBe(1);
     // Simplify1: organizer band deleted; one gold total (above).
     expect(count(landing, "data-landing-primary")).toBe(1);
     for (const banned of ["testimonial", "trusted by", "limited time", "only a few"])

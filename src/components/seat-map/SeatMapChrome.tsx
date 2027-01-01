@@ -127,13 +127,13 @@ export function SeatMapToolbar(props: {
 }
 
 export function HallFeatureZones(props: {
-  dict: Dict; theme: VenueTheme; mapWidth: number;
+  dict: Dict; theme: VenueTheme; mapWidth: number; stretchY?: number;
   stageBox: Box | null; entranceBox: Box | null;
   isRowHall: boolean; showDanceFloor: boolean; danceBox?: Box | null;
   rowTop: number; rowBottom: number;
   extraFeatures: HallFeature[];
 }) {
-  const { dict, theme, mapWidth, stageBox, entranceBox, isRowHall,
+  const { dict, theme, mapWidth, stretchY = 1, stageBox, entranceBox, isRowHall,
     showDanceFloor, danceBox, rowTop, rowBottom, extraFeatures } = props;
   return (<>
         {/* Stage — top (position from hall-geometry.ts, the single source of truth).
@@ -147,7 +147,7 @@ export function HallFeatureZones(props: {
             left: `${(stageBox.x0 + stageBox.x1) / 2}%`,
             top: `${(stageBox.y0 + stageBox.y1) / 2}%`,
             width: `${stageBox.x1 - stageBox.x0}%`,
-            height: `${stageBox.y1 - stageBox.y0}%`,
+            height: `${(stageBox.y1 - stageBox.y0) / stretchY}%`,
             transform: "translate(-50%, -50%)",
             borderColor: `${theme.gold}88`,
             // Gold label ink (Design46): raw theme.gold as 12px
@@ -179,7 +179,7 @@ export function HallFeatureZones(props: {
               left: `${((danceBox ?? DANCE_FLOOR).x0 + (danceBox ?? DANCE_FLOOR).x1) / 2}%`,
               top: `${((danceBox ?? DANCE_FLOOR).y0 + (danceBox ?? DANCE_FLOOR).y1) / 2}%`,
               width: `${(danceBox ?? DANCE_FLOOR).x1 - (danceBox ?? DANCE_FLOOR).x0}%`,
-              height: `${(danceBox ?? DANCE_FLOOR).y1 - (danceBox ?? DANCE_FLOOR).y0}%`,
+              height: `${((danceBox ?? DANCE_FLOOR).y1 - (danceBox ?? DANCE_FLOOR).y0) / stretchY}%`,
               transform: "translate(-50%, -50%)",
               borderColor: `${theme.gold}99`,
               color: theme.ink,
@@ -227,7 +227,7 @@ export function HallFeatureZones(props: {
             left: `${(entranceBox.x0 + entranceBox.x1) / 2}%`,
             top: `${(entranceBox.y0 + entranceBox.y1) / 2}%`,
             width: `${entranceBox.x1 - entranceBox.x0}%`,
-            height: `${entranceBox.y1 - entranceBox.y0}%`,
+            height: `${(entranceBox.y1 - entranceBox.y0) / stretchY}%`,
             transform: "translate(-50%, -50%)",
             borderColor: `${theme.gold}88`,
             color: theme.ink,
@@ -267,7 +267,7 @@ export function HallFeatureZones(props: {
               left: `${(f.x0 + f.x1) / 2}%`,
               top: `${(f.y0 + f.y1) / 2}%`,
               width: `${f.x1 - f.x0}%`,
-              height: `${f.y1 - f.y0}%`,
+              height: `${(f.y1 - f.y0) / stretchY}%`,
               transform: "translate(-50%, -50%)",
               borderColor: `${theme.gold}66`,
               color: theme.ink,
@@ -288,12 +288,13 @@ export function HallFeatureZones(props: {
 }
 
 export function SeatMapLegend(props: {
-  dict: Dict; theme: VenueTheme; chromeInk: string;
+  dict: Dict; theme: VenueTheme; chromeInk: string; honesty?: boolean;
 }) {
-  const { dict, theme, chromeInk } = props;
+  const { dict, theme, chromeInk, honesty } = props;
   return (
+      <div data-hall-legend>
         <div
-          className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs"
+          className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-semibold"
           // D-C4: the legend wears the chrome ink — the surface's
           // ink, not the venue theme's. On the dashboard's dark
           // live card theme.ink went dark-on-dark.
@@ -319,6 +320,11 @@ export function SeatMapLegend(props: {
             {dict.vipReserved}
           </span>
         </div>
-
+        {honesty && (
+          <p data-hall-honesty className="mx-auto mt-2 max-w-[560px] text-center text-sm leading-relaxed" style={{ color: chromeInk }}>
+            {dict.hallCanvasHonesty}
+          </p>
+        )}
+      </div>
   );
 }

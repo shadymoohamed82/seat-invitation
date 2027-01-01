@@ -40,12 +40,12 @@ export default function SettingsHeaderSection({
         </p>
       )}
       {saved && dateChangedNote && (
-        <p className="chrome-card mt-2 p-3 text-sm" style={{ borderColor: "var(--chrome-line)" }}>
+        <p className="card mt-2 p-3 text-sm" style={{ borderColor: "var(--chrome-line)" }}>
           {dict.timeChangeNotice}
         </p>
       )}
       {movedGuests.length > 0 && (
-        <p className="chrome-card mt-2 p-3 text-sm" style={{ borderColor: "var(--chrome-line)" }}>
+        <p className="card mt-2 p-3 text-sm" style={{ borderColor: "var(--chrome-line)" }}>
           {movedGuests.map((n) => dict.venueChangedMoved.replace("{name}", n)).join(" · ")}
         </p>
       )}

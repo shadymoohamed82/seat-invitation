@@ -405,7 +405,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               <LifecycleNotice notice={lifecycleNotice} accent={theme?.gold} surface={theme?.surface} />
             ) : null
           ) : (
-          <div id="rsvp" data-chapter="reply" data-chapter-frame={replyComp?.chapterFrame ?? "plain"} className="chrome-card mx-auto mt-10 max-w-sm scroll-mt-6 p-5 text-start" style={replyComp ? { "--occ-accent": replyAccent ?? "var(--vivid-deep)" } as React.CSSProperties : undefined}>
+          <div id="rsvp" data-chapter="reply" data-chapter-frame={replyComp?.chapterFrame ?? "plain"} className="card mx-auto mt-10 max-w-sm scroll-mt-6 p-5 text-start" style={replyComp ? { "--occ-accent": replyAccent ?? "var(--vivid-deep)" } as React.CSSProperties : undefined}>
             {replyComp && (
               <h2 className="eyebrow chrome-accent-strong mb-4">
                 <span aria-hidden className={`${ceremonyStyles.chapterMarker} ${replyMarker}`} />
@@ -426,7 +426,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") register();
                 }}
-                className="chrome-input mt-3 min-h-11 w-full px-4 py-3 text-base"
+                className="field mt-3 min-h-11 w-full px-4 py-3 text-base"
               />
             </label>
             {nameError && (
@@ -440,7 +440,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                 <div className="mt-2 flex gap-2">
                   {event.hallSections.map((s) => (
                     <button key={s.id} type="button" onClick={() => setSectionId(s.id)} aria-pressed={sectionId === s.id}
-                      className={sectionId === s.id ? "min-h-11 flex-1 rounded-full border-2 px-4 py-2.5 text-sm font-bold" : "chrome-btn-secondary min-h-11 flex-1 px-4 py-2.5 text-sm"}
+                      className={sectionId === s.id ? "min-h-11 flex-1 rounded-full border-2 px-4 py-2.5 text-sm font-bold" : "btn-secondary min-h-11 flex-1 px-4 py-2.5 text-sm"}
                       style={sectionId === s.id ? selectedChoice : undefined}>
                       {lang === "ar" ? s.labelAr : s.labelEn}
                     </button>
@@ -450,16 +450,16 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             )}
             <div className="mt-4">
               <div className="flex gap-2">
-                <button type="button" onClick={() => setAttending(true)} aria-pressed={attending === true} className={attending === true ? "min-h-11 flex-1 rounded-full border-2 px-4 py-2.5 text-sm font-bold" : "chrome-btn-secondary min-h-11 flex-1 px-4 py-2.5 text-sm"} style={attending === true ? selectedChoice : undefined}>{acceptLabel}</button>
-                <button type="button" onClick={() => setAttending(false)} aria-pressed={attending === false} className={attending === false ? "min-h-11 flex-1 rounded-full border-2 px-4 py-2.5 text-sm font-bold" : "chrome-btn-secondary min-h-11 flex-1 px-4 py-2.5 text-sm"} style={attending === false ? selectedChoice : undefined}>{declineLabel}</button>
+                <button type="button" onClick={() => setAttending(true)} aria-pressed={attending === true} className={attending === true ? "min-h-11 flex-1 rounded-full border-2 px-4 py-2.5 text-sm font-bold" : "btn-secondary min-h-11 flex-1 px-4 py-2.5 text-sm"} style={attending === true ? selectedChoice : undefined}>{acceptLabel}</button>
+                <button type="button" onClick={() => setAttending(false)} aria-pressed={attending === false} className={attending === false ? "min-h-11 flex-1 rounded-full border-2 px-4 py-2.5 text-sm font-bold" : "btn-secondary min-h-11 flex-1 px-4 py-2.5 text-sm"} style={attending === false ? selectedChoice : undefined}>{declineLabel}</button>
               </div>
               {attending === true && (
                 <div className="mt-4">
                   <span className="text-sm font-semibold">{dict.filmHowMany}</span>
                   <div className="mt-2 flex items-center gap-3">
-                  <button type="button" aria-label={dict.stepperFewer} onClick={() => setPartySize(Math.max(1, partySize - 1))} className="chrome-btn-secondary h-11 w-11 text-lg">−</button>
+                  <button type="button" aria-label={dict.stepperFewer} onClick={() => setPartySize(Math.max(1, partySize - 1))} className="btn-secondary h-11 w-11 text-lg">−</button>
                   <span className="min-w-8 text-center text-2xl font-bold">{partySize.toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</span>
-                  <button type="button" aria-label={dict.stepperMore} onClick={() => setPartySize(Math.min(20, partySize + 1))} className="chrome-btn-secondary h-11 w-11 text-lg">+</button>
+                  <button type="button" aria-label={dict.stepperMore} onClick={() => setPartySize(Math.min(20, partySize + 1))} className="btn-secondary h-11 w-11 text-lg">+</button>
                 </div>
                   {/* Plain-words echo (agentic6 A): the bare number left a
                     solo guest unsure whether 1 meant just them or them
@@ -476,7 +476,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                   type="button"
                   disabled={busy}
                   onClick={() => { setAlreadyReplied(false); void register(true); }}
-                  className="chrome-btn-secondary mt-3 min-h-11 px-4 py-2 text-sm"
+                  className="btn-secondary mt-3 min-h-11 px-4 py-2 text-sm"
                 >
                   {dict.alreadyRepliedDistinct}
                 </button>
@@ -517,7 +517,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           {/* Lane C: the reply is never buried under the chapters —
               same always-visible bar as the private link. */}
           {!openingClosed && repliesOpen && !declinedDone && filmPhase !== "save-the-date" && filmPhase !== "thank-you" && (
-            <div data-general-rsvp-bar className="chrome-card fixed inset-x-4 z-30 mx-auto max-w-md p-3"
+            <div data-general-rsvp-bar className="card fixed inset-x-4 z-30 mx-auto max-w-md p-3"
               style={{ bottom: ceremonyFeed?.musicSrc ? "calc(4.75rem + env(safe-area-inset-bottom))" : "calc(0.75rem + env(safe-area-inset-bottom))" }}>
               <a href="#rsvp" className="flex min-h-14 w-full items-center justify-center rounded-full px-6 py-4 text-base font-bold"
                 style={theme ? worldCtaStyle(theme) : undefined}>

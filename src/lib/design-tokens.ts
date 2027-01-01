@@ -140,14 +140,14 @@ export const GOLD_DARK: TwelveStepScale = {
 /* - Light step 3 (#FFFDF8, the card surface) is LIGHTER than step 1  */
 /*   (#FAF6EF, the page): cards sit lighter than the page in this     */
 /*   product. Steps 4–8 then fall monotonically.                      */
-/* - Dark steps 9–10 (#3D2C1C / #4D3A24) are the dark-mode .btn-gold  */
+/* - Dark steps 9–10 (#3D2C1C / #4D3A24) are the dark-mode .btn-primary  */
 /*   solids (button + hover), not a luminance step: they sit between  */
 /*   steps 5 and 6 in lightness because a dark button is a dark       */
 /*   solid, not a surface. Steps 1–8 rise monotonically; 11–12 are    */
 /*   the text steps.                                                   */
 /* - Light steps 9–10 are the same idea in reverse: 9 is the ink       */
 /*   button solid (#2A1D13), 10 is its hover (#3D2C1C, LIGHTER —       */
-/*   the shipped .btn-gold:hover). Steps 11–12 are the text steps      */
+/*   the shipped .btn-primary:hover). Steps 11–12 are the text steps      */
 /*   (muted #6B543F, body #3B2A1E). Job order, not luminance order,     */
 /*   for steps 9–12 in both themes — that is the documented shape.     */
 /* ------------------------------------------------------------------ */
@@ -279,12 +279,12 @@ export const SEMANTIC_PAIRS: readonly SemanticPair[] = [
   { id: "body-on-surface", fg: "#3B2A1E", bg: "#FFFDF8", minRatio: 4.5, kind: "text", theme: "light", usage: "Body text on a card surface", css: ["--neutral-12", "--neutral-3"] },
   { id: "muted-on-surface", fg: "#6B543F", bg: "#FFFDF8", minRatio: 4.5, kind: "text", theme: "light", usage: "Muted / secondary text on a card surface", css: ["--neutral-11", "--neutral-3"] },
   { id: "muted-on-paper", fg: "#6B543F", bg: "#FAF6EF", minRatio: 4.5, kind: "text", theme: "light", usage: "Muted text on the page background", css: ["--neutral-11", "--neutral-1"] },
-  { id: "ivory-on-ink", fg: "#F5EEDD", bg: "#2A1D13", minRatio: 4.5, kind: "text", theme: "light", usage: ".btn-gold: ivory label on the deep-ink button", css: ["--brand-ivory", "--brand-ink"] },
+  { id: "ivory-on-ink", fg: "#F5EEDD", bg: "#2A1D13", minRatio: 4.5, kind: "text", theme: "light", usage: ".btn-primary: ivory label on the deep-ink button", css: ["--brand-ivory", "--brand-ink"] },
   { id: "ink-on-gold", fg: "#2A1D13", bg: "#C9A227", minRatio: 4.5, kind: "text", theme: "light", usage: "Dark ink on a gold solid fill (gold buttons, chips, gold-fill pills)", css: ["--ink-on-gold", "--gold-9"] },
   { id: "ink-on-whatsapp-green", fg: "#2A1D13", bg: "#25D366", minRatio: 4.5, kind: "text", theme: "light", usage: "Dark ink on the WhatsApp green solid (invite button in LinksPanel) — the brand green stays, only the label darkens (Shady-approved, premium-round follow-up; measured 8.25:1)", css: ["--ink-on-whatsapp", "--whatsapp-green"] },
   { id: "gold-text-on-light", fg: "#8A6D1B", bg: "#FAF6EF", minRatio: 4.5, kind: "text", theme: "light", usage: "Gold text on a light background — ONLY step 11, never the solid gold (2.25:1)", css: ["--gold-text", "--neutral-1"] },
   { id: "gold-text-strong-on-light", fg: "#6E5613", bg: "#FAF6EF", minRatio: 4.5, kind: "text", theme: "light", usage: "Gold text on light, small sizes — the safe step-12 choice", css: ["--gold-12", "--neutral-1"] },
-  { id: "eyebrow-on-paper", fg: "#6E5613", bg: "#FAF6EF", minRatio: 4.5, kind: "text", theme: "light", usage: "Gold eyebrow label (11px) on the page paper — HostHeader (.eyebrow-gold); step 12 because step 11 fails ivory", css: ["--gold-eyebrow", "--neutral-1"] },
+  { id: "eyebrow-on-paper", fg: "#6E5613", bg: "#FAF6EF", minRatio: 4.5, kind: "text", theme: "light", usage: "Gold eyebrow label (11px) on the page paper — HostHeader (.eyebrow); step 12 because step 11 fails ivory", css: ["--gold-eyebrow", "--neutral-1"] },
   { id: "eyebrow-on-ivory", fg: "#6E5613", bg: "#F5EEDD", minRatio: 4.5, kind: "text", theme: "light", usage: "Gold eyebrow label on ivory (the background step-11 gold fails at 4.24:1)", css: ["--gold-eyebrow", "--brand-ivory"] },
   { id: "burgundy-on-paper", fg: "#6D1A2D", bg: "#FAF6EF", minRatio: 4.5, kind: "text", theme: "light", usage: "Burgundy text (errors, booked labels) on paper", css: ["--burgundy-9", "--neutral-1"] },
   { id: "ivory-on-burgundy", fg: "#FFF8EC", bg: "#6D1A2D", minRatio: 4.5, kind: "text", theme: "light", usage: "Ivory label on a burgundy solid (booked chip, danger button)", css: ["--ivory-on-burgundy", "--burgundy-9"] },
@@ -299,7 +299,7 @@ export const SEMANTIC_PAIRS: readonly SemanticPair[] = [
   { id: "gold-on-night", fg: "#C9A227", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold eyebrow / seal text on the night (hero, invitation)", css: ["--brand-gold", "--neutral-1"] },
   { id: "gold-light-on-night", fg: "#D9B84A", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Lightened gold text on the night (focus ring, dark-mode gold)", css: ["--gold-10", "--neutral-1"] },
   { id: "gold-text-on-dark", fg: "#E7C873", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold text on dark, small sizes — the dark step-11", css: ["--gold-11", "--neutral-1"] },
-  { id: "eyebrow-on-night", fg: "#E7C873", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold eyebrow label (11px) on the night — HostHeader in dark mode (.eyebrow-gold)", css: ["--gold-eyebrow", "--neutral-1"] },
+  { id: "eyebrow-on-night", fg: "#E7C873", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold eyebrow label (11px) on the night — HostHeader in dark mode (.eyebrow)", css: ["--gold-eyebrow", "--neutral-1"] },
   { id: "eyebrow-on-dark-surface", fg: "#E7C873", bg: "#101D42", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold eyebrow label on the dark card surface", css: ["--gold-eyebrow", "--night-surface"] },
   { id: "amber-on-night", fg: "#FCD34D", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Amber status text inside a dark live card", css: ["--amber-on-night", "--neutral-1"] },
   { id: "danger-light-on-night", fg: "#FCA5A5", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Danger text on the night (dark-mode armed delete)", css: ["--danger", "--neutral-1"] },
@@ -473,7 +473,7 @@ export const CHROME_LIGHT: ChromeTokens = {
   // sky-tinted ground, white cloud surface, deep-sky ink, vivid
   // lime the one action fill. ink3 still passes 4.5:1 on both
   // the cloud ground and the white surface (pinned in tests).
-  bg: "#EEF6FF", surface: "#FFFFFF", raised: "#F4F8FF", overlay: "#FFFFFF",
+  bg: "#F2F7FC", surface: "#FFFFFF", raised: "#F4F8FF", overlay: "#FFFFFF",
   ink: "#06263F", ink2: "#33566E", ink3: "#47657C",
   line: "#D4E2F2", lineStrong: "#A9C3DE",
   accent: "#0B5A94", accentStrong: "#084A7A", accentSolid: "#C8F542",

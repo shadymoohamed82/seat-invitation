@@ -141,7 +141,7 @@ export default function OpenEventClient(props: OpenEventProps) {
   const label = "block text-sm font-semibold";
   const field = "mt-1 min-h-12 w-full rounded-xl border px-3 py-2.5 text-base";
   const goldBtn =
-    "btn-gold inline-block min-h-12 rounded-full px-6 py-3 text-sm font-bold";
+    "btn-primary inline-block min-h-12 rounded-full px-6 py-3 text-sm font-bold";
   const quietLink =
     "inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4";
   const dateLabel = new Date(props.eventDate).toLocaleDateString(

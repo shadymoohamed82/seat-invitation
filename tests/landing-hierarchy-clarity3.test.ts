@@ -30,9 +30,9 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
 
   it("exactly one gold CTA is reachable on the landing", () => {
     // Leap: the hero start step is the one gold; band is quiet.
-    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "btn-primary")).toBe(1);
     expect(count(landing, "data-landing-primary")).toBe(1);
-    expect(count(landing, "btn-gold")).toBe(1); // simplify1: no band gold
+    expect(count(landing, "btn-primary")).toBe(1); // simplify1: no band gold
     expect(page).toContain('data-entrance="organizing"');
   });
 

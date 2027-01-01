@@ -96,7 +96,7 @@ export default function PhotoTwinCompare({
           <button
             type="button"
             onClick={onConfirm}
-            className="btn-gold min-h-11 flex-1 rounded-full px-5 py-2.5 text-sm font-bold sm:flex-none"
+            className="min-h-11 flex-1 rounded-full border-2 px-5 py-2.5 text-sm font-bold sm:flex-none"
           >
             {dict.twinConfirmAction}
           </button>

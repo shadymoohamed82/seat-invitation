@@ -35,7 +35,7 @@ export default function StudioChips({
   const truths = chips.filter((c) => !c.flips);
   return (
     <div>
-      <p className="text-sm font-semibold">{copy.setupTitle}</p>
+      <p className="sys-small font-semibold">{copy.setupTitle}</p>
       <ul className="mt-2 flex flex-wrap gap-2" aria-label={copy.setupTitle}>
         {dials.map((chip) => {
           const on = chip.flips === "linkMode"
@@ -58,10 +58,10 @@ export default function StudioChips({
                           draft.pickMode === "instant" ? "approval" : "instant",
                       })
                 }
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--chrome-accent-solid)] bg-[var(--chrome-surface)] px-4 py-2.5 text-sm font-semibold shadow-sm transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                className="sys-chip inline-flex items-center gap-2"
               >
                 {dict[chip.labelKey]}
-                <span aria-hidden className="chrome-ink-2 text-xs">⇄</span>
+                <span aria-hidden className="sys-small sys-muted">⇄</span>
               </button>
             </li>
           );
@@ -73,14 +73,14 @@ export default function StudioChips({
             key={chip.id}
             data-studio-chip={chip.id}
             data-studio-truth
-            className="chrome-ink-2 flex items-center gap-2 text-sm"
+            className="sys-small sys-muted flex items-center gap-2"
           >
             <span aria-hidden className="font-bold">✓</span>
             {dict[chip.labelKey]}
           </li>
         ))}
       </ul>
-      <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">
+      <p className="sys-small sys-muted mt-2">
         {copy.tapToChange}
       </p>
     </div>

@@ -82,7 +82,7 @@ describe("fonts: Arabic letter-spacing rules (spec §4.1)", () => {
   });
 
   it("Latin eyebrow tracking survives in LTR (hierarchy by tracking, EN only)", () => {
-    expect(strip(globals)).toMatch(/\.eyebrow \{[^}]*letter-spacing: 0\.28em/);
+    expect(strip(globals)).toMatch(/\.eyebrow \{[^}]*letter-spacing: 0\.08em/);
     expect(strip(identity)).toMatch(
       /html\[dir="rtl"\] h1,[^}]*letter-spacing: 0;/s,
     );
@@ -94,7 +94,7 @@ describe("visual system: 60-30-10 budgets remain the measured ruler", () => {
     const clean = strip(tokens);
     expect(clean).toContain("--budget-ground: 60%");
     expect(clean).toContain("--budget-structure: 30%");
-    expect(clean).toContain("--budget-accent: 10%");
+    expect(clean).toContain("--budget-accent: 5%");
     expect(clean).toContain("--budget-accent-ops: 5%");
     expect(clean).toContain("--budget-brass: 3%");
   });

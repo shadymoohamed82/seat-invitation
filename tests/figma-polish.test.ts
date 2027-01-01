@@ -17,7 +17,7 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
 describe("figma polish — chrome joins the one Identity33 system", () => {
   it("light chrome is cloud ground + white cloud surface, deep-sky ink", () => {
-    expect(CHROME_LIGHT.bg).toBe("#EEF6FF");
+    expect(CHROME_LIGHT.bg).toBe("#F2F7FC");
     expect(CHROME_LIGHT.surface).toBe("#FFFFFF");
     expect(CHROME_LIGHT.ink).toBe("#06263F");
     expect(CHROME_LIGHT.ink3).toBe("#47657C");
@@ -42,7 +42,7 @@ describe("figma polish — chrome joins the one Identity33 system", () => {
   });
   it("tokens.css mirrors the cloud/night chrome in both modes (S9)", () => {
     const css = read("src/app/tokens.css");
-    expect(css).toContain("--chrome-bg: #eef6ff");
+    expect(css).toContain("--chrome-bg: #f2f7fc");
     expect(css).toContain("--chrome-bg: #0b1740");
     expect(css).toContain("--chrome-surface: #ffffff");
     expect(css).toContain("--chrome-surface: #101d42");
@@ -122,7 +122,7 @@ describe("figma polish — no guest/door dead end on error", () => {
     expect(err).toContain("var(--chrome-ink)");
     expect(err).toContain("dict.errorWhy");
     expect(err).toContain("dict.errorNext");
-    expect(err).toContain("btn-gold");
+    expect(err).toContain("btn-primary");
     expect(err).not.toContain("evergreen");
     expect(err).not.toContain("xmas");
     expect(err.replace(/\/\*[\s\S]*?\*\//g, "").toLowerCase()).not.toMatch(/price|subscription|lock/);
@@ -131,7 +131,7 @@ describe("figma polish — no guest/door dead end on error", () => {
     const err = read("src/app/global-error.tsx");
     expect(err).toContain("seat-invitation-lang=ar");
     expect(err).toContain('dir={lang === "ar" ? "rtl" : "ltr"}');
-    expect(err).toContain('dark ? "#0b1740" : "#eef6ff"');
+    expect(err).toContain('dark ? "#0b1740" : "#f2f7fc"');
     expect(err).toContain('"#c8f542"');
     expect(err).not.toContain("#0d231a");
     expect(err).not.toContain("#153222");
@@ -139,7 +139,7 @@ describe("figma polish — no guest/door dead end on error", () => {
   it("browser chrome theme-color follows cloud / deep night", () => {
     const layout = read("src/app/layout.tsx");
     expect(layout).toContain("export const viewport");
-    expect(layout).toContain('"#eef6ff"');
+    expect(layout).toContain('"#f2f7fc"');
     expect(layout).toContain('"#0b1740"');
     expect(layout).not.toContain("#faf6ef");
     expect(layout).not.toContain("#0d231a");
@@ -149,20 +149,19 @@ describe("figma polish — no guest/door dead end on error", () => {
 
 describe("figma polish — identity layer consistency", () => {
   const identity = read("src/app/tokens.css") + read("src/app/identity.css") + read("src/app/globals.css"); // S9
-  it("Figma aliases resolve through identity tokens", () => {
-    expect(identity).toContain("--figma-ivory: var(--chrome-bg)");
-    expect(identity).toContain("--figma-evergreen: var(--evergreen-12)");
-    expect(identity).toContain("--figma-radius-arch: var(--arch-radius)");
+  it("Design40: dead alias generation deleted, closed radii only", () => {
+    expect(identity).not.toContain("--figma-");
+    expect(identity).toContain("--radius-arch: 999px 999px 20px 20px");
+    expect(identity).toContain("--radius-card: 20px");
   });
   it("one card radius, 44px primary target", () => {
     // Identity33: one card radius = --card-radius 26px; the
     // Figma alias resolves through it (one source, no second
-    // radius). 44px primary = --cta-min-h on .btn-gold.
-    expect(identity).toContain("--card-radius: 26px");
-    expect(identity).toContain("--figma-radius-card: var(--card-radius)");
-    expect(identity).not.toContain("--card-radius: 16px");
+    // radius). 44px primary = --cta-min-h on .btn-primary.
+    expect(identity).toContain("--card-radius: var(--radius-card)");
+    expect(identity).not.toContain("--card-radius: 26px");
     expect(identity).toContain("border-radius: var(--card-radius)");
-    expect(identity).toContain("--cta-min-h: 2.75rem");
+    expect(identity).toContain("--cta-min-h: var(--btn-primary-h)");
     expect(identity).toContain("min-height: var(--cta-min-h)");
   });
   it("phone fields are 16px (no iOS focus zoom), tap flash off", () => {

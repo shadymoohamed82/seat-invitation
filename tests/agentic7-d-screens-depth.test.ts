@@ -21,11 +21,11 @@ describe("agentic7-d screens depth: trust (/help + /privacy)", () => {
     expect(slice).toMatch(
       /\.trust-section::before \{[^}]*height: 2px;[^}]*background: var\(--depth-hairline\)/,
     );
-    expect(slice).not.toMatch(/\.trust-screen \.btn-gold \{[^}]*background/);
+    expect(slice).not.toMatch(/\.trust-screen \.btn-primary \{[^}]*background/);
     // The shell itself adds no gold: contact gold is env-gated in
     // TrustChrome, section steps stay quiet accent links.
     const chrome = read("src/components/trust/TrustChrome.tsx");
-    expect(chrome.match(/btn-gold/g)).toHaveLength(1);
+    expect(chrome.match(/btn-primary/g)).toHaveLength(1);
     expect(chrome).toContain("hasSupportContact(contact)");
   });
 
@@ -35,9 +35,9 @@ describe("agentic7-d screens depth: trust (/help + /privacy)", () => {
     );
     expect(slice).toMatch(/\.trust-action \{[^}]*min-height: var\(--screen-touch\)/);
     expect(slice).toMatch(
-      /\.trust-screen \.chrome-btn-secondary \{[^}]*min-height: var\(--screen-touch\)/,
+      /\.trust-screen \.btn-secondary \{[^}]*min-height: var\(--screen-touch\)/,
     );
-    expect(slice).toMatch(/\.trust-screen \.btn-gold \{[^}]*min-height: 3\.5rem/);
+    expect(slice).toMatch(/\.trust-screen \.btn-primary \{[^}]*min-height: 3\.5rem/);
     expect(slice).toContain(".trust-screen a:focus-visible");
     expect(slice).toContain(".trust-section:focus-within");
   });
@@ -45,12 +45,12 @@ describe("agentic7-d screens depth: trust (/help + /privacy)", () => {
   it("arch distinct element, hooks on the one shell, no copy/i18n change", () => {
     const chrome = read("src/components/trust/TrustChrome.tsx");
     expect(chrome).toContain('className="trust-screen rise core-motion');
-    expect(chrome.match(/trust-section chrome-card/g)).toHaveLength(2);
+    expect(chrome.match(/trust-section card/g)).toHaveLength(2);
     expect(chrome).toContain('className="trust-action mt-3');
     // Both trust pages ride the one shell; neither grows its own.
     for (const f of ["src/app/help/page.tsx", "src/app/privacy/page.tsx"]) {
       expect(read(f)).toContain("TrustShell");
-      expect(read(f)).not.toContain("btn-gold");
+      expect(read(f)).not.toContain("btn-primary");
     }
     expect(slice).toMatch(
       /\.trust-section \{[^}]*border-radius: var\(--screen-arch-card\)/,

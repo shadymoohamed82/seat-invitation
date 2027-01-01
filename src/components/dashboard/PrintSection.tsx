@@ -74,7 +74,7 @@ export function planPrintCss(): string {
           #print-plan, #print-plan * { visibility: visible !important; }
           ${printCollapse("#print-plan")}
           #print-plan { position: absolute; inset: 0; width: 100%; background: #fff !important; color: #000 !important; padding: 16px; }
-          #print-plan h1, #print-plan h2 { color: #000 !important; }
+          #print-plan .print-title, #print-plan h2 { color: #000 !important; }
           #print-plan table { width: 100%; border-collapse: collapse; margin-top: 8px; }
           #print-plan th, #print-plan td { border: 1px solid #999; padding: 6px 8px; text-align: start; font-size: 13px; }
         }
@@ -97,7 +97,7 @@ export function placeCardsPrintCss(): string {
           #print-cards, #print-cards * { visibility: visible !important; }
           ${printCollapse("#print-cards")}
           #print-cards { position: absolute; inset: 0; width: 100%; background: #fff !important; color: #000 !important; padding: 16px; }
-          #print-cards h1 { color: #000 !important; }
+          #print-cards .print-title { color: #000 !important; }
           #print-cards .place-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
           #print-cards .place-card { border: 1.5px solid #000; padding: 12px 14px; break-inside: avoid; page-break-inside: avoid; }
           #print-cards .place-card-event { font-size: 11px; color: #333 !important; }
@@ -379,7 +379,7 @@ export default function PrintSection({
       <style>{printTarget === "cards" ? placeCardsPrintCss() : printTarget === "pack" ? packPrintCss() : planPrintCss()}</style>
 
       <div id="print-plan" className="hidden print:block" aria-hidden>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>{event.name}</h1>
+        <p className="print-title" style={{ fontSize: 22, fontWeight: 700 }}>{event.name}</p>
         <p style={{ fontSize: 13 }}>
           {formatEventDateTime(new Date(event.date), lang)}
         </p>
@@ -470,7 +470,7 @@ export default function PrintSection({
           dinner. Phase 3 (M5): seat-bound — not rendered seatless. */}
       {hasSeating && (
         <div id="print-cards" className="hidden print:block" aria-hidden>
-        <h1 style={{ fontSize: 22, fontWeight: 700 }}>{event.name}</h1>
+        <p className="print-title" style={{ fontSize: 22, fontWeight: 700 }}>{event.name}</p>
         <p style={{ fontSize: 13 }}>
           {formatEventDateTime(new Date(event.date), lang)}
         </p>
@@ -496,7 +496,7 @@ export default function PrintSection({
     
       {hasSeating && (
         <div id="print-pack" className="hidden print:block" aria-hidden>
-          <h1 style={{ fontSize: 22, fontWeight: 700 }}>{event.name}</h1>
+          <p className="print-title" style={{ fontSize: 22, fontWeight: 700 }}>{event.name}</p>
           <p style={{ fontSize: 13 }}>
             {formatEventDateTime(new Date(event.date), lang)} · {dict.calmPrintPack} ·{" "}
             {dict.calmPrintVersion} <span dir="ltr">{nextVersion}</span> ·{" "}

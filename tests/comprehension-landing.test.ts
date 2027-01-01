@@ -38,7 +38,7 @@ describe("landing comprehension: what, who, next, returning", () => {
 
   it("no gold nav before the choice; returning path is quiet wayfinding", () => {
     expect(page).not.toContain("<OrganizerNav");
-    expect(count(landing, "btn-gold")).toBe(1); // Design40: one gold, hero CTA in artefact component
+    expect(count(landing, "btn-primary")).toBe(1); // Design40: one gold, hero CTA in artefact component
     // Slice 2: returning organizer signs in from the top bar;
     // guest/door utilities live explained in the footer.
     // Detail30: one PublicHeader owns brand+sign-in+language.
@@ -53,7 +53,7 @@ describe("landing comprehension: what, who, next, returning", () => {
 
   it("exactly one gold primary on the landing: the organizer band CTA", () => {
     // Simplify1: unmounted organizer band deleted; gold lives in hero.
-    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "btn-primary")).toBe(1);
     expect(count(landing, "data-landing-primary")).toBe(1);
     expect(page).toContain('data-entrance="organizing"');
   });

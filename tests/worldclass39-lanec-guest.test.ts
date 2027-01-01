@@ -66,7 +66,7 @@ describe("reply/confirm never buried: fixed bars, safe-area, music-aware", () =>
   it("private reply bar is fixed, not sticky-after-the-ceremony", () => {
     expect(inviteScreen).toContain("data-chrome-rsvp");
     expect(inviteScreen).toMatch(/data-chrome-rsvp[\s\S]{0,200}fixed/);
-    expect(inviteScreen).not.toContain("chrome-card sticky z-10 mx-auto mt-8 max-w-md p-3");
+    expect(inviteScreen).not.toContain("card sticky z-10 mx-auto mt-8 max-w-md p-3");
   });
   it("general link gets the same always-visible reply bar", () => {
     expect(general).toContain("data-general-rsvp-bar");
@@ -110,8 +110,8 @@ describe("copy truth: nothing claimed before the guest confirms", () => {
 describe("sample walk: 44px steps, disabled Next says why", () => {
   it("next/restart/start targets are at least 44px", () => {
     expect(sample).toMatch(/samplePreviewRestart[\s\S]{0,0}/);
-    expect(sample).toContain("btn-gold min-h-11 rounded-full px-5 py-2.5 text-sm font-bold");
-    expect(sample).toContain("btn-gold mt-6 flex min-h-12 items-center justify-center rounded-full");
+    expect(sample).toContain("btn-primary min-h-11 rounded-full px-5 py-2.5 text-sm font-bold");
+    expect(sample).toContain("btn-primary mt-6 flex min-h-12 items-center justify-center rounded-full");
   });
   it("invitation step disabled Next explains the seal tap", () => {
     expect(sample).toContain("data-sample-next-reason");

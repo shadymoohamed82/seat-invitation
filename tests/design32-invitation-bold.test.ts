@@ -80,7 +80,7 @@ describe("design32 bold invitation", () => {
     const waiting = read("src/components/invite/WaitingForApproval.tsx");
     expect(hall).toContain("dict.backToInvitation");
     expect(hall).toMatch(/onClick=\{onBack\}[\s\S]{0,200}rounded-full border/);
-    expect(waiting).toMatch(/onClick=\{onBackToMap\}[\s\S]{0,200}chrome-btn-secondary/);
+    expect(waiting).toMatch(/onClick=\{onBackToMap\}[\s\S]{0,200}btn-secondary/);
   });
 
   it("persona-true absence: sealed card has no QR/countdown ghost", () => {

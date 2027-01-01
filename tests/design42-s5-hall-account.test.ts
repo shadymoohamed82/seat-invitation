@@ -137,7 +137,7 @@ describe("account home: today → needs (max 3) → occasions → asset rows →
     expect(html.indexOf("/events/e3#non-responders")).toBeGreaterThan(detailsAt);
     expect(html).toContain(en.homeNeedsMore.replace("{count}", "2"));
     expect(html).not.toContain("font-serif");
-    expect(html).not.toContain("chrome-card");
+    expect(html).not.toContain("card");
   });
 
   it("one More disclosure holds profile, other-view door and claim", () => {
@@ -171,8 +171,8 @@ describe("account home: today → needs (max 3) → occasions → asset rows →
     const biz = read("src/app/home/HomeBusiness.tsx");
     expect(biz).not.toContain("<HomeBusinessNav");
     expect(biz).not.toContain('from "./HomeBusinessNav"');
-    expect(biz).not.toContain("btn-gold");
-    expect(biz).not.toContain("chrome-card");
+    expect(biz).not.toContain("btn-primary");
+    expect(biz).not.toContain("card");
     for (const id of ['id="calendar"', 'id="clients"', 'id="team"', 'id="repeat"']) {
       expect(biz, id).toContain(id);
     }
@@ -189,7 +189,7 @@ describe("account home: today → needs (max 3) → occasions → asset rows →
       const src = read(`src/app/home/${f}.tsx`);
       expect(src, f).not.toContain("font-serif text-2xl");
     }
-    expect(read("src/app/home/HomeShared.tsx")).not.toContain("chrome-card");
+    expect(read("src/app/home/HomeShared.tsx")).not.toContain("card");
   });
 });
 

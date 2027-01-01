@@ -73,7 +73,7 @@ describe("settings controls found unlabeled by the screen audit", () => {
       "src/components/DuplicateForm.tsx",
     ]) {
       const src = read(f);
-      expect(src, f).toContain('className="eyebrow eyebrow-gold"');
+      expect(src, f).toContain('className="eyebrow"');
       expect(src, f).not.toContain('eyebrow" style={{ color: "#C9A227" }}');
     }
     // The door shell's compact header carries no eyebrow at all

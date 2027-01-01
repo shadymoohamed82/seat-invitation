@@ -93,7 +93,7 @@ return (
   <main className={`mx-auto max-w-xl px-4 pb-16 pt-8 ${identity.scope}`}>
     <header className="flex items-start justify-between gap-4">
       <div>
-        <p className="eyebrow eyebrow-gold">
+        <p className="eyebrow">
           {dict.doorTitle}
         </p>
         <h1 className="mt-2 break-words text-4xl font-extrabold tracking-tight [overflow-wrap:anywhere]">
@@ -144,7 +144,7 @@ return (
         type="button"
         onClick={openPastedLink}
         disabled={!linkInput.trim()}
-        className="btn-gold mt-3 min-h-12 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+        className="btn-primary mt-3 min-h-12 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
       >
         {dict.doorBareOpen}
       </button>
@@ -161,7 +161,7 @@ return (
           <button
             type="button"
             onClick={() => void loadEvents()}
-            className="pill-action mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
+            className="btn-secondary mt-2 min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
             style={{ borderColor: "var(--chrome-line-strong)" }}
           >
             {dict.tryAgain}

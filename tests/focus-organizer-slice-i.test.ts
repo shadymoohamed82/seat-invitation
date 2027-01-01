@@ -135,7 +135,7 @@ describe("gallery: core family first, quiet families collapsed", () => {
     // 44px link — organizer journey visible, no app chrome.
     expect(page).toContain("<PublicHeader");
     expect(page).toContain("<PublicHeader"); // Detail30: sign-in in the one header
-    expect(page).toContain('data-organizing-entrance className="quiet-link inline-flex min-h-11');
+    expect(page).toContain('data-organizing-entrance className="sys-link');
     expect(page).not.toContain("<HostHeader");
     expect(page).not.toContain("<OrganizerNav");
   });

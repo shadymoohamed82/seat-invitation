@@ -38,7 +38,7 @@ export default function InvitationRoom({
   return (
     <div className="mt-4" data-invitation-room>
       <div className="mx-auto w-full max-w-[390px]">
-        <div data-invitation-preview className="overflow-hidden rounded-[2rem] border border-[color-mix(in_srgb,var(--scene-blue)_22%,var(--chrome-line))] shadow-lg">
+        <div data-invitation-preview className="max-h-[480px] overflow-y-auto rounded-2xl border" style={{ borderColor: "var(--chrome-line)" }}>
           <GuestViewSample eventId={eventId} embedded />
         </div>
       </div>

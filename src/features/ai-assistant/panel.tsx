@@ -454,7 +454,7 @@ export function AiPanel({
                   onClick={sendInput}
                   disabled={!ai.inputValue.trim()}
                   aria-label={dict.aiPanelSend}
-                  className="btn-gold flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg disabled:opacity-40"
+                  className="btn-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg disabled:opacity-40"
                 >
                   ↑
                 </button>

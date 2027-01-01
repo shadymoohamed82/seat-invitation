@@ -6,7 +6,7 @@ export default function ReportPrintButton({ label }: { label: string }) {
     <button
       type="button"
       onClick={() => window.print()}
-      className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+      className="btn-primary rounded-full px-5 py-3 text-sm font-bold tracking-wide"
     >
       {label}
     </button>

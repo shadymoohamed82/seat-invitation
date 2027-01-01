@@ -193,9 +193,9 @@ export default function DuplicateForm({
       {/* What the copy takes — a read-only summary, so the host reviews
           the setup before the copy exists. */}
       <section
-        className="chrome-card mt-8 rounded-2xl p-5"
+        className="card mt-8 rounded-2xl p-5"
       >
-        <h2 className="eyebrow eyebrow-gold">{dict.duplicateCopies}</h2>
+        <h2 className="eyebrow">{dict.duplicateCopies}</h2>
         <p className="chrome-title mt-2 break-words text-2xl">
           <SansDigits text={event.name} />
         </p>
@@ -249,26 +249,26 @@ export default function DuplicateForm({
         </dl>
       </section>
 
-      <div className="chrome-card mt-6 space-y-4 rounded-2xl p-5">
+      <div className="card mt-6 space-y-4 rounded-2xl p-5">
         {/* v2.4 (item 7): the new-name input is sans, not serif —
             digits typed here must read as digits while typing. */}
         <label className="block">
-          <span className="eyebrow eyebrow-gold">{dict.duplicateNewName}</span>
+          <span className="eyebrow">{dict.duplicateNewName}</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={dict.duplicateNewNamePlaceholder}
-            className="chrome-input mt-2 w-full rounded-xl px-4 py-3 text-xl"
+            className="field mt-2 w-full rounded-xl px-4 py-3 text-xl"
           />
         </label>
         <label className="block">
-          <span className="eyebrow eyebrow-gold">{dict.duplicateNewDate}</span>
+          <span className="eyebrow">{dict.duplicateNewDate}</span>
           <input
             type="datetime-local"
             value={date}
             onChange={(e) => setDate(e.target.value)}
             aria-invalid={!date}
-            className="chrome-input mt-2 w-full rounded-xl px-4 py-3"
+            className="field mt-2 w-full rounded-xl px-4 py-3"
             style={{
               borderColor: "var(--chrome-accent-solid)",
               // Empty and highlighted: the date is the one thing the
@@ -278,7 +278,7 @@ export default function DuplicateForm({
           />
           <span className="mt-1 block text-xs opacity-60">{dict.duplicateDateWhy}</span>
         </label>
-        <label className="chrome-card flex items-start gap-3 rounded-xl px-4 py-3">
+        <label className="card flex items-start gap-3 rounded-xl px-4 py-3">
           <input
             type="checkbox"
             checked={withGuests}
@@ -299,9 +299,9 @@ export default function DuplicateForm({
           </span>
         </label>
         {aiInviteText && (
-          <div id="duplicate-ai-invite" className="chrome-card rounded-xl px-4 py-3">
+          <div id="duplicate-ai-invite" className="card rounded-xl px-4 py-3">
             <div className="flex items-start justify-between gap-2">
-              <span className="eyebrow eyebrow-gold">{dict.inviteText}</span>
+              <span className="eyebrow">{dict.inviteText}</span>
               <button type="button" onClick={() => setAiInviteText(null)} className="text-xs underline opacity-70">
                 {dict.dismiss}
               </button>
@@ -321,12 +321,12 @@ export default function DuplicateForm({
         )}
         {created ? (
           <div
-            className="chrome-card rounded-2xl p-5"
+            className="card rounded-2xl p-5"
           >
             <h2 className="chrome-title text-xl">{dict.hostLink}</h2>
             <p className="mt-1 text-sm opacity-80">{dict.duplicateCreated}</p>
             <p className="mt-2 text-sm opacity-80">{dict.hostAccessWhat}</p>
-            <div className="chrome-input mt-3 flex items-center gap-2 rounded-xl px-3 py-2">
+            <div className="field mt-3 flex items-center gap-2 rounded-xl px-3 py-2">
               <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
                 {created.hostLink}
               </code>
@@ -337,7 +337,7 @@ export default function DuplicateForm({
               onClick={() =>
                 router.push(`/events/${created.eventId}?host=${created.hostSecret}`)
               }
-              className="btn-gold mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
+              className="btn-primary mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
             >
               {dict.hostGateButton}
             </button>
@@ -349,7 +349,7 @@ export default function DuplicateForm({
               onClick={duplicate}
               disabled={saving || !name.trim() || !date}
               aria-busy={saving}
-              className={`btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide ${saving ? "btn-shimmer" : "disabled:opacity-50"}`}
+              className={`btn-primary w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide ${saving ? "btn-shimmer" : "disabled:opacity-50"}`}
             >
               {saving ? (
                 <span className="inline-flex items-center justify-center gap-2">

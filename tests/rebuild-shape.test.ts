@@ -21,7 +21,7 @@ function contrast(fg: string, bg: string): number {
  * Rebuild slice B — exterior shape system + adaptivity.
  * Known defect pinned shut: the landing primary rendered dark
  * with a gold edge. Identity33 supersedes the fill: FILLED
- * vivid lime in both themes (btn-gold class name kept for
+ * vivid lime in both themes (btn-primary class name kept for
  * call-site stability), every state AA, exactly one per
  * landing surface; gold stays the couple's seal. The shape layer is
  * adaptive (clamp scale + container queries with media fallback),
@@ -31,7 +31,7 @@ function contrast(fg: string, bg: string): number {
 describe("rebuild shape: filled-vivid primary, one per surface", () => {
   const globals = read("src/app/globals.css");
   const tokens = read("src/app/tokens.css"); // S9
-  const btn = globals.slice(globals.indexOf("\n.btn-gold,"), globals.indexOf(".btn-gold:hover")); // Coherence36 Lane D merged rule
+  const btn = globals.slice(globals.indexOf("\n.btn-primary,"), globals.indexOf(".btn-primary:hover")); // Coherence36 Lane D merged rule
 
   it("light: vivid-ink on filled vivid lime, AA computed", () => {
     expect(btn).toContain("background: var(--cta-bg)");
@@ -49,13 +49,13 @@ describe("rebuild shape: filled-vivid primary, one per surface", () => {
   });
 
   it("hover and active stay filled vivid and AA", () => {
-    const hover = globals.slice(globals.indexOf(".btn-gold:hover"), globals.indexOf(".btn-gold:active"));
+    const hover = globals.slice(globals.indexOf(".btn-primary:hover"), globals.indexOf(".btn-primary:active"));
     expect(hover).toContain("background: var(--cta-bg-hover)");
     expect(tokens).toContain("--cta-bg-hover: var(--vivid-hover)");
     expect(tokens).not.toContain("--cta-bg-hover: var(--brand-gold-light)");
     expect(tokens).toContain("--vivid-hover: #d9ff70");
     expect(contrast("#0a1a05", "#d9ff70")).toBeGreaterThanOrEqual(4.5);
-    const active = globals.slice(globals.indexOf(".btn-gold:active"), globals.indexOf(".photo-scrim"));
+    const active = globals.slice(globals.indexOf(".btn-primary:active"), globals.indexOf(".photo-scrim"));
     expect(active).toContain("background: var(--cta-bg-active)");
     expect(tokens).toContain("--cta-bg-active: var(--vivid)");
     expect(tokens).not.toContain("--cta-bg-active: var(--gold-deep)");
@@ -78,12 +78,12 @@ describe("rebuild shape: filled-vivid primary, one per surface", () => {
   it("exactly one vivid primary on the landing, in the hero", () => {
     const page = read("src/app/page.tsx");
     const landing = page + read("src/components/design/TwoFaceArtefact.tsx"); // Design40 CTA in artefact
-    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "btn-primary")).toBe(1);
     expect(count(landing, "data-landing-primary")).toBe(1);
     expect(page.indexOf("TwoFaceArtefact")).toBeLessThan(page.indexOf("data-entrances"));
     // The bands below spend no second gold fill.
     // Simplify1: organizer band deleted; Christmas band pin remains.
-    expect(count(read("src/components/design/ChristmasEdition.tsx"), "btn-gold")).toBe(0);
+    expect(count(read("src/components/design/ChristmasEdition.tsx"), "btn-primary")).toBe(0);
   });
 });
 
@@ -100,9 +100,9 @@ describe("rebuild shape: adaptive layer", () => {
 
   it("clamp type/spacing scale and arch radius tokens present", () => {
     for (const token of [
-      "--shape-text-display: clamp(",
-      "--shape-text-title: clamp(",
-      "--shape-text-lede: clamp(",
+      "--shape-text-display: var(--type-display)",
+      "--shape-text-title: var(--type-title)",
+      "--shape-text-lede: var(--type-body)",
       "--shape-space-section: clamp(",
       "--shape-gutter: clamp(",
       "--shape-radius-arch:",

@@ -73,7 +73,7 @@ export default async function HelpPage() {
   const help = HELP_COPY[lang];
   const journeys = helpJourneys(lang);
   return (
-    <TrustShell dict={dict} title={dict.trustHelpTitle} what={dict.trustHelpWhat} currentPath="/help" lang={lang}>
+    <div data-sys="help"><TrustShell dict={dict} title={dict.trustHelpTitle} what={dict.trustHelpWhat} currentPath="/help" lang={lang}>
       {/* Platform map first (2026-12-17): a lost visitor's first
           question is "where do I start?". The map is
           the canonical one in src/lib/platform-map.ts. */}
@@ -87,9 +87,9 @@ export default async function HelpPage() {
           the same thing a second time, so they are gone. What
           stays is what the map cannot say: cost principle,
           password, developers. */}
-      <section data-editorial-summary className="trust-section chrome-card scroll-mt-8 p-4 sm:p-6">
-        <h2 className="chrome-title text-lg">{help.summaryTitle}</h2>
-        <p className="chrome-ink-2 mt-1 max-w-xl text-sm leading-relaxed">{help.summary}</p>
+      <section data-editorial-summary className="trust-section sys-card scroll-mt-8">
+        <h2 className="sys-heading">{help.summaryTitle}</h2>
+        <p className="sys-small sys-muted mt-1 max-w-xl">{help.summary}</p>
       </section>
       <PlatformMap lang={lang} currentPath="/help" />
       {/* Shape S10: help as "I want to…" journeys — each a few
@@ -98,24 +98,24 @@ export default async function HelpPage() {
           a time by hand, no tour, no lecture (plan §5.6). */}
       {/* Declutter r2: step numerals are wayfinding, not accent;
           gold on this page means "start here" only (~10%). */}
-      <section id="journeys" className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
-        <h2 className="chrome-title text-2xl">{HELP_JOURNEYS_COPY[lang].title}</h2>
-        <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">
+      <section id="journeys" className="trust-section sys-card scroll-mt-8">
+        <h2 className="sys-heading">{HELP_JOURNEYS_COPY[lang].title}</h2>
+        <p className="sys-small sys-muted mt-2 max-w-xl">
           {HELP_JOURNEYS_COPY[lang].what}
         </p>
         {help.groups.map((group) => (
         <div key={group.id} data-help-group={group.id} className="mt-5">
-          <h3 className="eyebrow">{group.title}</h3>
+          <h3 className="sys-caption">{group.title}</h3>
           <div className="mt-2 space-y-2">
           {journeys.filter((j) => (group.journeys as readonly string[]).includes(j.id)).map((journey) => (
-            <details key={journey.id} data-help-journey={journey.id} className="rounded-2xl border border-[var(--chrome-line)] px-4 py-1">
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+            <details key={journey.id} data-help-journey={journey.id} className="sys-disclosure">
+              <summary>
                 {journey.title}
               </summary>
               <ol className="space-y-2 pb-2 pt-1">
                 {journey.steps.map((step, i) => (
                   <li key={step.label} className="flex items-start gap-3 text-sm">
-                    <span aria-hidden="true" className="eyebrow">{i + 1}</span>
+                    <span aria-hidden="true" className="sys-caption">{i + 1}</span>
                     <span>{step.label}</span>
                   </li>
                 ))}
@@ -125,7 +125,7 @@ export default async function HelpPage() {
                   <Link
                     href={localizedHref(journey.previewHref, lang)}
                     data-help-preview={journey.id}
-                    className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold"
+                    className="btn-secondary"
                   >
                     {journey.preview}
                   </Link>
@@ -134,8 +134,8 @@ export default async function HelpPage() {
                   href={localizedHref(journey.href, lang)}
                   className={
                     signedIn
-                      ? "chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold"
-                      : "quiet-link inline-flex min-h-11 items-center text-sm font-semibold"
+                      ? "btn-secondary"
+                      : "sys-link"
                   }
                 >
                   {!signedIn && journey.href.startsWith("/home")
@@ -163,24 +163,24 @@ export default async function HelpPage() {
       <RefundTerms dict={dict} />
       {/* Declutter r3: password/API are rare detail — summary-
           then-detail. */}
-      <details data-help-password-details className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
-        <summary className="flex min-h-11 cursor-pointer items-center">
-          <span className="chrome-title text-2xl">{dict.trustHelpPasswordTitle}</span>
+      <details data-help-password-details className="trust-section sys-card sys-disclosure scroll-mt-8">
+        <summary>
+          <span className="sys-heading">{dict.trustHelpPasswordTitle}</span>
         </summary>
-        <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{dict.trustHelpPasswordWhat}</p>
-        <Link href={localizedHref("/home#signin", lang)} className="trust-action mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline">
+        <p className="sys-small sys-muted mt-2 max-w-xl">{dict.trustHelpPasswordWhat}</p>
+        <Link href={localizedHref("/home#signin", lang)} className="sys-link mt-3">
           {dict.trustHelpPasswordAction}
         </Link>
       </details>
-      <details data-help-api-details className="trust-section chrome-card scroll-mt-8 p-5 sm:p-6">
-        <summary className="flex min-h-11 cursor-pointer items-center">
-          <span className="chrome-title text-2xl">{dict.trustHelpApiTitle}</span>
+      <details data-help-api-details className="trust-section sys-card sys-disclosure scroll-mt-8">
+        <summary>
+          <span className="sys-heading">{dict.trustHelpApiTitle}</span>
         </summary>
-        <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{dict.trustHelpApiWhat}</p>
-        <Link href={apiAction.href} className="trust-action mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline">
+        <p className="sys-small sys-muted mt-2 max-w-xl">{dict.trustHelpApiWhat}</p>
+        <Link href={apiAction.href} className="sys-link mt-3">
           {apiAction.label}
         </Link>
       </details>
-    </TrustShell>
+    </TrustShell></div>
   );
 }

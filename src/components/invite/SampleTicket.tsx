@@ -11,7 +11,7 @@
  * the fallback (qrFailed), seat and meal in their real places.
  */
 import { useLang } from "@/components/LanguageProvider";
-import { DEFAULT_EVENT_THEME, type Event, type Guest, type Venue } from "@/lib/types";
+import { DEFAULT_EVENT_THEME, type Event, type Guest, type Venue, type VenueTheme } from "@/lib/types";
 import EntryCard from "./EntryCard";
 
 export default function SampleTicket({
@@ -23,6 +23,7 @@ export default function SampleTicket({
   seatLabel,
   meal,
   door,
+  theme,
 }: {
   eventName: string;
   guestName: string;
@@ -33,6 +34,8 @@ export default function SampleTicket({
   meal?: string | null;
   /** True = door entry card; false = simple confirmation. */
   door: boolean;
+  /** The world the guest just opened — confirmation stays in it. */
+  theme?: VenueTheme;
 }) {
   const { dict } = useLang();
   const event = {
@@ -64,7 +67,7 @@ export default function SampleTicket({
         guest={guest}
         event={event}
         venue={venue}
-        theme={DEFAULT_EVENT_THEME}
+        theme={theme ?? DEFAULT_EVENT_THEME}
         seatsSummary={seatLabel ?? ""}
         qrUrl={null}
         qrFailed={door}

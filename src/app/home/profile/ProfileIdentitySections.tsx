@@ -55,6 +55,7 @@ export default function ProfileIdentitySections({
           F-A rule): a transparent field on the dark card would
           vanish. */}
       <div
+        data-work-deep-card
         className="rounded-3xl border p-5"
         style={{ borderColor: "color-mix(in srgb, var(--vivid) 35%, transparent)", background: "var(--scene-deep)", color: "var(--scene-deep-ink)" }}
       >
@@ -163,7 +164,7 @@ export default function ProfileIdentitySections({
           <div className="flex flex-wrap gap-2">
             <label
               htmlFor="profile-logo-file"
-              className="btn-gold inline-block cursor-pointer rounded-full px-4 py-2 text-sm font-bold"
+              className="btn-primary inline-block cursor-pointer rounded-full px-4 py-2 text-sm font-bold"
             >
               {logoBusy ? dict.profileSaving : dict.profileLogoChoose}
             </label>
@@ -179,7 +180,7 @@ export default function ProfileIdentitySections({
               <button
                 type="button"
                 onClick={() => set("logo", null)}
-                className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
+                className="btn-secondary rounded-full border px-4 py-2 text-sm font-semibold"
                 style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               >
                 {dict.profileLogoRemove}
@@ -282,7 +283,7 @@ export default function ProfileIdentitySections({
             <button
               type="button"
               onClick={() => set("accent", null)}
-              className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
+              className="btn-secondary rounded-full border px-4 py-2 text-sm font-semibold"
               style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
             >
               {dict.profileColourNone}

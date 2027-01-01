@@ -162,10 +162,12 @@ export default function ConfirmStep({
         ];
 
   return (
-    <section className="mt-4 pb-44" data-chapter="reply">
+    <section className="mt-4 pb-44" data-chapter="reply" data-confirm-world={event.eventType}
+      style={{ "--guest-top": "7.5rem" } as React.CSSProperties}>
       <p className="eyebrow text-center" style={{ color: theme.muted }}>
         {dict.almostThere}
       </p>
+      <span aria-hidden className="mx-auto mt-3 block h-[3px] w-24 rounded-full" style={{ background: `linear-gradient(to right, ${theme.gold}33, ${theme.gold})` }} />
       <h2 className="font-extrabold tracking-tight mt-2 text-center text-3xl">
         {hasSeating ? dict.confirmYourSeat : dict.confirmAttendance}
       </h2>
@@ -205,7 +207,12 @@ export default function ConfirmStep({
           </div>
         </div>
       ) : (
-      <div className="chrome-card mt-6 p-6">
+      <div className="mt-6 border p-5" style={{
+        background: theme.surface, color: theme.ink,
+        borderColor: `${theme.gold}59`,
+        borderRadius: event.eventType === "graduation" ? 6 : event.eventType === "engagement" ? 24 : 16,
+        boxShadow: "0 18px 44px -28px rgba(40,30,18,.45)",
+      }}>
         {/* v1.5 (P0-2): the card and the note field use the venue's
             surface, not fixed white — see InviteScreen for why.
             Phase 3 (M3): a seatless guest has no seat summary, no
@@ -231,7 +238,7 @@ export default function ConfirmStep({
           <button
             type="button"
             onClick={() => setShow3D(true)}
-            className="chrome-btn-secondary mt-4 flex min-h-11 w-full items-center justify-center gap-2 px-6 py-3.5 text-sm"
+            className="btn-secondary mt-4 flex min-h-11 w-full items-center justify-center gap-2 px-6 py-3.5 text-sm"
           >
             {dict.viewMyTable3D}
           </button>
@@ -265,7 +272,7 @@ export default function ConfirmStep({
               <select
                 value={partyComing ?? heldCount}
                 onChange={(e) => onPartyComing(Number(e.target.value))}
-                className="chrome-input mt-2 min-h-11 w-full px-4 py-3 text-base"
+                className="field mt-2 min-h-11 w-full px-4 py-3 text-base"
               >
                 {comingOptions.map((n) => (
                   <option key={n} value={n}>
@@ -299,8 +306,7 @@ export default function ConfirmStep({
                     meal === m
                       ? {
                           borderColor: "var(--chrome-ink)",
-                          background:
-                            "color-mix(in srgb, var(--vivid) 22%, var(--chrome-surface))",
+                          background: `color-mix(in srgb, ${theme.gold} 22%, ${theme.surface})`,
                         }
                       : undefined
                   }
@@ -311,7 +317,7 @@ export default function ConfirmStep({
                   {meal === m && (
                     <span
                       className="absolute end-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold"
-                      style={{ background: "var(--vivid)", color: "var(--vivid-ink)", border: "1px solid var(--vivid-deep)" }}
+                      style={{ background: theme.ink, color: theme.surface }}
                       aria-hidden
                     >
                       ✓
@@ -337,7 +343,7 @@ export default function ConfirmStep({
                     onAnswers({ ...answers, [q]: e.target.value })
                   }
                   maxLength={200}
-                  className="chrome-input mt-2 min-h-11 w-full px-4 py-3 text-base"
+                  className="field mt-2 min-h-11 w-full px-4 py-3 text-base"
                 />
               </label>
             ))}
@@ -370,8 +376,7 @@ export default function ConfirmStep({
                   accessRequest === value
                     ? {
                         borderColor: "var(--chrome-ink)",
-                        background:
-                          "color-mix(in srgb, var(--vivid) 22%, var(--chrome-surface))",
+                        background: `color-mix(in srgb, ${theme.gold} 22%, ${theme.surface})`,
                       }
                     : undefined
                 }
@@ -395,13 +400,13 @@ export default function ConfirmStep({
             value={note}
             onChange={(e) => onNote(e.target.value)}
             maxLength={280}
-            className="chrome-input mt-2 min-h-11 w-full px-4 py-3 text-base"
+            className="field mt-2 min-h-11 w-full px-4 py-3 text-base"
           />
         </label>
         {/* Door mode (§2): what the night will ask at the door —
             read before the guest taps confirm. */}
-        <div data-sticky-reply className="fixed inset-x-4 z-30 mx-auto max-w-md rounded-3xl p-3" style={{ background: "var(--chrome-surface)", boxShadow: "0 -1px 0 var(--chrome-line), var(--identity-card-shadow)", bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
-        <p className="chrome-ink-2 text-center text-sm leading-relaxed">{doorLine}</p>
+        <div data-sticky-reply className="fixed inset-x-4 z-30 mx-auto max-w-md rounded-3xl p-3" style={{ background: theme.surface, color: theme.ink, boxShadow: `0 0 0 1px ${theme.gold}59, 0 18px 44px -20px rgba(40,30,18,.5)`, bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
+        <p className="text-center text-sm leading-relaxed" style={{ color: theme.muted }}>{doorLine}</p>
         <button
           type="button"
           onClick={onConfirm}

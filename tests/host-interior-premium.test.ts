@@ -49,7 +49,7 @@ describe("premium host interiors (slice 1)", () => {
     const header = read("src/components/dashboard/DashboardHeader.tsx");
     expect(header).not.toContain("FrameNavItem");
     expect(header).not.toContain("host-action-pill");
-    expect(header).not.toContain("btn-gold");
+    expect(header).not.toContain("btn-primary");
     expect(header).toContain('href={localizedHref("/home", lang)}');
     expect(header).toContain("<details");
     expect(header).toContain("min-h-11");

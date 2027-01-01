@@ -49,7 +49,7 @@ export function CeremonyDetails({
   ];
   return (
     <section data-reveal data-part="section" data-chapter="details"
-      className={`${styles.sectionFrame} ${styles.paper} mt-10 ${tapProps ? "cursor-pointer" : ""}`}
+      className={`${styles.sectionFrame} ${styles.paper} mt-6 ${tapProps ? "cursor-pointer" : ""}`}
       style={{ order, backgroundColor: theme.surface }}
       aria-label={tapProps ? dict.editorSectionDetails : dict.ceremonyDetails} {...tapProps}>
       <h2 className={styles.chapterTitle}>{dict.ceremonyDetails}</h2>
@@ -80,7 +80,7 @@ export function CeremonyGifts({
 }) {
   return (
     <section data-reveal data-part="section" data-chapter="gifts"
-      className={`${styles.sectionFrame} ${styles.paper} mt-10 ${tapProps ? "cursor-pointer" : ""}`}
+      className={`${styles.sectionFrame} ${styles.paper} mt-6 ${tapProps ? "cursor-pointer" : ""}`}
       style={{ order, backgroundColor: theme.surface }}
       aria-label={tapProps ? dict.editorSectionGifts : dict.filmGifts} {...tapProps}>
       <h2 className={styles.chapterTitle}>{dict.filmGifts}</h2>
@@ -104,7 +104,7 @@ export function CeremonyStory({
 }) {
   return (
     <section data-reveal data-part="section" data-chapter="story"
-      className={`${styles.sectionFrame} ${styles.paper} mt-10 ${preview ? "cursor-pointer" : ""}`}
+      className={`${styles.sectionFrame} ${styles.paper} mt-6 ${preview ? "cursor-pointer" : ""}`}
       style={{ order, backgroundColor: theme.surface }}
       aria-label={preview ? dict.designEditStory : dict.filmOurStory} {...tapProps}>
       <h2 className={styles.chapterTitle}>{dict.filmOurStory}</h2>
@@ -178,7 +178,7 @@ export function CeremonyClosing({
 }) {
   return (
     <div data-part="closing"
-      className={`${styles.closing} ${styles.sectionFrame} ${styles.paper} mt-10 flex flex-col items-center gap-4`}
+      className={`${styles.closing} ${styles.sectionFrame} ${styles.paper} mt-6 flex flex-col items-center gap-4`}
       style={{ order: 98, backgroundColor: theme.surface, color: theme.ink }}>
       {world === "linen" ? (
         <PressedFlower className={styles.pressedFlower} />

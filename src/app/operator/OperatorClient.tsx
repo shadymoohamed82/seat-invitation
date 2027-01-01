@@ -176,8 +176,9 @@ export default function OperatorClient({
   const cardStyle = { borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" };
   const label = "block text-sm font-semibold";
   const field = "mt-1 w-full rounded-xl border px-3 py-2.5 text-base";
-  const goldBtn = "btn-gold rounded-full px-5 py-2.5 text-sm font-bold";
-  const plainBtn = "pill-action rounded-full border px-3 py-1.5 text-xs font-bold disabled:opacity-50";
+  const goldBtn = "btn-secondary rounded-full px-5 py-2.5 text-sm font-bold";
+  const primaryBtn = "btn-primary rounded-full px-5 py-2.5 text-sm font-bold";
+  const plainBtn = "btn-secondary rounded-full border px-3 py-1.5 text-xs font-bold disabled:opacity-50";
 
   return (
     <div>
@@ -194,7 +195,7 @@ export default function OperatorClient({
               className={field} value={password}
               onChange={(e) => setPassword(e.target.value)} />
           </div>
-          <button type="button" className={goldBtn} disabled={busy || !password} onClick={stepUp}>
+          <button type="button" className={primaryBtn} disabled={busy || !password} onClick={stepUp}>
             {dict.operatorStepUpButton}
           </button>
         </div>

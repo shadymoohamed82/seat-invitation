@@ -87,6 +87,10 @@ export interface SeatMapTablesProps {
   reducedMotion: boolean;
   /** Editor only — see SeatMapProps.onTableResize. */
   onTableResize?: (table: TableWithSeats, sizePct: number) => boolean;
+  /** Design40 canvas: vertical stretch vs the 100/128 plan (>1 = taller
+   * frame). Box heights divide by it so round tables stay round and
+   * seat spacing in px is unchanged; y positions spread. */
+  stretchY?: number;
   onTableResizeEnd?: () => void;
 }
 
@@ -97,7 +101,7 @@ export function SeatMapTables({
   draggable, dragGhost, beginDrag, moveDrag, endDrag, cancelDrag,
   suppressClickRef, seatPointerHeldRef, clearSeatPointerHeld,
   pathSeatId, pathSeatElRef, pulseSeatIds, reducedMotion,
-  onTableResize, onTableResizeEnd,
+  onTableResize, onTableResizeEnd, stretchY = 1,
 }: SeatMapTablesProps) {
   return (
     <>
@@ -135,13 +139,13 @@ export function SeatMapTables({
                 : isOval
                   ? OVAL_TABLE_W_PCT * scale
                   : ROUND_TABLE_W_PCT * scale;
-          const heightPct = isRow
+          const heightPct = (isRow
             ? ROW_BOX_H_PCT
             : isLong
               ? longSize!.hPct
               : isSquare
                 ? SQUARE_TABLE_H_PCT * scale
-                : ROUND_TABLE_H_PCT * scale;
+                : ROUND_TABLE_H_PCT * scale) / stretchY;
           // v2.17.2 (P2, Wave 6): a table is keyboard-operable when it
           // is clickable — Tab reaches it, Enter/Space do what a tap
           // does, and the screen reader hears its state (zoomed open
@@ -303,6 +307,11 @@ export function SeatMapTables({
                     style={{
                       color: theme.ink,
                       writingMode: isLong && table.orient !== "h" ? "vertical-rl" : undefined,
+                      // Design40 targets: the table is the guest's
+                      // first tap (zoom / select) — never under 44px
+                      // on either axis, even on a narrow preview.
+                      minWidth: 44,
+                      minHeight: 44,
                     }}
                     dir="ltr"
                   >
@@ -331,8 +340,8 @@ export function SeatMapTables({
                   const pos = rowSeatMapPos(table.y, i, seats.length, table.straight);
                   px = pos.x;
                   py =
-                    ((pos.y - (table.y - ROW_BOX_H_PCT / 2)) /
-                      ROW_BOX_H_PCT) *
+                    ((pos.y - (table.y - ROW_BOX_H_PCT / stretchY / 2)) /
+                      (ROW_BOX_H_PCT / stretchY)) *
                     100;
                 } else if (isLong) {
                   // Vertical long table: seats run down both long sides.

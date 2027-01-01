@@ -53,50 +53,50 @@
 :global(html[dir="rtl"]) .shell.shell :global(.chrome-title) {
   font-family: var(--font-ui-ar); letter-spacing: 0; line-height: 1.3; font-weight: 700;
 }
-.shell.shell :global(.eyebrow-gold) { color: var(--vivid-deep); font-weight: 800; }
-:global(html.dark) .shell.shell :global(.eyebrow-gold) { color: var(--vivid); }
+.shell.shell :global(.eyebrow) { color: var(--vivid-deep); font-weight: 800; }
+:global(html.dark) .shell.shell :global(.eyebrow) { color: var(--vivid); }
 
-/* The ONE primary: vivid pill everywhere (btn-gold is the
+/* The ONE primary: vivid pill everywhere (btn-primary is the
    existing one-primary contract class; fill is vivid here,
    exactly as .scene-panel [data-landing-primary]). */
-.shell.shell :global(.btn-gold) {
+.shell.shell :global(.btn-primary) {
   background: var(--vivid); color: var(--vivid-ink);
   border: 1px solid color-mix(in srgb, var(--vivid-ink) 22%, transparent);
   border-radius: 999px; min-height: 2.75rem; font-weight: 800;
   box-shadow: 0 16px 34px -14px color-mix(in srgb, var(--vivid) 75%, transparent);
 }
-.shell.shell :global(.btn-gold:hover:not(:disabled)) { background: var(--vivid-hover); color: var(--vivid-ink); border-color: color-mix(in srgb, var(--vivid-ink) 30%, transparent); }
-.shell.shell :global(.btn-gold:active:not(:disabled)) { transform: translateY(1px); }
-.shell.shell :global(.btn-gold:disabled) {
+.shell.shell :global(.btn-primary:hover:not(:disabled)) { background: var(--vivid-hover); color: var(--vivid-ink); border-color: color-mix(in srgb, var(--vivid-ink) 30%, transparent); }
+.shell.shell :global(.btn-primary:active:not(:disabled)) { transform: translateY(1px); }
+.shell.shell :global(.btn-primary:disabled) {
   background: color-mix(in srgb, var(--vivid) 38%, var(--org-cloud));
   color: var(--vivid-ink); box-shadow: none; cursor: not-allowed;
 }
-.shell.shell :global(.btn-gold:focus-visible),
-.shell.shell :global(.chrome-btn-secondary:focus-visible),
-.shell.shell :global(.pill-action:focus-visible),
+.shell.shell :global(.btn-primary:focus-visible),
+.shell.shell :global(.btn-secondary:focus-visible),
+.shell.shell :global(.btn-secondary:focus-visible),
 .shell.shell :global([data-back-link]:focus-visible) {
   outline: 3px solid var(--scene-blue); outline-offset: 3px;
 }
 
 /* Quiet secondaries: cloud pills, never competing vivid. */
-.shell.shell :global(.chrome-btn-secondary),
-.shell.shell :global(.pill-action),
+.shell.shell :global(.btn-secondary),
+.shell.shell :global(.btn-secondary),
 .shell.shell :global(.host-action-pill) {
   background: var(--org-cloud); color: var(--chrome-ink);
   border: 1px solid var(--org-line); border-radius: 999px; min-height: 2.75rem;
   font-weight: 700; box-shadow: none;
 }
-.shell.shell :global(.chrome-btn-secondary:hover:not(:disabled)),
-.shell.shell :global(.pill-action:hover:not(:disabled)),
+.shell.shell :global(.btn-secondary:hover:not(:disabled)),
+.shell.shell :global(.btn-secondary:hover:not(:disabled)),
 .shell.shell :global(.host-action-pill:hover) {
   border-color: var(--vivid-deep); color: var(--chrome-ink); background: var(--org-cloud-soft);
 }
-.shell.shell :global(.chrome-btn-secondary[aria-pressed="true"]) {
+.shell.shell :global(.btn-secondary[aria-pressed="true"]) {
   background: var(--scene-deep); color: var(--scene-deep-ink); border-color: var(--scene-deep);
 }
 
 /* Cloud surfaces: cards float on sky/night, bento radius. */
-.shell.shell :global(.chrome-card),
+.shell.shell :global(.card),
 .shell.shell :global(.card-admin) {
   background: var(--org-cloud); color: var(--chrome-ink);
   border: 1px solid var(--org-line); border-radius: 1.5rem; box-shadow: var(--org-shadow);
@@ -104,16 +104,17 @@
 .shell.shell :global(.chrome-bg) { background: transparent; }
 .shell.shell :global(.chrome-surface),
 .shell.shell :global(.chrome-raised) { background: var(--org-cloud); }
-.shell.shell :global(.chrome-input) {
+.shell.shell :global(.field) {
   background: var(--org-cloud); border-color: var(--org-line); border-radius: 999px;
 }
-.shell.shell :global(textarea.chrome-input) { border-radius: 1.25rem; }
-.shell.shell :global(.chrome-input:focus-visible) {
+.shell.shell :global(textarea.field) { border-radius: 1.25rem; }
+.shell.shell :global(.field:focus-visible) {
   outline: 3px solid color-mix(in srgb, var(--vivid) 65%, transparent); outline-offset: 1px;
   border-color: var(--vivid-deep);
 }
 
-/* One nav grammar: cloud pill bar, deep active, vivid next. */
+/* One nav grammar: cloud pill bar, deep active, quiet chrome.
+   The screen's one vivid primary is the page's, never nav's. */
 .shell.shell :global(.wayfinding-bar) {
   background: var(--org-cloud); border-color: var(--org-line); box-shadow: var(--org-shadow);
 }
@@ -123,10 +124,6 @@
   background: var(--scene-deep); color: var(--scene-deep-ink); box-shadow: none;
 }
 .shell.shell :global(.wayfinding-link.is-active::after) { background: var(--vivid); }
-.shell.shell :global(.wayfinding-link.is-next) {
-  background: var(--vivid); color: var(--vivid-ink); box-shadow: none; font-weight: 800;
-}
-.shell.shell :global(.wayfinding-link.is-next svg) { color: var(--vivid-ink); }
 .shell.shell :global(.spine-menu) {
   background: var(--org-cloud); border: 1px solid var(--org-line);
   border-radius: 1.25rem; box-shadow: var(--org-shadow);
@@ -182,11 +179,11 @@
 .shell.shell :global(.bg-gold-solid) { background: var(--vivid); color: var(--vivid-ink); }
 
 @media (prefers-reduced-motion: reduce) {
-  .shell.shell :global(.btn-gold) { transition: none; }
-  .shell.shell :global(.btn-gold:active:not(:disabled)) { transform: none; }
+  .shell.shell :global(.btn-primary) { transition: none; }
+  .shell.shell :global(.btn-primary:active:not(:disabled)) { transform: none; }
 }
 @media print {
   .shell { background: none; min-height: auto; }
   .footer { display: none; }
-  .shell.shell :global(.btn-gold) { box-shadow: none; }
+  .shell.shell :global(.btn-primary) { box-shadow: none; }
 }

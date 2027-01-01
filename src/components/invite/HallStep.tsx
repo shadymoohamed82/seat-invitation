@@ -253,7 +253,7 @@ export default function HallStep({
             ))}
             {full && (
               <button type="button" onClick={recovery.onCheckAgain}
-                className="pill-action mt-2 min-h-11 w-full rounded-full border px-6 py-2.5 text-sm font-bold">
+                className="btn-secondary mt-2 min-h-11 w-full rounded-full border px-6 py-2.5 text-sm font-bold">
                 {dict.rushCheckAgain}
               </button>
             )}
@@ -272,6 +272,7 @@ export default function HallStep({
         }}
       >
         <SeatMap
+          presentation="canvas"
           tables={tables}
           theme={theme}
           features={venue.features}
@@ -404,7 +405,7 @@ export default function HallStep({
       <button
         type="button"
         onClick={onBack}
-        className="pill-action mx-auto mt-3 flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-5 py-2.5 text-sm font-bold"
+        className="btn-secondary mx-auto mt-3 flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-5 py-2.5 text-sm font-bold"
         style={{ borderColor: `${theme.gold}99`, color: theme.ink }}
       >
         <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {lookOnly ? dict.backToYourCard : dict.backToInvitation}

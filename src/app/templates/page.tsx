@@ -134,7 +134,7 @@ export default async function TemplatesGalleryPage({
         <WorldMotif layout={hallsWorld.layout} className="mx-auto h-8 w-28" />
       </p>
       {persona === null && (
-        <h3 className="mt-3 text-center text-2xl font-extrabold tracking-tight">
+        <h3 className="sys-heading mt-3">
           {dict.personaHallsTitle}
         </h3>
       )}
@@ -147,7 +147,7 @@ export default async function TemplatesGalleryPage({
       <p className="mt-5 flex flex-wrap items-center justify-center gap-4">
         <Link
           href={localizedHref("/home#my-halls", lang)}
-          className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold"
+          className="btn-primary"
         >
           {dict.galleryHallsAction}
         </Link>
@@ -159,14 +159,14 @@ export default async function TemplatesGalleryPage({
   );
 
   return (
-    <main className={`core-motion mx-auto px-5 pb-20 pt-6 ${persona === null ? "max-w-5xl" : "max-w-3xl"}`}>
+    <main data-sys="templates" className={`core-motion mx-auto px-5 pb-20 pt-6 ${persona === null ? "max-w-5xl" : "max-w-3xl"}`}>
       {/* Public header: brand home + sign-in + toggles. The
           signed-in spine read as an app bottom-nav here and
           confused strangers (390px audit 2026-12-22). */}
       <PublicHeader dict={dict} lang={lang} currentPath="/templates" />
-      <div className="pt-4 text-center sm:pt-10">
-        <h1 className="display-promise display-page mx-auto max-w-3xl">{active ? dict[active.titleKey] : GALLERY_COPY[lang].title}</h1>
-        {!active && <p className="lede mx-auto mt-3 max-w-xl" style={{ fontSize: "1rem", lineHeight: 1.5 }}>{GALLERY_COPY[lang].what}</p>}
+      <div className="pt-4 sm:pt-10">
+        <h1 className="sys-title max-w-3xl">{active ? dict[active.titleKey] : GALLERY_COPY[lang].title}</h1>
+        {!active && <p className="sys-body sys-muted mt-3 max-w-xl">{GALLERY_COPY[lang].what}</p>}
       </div>
 
       {active && active.id === "halls" && (
@@ -203,15 +203,15 @@ export default async function TemplatesGalleryPage({
 
       <nav aria-label={dict.menuMore} className="hairline-rule mt-14 pt-6 text-center text-sm">
         <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-          <Link href={localizedHref("/studio", lang)} data-studio-door className="quiet-link inline-flex min-h-11 items-center font-semibold">
+          <Link href={localizedHref("/studio", lang)} data-studio-door className="sys-link">
             {lang === "ar" ? "اعمل دعوتك بنفسك" : "Make your invitation yourself"}
           </Link>
           {persona === null || persona === "weddings" ? (
-            <Link href={localizedHref("/home", lang)} data-organizing-entrance className="quiet-link inline-flex min-h-11 items-center font-semibold">
+            <Link href={localizedHref("/home", lang)} data-organizing-entrance className="sys-link">
               {GALLERY_COPY[lang].organizing}
             </Link>
           ) : (
-            <Link href={localizedHref("/templates", lang)} data-invitations-entrance className="quiet-link inline-flex min-h-11 items-center font-semibold">
+            <Link href={localizedHref("/templates", lang)} data-invitations-entrance className="sys-link">
               {GALLERY_COPY[lang].invitations}
             </Link>
           )}

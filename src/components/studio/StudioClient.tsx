@@ -25,7 +25,7 @@ import {
   studioMissing, studioNextStep, type StudioMissing,
 } from "./studio-flow";
 import { STUDIO_COPY } from "./studio-copy";
-import { StateNotice, roomFieldClass, scrollBehavior } from "@/components/shared/room-state";
+import { StateNotice, scrollBehavior } from "@/components/shared/room-state";
 import StudioPreviewColumn from "./StudioPreviewColumn";
 import { studioStepForPreviewPart } from "./preview-tap";
 import StudioShare from "./StudioShare";
@@ -318,22 +318,22 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
   // never summarises as a wedding world (Night of the Kosha on
   // a birthday); see studio-look-truth.ts.
   const designName = studioLookName(draft, dict, lang);
-  const field = `mt-2 ${roomFieldClass}`;
+  const field = "sys-field mt-2";
   return (
-    <main data-studio-safe-area className="room-interior mx-auto max-w-6xl px-4 pb-40 pt-4 sm:pt-6 lg:pb-16">
-      <header className="max-w-2xl">
+    <main data-studio-safe-area className="mx-auto max-w-6xl px-5 pb-40 pt-1 sm:pt-4 lg:pb-16">
+      <header className="flex max-w-3xl flex-wrap items-baseline gap-x-4 gap-y-0">
         {/* Rebuild38: one title, one true sub-line. Before, an
             eyebrow + "section by section" + a sub telling the
             host to start with names while step 1 asked the
             occasion — three lines, one contradiction. */}
-        <h1 className="chrome-title text-3xl leading-tight sm:text-5xl">{copy.title}</h1>
-        <p className="chrome-ink-2 mt-1 text-sm leading-relaxed sm:mt-2 sm:text-base">{copy.sub}</p>
+        <h1 className="sys-title">{copy.title}</h1>
+        <p className="sys-small sys-muted min-w-0 flex-1 basis-56">{copy.sub}</p>
         {restoredDraft ? (
           <p role="status" className="core-enter mt-2 text-sm font-semibold">{dict.studioRestoredDraft}</p>
         ) : savedAt !== null && (
           // Not a live region: it updates per keystroke and
           // would announce over the host's own typing.
-          <p data-studio-saved-state className="chrome-ink-2 mt-1 text-sm">
+          <p data-studio-saved-state className="sys-small sys-muted mt-1">
             {dict.studioSavedOnDevice.replace("{time}", new Date(savedAt).toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-GB", { hour: "2-digit", minute: "2-digit" }))}
           </p>
         )}
@@ -354,7 +354,7 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
               <StudioWorldPicker value={draft.occasion} hostName={draft.name}
                 date={draft.date} label={dict.studioGuideStepOccasion}
                 onPick={pickOccasion} />
-              <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.studioWorldKeeps}</p>
+              <p className="sys-small sys-muted mt-3">{dict.studioWorldKeeps}</p>
             </div>
             <StudioNextButton label={`${copy.next}: ${dict.studioGuideStepNames}`}
               onNext={() => nextFrom("occasion")} />
@@ -365,9 +365,9 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
             title={dict.studioGuideStepNames}
             summary={draft.name.trim() || copy.notYet}
             open={openStep === "names"} onOpen={() => setOpenStep("names")}>
-            <div id="studio-field-names" className={`scroll-mt-24 rounded-2xl ${highlight === "studio-field-names" ? "ring-2 ring-[var(--chrome-accent-solid)] ring-offset-2" : ""}`}>
+            <div id="studio-field-names" className={`scroll-mt-24 ${highlight === "studio-field-names" ? "ring-2 ring-offset-2" : ""}`}>
             <label className="block">
-              <span className="eyebrow">{dict.editorNames} <span className="chrome-ink-2 normal-case tracking-normal">· {copy.required}</span></span>
+              <span className="sys-label">{dict.editorNames} <span className="sys-muted font-normal">· {copy.required}</span></span>
               <input
                 value={draft.name}
                 onChange={(e) => set({ name: e.target.value })}
@@ -381,7 +381,7 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
               />
             </label>
             {showMissing && missing.includes("names") && (
-              <p id="studio-names-error" role="alert" className="core-enter mt-2 text-sm font-semibold" style={{ color: "var(--chrome-danger)" }}>
+              <p id="studio-names-error" role="alert" className="core-enter sys-error mt-2">
                 {copy.nameNeeded}
               </p>
             )}
@@ -389,7 +389,7 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
             {draft.name.trim() === "" && (
               <button type="button"
                 onClick={loadExample}
-                className="min-h-11 rounded-full border px-5 py-2.5 text-sm font-semibold">
+                className="btn-secondary">
                 {dict.studioGuideExample}
               </button>
             )}
@@ -428,7 +428,7 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
                 type="button"
                 aria-expanded={showAllLooks}
                 onClick={() => setShowAllLooks((v) => !v)}
-                className="mt-3 min-h-11 rounded-full border px-4 py-2.5 text-sm font-semibold"
+                className="btn-secondary mt-3"
               >
                 {showAllLooks ? dict.studioFewerLooks : dict.studioMoreLooks}
               </button>
@@ -479,12 +479,12 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
                 occasionName={dict[occasionDef.nameKey]} />
             ) : (
               <div className="mt-6">
-                <p className="text-sm font-semibold">{copy.stillNeeded}</p>
+                <p className="sys-small font-semibold">{copy.stillNeeded}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {missing.map((m) => (
                     <button key={m} type="button"
                       onClick={() => jumpMissing(m)}
-                      className="min-h-11 rounded-full border px-5 py-2.5 text-sm font-semibold">
+                      className="btn-secondary">
                       {m === "names" ? copy.missingNames : copy.missingDate}
                     </button>
                   ))}
@@ -519,7 +519,7 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
         <a
           href="#studio-preview"
           data-studio-preview-tap
-          className="chrome-card fixed bottom-[16.5rem] start-4 z-40 inline-flex min-h-11 max-w-[60vw] items-center rounded-full px-4 py-2.5 text-sm font-semibold shadow-xl lg:hidden"
+          className="sys-chip fixed bottom-24 start-4 z-40 inline-flex max-w-[60vw] items-center lg:hidden"
         >
           {dict.studioSeeGuestView}
         </a>

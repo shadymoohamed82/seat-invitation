@@ -62,7 +62,7 @@ describe("landing: one clear story", () => {
   it("one gold CTA: band primary; no nav gold; proof secondaries quiet", () => {
     // Comprehension round: the gold nav before any explanation is
     // gone; the returning link is quiet, the band carries the one gold.
-    expect(count(landing, "btn-gold")).toBe(1); // Design40: gold hero CTA in artefact
+    expect(count(landing, "btn-primary")).toBe(1); // Design40: gold hero CTA in artefact
     expect(page).not.toContain("<OrganizerNav");
     expect(page).toContain('data-entrance="organizing"');
     expect(count(landing, "data-landing-primary")).toBe(1);

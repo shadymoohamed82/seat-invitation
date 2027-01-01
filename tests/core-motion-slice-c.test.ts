@@ -33,7 +33,7 @@ describe("core motion CSS contract", () => {
     expect(block).toContain("nth-child(6)");
   });
   it("press tactility is scoped to core surfaces, never guest/invite", () => {
-    expect(block).toContain(".core-motion .btn-gold:active");
+    expect(block).toContain(".core-motion .btn-primary:active");
     expect(block).toContain(".core-motion .host-action-pill:active");
     expect(block).toContain(".core-motion .ds-door:active");
     const selectors = block.replace(/\/\*[\s\S]*?\*\//g, "");

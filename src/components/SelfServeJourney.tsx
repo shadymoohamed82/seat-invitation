@@ -35,7 +35,7 @@ export default function SelfServeJourney({
     <section
       aria-label={dict.journeyTitle}
       data-self-serve-journey
-      className="chrome-card mx-auto mt-12 max-w-3xl p-5 sm:mt-16 sm:p-7"
+      className="card mx-auto mt-12 max-w-3xl p-5 sm:mt-16 sm:p-7"
     >
       <h2 className="chrome-title text-2xl">{dict.journeyTitle}</h2>
       <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">

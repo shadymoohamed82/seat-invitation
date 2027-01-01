@@ -169,6 +169,7 @@ export default function Hall3DView({
   onSeatClick,
   initialFocusLabel,
   backLabel,
+  presentation = "embedded",
   onBackToMap,
   onLoadFailed: parentOnLoadFailed,
 }: {
@@ -185,6 +186,8 @@ export default function Hall3DView({
    *  to the confirm form, not the map, so it carries its own label
    *  (dict.backToConfirm). Defaults to "Back to the map". */
   backLabel?: string;
+  /** Design40 canvas: >=62dvh viewport (camera fit adapts to canvas size). */
+  presentation?: "embedded" | "canvas";
   onBackToMap: () => void;
   onLoadFailed: () => void;
 }) {
@@ -317,7 +320,8 @@ export default function Hall3DView({
   return (
     <div style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
       <div
-        className="relative mx-auto aspect-[3/4] w-full max-w-[560px] overflow-hidden rounded-2xl border sm:aspect-[100/98]"
+        data-hall-canvas={presentation === "canvas" ? "3d" : undefined}
+        className={presentation === "canvas" ? "relative mx-auto h-[62dvh] w-full max-w-[560px] overflow-hidden rounded-[20px] border sm:h-[68dvh]" : "relative mx-auto aspect-[3/4] w-full max-w-[560px] overflow-hidden rounded-2xl border sm:aspect-[100/98]"}
         style={{
           borderColor: `${theme.gold}55`,
           background: theme.bg,
@@ -420,7 +424,7 @@ export default function Hall3DView({
           {dict.hallYourSeat.replace("{table}", myTableLabel)}
         </p>
       )}
-      <SeatMapLegend dict={dict} theme={theme} chromeInk={theme.ink} />
+      <SeatMapLegend dict={dict} theme={theme} chromeInk={theme.ink} honesty={presentation === "canvas"} />
 
       {/* View choices — a calm segmented set, every option always
           present with its pressed state (the old toolbar hid the
@@ -444,7 +448,7 @@ export default function Hall3DView({
               onClick={b.go}
               className="min-h-[44px] rounded-full border px-4 py-2 text-sm font-bold"
               style={active
-                ? { borderColor: "var(--vivid)", background: "var(--vivid)", color: "var(--vivid-ink)" }
+                ? { borderColor: theme.ink, background: theme.ink, color: theme.surface }
                 : { borderColor: `${theme.gold}88`, color: theme.ink }}
             >
               {b.label}
@@ -455,7 +459,8 @@ export default function Hall3DView({
           ref={backRef}
           type="button"
           onClick={handleBack}
-          className="btn-gold min-h-[44px] rounded-full px-4 py-2 text-sm font-bold"
+          className="min-h-[44px] rounded-full border px-4 py-2 text-sm font-bold"
+          style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
         >
           {backLabel ?? dict.backToMap}
         </button>
@@ -473,7 +478,7 @@ export default function Hall3DView({
           {!pendingTaken && (
             <button type="button" autoFocus
               onClick={() => { const seat = pendingSeatNow; setPendingSeat(null); onSeatClick?.(seat); }}
-              className="btn-gold min-h-[44px] flex-1 rounded-full px-5 py-2 text-sm font-bold sm:flex-none">
+              className="btn-primary min-h-[44px] flex-1 rounded-full px-5 py-2 text-sm font-bold sm:flex-none">
               {dict.seatConfirmHold}
             </button>
           )}

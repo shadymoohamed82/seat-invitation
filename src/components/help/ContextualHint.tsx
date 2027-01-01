@@ -54,7 +54,7 @@ export default function ContextualHint({ surface }: { surface: HintSurface }) {
   return (
     <aside
       data-contextual-hint={hint.id}
-      className="chrome-card mt-4 flex items-start gap-3 p-4"
+      className="card mt-4 flex items-start gap-3 p-4"
     >
       <SeatMascot state="welcome" size={44} className="shrink-0" />
       <div className="min-w-0 flex-1">

@@ -32,7 +32,7 @@ export default function ErrorPage({
           boxShadow: "var(--identity-shadow)",
         }}
       >
-        <p className="eyebrow eyebrow-gold">
+        <p className="eyebrow">
           {dict.brand}
         </p>
         <h1 className="chrome-title mt-4 text-4xl leading-tight">
@@ -45,7 +45,7 @@ export default function ErrorPage({
           <button
             type="button"
             onClick={reset}
-            className="btn-gold min-h-11 rounded-full px-6 py-3 text-sm font-bold tracking-wide"
+            className="btn-primary min-h-11 rounded-full px-6 py-3 text-sm font-bold tracking-wide"
           >
             {dict.tryAgain}
           </button>

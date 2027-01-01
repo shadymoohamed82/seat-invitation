@@ -99,7 +99,7 @@ describe("NightReport counts carry their unit", () => {
       const d = getDict(lang) as unknown as Record<string, string>;
       expect(html).toContain(d.hnCountUnit);
       expect(html).not.toMatch(/\(\d+\)<\/h3>/);
-      expect(html).toContain("pill-action");
+      expect(html).toContain("btn-secondary");
     }
   });
 });

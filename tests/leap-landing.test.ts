@@ -26,7 +26,7 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     expect(count(landing, "data-hero-proof")).toBe(1);
     // The one gold CTA lives in the hero now, exactly once on the
     // whole landing (page + organizer band combined).
-    expect(count(landing, "btn-gold")).toBe(1);
+    expect(count(landing, "btn-primary")).toBe(1);
     expect(count(landing, "data-landing-primary")).toBe(1);
     // Simplify1: organizer band deleted; hero gold is the only one.
     // Design40: category H1 names invitation AND door; lede keeps

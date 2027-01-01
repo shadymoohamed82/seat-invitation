@@ -70,7 +70,7 @@ export default function GuestAsk({
     return (
       <p className="mt-6 text-center">
         <button type="button" onClick={() => setOpen(true)} aria-expanded={false}
-          className="chrome-btn-secondary inline-flex min-h-11 items-center px-5 py-2.5 text-sm">
+          className="btn-secondary inline-flex min-h-11 items-center px-5 py-2.5 text-sm">
           {d.askTitle}
         </button>
       </p>
@@ -79,12 +79,12 @@ export default function GuestAsk({
 
   return (
     <section aria-label={d.askTitle} aria-busy={busy}
-      className="chrome-card mx-auto mt-6 max-w-md p-4 text-start">
+      className="card mx-auto mt-6 max-w-md p-4 text-start">
       <div className="flex items-start justify-between gap-2">
         <h2 className="font-extrabold tracking-tight text-lg">{d.askTitle}</h2>
         <button type="button" onClick={() => setOpen(false)} aria-expanded={true}
           aria-label={dict.cancel}
-          className="chrome-btn-secondary flex min-h-11 min-w-11 shrink-0 items-center justify-center text-sm">
+          className="btn-secondary flex min-h-11 min-w-11 shrink-0 items-center justify-center text-sm">
           ✕
         </button>
       </div>
@@ -92,7 +92,7 @@ export default function GuestAsk({
       <div className="mt-3 flex flex-wrap gap-2">
         {chips.map((chip) => (
           <button key={chip} type="button" disabled={busy}
-            className="chrome-btn-secondary min-h-11 px-3.5 py-1.5 text-sm disabled:opacity-50"
+            className="btn-secondary min-h-11 px-3.5 py-1.5 text-sm disabled:opacity-50"
             onClick={() => void ask({ chip })}>
             {d[CHIP_LABEL[chip]]}
           </button>
@@ -102,7 +102,7 @@ export default function GuestAsk({
         <div className="mt-3 flex gap-2">
           <input value={question} onChange={(e) => setQuestion(e.target.value)}
             placeholder={d.askPlaceholder} aria-label={d.askPlaceholder}
-            className="chrome-input min-h-11 min-w-0 flex-1 rounded-full px-4 py-2 text-base"
+            className="field min-h-11 min-w-0 flex-1 rounded-full px-4 py-2 text-base"
             onKeyDown={(e) => {
               if (e.key === "Enter" && question.trim()) {
                 void ask({ question: question.trim() });
@@ -133,7 +133,7 @@ export default function GuestAsk({
           {!result.known && lastQuestion && (
             <>
               <button type="button" aria-live="polite"
-                className="chrome-btn-secondary mt-2 min-h-11 px-4 py-1 text-sm"
+                className="btn-secondary mt-2 min-h-11 px-4 py-1 text-sm"
                 onClick={async () => {
                   // Copy honesty (the shared CopyButton pattern in
                   // ui.tsx, inlined so the lazy guest chunk does not

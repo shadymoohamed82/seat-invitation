@@ -88,14 +88,14 @@ function Row({
         value={row.time}
         aria-label={`${copy.time} — ${named}`}
         onChange={(e) => onPatch({ time: e.target.value })}
-        className="min-h-11 rounded-xl border border-[var(--chrome-line)] bg-[var(--chrome-surface)] px-3 py-2 text-[var(--chrome-ink)]"
+        className="sys-field"
       />
       <input
         value={row.label}
         maxLength={120}
         aria-label={`${copy.programme} — ${named}`}
         onChange={(e) => onPatch({ label: e.target.value })}
-        className="min-h-11 min-w-40 flex-1 rounded-xl border border-[var(--chrome-line)] bg-[var(--chrome-surface)] px-3 py-2 text-[var(--chrome-ink)]"
+        className="sys-field min-w-40 flex-1"
       />
       <button
         type="button"
@@ -198,12 +198,12 @@ export default function ProgrammeOrder({
       </DndContext>
       {removed && (
         <p role="status" className="core-enter mt-2 flex flex-wrap items-center gap-3 text-sm">
-          <span className="chrome-ink-2">{copy.removedRow}</span>
+          <span className="sys-small sys-muted">{copy.removedRow}</span>
           <button
             type="button"
             data-studio-programme-undo
             onClick={undoRemove}
-            className="min-h-11 rounded-full border px-4 py-2 font-semibold"
+            className="btn-secondary"
           >
             {copy.undo}
           </button>

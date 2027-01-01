@@ -185,7 +185,7 @@ export default function CreatedPanel({
                 type="button"
                 onClick={nameDeputy}
                 disabled={deputyBusy || !deputyName.trim()}
-                className="pill-action rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+                className="btn-secondary rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
                 style={{ borderColor: `${pageTheme.gold}88` }}
               >
                 {deputyBusy ? dict.pendingNamingDeputy : dict.deputySave}
@@ -208,7 +208,7 @@ export default function CreatedPanel({
           <button
             type="button"
             onClick={openGuests}
-            className="pill-action mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold"
+            className="btn-secondary mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold"
             style={{ borderColor: `${pageTheme.gold}88` }}
           >
             {dict.handoverGoGuests}
@@ -225,7 +225,7 @@ export default function CreatedPanel({
           <Link
             href={`/events/${created.eventId}/open`}
             data-publish-draft
-            className="btn-gold block w-full rounded-full px-5 py-3.5 text-center text-sm font-bold tracking-wide"
+            className="btn-primary block w-full rounded-full px-5 py-3.5 text-center text-sm font-bold tracking-wide"
           >
             {dict.draftOpenButton}
           </Link>
@@ -233,7 +233,7 @@ export default function CreatedPanel({
         <button
           type="button"
           onClick={openDashboard}
-          className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
+          className="btn-primary w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
         >
           {dict.hostGateButton}
         </button>

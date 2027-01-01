@@ -173,7 +173,7 @@ export default function HostGate({
     <main className="room-interior mx-auto max-w-xl px-4 ai-icon-safe-area pt-16">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="eyebrow eyebrow-gold">
+          <p className="eyebrow">
             {dict.hostAccess}
           </p>
           <h1 className="chrome-title mt-2 text-4xl">{dict.hostGateTitle}</h1>
@@ -205,7 +205,7 @@ export default function HostGate({
               saveHostSecret(eventId, createdLink.hostSecret);
               onUnlock(createdLink.hostSecret);
             }}
-            className="btn-gold mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
+            className="btn-primary mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
           >
             {dict.hostGateButton}
           </button>
@@ -215,11 +215,11 @@ export default function HostGate({
         {/* Account first (settled 2026-12-14): sign-in is the way
             in; the old management link is labelled recovery in a
             disclosure below, never the headline instruction. */}
-        <section className="chrome-card mt-6 p-5" data-host-gate-signin>
+        <section className="card mt-6 p-5" data-host-gate-signin>
           <h2 className="chrome-title text-xl">{dict.accountSignIn}</h2>
           <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{dict.hostGateSignInWhat}</p>
           <Link href="/home"
-            className="btn-gold mt-4 inline-flex min-h-11 items-center rounded-full px-6 py-3 text-sm font-bold">
+            className="btn-primary mt-4 inline-flex min-h-11 items-center rounded-full px-6 py-3 text-sm font-bold">
             {dict.accountSignIn}
           </Link>
         </section>
@@ -260,7 +260,7 @@ export default function HostGate({
             onClick={openDashboard}
             disabled={busy || !input.trim()}
             aria-busy={busyAction === "open"}
-            className={`btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide ${busyAction === "open" ? "btn-shimmer" : "disabled:opacity-50"}`}
+            className={`btn-primary w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide ${busyAction === "open" ? "btn-shimmer" : "disabled:opacity-50"}`}
           >
             {busyAction === "open" ? (
               <span className="inline-flex items-center justify-center gap-2">
@@ -294,7 +294,7 @@ export default function HostGate({
                     saveHostSecret(eventId, recoveredLink.hostSecret);
                     onUnlock(recoveredLink.hostSecret);
                   }}
-                  className="btn-gold mt-3 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
+                  className="btn-primary mt-3 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
                 >
                   {dict.hostGateButton}
                 </button>
@@ -315,7 +315,7 @@ export default function HostGate({
                   onClick={recover}
                   disabled={busy || !recoveryCode.trim()}
                   aria-busy={busyAction === "recover"}
-                  className={`pill-action rounded-full border px-4 py-3 text-sm font-semibold ${busyAction === "recover" ? "btn-shimmer" : "disabled:opacity-50"}`}
+                  className={`btn-secondary rounded-full border px-4 py-3 text-sm font-semibold ${busyAction === "recover" ? "btn-shimmer" : "disabled:opacity-50"}`}
                   style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
                 >
                   {busyAction === "recover" ? (
@@ -338,7 +338,7 @@ export default function HostGate({
                 onClick={createLink}
                 disabled={busy}
                 aria-busy={busyAction === "create"}
-                className={`pill-action mt-2 rounded-full border px-5 py-2.5 text-sm font-semibold ${busyAction === "create" ? "btn-shimmer" : "disabled:opacity-50"}`}
+                className={`btn-secondary mt-2 rounded-full border px-5 py-2.5 text-sm font-semibold ${busyAction === "create" ? "btn-shimmer" : "disabled:opacity-50"}`}
                 style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               >
                 {busyAction === "create" ? (

@@ -7,7 +7,7 @@
  * on the proven chrome-ink-2 token (never opacity-as-ink), the
  * three rendered routes that had no loading shape, trust/sample
  * skeletons carrying their real public header, and the
- * .btn-primary alias (renaming .btn-gold wholesale is not
+ * .btn-primary alias (renaming .btn-primary wholesale is not
  * F15-safe: 295 hits, tests pin the class; new code uses the
  * true name, both share one treatment).
  */
@@ -42,7 +42,7 @@ describe("identity34 surfaces", () => {
     expect(read("src/app/templates/PersonaWorld.tsx")).toContain("font-extrabold tracking-tight");
   });
 
-  it("home primaries carry no tracking drift; btn-primary aliases btn-gold", () => {
+  it("home primaries carry no tracking drift; btn-primary aliases btn-primary", () => {
     for (const p of [
       "src/app/home/EventCard.tsx", "src/app/home/HomeSignInForm.tsx",
       "src/app/home/TodayHero.tsx", "src/app/home/page.tsx",

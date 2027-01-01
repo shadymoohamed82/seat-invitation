@@ -115,48 +115,9 @@ html {
 }
 .quiet-link:hover { text-decoration-color: var(--chrome-accent-solid); }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .btn-gold {
-    transition: transform var(--ds-dur-fast) var(--ds-ease, ease),
-      box-shadow var(--ds-dur-fast) var(--ds-ease, ease),
-      background-color var(--ds-dur-fast) var(--ds-ease, ease),
-      border-color var(--ds-dur-fast) var(--ds-ease, ease);
-  }
-  .btn-gold:hover:not(:disabled) {
-    transform: translateY(-1px);
-    border-color: var(--foil-3);
-    box-shadow: inset 0 0 0 1px var(--foil-hairline),
-      0 10px 24px -10px var(--alpha-ink-45);
-  }
-  .btn-gold:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
-
-  /* Card lift: landing doors/previews + dashboard cards.
-     a.chrome-card is the landing/organizer tile; .card-hover
-     and host-interior cards are the dashboard's. */
-  .ds-door, .world-preview, a.chrome-card, .card-hover, .host-interior .card-admin, .host-interior .chrome-card {
-    transition: transform var(--ds-dur-med) var(--ds-ease, ease),
-      box-shadow var(--ds-dur-med) var(--ds-ease, ease),
-      border-color var(--ds-dur-med) var(--ds-ease, ease);
-  }
-  .ds-door:hover, .world-preview:hover, a.chrome-card:hover, .card-hover:hover {
-    transform: translateY(-4px);
-    border-color: var(--foil-hairline);
-    box-shadow: var(--identity-shadow-lift);
-  }
-  .host-interior .card-admin:hover,
-  .host-interior .chrome-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--foil-hairline-soft);
-    box-shadow: var(--identity-card-shadow);
-  }
-  .ds-door:active, .world-preview:active, a.chrome-card:active {
-    transform: translateY(-1px) scale(0.997);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .btn-gold, .quiet-link { transition: none; }
-  .btn-gold:hover, .btn-gold:active, .ds-door:hover, .world-preview:hover, a.chrome-card:hover, .card-hover:hover, .host-interior .card-admin:hover, .host-interior .chrome-card:hover { transform: none; }
-}
+/* Design40: identity no longer re-defines primary/card/secondary
+   hover treatments — one definition site in globals.css, both
+   names (.btn-primary + deprecated .btn-primary alias) alike. */
 
 /* ============================================================
    Christmas Edition band
@@ -170,7 +131,7 @@ html {
   overflow: hidden;
   isolation: isolate;
   margin-top: clamp(4rem, 10vw, 5rem);
-  border-radius: 28px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--foil-hairline-soft);
   color: var(--xmas-ink);
   background:
@@ -496,9 +457,9 @@ html[dir="rtl"] .xmas-cta svg { transform: scaleX(-1); }
      .invitation-paper .hairline-rule .quiet-link
    dashboard: .host-interior .host-masthead(-body/-photo)
      .host-action-pill .host-rail-item(-on) .stat-ledger
-     .card-admin .chrome-card .card-live .attendance-fill
+     .card-admin .card .card-live .attendance-fill
    editor: .host-interior label/input/select/textarea/details
-     .chrome-input .chrome-btn-secondary (SettingsForm +
+     .field .btn-secondary (SettingsForm +
      InvitationEditor share the host-interior root)
 
    Waheed gate, applied: emotion first (candlelight from above,
@@ -506,7 +467,7 @@ html[dir="rtl"] .xmas-cta svg { transform: scaleX(-1); }
    measured 60-30-10 (paper/night ground ~60, ink +
    surface ~30, foil hairline/light ~10 — foil is a line and a
    glow, never a fill, except the one hero CTA which reuses
-   .btn-gold), one distinct element per screen (hero: the
+   .btn-primary), one distinct element per screen (hero: the
    working strip; dashboard: the loud number; editor: the
    preview-side calm), one next step, choice diet unchanged.
    Material truth: ivory paper has tooth + a top light edge;
@@ -627,14 +588,10 @@ html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
 .host-masthead-body, .host-masthead-photo { position: relative; }
 .host-masthead-photo { z-index: 2; }
 .host-masthead-body { z-index: 2; }
-.host-interior .card-admin,
-.host-interior .chrome-card {
-  box-shadow: var(--depth-edge-soft), var(--depth-elev-1);
-}
 .host-interior .card-admin > h2:first-child,
 .host-interior .card-admin > h3:first-child,
-.host-interior .chrome-card > h2:first-child,
-.host-interior .chrome-card > h3:first-child {
+.host-interior .card > h2:first-child,
+.host-interior .card > h3:first-child {
   padding-bottom: 0.7rem;
   background: var(--depth-hairline) bottom / 100% 1px no-repeat;
 }
@@ -665,7 +622,7 @@ html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
 .host-interior input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 .host-interior select,
 .host-interior textarea,
-.chrome-input {
+.field {
   box-shadow: var(--depth-well), var(--depth-edge-soft);
 }
 .host-interior input::placeholder,
@@ -685,9 +642,6 @@ html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
 .host-interior textarea:focus-visible {
   border-color: var(--chrome-accent-solid);
   box-shadow: var(--identity-focus-ring), var(--depth-well);
-}
-.chrome-btn-secondary {
-  box-shadow: var(--depth-edge-soft), 0 1px 2px var(--alpha-stone-5);
 }
 .host-interior details > summary {
   cursor: pointer;
@@ -828,7 +782,7 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
   display: flex; flex-wrap: wrap; align-items: center;
   justify-content: space-between; gap: 1rem 1.5rem;
   padding: 1.25rem 1.5rem;
-  border-radius: 1.25rem;
+  border-radius: var(--radius-card);
   border: 1px solid var(--foil-hairline);
   background:
     radial-gradient(120% 160% at 50% -40%, color-mix(in srgb, var(--candle) 16%, transparent), transparent 60%),
@@ -894,7 +848,7 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
 /* Secondary min-height/radius live in its one definition site
    (globals.css chrome primitives, Coherence36) — the duplicate
    rules that used to sit here are deleted. */
-/* .pill-action: one definition site (globals.css primitives +
+/* .btn-secondary: one definition site (globals.css primitives +
    @layer components layout) — no unlayered duplicate here, so a
    surface's hidden/layout utility can still win. */
 
@@ -924,7 +878,7 @@ p { text-wrap: pretty; }
    One bar on every organizer page: brand/home, four labelled
    icon destinations, active state, gold next step; breadcrumb
    on deep pages. Tokens only, light+dark, RTL logical. */
-.wayfinding-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.6rem .75rem;border:1px solid var(--chrome-line);border-radius:999px;background:var(--chrome-surface);box-shadow:var(--identity-card-shadow)}
+.wayfinding-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.6rem .75rem;border:1px solid var(--chrome-line);border-radius:var(--radius-card);background:var(--chrome-surface);box-shadow:var(--elev-1);min-height:var(--header-h)}
 .wayfinding-brand{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding-inline:.5rem;font-weight:800;color:var(--chrome-ink);text-decoration:none}
 .wayfinding-brand svg{color:var(--chrome-accent-strong)}
 .wayfinding-links{display:flex;flex-wrap:wrap;gap:.25rem;margin:0;padding:0;list-style:none;margin-inline-start:auto}
@@ -983,7 +937,7 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
 /* clarity3-b — signed-out anchor landing cue: the row a
    /home#clients-style link lands on reads as chosen, tokens
    only, light+dark. Minimal append, named per brief. */
-.home-anchor:target{outline:2px solid var(--chrome-accent-strong);outline-offset:3px;border-radius:16px}
+.home-anchor:target{outline:2px solid var(--chrome-accent-strong);outline-offset:3px;border-radius:var(--radius-card)}
 /* Clarity slice C — anchor-nav active state (home business nav +
    settings group nav, audit F10/P1-7). Same pill language as the
    wayfinding bar: filled + inset ring + weight + gold dot, more
@@ -1183,7 +1137,7 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
    what happened + remedy; empty/loading shaped like content. */
 ::selection { background: var(--vivid); color: var(--vivid-ink); }
 /* :focus-visible: one site above (token ring + halo). */
-[data-public-header] { color: var(--chrome-ink); }
+[data-public-header] { color: var(--chrome-ink); min-height: var(--header-h); }
 .public-header-brand, [data-public-header] > p { font-weight: 900; letter-spacing: -0.02em; }
 html[dir="rtl"] .public-header-brand { letter-spacing: 0; }
 .public-header-signin {
@@ -1223,7 +1177,7 @@ input, select, textarea { border-radius: var(--radius-control); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-secondary:active, .chrome-btn-secondary:active { transform: none; }
+  .btn-secondary:active, .btn-secondary:active { transform: none; }
 }
 
 /* ===== Rebuild38 Lane E — system safeguards (shared only) =====

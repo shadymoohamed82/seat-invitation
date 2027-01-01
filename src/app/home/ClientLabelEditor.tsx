@@ -113,7 +113,7 @@ export default function ClientLabelEditor({
           type="button"
           disabled={busy}
           onClick={() => save(draft)}
-          className="btn-gold min-h-11 rounded-full px-4 py-2 text-sm font-bold"
+          className="btn-primary min-h-11 rounded-full px-4 py-2 text-sm font-bold"
         >
           {dict.homeClientLabelSave}
         </button>

@@ -31,12 +31,13 @@ export default async function NewHallPage() {
     cookieStore.get(SESSION_COOKIE)?.value,
   );
   return (
-    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-3">
       <HostHeader
         eyebrow={dict.homeHallsTitle}
         title={dict.hallNewTitle}
         subline={dict.hallNewWhat}
         spineVariant="business"
+        slim
       />
       {session ? (
         <HallBuilder />
@@ -50,7 +51,7 @@ export default async function NewHallPage() {
           </p>
           <Link
             href={signInHref("/halls/new")}
-            className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold"
+            className="btn-primary mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold"
           >
             {dict.homeTemplatesSignInAction}
           </Link>

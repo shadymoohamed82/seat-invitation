@@ -197,7 +197,7 @@ export default function InviteFlow({ token }: { token: string }) {
         color: theme.ink,
         // O5 (D5 as revised): the brand accent takes gold's place
         // in the same spots — the fixed --brand-gold token drives
-        // the CTA fill, the .btn-gold borders and the focus rings,
+        // the CTA fill, the .btn-primary borders and the focus rings,
         // which no theme object reaches. Scoped to this flow, and
         // only when an accent applies: without one the token stays
         // the global gold and nothing changes (venue themes already

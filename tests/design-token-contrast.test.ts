@@ -223,7 +223,7 @@ describe("design-token contract — tokens.css mirrors the token source", () => 
       expect(darkVars[name], `${name} under html.dark`).toBe(hex);
     }
     // Brand aliases are unchanged (the older pin in
-    // tests/design-tokens.test.ts also covers .btn-gold's use).
+    // tests/design-tokens.test.ts also covers .btn-primary's use).
     for (const [name, hex] of Object.entries({
       "--brand-gold": "#c9a227",
       "--brand-gold-light": "#d9b84a",

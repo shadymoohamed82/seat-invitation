@@ -74,7 +74,7 @@ export default function TemplateLiveCard({
       <div className="template-live-body">
         <h2 className="door-name">{starterName}</h2>
         {entry.worldLine && (
-          <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">
+          <p className="sys-small sys-muted mt-1">
             {entry.worldLine[lang]}
           </p>
         )}
@@ -105,13 +105,13 @@ export default function TemplateLiveCard({
           data-wedding-worlds
           className="template-live-body"
         >
-          <h3 className="text-sm font-extrabold tracking-tight">{copy.worlds}</h3>
+          <h3 className="sys-small font-extrabold">{copy.worlds}</h3>
           <ul className="mt-3 grid gap-3">
             {weddingWorlds.map((design) => (
               <li
                 key={design.id}
                 data-wedding-world={design.world}
-                className="overflow-hidden rounded-3xl border"
+                className="overflow-hidden"
                 style={{
                   background: design.theme.bg,
                   color: design.theme.ink,
@@ -122,7 +122,7 @@ export default function TemplateLiveCard({
                     seal, the sample names — seen, not described. */}
                 <span aria-hidden="true" className="block px-5 pb-2 pt-5 text-center">
                   <span
-                    className="mx-auto block max-w-[11rem] rounded-t-[999px] border px-4 pb-4 pt-6"
+                    className="sys-arch mx-auto block max-w-[11rem] border px-4 pb-4 pt-6"
                     style={{
                       background: design.theme.surface,
                       borderColor: design.theme.gold,
@@ -133,7 +133,6 @@ export default function TemplateLiveCard({
                     </span>
                     <span
                       className="mx-auto mt-3 flex h-9 w-9 items-center justify-center rounded-full border text-[0.65rem] font-bold"
-                      style={{ borderColor: design.theme.gold, color: design.theme.ink }}
                     >
                       {lang === "ar" ? "ل · ع" : "L · O"}
                     </span>
@@ -153,7 +152,7 @@ export default function TemplateLiveCard({
                     <Link
                       href={`${sampleHrefFor(entry.key, lang)}?design=${design.id}`}
                       data-world-action="guest-world"
-                      className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
+                      className="sys-link"
                     >
                       {copy.see}
                       <span className="sr-only">: {dict[design.nameKey]}</span>
@@ -161,8 +160,7 @@ export default function TemplateLiveCard({
                     <Link
                       href={startHrefFor(entry, lang, design.id)}
                       data-world-action="start-world"
-                      className="inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-bold"
-                      style={{ borderColor: design.theme.gold, color: design.theme.ink }}
+                      className="btn-secondary"
                     >
                       {copy.startWith(dict[design.nameKey])}
                     </Link>
@@ -182,8 +180,7 @@ export default function TemplateLiveCard({
           <Link
             href={startHrefFor(entry, lang)}
             data-world-action="start"
-            className="template-start inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-bold"
-            style={{ borderColor: entry.world.palette.accent }}
+            className="template-start btn-secondary"
           >
             {copy.startWith(starterName)}
           </Link>

@@ -71,12 +71,12 @@ function EventPanel({
       {items.length === 0 ? (
         /* Carbon/NN/g: first-use empty teaches; no-results is a
            different state and carries its way out (clear). */
-        <div data-home-empty={searching ? "no-results" : "first-use"} className="chrome-card p-5">
+        <div data-home-empty={searching ? "no-results" : "first-use"} className="card p-5">
           <p className="text-sm font-semibold leading-relaxed">
             {searching ? noResultsLabel : emptyLabel}
           </p>
           {searching && (
-            <button type="button" onClick={onClear} className="chrome-btn-secondary mt-3 px-4 py-2 text-sm">
+            <button type="button" onClick={onClear} className="btn-secondary mt-3 px-4 py-2 text-sm">
               {clearLabel}
             </button>
           )}
@@ -155,7 +155,7 @@ export default function HomeDivision({
       }}
       className={`min-h-11 flex-1 rounded-full px-4 py-2 text-sm font-bold tracking-wide ${
         tab === value
-          ? "chrome-btn-secondary underline underline-offset-4"
+          ? "btn-secondary underline underline-offset-4"
           : "chrome-ink-2"
       }`}
     >
@@ -200,7 +200,7 @@ export default function HomeDivision({
               aria-pressed={labelFilter === label}
               onClick={() => setLabelFilter(label)}
               className={`min-h-11 rounded-full border px-4 py-2 text-sm font-bold ${
-                labelFilter === label ? "chrome-btn-secondary underline underline-offset-4" : "chrome-ink-2"
+                labelFilter === label ? "btn-secondary underline underline-offset-4" : "chrome-ink-2"
               }`}
               style={{ borderColor: "var(--chrome-line-strong)" }}
             >

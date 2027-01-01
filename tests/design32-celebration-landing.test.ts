@@ -74,7 +74,7 @@ describe("design32 celebration landing", () => {
   });
 
   it("one primary step, vivid scene tokens AA in light and dark", () => {
-    expect(count(page + artefact, "btn-gold")).toBe(1);
+    expect(count(page + artefact, "btn-primary")).toBe(1);
     expect(count(page + artefact, "data-landing-primary")).toBe(1);
     expect(scene).not.toMatch(/#[0-9a-fA-F]{6}/);
     // Light: ink/muted on sky, vivid pair, tile pairs.

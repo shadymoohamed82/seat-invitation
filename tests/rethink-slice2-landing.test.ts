@@ -58,7 +58,7 @@ describe("rethink slice2 landing clarity", () => {
     expect(page).toContain('data-palette="wedding"');
     expect(page).toContain('data-palette="organizer"');
     const landing = page + readFileSync("src/components/design/TwoFaceArtefact.tsx", "utf8");
-    expect(landing.split("btn-gold").length - 1).toBe(1); // Design40 gold in artefact
+    expect(landing.split("btn-primary").length - 1).toBe(1); // Design40 gold in artefact
     expect(page.split("data-entrance=").length - 1).toBe(2);
   });
 

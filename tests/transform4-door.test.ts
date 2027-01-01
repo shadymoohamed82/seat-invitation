@@ -184,6 +184,12 @@ describe.skipIf(!jsdomMod)("Transform4 door D1–D4", () => {
     return container;
   }
   async function typeAndEnter(code: string) {
+    if (!container!.querySelector('input[placeholder="QW-XXXX-XX"]')) {
+      const open = [...container!.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Type the entry code");
+      expect(open, "type-code button").toBeDefined();
+      await act(async () => open!.click());
+      await flush();
+    }
     const input = container!.querySelector<HTMLInputElement>('input[placeholder="QW-XXXX-XX"]');
     expect(input).not.toBeNull();
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!;

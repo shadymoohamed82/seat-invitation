@@ -144,7 +144,7 @@ export default function DoorCredentialPanel({ eventId, pinSet = false }: {
   }
 
   return (
-    <section className="chrome-card mt-6 space-y-5 p-5" data-door-credential-panel>
+    <section className="card mt-6 space-y-5 p-5" data-door-credential-panel>
       <div>
         <h3 className="text-base font-bold">{t("title")}</h3>
         <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{t("why")}</p>
@@ -157,7 +157,7 @@ export default function DoorCredentialPanel({ eventId, pinSet = false }: {
             if (doorLink && !rotateArmed) { setRotateArmed(true); return; }
             void create();
           }}
-          className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-60">
+          className="btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-60">
           {doorLink ? (rotateArmed ? t("rotateConfirm") : t("rotate")) : t("create")}
         </button>
         {doorLink && (
@@ -165,7 +165,7 @@ export default function DoorCredentialPanel({ eventId, pinSet = false }: {
             <span dir="ltr" className="max-w-full break-all text-sm">{doorLink}</span>
             <CopyButton text={doorLink} label={dict.copyLink} />
             <button type="button" disabled={busy} onClick={() => void revoke()}
-              className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold">
+              className="btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold">
               {t("revoke")}
             </button>
           </>
@@ -186,7 +186,7 @@ export default function DoorCredentialPanel({ eventId, pinSet = false }: {
             style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }} />
           <button type="button" disabled={busy || pin.length < 4}
             onClick={() => void savePin(pin)}
-            className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60">
+            className="btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60">
             {t("savePin")}
           </button>
           {pinSet && !pinCleared && (

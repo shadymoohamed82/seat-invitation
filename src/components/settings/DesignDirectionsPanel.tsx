@@ -366,14 +366,14 @@ export default function DesignDirectionsPanel({
               type="button"
               disabled={busy}
               onClick={() => void saveVersion()}
-              className="btn-gold mt-4 min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
+              className="btn-primary mt-4 min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
             >
               {dict.designSaveFirstVersion}
             </button>
           ) : (
             <>
               <label className="mt-4 block max-w-xl">
-                <span className="eyebrow eyebrow-gold">
+                <span className="eyebrow">
                   {dict.designTasteLabel}
                 </span>
                 <input
@@ -389,7 +389,7 @@ export default function DesignDirectionsPanel({
                   type="button"
                   disabled={busy}
                   onClick={() => void ask()}
-                  className="btn-gold min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
+                  className="btn-primary min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
                 >
                   {dict.designDirectionsAsk}
                 </button>
@@ -456,7 +456,7 @@ export default function DesignDirectionsPanel({
                   type="button"
                   disabled={busy}
                   onClick={() => void applySelected()}
-                  className="btn-gold min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
+                  className="btn-primary min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
                 >
                   {dict.designDirectionApply}
                 </button>

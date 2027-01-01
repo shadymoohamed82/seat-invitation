@@ -52,7 +52,7 @@ export function CalmExit({
   return (
     <main className="rise mx-auto max-w-xl px-4 pb-16 pt-16 text-center">
       {typeof eyebrow === "string" ? (
-        <p className="eyebrow eyebrow-gold">{eyebrow}</p>
+        <p className="eyebrow">{eyebrow}</p>
       ) : (
         eyebrow
       )}
@@ -63,7 +63,7 @@ export function CalmExit({
       <p className="mt-8">
         <Link
           href={href}
-          className="btn-gold inline-block min-h-11 rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+          className="btn-primary inline-block min-h-11 rounded-full px-5 py-3 text-sm font-bold tracking-wide"
         >
           {action}
         </Link>

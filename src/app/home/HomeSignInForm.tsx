@@ -159,13 +159,12 @@ export default function HomeSignInForm({
     return (
       <section
         id="signin"
-        className="home-anchor mt-8 scroll-mt-8 rounded-2xl border p-5"
-        style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
+        data-sys="auth" className="home-anchor sys-card mt-8 scroll-mt-8"
       >
-        <h2 className="chrome-title text-2xl">
+        <h2 className="sys-heading">
           {dict.accountResetCode}
         </h2>
-        <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
+        <p className="sys-small sys-muted mt-1">
           {dict.accountResetCodeWhat}
         </p>
         {sessionFailed && (
@@ -173,7 +172,7 @@ export default function HomeSignInForm({
             {dict.accountCreatedSignInNext}
           </p>
         )}
-        <p className="mt-3 font-mono text-lg font-boldst">
+        <p className="sys-heading mt-3 font-mono" dir="ltr">
           {freshResetCode}
         </p>
         <div className="mt-3 flex flex-wrap gap-3">
@@ -191,7 +190,7 @@ export default function HomeSignInForm({
                 continueOnward();
               }
             }}
-            className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
+            className="btn-primary"
           >
             {sessionFailed
               ? dict.homeResetSavedSignIn
@@ -205,8 +204,7 @@ export default function HomeSignInForm({
   return (
     <section
       id="signin"
-      className="home-anchor mt-8 scroll-mt-8 rounded-2xl border p-5"
-      style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
+      data-sys="auth" className="home-anchor sys-card mt-8 scroll-mt-8"
     >
      <form
       onSubmit={(e) => {
@@ -215,7 +213,7 @@ export default function HomeSignInForm({
         else void doAuth(mode === "signin" ? "login" : "register");
       }}
      >
-      <h2 className="chrome-title text-2xl">
+      <h2 className="sys-heading">
         {mode === "signin"
           ? dict.homeSignInHeading
           : mode === "create"
@@ -237,8 +235,7 @@ export default function HomeSignInForm({
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             inputMode="email"
-            className="block w-full rounded-xl border px-3 py-3 text-base font-normal"
-            style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
+            className="sys-field"
           />
         </RoomField>
         {mode === "reset" ? (
@@ -251,8 +248,7 @@ export default function HomeSignInForm({
                 onChange={(e) => setResetCodeInput(e.target.value)}
                 autoComplete="off"
                 dir="ltr"
-                className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
-                style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
+                className="sys-field mt-1"
               />
             </label>
             <label className="block text-sm font-semibold">
@@ -263,11 +259,10 @@ export default function HomeSignInForm({
                 onChange={(e) => setNewPassword(e.target.value)}
                 autoComplete="new-password"
                 placeholder={dict.accountPasswordPlaceholder}
-                className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
-                style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
+                className="sys-field mt-1"
               />
             </label>
-            <p className="text-sm chrome-ink-2">{dict.accountResetCodeWhat}</p>
+            <p className="sys-small sys-muted">{dict.accountResetCodeWhat}</p>
           </>
         ) : (
           <label className="block text-sm font-semibold">
@@ -281,14 +276,13 @@ export default function HomeSignInForm({
                 mode === "signin" ? "current-password" : "new-password"
               }
               placeholder={mode === "create" ? dict.accountPasswordPlaceholder : undefined}
-              className="mt-1 block min-w-0 flex-1 rounded-xl border px-3 py-3 text-base font-normal"
-              style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
+              className="sys-field mt-1 min-w-0 flex-1"
             />
             <PasswordToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)}
               showLabel={dict.passwordShow} hideLabel={dict.passwordHide} />
             </span>
             {mode === "create" && (
-              <span className="mt-1 block text-xs font-normal chrome-ink-2">
+              <span className="sys-small sys-muted mt-1 block font-normal">
                 {dict.trustPasswordHint}
               </span>
             )}
@@ -314,14 +308,14 @@ export default function HomeSignInForm({
                 !resetCodeInput.trim() ||
                 newPassword.length < 12
               }
-              className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
+              className="btn-primary"
             >
               {dict.accountReset}
             </button>
             <button
               type="button"
               onClick={() => setMode("signin")}
-              className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+              className="sys-link"
             >
               {dict.accountHaveAccount}
             </button>
@@ -331,7 +325,7 @@ export default function HomeSignInForm({
             <button
               type="submit"
               disabled={busy || !email.trim() || !password || (mode === "create" && password.length < 12)}
-              className="btn-gold rounded-full px-5 py-3 text-sm font-bold"
+              className="btn-primary"
             >
               {mode === "signin" ? dict.accountSignIn : dict.accountCreate}
             </button>
@@ -340,7 +334,7 @@ export default function HomeSignInForm({
               onClick={() =>
                 setMode(mode === "signin" ? "create" : "signin")
               }
-              className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+              className="sys-link"
             >
               {mode === "signin"
                 ? dict.accountNeedAccount
@@ -350,7 +344,7 @@ export default function HomeSignInForm({
               <button
                 type="button"
                 onClick={() => setMode("reset")}
-                className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+                className="sys-link"
               >
                 {dict.accountForgot}
               </button>
@@ -362,21 +356,21 @@ export default function HomeSignInForm({
       {mode === "reset" &&
         !busy &&
         (!email.trim() || !resetCodeInput.trim() || newPassword.length < 12) && (
-          <p className="mt-2 text-sm chrome-ink-2">{dict.enterResetDetailsFirst}</p>
+          <p className="sys-small sys-muted mt-2">{dict.enterResetDetailsFirst}</p>
         )}
       {mode === "create" &&
         !busy &&
         (!email.trim() || password.length < 12) && (
-          <p className="mt-2 text-sm chrome-ink-2">{dict.trustCreateDisabledWhy}</p>
+          <p className="sys-small sys-muted mt-2">{dict.trustCreateDisabledWhy}</p>
         )}
       {mode === "signin" && !busy && (!email.trim() || !password) && (
-        <p className="mt-2 text-sm chrome-ink-2">{dict.enterSignInDetailsFirst}</p>
+        <p className="sys-small sys-muted mt-2">{dict.enterSignInDetailsFirst}</p>
       )}
-      <p className="mt-4 text-xs leading-relaxed chrome-ink-2">
+      <p className="sys-small sys-muted mt-4">
         {dict.trustSignInNote}{" "}
-        <a href={localizedHref("/privacy", lang)} className="inline-flex min-h-11 items-center font-semibold underline">{dict.trustFooterPrivacy}</a>
+        <a href={localizedHref("/privacy", lang)} className="sys-link">{dict.trustFooterPrivacy}</a>
         {" · "}
-        <a href={localizedHref("/help", lang)} className="inline-flex min-h-11 items-center font-semibold underline">{dict.trustFooterHelp}</a>
+        <a href={localizedHref("/help", lang)} className="sys-link">{dict.trustFooterHelp}</a>
       </p>
      </form>
     </section>

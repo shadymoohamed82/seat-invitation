@@ -179,7 +179,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
           <button
             type="button"
             onClick={applyDanceFloorFix}
-            className="pill-action rounded-full border px-5 py-2.5 text-sm font-semibold"
+            className="btn-secondary rounded-full border px-5 py-2.5 text-sm font-semibold"
             style={{ borderColor: `${pageTheme.gold}88` }}
           >
             {danceFloorFix.action === "reserve-centre-clearing"
@@ -452,7 +452,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
         type="button"
         onClick={() => setStep(2)}
         disabled={!customLayout || specError}
-        className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
+        className="btn-primary w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
       >
         {dict.looksRight}
       </button>

@@ -90,7 +90,7 @@ export default function GuestReviewSection({
                 onClick={onTidy}
                 disabled={tidyWorking}
                 aria-busy={tidyWorking}
-                className="pill-action rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                className="btn-secondary rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
                 style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}
               >
                 {tidyWorking
@@ -242,7 +242,7 @@ export default function GuestReviewSection({
             onClick={onSave}
             disabled={saving || validCount === 0}
             aria-busy={saving}
-            className={`btn-gold mt-4 w-full rounded-full px-5 py-3 text-sm font-bold ${saving ? "btn-shimmer" : "disabled:opacity-50"}`}
+            className={`btn-primary mt-4 w-full rounded-full px-5 py-3 text-sm font-bold ${saving ? "btn-shimmer" : "disabled:opacity-50"}`}
           >
             {saving ? (
               <span className="inline-flex items-center justify-center gap-2">

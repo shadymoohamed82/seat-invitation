@@ -302,7 +302,7 @@ export function ErrorNotice({
           type="button"
           onClick={onDismiss}
           aria-label={dict.dismiss}
-          className="pill-action min-w-11 shrink-0 rounded-full px-2"
+          className="btn-secondary min-w-11 shrink-0 px-2"
         >
           ✕
         </button>

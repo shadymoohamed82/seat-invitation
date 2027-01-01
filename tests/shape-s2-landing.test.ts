@@ -10,7 +10,7 @@ describe("shape S2 landing subtraction", () => {
     expect(page).toContain("One night, from the invitation to the door."); // Design40 category H1
     expect(page).toContain("Guests feel the night from the first tap. You hold it calmly"); // Rebuild38 lede: emotion + control
     expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة، وإنت ماسكها بهدوء");
-    expect(landing.split("btn-gold").length - 1).toBe(1);
+    expect(landing.split("btn-primary").length - 1).toBe(1);
     expect(page).toContain('localizedHref("/studio", lang)');
     expect(landing).toContain("data-landing-primary");
     expect(page.split("data-proof-frame").length - 1).toBe(1);

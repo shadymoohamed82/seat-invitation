@@ -3,7 +3,7 @@
    (vivid primary, bold type, gold only inside the paper)
    extends here without touching tokens/globals (other lanes):
    this scope is applied at each owned surface root and
-   re-points the shared primary contract (.btn-gold = the one
+   re-points the shared primary contract (.btn-primary = the one
    next step) at the vivid tokens. Occasion accent/ritual
    stays inside the system — seal, chapter marker, eyebrow
    hairline, hall/seat venue palette — never the primary fill.
@@ -22,7 +22,7 @@
 }
 
 /* The one next step: vivid pill, everywhere in scope. */
-.scope :global(.btn-gold),
+.scope :global(.btn-primary),
 .scope :global(.world-cta) {
   background: var(--id33-primary);
   color: var(--id33-on-primary);
@@ -31,26 +31,26 @@
   font-weight: 800;
   letter-spacing: -0.01em;
 }
-.scope :global(.btn-gold:hover:not(:disabled)),
+.scope :global(.btn-primary:hover:not(:disabled)),
 .scope :global(.world-cta:hover) {
   background: var(--id33-primary-hover);
   color: var(--id33-on-primary);
   filter: none;
 }
-.scope :global(.btn-gold:active:not(:disabled)) {
+.scope :global(.btn-primary:active:not(:disabled)) {
   background: var(--id33-primary);
   color: var(--id33-on-primary);
 }
-.scope :global(.btn-gold:disabled) {
+.scope :global(.btn-primary:disabled) {
   box-shadow: none;
   opacity: 0.65;
 }
-.scope :global(.btn-gold:focus-visible),
+.scope :global(.btn-primary:focus-visible),
 .scope :global(.world-cta:focus-visible) {
   outline: 3px solid var(--id33-primary-text);
   outline-offset: 3px;
 }
-:global(html[dir="rtl"]) .scope :global(.btn-gold),
+:global(html[dir="rtl"]) .scope :global(.btn-primary),
 :global(html[dir="rtl"]) .scope :global(.world-cta) {
   letter-spacing: 0;
 }
@@ -67,7 +67,7 @@
   letter-spacing: 0;
 }
 /* Eyebrows read in the identity accent, not gold. */
-.scope :global(.eyebrow-gold),
+.scope :global(.eyebrow),
 .scope :global(.chrome-accent-strong) {
   color: var(--id33-primary-text);
 }
@@ -123,34 +123,34 @@
 /* Motion: one grammar — transform/opacity, motion tokens,
    still under reduced motion. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .scope :global(.btn-gold),
+  .scope :global(.btn-primary),
   .scope :global(.world-cta) {
     transition:
       transform var(--motion-micro) var(--ease-standard),
       background-color var(--motion-micro) var(--ease-standard),
       box-shadow var(--motion-micro) var(--ease-standard);
   }
-  .scope :global(.btn-gold:hover:not(:disabled)),
+  .scope :global(.btn-primary:hover:not(:disabled)),
   .scope :global(.world-cta:hover) {
     transform: translateY(-1px);
   }
-  .scope :global(.btn-gold:active:not(:disabled)) {
+  .scope :global(.btn-primary:active:not(:disabled)) {
     transform: translateY(0) scale(0.99);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scope :global(.btn-gold),
+  .scope :global(.btn-primary),
   .scope :global(.world-cta) {
     transition: none;
   }
-  .scope :global(.btn-gold:hover:not(:disabled)),
+  .scope :global(.btn-primary:hover:not(:disabled)),
   .scope :global(.world-cta:hover),
-  .scope :global(.btn-gold:active:not(:disabled)) {
+  .scope :global(.btn-primary:active:not(:disabled)) {
     transform: none;
   }
 }
 @media (forced-colors: active) {
-  .scope :global(.btn-gold),
+  .scope :global(.btn-primary),
   .scope :global(.world-cta) {
     border: 1px solid ButtonText;
     box-shadow: none;

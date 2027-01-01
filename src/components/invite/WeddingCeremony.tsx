@@ -91,7 +91,7 @@ export interface WeddingCeremonyRich {
 
 export default function WeddingCeremony({
   event, venue, theme: themeProp, guestName, rich, replyHref,
-  onOpened, alwaysSealed, hallMoment, onPreviewTap,
+  onOpened, alwaysSealed, hallMoment, onPreviewTap, namesHeadingLevel = 1,
 }: {
   event: Event;
   venue: Venue | null | undefined;
@@ -103,7 +103,10 @@ export default function WeddingCeremony({
   alwaysSealed?: boolean;
   hallMoment?: ReactNode;
   onPreviewTap?: (part: PreviewPart) => void;
+  /** Embedded preview/sample: the page owns its h1, names step down. */
+  namesHeadingLevel?: 1 | 2;
 }) {
+  const NamesHeading = namesHeadingLevel === 2 ? "h2" : "h1";
   const { dict, lang } = useLang();
   const world = weddingWorldFor(rich?.designId, rich?.design);
   const theme = rich?.design
@@ -268,13 +271,13 @@ export default function WeddingCeremony({
       data-seal={rich?.design?.shape.seal ?? undefined}
       data-motif={rich?.design?.shape.motif ?? undefined}
       data-layout={composition?.layout ?? undefined}
-      className={`${worldClass} ${instant ? "" : styles.reveal} mx-auto flex w-full max-w-md flex-col`}
+      className={`${worldClass} ${instant ? "" : styles.reveal} mx-auto flex w-full max-w-[30rem] flex-col`}
       style={vars}>
       {rich?.musicSrc && <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />}
 
       {/* Hero: the names are the one distinct element. */}
       <div data-part="hero"
-        className={`${motion.stagger} ${styles.heroCard} ${styles.paper} ${styles.innerFrame} flex flex-col px-6 pb-8 pt-8 ${align}`}
+        className={`${motion.stagger} ${styles.heroCard} ${styles.paper} ${styles.innerFrame} flex flex-col px-6 pb-6 pt-6 ${align}`}
         style={{ borderColor: `${theme.gold}59`, backgroundColor: theme.surface,
           boxShadow: "0 18px 44px -28px rgba(40,30,18,.45)" }}>
         {world === "kosha" && (<>
@@ -320,11 +323,11 @@ export default function WeddingCeremony({
             <SansDigits text={event.name} />
           </button>
         ) : (
-          <h1 ref={(el) => { headingRef.current = el; }} tabIndex={-1} dir="auto"
+          <NamesHeading ref={(el) => { headingRef.current = el; }} tabIndex={-1} dir="auto"
             data-part="names"
             className={`${styles.names} ${nameFont} relative z-[2] mt-5 max-w-full break-words`}>
             <SansDigits text={event.name} />
-          </h1>
+          </NamesHeading>
         )}
         <span data-part="divider" className="relative z-[2] mt-6">
           <WorldDivider world={world} />
@@ -363,7 +366,7 @@ export default function WeddingCeremony({
         </div>
         {replyHref && (
           <a href={replyHref} data-reply-verb
-            className={`${motion.pressable} ${styles.replyVerb} relative z-[2] mt-7 inline-flex items-center justify-center rounded-full`}>
+            className={`${motion.pressable} ${styles.replyVerb} relative z-[2] mt-6 flex w-full items-center justify-center`}>
             {dict.invitationReplyVerb}
           </a>
         )}
@@ -387,7 +390,7 @@ export default function WeddingCeremony({
           <figure data-part="photo" {...tap("photo", dict.designEditPhoto)}
             className={`relative z-[2] mt-9 ${onPreviewTap ? "cursor-pointer" : ""} ${dusk ? "" : "mx-auto"}`}>
             {world === "linen" ? (
-              <span className={`${styles.instantPrint} block w-60 max-w-full`}>
+              <span className={`${styles.instantPrint} block w-52 max-w-full`}>
                 <Image src={hero.src} alt={hero.caption || event.name}
                   width={640} height={640} unoptimized={hero.src.startsWith("data:")}
                   className="aspect-square w-full object-cover"
@@ -396,7 +399,7 @@ export default function WeddingCeremony({
             ) : (
               <Image src={hero.src} alt={hero.caption || event.name}
                 width={640} height={800} unoptimized={hero.src.startsWith("data:")}
-                className={`${styles.archPhoto} aspect-[4/5] w-60 max-w-full object-cover`}
+                className={`${styles.archPhoto} aspect-[4/5] w-52 max-w-full object-cover`}
                 style={{ objectPosition: focalObjectPosition(hero) }} />
             )}
             {hero.caption && (
@@ -410,7 +413,7 @@ export default function WeddingCeremony({
 
       {sections.includes("programme") && (
         <section data-reveal data-part="section" data-chapter="programme"
-          className={`${styles.sectionFrame} ${styles.paper} mt-10 ${onPreviewTap ? "cursor-pointer" : ""}`}
+          className={`${styles.sectionFrame} ${styles.paper} mt-6 ${onPreviewTap ? "cursor-pointer" : ""}`}
           style={{ order: orderOf("programme"), backgroundColor: theme.surface }}
           aria-label={onPreviewTap ? dict.designEditProgramme : dict.worldProgrammeTitle}
           {...tap("programme", dict.designEditProgramme)}>
@@ -438,7 +441,7 @@ export default function WeddingCeremony({
 
       {sections.includes("location") && venue && (
         <section data-reveal data-part="section" data-chapter="location"
-          className={`${styles.sectionFrame} ${styles.paper} mt-10 ${onPreviewTap ? "cursor-pointer" : ""}`}
+          className={`${styles.sectionFrame} ${styles.paper} mt-6 ${onPreviewTap ? "cursor-pointer" : ""}`}
           style={{ order: orderOf("location"), backgroundColor: theme.surface }}
           aria-label={onPreviewTap ? dict.designEditPlace : dict.worldLocationTitle}
           {...tap("location", dict.designEditPlace)}>
@@ -463,7 +466,7 @@ export default function WeddingCeremony({
           {directions && (
             <p className="relative z-[2] mt-6">
               <a href={directions} target="_blank" rel="noreferrer noopener"
-                className={`${motion.pressable} pill-action inline-flex min-h-11 items-center rounded-full border px-6 py-3 text-sm font-bold`}
+                className={`${motion.pressable} btn-secondary inline-flex min-h-11 items-center rounded-full border px-6 py-3 text-sm font-bold`}
                 style={{ borderColor: `${theme.gold}99`, color: gold }}>
                 {dict.filmDirections}
               </a>
@@ -478,7 +481,7 @@ export default function WeddingCeremony({
 
       {!venue && sections.includes("location") && (rich?.locationNote || rich?.mapQuery) && (
         <section data-reveal data-part="section" data-chapter="location"
-          className={`${styles.sectionFrame} ${styles.paper} mt-10 ${onPreviewTap ? "cursor-pointer" : ""}`}
+          className={`${styles.sectionFrame} ${styles.paper} mt-6 ${onPreviewTap ? "cursor-pointer" : ""}`}
           style={{ order: orderOf("location"), backgroundColor: theme.surface }}
           aria-label={onPreviewTap ? dict.designEditPlace : dict.worldLocationTitle}
           {...tap("location", dict.designEditPlace)}>
@@ -489,7 +492,7 @@ export default function WeddingCeremony({
           {directions && (
             <p className="relative z-[2] mt-6">
               <a href={directions} target="_blank" rel="noreferrer noopener"
-                className={`${motion.pressable} pill-action inline-flex min-h-11 items-center rounded-full border px-6 py-3 text-sm font-bold`}
+                className={`${motion.pressable} btn-secondary inline-flex min-h-11 items-center rounded-full border px-6 py-3 text-sm font-bold`}
                 style={{ borderColor: `${theme.gold}99`, color: gold }}>
                 {dict.filmDirections}
               </a>
@@ -516,14 +519,14 @@ export default function WeddingCeremony({
 
       {sections.includes("gallery") && (
         <section data-reveal data-part="section" data-chapter="gallery"
-          className={`${styles.sectionFrame} ${styles.paper} mt-10 ${onPreviewTap ? "cursor-pointer" : ""}`}
+          className={`${styles.sectionFrame} ${styles.paper} mt-6 ${onPreviewTap ? "cursor-pointer" : ""}`}
           style={{ order: orderOf("gallery"), backgroundColor: theme.surface }}
           aria-label={onPreviewTap ? dict.designEditPhoto : dict.ceremonyMoments}
           {...tap("photo", dict.designEditPhoto)}>
           <h2 className={styles.chapterTitle}>{dict.ceremonyMoments}</h2>
           <div className="relative z-[2] mt-7 flex snap-x gap-4 overflow-x-auto pb-2">
             {photos.slice(1).map((photo, i) => (
-              <figure key={i} className={`${motion.lift} w-52 shrink-0 snap-center`}>
+              <figure key={i} className={`${motion.lift} w-44 shrink-0 snap-center`}>
                 {world === "linen" ? (
                   <span className={`${styles.instantPrint} block`} style={{ transform: `rotate(${i % 2 ? 2 : -2}deg)` }}>
                     <Image src={photo.src} alt={photo.caption || event.name}
@@ -558,7 +561,7 @@ export default function WeddingCeremony({
           onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}
           aria-label={onPreviewTap ? dict.designEditMusic : playing ? dict.filmMusicPause : dict.filmMusicPlay}
           aria-pressed={onPreviewTap ? undefined : playing}
-          className={`${motion.pressable} pill-action fixed bottom-4 end-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md`}
+          className={`${motion.pressable} btn-secondary fixed bottom-4 end-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md`}
           style={{ borderColor: `${theme.gold}66`, color: theme.ink,
             background: theme.surface, marginBottom: "env(safe-area-inset-bottom)" }}>
           <span aria-hidden className={`${styles.eq} ${playing ? styles.eqPlaying : ""}`}>

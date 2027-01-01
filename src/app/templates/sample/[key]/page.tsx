@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -10,8 +11,6 @@ import { parseWeddingDesignParam } from "@/lib/shared/wedding-design";
 import SamplePreview from "@/components/templates/SamplePreview";
 import identity from "@/components/identity33/identity.module.css";
 import { worldEntry, worldStartHref } from "@/lib/shared/world-entry";
-import PublicHeader from "@/components/design/PublicHeader";
-import PublicFooter from "@/components/design/PublicFooter";
 import { worldJourney } from "@/lib/shared/world-journey";
 import { siteBase } from "@/lib/shared/site-url";
 import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
@@ -106,32 +105,31 @@ export default async function TemplateSamplePage({
     <Link
       href={makeYoursHref}
       data-sample-make-yours
-      className="btn-gold inline-flex min-h-12 items-center rounded-full px-7 py-3 text-sm font-bold"
+      className="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-extrabold underline underline-offset-4"
     >
       {makeYoursLabel}
     </Link>
   );
 
   return (
-    <main data-sample-safe-area className={`rise mx-auto max-w-3xl px-5 pb-20 pt-6 ${identity.scope}`}>
-      {/* Public buying surface: the ONE public header (brand,
-          sign-in, theme, language) — never the signed-in spine. */}
-      <PublicHeader dict={dict} lang={lang} currentPath="/templates" />
-      {/* WorldClass39 mobile: where am I + one next step BEFORE
-          the preview. Before, a phone met a blank-ish card, two
-          competing vivid CTAs, and the h1 a screen later. */}
-      <div data-sample-honesty className="mt-3 text-center">
-        <p className="eyebrow eyebrow-gold">{dict.samplePreviewTitle} · {dict[entry.nameKey]}</p>
-        <h1 className="display-promise display-page mt-1">{dict[def.nameKey]}</h1>
-        <p className="mx-auto mt-2 max-w-xl text-base font-semibold leading-relaxed">{journey.ritual}</p>
-        <p className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
-          {makeYours()}
-          <Link href={localizedHref(entry.backHref, lang)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">
-            {dict[entry.backKey]}
-          </Link>
-        </p>
+    <main data-sample-safe-area className={`mx-auto max-w-3xl px-4 pb-10 ${identity.scope}`}
+      style={{ "--guest-top": "3.5rem" } as CSSProperties}>
+      {/* Design40: the invitation owns the first screen. One slim
+          48px sample bar (where am I + make it yours + back to its
+          own door); no public header/masthead/explainer above the
+          art, names said once — inside the invitation. Journey
+          words live below the art, where they belong. */}
+      <div data-sample-honesty className="flex min-h-12 items-center justify-between gap-3">
+        <Link href={localizedHref(entry.backHref, lang)} className="quiet-link inline-flex min-h-11 shrink-0 items-center text-sm font-semibold">
+          {dict[entry.backKey]}
+        </Link>
+        <h1 className="min-w-0 truncate text-center text-sm font-extrabold">
+          {dict.samplePreviewTitle}<span className="sr-only"> · {dict[entry.nameKey]}</span>
+        </h1>
+        {makeYours()}
+        <p className="sr-only">{journey.ritual}</p>
       </div>
-      <div className="mt-4">
+      <div>
         <SamplePreview
           def={def}
           steps={sampleSteps(snap)}
@@ -141,11 +139,12 @@ export default async function TemplateSamplePage({
           startLabelKey={entry.startKey}
         />
       </div>
-      <section aria-label={journey.afterLook} className="mx-auto mt-10 max-w-2xl">
-        <h2 className="eyebrow eyebrow-gold text-center">{journey.afterLook}</h2>
-        <ol data-template-journey className="mt-6 grid gap-3 text-sm sm:grid-cols-3">
+      <details className="mx-auto mt-6 max-w-2xl"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-center text-sm font-extrabold underline underline-offset-4 [&::-webkit-details-marker]:hidden">{journey.afterLook}</summary><section aria-label={journey.afterLook} className="mt-2">
+        <p aria-hidden className="mx-auto mb-5 max-w-xl text-center text-base font-semibold leading-relaxed">{journey.ritual}</p>
+        <h2 className="eyebrow text-center">{journey.afterLook}</h2>
+        <ol data-template-journey className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
           {journey.steps.map((step, i) => (
-            <li key={step.title} className="rounded-2xl border border-[var(--line)] px-4 py-4">
+            <li key={step.title} className="border-t border-[var(--line)] px-1 py-3">
               <span aria-hidden="true" className="font-bold text-[var(--foil)]" dir="ltr">{i + 1}</span>
               <span className="mt-1 block text-base font-extrabold tracking-tight">{step.title}</span>
               <span className="chrome-ink-2 mt-1 block leading-relaxed">{step.what}</span>
@@ -155,17 +154,13 @@ export default async function TemplateSamplePage({
         <p className="chrome-ink-2 mx-auto mt-4 max-w-md text-center text-sm leading-relaxed">
           {journey.optIns}
         </p>
-      </section>
-      <p className="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+      </section></details>
+      <p className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
         {makeYours()}
         <Link href={localizedHref(entry.backHref, lang)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">
           {dict[entry.backKey]}
         </Link>
       </p>
-      {/* Market weirdness (2026-12-17): a sample is a buying
-          decision surface — help and privacy stay one quiet tap
-          away, as on the gallery. */}
-      <PublicFooter dict={dict} lang={lang} currentPath="/templates" />
-    </main>
+          </main>
   );
 }

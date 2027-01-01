@@ -69,7 +69,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
         </button>
       </p>
       <label className="block">
-        <span className="eyebrow eyebrow-gold">{dict.customVenueName}</span>
+        <span className="eyebrow">{dict.customVenueName}</span>
         <input
           value={customVenueName}
           onChange={(e) => setCustomVenueName(e.target.value)}
@@ -80,7 +80,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
         />
       </label>
       <div className="block">
-        <span className="eyebrow eyebrow-gold">{dict.thePlace}</span>
+        <span className="eyebrow">{dict.thePlace}</span>
         <p className="mt-1 text-sm opacity-70">{dict.customVenuePhotoLabel}</p>
         {customPhoto ? (
           <div className="mt-3 flex items-center gap-3">
@@ -130,7 +130,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
         />
       </div>
       <label className="block">
-        <span className="eyebrow eyebrow-gold">{dict.customVenueDescLabel}</span>
+        <span className="eyebrow">{dict.customVenueDescLabel}</span>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -151,7 +151,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
           type="button"
           onClick={onReadPhoto}
           disabled={!customPhoto || visionBusy}
-          className="btn-gold mt-3 w-full rounded-full px-5 py-3 text-sm font-bold"
+          className="btn-primary mt-3 w-full rounded-full px-5 py-3 text-sm font-bold"
         >
           {visionBusy ? dict.visionReading : dict.visionReadPhoto}
         </button>
@@ -262,7 +262,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
         type="button"
         onClick={onDrawMyHall}
         disabled={!description.trim()}
-        className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
+        className="btn-primary w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
       >
         {dict.drawMyHall}
       </button>

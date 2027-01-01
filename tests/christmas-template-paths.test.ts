@@ -49,8 +49,8 @@ describe("christmas is a start-from template, not wedding-only", () => {
     expect(band).toContain("<ChristmasStartPaths dict={dict} lang={lang} />");
     expect(ribbon).toContain("<ChristmasStartPaths dict={dict} lang={lang} compact />");
     expect(band.split("data-christmas-cta").length - 1).toBe(1);
-    expect(band).not.toContain("btn-gold");
-    expect(ribbon).not.toContain("btn-gold");
+    expect(band).not.toContain("btn-primary");
+    expect(ribbon).not.toContain("btn-primary");
   });
 
   it("door edition mark is seasonal like every other surface", () => {

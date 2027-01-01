@@ -43,7 +43,7 @@ describe("design29 public face: spatial night scene, honest proof", () => {
   });
 
   it("one gold CTA, perspective arc mirrors under RTL, motion safe", () => {
-    expect(count(page + artefact, "btn-gold")).toBe(1);
+    expect(count(page + artefact, "btn-primary")).toBe(1);
     expect(scene).toContain("perspective: 1100px");
     expect(scene).toContain("rotateY(16deg)");
     expect(scene).toContain('[dir="rtl"] .night-card-hall');

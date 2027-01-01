@@ -464,7 +464,7 @@ export default function SettingsForm({
           <h2 className="chrome-title mt-1 text-xl">{dict.deleteEvent}</h2>
           <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{dict.deleteEventWhat}</p>
           <button type="button" onClick={deleteThisEvent} disabled={deleting} aria-busy={deleting}
-            className={`pill-action mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold ${deleting ? "btn-shimmer" : "disabled:opacity-50"} ${deleteArming ? "btn-danger-armed" : ""}`}
+            className={`btn-secondary mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold ${deleting ? "btn-shimmer" : "disabled:opacity-50"} ${deleteArming ? "btn-danger-armed" : ""}`}
             style={deleteArming ? undefined : { borderColor: "var(--chrome-danger)", color: "var(--chrome-danger)" }}>
             {deleting ? (
               <span className="inline-flex items-center gap-2"><PendingSpinner />{dict.pendingDeletingEvent}</span>
@@ -509,12 +509,12 @@ export default function SettingsForm({
         {notices}
         <SettingsQuestionsSection questions={questions} setQuestions={setQuestions} />
         {(event.mealOptions.length > 0 || seatingNow) && (
-          <section id="settings-deadline" className="chrome-card mt-4 scroll-mt-24 p-5">
+          <section id="settings-deadline" className="card mt-4 scroll-mt-24 p-5">
             <span className="eyebrow chrome-ink-2">{dict.numbersDeadline}</span>
             <span className="chrome-ink-3 mt-1 block text-xs">{dict.numbersDeadlineWhy}</span>
             <input type="datetime-local" value={deadline} aria-label={dict.numbersDeadline}
               onChange={(e) => setDeadline(e.target.value)}
-              className="chrome-input mt-2 w-full px-3 py-2 text-sm" />
+              className="field mt-2 w-full px-3 py-2 text-sm" />
             {deadlineAffected.length > 0 && (
               <p className="mt-2 text-sm font-semibold">
                 {dict.deadlineAffected.replace("{names}", deadlineAffected.join(", "))}

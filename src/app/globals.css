@@ -182,25 +182,23 @@ html[dir="rtl"] .font-script {
   font-family: "Amiri", serif;
 }
 
-/* Letterspaced caps — the "expensive" heading treatment (best practice). */
+/* Design40 caption: 12px, tracking 0.08em EN, 0 in Arabic (RTL
+   guard below), accent-strong ink. One eyebrow per page maximum. */
 .eyebrow {
   font-family: var(--font-sans);
-  font-size: 0.6875rem;
-  font-weight: 800;
-  letter-spacing: 0.28em;
+  font-size: var(--type-caption);
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--chrome-accent-strong);
 }
 
-/* Gold eyebrow — the eyebrow in the champagne-gold family at a
- * contrast that passes AA on the real backgrounds it sits on
- * (--gold-eyebrow pair, design-tokens.ts). Use this instead of an
- * inline gold hex: #C9A227 as 11px text on paper is 2.25:1.
- * Venue-themed eyebrows (dashboard) derive from the venue gold
- * instead — eyebrowGold() in lib/types.ts — because a venue
- * background can be dark in light mode. */
-.eyebrow-gold {
+/* Deprecated alias: .eyebrow renders the same chrome caption
+   (gold never fills platform chrome; the name is migration debt
+   for surface lanes, like .btn-primary). */
+.eyebrow {
   color: var(--chrome-accent-strong);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* S-5 (NIT-4): at phone widths the letterspaced eyebrow wraps —
@@ -214,7 +212,7 @@ html[dir="rtl"] .font-script {
  * header (a div, not a header) is untouched. */
 @media (max-width: 400px) {
   .eyebrow {
-    letter-spacing: 0.18em;
+    letter-spacing: 0.08em;
   }
   header.flex {
     flex-wrap: wrap;
@@ -242,10 +240,10 @@ html[dir="rtl"] .font-script {
 html[dir="rtl"] .caps-wide,
 html[dir="rtl"] .caps,
 html[dir="rtl"] .eyebrow,
-html[dir="rtl"] .btn-gold,
+html[dir="rtl"] .btn-primary,
 html[dir="rtl"] .btn-primary,
 html[dir="rtl"] .btn-secondary,
-html[dir="rtl"] .chrome-btn-secondary {
+html[dir="rtl"] .btn-secondary {
   letter-spacing: 0;
 }
 html[dir="rtl"] .eyebrow {
@@ -290,10 +288,10 @@ html[dir="rtl"] *:not([dir="ltr"]):not([dir="ltr"] *) {
  * quiet so the 10 in 60-30-10 stays 10. Gold never fills chrome.
  */
 /* S9 + Coherence36: single definition site for the primary.
-   .btn-primary is the true name for new code, .btn-gold the
+   .btn-primary is the true name for new code, .btn-primary the
    legacy alias (136 call sites + tests pin it) — one rule, both
    names, treatment = Tier 3 --cta-* tokens. No second block. */
-.btn-gold,
+.btn-primary,
 .btn-primary {
   border-radius: var(--radius-pill);
   font-weight: 800;
@@ -302,15 +300,20 @@ html[dir="rtl"] *:not([dir="ltr"]):not([dir="ltr"] *) {
   border: 1px solid var(--cta-border);
   box-shadow: var(--cta-shadow);
   min-height: var(--cta-min-h);
+  /* Vivid budget math: a full-width 52px pill at 390px is 5.5% of
+     the viewport alone, breaching vivid <=5%. Primary is auto-width
+     capped at 288px; door verdict actions are the named exception
+     (.door-screen below), guest sticky reply is world-owned. */
+  max-inline-size: min(100%, 18rem);
 }
-.btn-gold:hover:not(:disabled),
+.btn-primary:hover:not(:disabled),
 .btn-primary:hover:not(:disabled) {
   background: var(--cta-bg-hover);
   color: var(--cta-ink);
   border-color: var(--cta-border);
   box-shadow: var(--cta-shadow-hover);
 }
-.btn-gold:active:not(:disabled),
+.btn-primary:active:not(:disabled),
 .btn-primary:active:not(:disabled) {
   background: var(--cta-bg-active);
   color: var(--cta-ink);
@@ -419,10 +422,10 @@ textarea,
 }
 .card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px var(--alpha-ink-14);
+  box-shadow: var(--elev-2);
 }
 html.dark .card-hover:hover {
-  box-shadow: 0 8px 24px var(--alpha-black-50);
+  box-shadow: var(--elev-2);
 }
 
 /* Step 8 (F P4) — the two container treatments. Dark = "the
@@ -814,9 +817,9 @@ button:active .seat-dot-available {
  * chrome headings use .chrome-title (Inter/Plex via body). */
 .chrome-bg { background-color: var(--chrome-bg); color: var(--chrome-ink); }
 .chrome-surface { background-color: var(--chrome-surface); color: var(--chrome-ink); }
-.chrome-raised { background-color: var(--chrome-raised); color: var(--chrome-ink); box-shadow: 0 8px 24px var(--alpha-stone-8); }
+.chrome-raised { background-color: var(--chrome-raised); color: var(--chrome-ink); }
 html.dark .chrome-raised { box-shadow: none; border: 1px solid var(--chrome-line); }
-.card, .chrome-card { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+.card, .card { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
 .chrome-ink { color: var(--chrome-ink); }
 .chrome-ink-2 { color: var(--chrome-ink-2); }
 .chrome-ink-3 { color: var(--chrome-ink-3); }
@@ -826,25 +829,25 @@ html.dark .chrome-raised { box-shadow: none; border: 1px solid var(--chrome-line
 .chrome-border { border-color: var(--chrome-line); }
 .chrome-title { font-family: var(--font-sans); font-weight: 800; letter-spacing: -0.02em; }
 html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spacing: 0; }
-.field, .chrome-input { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: var(--radius-control); min-height: var(--field-min-h); line-height: 1.5; }
-.field::placeholder, .chrome-input::placeholder { color: var(--chrome-ink-3); opacity: 1; }
-.field:hover:not(:disabled), .chrome-input:hover:not(:disabled) { border-color: var(--chrome-accent); }
-.field:focus-visible, .chrome-input:focus-visible { border-color: var(--chrome-accent-strong); }
-.field[aria-invalid="true"], .chrome-input[aria-invalid="true"] { border-color: var(--chrome-danger); box-shadow: 0 0 0 1px var(--chrome-danger); }
-.field:disabled, .chrome-input:disabled { background-color: var(--disabled-bg); color: var(--disabled-ink); border-color: var(--disabled-border); cursor: not-allowed; opacity: 1; }
-.btn-secondary, .chrome-btn-secondary, .pill-action { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: var(--radius-pill); font-weight: 700; min-height: var(--control-min-h); }
-.btn-secondary:hover:not(:disabled), .chrome-btn-secondary:hover:not(:disabled), .pill-action:hover:not(:disabled) { border-color: var(--chrome-accent); color: var(--chrome-accent-strong); background-color: var(--chrome-raised); }
-.btn-secondary:active:not(:disabled), .chrome-btn-secondary:active:not(:disabled), .pill-action:active:not(:disabled) { transform: translateY(1px); }
+.field, .field { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: var(--radius-control); min-height: var(--field-min-h); line-height: 1.5; }
+.field::placeholder, .field::placeholder { color: var(--chrome-ink-3); opacity: 1; }
+.field:hover:not(:disabled), .field:hover:not(:disabled) { border-color: var(--chrome-accent); }
+.field:focus-visible, .field:focus-visible { border-color: var(--chrome-accent-strong); }
+.field[aria-invalid="true"], .field[aria-invalid="true"] { border-color: var(--chrome-danger); box-shadow: 0 0 0 1px var(--chrome-danger); }
+.field:disabled, .field:disabled { background-color: var(--disabled-bg); color: var(--disabled-ink); border-color: var(--disabled-border); cursor: not-allowed; opacity: 1; }
+.btn-secondary, .btn-secondary, .btn-secondary { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: var(--radius-pill); font-weight: 700; min-height: var(--btn-secondary-h); }
+.btn-secondary:hover:not(:disabled), .btn-secondary:hover:not(:disabled), .btn-secondary:hover:not(:disabled) { border-color: var(--chrome-accent); color: var(--chrome-accent-strong); background-color: var(--chrome-raised); }
+.btn-secondary:active:not(:disabled), .btn-secondary:active:not(:disabled), .btn-secondary:active:not(:disabled) { transform: translateY(1px); }
 /* One disabled grammar for every action primitive: a named
    readable pair at full opacity, never disabled:opacity-*.
    Specificity beats the utility so legacy call sites converge
    without page edits; the reason still sits beside the control
    (DisabledReason), disabled alone never explains itself. */
-.btn-gold:disabled, .btn-primary:disabled,
-.btn-secondary:disabled, .chrome-btn-secondary:disabled,
-.pill-action:disabled,
-.btn-gold[aria-disabled="true"], .btn-primary[aria-disabled="true"],
-.btn-secondary[aria-disabled="true"], .chrome-btn-secondary[aria-disabled="true"] {
+.btn-primary:disabled, .btn-primary:disabled,
+.btn-secondary:disabled, .btn-secondary:disabled,
+.btn-secondary:disabled,
+.btn-primary[aria-disabled="true"], .btn-primary[aria-disabled="true"],
+.btn-secondary[aria-disabled="true"], .btn-secondary[aria-disabled="true"] {
   background: var(--disabled-bg); color: var(--disabled-ink);
   border-color: var(--disabled-border); box-shadow: none;
   opacity: 1; cursor: not-allowed; transform: none; filter: none;
@@ -853,8 +856,8 @@ html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spaci
 .quiet-link:disabled, .quiet-link[aria-disabled="true"] {
   color: var(--disabled-ink); opacity: 1; cursor: not-allowed;
 }
-.btn-gold[aria-busy="true"], .btn-primary[aria-busy="true"],
-.btn-secondary[aria-busy="true"], .chrome-btn-secondary[aria-busy="true"] { cursor: progress; }
+.btn-primary[aria-busy="true"], .btn-primary[aria-busy="true"],
+.btn-secondary[aria-busy="true"], .btn-secondary[aria-busy="true"] { cursor: progress; }
 .chrome-danger { background-color: var(--chrome-danger-bg); color: var(--chrome-danger); border-color: var(--chrome-danger); }
 .chrome-danger-text { color: var(--chrome-danger); }
 .chrome-danger-solid { background-color: var(--chrome-danger); color: var(--chrome-on-danger); }
@@ -1047,7 +1050,7 @@ html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spaci
     inset-inline: 0;
     bottom: 0;
     max-height: 78dvh;
-    border-radius: 20px 20px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     border-bottom: none;
     padding-bottom: env(safe-area-inset-bottom);
   }
@@ -1062,7 +1065,7 @@ html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spaci
     top: var(--ai-panel-top, calc(100dvh - 688px));
     width: 360px;
     max-height: 600px;
-    border-radius: 16px;
+    border-radius: var(--radius-card);
   }
 }
 /* Desktop: 380 px card, 640 px max, beside the teddy as above. */
@@ -1072,7 +1075,7 @@ html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spaci
     top: var(--ai-panel-top, calc(100dvh - 732px));
     width: 380px;
     max-height: 640px;
-    border-radius: 16px;
+    border-radius: var(--radius-card);
   }
 }
 .ai-panel-backdrop {
@@ -1199,21 +1202,8 @@ html[dir="rtl"] .persona-door:hover .door-arrow { transform: scaleX(-1) translat
 /* ------------------------------------------------------------------ */
 .host-interior { font-feature-settings: "tnum" 0; }
 .host-interior /* ::selection: one site, identity.css (vivid pair). */
-/* De-card: admin sections are chapters on the page, ruled not boxed. */
-.host-interior .card-admin,
-.host-interior .chrome-card {
-  background: transparent; color: var(--chrome-ink);
-  border: none; border-top: 1px solid var(--chrome-line);
-  border-radius: 0; box-shadow: none;
-  padding-inline: 0; padding-top: 1.5rem; padding-bottom: 0.5rem;
-  margin-top: 2.5rem;
-}
-/* First chapter under a group heading needs no second rule. */
-.host-interior .host-group-body > .card-admin:first-child,
-.host-interior .host-group-body > .chrome-card:first-child,
-.host-interior .host-group-body > div:first-child .card-admin:first-child {
-  border-top: none; margin-top: 1rem; padding-top: 0.5rem;
-}
+/* Design40: one card grammar in the interior too (surface + line,
+   radius 20, E1 border-only). The de-card generation is deleted. */
 /* Nested rows: hairline ledger rows, not grey pills of content. */
 .host-interior .bg-black\/5 {
   background: transparent; border-top: 1px solid var(--chrome-line);
@@ -1222,21 +1212,17 @@ html[dir="rtl"] .persona-door:hover .door-arrow { transform: scaleX(-1) translat
 html.dark .host-interior .bg-black\/5 { background: transparent; }
 /* Night artefacts stay dark, framed like paper (inset hairline). */
 .host-interior .card-live {
-  border-radius: 6px; padding: 1.5rem;
+  border-radius: var(--radius-card); padding: 1.5rem;
   outline: 1px solid color-mix(in srgb, var(--brand-gold) 28%, transparent);
   outline-offset: -8px;
 }
-/* Formal radius for actions/fields; labels (badges/chips) stay round. */
-.host-interior button.rounded-full,
-.host-interior a.rounded-full,
-.host-interior input.rounded-xl,
-.host-interior select.rounded-xl,
-.host-interior textarea.rounded-xl { border-radius: 6px; }
+/* Design40: no un-pilling override — buttons/chips are pills,
+   fields take --radius-control (identity.css bare-field rule). */
 .host-interior input, .host-interior select, .host-interior textarea {
   background-color: var(--chrome-surface); color: var(--chrome-ink);
 }
 /* Section headings inside chapters: one size, calm weight. */
-.host-interior .card-admin > h2, .host-interior .chrome-card > h2 {
+.host-interior .card-admin > h2, .host-interior .card > h2 {
   font-size: 1.25rem; line-height: 1.3;
 }
 /* Editorial index number beside a group title. */
@@ -1531,25 +1517,16 @@ html.dark .ds-grain::after {
    Wedding/guest surfaces never see this layer. ---- */
 .host-interior { font-size: 0.875rem; line-height: 1.55; }
 .host-interior .card-admin,
-.host-interior .chrome-card {
+.host-interior .card {
   background: var(--chrome-surface);
   border: 1px solid var(--chrome-line);
-  border-radius: 16px;
-  box-shadow: 0 1px 2px var(--alpha-stone-4), 0 12px 32px -16px var(--alpha-stone-12);
-  padding: 1.5rem;
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
+  padding: 1.25rem;
   margin-top: 1rem;
 }
-html.dark .host-interior .card-admin,
-html.dark .host-interior .chrome-card {
-  box-shadow: 0 1px 2px var(--alpha-black-30), 0 12px 32px -16px var(--alpha-black-55);
-}
 .host-interior .host-group-body > .card-admin:first-child,
-.host-interior .host-group-body > .chrome-card:first-child { margin-top: 1rem; padding-top: 1.5rem; }
-.host-interior button.rounded-full,
-.host-interior a.rounded-full { border-radius: 12px; }
-.host-interior input.rounded-xl,
-.host-interior select.rounded-xl,
-.host-interior textarea.rounded-xl { border-radius: 12px; }
+.host-interior .host-group-body > .card:first-child { margin-top: 1rem; padding-top: 1.5rem; }
 .host-interior input:focus-visible,
 .host-interior select:focus-visible,
 .host-interior textarea:focus-visible {
@@ -1560,9 +1537,9 @@ html.dark .host-interior .chrome-card {
 .stat-ledger > div {
   background: var(--chrome-surface);
   border: 1px solid var(--chrome-line);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   padding: 1.25rem 1.25rem 1rem;
-  box-shadow: 0 1px 2px var(--alpha-stone-4);
+  box-shadow: var(--elev-1);
 }
 .stat-ledger > div + div { border-inline-start: 1px solid var(--chrome-line); }
 @media (max-width: 640px) {
@@ -1570,7 +1547,7 @@ html.dark .host-interior .chrome-card {
 }
 .host-interior .tabular-nums, .stat-ledger { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: no-preference) {
-  .host-interior .card-admin, .host-interior .chrome-card {
+  .host-interior .card-admin, .host-interior .card {
     transition: box-shadow 300ms var(--ds-ease), transform 300ms var(--ds-ease);
   }
 }
@@ -1616,17 +1593,17 @@ html[dir="rtl"] .night-viz-centre-label { letter-spacing: 0; }
    Transform/opacity motion only; reduced-motion stills it. ---- */
 .host-shell { max-width: 72rem; margin-inline: auto; width: 100%; }
 .host-interior .card-admin,
-.host-interior .chrome-card {
-  padding: 1.25rem; margin-top: 1rem; border-radius: 18px;
+.host-interior .card {
+  padding: 1.25rem; margin-top: 1rem; border-radius: var(--radius-card);
 }
 @media (min-width: 640px) {
   .host-interior .card-admin,
-  .host-interior .chrome-card { padding: 1.5rem; }
+  .host-interior .card { padding: 1.5rem; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .host-interior .card-admin:hover {
     transform: translateY(-2px);
-    box-shadow: 0 2px 4px var(--alpha-stone-5), 0 20px 40px -20px var(--alpha-stone-22);
+    box-shadow: var(--elev-2);
   }
 }
 
@@ -1673,7 +1650,7 @@ html[dir="rtl"] .night-viz-centre-label { letter-spacing: 0; }
 
 /* KPI cards: label top, loud tabular number, honest share bar. */
 .stat-ledger { gap: 0.75rem; }
-.stat-ledger > div { text-align: start; padding: 1rem 1.1rem 0.9rem; border-radius: 18px; }
+.stat-ledger > div { text-align: start; padding: 1rem 1.1rem 0.9rem; border-radius: var(--radius-card); }
 @media (prefers-reduced-motion: no-preference) {
 }
 
@@ -1733,7 +1710,7 @@ html[dir="rtl"] .world-count span { letter-spacing: 0; }
 .world-cta { background: var(--w-accent); color: var(--w-ground); }
 .world-cta:hover { filter: brightness(1.07); }
 /* Gallery card preview: same world, miniature composition. */
-.world-preview { display: block; overflow: hidden; border-radius: 18px; border: 1px solid var(--chrome-line); transition: transform var(--ds-dur-med) var(--ds-ease), box-shadow var(--ds-dur-med) var(--ds-ease); }
+.world-preview { display: block; overflow: hidden; border-radius: var(--radius-card); border: 1px solid var(--chrome-line); transition: transform var(--ds-dur-med) var(--ds-ease), box-shadow var(--ds-dur-med) var(--ds-ease); }
 .world-preview:hover, .world-preview:focus-visible { transform: translateY(-4px); box-shadow: var(--ds-shadow); }
 .world-preview .world-hero { height: 8.5rem; }
 .world-preview .world-hero-arch-top { margin: .9rem 3.4rem 0; height: 9.5rem; }
@@ -1857,18 +1834,18 @@ html[dir="rtl"] .attendance-fill { transform-origin: right; }
   .core-stagger > *:nth-child(6) { animation-delay: calc(var(--motion-stagger) * 5); }
   .attendance-fill { transition: transform var(--ds-dur-med) var(--ease-enter); }
   /* Press tactility: the control answers, then settles. */
-  .core-motion .btn-gold,
-  .core-motion .chrome-btn-secondary,
+  .core-motion .btn-primary,
+  .core-motion .btn-secondary,
   .core-motion .host-action-pill {
     transition: transform var(--ds-dur-fast) var(--ds-ease),
       box-shadow var(--ds-dur-fast) var(--ds-ease),
       background-color var(--ds-dur-fast) var(--ds-ease),
       border-color var(--ds-dur-fast) var(--ds-ease);
   }
-  .core-motion .btn-gold:hover:not(:disabled),
-  .core-motion .chrome-btn-secondary:hover:not(:disabled) { transform: translateY(-1px); }
-  .core-motion .btn-gold:active:not(:disabled),
-  .core-motion .chrome-btn-secondary:active:not(:disabled),
+  .core-motion .btn-primary:hover:not(:disabled),
+  .core-motion .btn-secondary:hover:not(:disabled) { transform: translateY(-1px); }
+  .core-motion .btn-primary:active:not(:disabled),
+  .core-motion .btn-secondary:active:not(:disabled),
   .core-motion .host-action-pill:active { transform: translateY(1px) scale(0.98); }
   .core-motion .ds-door:active,
   .core-motion .world-preview:active { transform: translateY(-1px) scale(0.995); }
@@ -1878,21 +1855,21 @@ html[dir="rtl"] .attendance-fill { transform-origin: right; }
   .core-motion .quiet-link:active { opacity: 0.65; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .core-motion a.chrome-card {
+  .core-motion a.card {
     transition: transform var(--ds-dur-med) var(--ds-ease),
       box-shadow var(--ds-dur-med) var(--ds-ease);
   }
-  .core-motion a.chrome-card:hover {
+  .core-motion a.card:hover {
     transform: translateY(-3px); box-shadow: var(--ds-shadow);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .core-enter, .core-hero-in, .core-stagger > * { animation: none; }
   .attendance-fill { transition: none; }
-  .core-motion .btn-gold, .core-motion .chrome-btn-secondary,
+  .core-motion .btn-primary, .core-motion .btn-secondary,
   .core-motion .host-action-pill, .core-motion summary,
-  .core-motion .quiet-link, .core-motion a.chrome-card { transition: none; }
-  .core-motion .btn-gold:hover, .core-motion .btn-gold:active, .core-motion .chrome-btn-secondary:hover, .core-motion .chrome-btn-secondary:active, .core-motion .host-action-pill:active, .core-motion .ds-door:active, .core-motion .world-preview:active, .core-motion a.chrome-card:hover { transform: none; }
+  .core-motion .quiet-link, .core-motion a.card { transition: none; }
+  .core-motion .btn-primary:hover, .core-motion .btn-primary:active, .core-motion .btn-secondary:hover, .core-motion .btn-secondary:active, .core-motion .host-action-pill:active, .core-motion .ds-door:active, .core-motion .world-preview:active, .core-motion a.card:hover { transform: none; }
 }
 
 /* ===== former layer: frame-unify.css (verbatim, cascade order kept) ===== */
@@ -2036,12 +2013,12 @@ html[dir="rtl"] .attendance-fill { transform-origin: right; }
 .spine-menu {
   position: absolute; top: calc(100% + 0.45rem); inset-inline-start: 0;
   z-index: var(--z-menu); min-width: 13rem; margin: 0; padding: 0.4rem; list-style: none;
-  border: 1px solid var(--chrome-line); border-radius: 1rem;
+  border: 1px solid var(--chrome-line); border-radius: var(--radius-card);
   background: var(--chrome-surface); box-shadow: var(--identity-card-shadow);
 }
 .spine-menu-item {
   display: flex; align-items: center; min-height: 44px;
-  padding: 0.55rem 0.8rem; border-radius: 0.7rem;
+  padding: 0.55rem 0.8rem; border-radius: var(--radius-nested);
   font-size: 0.9rem; font-weight: 600; color: var(--chrome-ink);
   text-decoration: none;
 }
@@ -2197,7 +2174,7 @@ html[dir="rtl"] .ds-door .door-num { letter-spacing: 0; }
   min-height: 1.9rem;
   padding-inline: 0.45rem;
   border: 1px solid var(--foil-hairline);
-  border-radius: 999px 999px 8px 8px;
+  border-radius: var(--radius-arch);
   background: color-mix(in srgb, var(--chrome-surface) 80%, transparent);
 }
 .host-shell > section > h2 > button > svg {
@@ -2248,7 +2225,7 @@ html[dir="rtl"] .stat-ledger .tabular-nums { letter-spacing: 0; }
 
 /* Cards answer the finger/keyboard the same way doors do. */
 .host-interior .card-admin:focus-within,
-.host-interior .chrome-card:focus-within {
+.host-interior .card:focus-within {
   border-color: var(--foil-hairline);
 }
 
@@ -2282,7 +2259,7 @@ html[dir="rtl"] .stat-ledger .tabular-nums { letter-spacing: 0; }
   display: flex;
   align-items: center;
   min-height: var(--screen-touch);
-  border-radius: 10px;
+  border-radius: var(--radius-nested);
 }
 /* Detail30 lane B: the touch + field grammar host-interior
    already had, extended to the rooms that never wore it
@@ -2424,8 +2401,8 @@ html[dir="rtl"] .door-screen h1 { line-height: 1.35; }
   min-height: 3.5rem;
   font-variant-numeric: tabular-nums;
 }
-.door-screen .btn-gold { min-height: 3.5rem; }
-.door-screen .pill-action { min-height: 3rem; }
+.door-screen .btn-primary, .door-screen .btn-primary { min-height: 3.5rem; max-inline-size: none; }
+.door-screen .btn-secondary { min-height: 3rem; }
 .door-screen li > button { min-height: 3.5rem; }
 .door-screen button:focus-visible,
 .door-screen a:focus-visible,
@@ -2460,7 +2437,7 @@ html[dir="rtl"] .door-screen h1 { line-height: 1.35; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .host-interior .card-admin,
-  .host-interior .chrome-card {
+  .host-interior .card {
     transition: border-color var(--motion-quick) ease, box-shadow var(--motion-quick) ease;
   }
 }
@@ -2534,13 +2511,13 @@ html[dir="rtl"] .solution-world-card h2 { line-height: 1.4; }
   border-radius: var(--screen-arch-card);
   box-shadow: var(--depth-elev-2);
 }
-.solution-next-step .btn-gold {
+.solution-next-step .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 3.5rem;
 }
-.solution-step { align-items: center; border-radius: 1.25rem; }
+.solution-step { align-items: center; border-radius: var(--radius-card); }
 .solution-step-num {
   display: inline-flex;
   align-items: center;
@@ -2549,7 +2526,7 @@ html[dir="rtl"] .solution-world-card h2 { line-height: 1.4; }
   min-width: 2.75rem;
   min-height: 2.75rem;
   border: 1px solid var(--foil-hairline);
-  border-radius: 999px 999px 10px 10px;
+  border-radius: var(--radius-arch);
   background: color-mix(in srgb, var(--chrome-surface) 80%, transparent);
   font-variant-numeric: tabular-nums;
 }
@@ -2561,7 +2538,7 @@ html[dir="rtl"] .solution-world-card h2 { line-height: 1.4; }
 
 /* Agentic7 slice D — trust depth: /help + /privacy (16e0653,
    CI317). Weakest remaining stranger surface by audit: a plain
-   stack of identical chrome-cards, section action links ~20px,
+   stack of identical cards, section action links ~20px,
    footer quiet links under 44px, no arch/thread/distinct mark.
    Same contract, hooks trust-screen/trust-section/trust-action.
    Waheed: plain-spoken title leads (HostHeader, untouched),
@@ -2609,13 +2586,13 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
   text-decoration-color: var(--foil-hairline);
   text-underline-offset: 4px;
 }
-.trust-screen .btn-gold {
+.trust-screen .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 3.5rem;
 }
-.trust-screen .chrome-btn-secondary { display: inline-flex; align-items: center; min-height: var(--screen-touch); }
+.trust-screen .btn-secondary { display: inline-flex; align-items: center; min-height: var(--screen-touch); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .trust-section { transition: border-color var(--motion-quick) ease, box-shadow var(--motion-quick) ease; }
 }
@@ -2627,7 +2604,7 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
   .night-cta-gold,
   .door-screen li > button,
   .host-interior .card-admin,
-  .host-interior .chrome-card,
+  .host-interior .card,
   .solution-world-card,
   .trust-section { transition: none; }
   .landing-secondary-cta:hover,
@@ -2738,11 +2715,11 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 }
 
 /* ---- The one gold primary ----------------------------------
-   Fill lives in globals.css (.btn-gold, ink-on-gold pair).
+   Fill lives in globals.css (.btn-primary, ink-on-gold pair).
    Here only its exterior presence: a real touch target and a
    gold-tinted shadow, so the single distinct element reads at
    arm's length on a phone. Exactly one per surface — demo and
-   door links stay quiet (landing-secondary-cta / chrome-card). */
+   door links stay quiet (landing-secondary-cta / card). */
 .shape-shell [data-landing-primary] {
   min-block-size: var(--shape-touch);
   padding-inline: clamp(1.75rem, 5vw, 2.5rem);
@@ -2764,7 +2741,7 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
   box-shadow: var(--shape-shadow);
 }
 .shape-shell .proof-frame .invitation-paper {
-  border-radius: 999px 999px 1.125rem 1.125rem;
+  border-radius: var(--radius-arch);
 }
 
 /* Fallback first: viewport widths (390 stack / 768 column /
@@ -2820,7 +2797,7 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 .shape-shell [data-agent-band] {
   margin-block-start: var(--shape-space-section);
 }
-.shape-doors .chrome-card,
+.shape-doors .card,
 .shape-shell [data-agent-band] {
   border-radius: var(--shape-radius-card);
   padding: var(--shape-space-card);
@@ -2861,7 +2838,7 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
   padding: var(--shape-space-card);
   margin-block-start: var(--shape-space-block);
 }
-.shape-home .shape-home-start .btn-gold {
+.shape-home .shape-home-start .btn-primary {
   min-block-size: var(--shape-touch);
   padding-inline: clamp(1.5rem, 4vw, 2rem);
   border-radius: var(--shape-radius-pill);
@@ -2871,27 +2848,27 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 /* Motion: transform/shadow only, still under reduced motion. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .shape-shell [data-landing-primary],
-  .shape-home .shape-home-start .btn-gold {
+  .shape-home .shape-home-start .btn-primary {
     transition:
       transform var(--motion-quick) ease,
       box-shadow var(--motion-quick) ease,
       background-color var(--motion-quick) ease;
   }
   .shape-shell [data-landing-primary]:hover,
-  .shape-home .shape-home-start .btn-gold:hover {
+  .shape-home .shape-home-start .btn-primary:hover {
     transform: translateY(-2px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .shape-shell [data-landing-primary],
-  .shape-home .shape-home-start .btn-gold,
-  .shape-doors .chrome-card,
+  .shape-home .shape-home-start .btn-primary,
+  .shape-doors .card,
   .shape-shell .ds-door {
     transition: none;
   }
   .shape-shell [data-landing-primary]:hover,
-  .shape-home .shape-home-start .btn-gold:hover,
-  .shape-doors .chrome-card:hover,
+  .shape-home .shape-home-start .btn-primary:hover,
+  .shape-doors .card:hover,
   .shape-shell .ds-door:hover {
     transform: none;
   }
@@ -3110,7 +3087,7 @@ html[dir="rtl"] .scene-panel .display-promise {
 html[dir="rtl"] .promise-bold { font-weight: 700; }
 html[dir="rtl"] .promise-thin { font-weight: 400; }
 .scene-panel .lede { color: var(--scene-muted); font-weight: 550; max-inline-size: 42rem; }
-/* The one next step: vivid pill (btn-gold class = the one
+/* The one next step: vivid pill (btn-primary class = the one
    primary contract; fill is the scene accent here). */
 .scene-panel [data-landing-primary] {
   background: var(--vivid); color: var(--vivid-ink);
@@ -3133,10 +3110,10 @@ html[dir="rtl"] .promise-thin { font-weight: 400; }
   content: ""; position: absolute; z-index: -1; pointer-events: none;
   inset: -1.1rem -1.1rem -0.6rem;
   border: 2px solid var(--scene-arch-line);
-  border-radius: 999px 999px 1.6rem 1.6rem;
+  border-radius: var(--radius-arch);
   box-shadow: 0 0 70px var(--scene-arch-glow), inset 0 0 60px var(--scene-arch-glow);
 }
-.night-centre .proof-frame { box-shadow: var(--scene-card-shadow); border-radius: 999px 999px 1.1rem 1.1rem; }
+.night-centre .proof-frame { box-shadow: var(--scene-card-shadow); border-radius: var(--radius-arch); }
 .night-verdict {
   position: absolute; z-index: 3; inset-block-start: 0; inset-inline-start: 50%;
   translate: -50% 0; display: inline-flex; align-items: center; gap: 0.45rem;
@@ -3149,7 +3126,7 @@ html[dir="rtl"] .promise-thin { font-weight: 400; }
 .night-verdict-check { inline-size: 1rem; block-size: 1rem; color: var(--vivid); flex: none; }
 .night-card, .scene-chip {
   position: absolute; z-index: 1; display: block;
-  border-radius: 1.15rem; box-shadow: var(--scene-card-shadow);
+  border-radius: var(--radius-card); box-shadow: var(--scene-card-shadow);
 }
 .night-card { inline-size: clamp(8rem, 24vw, 14rem); padding: 0.95rem 1rem 1.05rem; }
 .night-card-label { display: block; font-size: 0.72rem; font-weight: 850; letter-spacing: 0.08em; }
@@ -3202,14 +3179,14 @@ html[dir="rtl"] .scene-chip strong { letter-spacing: 0; }
 .sample-countdown { display: flex; justify-content: center; gap: 0.5rem; margin-block-start: 1rem; }
 .sample-countdown i {
   font-style: normal; min-inline-size: 3.4rem; padding: 0.45rem 0.3rem;
-  border-radius: 0.8rem; background: color-mix(in srgb, currentColor 8%, transparent);
+  border-radius: var(--radius-nested); background: color-mix(in srgb, currentColor 8%, transparent);
 }
 .sample-countdown b { display: block; font-size: 1.15rem; font-weight: 800; line-height: 1.1; }
 .sample-countdown small { display: block; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; opacity: 0.75; }
 html[dir="rtl"] .sample-countdown small { letter-spacing: 0; }
 /* Bento proof: tile size = hierarchy (2-3 sizes only). */
 .scene-bento { position: relative; z-index: 2; margin-block-start: clamp(2rem, 5vw, 3.2rem); }
-.bento-tile { border-radius: 1.5rem; padding: clamp(1.25rem, 3vw, 2rem); text-align: start; }
+.bento-tile { border-radius: var(--radius-card); padding: clamp(1.25rem, 3vw, 2rem); text-align: start; }
 .bento-tile .bento-title { color: inherit; margin-block-start: 0; font-size: clamp(1.3rem, 2.6vw, 1.8rem); font-weight: 850; line-height: 1.12; letter-spacing: -0.02em; }
 html[dir="rtl"] .bento-tile .bento-title { letter-spacing: 0; line-height: 1.3; }
 .bento-tile p { margin-block-start: 0.5rem; font-size: 0.94rem; line-height: 1.6; font-weight: 550; }
@@ -3232,7 +3209,7 @@ html[dir="rtl"] .bento-tile .bento-title { letter-spacing: 0; line-height: 1.3; 
 .bento-blue p { color: var(--scene-deep-muted); max-inline-size: 26rem; }
 /* Persona doors below the panel: bigger, calmer, own worlds. */
 .celebration .shape-doors { margin-block-start: clamp(3rem, 7vw, 5rem); }
-.celebration .door-bento { border-radius: 1.75rem; }
+.celebration .door-bento { border-radius: var(--radius-card); }
 .celebration .door-bento h3 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 850; letter-spacing: -0.02em; }
 html[dir="rtl"] .celebration .door-bento h3 { letter-spacing: 0; }
 @media (max-width: 767px) {
@@ -3271,9 +3248,9 @@ html[dir="rtl"] .celebration .door-bento h3 { letter-spacing: 0; }
 /* Identity34: one page-title scale for pricing/sample (was the
    same inline clamp copied in two files, drifting from the
    templates/solutions display-promise scale). */
-.display-page { font-size: clamp(2.2rem, 6vw, 3.6rem); }
+.display-page { font-size: var(--type-display); }
 
-/* .btn-primary merged into the .btn-gold definition site near
+/* .btn-primary merged into the .btn-primary definition site near
    the top of this file (Coherence36 Lane D) — one primary rule. */
 
 /* ===== Identity34 Lane B — navigation & transitions grammar =====
@@ -3294,7 +3271,7 @@ html {
 /* Breadcrumbs: real tap targets, one line, parent-only on phones. */
 .wayfinding-crumbs a {
   display: inline-flex; align-items: center; min-height: 44px;
-  padding-inline: 0.25rem; border-radius: 8px;
+  padding-inline: 0.25rem; border-radius: var(--radius-nested);
 }
 .wayfinding-crumbs [aria-current="page"] {
   display: inline-flex; align-items: center; min-height: 44px;
@@ -3387,6 +3364,48 @@ html {
    the menu's own z 70 never escaped it. Bar+menu = 65. */
 @media (max-width: 640px) { .wayfinding-links { z-index: var(--z-nav-mobile); } }
 
+
+/* ============================================================
+   Design40 SYSTEM primitives — one contract for every lane
+   (DESIGN.md system map; React wrappers in shared/system.tsx).
+   Closed sets only: radii {12,14,20,24,999,arch}, type
+   44/28/20/16/14/12, elevations E0/E1/E2, vivid <=5% with one
+   primary per screen. Call sites add layout only.
+   ============================================================ */
+.sys-shell { width: min(100%, var(--shell-max)); margin-inline: auto; padding-inline: var(--gutter); }
+.sys-shell[data-shell-width="reading"] { max-width: var(--shell-reading-max); }
+.sys-shell[data-shell-width="studio"] { max-width: var(--shell-studio-max); }
+.sys-header { position: sticky; top: 0; z-index: var(--z-sticky); background: var(--chrome-bg); color: var(--chrome-ink); border-bottom: 1px solid var(--chrome-line); }
+.sys-header-bar { min-height: var(--header-h); display: flex; align-items: center; gap: var(--space-3); padding-inline: var(--gutter); }
+.sys-header-title { font-size: var(--type-heading); font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sys-header-end { margin-inline-start: auto; display: flex; align-items: center; gap: var(--space-2); }
+.sys-header-row { display: flex; align-items: center; gap: var(--space-4); padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; }
+.sys-header-row a { display: inline-flex; align-items: center; min-height: var(--touch-min); white-space: nowrap; }
+.sys-display { font-size: var(--type-display); line-height: 1.02; font-weight: 800; letter-spacing: -0.02em; }
+html[dir="rtl"] .sys-display { font-size: var(--type-display-ar); line-height: 1.25; letter-spacing: 0; }
+.sys-title { font-size: var(--type-title); line-height: 1.15; font-weight: 800; }
+.sys-heading { font-size: var(--type-heading); line-height: 1.3; font-weight: 700; }
+.sys-body { font-size: var(--type-body); line-height: 1.55; }
+html[dir="rtl"] .sys-body { font-size: var(--type-body-ar); line-height: 1.75; }
+.sys-small { font-size: var(--type-small); line-height: 1.5; }
+.sys-caption { font-size: var(--type-caption); line-height: 1.4; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+html[dir="rtl"] .sys-caption { letter-spacing: 0; text-transform: none; }
+.sys-verdict { font-size: var(--type-title); line-height: 1.15; font-weight: 800; }
+.sys-fact { margin-top: var(--space-2); font-size: var(--type-body); line-height: 1.55; color: var(--chrome-ink-2); font-variant-numeric: tabular-nums; }
+.sys-verdict-action { margin-top: var(--space-4); }
+.sys-row { display: flex; align-items: center; gap: var(--space-3); min-height: var(--row-h); padding-block: var(--space-2); border-bottom: 1px solid var(--chrome-line); color: var(--chrome-ink); text-decoration: none; }
+.sys-row-two-line { min-height: var(--row-h-two-line); }
+.sys-row-main { display: flex; flex-direction: column; min-width: 0; }
+.sys-row-title { font-size: var(--type-body); font-weight: 600; line-height: 1.4; }
+.sys-row-meta { font-size: var(--type-small); line-height: 1.5; color: var(--chrome-ink-2); font-variant-numeric: tabular-nums; }
+.sys-row-trailing { margin-inline-start: auto; font-size: var(--type-small); font-weight: 700; white-space: nowrap; }
+.sys-sticky-bar { position: sticky; bottom: 0; z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-3); max-height: var(--sticky-bar-max-h); padding: var(--space-2) var(--gutter) calc(var(--space-2) + env(safe-area-inset-bottom)); background: var(--chrome-bg); border-top: 1px solid var(--chrome-line); }
+.sys-sheet { background: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; box-shadow: var(--elev-2); padding: var(--space-6); }
+@media (min-width: 768px) { .sys-sheet { border-radius: var(--radius-sheet); } }
+.sys-sheet-title { font-size: var(--type-heading); line-height: 1.3; font-weight: 700; }
+.sys-sheet-body { margin-top: var(--space-4); }
+.sys-sheet-footer { margin-top: var(--space-6); display: flex; align-items: center; gap: var(--space-3); }
+
 /* ============================================================
    Coherence36 Lane D — primitive defaults in the components
    layer (in globals.css: Tailwind @layer only compiles in
@@ -3402,18 +3421,22 @@ html {
    radius, font-size or opacity per call site.
    ============================================================ */
 @layer components {
-  .btn-gold, .btn-primary, .btn-secondary, .chrome-btn-secondary, .pill-action {
+  .btn-primary, .btn-primary, .btn-secondary, .btn-secondary, .btn-secondary {
     display: inline-flex; align-items: center; justify-content: center;
     gap: var(--space-2); text-align: center; text-decoration: none;
-    padding: var(--control-pad-y) var(--control-pad-x);
     font-size: var(--control-font-size); line-height: var(--control-line-height);
     cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
-  .field, .chrome-input {
+  .btn-primary, .btn-primary { padding: var(--space-3) 1.75rem; }
+  .btn-secondary, .btn-secondary, .btn-secondary { padding: var(--space-3) var(--space-6); }
+  .field, .field {
     padding: var(--field-pad-y) var(--field-pad-x);
     font-size: var(--field-font-size);
   }
-  .card, .chrome-card, .card-admin { padding: var(--space-6); }
+  .card, .card, .card-admin { padding: 1.25rem; }
+  @media (min-width: 768px) {
+    .card, .card, .card-admin { padding: var(--space-6); }
+  }
   .back-link {
     display: inline-flex; align-items: center; gap: var(--space-1);
     min-height: var(--control-min-h); font-size: .875rem; font-weight: 600;
@@ -3426,4 +3449,409 @@ html {
     display: inline-flex; align-items: center;
     min-height: var(--control-min-h);
   }
+}
+
+/* Design40 union fold: public/studio surface rules + organizer work ground.
+   One definition site (globals); lane-local layers deleted at merge.
+   System primitives above own shell/type/row; rules below are surface grammar. */
+@view-transition { navigation: auto; }
+[data-sys]{
+  --sys-ground:var(--chrome-bg); --sys-surface:var(--chrome-surface); --sys-ink:var(--chrome-ink);
+  --sys-muted:var(--chrome-ink-2); --sys-line:var(--chrome-line); --sys-vivid:var(--vivid);
+  --sys-vivid-ink:var(--vivid-ink); --sys-danger:var(--chrome-danger);
+  background:var(--sys-ground); color:var(--sys-ink);
+}
+html.dark [data-sys]{
+  --sys-ground:var(--chrome-bg); --sys-surface:var(--chrome-surface); --sys-ink:var(--chrome-ink);
+  --sys-muted:var(--chrome-ink-2); --sys-line:var(--chrome-line); --sys-danger:var(--chrome-danger);
+}
+/* header grammar: 56 bar + 40 row, text nav, vivid underline */
+[data-sys] [data-public-header]{min-height:56px;align-items:center}
+[data-sys] [data-public-nav-mobile]{min-height:40px;align-items:center;gap:24px}
+[data-sys] [data-public-nav-mobile] a,[data-sys] [data-public-nav-desktop] a{
+  border:0;border-radius:12px;padding-inline:4px;min-height:44px;
+  font-size:14px;font-weight:600;text-decoration:none}
+[data-sys] [data-public-nav-mobile] a[aria-current="page"],
+[data-sys] [data-public-nav-desktop] a[aria-current="page"]{
+  box-shadow:inset 0 -2px 0 var(--sys-vivid);font-weight:800}
+[data-sys] .public-header-signin{border:0;border-radius:12px;min-height:44px;font-size:14px}
+/* type */
+[data-sys] .sys-muted{color:var(--sys-muted)}
+/* surfaces: E1 card line only, E2 floating shadow only */
+[data-sys] .sys-card{background:var(--sys-surface);border:1px solid var(--sys-line);border-radius:20px;padding:20px}
+[data-sys] .sys-float{border-radius:20px;box-shadow:0 24px 48px -24px rgb(6 38 63/.28)}
+html.dark [data-sys] .sys-float{box-shadow:0 24px 48px -24px rgb(0 0 0/.7)}
+[data-sys] .sys-arch{border-radius:999px 999px 20px 20px}
+[data-sys] .sys-chip{border:1px solid var(--sys-line);border-radius:999px;min-height:44px;padding-inline:16px;font-size:14px;font-weight:600;background:var(--sys-surface);color:var(--sys-ink)}
+[data-sys] .sys-chip[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--sys-ink)}
+/* buttons: two shapes only */
+[data-sys] .btn-primary,[data-sys] .btn-secondary{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border-radius:999px;font-weight:700;text-decoration:none;
+  transition:transform 160ms ease,opacity 160ms ease}
+[data-sys] .btn-primary{min-height:52px;padding-inline:28px;background:var(--sys-vivid);color:var(--sys-vivid-ink);border:1px solid var(--sys-vivid);font-size:16px}
+[data-sys] .btn-secondary{min-height:48px;padding-inline:24px;background:transparent;color:var(--sys-ink);border:1px solid var(--sys-line);font-size:14px}
+[data-sys] .btn-primary:hover,[data-sys] .btn-secondary:hover{transform:translateY(-1px)}
+[data-sys] .btn-primary:disabled,[data-sys] .btn-secondary:disabled{transform:none;opacity:.55}
+[data-sys] .sys-link{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:var(--sys-ink);text-decoration:underline;text-underline-offset:4px}
+/* forms */
+[data-sys] .sys-field{display:block;width:100%;min-height:52px;border:1px solid var(--sys-line);border-radius:14px;padding-inline:16px;font-size:16px;background:var(--sys-surface);color:var(--sys-ink)}
+[data-sys] .sys-label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
+[data-sys] .sys-error{color:var(--sys-danger);font-size:14px;font-weight:600}
+[data-sys] :focus-visible{outline:2px solid var(--sys-ink);outline-offset:2px}
+/* landing: bounded scene, sticker collage deleted, invitation distinct */
+[data-sys="landing"] .night-card,[data-sys="landing"] .scene-chip,[data-sys="landing"] .night-verdict{display:none}
+[data-sys="landing"] [data-template-preview]{view-transition-name:invitation-object}
+[data-sys="templates"] .gallery-shelf{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:560px){[data-sys="templates"] .gallery-shelf{gap:12px}}
+[data-sys="templates"] [data-wedding-worlds] ul{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:8px}
+[data-sys="templates"] [data-wedding-worlds] li{flex:0 0 82%;scroll-snap-align:start;border-radius:20px}
+/* studio: canvas sacred, sticky bar <=64 + safe area, teddy corner reserved */
+[data-sys="studio"]{padding-bottom:96px}
+[data-sys="studio"] [data-studio-publish-bar]{position:sticky;bottom:12px;z-index:30;min-height:64px;border-radius:20px;background:var(--sys-surface);border:1px solid var(--sys-line);padding:8px 12px;padding-inline-end:76px}
+[data-sys="studio"] [data-studio-preview]{view-transition-name:invitation-object;max-height:calc(100dvh - 160px)}
+[data-sys] [data-studio-share-card] .sys-share-frame{border-radius:20px;overflow:hidden;border:1px solid var(--sys-line);background:var(--chrome-surface);color:var(--chrome-ink);max-width:430px}
+@media (prefers-reduced-motion:reduce){
+  [data-sys] .btn-primary,[data-sys] .btn-secondary{transition:none}
+  [data-sys] .btn-primary:hover,[data-sys] .btn-secondary:hover{transform:none}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none}
+}
+/* landing composition: one weight display, bounded scene, calm below */
+[data-sys="landing"] .display-promise,[data-sys] .display-promise{font-size:44px;line-height:1.02;font-weight:800;letter-spacing:-.02em}
+html[dir="rtl"] [data-sys] .display-promise{font-size:40px;line-height:1.25;letter-spacing:0}
+[data-sys="landing"] .promise-thin{font-weight:800}
+[data-sys="landing"] .lede,[data-sys] .lede{font-size:16px;line-height:1.55}
+html[dir="rtl"] [data-sys] .lede{font-size:17px;line-height:1.75}
+[data-sys="landing"] .scene-panel{border-radius:24px;overflow:hidden}
+[data-sys="landing"] .night-centre{max-width:min(430px,calc(100vw - 96px));margin-inline:auto}
+[data-sys="landing"]{padding-bottom:96px}
+/* templates: comparable equal cards, choice visible */
+[data-sys="templates"] .template-live{background:var(--sys-surface);border:1px solid var(--sys-line);border-radius:20px;padding:12px;overflow:hidden}
+[data-sys="templates"] .door-name{font-size:20px;line-height:1.3;font-weight:700}
+[data-sys="templates"] [data-template-preview]{border-radius:999px 999px 20px 20px;overflow:hidden;display:block}
+@media (min-width:720px){[data-sys="templates"] .gallery-shelf{grid-template-columns:1fr 1fr}}
+/* studio focus mode: no bottom tab bar, teddy corner reserved */
+body:has([data-sys="studio"]) .wayfinding-links{display:none}
+[data-sys="studio"] .wayfinding-bar{min-height:56px}
+[data-sys="studio"] [data-studio-step-summary]{border-radius:20px;min-height:56px}
+[data-sys="studio"] input,[data-sys="studio"] textarea,[data-sys="studio"] select{border-radius:14px;min-height:52px;font-size:16px}
+/* help/pricing/solutions rows */
+[data-sys] details.sys-disclosure{border-bottom:1px solid var(--sys-line);border-radius:12px;padding-inline:4px}
+[data-sys] details.sys-disclosure>summary{min-height:56px;display:flex;align-items:center;font-size:16px;font-weight:600;cursor:pointer}
+[data-sys="landing"] [data-landing-primary]{min-height:52px;max-width:300px;padding-inline:28px}
+[data-sys="landing"] .scene-panel{background:linear-gradient(180deg,color-mix(in srgb, var(--chrome-accent) 18%, var(--chrome-bg)) 0%,color-mix(in srgb, var(--chrome-accent) 8%, var(--chrome-bg)) 52%,var(--sys-ground) 76%)}
+html.dark [data-sys="landing"] .scene-panel{background:linear-gradient(180deg,color-mix(in srgb, var(--chrome-accent) 22%, var(--chrome-bg)) 0%,var(--chrome-bg) 70%)}
+@media (max-width:560px){
+  [data-sys="landing"] .night-centre{margin-inline-start:20px;margin-inline-end:auto;max-width:min(300px,calc(100vw - 140px))}
+}
+[data-sys="templates"] .gallery-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-sys="templates"] .template-live{min-width:0;overflow:hidden}
+[data-sys="templates"] .world-preview{max-width:100%;overflow:hidden}
+[data-sys="templates"] .world-preview img{max-width:100%;height:auto}
+[data-sys="templates"] [data-wedding-worlds]{max-width:100%;min-width:0;overflow:hidden}
+[data-sys="templates"] .gallery-shelf>*{min-width:0}
+[data-sys="templates"] [data-wedding-worlds] ul{max-width:100%}
+[data-sys="templates"] .gallery-shelf>[data-template-live="wedding"]{grid-column:1/-1}
+[data-sys="templates"] [data-wedding-worlds] ul{overflow-x:auto;width:100%;max-width:100%}
+[data-sys="templates"] .template-live-body{min-width:0;max-width:100%}
+body:has([data-sys]){overflow-x:clip}
+[data-sys="studio"] .wayfinding-bar{min-height:56px;border-radius:20px;box-shadow:none}
+[data-sys="studio"] .back-link{border:0;background:transparent;box-shadow:none;border-radius:12px;min-height:44px}
+[data-sys] .card{border-radius:20px;box-shadow:none}
+[data-sys] .eyebrow{color:var(--sys-muted)}
+[data-sys] .btn-secondary{border-radius:999px;min-height:48px}
+
+
+[data-work-ground] {
+  --work-ground: var(--chrome-bg);
+  --work-surface: var(--chrome-surface);
+  --work-line: var(--chrome-line);
+  --work-radius-control: 12px;
+  --work-radius-card: 16px;
+  --work-radius-sheet: 24px;
+  min-height: 100dvh;
+  background: var(--work-ground);
+  color: var(--chrome-ink);
+  /* Reserved dock: bottom bar (64) + teddy zone never occlude
+     the last row/primary. */
+  padding-bottom: calc(64px + env(safe-area-inset-bottom) + 72px);
+}
+@media (min-width: 1024px) {
+  [data-work-ground] { padding-bottom: 48px; }
+}
+
+/* 56px app bar grammar (owned headers opt in). */
+[data-work-ground] [data-work-appbar] {
+  min-height: 56px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--work-line);
+  background: var(--work-ground);
+}
+[data-work-ground] [data-work-appbar] h1 {
+  font-size: 17px; line-height: 22px; font-weight: 700; letter-spacing: 0;
+}
+[data-work-ground] [data-work-appbar] [data-back-link] {
+  margin-block: 0; box-shadow: none; background: transparent;
+  border-color: transparent; padding-inline: 4px; min-height: 44px;
+}
+
+/* Type ration: display sizes are public/invitation only. */
+[data-work-ground] .chrome-title { letter-spacing: 0; }
+[data-work-ground] h1.chrome-title { font-size: 20px; line-height: 26px; }
+[data-work-ground] h2.chrome-title { font-size: 17px; line-height: 22px; }
+[data-work-ground] [data-work-verdict] {
+  font-size: 24px; line-height: 30px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+html[dir="rtl"] [data-work-ground] [data-work-verdict] { line-height: 34px; }
+/* Eyebrow brand text inside the app is marketing bleed. */
+[data-work-ground] .eyebrow { display: none; }
+
+/* Cards only for summaries: flat surface, hairline, no float. */
+[data-work-ground] .card,
+[data-work-ground] .card-admin,
+[data-work-ground] .state-notice,
+[data-work-ground] .loading-arch-card {
+  background: var(--work-surface); color: var(--chrome-ink);
+  border: 1px solid var(--work-line);
+  border-radius: var(--work-radius-card); box-shadow: none;
+}
+[data-work-ground] .chrome-bg { background: transparent; }
+[data-work-ground] .chrome-surface,
+[data-work-ground] .chrome-raised { background: var(--work-surface); }
+
+/* One vivid primary: pill, no glow shadow. Quiet secondaries
+   are outline rows/pills, never a second vivid fill. Selected
+   chips/tabs are ink/deep, not lime (accent ration). */
+[data-work-ground] .btn-primary { box-shadow: none; min-height: 48px; }
+[data-work-ground] .btn-secondary,
+[data-work-ground] .btn-secondary,
+[data-work-ground] .host-action-pill {
+  background: var(--work-surface); box-shadow: none; min-height: 44px;
+}
+[data-work-ground] [aria-pressed="true"]:not(.btn-primary) {
+  background: var(--scene-deep);
+  color: var(--scene-deep-ink);
+  border-color: var(--scene-deep);
+}
+[data-work-ground] .bg-gold-solid {
+  background: var(--scene-deep); color: var(--scene-deep-ink);
+}
+
+/* Deep summary card (profile identity): muted ink must be the
+   deep-surface ink, not page ink-2 (axe 2.22:1 before). */
+[data-work-ground] [data-work-deep-card] .chrome-ink-2 {
+  color: color-mix(in srgb, var(--scene-deep-ink) 80%, transparent);
+}
+
+/* Rows for repeated things: 56/64, hairline, one status word. */
+[data-work-ground] [data-work-row] {
+  min-height: 56px; display: flex; align-items: center; gap: 8px;
+  border-bottom: 1px solid var(--work-line);
+  background: transparent; border-radius: 0;
+}
+[data-work-ground] [data-work-row="compact"] { min-height: 44px; }
+
+/* Forms: 48px fields, 16px text (no iOS zoom), radius 12 —
+   inputs are not pills. Checkbox visual 20 inside 44 target. */
+[data-work-ground] input:not([type="checkbox"]:not([type="radio"])),
+[data-work-ground] select,
+[data-work-ground] textarea {
+  font-size: 16px; min-height: 48px;
+  border-radius: var(--work-radius-control);
+  background: var(--work-surface); color: var(--chrome-ink);
+  border-color: var(--work-line);
+}
+[data-work-ground] textarea { border-radius: 14px; }
+[data-work-ground] button, [data-work-ground] a { min-height: 44px; }
+[data-work-ground] button { touch-action: manipulation; }
+
+/* Sticky budget: <=64px total, ever. Filter/search rows scroll
+   away; only the one-primary action bar may stick. */
+[data-work-ground] [data-work-sticky] {
+  position: sticky; bottom: calc(64px + env(safe-area-inset-bottom));
+  z-index: 30; max-height: 64px;
+  background: var(--work-ground);
+  padding-block: 8px;
+}
+@media (min-width: 1024px) {
+  [data-work-ground] [data-work-sticky] { bottom: 0; }
+}
+[data-work-ground] [data-share-sticky] {
+  top: auto; bottom: calc(64px + env(safe-area-inset-bottom));
+  max-height: 64px; background: var(--work-ground); padding-block: 8px;
+}
+@media (min-width: 1024px) {
+  [data-work-ground] [data-share-sticky] { bottom: 0; }
+}
+
+/* Notices are one primitive: raw amber/red utilities in owned
+   rooms render through theme-safe semantic tokens, both themes. */
+[data-work-ground] .bg-amber-50, [data-work-ground] .bg-amber-100 {
+  background: var(--chrome-warning-bg);
+  color: var(--chrome-ink);
+  border-color: var(--chrome-warning);
+}
+[data-work-ground] .bg-red-50, [data-work-ground] .bg-red-100 {
+  background: var(--chrome-danger-bg);
+  color: var(--chrome-ink);
+  border-color: var(--chrome-danger-hairline);
+}
+[data-work-ground] .text-amber-800, [data-work-ground] .text-amber-900 {
+  color: var(--chrome-warning);
+}
+[data-work-ground] .text-red-800, [data-work-ground] .text-red-900 {
+  color: var(--chrome-danger);
+}
+
+/* Sheets/disclosures for editing: radius 24 top, one primary. */
+[data-work-ground] details > summary { min-height: 44px; }
+[data-work-ground] [data-work-sheet] {
+  border-radius: var(--work-radius-sheet) var(--work-radius-sheet) 0 0;
+  background: var(--work-surface); border: 1px solid var(--work-line);
+  padding: 16px;
+}
+@media (min-width: 768px) {
+  [data-work-ground] [data-work-sheet] { border-radius: var(--work-radius-sheet); }
+}
+
+/* Bottom bar: 64px, vivid only as selected label, no lime fill
+   blocks competing with the screen's one primary. */
+[data-work-ground] .host-menu-bar { min-height: 64px; }
+[data-work-ground] .host-rail-item-on {
+  background: transparent; box-shadow: none; color: var(--vivid);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-work-ground] * { transition: none; animation: none; }
+}
+@media print {
+  [data-work-ground] { background: none; padding-bottom: 0; }
+}
+
+/* ===== Design40 residuals: root-pattern fixes =====
+   Self-audit findings fixed as system rules, not per-screen
+   patches: (1) RTL horizontal overflow shifted the whole
+   templates page in capture and on device — clip at the root
+   (clip, not hidden, so sticky bars keep working);
+   (2) every checkbox is a real 44px target with a 20px box,
+   everywhere, not only where a label happened to pad it;
+   (3) the teddy hint stacks above the disc accounting for
+   the bottom bars that lift him, and phone content reserves
+   his corner where a row/preview would slide under him. */
+html, body { overflow-x: clip; }
+input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none;
+  position: relative; flex: none; cursor: pointer;
+  width: 44px; height: 44px; margin: -10px;
+  background: transparent; border: 0; border-radius: 12px;
+}
+input[type="checkbox"]::before {
+  content: ""; position: absolute; inset: 12px;
+  border: 2px solid var(--chrome-line-strong, currentColor);
+  border-radius: 6px; background: var(--chrome-surface, transparent);
+}
+input[type="checkbox"]:checked::before {
+  background: var(--chrome-accent-solid, currentColor);
+  border-color: var(--chrome-accent-solid, currentColor);
+}
+input[type="checkbox"]:checked::after {
+  content: ""; position: absolute;
+  left: 19px; top: 15px; width: 6px; height: 11px;
+  border: solid var(--vivid-ink, #14230a);
+  border-width: 0 3px 3px 0; transform: rotate(45deg);
+}
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--chrome-accent-solid, currentColor);
+  outline-offset: -6px;
+}
+input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (max-width: 640px) {
+  /* Hint above the disc, lifted by the same bars that lift him. */
+  body:has(.wayfinding) .ai-icon-hint:not([data-side]) {
+    bottom: calc(98px + var(--ai-icon-size) + 6px + env(safe-area-inset-bottom));
+  }
+  body:has(.host-menu-bar) .ai-icon-hint:not([data-side]):not([data-bottom-bar="true"]) {
+    bottom: calc(160px + env(safe-area-inset-bottom));
+  }
+  /* Reserved teddy corner: guest rows and the studio preview
+     end before his disc instead of sliding under it. */
+  [data-work-row] { padding-inline-end: 76px; }
+  [data-sys="studio"] [data-studio-preview] {
+    margin-inline-end: 72px; width: min(17rem, calc(100vw - 112px)); max-width: calc(100vw - 112px);
+  }
+}
+/* Door arch verdict: text clears the curve, never spills
+   white-on-light at the corners (screenshot-caught). */
+.door-screen > section.card-live:not(.sticky),
+.door-screen section.card-live.sticky {
+  padding-inline: 2.25rem; padding-top: 1.75rem;
+}
+
+/* Design40 weak-points: teddy reserved dock (phone).
+   The disc lives in chrome, never over scroll content: inside
+   the wayfinding/host bottom bar where one exists (bar reserves
+   his corner), otherwise in a reserved dock strip the page
+   pads for. A hand-moved teddy (data-moved) stays where put. */
+@media (max-width: 640px) {
+  [data-public-header] .public-header-lang button {
+    padding-inline: 4px; font-size: 10px; letter-spacing: 0;
+  }
+  body:has(.wayfinding) .wayfinding-links {
+    padding-inline-end: 76px;
+  }
+  body:has(.wayfinding) .ai-icon:not([data-moved="true"]) {
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    inset-inline-end: 18px;
+  }
+  body:has(.host-menu-bar) .host-menu-bar {
+    padding-inline-end: 76px;
+  }
+  body:has(.host-menu-bar) .ai-icon:not([data-moved="true"]) {
+    bottom: calc(4px + env(safe-area-inset-bottom));
+    inset-inline-end: 10px;
+  }
+  body:has(.ai-icon):not(:has(.wayfinding)):not(:has(.host-menu-bar)) {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  body:has(.ai-icon):not(:has(.wayfinding)):not(:has(.host-menu-bar))::after {
+    content: ""; position: fixed; pointer-events: none;
+    inset-inline: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
+    height: 64px; border: 1px solid var(--chrome-line);
+    border-radius: 20px; background: var(--chrome-surface);
+    box-shadow: var(--identity-card-shadow); z-index: var(--z-sticky);
+  }
+  body:has(.ai-icon):not(:has(.wayfinding)):not(:has(.host-menu-bar))
+    .ai-icon:not([data-moved="true"]) {
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    inset-inline-end: 18px;
+  }
+  /* Hint sits in the dock beside the disc, not over content. */
+  body:has(.ai-icon) .ai-icon-hint:not([data-side]) {
+    inset-inline-end: 84px;
+    bottom: calc(28px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 116px);
+  }
+  body:has(.host-menu-bar) .ai-icon-hint:not([data-side]) {
+    bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 640px) {
+  /* Disc fits the bar height; hint yields where a bottom bar
+     already names every place (it covered nav labels). */
+  body:has(.wayfinding) .ai-icon:not([data-moved="true"]),
+  body:has(.host-menu-bar) .ai-icon:not([data-moved="true"]) {
+    width: 48px; height: 48px;
+  }
+  body:has(.wayfinding) .ai-icon-hint:not([data-side]),
+  body:has(.host-menu-bar) .ai-icon-hint:not([data-side]) { display: none; }
+  body:has(.wayfinding) .wayfinding-links { padding-inline-end: 68px; }
+  body:has(.host-menu-bar) .host-menu-bar { padding-inline-end: 64px; }
+}
+
+@media (max-width: 640px) {
+  [data-public-header] .public-header-brand,
+  [data-public-header] > p { min-width: 24px; flex: none; }
+  .wayfinding-bar { min-height: 48px; padding-block: 2px; }
 }

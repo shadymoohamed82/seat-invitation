@@ -11,7 +11,7 @@
  * change, no copy change.
  *
  * Invite35 Lane D: exits are platform chrome, not template art —
- * one neutral chrome-card frame (vivid seat-dot, sans title,
+ * one neutral card frame (vivid seat-dot, sans title,
  * chrome-ink-2 body, 44px exits) for deleted/closed/invalid/
  * removed/error, and a neutral skeleton that teaches no occasion's
  * sealed shape to the others (audit §4 rows 23-25).
@@ -51,7 +51,7 @@ export function StateFrame({
   return (
     <main className={`mx-auto max-w-xl px-4 pb-16 pt-6 ${identity.scope}`}>
       <Toggles />
-      <section className="chrome-card mt-6 px-6 pb-10 pt-10 text-center">
+      <section className="card mt-6 px-6 pb-10 pt-10 text-center">
         <span
           aria-hidden="true"
           className="mx-auto block h-2.5 w-2.5 rounded-full border"
@@ -133,7 +133,7 @@ export function InvalidLinkScreen() {
       <p className="mt-8">
         <Link
           href="/invite/recover"
-          className="btn-gold inline-flex min-h-12 items-center rounded-full px-6 py-3 text-sm font-bold"
+          className="btn-primary inline-flex min-h-12 items-center rounded-full px-6 py-3 text-sm font-bold"
         >
           {dict.landingLostLink}
         </Link>
@@ -192,7 +192,7 @@ export function InviteErrorScreen({
         <button
           type="button"
           onClick={onRetry}
-          className="btn-gold mt-6 min-h-12 rounded-full px-6 py-3 text-sm font-bold"
+          className="btn-primary mt-6 min-h-12 rounded-full px-6 py-3 text-sm font-bold"
         >
           {dict.tryAgain}
         </button>
@@ -249,7 +249,7 @@ export function InviteLoadingSkeleton({
       {/* Neutral chrome skeleton — title bar, fact lines, one reply
           pill. No occasion's sealed object (arch/ribbon/candle/
           certificate) is taught to the others while loading. */}
-      <div className="chrome-card mt-6 flex flex-col items-center px-6 pb-10 pt-10">
+      <div className="card mt-6 flex flex-col items-center px-6 pb-10 pt-10">
         <Skeleton className="h-2.5 w-2.5 rounded-full" />
         <Skeleton className="mt-6 h-8 w-64 max-w-full rounded-2xl" />
         <Skeleton className="mt-4 h-4 w-48 max-w-full rounded-full" />
@@ -288,7 +288,7 @@ export function GeneralClosedScreen({
       <p className="mt-8">
         <Link
           href={recoverHref}
-          className="btn-gold inline-flex min-h-12 items-center rounded-full px-6 py-3 text-sm font-bold"
+          className="btn-primary inline-flex min-h-12 items-center rounded-full px-6 py-3 text-sm font-bold"
         >
           {dict.landingLostLink}
         </Link>
@@ -303,7 +303,7 @@ export function GeneralClosedScreen({
 export function GeneralDeclinedScreen({ guestName }: { guestName: string }) {
   const { dict } = useLang();
   return (
-    <div className="chrome-card mx-auto mt-10 max-w-sm px-6 pb-10 pt-10 text-center" data-reply-success>
+    <div className="card mx-auto mt-10 max-w-sm px-6 pb-10 pt-10 text-center" data-reply-success>
       <svg aria-hidden viewBox="0 0 52 52" className={`${ceremonyStyles.checkDraw} mx-auto mb-4 h-14 w-14`}
         fill="none" stroke="var(--vivid-deep)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="26" cy="26" r="24" />

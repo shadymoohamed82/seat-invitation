@@ -60,7 +60,7 @@ export default function GlobalError({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: dark ? "#0b1740" : "#eef6ff",
+          background: dark ? "#0b1740" : "#f2f7fc",
           fontFamily: "system-ui, sans-serif",
           padding: "1rem",
           boxSizing: "border-box",

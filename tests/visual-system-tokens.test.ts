@@ -40,7 +40,7 @@ describe("visual system: brass material + accent budgets (spec §2.2-2.3)", () =
   it("budgets are tokens: 60/30/10, ops accent 5%, brass 3%", () => {
     expect(token("--budget-ground")).toBe("60%");
     expect(token("--budget-structure")).toBe("30%");
-    expect(token("--budget-accent")).toBe("10%");
+    expect(token("--budget-accent")).toBe("5%");
     expect(token("--budget-accent-ops")).toBe("5%");
     expect(token("--budget-brass")).toBe("3%");
   });
@@ -106,7 +106,7 @@ describe("visual system: motion tokens (spec §7)", () => {
   it("one duration + easing scale, staged moment capped at 900ms", () => {
     expect(token("--motion-micro")).toBe("120ms");
     expect(token("--motion-standard")).toBe("200ms");
-    expect(token("--motion-enter")).toBe("280ms");
+    expect(token("--motion-enter")).toBe("260ms");
     expect(token("--motion-exit")).toBe("180ms");
     expect(token("--motion-staged")).toBe("900ms");
     expect(token("--ease-enter")).toBe("cubic-bezier(0.16, 1, 0.3, 1)");
@@ -124,13 +124,13 @@ describe("visual system: motion tokens (spec §7)", () => {
 
 describe("visual system: radius / elevation / touch discipline (spec §5)", () => {
   it("closed radius + elevation + touch token set", () => {
-    expect(token("--radius-control")).toBe("18px"); // Identity33 pill/soft controls
-    expect(token("--radius-guest-control")).toBe("18px");
-    expect(token("--radius-surface")).toBe("26px"); // board radius 26-36
-    expect(token("--radius-sheet")).toBe("32px");
+    expect(token("--radius-control")).toBe("14px"); // Design40 closed set
+    expect(token("--radius-nested")).toBe("12px");
+    expect(token("--radius-surface")).toBe("var(--radius-card)");
+    expect(token("--radius-sheet")).toBe("24px");
     expect(token("--elev-0")).toBe("none");
     expect(token("--elev-1")).toBe("none");
-    expect(token("--elev-2")).toContain("0 8px 24px");
+    expect(token("--elev-2")).toContain("0 24px 48px -24px");
     expect(token("--touch-min")).toBe("44px");
     expect(token("--touch-door")).toBe("56px");
     expect(token("--focus-width")).toBe("2px");

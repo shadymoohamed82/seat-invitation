@@ -93,6 +93,7 @@ export default function OccasionCeremony({
   alwaysSealed,
   startOpen = false,
   onPreviewTap,
+  namesHeadingLevel = 1,
 }: {
   event: Event;
   venue: Venue | null | undefined;
@@ -106,7 +107,10 @@ export default function OccasionCeremony({
   startOpen?: boolean;
   /** Editor preview only: tap-to-edit. */
   onPreviewTap?: (part: PreviewPart) => void;
+  /** Embedded preview/sample: the page owns its h1, names step down. */
+  namesHeadingLevel?: 1 | 2;
 }) {
+  const NamesHeading = namesHeadingLevel === 2 ? "h2" : "h1";
   const { dict, lang } = useLang();
   const [state, setState] = useState<"closed" | "opening" | "open">(startOpen ? "open" : "closed");
   const [playing, setPlaying] = useState(false);
@@ -207,7 +211,7 @@ export default function OccasionCeremony({
   const onSunset = launch && occasion === "birthday" && !palette;
   const heroAccent = onSunset ? "#FFF8EC" : accentText;
   const heroMuted = onSunset ? "#FFE9D6" : muted;
-  const alignClass = launch || config.align !== "start" ? "text-center" : "text-start";
+  const alignClass = occasion === "birthday" || (!launch && config.align === "start") ? "text-start" : "text-center";
   const nameClass = rich?.design
     ? rich.design.shape.nameStyle === "script"
       ? styles.nameScript
@@ -328,7 +332,7 @@ export default function OccasionCeremony({
       </span>
     );
     const sealedLine = (
-      <span className="text-sm" style={{ color: muted }}>
+      <span className="text-sm font-semibold" style={{ color: heroMuted }}>
         {lifecycleNotice
           ? dict[guestLifecycleCopyKeys(lifecycleNotice).title]
           : dict[config.sealedKey]}
@@ -342,8 +346,8 @@ export default function OccasionCeremony({
     const tapLabel = dict[worldComposition(occasion)?.tapVerbKey ?? "filmTapToOpen"];
     const tapPill = (
       <span
-        className="inline-flex min-h-12 items-center rounded-full border px-7 py-3 text-[15px] font-extrabold"
-        style={{ background: config.accentText, borderColor: "transparent", color: config.onAccentText }}
+        className="flex min-h-14 w-full items-center justify-center border px-7 py-3 text-base font-extrabold"
+        style={{ background: config.accentText, borderColor: "transparent", color: config.onAccentText, borderRadius: occasion === "graduation" ? 6 : 999 }}
       >
         {tapLabel}
       </span>
@@ -361,7 +365,7 @@ export default function OccasionCeremony({
     );
 
     return (
-      <div className={`${pattern.root} ${worldClass} mx-auto w-full max-w-md`} data-layout={composition?.layout ?? undefined} data-design={palette ? "" : undefined} style={vars}>
+      <div className={`${pattern.root} ${worldClass} mx-auto w-full max-w-[30rem]`} data-layout={composition?.layout ?? undefined} data-design={palette ? "" : undefined} style={vars}>
         {audio}
         <button
           type="button"
@@ -392,13 +396,13 @@ export default function OccasionCeremony({
       data-occasion-ceremony={occasion}
       data-layout={composition?.layout ?? undefined}
       data-design={palette ? "" : undefined}
-      className={`${pattern.root} ${worldClass} ${instant ? "" : styles.reveal} mx-auto w-full max-w-md ${alignClass}`}
+      className={`${pattern.root} ${worldClass} ${instant ? "" : styles.reveal} mx-auto w-full max-w-[30rem] ${alignClass}`}
       style={launch ? vars : { ...vars, color: palette?.ink ?? world.palette.ink }}
     >
       {audio}
       <div data-part="card" className={`${styles.card} ${CARD_CLASS[occasion]} ${launch ? worldStyles.heroCard : ""}`}>
         <CardVeil occasion={occasion} />
-        <div className="relative px-8 pb-8 pt-8">
+        <div className="relative px-6 pb-6 pt-6">
           <span
             data-part="motif"
             style={{ color: heroAccent }}
@@ -417,9 +421,9 @@ export default function OccasionCeremony({
               <SansDigits text={event.name} />
             </button>
           ) : (
-            <h1 ref={(el) => { headingRef.current = el; }} tabIndex={-1} dir="auto" data-part="names" className={`${nameClass} ${fitClass} mt-4 ${nameWrap}`}>
+            <NamesHeading ref={(el) => { headingRef.current = el; }} tabIndex={-1} dir="auto" data-part="names" className={`${nameClass} ${fitClass} mt-4 ${nameWrap}`}>
               <SansDigits text={event.name} />
-            </h1>
+            </NamesHeading>
           )}
           {rich?.families && (
             <p dir="auto" data-part="families" className="mx-auto mt-5 max-w-sm break-words text-[15px] font-semibold leading-relaxed" style={{ color: heroMuted }}>
@@ -443,7 +447,7 @@ export default function OccasionCeremony({
           {/* Date: each world sets it in its own furniture —
               warm ticket, lavender plaque, quiet arch line. The
               quiet countdown rides inside the same furniture. */}
-          <div className={launch && occasion === "birthday" && !palette ? `${worldStyles.ticket} mt-7` : launch && occasion === "graduation" && !palette ? `${worldStyles.plaque} mt-7` : occasion === "birthday" ? `${styles.tier} mt-7 px-4 pb-2 pt-5` : "mt-7"}>
+          <div className={launch && occasion === "graduation" && !palette ? `${styles.dateStamp} mt-6` : "mt-6"}>
             <p className="text-xl font-extrabold leading-snug text-balance">
               <bdi>{dateLine}</bdi>
             </p>
@@ -502,8 +506,8 @@ export default function OccasionCeremony({
             // Identity34: the one lime action on every occasion;
             // the occasion accent stays on ritual furniture only.
             <a href={replyHref} data-reply-verb
-              className={`${motion.pressable} pill-action mt-7 inline-flex min-h-14 items-center rounded-full border px-9 py-3.5 text-base font-extrabold`}
-              style={{ background: config.accentText, borderColor: "transparent", color: config.onAccentText }}
+              className={`${motion.pressable} btn-secondary mt-6 flex min-h-14 w-full items-center justify-center border px-9 py-3.5 text-base font-extrabold`}
+              style={{ background: config.accentText, borderColor: "transparent", color: config.onAccentText, borderRadius: occasion === "graduation" ? 6 : 999 }}
             >
               {dict.invitationReplyVerb}
             </a>
@@ -515,8 +519,8 @@ export default function OccasionCeremony({
                 target="_blank"
                 rel="noreferrer noopener"
                 onClick={onPreviewTap ? (e) => { e.preventDefault(); onPreviewTap("countdown"); } : undefined}
-                className={`${motion.pressable} pill-action inline-flex min-h-11 items-center rounded-full border px-5 py-2.5 text-sm font-semibold`}
-                style={{ color: heroAccent, borderColor: onSunset ? "#FFF8EC99" : `${palette?.accent ?? world.palette.accent}66` }}
+                className={`${motion.pressable} inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4`}
+                style={{ color: heroAccent }}
               >
                 {dict.ceremonyCalendar}
               </a>
@@ -581,7 +585,7 @@ export default function OccasionCeremony({
           onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}
           aria-label={onPreviewTap ? dict.designEditMusic : playing ? dict.filmMusicPause : dict.filmMusicPlay}
           aria-pressed={playing}
-          className="pill-action fixed bottom-4 end-4 z-40 flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
+          className="btn-secondary fixed bottom-4 end-4 z-40 flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
           style={{
             borderColor: `${palette?.accent ?? world.palette.accent}66`,
             color: launch && occasion === "birthday" && !palette ? "#571F10" : world.palette.ink,

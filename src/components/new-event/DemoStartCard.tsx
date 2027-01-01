@@ -38,7 +38,7 @@ export default function DemoStartCard({
         </Link>
         <Link
           href={demoDuplicateHref}
-          className="btn-gold inline-block rounded-full px-4 py-2 text-sm font-bold"
+          className="btn-primary inline-block rounded-full px-4 py-2 text-sm font-bold"
         >
           {dict.demoUseSetup}
         </Link>

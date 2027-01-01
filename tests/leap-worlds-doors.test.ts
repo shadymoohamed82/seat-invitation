@@ -118,7 +118,7 @@ describe("gallery card: preview is the real invitation, gold step", () => {
     // T1-T4: the miniature itself is the one preview step (no
     // duplicate gold CTA); quiet link targets creation.
     expect(card.match(/sampleHrefFor\(entry\.key/g)?.length).toBe(2); // Efficiency37: card preview + per-wedding-world see-it
-    expect(card).not.toContain("btn-gold");
+    expect(card).not.toContain("btn-primary");
     // Design transformation 2026-12-22 §3.2 supersedes the leap
     // rank: start is the primary step, the miniature tap is the
     // quiet guest action — still exactly two actions, min-h-11.
@@ -148,7 +148,7 @@ describe("solutions: worlds wear their own ground", () => {
   it("index cards: world vars, motif, photo, who, ritual, preview", () => {
     const page = read("src/app/solutions/page.tsx");
     for (const needle of [
-      "solution-world-card chrome-card", "worldVars", "occasionWorld",
+      "solution-world-card", "worldVars", "occasionWorld",
       "TemplateWorldPreview", "worldJourney", "journey.who",
       "journey.previewLabel", "sampleHrefFor",
     ]) expect(page, needle).toContain(needle);
@@ -162,7 +162,7 @@ describe("solutions: worlds wear their own ground", () => {
     expect(view).toContain("worldJourney(solution.sample, lang)");
     expect(view).toContain("journey.previewLabel");
     expect(view).toContain("journey.steps");
-    expect(view.match(/btn-gold/g)).toHaveLength(1);
+    expect(view.match(/btn-primary/g)).toHaveLength(1);
     expect(view).toContain("solution-next-step");
   });
 });

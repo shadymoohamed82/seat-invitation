@@ -93,11 +93,11 @@ describe("identity33 — vivid pill / cloud / bold sans grammar", () => {
     expect(css).not.toMatch(/#[0-9a-fA-F]{6}\b/);
   });
   it("one primary, cloud cards, deep active, vivid next, named back", () => {
-    expect(css).toContain(":global(.btn-gold)");
+    expect(css).toContain(":global(.btn-primary)");
     expect(css).toContain("border-radius: 999px");
-    expect(css).toContain(":global(.chrome-card)");
+    expect(css).toContain(":global(.card)");
     expect(css).toContain(":global(.wayfinding-link.is-active)");
-    expect(css).toContain(":global(.wayfinding-link.is-next)");
+    expect(css).not.toContain(":global(.wayfinding-link.is-next)"); // Design40 residuals: nav never carries the vivid primary
     expect(css).toContain(":global([data-back-link])");
     expect(css).toContain(":global(.state-notice)");
     expect(css).toContain("prefers-reduced-motion");
@@ -105,10 +105,10 @@ describe("identity33 — vivid pill / cloud / bold sans grammar", () => {
   });
   it("organizer titles are bold sans; invitation preview keeps its world", () => {
     expect(read("src/app/home/TodayHero.tsx")).toContain("chrome-title");
-    expect(read("src/components/studio/StudioClient.tsx")).toContain("chrome-title");
+    expect(read("src/components/studio/StudioClient.tsx")).toContain("sys-title");
     expect(read("src/components/host-menu/HostMenu.tsx")).toContain("var(--scene-deep)");
     expect(read("src/components/host-menu/HostMenu.tsx")).not.toContain("var(--night)");
-    expect(read("src/components/NavSpine.tsx")).toContain("vividNext");
+    expect(read("src/components/NavSpine.tsx")).not.toContain("vividNext");
     expect(read("src/components/NavSpine.tsx")).not.toContain("goldNext");
   });
   it("no inline gold-hairline layer remains in organizer (preview excepted)", () => {

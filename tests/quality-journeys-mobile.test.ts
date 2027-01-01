@@ -22,7 +22,7 @@ function tappableClasses(src: string): string[] {
 }
 
 const SMALL_PAD = /\bpy-(0\.5|1|1\.5|2|2\.5)\b/;
-const GUARDED = /pill-action|chrome-btn|min-h-11|min-h-\[44|btn-gold|landing-/;
+const GUARDED = /btn-secondary|chrome-btn|min-h-11|min-h-\[44|btn-primary|landing-/;
 
 function smallTargets(file: string): string[] {
   return tappableClasses(read(file)).filter(
@@ -81,7 +81,7 @@ describe("journey 2 — guest: invitation, RSVP, confirmation", () => {
 
   it("occasion music button matches the wedding 44px guard", () => {
     const occasion = read("src/components/invite/OccasionCeremony.tsx");
-    expect(occasion).toContain("pill-action fixed bottom-4");
+    expect(occasion).toContain("btn-secondary fixed bottom-4");
   });
 
   it("confirmation card: long event/venue names wrap at 390px", () => {

@@ -221,7 +221,7 @@ function CodePath(props: {
           style={inputStyle}
         />
       </label>
-      <button type="button" onClick={props.onFind} disabled={props.busy || missing} className="btn-gold mt-4 min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold">
+      <button type="button" onClick={props.onFind} disabled={props.busy || missing} className="btn-primary mt-4 min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold">
         {props.busy ? dict.pendingFindingLink : dict.resendFindLink}
       </button>
       {!props.busy && missing && <p id="recover-missing-code" className="mt-2 text-sm opacity-80">{dict.resendNeedNameCode}</p>}
@@ -255,7 +255,7 @@ function PhonePath(props: {
           style={inputStyle}
         />
       </label>
-      <button type="button" onClick={props.onFind} disabled={props.busy || missing} className="btn-gold mt-4 min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold">
+      <button type="button" onClick={props.onFind} disabled={props.busy || missing} className="btn-primary mt-4 min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold">
         {props.busy ? dict.recoverPhoneSending : dict.recoverAskHostTitle}
       </button>
       {!props.busy && missing && <p id="recover-missing-phone" className="mt-2 text-sm opacity-80">{dict.resendNeedNamePhone}</p>}
@@ -269,10 +269,10 @@ function PhoneNoEvent({ onAskHost, onCode }: { onAskHost: () => void; onCode: ()
     <>
       <h2 className="mt-3 text-2xl font-extrabold tracking-tight">{dict.recoverPhoneNoEventTitle}</h2>
       <p className="mt-2 text-sm leading-relaxed opacity-80">{dict.recoverPhoneNoEventWhy}</p>
-      <button type="button" onClick={onAskHost} className="btn-gold mt-4 min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold">
+      <button type="button" onClick={onAskHost} className="btn-primary mt-4 min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold">
         {dict.recoverHaveNothing}
       </button>
-      <button type="button" onClick={onCode} className="pill-action mt-3 min-h-12 w-full rounded-full border px-5 py-3 text-sm font-semibold" style={{ borderColor: "var(--chrome-line-strong)" }}>
+      <button type="button" onClick={onCode} className="btn-secondary mt-3 min-h-12 w-full rounded-full border px-5 py-3 text-sm font-semibold" style={{ borderColor: "var(--chrome-line-strong)" }}>
         {dict.recoverHaveCode}
       </button>
     </>
@@ -318,7 +318,7 @@ function FoundLink({ link }: { link: string }) {
         <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">{link}</code>
         <CopyButton text={link} label={dict.copyLink} />
       </div>
-      <a href={link} className="btn-gold mt-3 flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-center text-sm font-bold">
+      <a href={link} className="btn-primary mt-3 flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-center text-sm font-bold">
         {dict.resendOpenLink}
       </a>
     </div>

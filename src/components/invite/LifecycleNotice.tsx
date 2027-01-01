@@ -29,7 +29,7 @@ export default function LifecycleNotice({
   return (
     <div
       data-lifecycle-notice={notice}
-      className="chrome-card mx-auto mt-8 max-w-sm p-5 text-center"
+      className="card mx-auto mt-8 max-w-sm p-5 text-center"
     >
       <p className="text-2xl font-extrabold tracking-tight">{dict[keys.title]}</p>
       <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">
