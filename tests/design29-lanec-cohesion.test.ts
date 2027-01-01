@@ -22,6 +22,7 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import { visiblePlaces } from "@/components/dashboard/dashboardPlaces";
 import ExceptionInbox from "@/components/dashboard/ExceptionInbox";
 import { StateNotice, VerdictLine } from "@/components/shared/room-state";
+import { PhaseLine } from "@/components/dashboard/DashboardStates";
 import type { PlaceCaps } from "@/components/dashboard/dashboardPlaces";
 
 const read = (p: string) => fs.readFileSync(path.resolve(p), "utf8");
@@ -46,7 +47,29 @@ describe("lane C — rooms by data, Night absent door-off (Rebuild38: no room-do
 describe("lane C — one verdict, one notice", () => {
   it("verdict is the Design40 sys-verdict (28px title) line; phase line uses it", () => {
     const html = render("ar", React.createElement(VerdictLine, { dataAttrs: { "data-phase-line": "before" }, children: getDict("ar").phaseBefore }));
-    expect(read("src/components/Dashboard.tsx")).toContain('dataAttrs={{ "data-phase-line": phase }}');
+    // Product41 delete-first: PhaseLine folded into DashboardStates;
+    // Dashboard renders it as the headline fallback. Pin both seams
+    // and the real component's behaviour for every phase (AR + EN),
+    // stronger than the old Dashboard-source string pin.
+    expect(read("src/components/dashboard/DashboardStates.tsx"))
+      .toContain('dataAttrs={{ "data-phase-line": phase }}');
+    expect(read("src/components/Dashboard.tsx"))
+      .toContain("fallback={<PhaseLine phase={phase} />}");
+    expect(fs.existsSync(path.resolve("src/components/dashboard/PhaseLine.tsx"))).toBe(false);
+    for (const [phase, label] of [
+      ["before", "كل حاجة بتتجهز."],
+      ["during", "المناسبة شغالة دلوقتي."],
+      ["after", "خلصت — شكرًا لكم."],
+    ] as const) {
+      const phaseHtml = render("ar", React.createElement(PhaseLine, { phase }));
+      expect(phaseHtml, phase).toContain(`data-phase-line="${phase}"`);
+      expect(phaseHtml, phase).toContain("sys-verdict");
+      expect(phaseHtml, phase).toContain(label);
+    }
+    const enHtml = render("en", React.createElement(PhaseLine, { phase: "before" }));
+    expect(enHtml).toContain('data-phase-line="before"');
+    expect(enHtml).toContain("sys-verdict");
+    expect(enHtml).toContain("Coming together.");
     expect(html).toContain('data-phase-line="before"');
     expect(html).toContain("sys-verdict");
     expect(html).toContain("كل حاجة بتتجهز.");
