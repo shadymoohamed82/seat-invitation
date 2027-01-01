@@ -15,6 +15,7 @@ import type { StudioDraft } from "@/lib/shared/studio-draft";
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
 import StudioPreview from "./StudioPreview";
 import StudioGuestTest from "./StudioGuestTest";
+import type { ReactNode } from "react";
 
 export default function StudioPreviewColumn({
   draft,
@@ -24,6 +25,7 @@ export default function StudioPreviewColumn({
   onToggleGuestTest,
   onRestartTest,
   onPreviewTap,
+  children,
 }: {
   draft: StudioDraft;
   sampleName: string;
@@ -32,6 +34,8 @@ export default function StudioPreviewColumn({
   onToggleGuestTest: () => void;
   onRestartTest: () => void;
   onPreviewTap: (part: PreviewPart) => void;
+  /** Defaults dials beside the canvas — reversible in place. */
+  children?: ReactNode;
 }) {
   const { dict } = useLang();
   const testing = guestTest;
@@ -61,6 +65,9 @@ export default function StudioPreviewColumn({
           </button>
         </div>
         {testing && <StudioGuestTest onRestart={onRestartTest} />}
+        {/* Persona-true defaults beside the canvas, always
+            visible and reversible — not buried in Share. */}
+        {children}
       </div>
     </div>
   );

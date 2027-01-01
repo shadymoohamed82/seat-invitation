@@ -14,8 +14,8 @@ import type { Dict } from "@/lib/i18n-client";
 import { formatDaysToGo } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
 import { sealInitials } from "@/components/wedding-film/film-sections";
-import { countdownLineParts, type WeddingWorldId } from "./ceremony-logic";
-import { PressedFlower, WorldDivider } from "./wedding-worlds";
+import { countdownTilesParts, type WeddingWorldId } from "./ceremony-logic";
+import { WorldDivider } from "./wedding-worlds";
 import styles from "./wedding-ceremony.module.css";
 
 export interface CeremonyNightDetails {
@@ -117,11 +117,12 @@ export function CeremonyStory({
 }
 
 /**
- * Countdown as one quiet line (research: a line, not dashboard
- * tiles). Ticks on the minute flip only; role=timer announces
+ * Countdown as world furniture (Product41: three calm tiles in
+ * the world's own frame — the grey one-liner read as leftover
+ * chrome). Ticks on the minute flip only; role=timer announces
  * days-to-go, never a per-second chatter.
  */
-export function CeremonyCountdownLine({
+export function CeremonyCountdownTiles({
   eventDate, dict, lang,
 }: {
   eventDate: string;
@@ -145,20 +146,26 @@ export function CeremonyCountdownLine({
       document.removeEventListener("visibilitychange", tick);
     };
   }, [eventDate]);
-  const parts = countdownLineParts(eventDate, now);
+  const parts = countdownTilesParts(eventDate, now);
   if (!parts) return null;
   const num = (n: number) =>
     n.toLocaleString(lang === "ar" ? "ar-EG" : "en-US", {
       minimumIntegerDigits: 2, useGrouping: false,
     });
+  const cells: Array<[number, string]> = [
+    [parts.days, dict.filmCountdownDays],
+    [parts.hours, dict.filmCountdownHours],
+    [parts.minutes, dict.filmCountdownMinutes],
+  ];
   return (
-    <p className={styles.countdownLine} role="timer"
+    <p className={styles.countdownTiles} role="timer"
       aria-label={formatDaysToGo(parts.days, lang)}>
-      <span><b>{num(parts.days)}</b> {dict.filmCountdownDays}</span>
-      <span aria-hidden>·</span>
-      <span><b>{num(parts.hours)}</b> {dict.filmCountdownHours}</span>
-      <span aria-hidden>·</span>
-      <span><b>{num(parts.minutes)}</b> {dict.filmCountdownMinutes}</span>
+      {cells.map(([value, label]) => (
+        <span key={label} className={styles.countdownCell}>
+          <b>{num(value)}</b>
+          <span>{label}</span>
+        </span>
+      ))}
     </p>
   );
 }
@@ -180,15 +187,11 @@ export function CeremonyClosing({
     <div data-part="closing"
       className={`${styles.closing} ${styles.sectionFrame} ${styles.paper} mt-6 flex flex-col items-center gap-4`}
       style={{ order: 98, backgroundColor: theme.surface, color: theme.ink }}>
-      {world === "linen" ? (
-        <PressedFlower className={styles.pressedFlower} />
-      ) : (
-        <span aria-hidden className={styles.heroSeal}>
+              <span aria-hidden className={styles.heroSeal}>
           <span className={`${styles.sealInitials} font-serif text-base font-bold`}>
             {sealInitials(eventName)}
           </span>
         </span>
-      )}
       <WorldDivider world={world} />
       <p className={styles.factText} style={{ color: theme.muted }}>
         {dict.ceremonyClosingWarmth}

@@ -6,7 +6,6 @@ import {
   radioKeyTarget,
   studioFieldForPreviewPart,
   studioMissing,
-  studioNextStep,
 } from "@/components/studio/studio-flow";
 import { defaultStudioDraft } from "@/lib/shared/studio-draft";
 
@@ -27,12 +26,9 @@ describe("Rebuild38 studio mastery — fastest honest creation", () => {
       .toEqual(["date"]);
   });
 
-  it("one next step per step, share is the end", () => {
-    expect(studioNextStep("occasion")).toBe("names");
-    expect(studioNextStep("names")).toBe("look");
-    expect(studioNextStep("look")).toBe("details");
-    expect(studioNextStep("details")).toBe("share");
-    expect(studioNextStep("share")).toBeNull();
+  it("navigation is rail + step summaries, no third next surface", () => {
+    expect(client).toContain("data-studio-rail");
+    expect(client).not.toContain("StudioNextButton");
   });
 
   it("preview tap lands on the exact field, not the step top", () => {
@@ -80,16 +76,17 @@ describe("Rebuild38 studio mastery — fastest honest creation", () => {
     expect(read("src/components/studio/StudioConfirm.tsx"))
       .toContain("data-studio-publish-bar");
     expect(client).toContain("studioMissing");
-    // The professional curtain no longer sits between the
-    // steps and the publish action.
+    // Product41 delete-first: curtain gone, bar at main level
+    // after the grid = sticky across the whole editor.
+    expect(client).not.toContain("CreateProfessional");
     expect(client.indexOf("<StudioPublishAction"))
-      .toBeLessThan(client.indexOf("<CreateProfessional"));
+      .toBeGreaterThan(client.indexOf("<StudioPreviewColumn"));
   });
 
-  it("every step carries its one next action", () => {
-    expect(client).toContain("StudioNextButton");
+  it("steps are summaries only; tools live in the rail", () => {
     expect(read("src/components/studio/StudioStep.tsx"))
-      .toContain("data-studio-next");
+      .toContain("data-studio-step-summary");
+    expect(client).toContain("data-studio-rail-step");
   });
 
   it("saved state is not a live region announcing every keystroke", () => {

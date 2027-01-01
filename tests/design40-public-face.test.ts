@@ -24,12 +24,12 @@ describe("design40 public face: two-face artefact, deletions, one gold", () => {
   const landing = page + artefact;
 
   it("eyebrow/H1/lede name the whole platform EN+AR, purity kept", () => {
-    expect(page).toContain("For celebrations and the people who run them");
+    expect(page).toContain("Celebrations, run calmly"); // Product41 eyebrow pill, one line on phones
     expect(page).toContain("مناسبات تُدار بهدوء");
-    expect(page).toContain("One night, from the invitation to the door.");
-    expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
-    expect(page).toContain("Guests feel the night from the first tap"); // REC-1 P1-A emotion-first lede
-    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة");
+    expect(page).toContain('promiseThin: "from invitation to door."');
+    expect(page).toContain('promiseThin: "من الدعوة لحد الباب."');
+    expect(page).toContain("Guests need no account and feel the night from the first tap");
+    expect(page).toContain("الضيوف من غير حساب، ويحسّوا بالليلة من أول دوسة");
     expect(page).toContain("Companies, conferences and halls");
     expect(page).toContain("شركات ومؤتمرات وقاعات");
   });
@@ -80,11 +80,10 @@ describe("design40 public face: two-face artefact, deletions, one gold", () => {
       "organizerJourney", "demoTryGuest", "dict.demoTryOrganizer",
       "landing-secondary-cta",
     ]) expect(landing, gone).not.toContain(gone);
-    // Nothing-sent survives once, above the footer.
-    expect(count(page, "data-nothing-sent")).toBe(1);
-    expect(page).toContain("nothing is ever sent for you");
+    // Nothing-sent survives once, in the hero subline.
+    expect(count(page, "nothing is ever sent for you")).toBe(1);
     expect(page).toContain("مفيش حاجة بتتبعت مكانك أبدًا");
-    expect(page.indexOf("data-nothing-sent")).toBeLessThan(page.indexOf("<PublicFooter"));
+    expect(page.indexOf("nothing is ever sent for you")).toBeLessThan(page.indexOf("<PublicFooter"));
   });
 
   it("theme toggle in the public header only; doors equal with organizer reuse line", () => {
@@ -98,7 +97,7 @@ describe("design40 public face: two-face artefact, deletions, one gold", () => {
     expect(count(header, "<ThemeToggle")).toBe(1);
     expect(page).not.toContain("<ThemeToggle");
     expect(footer).not.toContain("<ThemeToggle");
-    expect(count(page, "data-entrance=")).toBe(2);
+    expect(count(page, "data-entrance=")).toBe(3); // Product41: my occasion / organize / company-venue
     expect(page).toContain("Your team and halls come back with you.");
     expect(page).toContain("وفريقك وقاعاتك بيرجعوا معاك.");
     expect(page).toContain("Confirmation only is complete.");
@@ -106,7 +105,7 @@ describe("design40 public face: two-face artefact, deletions, one gold", () => {
     // doors titles are the two h2s; step/door names are h3s
     // (step h3 is one mapped element in source).
     expect(count(page, "<h1")).toBe(1);
-    expect(count(page, "<h2")).toBe(2);
-    expect(count(page, "<h3")).toBe(3);
+    expect(count(page, "<h2")).toBe(1); // delete-first: doors only
+    expect(count(page, "<h3")).toBe(3); // 3 doors
   });
 });

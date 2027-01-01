@@ -125,7 +125,7 @@ describe("gallery: core family first, quiet families collapsed", () => {
     expect(lib).not.toContain('"baby-shower"');
     // S3: families/quiet shelf left the public gallery entirely.
     expect(page).not.toContain("data-gallery-family");
-    expect(page).toContain("galleryKeysForPersona");
+    expect(page).toContain("catalogueForPersona");
     expect(page).toContain("data-organizing-entrance");
     // Organizer entry on the gallery too. 390px audit
     // 2026-12-22 superseded HostHeader here: the signed-in

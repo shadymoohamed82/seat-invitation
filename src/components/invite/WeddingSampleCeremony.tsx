@@ -28,9 +28,12 @@ import WeddingCeremony from "./WeddingCeremony";
 export default function WeddingSampleCeremony({
   designId,
   onOpened,
+  onReply,
 }: {
   designId?: WeddingDesignId;
   onOpened?: () => void;
+  /** Reply verb inside the world -> sample reply step. */
+  onReply?: () => void;
 }) {
   const { dict } = useLang();
   const { resolvedTheme } = useTheme();
@@ -68,6 +71,7 @@ export default function WeddingSampleCeremony({
         venue={venue}
         theme={incomingTheme}
         onOpened={onOpened}
+        onReplyClick={onReply}
         alwaysSealed
         rich={{
           // No stock empty-hall hero: the sample opens on the

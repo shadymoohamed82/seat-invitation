@@ -1,20 +1,16 @@
 "use client";
 
 /**
- * Shape S4 — defaults chips, the truth before creation
- * (persona-true defaults): no hall, no meals, guests simply
- * confirm, and the link/reply dials exactly as chosen. Link and
- * reply chips flip exactly one dial; hall/meals/door state the
- * truth — nothing forced, no silent defaults, card = truth.
- *
- * Rebuild38 affordance honesty: the two dials are the only
- * buttons, and they look like it (solid surface, pressed
- * state, a swap mark). The three truths are plain checked
- * lines — before, all five wore the same chip shape under a
- * "tap a chip to change it" title, so three of five controls
- * were fake. One note line replaces the repeated reassurance.
+ * Persona-true defaults beside the canvas: the two dials
+ * (link, reply) flip exactly one thing in place; the truths
+ * (no hall, no meals, simple confirmation) are one plain line,
+ * never fake chips. Professional strength is one visible link
+ * here — the old curtain disclosure and designs detour are
+ * deleted; nothing is forced, no silent defaults.
  */
+import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
+import { localizedHref } from "@/lib/shared/public-lang";
 import {
   studioDefaultChips,
   type StudioDraft,
@@ -31,13 +27,12 @@ export default function StudioChips({
   const { dict, lang } = useLang();
   const copy = STUDIO_COPY[lang];
   const chips = studioDefaultChips(draft);
-  const dials = chips.filter((c) => c.flips);
-  const truths = chips.filter((c) => !c.flips);
   return (
-    <div>
+    <div data-studio-defaults
+      className="mt-4 rounded-[20px] border border-[var(--sys-line)] bg-[var(--sys-surface)] p-3 text-start">
       <p className="sys-small font-semibold">{copy.setupTitle}</p>
-      <ul className="mt-2 flex flex-wrap gap-2" aria-label={copy.setupTitle}>
-        {dials.map((chip) => {
+      <ul aria-label={copy.setupTitle} className="mt-2 flex flex-wrap gap-2">
+        {chips.filter((c) => c.flips).map((chip) => {
           const on = chip.flips === "linkMode"
             ? draft.linkMode === "general"
             : draft.pickMode === "instant";
@@ -58,7 +53,7 @@ export default function StudioChips({
                           draft.pickMode === "instant" ? "approval" : "instant",
                       })
                 }
-                className="sys-chip inline-flex items-center gap-2"
+                className="sys-chip inline-flex min-h-10 items-center gap-2 px-3 text-[13px]"
               >
                 {dict[chip.labelKey]}
                 <span aria-hidden className="sys-small sys-muted">⇄</span>
@@ -67,22 +62,17 @@ export default function StudioChips({
           );
         })}
       </ul>
-      <ul className="mt-3 space-y-1" aria-label={copy.setupTitle}>
-        {truths.map((chip) => (
-          <li
-            key={chip.id}
-            data-studio-chip={chip.id}
-            data-studio-truth
-            className="sys-small sys-muted flex items-center gap-2"
-          >
-            <span aria-hidden className="font-bold">✓</span>
-            {dict[chip.labelKey]}
-          </li>
-        ))}
-      </ul>
       <p className="sys-small sys-muted mt-2">
-        {copy.tapToChange}
+        {chips.filter((c) => !c.flips).map((chip) => (
+          <span key={chip.id} data-studio-chip={chip.id} data-studio-truth>
+            ✓ {dict[chip.labelKey]}{"  "}
+          </span>
+        ))}
       </p>
+      <Link href={localizedHref("/events/new", lang)}
+        data-create-professional className="sys-link mt-2 inline-block text-sm">
+        {copy.proLink}
+      </Link>
     </div>
   );
 }

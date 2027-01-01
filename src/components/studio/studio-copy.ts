@@ -1,7 +1,6 @@
 /**
  * Rebuild38 studio copy — local EN/AR pairs for the flow
- * words the shared dictionary does not carry (the StudioCurtain
- * precedent). Language purity: EN English only, AR Arabic only.
+ * words the shared dictionary does not carry. Language purity: EN English only, AR Arabic only.
  * Every line is one plain instruction or one honest state —
  * no internal feature names, no repeated reassurance.
  */
@@ -11,7 +10,6 @@ export const STUDIO_COPY = {
   en: {
     title: "Make your invitation",
     sub: "Names, a look, a date — then publish. Everything else is your choice, and nothing is sent for you.",
-    next: "Next",
     notYet: "Not yet",
     addDatePlace: "Add the date",
     optional: "optional",
@@ -28,13 +26,17 @@ export const STUDIO_COPY = {
     removedRow: "Programme row removed.",
     row: "Row",
     setupTitle: "Your setup",
-    tapToChange: "Tap either choice to change it. The rest is simply true — add a hall, meals or a door check later, only if you want them.",
+    proLink: "Hall, seating, meals or a door team? Open the professional setup",
     stillNeeded: "Still needed before publishing:",
+    sampleBoth: "Sample names and date — yours will replace them",
+    sampleNames: "Sample names — yours will replace them",
+    sampleDate: "Sample date — yours will replace it",
+    toolsLabel: "Invitation tools",
+    dragHint: "Drag the handle to reorder, or focus it and use the arrow keys.",
   },
   ar: {
     title: "اعمل دعوتك",
     sub: "الأسامي والشكل والتاريخ — وبعدين انشر. كل حاجة تانية اختيارك، ومفيش حاجة بتتبعت مكانك.",
-    next: "اللي بعده",
     notYet: "لسه",
     addDatePlace: "حط التاريخ",
     optional: "اختياري",
@@ -51,8 +53,13 @@ export const STUDIO_COPY = {
     removedRow: "اتشالت فقرة من البرنامج.",
     row: "فقرة",
     setupTitle: "إعدادك",
-    tapToChange: "دوس على أي اختيار عشان تغيّره. والباقي حقيقة بسيطة — القاعة أو الأكل أو التأكد عند الباب ممكن يتضافوا بعدين، لو حبيت بس.",
+    proLink: "Hall, seating, meals or a door team? Open the professional setup",
     stillNeeded: "لسه ناقص قبل النشر:",
+    sampleBoth: "أسامي وتاريخ للتجربة — أساميك وتاريخك هياخدوا مكانهم",
+    sampleNames: "أسامي للتجربة — أساميك هتاخد مكانها",
+    sampleDate: "تاريخ للتجربة — تاريخك هياخد مكانه",
+    toolsLabel: "أدوات الدعوة",
+    dragHint: "اسحب المقبض عشان ترتّب، أو ركّز عليه واستخدم الأسهم.",
   },
 } as const satisfies Record<Lang, Record<string, string>>;
 

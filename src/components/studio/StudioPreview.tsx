@@ -30,6 +30,8 @@ import {
 import { DEFAULT_EVENT_THEME, toDarkTheme } from "@/lib/types";
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
 import OccasionCeremony from "@/components/invite/OccasionCeremony";
+import { STUDIO_COPY } from "./studio-copy";
+import { studioSampleStandIns } from "./studio-flow";
 import WeddingCeremony from "@/components/invite/WeddingCeremony";
 
 export default function StudioPreview({
@@ -68,6 +70,13 @@ export default function StudioPreview({
   // the ceremony shows; publish saves the draft's own film.
   const film = { ...studioFilm(draft), enabled: true };
   const patternDesign = guestDesignForPattern(draft.patternId);
+  const copy = STUDIO_COPY[lang];
+  const standIns = studioSampleStandIns(draft);
+  const sampleNote = standIns.length === 2
+    ? copy.sampleBoth
+    : standIns[0] === "names" ? copy.sampleNames
+    : standIns[0] === "date" ? copy.sampleDate
+    : null;
 
   return (
     <figure
@@ -80,11 +89,16 @@ export default function StudioPreview({
           teddy/pill row at the phone fold. */}
       <figcaption className="flex flex-wrap items-baseline justify-center gap-x-2 px-5 py-1 text-center">
         <span className="sys-caption sys-muted">{dict.editorPreview}</span>
-        <span className={`sys-small sys-muted ${guestTest ? "" : "hidden sm:inline"}`}>
+        <span className="sys-small sys-muted hidden sm:inline">
           {guestTest
             ? dict.studioGuestTestWhat
             : dict.studioPreviewTapHint}
         </span>
+        {sampleNote && (
+          <span data-studio-sample-note className="sys-small sys-muted rounded-full border border-dashed border-[var(--sys-line)] px-2.5 py-0.5 font-bold">
+            {sampleNote}
+          </span>
+        )}
       </figcaption>
       {/* Touchable: the real guest page — tap the seal/object
           open as a guest, tap a part to edit it. The reply verb

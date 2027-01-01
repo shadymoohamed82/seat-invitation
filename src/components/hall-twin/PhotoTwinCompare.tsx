@@ -37,6 +37,7 @@ export default function PhotoTwinCompare({
     <section aria-label={dict.twinCompareTitle} className="mt-4">
       <h3 className="font-serif text-xl font-semibold">{dict.twinCompareTitle}</h3>
       <p className="mt-1 text-sm chrome-ink-2">{dict.twinCompareWhat}</p>
+      <p data-twin-honesty className="mt-1 text-sm chrome-ink-2">{dict.hallCanvasHonesty}</p>
       <div className="relative mx-auto mt-3 w-full max-w-[560px] overflow-hidden rounded-2xl">
         <div aria-hidden={wipe > 95} inert={wipe > 95}>{children}</div>
         {/* Photo layer, clipped by the wipe. inset-inline-start

@@ -48,7 +48,7 @@ describe("shape S3 gallery choice diet", () => {
     expect(page).toContain("isPersonaId");
     expect(page).toContain("PersonaWorld");
     expect(page).toContain("alternatesFor");
-    expect(page).toContain('localizedHref("/studio", lang)');
+    expect(page).not.toContain("data-studio-door"); // duplicated header/doors, deleted
     // Coherence36: help/privacy via the one PublicFooter.
     expect(page).toContain("<PublicFooter");
   });

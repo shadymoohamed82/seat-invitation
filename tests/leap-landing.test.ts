@@ -31,10 +31,11 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     // Simplify1: organizer band deleted; hero gold is the only one.
     // Design40: category H1 names invitation AND door; lede keeps
     // the beautiful-invitation line (invitation no longer whole identity).
-    expect(page).toContain("One night, from the invitation to the door.");
-    expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
-    expect(page).toContain("Guests feel the night from the first tap. You hold it calmly");
-    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة، وإنت ماسكها بهدوء");
+    expect(page).toContain('promiseBold: "One night,"');
+    expect(page).toContain('promiseThin: "from invitation to door."');
+    expect(page).toContain('promiseThin: "من الدعوة لحد الباب."');
+    expect(page).toContain("Guests need no account and feel the night from the first tap.");
+    expect(page).toContain("الضيوف من غير حساب، ويحسّوا بالليلة من أول دوسة.");
     expect(count(page, "data-platform-arc")).toBe(0); // S2 subtraction
   });
 
@@ -71,7 +72,7 @@ describe("leap landing: first screen what/who/next with real proof", () => {
     expect(count(page, "data-agent-band")).toBe(0); // S2: agent story lives inside
     expect(page).toContain("nothing is ever sent for you");
         expect(page).toContain("مفيش حاجة بتتبعت مكانك أبدًا");
-        expect(page).toContain("You send the link yourself");
+        expect(page).toContain("you send the link yourself");
         // Never fake a live external assistant or automatic sending.
     for (const banned of ["ChatGPT", "chatgpt", "sends automatically", "auto-send"])
       expect(page).not.toContain(banned);

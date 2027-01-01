@@ -63,7 +63,7 @@ describe("P1-D Guests room: summary is the verdict, one heading", () => {
 
 describe("P1-D no mid-word truncation at 390", () => {
   it("hall/seating fold label wraps instead of truncating (Rebuild38)", () => {
-    const fold = read("src/components/dashboard/HallSeatingFold.tsx");
+    const fold = read("src/components/Dashboard.tsx");
     expect(fold).not.toContain("truncate");
   });
 

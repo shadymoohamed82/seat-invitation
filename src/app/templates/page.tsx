@@ -4,47 +4,27 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { localizedHref } from "@/lib/shared/public-lang";
-import {
-  PERSONAS,
-  isPersonaId,
-  type PersonaId,
-} from "@/lib/shared/persona-front-door";
-import PublicHeader from "@/components/design/PublicHeader";
-import PersonaWorld from "./PersonaWorld";
-import PersonaPhoto from "@/components/design/PersonaPhoto";
-import TemplateLiveCard from "@/components/templates/TemplateLiveCard";
+import { PERSONAS, isPersonaId, type PersonaId } from "@/lib/shared/persona-front-door";
 import { siteBase } from "@/lib/shared/site-url";
 import { alternatesFor, publicShareMetadata } from "@/lib/shared/seo";
-import WorldMotif from "@/components/templates/WorldMotif";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
+import { worldJourney } from "@/lib/shared/world-journey";
+import PublicHeader from "@/components/design/PublicHeader";
+import PublicFooter from "@/components/design/PublicFooter";
+import TemplateLiveCard from "@/components/templates/TemplateLiveCard";
 import {
   catalogueForPersona,
   sampleHrefFor,
 } from "@/components/templates/template-catalogue";
-import PublicFooter from "@/components/design/PublicFooter";
-import Reveal from "@/components/design/Reveal";
-import { worldJourney } from "@/lib/shared/world-journey";
-
-// Transform5: no force-dynamic — this page stays dynamic via
-// the language cookie + per-request CSP nonce (root layout),
-// honestly, but the directive also disabled the Data Cache
-// and blocked any future static split. See
-// docs/adr-public-pages-static-csp.md.
+import PersonaWorld from "./PersonaWorld";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cookieStore = await cookies();
-  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
-  // Check8-C: the gallery is the link a host forwards to a
-  // friend ("pick one for our night") — its chat preview now
-  // carries the seal and the gallery's own promise instead of
-  // bare text. Persona doors keep the same honest preview.
   return {
     metadataBase: new URL(siteBase()),
     title: `${dict.galleryTitle} — ${dict.brand}`,
     description: dict.galleryWhat,
-    // Persona doors (?persona=) canonicalise to the one gallery;
-    // hreflang alternates are the plain EN/AR gallery urls.
     alternates: alternatesFor("/templates", lang),
     ...publicShareMetadata(
       lang, dict.brand, `${dict.galleryTitle} — ${dict.brand}`, dict.galleryWhat,
@@ -53,23 +33,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Shape S3 gallery choice diet (2026-12-18): the public gallery
- * is the launch-4 invitation worlds only — wedding, engagement,
- * birthday, graduation — each one working sample, one direction
- * first view. Professional starters live behind the Organizing
- * entrance / Create picker; quiet traditions stay starters in
- * Create, not sold here. Legacy ?persona= doors resolve to
- * their own world only (galleryKeysForPersona, one source), so
- * a couple never meets a conference/company surface and the
- * reverse — persona soup impossible by construction, no chips,
- * no finder, no cross-persona switch wall. Local bilingual
- * copy (dicts at cap).
+ * Templates, delete-first: the launch worlds themselves, full
+ * sections, each opening the real invitation as a guest. No
+ * anchor-nav duplicating the gallery, no clipped pill, no
+ * reveal-hidden cards. Persona doors resolve to their own world
+ * only; halls is one panel — its library is the organizer's own
+ * halls, not a starter card — never band + panel + persona
+ * showcase stacked.
  */
 const GALLERY_COPY = {
   en: {
-    // Rebuild38: the title is the visitor's task, not our
-    // catalogue's name ("Ready-made templates" stays the
-    // metadata/share title only).
     title: "Pick your occasion",
     what: "Open one as a guest first — no account. Start with the world you love, change everything later.",
     organizing: "Organizing a company night, a conference, or a hall?",
@@ -83,141 +56,88 @@ const GALLERY_COPY = {
   },
 } as const;
 
-/**
- * Template gallery per persona: the starters, visible BEFORE
- * sign-in — a visitor from a persona door sees their kind of
- * night first, then starts through the existing creation flow
- * with the template pre-loaded (?template=). Nothing here
- * creates anything and nothing is forced: every starter stays
- * changeable in the form. Hall owners get the my-halls entry
- * in their own world instead of a starter card — their library
- * is their own halls, not a preset.
- */
 export default async function TemplatesGalleryPage({
   searchParams,
 }: {
   searchParams: Promise<{ persona?: string }>;
 }) {
-  const cookieStore = await cookies();
-  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
   const { persona: rawPersona } = await searchParams;
   const persona: PersonaId | null = isPersonaId(rawPersona) ? rawPersona : null;
   const active = PERSONAS.find((p) => p.id === persona) ?? null;
-
-  // Coherence36: one catalogue — persona doors resolve through
-  // template-catalogue, never a page-local starter/name map.
   const ordered = catalogueForPersona(persona);
-
-  // WorldClass39 mobile: cards are the product — they render
-  // visible, never hidden behind a scroll reveal (390px
-  // screenshot: title, lede, blank half-screen).
-  const card = (entry: (typeof ordered)[number], i = 0) => (
-    <TemplateLiveCard
-      key={entry.key}
-      entry={entry}
-      dict={dict}
-      lang={lang}
-      priority={i === 0}
-    />
-  );
-
   const hallsWorld = occasionWorld("halls")!;
-  const hallsEntry = (
-    <Reveal className="h-full"><section
-      className="world-panel world-panel-halls"
-      aria-label={dict.personaHallsTitle}
-      data-world={hallsWorld.layout}
-      style={worldVars(hallsWorld) as CSSProperties}
-    >
-      <p className="world-panel-motif" aria-hidden="true">
-        <WorldMotif layout={hallsWorld.layout} className="mx-auto h-8 w-28" />
-      </p>
-      {persona === null && (
-        <h3 className="sys-heading mt-3">
-          {dict.personaHallsTitle}
-        </h3>
-      )}
-      <p className="world-panel-what mx-auto mt-2 max-w-md text-center leading-relaxed">
-        {dict.galleryHallsWhat}
-      </p>
-      <p className="world-panel-what mx-auto mt-2 max-w-md text-center text-sm leading-relaxed">
-        {worldJourney("halls", lang).shortJourney}
-      </p>
-      <p className="mt-5 flex flex-wrap items-center justify-center gap-4">
-        <Link
-          href={localizedHref("/home#my-halls", lang)}
-          className="btn-primary"
-        >
-          {dict.galleryHallsAction}
-        </Link>
-        <Link href={sampleHrefFor("halls", lang)} className="world-panel-sample inline-flex min-h-11 items-center text-sm font-semibold">
-          {worldJourney("halls", lang).previewLabel}
-        </Link>
-      </p>
-    </section></Reveal>
-  );
 
   return (
-    <main data-sys="templates" className={`core-motion mx-auto px-5 pb-20 pt-6 ${persona === null ? "max-w-5xl" : "max-w-3xl"}`}>
-      {/* Public header: brand home + sign-in + toggles. The
-          signed-in spine read as an app bottom-nav here and
-          confused strangers (390px audit 2026-12-22). */}
+    <main data-sys="templates" className="core-motion p41-templates">
       <PublicHeader dict={dict} lang={lang} currentPath="/templates" />
-      <div className="pt-4 sm:pt-10">
-        <h1 className="sys-title max-w-3xl">{active ? dict[active.titleKey] : GALLERY_COPY[lang].title}</h1>
-        {!active && <p className="sys-body sys-muted mt-3 max-w-xl">{GALLERY_COPY[lang].what}</p>}
+      <div className="p41-templates-hero">
+        <h1 className="p41-templates-title">
+          {active ? dict[active.titleKey] : GALLERY_COPY[lang].title}
+        </h1>
+        {!active && <p className="p41-templates-what">{GALLERY_COPY[lang].what}</p>}
       </div>
 
-      {active && active.id === "halls" && (
-        /* Band box: globals.css .ds-band already fixes
-           height: 10rem — no inline duplicate to drift. */
-        <div className={`ds-band ds-band-${active.id} ds-grain`} aria-hidden="true">
-          <PersonaPhoto persona={active.id} priority sizes="(max-width: 768px) 100vw, 768px" />
-        </div>
-      )}
-
-      {persona === "halls" && <div className="mt-6">{hallsEntry}</div>}
-
-      {persona === null ? (
-        /* Crowding diet: the masthead already says what this is;
-           a second heading+lede pushed the first invitation
-           below the fold. Cards are the distinct element. */
-        <section aria-label={dict.galleryTitle} className="mt-5">
-          <div className="gallery-shelf">{ordered.map(card)}</div>
+      {persona === "halls" ? (
+        <section
+          className="world-panel world-panel-halls p41-halls"
+          aria-label={dict.personaHallsTitle}
+          data-world={hallsWorld.layout}
+          style={worldVars(hallsWorld) as CSSProperties}
+        >
+          <p className="world-panel-what mx-auto mt-2 max-w-md text-center leading-relaxed">
+            {dict.galleryHallsWhat}
+          </p>
+          <p className="mt-5 flex flex-wrap items-center justify-center gap-4">
+            <Link href={localizedHref("/home#my-halls", lang)} className="btn-primary">
+              {dict.galleryHallsAction}
+            </Link>
+            <Link
+              href={sampleHrefFor("halls", lang)}
+              className="world-panel-sample inline-flex min-h-11 items-center text-sm font-semibold"
+            >
+              {worldJourney("halls", lang).previewLabel}
+            </Link>
+          </p>
         </section>
       ) : (
         ordered.length > 0 && (
-          <div className="gallery-shelf mt-6">{ordered.map(card)}</div>
+          <section aria-label={dict.galleryTitle} className="p41-gallery">
+            {ordered.map((entry, i) => (
+              <TemplateLiveCard
+                key={entry.key}
+                entry={entry}
+                dict={dict}
+                lang={lang}
+                priority={i === 0}
+              />
+            ))}
+          </section>
         )
       )}
 
-      {/* Declutter r4: previews carry the choice — invitation
-          cards (names/emotion) lead the persona world; who +
-          ritual + journey follow as summary-then-detail. */}
-      {persona !== null && (
-        <div className="mt-10">
+      {persona !== null && persona !== "halls" && (
+        <div className="p41-persona-world">
           <PersonaWorld persona={persona} dict={dict} lang={lang} />
         </div>
       )}
 
-      <nav aria-label={dict.menuMore} className="hairline-rule mt-14 pt-6 text-center text-sm">
-        <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-          <Link href={localizedHref("/studio", lang)} data-studio-door className="sys-link">
-            {lang === "ar" ? "اعمل دعوتك بنفسك" : "Make your invitation yourself"}
+      <nav aria-label={dict.menuMore} className="p41-cross-door">
+        {persona === null || persona === "weddings" ? (
+          <Link href={localizedHref("/home", lang)} data-organizing-entrance className="sys-link">
+            {GALLERY_COPY[lang].organizing}
           </Link>
-          {persona === null || persona === "weddings" ? (
-            <Link href={localizedHref("/home", lang)} data-organizing-entrance className="sys-link">
-              {GALLERY_COPY[lang].organizing}
-            </Link>
-          ) : (
-            <Link href={localizedHref("/templates", lang)} data-invitations-entrance className="sys-link">
-              {GALLERY_COPY[lang].invitations}
-            </Link>
-          )}
-        </p>
+        ) : (
+          <Link href={localizedHref("/templates", lang)} data-invitations-entrance className="sys-link">
+            {GALLERY_COPY[lang].invitations}
+          </Link>
+        )}
       </nav>
-      <PublicFooter dict={dict} lang={lang} currentPath="/templates" />
+
+      <div className="p41-foot">
+        <PublicFooter dict={dict} lang={lang} currentPath="/templates" />
+      </div>
     </main>
   );
 }

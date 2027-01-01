@@ -41,7 +41,7 @@ import { findMyTableLabel, freeSeatCount } from "./geometry";
 import { resolveTwinFeatures } from "@/lib/shared/twin-features";
 import type { HallFeature, SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { HallViewMode } from "./scene-shared";
-import { SeatMapLegend } from "@/components/seat-map/SeatMapChrome";
+import { HallModeSwitch, SeatMapLegend } from "@/components/seat-map/SeatMapChrome";
 
 /** 3D load timeout (ms) — loading-report L-11: a stalled chunk
  *  never sits on the skeleton indefinitely. */
@@ -321,7 +321,7 @@ export default function Hall3DView({
     <div style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
       <div
         data-hall-canvas={presentation === "canvas" ? "3d" : undefined}
-        className={presentation === "canvas" ? "relative mx-auto h-[62dvh] w-full max-w-[560px] overflow-hidden rounded-[20px] border sm:h-[68dvh]" : "relative mx-auto aspect-[3/4] w-full max-w-[560px] overflow-hidden rounded-2xl border sm:aspect-[100/98]"}
+        className={presentation === "canvas" ? "relative mx-auto h-[62dvh] w-[min(100%,560px,calc(62dvh/1.52))] overflow-hidden rounded-[20px] border sm:h-[68dvh] sm:w-[min(100%,560px,calc(68dvh/1.52))]" : "relative mx-auto aspect-[3/4] w-full max-w-[560px] overflow-hidden rounded-2xl border sm:aspect-[100/98]"}
         style={{
           borderColor: `${theme.gold}55`,
           background: theme.bg,
@@ -455,15 +455,9 @@ export default function Hall3DView({
             </button>
           );
         })}
-        <button
-          ref={backRef}
-          type="button"
-          onClick={handleBack}
-          className="min-h-[44px] rounded-full border px-4 py-2 text-sm font-bold"
-          style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
-        >
-          {backLabel ?? dict.backToMap}
-        </button>
+        <HallModeSwitch dict={dict} theme={theme} ink={theme.ink} mode="3d"
+          backLabel={backLabel} backRef={backRef}
+          onMode={(m) => { if (m === "2d") handleBack(); }} />
       </div>
       {pendingSeatNow && pendingTable && (
         <div data-seat-confirm-sheet role="dialog" aria-label={pendingTaken ? dict.seatTakenTitle : dict.seatConfirmNear.replace("{table}", pendingTable.label).replace("{seat}", pendingSeatNow.label)}

@@ -165,6 +165,20 @@ export function ceremonyCalendarUrl(input: {
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
+/**
+ * ONE date format on every guest surface (Product41 Lane B):
+ * sealed cover, opened hero, occasion worlds and the sample all
+ * read the same full line — weekday, day, month, year — so the
+ * date never changes shape when the seal opens (the wedding hero
+ * used to drop the year the cover had just shown). Time rides
+ * beside it via formatEventTime, never inside this string.
+ */
+export function formatCeremonyDate(date: Date, locale: string): string {
+  return date.toLocaleDateString(locale, {
+    weekday: "long", day: "numeric", month: "long", year: "numeric",
+  });
+}
+
 /** Return visits skip the opening (research: land on names/date/
  *  RSVP, never replay the film). One marker per event, this browser. */
 export function ceremonyOpenedKey(eventId: string): string {
@@ -199,7 +213,7 @@ export function weddingWorldFor(
   return "linen";
 }
 
-export interface CountdownLineParts {
+export interface CountdownTilesParts {
   days: number;
   hours: number;
   minutes: number;
@@ -210,10 +224,10 @@ export interface CountdownLineParts {
  * not dashboard tiles). Null once the day has begun or the date
  * is invalid — the section then simply does not exist.
  */
-export function countdownLineParts(
+export function countdownTilesParts(
   eventDateIso: string,
   now: Date,
-): CountdownLineParts | null {
+): CountdownTilesParts | null {
   const diff = Date.parse(eventDateIso) - now.getTime();
   if (!Number.isFinite(diff) || diff <= 0) return null;
   const minutes = Math.floor(diff / 60_000);

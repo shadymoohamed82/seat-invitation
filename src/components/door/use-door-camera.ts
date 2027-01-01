@@ -121,7 +121,13 @@ export function useDoorCamera(ctx: DoorCtx) {
     startingCameraRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: { ideal: 1280 } },
+        // Portrait ideals: door phone is upright; decoder reads full frame.
+        video: {
+          facingMode: "environment",
+          width: { ideal: 960 },
+          height: { ideal: 1280 },
+          aspectRatio: { ideal: 0.75 },
+        },
         audio: false,
       });
       if (generation !== generationRef.current) {

@@ -43,9 +43,12 @@ const SAMPLE: Record<
 export default function OccasionSampleCeremony({
   occasion,
   onOpened,
+  onReply,
 }: {
   occasion: OccasionCeremonyKey;
   onOpened?: () => void;
+  /** Reply verb inside the world -> sample reply step. */
+  onReply?: () => void;
 }) {
   const { dict } = useLang();
   const sample = SAMPLE[occasion];
@@ -75,6 +78,7 @@ export default function OccasionSampleCeremony({
         event={event}
         venue={venue}
         onOpened={onOpened}
+        onReplyClick={onReply}
         alwaysSealed
         rich={{
           // One authored scene photo; sample honesty is chrome

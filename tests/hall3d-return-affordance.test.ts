@@ -103,7 +103,7 @@ describe("exit guard — wiring", () => {
     expect(back.indexOf("exitGuard.markLeaving()")).toBeLessThan(
       back.indexOf("onBackToMap()"),
     );
-    expect(src).toContain("onClick={handleBack}");
+    expect(src).toContain('onMode={(m) => { if (m === "2d") handleBack(); }}'); // Product41 mode switch is the back path
   });
 
   it("every failure path goes through the guarded onLoadFailed", () => {

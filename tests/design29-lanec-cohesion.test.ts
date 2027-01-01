@@ -19,7 +19,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 import "@/lib/i18n";
 import { getDict } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
-import PhaseLine from "@/components/dashboard/PhaseLine";
 import { visiblePlaces } from "@/components/dashboard/dashboardPlaces";
 import ExceptionInbox from "@/components/dashboard/ExceptionInbox";
 import { StateNotice, VerdictLine } from "@/components/shared/room-state";
@@ -46,7 +45,8 @@ describe("lane C — rooms by data, Night absent door-off (Rebuild38: no room-do
 
 describe("lane C — one verdict, one notice", () => {
   it("verdict is the Design40 sys-verdict (28px title) line; phase line uses it", () => {
-    const html = render("ar", React.createElement(PhaseLine, { phase: "before" }));
+    const html = render("ar", React.createElement(VerdictLine, { dataAttrs: { "data-phase-line": "before" }, children: getDict("ar").phaseBefore }));
+    expect(read("src/components/Dashboard.tsx")).toContain('dataAttrs={{ "data-phase-line": phase }}');
     expect(html).toContain('data-phase-line="before"');
     expect(html).toContain("sys-verdict");
     expect(html).toContain("كل حاجة بتتجهز.");
@@ -90,11 +90,11 @@ describe("lane C — one verdict, one notice", () => {
 });
 
 describe("lane C — skeletons shaped like the room that arrives", () => {
-  it("dashboard skeleton: verdict + needs rows + bento cards, no KPI tiles/constellation", () => {
+  it("dashboard skeleton: verdict + needs rows, bento/KPI cards deleted", () => {
     const src = read("src/components/dashboard/DashboardStates.tsx");
     expect(src).not.toContain("TableConstellation");
     expect(src).not.toContain("grid-cols-4");
-    expect(src).toContain("sm:col-span-2");
+    expect(src).not.toContain("sm:col-span-2"); // Product41: card skeleton deleted with cards
     const route = read("src/components/shared/RouteSkeleton.tsx");
     const dash = route.slice(route.indexOf('case "dashboard"'), route.indexOf('case "guests"'));
     expect(dash).not.toContain("<Stats />");

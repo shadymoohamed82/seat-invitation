@@ -111,11 +111,15 @@ function styleOf(html: string, re: RegExp): string {
 }
 
 describe("Step 9 items 5 + 6 — SeatMap reads on a dark host card", () => {
-  it("item 5 / D-C4: the 3D pill wears the chrome ink (default: the venue theme's ink), with no background", () => {
+  it("item 5 / D-C4: the 2D/3D switch wears the chrome ink (default: the venue theme's ink), with no background", () => {
+    // Product41 stronger: one segmented switch, both states
+    // pressed-named, chrome ink on the switch, no background.
     const html = renderMap();
-    const style = styleOf(html, /<button[^>]*>See the hall in 3D<\/button>/);
+    const style = styleOf(html, /<span[^>]*data-hall-mode-switch[^>]*>/);
     expect(style).toContain(`color:${THEME.ink}`);
     expect(style).not.toContain("background:");
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain('aria-label="3D · See the hall in 3D"');
   });
 
   it("item 5 / D-C4: the sibling toolbar pills wear the same chrome ink", () => {
@@ -130,7 +134,7 @@ describe("Step 9 items 5 + 6 — SeatMap reads on a dark host card", () => {
   it("D-C4: a dark-surface caller passes its own ink and the chrome follows it", () => {
     const html = renderMap("#FAF6EF");
     for (const re of [
-      /<button[^>]*>See the hall in 3D<\/button>/,
+      /<span[^>]*data-hall-mode-switch[^>]*>/,
       /<button[^>]*>Find my table<\/button>/,
       /<button[^>]*>Show the whole hall<\/button>/,
       /<div class="mt-3 flex flex-wrap[^>]*>/,

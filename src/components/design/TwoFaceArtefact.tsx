@@ -75,7 +75,7 @@ export default function TwoFaceArtefact({
   return (
     <div data-two-face>
       {/* One vivid step; its words and destination follow the face. */}
-      <div className="mt-4 flex flex-col items-center">
+      <div className="p41-cta-row">
         <Link
           href={organizer ? ctaOrganizerHref : ctaGuestHref}
           data-landing-primary
@@ -93,7 +93,7 @@ export default function TwoFaceArtefact({
           <Link
             href={sampleHref}
             data-landing-sample
-            className="quiet-link mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+            className="p41-sample-link"
           >
             {copy.sampleLink}
           </Link>
@@ -107,7 +107,7 @@ export default function TwoFaceArtefact({
           cards/chips are decorative proof (aria-hidden — the
           faces below carry the meaning), sample numbers are
           labelled by the caption, no invented clients/proof. */}
-      <div data-hero-proof data-night-scene className="night-scene">
+      <div data-hero-proof data-night-scene className="night-scene p41-scene">
         <span aria-hidden="true" className="night-verdict whitespace-nowrap text-xs">
           <svg viewBox="0 0 16 16" className="night-verdict-check"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           {copy.verdict}
@@ -152,7 +152,7 @@ export default function TwoFaceArtefact({
           <Link
             href={organizerHref}
             data-organizer-proof
-            className="relative flex min-h-[17.5rem] flex-col justify-center overflow-hidden rounded-b-[14px] rounded-t-[999px] border px-6 pb-10 pt-12 text-start sm:px-10"
+            className="p41-organizer-card"
             style={{
               background: "var(--scene-deep)",
               color: "var(--scene-deep-ink)",
@@ -160,7 +160,7 @@ export default function TwoFaceArtefact({
             }}
           >
             <span className="sr-only">{copy.organizerOpen}: </span>
-            <span className="block text-center text-base font-bold tabular-nums">
+            <span className="p41-organizer-tonight tabular-nums">
               {copy.organizerTonight}
             </span>
             <span className="mt-5 block">

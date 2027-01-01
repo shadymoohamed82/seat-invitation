@@ -21,7 +21,8 @@ describe("finish2 landing", () => {
     expect(count(page, 'data-entrance="organizing"')).toBe(1); // Detail30 entrance card
   });
   it("arrows flip in RTL and the paper carries one arch line", () => {
-    expect(count(page, "rtl:-scale-x-100")).toBe(2);
+    // Product41: three persona doors, each arrow flips in RTL.
+    expect(count(page, "rtl:-scale-x-100")).toBe(3);
     expect(read("src/components/design/TwoFaceArtefact.tsx")).toContain(
       "door-arrow h-5 w-5 shrink-0 rtl:-scale-x-100",
     );

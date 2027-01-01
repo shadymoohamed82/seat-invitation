@@ -12,6 +12,7 @@
  */
 import { useLang } from "@/components/LanguageProvider";
 import { studioShareCard } from "./share-card";
+import { STUDIO_COPY } from "./studio-copy";
 
 export default function StudioShareCard({
   name,
@@ -49,6 +50,11 @@ export default function StudioShareCard({
             ? dict.studioShareCardPrivateWhat
             : dict.studioShareCardWhat}
         </span>
+        {name.trim() === "" && (
+          <span data-studio-share-sample className="sys-small sys-muted mt-1 block font-semibold">
+            {STUDIO_COPY[lang].sampleNames}
+          </span>
+        )}
       </figcaption>
       {/* Chat-card proportions: image band, title, description,
           host line — the shape WhatsApp renders, calm and still. */}

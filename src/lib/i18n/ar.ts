@@ -1253,7 +1253,7 @@ export const ar: Dict = {
   designArchIvory: "رسالة الكتّان",
   designArchIvoryDesc: "ظرف كتّان في نور النهار — أسماؤكم وصورة بتطلع منه، أخضر هادي ووردي.",
   designGardenDusk: "ليلة الكوشة",
-  designGardenDuskDesc: "ستاير مخمل بتتفتح على أنوار وورد — الليلة الكبيرة، والعيلتين في الأول.",
+  designGardenDuskDesc: "قوس مسرح دهبي على أخضر غامق — الليلة الكبيرة، والعيلتين في الأول.",
   designQuietLine: "ضفّة المغرب",
   designQuietLineDesc: "ظل مشربية على أفق المغرب — كتب الكتاب والزفة محطتين واضحين.",
   designWinterArch: "قوس الشتاء — إصدار الكريسماس",

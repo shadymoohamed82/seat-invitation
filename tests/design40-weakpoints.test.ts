@@ -29,7 +29,10 @@ describe("design40 weak points", () => {
   it("event header: title and meta share one row", () => {
     const header = read("src/components/dashboard/DashboardHeader.tsx");
     expect(header).toContain('className="flex min-h-11 w-full items-center gap-x-3"');
-    expect(header).toContain("truncate text-[13px] leading-[18px]");
+    // Product41 stronger: meta wraps anywhere at 13/18 — a long
+    // venue/name is never truncated away on the organizer's bar.
+    expect(header).toContain("break-words text-[13px] leading-[18px] [overflow-wrap:anywhere]");
+    expect(header).not.toContain("truncate");
   });
   it("hall builder intro is slim, builder starts sooner", () => {
     expect(read("src/app/halls/new/page.tsx")).toContain("slim");

@@ -6,9 +6,11 @@
  * shaped like the dashboard. Moved verbatim; no copy change.
  */
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { VerdictLine } from "@/components/shared/room-state";
 import { useLang } from "@/components/LanguageProvider";
-import { DelayedLoading, LoadingRegion, Skeleton } from "@/components/shared/loading";
+import { LoadingRegion, Skeleton } from "@/components/shared/loading";
+import cmd from "@/components/organizer/command-center.module.css";
 import { accessRoleBanner } from "@/lib/shared/share-link";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
 
@@ -78,10 +80,19 @@ export function DashboardSkeleton() {
   // Shell inside the delay: tier 0 renders NOTHING (no empty
   // shell div, no theme-derived output); after 200 ms the
   // skeleton arrives inside the one organizer identity.
+  // Product41: no blank first paint — the shaped skeleton is
+  // the first frame (rail + verdict + counters + needs rows in
+  // the exact dashboard geometry), so arrival replaces shape
+  // with content and nothing jumps. It carries no theme-derived
+  // output: token surfaces only, no inline theme background.
   return (
-    <DelayedLoading>
     <OrganizerShell>
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
+    <div className={cmd.root}>
+    <div aria-hidden="true" className="fixed inset-y-0 start-0 z-50 hidden w-64 bg-[var(--scene-deep)] px-3 py-5 lg:block">
+      <Skeleton className="h-6 w-32 rounded-lg" />
+      {[0,1,2,3].map((i) => <Skeleton key={i} className={`${i ? "mt-3" : "mt-8"} h-11 w-full rounded-xl`} />)}
+    </div>
+    <main className="host-interior min-h-screen px-4 pb-16 pt-5 sm:px-6 lg:ps-72 lg:pt-8">
       <LoadingRegion label={dict.dashboardLoading}>
       <div className="flex items-center gap-3">
         <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
@@ -97,15 +108,10 @@ export function DashboardSkeleton() {
         <Skeleton className="h-11 w-full rounded-xl" />
         <Skeleton className="h-11 w-full rounded-xl" />
       </div>
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <Skeleton className="h-24 rounded-2xl sm:col-span-2" />
-        <Skeleton className="h-24 rounded-2xl" />
-        <Skeleton className="h-24 rounded-2xl" />
-      </div>
       </LoadingRegion>
     </main>
+    </div>
     </OrganizerShell>
-    </DelayedLoading>
   );
 }
 
@@ -160,5 +166,46 @@ export function SavedFeedback({ savedAt }: { savedAt: number | null }) {
       </span>
       {dict.savedFeedback}
     </p>
+  );
+}
+
+/** Phase verdict when counts earn no headline. */
+export function PhaseLine({ phase }: { phase: "before" | "during" | "after" }) {
+  const { dict } = useLang();
+  const label = phase === "before" ? dict.phaseBefore : phase === "during" ? dict.phaseDuring : dict.phaseAfter;
+  return <VerdictLine dataAttrs={{ "data-phase-line": phase }}>{label}</VerdictLine>;
+}
+
+/** Draft publish entry: only when server resolved a publish href. No price here. */
+export function PublishDraftBanner({ href }: { href: string }) {
+  const { dict } = useLang();
+  return (
+    <section data-publish-draft className="card-admin mt-6 p-5" aria-label={dict.draftOpenButton}>
+      <p className="eyebrow">{dict.openEventDraftBadge}</p>
+      <h2 className="mt-2 chrome-title text-2xl">{dict.openEventTitle}</h2>
+      <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.openEventSaved}</p>
+      <Link href={href} className="btn-primary mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide">{dict.draftOpenButton}</Link>
+    </section>
+  );
+}
+
+const FOLD_HASHES = new Set(["#vip", "#dashboard-seating", "#place-hall", "#hall", "#swap"]);
+/** Hall + seating behind one fold; legacy hashes open it. */
+export function HallSeatingFold({ children }: { children: ReactNode }) {
+  const { dict } = useLang();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const openForHash = () => { if (FOLD_HASHES.has(window.location.hash)) setOpen(true); };
+    openForHash();
+    window.addEventListener("hashchange", openForHash);
+    return () => window.removeEventListener("hashchange", openForHash);
+  }, []);
+  return (
+    <details data-hall-seating-fold open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="chrome-border mt-6 border-t">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between py-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
+        {dict.hallSeatingFold}<span aria-hidden className="chrome-ink-2">⌄</span>
+      </summary>
+      {children}
+    </details>
   );
 }

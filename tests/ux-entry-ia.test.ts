@@ -124,9 +124,9 @@ describe("home: simple first, professional disclosed, empty states act", () => {
     expect(signedOut).not.toContain('href: "#home-templates"');
     expect(home).toContain("data-professional-preview");
     // The preview content itself survives inside the disclosure.
-    expect(home).toContain("<HomeSignedOutAnchors");
+    expect(home).toContain('id="organizer-tools"');
     expect(home.indexOf("data-professional-preview")).toBeLessThan(
-      home.indexOf("<HomeSignedOutAnchors"),
+      home.indexOf('id="organizer-tools"'),
     );
   });
 

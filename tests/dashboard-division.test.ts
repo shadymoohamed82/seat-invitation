@@ -162,9 +162,9 @@ describe("dashboard places — composer shape (structural pin)", () => {
       // RoomSettings.tsx, collapsed — one mounts at a time).
       const roomForm = section.startsWith("SettingsForm:")
         ? section.slice("SettingsForm:".length) : null;
-      const needle = roomForm ? `room="${roomForm}"` : `<${section}`;
+      const needle = roomForm ? `room="${roomForm}"` : section === "StatsSection" ? "<CommandCounters" : `<${section}`; // Product41 command counters
       const uses = composed.match(
-        roomForm ? new RegExp(needle, "g") : new RegExp(`<${section}[\\s>]`, "g"),
+        roomForm || section === "StatsSection" ? new RegExp(needle, "g") : new RegExp(`<${section}[\\s>]`, "g"),
       ) ?? [];
       expect(uses, section).toHaveLength(1);
       const at = composed.indexOf(needle);

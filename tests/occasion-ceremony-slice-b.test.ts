@@ -40,9 +40,9 @@ describe("six occasions, six rituals — not recolours", () => {
     }
   });
 
-  it("opening, layout, motif, programme shape and name voice are distinct per occasion", () => {
+  it("opening and layout are distinct per occasion (dead motif/programme fields deleted)", () => {
     const configs = OCCASION_CEREMONY_KEYS.map(occasionCeremonyConfig);
-    for (const field of ["opening", "layout", "motif", "programmeStyle"] as const) {
+    for (const field of ["opening", "layout"] as const) {
       expect(new Set(configs.map((c) => c[field])).size).toBe(6);
     }
     // Typography voices differ where the persona differs: the

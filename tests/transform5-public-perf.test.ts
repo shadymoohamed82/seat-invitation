@@ -56,8 +56,8 @@ describe("Transform5 public-page performance (safe subset)", () => {
     expect(landing).toContain('"landing-demo"');
     // The two DB reads live inside the cached loader only — one
     // call site each, never in the page body per request.
-    expect(landing.match(/^\s+listVisibleEvents\(/gm)).toHaveLength(1);
-    expect(landing.match(/^\s+listVenues\(/gm)).toHaveLength(1);
+    expect(landing.match(/Promise\.all\(\[listVisibleEvents\(null\), listVenues\(\)\]\)/g)).toHaveLength(1); // Product41 one cached call site
+    expect(landing).toContain("unstable_cache(");
   });
 
   it("middleware CSP stays nonce + strict-dynamic, fresh per request", () => {

@@ -33,7 +33,7 @@ describe("landing — arch doorway, one step, no paragraph wall", () => {
     const landing = page + read("src/components/design/TwoFaceArtefact.tsx");
     expect(count(landing, "btn-primary")).toBe(1);
     expect(page).not.toContain("data-how-beats"); // dead surface named
-    expect(count(page, "data-nothing-sent")).toBe(1);
+    expect(count(page, "nothing is ever sent for you")).toBe(1); // Product41 subline carries it once
   });
 });
 

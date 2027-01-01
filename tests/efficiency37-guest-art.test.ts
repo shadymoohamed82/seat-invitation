@@ -19,8 +19,9 @@ describe("efficiency37 art gate: dirty signals absent", () => {
     const worlds = read("src/components/invite/wedding-worlds.tsx");
     expect(worlds).not.toContain("r * 0.58");
   });
-  it("dusk is a scene: sky, sun disc, horizon", () => {
-    expect(weddingCss).toContain("duskSun");
+  it("dusk is a scene: sky + palm horizon, sun-disc layer deleted", () => {
+    expect(weddingCss).not.toContain("duskSun");
+    expect(weddingCss).toContain(".sceneFoot");
     expect(weddingCss).toMatch(/worldDusk \.paper \{[^}]*linear-gradient\(180deg/);
   });
   it("no lime pill inside invitation art", () => {

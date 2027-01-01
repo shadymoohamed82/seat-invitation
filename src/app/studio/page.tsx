@@ -62,10 +62,10 @@ export default async function StudioPage({
           orphan reachable by one quiet link. Create is lit here;
           the spine owns the theme/language toggles. */}
       <div data-sys="studio"><OrganizerShell>
-      <div className="mx-auto max-w-6xl px-4 pt-2">
+      <header className="mx-auto max-w-6xl px-4 pt-2">
         <NavSpine title={dict.editorTitle} />
         <BackLink href={localizedHref("/home", lang)} label={dict.menuMyEvents} />
-      </div>
+      </header>
       <StudioClient signedIn={session !== null} initialOccasion={initialOccasion} initialDesignId={initialDesignId} />
       </OrganizerShell></div>
     </>

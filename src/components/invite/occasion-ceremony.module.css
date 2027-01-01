@@ -63,13 +63,6 @@
 }
 .opening .ribbonCross { transform: rotate(-3deg) translateX(-104%); opacity: 0; }
 [dir="rtl"] .opening .ribbonCross { transform: rotate(3deg) translateX(104%); }
-/* Open hero: the ribbon, untied, rests as one rule under the names
-   — same element, quieter job. */
-.ribbonRule {
-  height: 0.55rem; margin-inline: -2rem;
-  background: linear-gradient(90deg, transparent, var(--occ-soft) 14%, var(--occ-soft) 86%, transparent);
-  border-block: 1px solid color-mix(in srgb, var(--occ-accent) 40%, transparent);
-}
 
 /* — Katb-kitab: quiet curtain sides frame a narrow centre column. */
 .curtainCard { border-radius: 14px; border: 1px solid color-mix(in srgb, var(--occ-accent) 34%, transparent); }
@@ -99,38 +92,14 @@
      unlit closed and light ONCE on open, then still — no
      infinite flicker, no static confetti clutter. */
 .tierCard { border-radius: 26px; border: 1px solid color-mix(in srgb, var(--occ-accent) 36%, transparent); }
-.tier {
-  margin-inline: auto; border-top: 2px solid color-mix(in srgb, var(--occ-accent) 55%, transparent);
-  background: linear-gradient(180deg, var(--occ-soft), transparent 130%);
-  border-radius: 14px 14px 0 0;
-}
-.tierBlock {
-  align-self: stretch; margin-inline: -2.5rem; margin-bottom: -3rem;
-  padding: 1.6rem 2.5rem 3rem;
-  background: var(--occ-soft);
-  border-top: 2px solid color-mix(in srgb, var(--occ-accent) 55%, transparent);
-  border-radius: 22px 22px 0 0;
-}
-.flame {
-  transform-origin: center bottom;
-  animation: occ-light 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
 .flameUnlit { opacity: 0.16; }
-@keyframes occ-light {
-  from { opacity: 0; transform: scaleY(0.4); }
-  to { opacity: 1; transform: scaleY(1); }
-}
+
 
 /* — Graduation: certificate folio. Double-rule frame, corner
      marks, a fold hairline the rosette sits under, and the date
      set as a stamp — formal, still, navy. No wedding seal, no
      confetti, no borrowed gold. */
 .certificateCard { border-radius: 6px; border: 1.5px solid var(--occ-accent); outline: 1px solid color-mix(in srgb, var(--occ-accent) 55%, transparent); outline-offset: -10px; }
-.corner { position: absolute; width: 1.4rem; height: 1.4rem; border-color: var(--occ-accent); pointer-events: none; }
-.cornerTL { top: 1rem; inset-inline-start: 1rem; border-top: 2px solid var(--occ-accent); border-inline-start: 2px solid var(--occ-accent); }
-.cornerTR { top: 1rem; inset-inline-end: 1rem; border-top: 2px solid var(--occ-accent); border-inline-end: 2px solid var(--occ-accent); }
-.cornerBL { bottom: 1rem; inset-inline-start: 1rem; border-bottom: 2px solid var(--occ-accent); border-inline-start: 2px solid var(--occ-accent); }
-.cornerBR { bottom: 1rem; inset-inline-end: 1rem; border-bottom: 2px solid var(--occ-accent); border-inline-end: 2px solid var(--occ-accent); }
 .folioFold {
   align-self: stretch; height: 1px; margin-inline: 0.5rem;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--occ-accent) 60%, transparent) 22%, color-mix(in srgb, var(--occ-accent) 60%, transparent) 78%, transparent);
@@ -179,29 +148,6 @@ html[dir="rtl"] .nameModern {
   font-family: var(--font-display-birthday-ar);
   font-weight: 700; letter-spacing: 0; line-height: 1.35;
 }
-/* Engagement: Cormorant italic-leaning EN; Amiri light and airy
-   AR — visibly lighter than the wedding's ceremonial Amiri. */
-.nameEngagement {
-  font-family: var(--font-serif); font-weight: 500; font-style: italic;
-  font-size: clamp(2.7rem, 12.5vw, 3.5rem); line-height: 1.14;
-  text-wrap: balance;
-}
-html[dir="rtl"] .nameEngagement {
-  font-family: "Amiri", serif; font-weight: 400; font-style: normal;
-  line-height: 1.55;
-}
-/* Graduation: engraved caps EN; Amiri Bold formal AR — caps and
-   tracking exist only where the script has them. */
-.nameGraduation {
-  font-family: var(--font-serif); font-weight: 600;
-  font-size: clamp(2.1rem, 9.5vw, 2.8rem); line-height: 1.18;
-  letter-spacing: 0.045em; text-transform: uppercase;
-  text-wrap: balance;
-}
-html[dir="rtl"] .nameGraduation {
-  font-family: "Amiri", serif; font-weight: 700;
-  letter-spacing: 0; text-transform: none; line-height: 1.5;
-}
 /* Arabic serif voice is Amiri, matching the global RTL rule the
    module classes would otherwise bypass. */
 html[dir="rtl"] .nameSerif,
@@ -216,20 +162,6 @@ html[dir="rtl"] .nameScript {
 .countFrame { border: 1px solid color-mix(in srgb, var(--occ-accent) 65%, transparent); border-radius: 4px; }
 .countSoft { background: var(--occ-soft); border-radius: 16px; }
 
-/* Programme shapes. */
-.progRibbon { position: relative; }
-.progRibbon::before {
-  content: ""; position: absolute; inset-inline-start: 0.55rem; inset-block: 0.4rem;
-  width: 2px; background: linear-gradient(180deg, transparent, var(--occ-accent), transparent);
-}
-.progTrail { position: relative; }
-.progTrail::before {
-  content: ""; position: absolute; inset-inline-start: 0.55rem; inset-block: 0.4rem;
-  border-inline-start: 2px dotted var(--occ-accent);
-}
-.progAgendaRow { border-bottom: 1px solid color-mix(in srgb, var(--occ-accent) 35%, transparent); }
-.progCouncilRow { border-bottom: 1px solid color-mix(in srgb, var(--occ-accent) 28%, transparent); }
-
 /* Music pill equaliser — state feedback, still when paused.
    The one infinite animation left on the guest surface. */
 .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
@@ -238,7 +170,6 @@ html[dir="rtl"] .nameScript {
 .eqPlaying span:nth-child(2) { animation-delay: 180ms; }
 .eqPlaying span:nth-child(3) { animation-delay: 360ms; }
 @keyframes occ-eq { from { height: 4px; } to { height: 12px; } }
-
 
 /* — Slice C scroll chapters: each chapter framed in its world's
      material (composition data chapterFrame), never generic stacked
@@ -305,13 +236,6 @@ html[dir="rtl"] .nameScript {
   outline: 1px solid color-mix(in srgb, var(--occ-accent) 50%, transparent);
   outline-offset: 4px;
 }
-/* Graduation programme: a numbered order of the evening. */
-.progNumeral {
-  position: absolute; inset-inline-start: 0; top: 0.85rem;
-  min-width: 1.4rem; text-align: center;
-  font-family: var(--font-serif); font-size: 1.05rem; font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
 /* Reply success: one drawn check in the world accent, then still.
    No confetti on any world; reduced-motion shows the final check
    immediately (dashoffset 0, no animation). */
@@ -327,7 +251,6 @@ html[dir="rtl"] .nameScript {
 @keyframes occ-check-tick { to { stroke-dashoffset: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal, .flame, .eqPlaying span { animation: none; }
   .checkDraw circle, .checkDraw path { animation: none; stroke-dashoffset: 0; }
   .photoTilt, [dir="rtl"] .photoTilt { transform: none; }
   .closedVeil, .ribbonCross { transition: none; }
@@ -357,16 +280,11 @@ html[dir="rtl"] .nameScript {
   font-weight: 700;
   letter-spacing: 0;
 }
-/* Engagement Arabic stays light by design (its own world,
-   visibly lighter than the wedding's ceremonial Amiri). */
-html[dir="rtl"] .nameEngagement { letter-spacing: 0; }
 /* Names largest on every occasion card. */
 .nameScript { font-size: clamp(3.3rem, 15.5vw, 4.2rem); }
 .nameSerif { font-size: clamp(2.9rem, 13.5vw, 3.6rem); }
 .nameDisplay { font-size: clamp(3rem, 14vw, 3.8rem); }
 .nameModern { font-size: clamp(3.1rem, 14.5vw, 4.3rem); }
-.nameEngagement { font-size: clamp(3.2rem, 15vw, 4.2rem); }
-.nameGraduation { font-size: clamp(2.5rem, 11.5vw, 3.3rem); }
 
 /* Identity34: Arabic has no italic — never synthesize a slant
    on Amiri/Cairo inside the ceremony card. */
@@ -381,3 +299,6 @@ html[dir="rtl"] .card :global(.italic) { font-style: normal; }
 
 /* Centre the closed object in its screen (poster stays top). */
 .closedVeil:not([data-closed="birthday"]) > :first-child { margin-top: auto; }
+
+/* Product41: scene behind closed-object words. */
+.closedVeil > *:not(svg) { position: relative; z-index: 1; }

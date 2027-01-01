@@ -38,7 +38,7 @@ describe("visual system v2", () => {
     expect(cards).toContain("data-live-demo-artefact");
     expect(read("src/components/design/PersonaPhoto.tsx")).toContain("Atmosphere");
     const page = read("src/app/page.tsx");
-    expect(page).toContain("ds-hero");
+    expect(page).toContain("p41-hero"); // Product41 hero ground
   });
   it("reveal motion is IO-driven and reduced-motion safe", () => {
     const src = read("src/components/design/Reveal.tsx");

@@ -52,7 +52,8 @@ describe("menus are keyboard-complete", () => {
     const s = read("src/components/studio/StudioStep.tsx");
     expect(s).toContain("aria-controls={`${anchor}-panel`}");
     expect(s).toContain('aria-current={open ? "step" : undefined}');
-    expect(s).toContain('role="region"');
+    expect(s).toContain('aria-label={title}'); // Product41: section is the landmark, no nested region
+    expect(s).not.toContain('role="region"');
   });
 });
 

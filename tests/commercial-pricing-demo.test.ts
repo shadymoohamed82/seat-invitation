@@ -84,7 +84,7 @@ describe("commercial pricing + demo journey", () => {
     expect(page).toContain("`/events/${demo.id}`");
     expect(page).toContain("As organizer");
     // Integrated operation named on the organizer face rows.
-    for (const word of ["seats", "QR", "team"]) {
+    for (const word of ["seats", "Entry code", "team"]) { // Product41: door row names entry code, QR not headline
       expect(page.toLowerCase()).toContain(word.toLowerCase());
     }
     expect(page).toContain('catalogueEntry("wedding")'); // Coherence36 one catalogue

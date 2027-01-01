@@ -17,7 +17,7 @@ describe("design29 public face: spatial night scene, honest proof", () => {
   const page = read("src/app/page.tsx");
   const artefact = read("src/components/design/TwoFaceArtefact.tsx");
   const css = read("src/app/globals.css");
-  const scene = css.slice(css.indexOf("Design32 Lane A"));
+  const scene = css.slice(css.indexOf("perspective: 1100px") - 200); // Product41 dead layer banner deleted
 
   it("scene carries the four real surfaces, side cards decorative", () => {
     expect(count(artefact, "data-night-scene")).toBe(1);
@@ -51,15 +51,14 @@ describe("design29 public face: spatial night scene, honest proof", () => {
     expect(scene).toContain("animation: none");
     // Tokens only in the new scene CSS — no invented hex palette.
     expect(scene).not.toMatch(/#[0-9a-fA-F]{6}/);
-    expect(scene).toContain("var(--scene-sky-top)");
+    expect(scene).toContain("var(--scene-surface)"); // Product41 sky tokens live in tokens.css
     expect(scene).toContain("var(--vivid)");
   });
 
   it("persona doors: bento visuals decorative, worlds separated", () => {
-    expect(count(page, "door-bento")).toBe(2);
-    expect(count(page, "door-visual ")).toBe(2);
-    expect(count(page, "data-entrance=")).toBe(2);
-    expect(page).toContain("sm:col-span-3");
-    expect(page).toContain("sm:col-span-2");
+    expect(count(page, 'p41-door"')).toBe(3); // Product41 photo doors
+    expect(count(page, "<PersonaPhoto")).toBeGreaterThanOrEqual(3);
+    expect(count(page, "data-entrance=")).toBe(3); // Product41: my occasion / organize / company-venue
+    expect(page).toContain('data-entrance="company-venue"');
   });
 });

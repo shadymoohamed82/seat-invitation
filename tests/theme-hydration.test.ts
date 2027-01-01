@@ -97,15 +97,18 @@ describe("first paint: no theme-derived output while data loads", () => {
     expect(html).not.toContain('style="background:');
   });
 
-  it("Dashboard renders nothing tier-0, no inline theme background", () => {
-    // R2-5 tier 0: DelayedLoading renders nothing for 200 ms, then
-    // the shape-true skeleton (pinned in loading-tiers). First
-    // paint therefore carries no theme-derived output at all.
+  it("Dashboard first paint is the shaped skeleton, no theme-derived output", () => {
+    // Product41 stronger (supersedes tier-0 blank): the shaped
+    // skeleton is the first frame — never a blank page — and it
+    // carries no inline theme background or theme-derived copy,
+    // so server/client first paint cannot mismatch on theme.
     const html = renderWithLang(
       React.createElement(Dashboard, { eventId: "e1" }),
     );
-    expect(html).toBe("");
+    expect(html).toContain("skeleton");
+    expect(html).toContain('data-organizer-identity="true"');
     expect(html).not.toContain('style="background:');
+    expect(html).not.toContain("style=");
   });
 
   it("InviteFlow renders nothing tier-0, no inline theme background", () => {

@@ -43,20 +43,19 @@ describe("christmas is a start-from template, not wedding-only", () => {
     expect(CHRISTMAS_START_PATHS[2].href).not.toContain("design=");
   });
 
-  it("band and ribbon both mount the start paths, one primary CTA kept", () => {
+  it("band mounts the start paths, one primary CTA kept; dead ribbon deleted", () => {
     const band = read("src/components/design/ChristmasEdition.tsx");
-    const ribbon = read("src/components/design/EditionRibbon.tsx");
     expect(band).toContain("<ChristmasStartPaths dict={dict} lang={lang} />");
-    expect(ribbon).toContain("<ChristmasStartPaths dict={dict} lang={lang} compact />");
     expect(band.split("data-christmas-cta").length - 1).toBe(1);
     expect(band).not.toContain("btn-primary");
-    expect(ribbon).not.toContain("btn-primary");
+    // Product41 delete-first: EditionRibbon mounted nowhere.
+    expect(() => read("src/components/design/EditionRibbon.tsx")).toThrow();
   });
 
-  it("door edition mark is seasonal like every other surface", () => {
-    const ribbon = read("src/components/design/EditionRibbon.tsx");
-    const mark = ribbon.slice(ribbon.indexOf("export function EditionMark"));
-    expect(mark).toContain("if (!winterEditionInSeason()) return null;");
+  it("edition surfaces are seasonal; no orphan mark component", () => {
+    const band = read("src/components/design/ChristmasEdition.tsx");
+    expect(band).toContain("winterEditionInSeason()");
+    expect(() => read("src/components/design/EditionRibbon.tsx")).toThrow();
   });
 
   it("copy purity: EN keys carry no Arabic, AR keys carry no Latin", () => {

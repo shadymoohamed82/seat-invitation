@@ -98,7 +98,7 @@ describe("P1-E builder + 3D entry: calm, explicit, tappable", () => {
 
   it("builder check-map carries no booking legend", () => {
     const builder = read("src/app/halls/new/HallBuilder.tsx");
-    expect(builder.match(/presentation="canvas"/g)).toHaveLength(2); // canvas: honesty line, no booking legend
+    expect(builder.match(/presentation="canvas"/g)).toHaveLength(1); // Product41 one canvas, no check-map duplicate
   });
 
   it("photo explanation is one honest line, no accuracy claim", () => {
@@ -117,6 +117,7 @@ describe("P1-E builder + 3D entry: calm, explicit, tappable", () => {
     const map = read("src/components/SeatMap.tsx");
     expect(map).toContain('useState<"2d" | "3d">("2d")');
     const chrome = read("src/components/seat-map/SeatMapChrome.tsx");
-    expect(chrome).toContain('onClick={() => setMode("3d")}');
+    expect(chrome).toContain("onClick: () => onMode(m)"); // Product41 explicit 3D tap via mode switch
+    expect(chrome).toContain("onMode={setMode}");
   });
 });

@@ -55,7 +55,7 @@ describe("cohesion22 organizer heart", () => {
     expect(scan).toContain("aria-expanded={typeCodeOpen}");
     const rush = read("src/components/door/DoorRush.tsx");
     // Offline wording only when actually offline; queued-only is honest.
-    expect(rush).toMatch(/\{online\s*\?/);
+    expect(rush).toContain("{(!online || queued > 0) && ("); // Product41: offline/queued honesty band
     expect(rush).toContain("formatPartyPeople");
   });
 

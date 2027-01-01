@@ -295,10 +295,16 @@ describe.skipIf(!HAS_JSDOM)("DoorView camera (v2.22)", () => {
     expect(video!.srcObject).toBe(stream);
     expect(playSpy).toHaveBeenCalled();
     expect(getUserMedia).toHaveBeenCalledTimes(1);
-    // Transform4 D1: width ideal 1280 (cousin's Android must not
-    // hand jsQR a full-res frame), environment camera as before.
+    // Product41 portrait door camera: soft portrait ideals
+    // (960x1280, 3:4) — still capped so jsQR never gets a
+    // full-res frame, environment camera as before.
     expect(getUserMedia).toHaveBeenCalledWith({
-      video: { facingMode: "environment", width: { ideal: 1280 } },
+      video: {
+        facingMode: "environment",
+        width: { ideal: 960 },
+        height: { ideal: 1280 },
+        aspectRatio: { ideal: 0.75 },
+      },
       audio: false,
     });
   });

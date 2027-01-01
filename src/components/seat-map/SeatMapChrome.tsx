@@ -19,6 +19,33 @@ import { HELD_TONE, deepGold } from "./seat-dot";
 import type { useLang } from "../LanguageProvider";
 
 type Dict = ReturnType<typeof useLang>["dict"];
+
+/** One segmented 2D/3D switch for map + 3D view (replaces the
+ *  lone pill / back button pair): both states always visible,
+ *  pressed = fill + weight + aria-pressed, never colour-only.
+ *  The 3D chunk is fetched on intent or tap, never on load. */
+export function HallModeSwitch({ dict, theme, ink, mode, onMode, backLabel, backRef }: {
+  dict: Dict; theme: VenueTheme; ink: string; mode: "2d" | "3d";
+  onMode: (m: "2d" | "3d") => void; backLabel?: string;
+  backRef?: React.RefObject<HTMLButtonElement | null>;
+}) {
+  const btn = (m: "2d" | "3d") => ({
+    type: "button" as const, "aria-pressed": mode === m,
+    className: `min-h-11 rounded-full px-[18px] text-sm ${mode === m ? "font-extrabold" : "font-bold"}`,
+    style: mode === m ? { background: theme.ink, color: theme.surface } : undefined,
+    onClick: () => onMode(m),
+  });
+  return (
+    <span data-hall-mode-switch role="group" aria-label={dict.view3D}
+      className="inline-flex gap-1 rounded-full border p-1"
+      style={{ borderColor: `${theme.gold}88`, color: ink }}>
+      <button {...btn("2d")} ref={backRef} aria-label={`2D · ${backLabel ?? dict.backToMap}`}>2D</button>
+      <button {...btn("3d")} aria-label={`3D · ${dict.view3D}`}
+        onPointerEnter={() => { void import("../hall3d/Hall3D"); }}
+        onFocus={() => { void import("../hall3d/Hall3D"); }}>3D</button>
+    </span>
+  );
+}
 type Box = { x0: number; x1: number; y0: number; y1: number };
 
 export function SeatMapToolbar(props: {
@@ -36,27 +63,10 @@ export function SeatMapToolbar(props: {
     noWebGL, threeDFailed, setMode, setThreeDFailed, zoomedTable,
     setZoomedTable, myTableLabel, tables } = props;
   return (<>
-      {/* Guest-map toolbar (P1-7/P0-7): find-my-table and the
-          zoomed-table readout. The 2D map is the default — 3D
-          loads only when the guest taps it, and the map is one tap
-          back. Nothing here renders on the editor or the picker
-          thumbnails (see guestMode above).
-          3D Option 1: the small 3D pill is GONE from guest maps —
-          the hall step's hero button is the one way in. It stays
-          on view-only HOST maps (dashboard, new-event review),
-          where there is no hero button: removing it there would
-          leave the host preview with no entry at all. */}
       {threeDEnabled && mode === "2d" && (
         <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
           {viewOnly3D && !hideThreeDPill && !noWebGL && !threeDFailed && (
-            <button
-              type="button"
-              onClick={() => setMode("3d")}
-              className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold"
-              style={{ borderColor: `${theme.gold}88`, color: chromeInk }}
-            >
-              {dict.view3D}
-            </button>
+            <HallModeSwitch dict={dict} theme={theme} ink={chromeInk} mode="2d" onMode={setMode} />
           )}
           {myTableLabel && (
             <button
@@ -301,18 +311,18 @@ export function SeatMapLegend(props: {
           style={{ color: chromeInk }}
         >
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-3.5 w-3.5 rounded-full border-2" style={{ backgroundColor: theme.gold, borderColor: deepGold(theme), boxShadow: `inset 0 0 0 2px ${theme.surface}` }} />
+            <svg data-legend-shape="free" viewBox="0 0 24 24" className="h-5 w-5" aria-hidden><path d="M4.5 9 A8.5 8.5 0 0 1 19.5 9" fill="none" stroke={deepGold(theme)} strokeWidth="3.2" strokeLinecap="round" /><circle cx="12" cy="14" r="6.4" fill={theme.gold} stroke={deepGold(theme)} strokeWidth="1.8" /><circle cx="12" cy="14" r="2" fill={theme.surface} /></svg>
             {dict.free}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="relative inline-block h-3.5 w-3.5 rounded-full" style={{ backgroundColor: theme.burgundy }}><span className="absolute left-[15%] right-[15%] top-1/2 h-[2px] -translate-y-1/2 rounded" style={{ background: theme.surface }} /></span>
+            <svg data-legend-shape="booked" viewBox="0 0 24 24" className="h-5 w-5" aria-hidden><path d="M4.5 9 A8.5 8.5 0 0 1 19.5 9" fill="none" stroke={theme.burgundy} strokeWidth="3.2" strokeLinecap="round" /><circle cx="12" cy="14" r="6.4" fill={theme.burgundy} stroke={theme.burgundy} strokeWidth="1.8" /><path d="M8.2 14 H15.8" stroke={theme.surface} strokeWidth="2.2" strokeLinecap="round" /></svg>
             {dict.booked}
           </span>
           {/* Transform2: HELD was a colour with no legend entry —
               state must never be colour-only. Same held tone as
               seatDotColors, ringed like the pulsing held dot. */}
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-3.5 w-3.5 rounded-full border-2 border-dashed" style={{ borderColor: mixHex(HELD_TONE, theme.ink, 0.2) }} />
+            <svg data-legend-shape="held" viewBox="0 0 24 24" className="h-5 w-5" aria-hidden><path d="M4.5 9 A8.5 8.5 0 0 1 19.5 9" fill="none" stroke={mixHex(HELD_TONE, theme.ink, 0.2)} strokeWidth="3.2" strokeLinecap="round" /><circle cx="12" cy="14" r="6.4" fill="none" stroke={mixHex(HELD_TONE, theme.ink, 0.2)} strokeWidth="1.8" strokeDasharray="3 2.2" /></svg>
             {dict.seatStateHeld}
           </span>
           <span className="flex items-center gap-1.5">

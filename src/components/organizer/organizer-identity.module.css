@@ -73,20 +73,17 @@
 }
 .shell.shell :global(.btn-primary:focus-visible),
 .shell.shell :global(.btn-secondary:focus-visible),
-.shell.shell :global(.btn-secondary:focus-visible),
 .shell.shell :global([data-back-link]:focus-visible) {
   outline: 3px solid var(--scene-blue); outline-offset: 3px;
 }
 
 /* Quiet secondaries: cloud pills, never competing vivid. */
 .shell.shell :global(.btn-secondary),
-.shell.shell :global(.btn-secondary),
 .shell.shell :global(.host-action-pill) {
   background: var(--org-cloud); color: var(--chrome-ink);
   border: 1px solid var(--org-line); border-radius: 999px; min-height: 2.75rem;
   font-weight: 700; box-shadow: none;
 }
-.shell.shell :global(.btn-secondary:hover:not(:disabled)),
 .shell.shell :global(.btn-secondary:hover:not(:disabled)),
 .shell.shell :global(.host-action-pill:hover) {
   border-color: var(--vivid-deep); color: var(--chrome-ink); background: var(--org-cloud-soft);

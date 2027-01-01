@@ -182,7 +182,8 @@ describe("Slice B — four objects, accent discipline, Arabic voices, stillness"
     // poster (no ticket stub), graduation certificate frame+stamp.
     expect(objects).toContain('data-part="ribbon"');
     expect(objects).toContain("styles.ribbonCross");
-    expect(objects).toContain("styles.cornerTL");
+        // Product41 stronger: certificate folio fold + date stamp.
+    expect(objects).toContain("styles.folioFold");
     expect(objects).toContain("styles.dateStamp");
     expect(objects).not.toContain("world.ticket");
     expect(objects).not.toContain("world.plaque");

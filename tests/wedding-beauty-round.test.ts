@@ -18,7 +18,7 @@ describe("wedding invitation beauty round", () => {
     expect(tsx).toContain("styles.sealWax");
     expect(tsx).toContain("styles.tapPill");
     expect(css).toContain(".sealWax");
-    expect(css).toContain(".foil");
+    expect(css).not.toContain(".foil"); // Product41 foil layer deleted, wax seal carries it
   });
 
   it("sections are framed arch cards, gallery photos arch-shaped", () => {

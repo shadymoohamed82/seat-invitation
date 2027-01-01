@@ -24,6 +24,30 @@
 
 /* from globals.css */
 :root {
+  /* Product41 scene primitives */
+  --p41-02040f: #02040f;
+  --p41-04081f: #04081f;
+  --p41-060d2e: #060d2e;
+  --p41-081233: #081233;
+  --p41-0a1440: #0a1440;
+  --p41-0a1a05: #0a1a05;
+  --p41-0a1a33: #0a1a33;
+  --p41-0d1b3e: #0d1b3e;
+  --p41-0d1c4e: #0d1c4e;
+  --p41-101f52: #101f52;
+  --p41-12245e: #12245e;
+  --p41-16265e: #16265e;
+  --p41-48617a: #48617a;
+  --p41-aebadd: #aebadd;
+  --p41-c3d9ec: #c3d9ec;
+  --p41-c8f542: #c8f542;
+  --p41-f4f7ff: #f4f7ff;
+  --p41-f8faff: #f8faff;
+  --p41-fff: #fff;
+  --p41-f5c542: #f5c542;
+  --p41-2654c4: #2654c4;
+  --p41-040a23: #040a23;
+  --p41-030618: #030618;
   color-scheme: light;
   /* Brand tokens (v2.23) — the single source of truth for the
    * black + champagne-gold identity in CSS. Venue colours come from
@@ -897,4 +921,18 @@ html.dark {
   --work-ground: var(--chrome-bg); --work-surface: var(--chrome-surface);
   --work-line: var(--chrome-line); --work-radius-control: 12px;
   --work-radius-card: 16px; --work-radius-sheet: 24px;
+}
+
+/* Product41 hero scene: scoped scene vars live in the token
+   home (identity.css only wears them). Invitations are the
+   visible door, the organizer is the core — the scene's deep
+   ground carries both faces. */
+.p41-hero {
+  --scene-ink: var(--p41-f4f7ff); --scene-muted: var(--p41-c3d9ec);
+  --scene-eyebrow: var(--p41-c8f542);
+  --scene-surface: var(--p41-fff); --scene-surface-ink: var(--p41-0a1a33);
+  --scene-surface-muted: var(--p41-48617a); --scene-deep: var(--p41-0d1b3e);
+  --scene-deep-ink: var(--p41-f4f7ff); --scene-deep-muted: var(--p41-aebadd);
+  --scene-arch-line: color-mix(in srgb, var(--p41-f5c542) 75%, transparent);
+  --scene-arch-glow: color-mix(in srgb, var(--p41-f5c542) 28%, transparent);
 }

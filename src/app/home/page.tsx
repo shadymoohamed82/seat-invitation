@@ -29,10 +29,7 @@ import { teamWorkspacesEnabled } from "@/lib/shared/team-mode";
 import { listSharedWithMe } from "@/features/team";
 import ClaimLegacyEvent from "./ClaimLegacyEvent";
 import HomeShared from "./HomeShared";
-import Reveal from "@/components/design/Reveal";
 import HomeBusiness from "./HomeBusiness";
-import { ContextualHint } from "@/components/help";
-import HomeSignedOutAnchors from "./HomeSignedOutAnchors";
 import { redirect } from "next/navigation";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import { authBetterEnabled } from "@/lib/shared/auth-better-mode";
@@ -41,6 +38,7 @@ import { publishHrefFor, safeNextPath } from "@/lib/shared/self-serve-journey";
 import { listUnpublishedDrafts } from "@/features/access";
 import { deriveHomePersona, resolveHomeView } from "@/lib/shared/home-persona";
 import TodayHero from "./TodayHero";
+import cmd from "@/components/organizer/command-center.module.css";
 import { deriveToday } from "./today-model";
 import { loadPreparedCounts } from "./today-data";
 import {
@@ -60,20 +58,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${dict.homeTitle} — ${dict.brand}` };
 }
 
-/**
- * Organizer Home (Phase 4, O2 — Direction 1): a signed-in host's
- * events, upcoming first, past below — Direction B event cards.
- *
- * The public home page (/) stays exactly as it is: the demo hero is
- * the front door for anonymous visitors. This route is the private
- * list for hosts with an account. A visitor without a session gets
- * the sign-in / create-account path plus the claim explanation —
- * never a dead end, never a list: the list is scoped to the account
- * (listVisibleEvents), and an anonymous caller has no scope.
- *
- * Counts are loaded fresh on open (server render, force-dynamic):
- * there is no client fetch, no cache, nothing to go stale.
- */
+/** Organizer home: account-scoped occasions, verdict/needs first. Signed-out = start + sign-in. */
 export default async function OrganizerHomePage({
   searchParams,
 }: {
@@ -98,7 +83,7 @@ export default async function OrganizerHomePage({
   const params = await searchParams;
   if (!sessionLoad.ok) {
     return (
-      <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><WorkGround><main className="room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4">
+      <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><WorkGround><main className={`room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4 ${cmd.root}`}>
         <HostHeader eyebrow={dict.brand} title={dict.homeTitle} slim />
         <HomeLoadFailed dict={dict} retryHref={homeRetryHref(params.view)} />
       </main></WorkGround></OrganizerShell>
@@ -109,7 +94,7 @@ export default async function OrganizerHomePage({
   if (session && nextPath) redirect(nextPath);
 
   return (
-    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><WorkGround><main className="room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><WorkGround><main className={`room-interior core-motion shape-shell shape-home ai-icon-safe-area pt-4 ${cmd.root}`}>
       {!session ? (
         <>
           <HostHeader
@@ -156,19 +141,15 @@ export default async function OrganizerHomePage({
               {dict.homeClaimSignedOut}
             </p>
           </section>
-          {/* Shape S5: signed-out home is start + sign-in, not a
-              second landing. The journey and the halls/templates
-              shells left; professional tools stay one collapsed
-              preview whose rows carry every legacy anchor
-              (#clients #calendar #team #repeat #my-halls
-              #home-templates) as sign-in rows. */}
-          <details data-professional-preview className="card mt-10 p-5">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold [&::-webkit-details-marker]:hidden">
-              {dict.homeProfessionalPreview}
-              <span aria-hidden="true" className="ms-2">⌄</span>
-            </summary>
-          <Reveal><HomeSignedOutAnchors dict={dict} /></Reveal>
-          </details>
+          {/* Signed-out is start + sign-in, not a second landing:
+              professional tools are one quiet line; legacy anchors
+              land here instead of on six marketing cards. */}
+          <p data-professional-preview id="organizer-tools" className="mt-10 scroll-mt-8 text-sm chrome-ink-2">
+            <span id="clients" /><span id="calendar" /><span id="team" /><span id="repeat" />
+            <span id="my-halls" /><span id="home-templates" />
+            {dict.homeProfessionalPreview}{" "}
+            <a href="#signin" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{dict.homeSignInHeading}</a>
+          </p>
           <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <Link href={localizedHref("/help", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterHelp}</Link>
             <Link href={localizedHref("/privacy", lang)} className="quiet-link inline-flex min-h-11 items-center font-semibold">{dict.trustFooterPrivacy}</Link>
@@ -361,7 +342,7 @@ async function SignedInHome({
           asset row is deleted. */}
       <TodayHero today={today} lang={lang} dict={dict} />
 
-      <Reveal><HomeNeedsYou items={needItems} dict={dict} /></Reveal>
+      <HomeNeedsYou items={needItems} dict={dict} />
 
       <HomeShared shared={shared} dict={dict} />
 
@@ -391,24 +372,20 @@ async function SignedInHome({
             noResults: dict.homeNoSearchResults,
             allClients: business ? dict.homeClientLabelAll : undefined,
           }}
-          upcoming={home.upcoming.map((event, i) => ({
+          upcoming={home.upcoming.map((event) => ({
             id: event.id,
             clientLabel: business ? event.clientLabel : null,
             searchText: homeEventSearchText(event),
             node: (
-              <Reveal delay={Math.min(i, 5) * 70}>
-                <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} showClientLabel={business} isNext={today.next?.id === event.id} />
-              </Reveal>
+              <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} showClientLabel={business} isNext={today.next?.id === event.id} />
             ),
           }))}
-          finished={home.past.map((event, i) => ({
+          finished={home.past.map((event) => ({
             id: event.id,
             clientLabel: business ? event.clientLabel : null,
             searchText: homeEventSearchText(event),
             node: (
-              <Reveal delay={Math.min(i, 5) * 70}>
-                <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} showClientLabel={business} />
-              </Reveal>
+              <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} showClientLabel={business} />
             ),
           }))}
           templates={null}
@@ -420,19 +397,16 @@ async function SignedInHome({
       {/* Shape S10 hint, below the occasions it teaches about —
           never between Today and what needs the organizer. One
           at a time, dismissible, never repeats. */}
-      {home.upcoming.length + home.past.length > 0 && (
-        <ContextualHint surface="home" />
-      )}
 
       {business && (
         <section aria-label={dict.homeBusinessNavLabel} className="mt-8">
           <h2 className="chrome-title text-xl">{dict.homeBusinessNavLabel}</h2>
-          <Reveal><HomeBusiness
+          <HomeBusiness
             dict={dict}
             lang={lang}
             events={[...home.upcoming, ...home.past]}
             teamEnabled={teamWorkspacesEnabled()}
-          /></Reveal>
+          />
         </section>
       )}
 

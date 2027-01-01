@@ -44,7 +44,7 @@ describe("sealed first screen: names, date, tap pill without scrolling", () => {
 describe("opened hero: reply before countdown, guest addressed not competing", () => {
   it("wedding reply verb precedes the countdown block", () => {
     expect(wedding.indexOf("data-reply-verb")).toBeLessThan(
-      wedding.indexOf("<CeremonyCountdownLine"),
+      wedding.indexOf("<CeremonyCountdownTiles"),
     );
   });
   it("occasion reply verb precedes the calendar pill", () => {
@@ -112,8 +112,11 @@ describe("sample walk: 44px steps, disabled Next says why", () => {
     expect(sample).toMatch(/samplePreviewRestart[\s\S]{0,0}/);
     expect(sample).toContain("min-h-14 flex-1 rounded-full px-5 py-2.5 text-base font-extrabold"); // restart + next, 56px
   });
-  it("invitation step disabled Next explains the seal tap", () => {
-    expect(sample).toContain("data-sample-next-reason");
+  it("invitation step: seal pill explains the tap once, no duplicate line", () => {
+    // Product41 Lane B: the under-art tap line duplicated the
+    // sealed pill verbatim (and clipped) — deleted; the pill
+    // inside the invitation is the one explanation.
+    expect(sample).not.toContain("data-sample-next-reason");
   });
 });
 

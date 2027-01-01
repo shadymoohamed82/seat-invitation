@@ -38,9 +38,10 @@ describe("agentic5-d screens depth: invitation/door/editor/dashboard", () => {
     const shell = read("src/components/door/door-shell.tsx");
     // Identity33: the door mounts the one identity scope on the
     // same named hook + measure — scope added, hook never lost.
-    expect(shell).toContain(
-      "className={`door-screen mx-auto min-h-dvh max-w-xl px-4 pb-16 pt-4 ${identity.scope}`}", // Design40: verdict ground owns the viewport
-    );
+    // Product41 delete-first: same hook/scope, verdict ground is
+    // full-bleed via viewport padding, no lane CSS module.
+    expect(shell).toContain("door-screen min-h-dvh px-[max(1rem,calc((100vw-36rem)/2))]");
+    expect(shell).toContain("backgroundColor: verdictGround");
     expect(shell).toContain(
       'import identity from "@/components/identity33/identity.module.css"',
     );

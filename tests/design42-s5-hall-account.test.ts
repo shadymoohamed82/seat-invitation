@@ -163,7 +163,7 @@ describe("account home: today → needs (max 3) → occasions → asset rows →
   it("duplication deleted: no standalone team button, hint below occasions", () => {
     expect(signedIn).not.toContain("dict.teamHomeEntry");
     const at = (s: string) => signedIn.indexOf(s);
-    expect(at('id="events"')).toBeLessThan(at("<ContextualHint"));
+    expect(signedIn).not.toContain("<ContextualHint");
     expect(at("<HomeNeedsYou")).toBeLessThan(at('id="events"'));
   });
 

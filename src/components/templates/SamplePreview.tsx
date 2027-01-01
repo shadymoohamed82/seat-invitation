@@ -50,12 +50,27 @@ import identity from "@/components/identity33/identity.module.css";
 // the same pattern as InviteScreen's HallInviteMoment. The real
 // guest ceremony stays statically imported and server-rendered;
 // only this interactive sample preview is client-loaded.
+// Product41 Lane B: the sealed object paints its shape on the
+// FIRST frame — no delayed blank (the old DelayedLoading tier
+// rendered nothing for 200ms+, then a small arch floating in a
+// void; on a slow phone that read as a broken blank page). The
+// skeleton is the sealed invitation's silhouette at full first
+// screen: cover, seal, names, date, tap pill, space reserved so
+// the real ceremony lands without a jump.
 const CeremonyLoading = () => (
-  <DelayedLoading>
-    <div aria-hidden className="mx-auto w-full max-w-[19rem]">
-      <Skeleton className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-[18px]" />
-    </div>
-  </DelayedLoading>
+  <div aria-hidden data-ceremony-skeleton
+    className="mx-auto flex w-full max-w-[30rem] flex-col items-center overflow-hidden rounded-t-[999px] rounded-b-[24px] border px-6 pb-8 pt-10"
+    style={{ minHeight: "calc(100dvh - var(--guest-top, 3.5rem))",
+      borderColor: "var(--chrome-line, rgba(120,100,60,.35))",
+      background: "var(--chrome-surface, #f7f1e3)" }}>
+    <Skeleton className="h-36 w-36 rounded-full" />
+    <Skeleton className="-mt-8 h-[4.5rem] w-[4.5rem] rounded-full" />
+    <Skeleton className="mt-8 h-3 w-44 rounded-full" />
+    <Skeleton className="mt-5 h-14 w-72 max-w-full rounded-2xl" />
+    <Skeleton className="mt-4 h-14 w-56 max-w-full rounded-2xl" />
+    <Skeleton className="mt-6 h-4 w-52 rounded-full" />
+    <Skeleton className="mt-auto h-14 w-full rounded-full" />
+  </div>
 );
 const OccasionSampleCeremony = dynamic(
   () => import("@/components/invite/OccasionSampleCeremony"),
@@ -240,6 +255,16 @@ export default function SamplePreview({
       : worldVars(world) as CSSProperties
     : undefined;
 
+  // Reply/meal/confirmation steps stay INSIDE the world material
+  // (Product41): the guest never falls out of the invitation into
+  // platform chrome mid-reply. Same palette vars as the art.
+  const worldStepStyle: CSSProperties | undefined = world
+    ? { ...worldStyle, background: "var(--w-ground)", color: "var(--w-ink)",
+        border: "1px solid color-mix(in srgb, var(--w-accent) 38%, transparent)",
+        borderRadius: def.key === "graduation" ? 8 : def.key === "birthday" ? 18 : 24,
+        boxShadow: "0 24px 48px -28px rgba(40,24,32,.5)" }
+    : undefined;
+
   // Wedding: the real ceremony inside the wedding world's frame —
   // same ground/motif, no second invitation card competing with it.
   const weddingInvitation = world && def.key === "wedding" && (
@@ -252,6 +277,7 @@ export default function SamplePreview({
       <WeddingSampleCeremony
         designId={designId}
         onOpened={() => setCeremonyOpened(true)}
+        onReply={() => goTo(Math.max(1, steps.indexOf("rsvp")))}
       />
     </div>
   );
@@ -268,6 +294,7 @@ export default function SamplePreview({
       <OccasionSampleCeremony
         occasion={def.key}
         onOpened={() => setCeremonyOpened(true)}
+        onReply={() => goTo(Math.max(1, steps.indexOf("rsvp")))}
       />
     </div>
   );
@@ -341,7 +368,7 @@ export default function SamplePreview({
   ));
 
   return (
-    <div className={`mx-auto w-full max-w-[390px] ${identity.scope}`}>
+    <div className={`mx-auto w-full max-w-[390px] sm:max-w-[30rem] ${identity.scope}`}>
       {/* Art first (art gate): the sealed invitation itself is
           the first thing — no phone frame, badge, dots or step
           label above it. Sample honesty + step chrome sit
@@ -350,28 +377,28 @@ export default function SamplePreview({
         <div className="text-center">
           {step === "invitation" && invitation}
           {step === "rsvp" && (
-            <div className="card mx-auto max-w-sm p-5 text-start" data-sample-reply>
-              <p className="eyebrow chrome-accent-strong">{dict.invitationReplyVerb}</p>
+            <div className="mx-auto max-w-md p-6 text-start" data-sample-reply style={worldStepStyle}>
+              <p className="eyebrow" style={{ color: "var(--w-accent)" }}>{dict.invitationReplyVerb}</p>
               <p className="mt-2 break-words text-xl font-extrabold tracking-tight" dir="auto">{name}</p>
-              <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.worldRsvpLine}</p>
+              <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--w-muted)" }}>{dict.worldRsvpLine}</p>
               <div className="mt-5 grid grid-cols-2 gap-3">
                 {[true, false].map((yes) => (
                   <button key={String(yes)} type="button" onClick={() => setAttending(yes)}
                     aria-pressed={attending === yes}
                     className="min-h-14 rounded-full border-2 px-4 py-3 text-sm font-bold transition"
                     style={attending === yes
-                      ? { borderColor: "var(--chrome-ink)", background: "color-mix(in srgb, var(--w-accent, var(--chrome-ink)) 18%, var(--chrome-surface))", color: "var(--chrome-ink)" }
-                      : { borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}>
+                      ? { borderColor: "var(--w-ink)", background: "var(--w-ink)", color: "var(--w-ground)" }
+                      : { borderColor: "color-mix(in srgb, var(--w-accent) 55%, transparent)", color: "var(--w-ink)" }}>
                     {yes ? (entry.joyfulReply ? dict.samplePreviewAttending : dict.confirmAttendance) : (entry.joyfulReply ? dict.samplePreviewDeclining : dict.filmCantCome)}
                   </button>
                 ))}
               </div>
               {attending === null && (
-                <p className="chrome-ink-2 mt-3 text-center text-sm">{dict.chooseReplyFirst}</p>
+                <p className="mt-3 text-center text-sm" style={{ color: "var(--w-muted)" }}>{dict.chooseReplyFirst}</p>
               )}
               {attending === true && entry.householdParty && (
                 <div className="mt-6 text-center">
-                  <p className="chrome-ink-2 text-sm">{dict.samplePreviewParty}</p>
+                  <p className="text-sm" style={{ color: "var(--w-muted)" }}>{dict.samplePreviewParty}</p>
                   <div className="mt-2 flex items-center justify-center gap-4">
                     <button type="button" aria-label={dict.stepperFewer} className="btn-secondary h-11 w-11 rounded-full font-bold"
                       onClick={() => setParty(Math.max(1, party - 1))}>−</button>
@@ -392,9 +419,9 @@ export default function SamplePreview({
             />
           )}
           {step === "meal" && (
-            <div className="card mx-auto max-w-sm p-5 text-start" data-sample-meal>
+            <div className="mx-auto max-w-md p-6 text-start" data-sample-meal style={worldStepStyle}>
               <h3 className="text-xl font-extrabold tracking-tight">{dict.chooseYourMeal}</h3>
-              <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">{dict.samplePreviewMealWhat}</p>
+              <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--w-muted)" }}>{dict.samplePreviewMealWhat}</p>
               <div className="mt-4 grid grid-cols-2 gap-4">
                 {meals.map((m) => (
                   <button key={m} type="button" onClick={() => setMeal(m)} aria-pressed={meal === m}
@@ -411,9 +438,9 @@ export default function SamplePreview({
           )}
           {(step === "confirmation" || step === "entry-card") && (
             attending === false ? (
-              <div className="card mx-auto max-w-sm p-6" data-sample-declined>
+              <div className="mx-auto max-w-md p-6" data-sample-declined style={worldStepStyle}>
                 <p className="break-words text-xl font-extrabold tracking-tight" dir="auto">{name}</p>
-                <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">{dict.samplePreviewDeclinedWhat}</p>
+                <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--w-muted)" }}>{dict.samplePreviewDeclinedWhat}</p>
               </div>
             ) : (
               <SampleTicket
@@ -446,11 +473,9 @@ export default function SamplePreview({
               style={{ background: i <= at ? "var(--chrome-ink)" : "var(--chrome-line-strong)" }} />
           ))}
         </ol>
-        {step === "invitation" && !canNext && (
-          <p data-sample-next-reason className="chrome-ink-2 mt-3 text-center text-sm font-semibold">
-            {dict.filmTapToOpen}
-          </p>
-        )}
+        {/* No tap line under the art: the sealed pill inside the
+            invitation says it once (Product41 — the duplicated,
+            clipped line under the card is deleted). */}
         {(step !== "invitation" || canNext) && (<div data-sample-next-bar className="sticky bottom-3 z-30 mt-4 flex items-center justify-between gap-3 rounded-full p-1.5" style={{ background: "var(--chrome-surface)", boxShadow: "0 12px 32px -12px rgba(20,16,40,.35), 0 0 0 1px var(--chrome-line)" }}>
           <button type="button" disabled={at === 0} onClick={() => goTo(at - 1)}
             className="quiet-link inline-flex min-h-11 items-center px-3 text-sm font-semibold disabled:opacity-40">{dict.samplePreviewBack}</button>

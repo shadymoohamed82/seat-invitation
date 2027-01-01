@@ -151,82 +151,25 @@ export default function OccasionCeremonySections({
     programme: sections.includes("programme") ? (
   <section data-reveal data-part="section" data-chapter="programme" data-chapter-frame={comp?.chapterFrame ?? "plain"} className={`mt-12 ${frameClass}`} aria-label={onPreviewTap ? dict.designEditProgramme : dict.worldProgrammeTitle} {...tap("programme")}>
     {chapterHead(dict.worldProgrammeTitle)}
-    <ol
-      className={`mx-auto mt-6 ${launch ? "max-w-sm" : "max-w-xs"} text-start ${
-        config.programmeStyle === "ribbon-timeline"
-          ? styles.progRibbon
-          : config.programmeStyle === "henna-trail"
-            ? styles.progTrail
-            : ""
-      }`}
-    >
+    <ol className="mx-auto mt-6 max-w-sm text-start">
       {programme.map((item, i) => (
-        <li
-          key={i}
-          className={launch ? worldStyles.progRow : `relative py-3 ps-8 ${
-            config.programmeStyle === "agenda"
-              ? styles.progAgendaRow
-              : config.programmeStyle === "council"
-                ? styles.progCouncilRow
-                : ""
-          }`}
-        >
-          {launch ? (
-            <>
-              <span className={`${worldStyles.progTime} text-sm`} style={{ color: accentText }}>
-                {occasion === "graduation" && (
-                  <span aria-hidden className={`${worldStyles.progNumeral} me-2`}><span dir="ltr">{i + 1}</span></span>
-                )}
-                {item.time?.trim() ? <SansDigits text={item.time} /> : null}
-              </span>
-              <span className="min-w-0">
-                <span dir="auto" className="block break-words text-[17px] font-semibold leading-snug">{item.label}</span>
-                {item.mapsUrl && (
-                  <a href={item.mapsUrl} target="_blank" rel="noreferrer noopener"
-                    className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-                    style={{ color: accentText }}>
-                    {dict.filmDirections}
-                  </a>
-                )}
-              </span>
-            </>
-          ) : (
-            <>
-          {comp?.chapterFrame === "folio-section" ? (
-            <span aria-hidden className={styles.progNumeral} style={{ color: accentText }}>
-              <span dir="ltr">{i + 1}</span>
-            </span>
-          ) : (config.programmeStyle === "ribbon-timeline" ||
-            config.programmeStyle === "henna-trail" ||
-            config.programmeStyle === "party" ||
-            config.programmeStyle === "gentle") && (
-            comp ? (
-              <span aria-hidden className={`${styles.chapterMarker} ${markerClass} absolute start-0 top-4`} />
-            ) : (
-              <span aria-hidden className="absolute start-0 top-4 text-[9px]" style={{ color: accentText }}>
-                ◆
-              </span>
-            )
-          )}
-          {item.time?.trim() ? (
-            <span className="block text-xs font-bold" style={{ color: accentText }}>
-              <SansDigits text={item.time} />
-            </span>
-          ) : null}
-          <span className={`mt-0.5 block text-lg ${facts}`}>{item.label}</span>
-          {item.mapsUrl && (
-            <a
-              href={item.mapsUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-              style={{ color: accentText }}
-            >
-              {dict.filmDirections}
-            </a>
-          )}
-            </>
-          )}
+        <li key={i} className={worldStyles.progRow}>
+          <span className={`${worldStyles.progTime} text-sm`} style={{ color: accentText }}>
+            {occasion === "graduation" && (
+              <span aria-hidden className={`${worldStyles.progNumeral} me-2`}><span dir="ltr">{i + 1}</span></span>
+            )}
+            {item.time?.trim() ? <SansDigits text={item.time} /> : null}
+          </span>
+          <span className="min-w-0">
+            <span dir="auto" className="block break-words text-[17px] font-semibold leading-snug">{item.label}</span>
+            {item.mapsUrl && (
+              <a href={item.mapsUrl} target="_blank" rel="noreferrer noopener"
+                className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+                style={{ color: accentText }}>
+                {dict.filmDirections}
+              </a>
+            )}
+          </span>
         </li>
       ))}
     </ol>

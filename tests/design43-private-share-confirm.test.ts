@@ -94,7 +94,7 @@ describe("2 · confirm framing: world colour, honest next, account last", () => 
 
   it("studio renders the frame with exactly one primary per state", () => {
     expect(client).toContain("studioConfirmFrame");
-    expect(client).toContain("data-studio-confirm");
+    expect(client).not.toContain("data-studio-confirm"); // Product41: confirm block deleted, publish bar is the one surface
     // Two source primaries, mutually exclusive branches:
     // sign-in-to-save XOR publish. Share's primary is WhatsApp.
     expect(client.match(/btn-primary/g)).toHaveLength(2);

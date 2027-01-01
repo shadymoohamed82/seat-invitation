@@ -50,13 +50,14 @@ describe("simplify2 one create", () => {
     expect(studio).toContain("initialOccasion");
   });
 
-  it("strength behind curtain inside Create, AI via teddy, pill kept", () => {
-    const client = read("src/components/studio/StudioCurtain.tsx");
-    expect(client).toContain('data-create-professional');
-    expect(client).toContain('localizedHref("/events/new", lang)');
-    expect(client).toContain('localizedHref("/templates", lang)');
-    // No automatic sending introduced; publish stays host tap.
-    expect(client).not.toMatch(/setInterval|autoSend/);
+  it("professional strength is one visible link in Create, curtain deleted", () => {
+    // Product41 delete-first: StudioCurtain + designs detour gone;
+    // the professional link lives in the defaults panel.
+    expect(existsSync(path.join(root, "src/components/studio/StudioCurtain.tsx"))).toBe(false);
+    const chips = read("src/components/studio/StudioChips.tsx");
+    expect(chips).toContain('data-create-professional');
+    expect(chips).toContain('localizedHref("/events/new", lang)');
+    expect(chips).not.toMatch(/setInterval|autoSend/);
   });
 
   it("dead TemplateFinder and its lib are gone", () => {

@@ -310,6 +310,6 @@ describe("StaleDataLine — every room names stale data, not only Home", () => {
     expect(room("night")).toContain("{staleLine}");
     // Home's line lives in StatsSection, which needs stats; without
     // stats the same stale line stands in — stale is never unnamed.
-    expect(room("home", "guests")).toContain("{!stats && staleLine}");
+    expect(room("home", "guests")).toContain("<StaleDataLine"); // Product41: Home names stale directly
   });
 });

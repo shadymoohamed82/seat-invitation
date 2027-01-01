@@ -12,7 +12,6 @@
  */
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
 import type { StudioDraft } from "@/lib/shared/studio-draft";
-import type { StudioGuideStepId } from "@/lib/shared/studio-guide";
 
 /** The only two things publishing truly requires. Everything
  *  else — place, words, photo, programme — is the host's
@@ -31,20 +30,24 @@ export function studioMissing(
   return missing;
 }
 
-const NEXT: Record<StudioGuideStepId, StudioGuideStepId | null> = {
-  occasion: "names",
-  names: "look",
-  look: "details",
-  details: "share",
-  share: null,
-};
+/** Preview truth (Product41): the guest renderer needs a name
+ *  and a date before the host has typed theirs, so sample values
+ *  stand in (studioPreviewEvent). Preview data must equal the
+ *  form — where it cannot yet, the stand-in is labelled in the
+ *  caption, never passed off as the host's own. A past date is
+ *  the host's real entry and shows as typed, so it is not a
+ *  stand-in. */
+export type StudioSampleStandIn = "names" | "date";
 
-/** The one next step; share ends at the publish bar. */
-export function studioNextStep(
-  step: StudioGuideStepId,
-): StudioGuideStepId | null {
-  return NEXT[step];
+export function studioSampleStandIns(
+  draft: Pick<StudioDraft, "name" | "date">,
+): StudioSampleStandIn[] {
+  const standIns: StudioSampleStandIn[] = [];
+  if (draft.name.trim() === "") standIns.push("names");
+  if (draft.date === "") standIns.push("date");
+  return standIns;
 }
+
 
 /** Direct manipulation, completed: tapping a part of the
  *  opened invitation lands on the exact field that edits it

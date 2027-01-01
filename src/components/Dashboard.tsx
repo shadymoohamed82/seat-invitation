@@ -9,7 +9,9 @@ import { getHostSecret } from "@/lib/host-client";
 import { ErrorNotice } from "@/components/ui";
 import { useLang } from "@/components/LanguageProvider";
 import HostGate from "./dashboard/HostGate";
-import StatsSection, { NightHeadlineLine, StaleDataLine } from "./dashboard/StatsSection";
+import { CommandCounters, NightHeadlineLine, StaleDataLine } from "./dashboard/StatsSection";
+import { homeFactLine } from "./dashboard/dashboardPlaces";
+import cmd from "@/components/organizer/command-center.module.css";
 import MealCounts from "./dashboard/MealCounts";
 import LinksPanel from "./dashboard/LinksPanel";
 import NightReport from "./dashboard/NightReport";
@@ -22,15 +24,12 @@ import PrintSection from "./dashboard/PrintSection";
 import ApprovalQueue from "./dashboard/ApprovalQueue";
 import DoorSetupChecklist from "./dashboard/DoorSetupChecklist";
 import SeatingSections from "./dashboard/SeatingSections";
-import PublishDraftBanner from "./dashboard/PublishDraftBanner";
 import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { useDashboard } from "./dashboard/useDashboard";
 import DashboardHeader from "./dashboard/DashboardHeader";
 import DemoBanner from "./DemoBanner";
 import HallMapSection from "./dashboard/HallMapSection";
 import DashboardPlace, { RoomMore, useDashboardPlace, useMountedWhenActive } from "./dashboard/DashboardPlace";
-import PhaseLine from "./dashboard/PhaseLine";
-import HallSeatingFold from "./dashboard/HallSeatingFold";
 import InvitationRoom from "./dashboard/InvitationRoom";
 import GuestManager from "./GuestManager";
 import GuestsSummary from "./guests/GuestsSummary";
@@ -40,8 +39,8 @@ import HostMenu from "./host-menu/HostMenu";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
 import WorkGround from "@/components/organizer/WorkGround";
 import { RoomSettings, OptionalNightSettings } from "./dashboard/RoomSettings";
-import { homeFactLine, nightVisible, placeNeedCounts, placeNextSteps, type DashboardPlaceId, type PlaceCaps } from "./dashboard/dashboardPlaces";
-import { AccessRoleBanner, DashboardSkeleton, DeletedView, LoadErrorView, SavedFeedback } from "./dashboard/DashboardStates";
+import { nightVisible, placeNeedCounts, placeNextSteps, type DashboardPlaceId, type PlaceCaps } from "./dashboard/dashboardPlaces";
+import { AccessRoleBanner, DashboardSkeleton, DeletedView, HallSeatingFold, LoadErrorView, PhaseLine, PublishDraftBanner, SavedFeedback } from "./dashboard/DashboardStates";
 export default function Dashboard({ eventId, isDemo = false, publishHref = null }: {
   eventId: string;
   /** True only for the hosted demo event — shows the "Reset demo" button. */
@@ -92,14 +91,11 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   const nextSteps = placeNextSteps({
     phase, hasDoor: caps.hasDoor, eventId, labels: dict,
   });
-  // One print element, Home XOR Night (door-on print lives in Night's More).
   const printSection = <PrintSection event={event} guests={guests} tables={tables} theme={theme}
     hasSeating={d.seating} lastPrint={calm.lastPrint} onPrintPack={() => calm.act("print")}
     calmError={calm.error} onCalmRetry={calm.retry} />;
-  // Stale named in every room (Home via StatsSection); silent while fresh.
-  const staleLine = <StaleDataLine lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale}
-    onRetry={() => void d.load()} staleOnly />;
-  // One report element, Home XOR Night (door-on report lives with the night).
+  // Stale named in every room (silent while fresh); one report, Home XOR Night.
+  const staleLine = <StaleDataLine lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale} onRetry={() => void d.load()} staleOnly />;
   const nightReport = <NightReport event={event} guests={guests} theme={theme} />;
   // Primaries live in-body, so rooms carry no small header voice.
   const placeProps = (placeId: DashboardPlaceId) => ({
@@ -108,7 +104,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   const homePrimary = nextSteps.home!;
   const night = stats ? nightReadiness({ phase, arrived: stats.arrived, expected: stats.confirmed }) : null;
   return (
-    <OrganizerShell><WorkGround>
+    <OrganizerShell><WorkGround><div className={cmd.root}>
     {/* Menu outside <main>: fixed bar/rail vs page flow. First paint never washes out — no whole-page opacity entrance. */}
     <HostMenu eventName={event.name} settingsHref={d.settingsHref}
       duplicateHref={d.duplicateHref} needs={needs} caps={caps}
@@ -131,13 +127,11 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         )}
         {publishHref && <PublishDraftBanner href={publishHref} />}
         {!d.notice && <SavedFeedback savedAt={d.savedAt} />}
-
-            <DashboardPlace {...placeProps("home")}
+        <DashboardPlace {...placeProps("home")}
           verdict={
             <NightHeadlineLine stats={stats} eventDate={event.date}
               hasSeating={d.seating} fallback={<PhaseLine phase={phase} />} />
           }>
-          {stats && <p data-home-fact-line className="chrome-ink-2 mt-1 text-sm leading-relaxed">{homeFactLine(stats, dict)}</p>}
           <ExceptionInbox guests={guests} seatRequests={d.seatRequests}
             eventDate={event.date} eventId={eventId}
             eventName={event.name} hasSeating={d.seating}
@@ -151,10 +145,11 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
             {homePrimary.label}
           </Link>
           {stats && (
-            <StatsSection stats={stats} lastUpdatedAt={d.lastUpdatedAt}
-              pollStale={d.pollStale} onRetry={() => void d.load()} />
+            <div data-home-fact-line aria-label={homeFactLine(stats, dict)}>
+              <CommandCounters stats={stats} />
+            </div>
           )}
-          {!stats && staleLine}
+          <StaleDataLine lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale} onRetry={() => void d.load()} />
           {/* Hall + seating: one fold, legacy hashes open it. */}
           {(caps.hasHall || d.seating) && (
             <HallSeatingFold>
@@ -255,6 +250,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         )}
       </div>
     </main>
-    </WorkGround></OrganizerShell>
+    </div></WorkGround></OrganizerShell>
   );
 }
+

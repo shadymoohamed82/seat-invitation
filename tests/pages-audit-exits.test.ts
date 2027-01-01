@@ -62,7 +62,7 @@ describe("pages audit — no stranded screens, no orphan public pages", () => {
     expect(winterEditionInSeason(new Date(2026, 11, 16))).toBe(true);
     expect(winterEditionInSeason(new Date(2026, 6, 16))).toBe(false);
     expect(winterEditionInSeason(new Date(2027, 0, 10))).toBe(true);
-    expect(read("src/components/design/EditionRibbon.tsx")).toContain("winterEditionInSeason()");
+    expect(() => read("src/components/design/EditionRibbon.tsx")).toThrow(); // dead file deleted
     expect(read("src/components/design/ChristmasEdition.tsx")).toContain("winterEditionInSeason()");
   });
 });

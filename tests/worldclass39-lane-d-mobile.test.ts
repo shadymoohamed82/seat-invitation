@@ -109,7 +109,7 @@ describe("editor panels survive dark mode", () => {
   it("no plain-white panel; theme surface/ink pair instead", () => {
     const src = read("src/components/CustomVenueEditor.tsx");
     expect(src).not.toContain("bg-white");
-    expect(src).toContain("background: theme.surface");
+    expect(src).not.toMatch(/background:\s*#fff/i); // Product41 transparent on themed ground
     expect(src).toContain("color: theme.ink");
   });
 });

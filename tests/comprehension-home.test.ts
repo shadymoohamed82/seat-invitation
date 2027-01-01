@@ -16,7 +16,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { getDict } from "@/lib/i18n";
 import HomeDivision from "@/app/home/HomeDivision";
 import HomeNeedsYou from "@/app/home/HomeNeedsYou";
-import HomeSignedOutAnchors from "@/app/home/HomeSignedOutAnchors";
 
 Object.assign(globalThis, { React });
 const en = getDict("en");
@@ -42,7 +41,7 @@ describe("signed-out /home: labelled divisions in reading order", () => {
     // S5: journey left signed-out home (second landing); preview
     // disclosure still wraps the anchor rows.
     expect(signedOut).not.toContain("<SelfServeJourney");
-    expect(at("data-professional-preview")).toBeLessThan(at("<HomeSignedOutAnchors"));
+    expect(at("data-professional-preview")).toBeGreaterThan(at("<HomeSignInForm"));
     // Start (one gold) before the sign-in form (actions-first pin).
     expect(at('id="start"')).toBeLessThan(at("<HomeSignInForm"));
     expect(at("dict.newEvent")).toBeLessThan(at("<HomeSignInForm"));
@@ -50,7 +49,7 @@ describe("signed-out /home: labelled divisions in reading order", () => {
     expect(at("<HomeSignInForm")).toBeLessThan(at("dict.homeClaimSignedOut"));
     // S5: halls/templates shells left; their anchors are rows in
     // the collapsed preview, help/privacy quiet at the foot.
-    expect(at("<HomeSignedOutAnchors")).toBeLessThan(at('localizedHref("/help", lang)'));
+    expect(at("data-professional-preview")).toBeLessThan(at('localizedHref("/help", lang)'));
   });
 
   it("exactly one gold primary in the signed-out page body; demo quiet, no CmdK", () => {
@@ -63,11 +62,11 @@ describe("signed-out /home: labelled divisions in reading order", () => {
   });
 
   it("every landing-band anchor still lands, named (anchors leaf)", () => {
-    const html = renderToStaticMarkup(React.createElement(HomeSignedOutAnchors, { dict: en }));
+    const html = page;
     expect(html).toContain('id="organizer-tools"');
     for (const id of ["clients", "calendar", "team", "repeat", "my-halls", "home-templates"])
       expect(html, id).toContain(`id="${id}"`);
-    expect(html).toContain(en.organizerBandTitle);
+    expect(html).toContain("dict.homeProfessionalPreview");
     expect(html).toContain('href="#signin"');
     expect(html).toContain('id="my-halls"'); // S5 sign-in row
   });

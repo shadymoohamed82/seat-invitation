@@ -44,23 +44,21 @@ describe("rebuild38 public header/footer", () => {
 describe("rebuild38 landing", () => {
   const page = read("src/app/page.tsx");
 
-  it("bento duplication deleted; three steps, nothing-sent once", () => {
+  it("bento and how-it-works deleted; nothing-sent once in subline", () => {
     expect(count(page, "data-bento-proof")).toBe(0);
     expect(count(page, "bento-tile")).toBe(0);
-    expect(count(page, "data-how-it-works")).toBe(1);
-    expect(count(page, "data-nothing-sent")).toBe(1);
-    expect(page).toContain("Pick your occasion");
-    expect(page).toContain("Make it yours, share one link");
-    expect(page).toContain("Replies land beside a name");
-    expect(page).toContain("اختار مناسبتك");
+    expect(count(page, "data-how-it-works")).toBe(0);
+    expect(count(page, "nothing is ever sent for you")).toBe(1);
+    expect(count(page, "مفيش حاجة بتتبعت مكانك")).toBe(1);
     // Sample numbers stay labelled sample, never invented proof.
     expect(page).toContain("sample night");
     expect(page).not.toMatch(/trusted by|testimonial|rated \d/i);
   });
 
-  it("one primary step and two persona doors survive the cut", () => {
+  it("one primary step and three persona doors survive the cut", () => {
     expect(count(page, 'data-entrance="invitations"')).toBe(1);
     expect(count(page, 'data-entrance="organizing"')).toBe(1);
+    expect(count(page, 'data-entrance="company-venue"')).toBe(1);
     expect(page).toContain("data-utility-guest");
     expect(page).toContain("data-utility-door");
   });

@@ -1,25 +1,16 @@
 "use client";
 
-/**
- * Sealed object — the wedding guest's first thing, per world
- * (Invite35): a linen envelope with its flap and a pressed
- * flower / instant print; velvet panels under string lights
- * and a rose arch; a mashrabiya shadow over a dusk horizon;
- * Winter Arch preserved. Guest name before opening, names the
- * one distinct element, one tap opens (tap again while opening
- * skips straight in). Pure presentation; the parent owns state,
- * music and the opening ritual. Preview = published: the same
- * component the studio shows is the one guests tap.
- */
+/** Sealed object: names/date/place/seal, one tap opens.
+ *  Pure presentation; parent owns state and music. */
 import type { CSSProperties, RefObject } from "react";
 import Image from "next/image";
 import { SansDigits } from "@/components/ui";
 import type { Dict } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
 import { sealInitials } from "@/components/wedding-film/film-sections";
-import type { CeremonyPhoto, WeddingWorldId } from "./ceremony-logic";
+import { formatCeremonyDate, type CeremonyPhoto, type WeddingWorldId } from "./ceremony-logic";
 import { focalObjectPosition } from "@/lib/shared/photo-focal";
-import { PressedFlower, WorldDivider, WorldSealedMaterial } from "./wedding-worlds";
+import { WorldDivider, WorldSealedMaterial } from "./wedding-worlds";
 import styles from "./wedding-ceremony.module.css";
 
 export const WORLD_CLASS: Record<WeddingWorldId, string> = {
@@ -31,7 +22,7 @@ export const WORLD_CLASS: Record<WeddingWorldId, string> = {
 
 export default function WeddingSealedEnvelope({
   cover, world, opening, theme, gold, nameFont, eventName, date,
-  locale, guestName, dict, vars, layout, designId, seal, motif,
+  locale, guestName, venueText, dict, vars, layout, designId, seal, motif,
   musicSrc, audioRef, onOpen,
 }: {
   cover?: CeremonyPhoto;
@@ -44,6 +35,8 @@ export default function WeddingSealedEnvelope({
   date: Date;
   locale: string;
   guestName?: string;
+  /** Place on the cover (names/date/place/seal in first screen). */
+  venueText?: string | null;
   dict: Dict;
   vars: CSSProperties;
   layout?: string;
@@ -104,12 +97,6 @@ export default function WeddingSealedEnvelope({
                 className={`${styles.archPhoto} aspect-[4/5] object-cover ${dusk ? "w-48" : "w-36"}`}
                 style={{ objectPosition: focalObjectPosition(cover) }} />
             )
-          ) : world === "linen" ? (
-            <span className={`${styles.pressedCard} flex w-40 items-end justify-center px-2 pb-1 pt-2`}>
-              <span className="block w-14 -rotate-12 opacity-80"><PressedFlower className="w-full" /></span>
-              <PressedFlower className={styles.pressedFlower} />
-              <span className="block w-14 rotate-12 opacity-80"><PressedFlower className="w-full" /></span>
-            </span>
           ) : winter ? (
             <span className="relative block h-32 w-56 overflow-hidden">
               <svg viewBox="0 0 320 208" preserveAspectRatio="xMidYMax meet"
@@ -119,12 +106,9 @@ export default function WeddingSealedEnvelope({
                 <path d="M64 208V110a96 78 0 0 1 192 0v98" strokeWidth="1.1" opacity=".45" />
                 <path d="M92 208V118a68 58 0 0 1 136 0v90" strokeWidth="1" opacity=".3" />
               </svg>
-              <span aria-hidden className={`${styles.sparkles} absolute inset-0`} />
               <span className={`${styles.veil} absolute inset-0`} />
             </span>
-          ) : (
-            <span aria-hidden className="block h-16" />
-          )}
+          ) : null}
         </span>
 
         <span aria-hidden data-part="seal" className={`${styles.seal} relative z-10 -mt-8`}>
@@ -149,11 +133,14 @@ export default function WeddingSealedEnvelope({
         </span>
         <span className={`${styles.dateLine} relative z-[2] mt-3 text-[15px]`}>
           <bdi>
-            {date.toLocaleDateString(locale, {
-              weekday: "long", day: "numeric", month: "long", year: "numeric",
-            })}
+{formatCeremonyDate(date, locale)}
           </bdi>
         </span>
+        {venueText && (
+          <span data-part="venue" className={`${styles.venueLine} relative z-[2] mt-2`} style={{ color: theme.muted }}>
+            <bdi>{venueText}</bdi>
+          </span>
+        )}
         {guestName && (
           <span data-sealed-addressee dir="auto"
             className="relative z-[2] mt-3 max-w-full break-words text-lg font-bold">

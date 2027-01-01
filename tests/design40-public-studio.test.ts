@@ -23,7 +23,6 @@ const OWNED = [
   "src/components/studio/StudioChips.tsx",
   "src/components/studio/StudioDetails.tsx",
   "src/components/studio/StudioGuestTest.tsx",
-  "src/components/studio/StudioCurtain.tsx",
 ];
 
 /**
@@ -61,15 +60,17 @@ describe("design40 public/studio shape system", () => {
     expect(owned).toContain("sys-card");
   });
 
-  it("one vivid primary per owned screen; studio next steps are secondary", () => {
+  it("one vivid primary per owned screen; studio steps carry no buttons", () => {
     const pricing = read("src/app/pricing/page.tsx");
     expect(pricing.split("btn-primary").length - 1).toBe(1);
     const confirm = read("src/components/studio/StudioConfirm.tsx");
     // sign-in OR publish branch renders one primary, never both
     expect(confirm).toContain("signInHref ?");
     const step = read("src/components/studio/StudioStep.tsx");
+    // Product41: Next-button surface deleted; step summaries
+    // carry no button classes at all.
     expect(step).not.toContain("btn-primary");
-    expect(step).toContain("btn-secondary");
+    expect(step).not.toContain("btn-secondary");
   });
 
   it("kill blank canvas: intent picker + editable sample + share card truth", () => {

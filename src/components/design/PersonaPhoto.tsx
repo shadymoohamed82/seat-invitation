@@ -19,6 +19,8 @@ import Atmosphere, { type AtmospherePersona } from "./Atmosphere";
  *  dressed as a baby shower would be a lie). Provenance for all
  *  ten: docs/imagery-licences.md. The Atmosphere SVG underlay
  *  stays the graceful fallback under every photo. */
+/* "organizer" is deliberately absent: own Atmosphere art only,
+   never another persona's photo (conferences included). */
 export const PERSONA_PHOTO: Partial<Record<AtmospherePersona, string>> = {
   hero: "/imagery/halls.jpg",
   weddings: "/imagery/weddings.jpg",

@@ -19,6 +19,7 @@ import { PlateIcon } from "@/components/icons";
 import type { Event, Guest, HallFeature, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 import { worldCtaStyle } from "./world-cta";
+import { formatCeremonyDate } from "./ceremony-logic";
 
 export default function ConfirmStep({
   event,
@@ -173,6 +174,14 @@ export default function ConfirmStep({
       </h2>
       <p data-addressee dir="auto" className="mt-2 break-words text-center text-lg font-bold [overflow-wrap:anywhere]">
         {dict.ceremonyForGuest.replace("{name}", guest.name)}
+      </p>
+      {/* In-world continuity: the occasion + its one date format
+          ride into the reply, so confirming never feels like
+          leaving the invitation for a form. */}
+      <p className="mt-1 text-center text-sm font-semibold" style={{ color: theme.muted }}>
+        <bdi dir="auto">{event.name}</bdi>
+        {" · "}
+        <bdi>{formatCeremonyDate(new Date(event.date), lang === "ar" ? "ar-EG" : "en-US")}</bdi>
       </p>
       {notice && (
         <ErrorNotice

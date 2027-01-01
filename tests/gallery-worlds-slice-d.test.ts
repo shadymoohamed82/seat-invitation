@@ -97,7 +97,7 @@ describe("occasions door + persona doors wear their worlds (slice D)", () => {
 describe("gallery choice diet (slice D)", () => {
   it("all-gallery grouped by family on a shelf; persona lead + shelf", () => {
     const page = read("src/app/templates/page.tsx");
-    for (const needle of ["gallery-shelf", // S3 launch-4 shelf
+    for (const needle of ["p41-gallery", // full worlds gallery
       "catalogueForPersona", "TemplateLiveCard", "sampleHrefFor"]) {
       expect(page).toContain(needle);
     }
@@ -125,9 +125,12 @@ describe("gallery choice diet (slice D)", () => {
   it("slice D CSS: shapes per layout, shelf, reduced motion", () => {
     const css = read("src/app/globals.css");
     for (const needle of [".ds-occ-thumb-arch", ".ds-occ-thumb-pattern",
-      ".ds-occ-thumb-cloud", ".gallery-shelf", ".world-panel",
+      ".ds-occ-thumb-cloud", ".world-panel",
       ".ds-door-motif", "prefers-reduced-motion"]) {
       expect(css).toContain(needle);
     }
+    // Product41: shelf layer deleted, p41-gallery replaces it.
+    expect(css).not.toContain(".gallery-shelf");
+    expect(read("src/app/identity.css")).toContain(".p41-gallery");
   });
 });

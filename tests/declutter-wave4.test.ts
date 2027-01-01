@@ -79,7 +79,7 @@ describe("door surfaces stay decluttered (structural)", () => {
   it("gallery: persona view filters starters, switch is quiet + below", () => {
     const page = read("src/app/templates/page.tsx");
     // S3: one key source; chips/finder/switch wall all gone.
-    expect(page).toContain("galleryKeysForPersona");
+    expect(page).toContain("catalogueForPersona(persona)"); // Product41 one catalogue, persona-filtered
     expect(page).not.toContain("doorSwitchTitle");
     expect(page).not.toContain("TemplateFinder");
     // Exactly one gold primary style site for the starter action

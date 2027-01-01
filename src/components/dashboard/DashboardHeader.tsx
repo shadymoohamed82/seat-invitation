@@ -73,10 +73,10 @@ export default function DashboardHeader({
       </div>
       <div className="flex min-h-11 w-full items-center gap-x-3">
         <div className="min-w-0 flex-1">
-          <h1 style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} className="chrome-title min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[17px] leading-[22px]" title={demoEventName(event.id, event.name, lang)}>
+          <h1 data-dashboard-event-name className="chrome-title min-w-0 break-words text-[17px] leading-[22px] [overflow-wrap:anywhere]">
             <SansDigits text={demoEventName(event.id, event.name, lang)} />
           </h1>
-          <p className="chrome-ink-2 min-w-0 truncate text-[13px] leading-[18px]">
+          <p className="chrome-ink-2 min-w-0 break-words text-[13px] leading-[18px] [overflow-wrap:anywhere]">
             {venue ? <>{venueLine(venue, lang)} · </> : null}
             <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
           </p>

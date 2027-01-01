@@ -1,22 +1,12 @@
 "use client";
 
-/**
- * The invitation masthead for the ONE general link (market
- * journey, Shady 2026-12-14: the wedding invitation couples send
- * to everyone must look like an invitation before it looks like
- * a form). When the couple enabled the wedding film, the film IS
- * the invitation and this never renders; when they did not —
- * the default — the guest still opens a ceremony: arch hairline,
- * the couple's names in script, their own invitation words, the
- * date as a masthead numeral, a quiet countdown, and the place.
- * Nothing here needs host data beyond what the event already
- * carries; absent pieces (no invite text, no venue, no photo)
- * leave clean absence, never a ghost shell.
- */
-import Image from "next/image";
+/** Masthead for non-ceremony events: names, one date format,
+ *  place, reply verb. Place photo lives in the hall moment /
+ *  location chapter below — never duplicated here. */
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
-import { formatEventTime, venueLine, venueName } from "@/lib/i18n-client";
+import { formatEventTime, venueLine } from "@/lib/i18n-client";
+import { formatCeremonyDate } from "./ceremony-logic";
 import { isConfirmationOccasion } from "@/lib/shared/persona-defaults";
 import { eyebrowGold, type Event, type Venue, type VenueTheme } from "@/lib/types";
 import { FilmCountdown } from "@/components/wedding-film/WeddingFilmSection";
@@ -46,12 +36,6 @@ export default function InvitationMasthead({
   const { dict, lang } = useLang();
   const date = new Date(event.date);
   const locale = lang === "ar" ? "ar-EG" : "en-US";
-  const dayNumeral = date.toLocaleDateString(locale, { day: "numeric" });
-  const monthYear = date.toLocaleDateString(locale, {
-    month: "long",
-    year: "numeric",
-  });
-  const weekday = date.toLocaleDateString(locale, { weekday: "long" });
   const timeStr = formatEventTime(date, lang);
   const gold = eyebrowGold(theme);
   // Slice B: a company dinner or conference that chose one
@@ -118,9 +102,7 @@ export default function InvitationMasthead({
           Arabic order reads weekday, day, month — never garbled. */}
       <div className="mt-7">
         <p className={styles.dateBold}>
-          <bdi>{weekday}</bdi>
-          {" · "}
-          <bdi>{dayNumeral} {monthYear}</bdi>
+          <bdi>{formatCeremonyDate(date, locale)}</bdi>
           {" · "}
           <span dir="ltr">{timeStr}</span>
         </p>
@@ -147,23 +129,6 @@ export default function InvitationMasthead({
       >
         {dict.invitationReplyVerb}
       </a>
-      )}
-      {venue?.photo && (
-        <figure className="relative mx-auto mt-9 aspect-[16/10] overflow-hidden rounded-xl">
-          <Image
-            src={venue.photo}
-            alt={venueName(venue, lang)}
-            width={800}
-            height={500}
-            loading="lazy"
-            unoptimized={venue.photo.startsWith("data:")}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="photo-scrim absolute inset-0" aria-hidden />
-          <figcaption className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
-            {dict.thePlace} · <bdi>{venueName(venue, lang)}</bdi>
-          </figcaption>
-        </figure>
       )}
     </div>
   );

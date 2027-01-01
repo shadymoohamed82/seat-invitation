@@ -170,7 +170,6 @@ describe("sample/link/editor parity roots", () => {
     for (const file of [
       "src/components/design/ChristmasEdition.tsx",
       "src/components/design/ChristmasStartPaths.tsx",
-      "src/components/design/EditionRibbon.tsx",
       "src/app/home/TodayHero.tsx",
       "src/components/new-event/EventDetails.tsx",
     ]) {

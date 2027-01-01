@@ -8,7 +8,7 @@ const reveal = read("src/components/design/Reveal.tsx");
 describe("live defects lane A", () => {
   it("1 organizer visible in hero eyebrow EN/AR, not wedding-only", () => {
     // Design40 eyebrow: celebrations AND the people who run them.
-    expect(page).toContain("For celebrations and the people who run them");
+    expect(page).toContain("Celebrations, run calmly"); // Product41 eyebrow pill, one line on phones
     expect(page).toContain("مناسبات تُدار بهدوء");
   });
   it("2/3/6 no duplicate pricing teaser; demo bounded to one guest + one organizer proof", () => {
@@ -33,8 +33,10 @@ describe("live defects lane A", () => {
     expect(css).toContain("lane-a: hero never blank");
   });
   it("5 template shelf rows align start actions, hero heights equal", () => {
-    expect(css).toContain("lane-a: template shelf alignment");
-    expect(css).toMatch(/\.gallery-shelf \.template-live \{[^}]*grid-template-rows: auto 1fr auto/);
+    // Product41 delete-first: gallery-shelf layer deleted, the
+    // p41 gallery grid is the one shelf grammar.
+    expect(css).not.toContain(".gallery-shelf");
+    expect(read("src/app/identity.css")).toContain(".p41-gallery");
   });
   it("teddy pill cannot run off-screen or under the disc", () => {
     expect(css).toContain("lane-a: teddy pill safe-area");

@@ -77,12 +77,13 @@ describe("CSS gates: transform/opacity only, stills visible", () => {
     expect(css).toContain(".envelope:active .seal");
     expect(css).toContain("ceremony-seal-crack");
     expect(css).toContain("perspective: 900px");
-    // Invite35: each world opens by its own material move
-    // (linen flap, velvet panels, mashrabiya slide); no flap
-    // diagonals, no rotateX fold; the seal crack carries it.
+    // Each world opens by its own material move (linen flap;
+    // kosha stage arch, velvet panels deleted Product41 — the
+    // gradient band read cheap); mashrabiya deleted, seal crack carries.
     expect(css).toContain(".linenFlapOpening");
-    expect(css).toContain(".velvetOpening");
-    expect(css).toContain(".mashrabiyaOpening");
+    expect(css).not.toContain(".velvetOpening");
+    expect(css).not.toContain(".velvetPanel");
+    expect(css).not.toContain("mashrabiya");
     // The one rotateX is the linen flap lift, exact.
     expect(css).toContain(".linenFlapOpening { transform: rotateX(-74deg);");
     expect(css).toContain("@keyframes ceremony-seal-crack");

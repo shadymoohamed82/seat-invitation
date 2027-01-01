@@ -146,11 +146,13 @@ export default function StudioDetails({
           }}
         />
       </div>
-      {/* Declutter r2: programme/sections summary-then-detail. */}
-      <details id="studio-field-programme" data-studio-programme-details className={`${ring("studio-field-programme")} pt-2`}>
-        <summary className="sys-label flex min-h-11 cursor-pointer items-center">{dict.filmProgramme} <span className="sys-muted ms-2 font-normal">· {copy.optional}</span></summary>
+      {/* Product41: programme is a visible editor tool, not a
+          closed disclosure inside a closed step — the dnd-kit
+          rows, drag handle and add action are on the surface. */}
+      <section id="studio-field-programme" data-studio-programme aria-label={dict.filmProgramme} className={`${ring("studio-field-programme")} pt-2`}>
+        <p className="sys-label">{dict.filmProgramme} <span className="sys-muted font-normal">· {copy.optional}</span></p>
         <div className="space-y-4 pt-2">
-      <p className="sys-small sys-muted">{dict.filmProgrammeWhat}</p>
+      <p className="sys-small sys-muted">{dict.filmProgrammeWhat} {copy.dragHint}</p>
       <ProgrammeOrder
         program={draft.program}
         onChange={(program) => set({ program })}
@@ -202,7 +204,7 @@ export default function StudioDetails({
             </li>
           );
         })}
-      </ul></div></details>
+      </ul></div></section>
     </>
   );
 }

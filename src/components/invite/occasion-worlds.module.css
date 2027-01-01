@@ -51,13 +51,6 @@ html[dir="rtl"] .facts {
 }
 .world > * { position: relative; z-index: 1; }
 
-.worldEngagement {
-  color: var(--occ-ink);
-  background:
-    radial-gradient(380px 300px at 50% -30px, #fff0d6, transparent 58%),
-    radial-gradient(340px 340px at 95% 100%, #e87aa5, transparent 58%),
-    linear-gradient(180deg, #fff3e8, #ffd9e6 58%, #f4a9c4);
-}
 .worldBirthday {
   color: #fff8ec;
   background:
@@ -69,13 +62,6 @@ html[dir="rtl"] .facts {
     radial-gradient(circle at 10% 82%, #ff8ac2 0 5px, transparent 6px),
     radial-gradient(420px 340px at 90% -5%, #ffb03a, transparent 58%),
     linear-gradient(165deg, #ff5a3c, #f43f5e 68%, #c81e5b);
-}
-.worldGraduation {
-  color: var(--occ-ink);
-  background:
-    radial-gradient(420px 300px at 50% -50px, #6d4bd8, transparent 62%),
-    radial-gradient(320px 320px at 95% 105%, #2a1a6e, transparent 60%),
-    linear-gradient(180deg, #1d1445, #100a2e 75%);
 }
 /* A confirmed host design re-skins the material from its own
    palette vars — the world's silhouette stays, its colours are
@@ -174,34 +160,6 @@ html[dir="rtl"] .worldGraduation .chapterTitle {
 }
 .worldEngagement .chapterTitle { font-weight: 800; }
 
-/* Date furniture: warm ticket (birthday) / lavender plaque
-   (graduation) / quiet line under the arch (engagement). */
-.ticket {
-  color: #571f10;
-  background: linear-gradient(155deg, #fff8ec, #ffe3b8);
-  border-radius: 18px;
-  padding: 1.15rem 1.1rem 1rem;
-  transform: rotate(-1deg);
-  box-shadow: 0 18px 34px -20px rgba(87, 31, 16, 0.65);
-  border-top: 2px dashed rgba(184, 58, 30, 0.55);
-}
-html[dir="rtl"] .ticket { transform: rotate(1deg); }
-.plaque {
-  color: #1d1445;
-  background: linear-gradient(150deg, #e6dcff, #c9b8ff);
-  border-radius: 14px;
-  padding: 1.05rem 1.1rem 0.95rem;
-  box-shadow: 0 18px 36px -20px rgba(109, 75, 216, 0.9);
-}
-
-/* Quiet countdown: one calm facts line, no ticking theatre. */
-.quietCount {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700; letter-spacing: 0.02em;
-  white-space: nowrap; font-size: 0.92em;
-}
-html[dir="rtl"] .quietCount { letter-spacing: 0; }
-
 /* ——— Chapters in the world's material ——— */
 .world [data-chapter]:not([data-chapter="close"]) {
   border-radius: 20px;
@@ -240,27 +198,6 @@ html[dir="rtl"] .progNumeral {
   font-family: "Noto Kufi Arabic", system-ui, sans-serif; font-weight: 800;
 }
 
-/* Signature moves, once: rings lock, confetti settles, crest
-   glow breathes in. Then stillness. */
-.ringL { animation: occ-ring-l 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.ringR { animation: occ-ring-r 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes occ-ring-l { from { transform: translateX(-7px); } to { transform: translateX(0); } }
-@keyframes occ-ring-r { from { transform: translateX(7px); } to { transform: translateX(0); } }
-.confettiBurst { animation: occ-burst 640ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: center; }
-@keyframes occ-burst {
-  from { opacity: 0; transform: scale(0.6) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-.stageGlow { animation: occ-stage 760ms ease-out both; }
-@keyframes occ-stage {
-  from { opacity: 0.35; filter: drop-shadow(0 0 0 rgba(201, 184, 255, 0)); }
-  to { opacity: 1; filter: drop-shadow(0 0 14px rgba(201, 184, 255, 0.65)); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ringL, .ringR, .confettiBurst, .stageGlow { animation: none; }
-  .ticket, html[dir="rtl"] .ticket { transform: none; }
-}
 
 /* Design40: sealed object + opened hero own the first screen;
    one 56px pill at the foot (JSX), chapters one compact scroll. */
@@ -271,3 +208,63 @@ html[dir="rtl"] .progNumeral {
   .world [data-occasion-sealed], .world [data-part="card"] {
     min-height: min(calc(100dvh - var(--guest-top, 7.5rem)), 52rem); }
 }
+
+/* Product41 Lane B — scene + countdown furniture + bigger names.
+   Scene SVG sits behind words (z 0); the card content rides z 1. */
+.sceneTop {
+  position: absolute; inset: 0 0 auto 0; inline-size: 100%;
+  block-size: 21rem; pointer-events: none; z-index: 0;
+}
+.worldBirthday .sceneTop { block-size: 14rem; }
+.worldEngagement {
+  color: var(--occ-ink);
+  background:
+    radial-gradient(420px 320px at 50% -40px, #fff6da, transparent 58%),
+    radial-gradient(380px 380px at 96% 102%, #e87aa5, transparent 58%),
+    radial-gradient(320px 300px at 2% 100%, #cfe3c2, transparent 60%),
+    linear-gradient(180deg, #fff3e8, #ffd9e6 56%, #f2a3bf);
+}
+.worldGraduation {
+  color: var(--occ-ink);
+  background:
+    radial-gradient(460px 330px at 50% -60px, #7a58e0, transparent 62%),
+    radial-gradient(340px 340px at 96% 106%, #2a1a6e, transparent 60%),
+    radial-gradient(280px 260px at 0% 88%, #3b2783, transparent 62%),
+    linear-gradient(180deg, #221757, #100a2e 78%);
+}
+.nameRose { --ns: clamp(3.7rem, 17vw, 5rem); }
+html[dir="rtl"] .nameRose { --ns: clamp(3.1rem, 14.5vw, 4.2rem); }
+.namePoster { --ns: clamp(3.3rem, 15.5vw, 4.7rem); }
+html[dir="rtl"] .namePoster { --ns: clamp(3.2rem, 15vw, 4.4rem); }
+.nameCrest { --ns: clamp(2.3rem, 10.5vw, 3.2rem); }
+html[dir="rtl"] .nameCrest { --ns: clamp(2.7rem, 12.5vw, 3.7rem); }
+/* Countdown tiles in each world's furniture. */
+.countTiles {
+  display: flex; gap: 0.65rem; justify-content: center; flex-wrap: nowrap;
+}
+.countTilesStart { justify-content: flex-start; }
+.countTile {
+  display: flex; flex-direction: column; align-items: center; gap: 0.15rem;
+  min-inline-size: 4.6rem; padding: 0.7rem 0.6rem 0.55rem;
+  font-variant-numeric: tabular-nums;
+}
+.countTile b { font-size: 1.55rem; line-height: 1; font-weight: 800; }
+.countTile span { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+html[dir="rtl"] .countTile span { letter-spacing: 0; text-transform: none; font-size: 0.82rem; }
+.worldEngagement .countTile {
+  border-radius: 999px 999px 12px 12px; color: #571c33;
+  background: linear-gradient(180deg, rgba(255,248,236,.85), rgba(255,217,230,.55));
+  border: 1px solid color-mix(in srgb, var(--occ-accent) 38%, transparent);
+}
+.worldBirthday .countTile {
+  border-radius: 14px; color: #571f10;
+  background: linear-gradient(155deg, #fff8ec, #ffe3b8);
+  border-top: 2px dashed rgba(184,58,30,.55);
+  box-shadow: 0 14px 28px -18px rgba(87,31,16,.65);
+}
+.worldGraduation .countTile {
+  border-radius: 8px; color: #1d1445;
+  background: linear-gradient(150deg, #e6dcff, #c9b8ff);
+  box-shadow: 0 14px 30px -18px rgba(109,75,216,.9);
+}
+.worldEngagement .sceneTop { block-size: 27rem; }

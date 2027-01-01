@@ -1,28 +1,21 @@
 import Link from "next/link";
 import { unstable_cache } from "next/cache";
+import { cookies } from "next/headers";
+import { ArrowRight, Link2, ScanLine } from "lucide-react";
 import { DEMO_EVENT_ID, listVisibleEvents } from "@/features/events";
 import { listVenues } from "@/features/seating";
-import PublicHeader from "@/components/design/PublicHeader";
-import TwoFaceArtefact from "@/components/design/TwoFaceArtefact";
-import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { alternatesFor } from "@/lib/shared/seo";
 import { localizedHref } from "@/lib/shared/public-lang";
+import PublicHeader from "@/components/design/PublicHeader";
 import PublicFooter from "@/components/design/PublicFooter";
+import PersonaPhoto from "@/components/design/PersonaPhoto";
+import TwoFaceArtefact from "@/components/design/TwoFaceArtefact";
 import {
   catalogueEntry,
   sampleHrefFor,
 } from "@/components/templates/template-catalogue";
 import TemplateWorldPreview from "@/components/templates/TemplateWorldPreview";
-import { ArrowRight, Link2, ScanLine } from "lucide-react";
-
-// Transform5: no force-dynamic. The landing stays dynamic via
-// the language cookie + per-request CSP nonce (root layout),
-// honestly — static/ISR would need the layout split + hash-CSP
-// decision in docs/adr-public-pages-static-csp.md, and faking it
-// with force-static would serve English to Arabic visitors. What
-// this slice does remove is the per-stranger database cost: the
-// demo card below is a cached minimal projection.
 
 /** Only what the demo artefact renders — nothing else is cached. */
 type DemoCard = {
@@ -32,58 +25,44 @@ type DemoCard = {
   venue: {
     id: string;
     name: string;
-    theme: {
-      bg: string;
-      ink: string;
-      goldDeep: string;
-      burgundy: string;
-      muted: string;
-    };
+    theme: { bg: string; ink: string; goldDeep: string; burgundy: string; muted: string };
   } | null;
 } | null;
 
 /**
- * Demo-card data, cached 300 s (Transform5). The demo resets
- * daily, so five minutes of bounded staleness can only ever show
- * yesterday's sample date briefly after a reset — never a real
- * organizer's data: listVisibleEvents(null) is demo-only in SQL
- * (ATLAS W2-04), and the projection keeps guest counts, venue
- * layouts and photos out of the cache entirely. Tag allows a
- * future demo-reset hook to revalidateTag("landing-demo").
+ * Demo-card data, cached 300 s: the demo resets daily, so bounded
+ * staleness can only show yesterday's sample date briefly — never a
+ * real organizer's data (listVisibleEvents(null) is demo-only in
+ * SQL). Fail soft: a demo-DB hiccup must not take the front door
+ * down for every stranger.
  */
 const loadDemoCard = unstable_cache(
   async (): Promise<DemoCard> => {
-    // Detail30: the sample is static and leads on its own — a
-    // demo-DB hiccup must never take the whole front door down
-    // with it (error page for every stranger). Fail soft.
     try {
-    const [events, venues] = await Promise.all([
-      listVisibleEvents(null),
-      listVenues(),
-    ]);
-    const demo = events.find((e) => e.id === DEMO_EVENT_ID);
-    if (!demo) return null;
-    const venue =
-      venues.find((v) => v.id === demo.venueId) ??
-      venues.find((v) => v.id === "grand-hall");
-    return {
-      id: demo.id,
-      name: demo.name,
-      date: demo.date,
-      venue: venue
-        ? {
-            id: venue.id,
-            name: venue.name,
-            theme: {
-              bg: venue.theme.bg,
-              ink: venue.theme.ink,
-              goldDeep: venue.theme.goldDeep,
-              burgundy: venue.theme.burgundy,
-              muted: venue.theme.muted,
-            },
-          }
-        : null,
-    };
+      const [events, venues] = await Promise.all([listVisibleEvents(null), listVenues()]);
+      const demo = events.find((e) => e.id === DEMO_EVENT_ID);
+      if (!demo) return null;
+      const venue =
+        venues.find((v) => v.id === demo.venueId) ??
+        venues.find((v) => v.id === "grand-hall");
+      return {
+        id: demo.id,
+        name: demo.name,
+        date: demo.date,
+        venue: venue
+          ? {
+              id: venue.id,
+              name: venue.name,
+              theme: {
+                bg: venue.theme.bg,
+                ink: venue.theme.ink,
+                goldDeep: venue.theme.goldDeep,
+                burgundy: venue.theme.burgundy,
+                muted: venue.theme.muted,
+              },
+            }
+          : null,
+      };
     } catch {
       return null;
     }
@@ -93,51 +72,20 @@ const loadDemoCard = unstable_cache(
 );
 
 /**
- * Design40 slices A+B — public-face reframe (plan §3.1–3.2,
- * Shady 2026-12-24: transform the look, clean over speed,
- * delete/merge before adding). The category error was triple-
- * locked (H1 + wedding artefact + studio CTA all said
- * "invitation"); now the eyebrow/H1/lede name celebrations AND
- * the people who run them, and the one artefact has two faces —
- * guest seal / organizer operations — switched in place
- * (TwoFaceArtefact). Deleted: theme toggle from the top bar
- * (footer now), in-flow mascot figure (the global assistant
- * stays; never two teddies), sample badge on the paper,
- * duplicate sample explanations (one caption under the
- * artefact), the 3-card "how it works" section (its
- * nothing-sent sentence survives once above the footer), the
- * organizer journey mini-grid (merged into the artefact's
- * organizer face), demo links in the doors (the artefact offers
- * both faces — one way per job), gold door/journey icons.
- * Gold first screen: CTA fill + seal ring/arch hairline +
- * eyebrow only (≤8% at 390px). One gold CTA; its words and
- * destination follow the artefact face because /studio is the
- * invitation studio only. Public AR = warm plain Egyptian
- * (eyebrow «مناسبات تُدار بهدوء» — reversible, Shady's ear);
- * formal register lives only inside the invitation artefact.
- * REC-1 P1-A: tagline/meta/OG now carry this same promise;
- * hero sub-line is emotion-first, feature list deleted.
+ * Landing, delete-first: one promise, one live scene (the sealed
+ * invitation, guest face first; organizer face in place), three
+ * doors, footer. No how-it-works, no trust chips, no worlds
+ * showcase duplicating the doors and the gallery — the product
+ * scene and the doors carry it. The nothing-sent and
+ * guest-no-account promises live once, in the subline.
  */
 const COPY = {
   en: {
-    eyebrow: "For celebrations and the people who run them",
-    promise: "One night, from the invitation to the door.",
+    eyebrow: "Celebrations, run calmly",
     promiseBold: "One night,",
     promiseThin: "from invitation to door.",
-    hallSub: "Every seat in its place",
-    doorSub: "Entry by code, even offline",
-    rsvpChip: "84 replied",
-    rsvpSub: "of 120 · sample night",
-    seatChip: "Seats set",
-    seatSub: "Every guest knows their place before they arrive",
-    stepsLabel: "How it works",
-    steps: [
-      ["Pick your occasion", "Wedding, engagement, birthday, graduation — or a night you organize for others."],
-      ["Make it yours, share one link", "Your names, photos and place. You send the link yourself — nothing is ever sent for you."],
-      ["Replies land beside a name", "Hall, seating, meals and door check only if you switch them on. Off means absent, not greyed out."],
-    ],
     subline:
-      "Guests feel the night from the first tap. You hold it calmly — first reply to last arrival, only what your night needs.",
+      "Guests need no account and feel the night from the first tap. You hold it calmly — first reply to last arrival — and you send the link yourself: nothing is ever sent for you.",
     ctaGuest: "Start your occasion",
     sampleLink: "See a sample night",
     faceGuest: "As a guest",
@@ -149,42 +97,37 @@ const COPY = {
     organizerRows: [
       ["Guests & replies", "Every reply beside a name"],
       ["Hall & seats", "Your hall, seat by seat"],
-      ["Door & team", "QR entry code or name list — your team on it"],
+      ["Door & team", "Entry code or name list — your team on it"],
     ],
     verdict: "Tonight, handled calmly",
-    artefactLine: "Tap the seal",
-    worldsLabel: "Occasions and organizers",
+    hallSub: "Every seat in its place",
+    doorSub: "Entry by code, even offline",
+    rsvpChip: "84 replied",
+    rsvpSub: "of 120 · sample night",
+    seatChip: "Seats set",
+    seatSub: "Every guest knows their place before they arrive",
     entrancesTitle: "Which one sounds like you?",
     invitations: "I'm celebrating",
     invitationsWhat:
       "Wedding, engagement, birthday or graduation — your names and photos, one link for everyone. Confirmation only is complete.",
     invitationsStep: "See the invitations",
-    organizing: "I'm organizing for others",
+    organizing: "I organize for others",
     organizingWhat:
-      "Companies, conferences and halls — guests, seating and door under your account, each part only if you switch it on. Your team and halls come back with you.",
+      "Weddings, parties and nights you run for others — guests, replies, seating and door under your account, each part only if you switch it on.",
     organizingStep: "Start organizing",
+    company: "I'm a company or a venue",
+    companyWhat:
+      "Companies, conferences and halls — your occasions, team and rooms under one account, ready again next time. Your team and halls come back with you.",
+    companyStep: "See company & venue",
     guestUtility: "Got an invitation link and lost it?",
     doorUtility: "Working the door tonight? Open the door link your organizer sent you",
   },
   ar: {
     eyebrow: "مناسبات تُدار بهدوء",
-    promise: "ليلة واحدة، من الدعوة لحد الباب.",
     promiseBold: "ليلة واحدة،",
     promiseThin: "من الدعوة لحد الباب.",
-    hallSub: "كل مقعد في مكانه",
-    doorSub: "دخول بالرمز، حتى من غير نت",
-    rsvpChip: "84 ردّوا",
-    rsvpSub: "من 120 · ليلة تجريبية",
-    seatChip: "المقاعد جاهزة",
-    seatSub: "مكان كل ضيف معروف قبل ما يوصل",
-    stepsLabel: "بتشتغل إزاي؟",
-    steps: [
-      ["اختار مناسبتك", "فرح أو خطوبة أو عيد ميلاد أو تخرج — أو ليلة بتنظّمها لغيرك."],
-      ["اعملها على ذوقك، وشارك لينك واحد", "أسمائكم وصوركم ومكانكم. وإنت اللي بتبعت اللينك بنفسك — مفيش حاجة بتتبعت مكانك أبدًا."],
-      ["الردود بتوصل جنب اسم صاحبها", "القاعة والمقاعد والوجبات والباب بس لو شغّلتهم. اللي مقفول مش موجود، مش باهت."],
-    ],
     subline:
-      "ضيوفك يحسّوا بالليلة من أول دوسة، وإنت ماسكها بهدوء — من أول رد لآخر وصول، واللي ليلتك محتاجاه بس.",
+      "الضيوف من غير حساب، ويحسّوا بالليلة من أول دوسة. وإنت ماسكها بهدوء — من أول رد لآخر وصول — وإنت اللي بتبعت اللينك بنفسك: مفيش حاجة بتتبعت مكانك أبدًا.",
     ctaGuest: "ابدأ مناسبتك",
     sampleLink: "شوف ليلة تجريبية",
     faceGuest: "كضيف",
@@ -199,8 +142,12 @@ const COPY = {
       ["الباب والفريق", "رمز دخول أو قائمة أسماء — وفريقك عليه"],
     ],
     verdict: "الليلة ماشية بهدوء",
-    artefactLine: "دوس على الختم",
-    worldsLabel: "المناسبات والمنظّمون",
+    hallSub: "كل مقعد في مكانه",
+    doorSub: "دخول بالرمز، حتى من غير نت",
+    rsvpChip: "84 ردّوا",
+    rsvpSub: "من 120 · ليلة تجريبية",
+    seatChip: "المقاعد جاهزة",
+    seatSub: "مكان كل ضيف معروف قبل ما يوصل",
     entrancesTitle: "إنت مين فيهم؟",
     invitations: "أنا بحتفل",
     invitationsWhat:
@@ -208,168 +155,125 @@ const COPY = {
     invitationsStep: "شوف الدعوات",
     organizing: "أنا بنظّم لغيري",
     organizingWhat:
-      "شركات ومؤتمرات وقاعات — ضيوف ومقاعد وباب تحت حسابك، وكل جزء بس لو شغّلته. وفريقك وقاعاتك بيرجعوا معاك.",
+      "أفراح وحفلات وليالي بتنظّمها لغيرك — ضيوف وردود ومقاعد وباب تحت حسابك، وكل جزء بس لو شغّلته.",
     organizingStep: "ابدأ التنظيم",
+    company: "أنا شركة أو قاعة",
+    companyWhat:
+      "شركات ومؤتمرات وقاعات — مناسباتك وفريقك وقاعاتك تحت حساب واحد، جاهزين معاك كل مرة. وفريقك وقاعاتك بيرجعوا معاك.",
+    companyStep: "شوف الشركات والقاعات",
     guestUtility: "وصلك لينك دعوة وضاع منك؟",
     doorUtility: "شغال على الباب الليلة؟ افتح لينك الباب اللي المنظّم بعتهولك",
   },
 } as const;
 
-// Agentic-c: the landing is the canonical home — self canonical
-// in the served language plus reciprocal EN/AR hreflang. Title/
-// description/OG stay inherited from the root layout.
 export async function generateMetadata() {
   const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
   return { alternates: alternatesFor("/", lang) };
 }
 
 export default async function Home() {
-  const cookieStore = await cookies();
-  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
   const copy = COPY[lang];
-  // ATLAS W2-04 scope lives inside loadDemoCard (demo only,
-  // enforced in SQL) — the front door never loads other hosts'
-  // events, and now pays no DB query per stranger either.
   const demo = await loadDemoCard();
-  // Coherence36: the hero invitation is the catalogue's wedding
-  // entry depicted by TemplateWorldPreview — the same names,
-  // date, venue and world as the gallery card and the sample it
-  // opens. The hand-built mini-invitation with its own invented
-  // date, venue and countdown is deleted.
   const wedding = catalogueEntry("wedding")!;
 
   return (
-    <main data-sys="landing" className="ds-hero core-motion shape-shell celebration pb-16 pt-2 sm:pb-24 sm:pt-5">
-      {/* Design32 bold celebration scene: day sky in light, deep
-          night in dark — header, huge type, arch portal with
-          floating surfaces, bento proof, all in one panel. */}
-      <div className="scene-panel">
-      {/* Top bar: identity + worlds + sign-in + theme + language
-          (one placement everywhere). Guest/door are footer
-          utilities, not entrances. */}
-      <PublicHeader dict={dict} lang={lang} brandHome={false} />
-
-      {/* Category in three lines, one gold step, one artefact
-          with two faces. Emotion first: the guest face leads. */}
-      <section data-landing-hero className="shape-hero mx-auto max-w-6xl text-center" style={{ marginBlockStart: "0.75rem" }}>
-        <p data-landing-eyebrow className="sys-caption">{copy.eyebrow}</p>
-        <h1 className="display-promise mx-auto mt-2">
-          <span className="promise-bold">{copy.promiseBold}</span>
-          <span className="promise-thin">{copy.promiseThin}</span>
-        </h1>
-        <p className="lede mx-auto mt-3">{copy.subline}</p>
-        <TwoFaceArtefact
-          copy={{
-            ctaGuest: copy.ctaGuest,
-            sampleLink: copy.sampleLink,
-            ctaOrganizer: copy.organizingStep,
-            faceGuest: copy.faceGuest,
-            faceOrganizer: copy.faceOrganizer,
-            switchLabel: copy.switchLabel,
-            caption: copy.caption,
-            organizerOpen: copy.organizerOpen,
-            organizerTonight: copy.organizerTonight,
-            organizerRows: copy.organizerRows,
-            verdict: copy.verdict,
-            hallLabel: copy.organizerRows[1][0],
-            hallSub: copy.hallSub,
-            doorLabel: copy.organizerRows[2][0],
-            doorSub: copy.doorSub,
-            rsvpChip: copy.rsvpChip,
-            rsvpSub: copy.rsvpSub,
-            seatChip: copy.seatChip,
-            seatSub: copy.seatSub,
-          }}
-          ctaGuestHref={localizedHref("/studio", lang)}
-          ctaOrganizerHref={localizedHref("/home", lang)}
-          sampleHref={sampleHrefFor("wedding", lang)}
-          organizerHref={demo ? `/events/${demo.id}` : localizedHref("/home", lang)}
-        >
-          {/* Guest face: the real sample, framed in our arch.
-              No badge on the paper — honesty sits under the
-              artefact, once. WCAG 2.5.3: no aria-label hiding
-              the visible text; intent rides as sr-only prefix. */}
-          <section aria-label={dict.landingLiveDemo} data-live-demo-artefact>
-            <Link
-              href={sampleHrefFor("wedding", lang)}
-              data-demo-guest-cta
-              data-proof-frame
-              className="proof-frame core-hero-in relative block"
-            >
-              <span className="sr-only">{copy.sampleLink}: </span>
-              <TemplateWorldPreview
-                entry={wedding}
-                dict={dict}
-                lang={lang}
-                variant="hero"
-                priority
-                tapLine={copy.artefactLine}
-              />
-            </Link>
-          </section>
-        </TwoFaceArtefact>
-      </section>
-
-      {/* Rebuild38: the five-tile bento repeated the hero chips
-          (84 replies, hall, seal, door) and the doors below —
-          deleted. In its place, the one thing a stranger still
-          needs: how it works, in three plain steps (the
-          Partiful/Luma/Paperless lesson — create, share,
-          track — in our words, nothing copied). The
-          nothing-sent promise lives once, inside step two. */}
-      <section data-how-it-works aria-label={copy.stepsLabel} className="mx-auto mt-4 max-w-6xl px-1 pb-2 pt-8 sm:pt-10">
-        <h2 className="sys-title text-center">{copy.stepsLabel}</h2>
-        <ol className="mt-6 grid gap-4 text-start sm:grid-cols-3 sm:gap-5">
-          {copy.steps.map(([title, body], i) => (
-            <li
-              key={title}
-              {...(i === 1 ? { "data-nothing-sent": true } : {})}
-              className="sys-card"
-            >
-              <span aria-hidden="true" className="sys-caption sys-muted tabular-nums">
-                {i + 1}
-              </span>
-              <h3 className="sys-heading mt-1">{title}</h3>
-              <p className="sys-small sys-muted mt-1.5">{body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+    <main data-sys="landing" className="core-motion p41-landing">
+      <div className="p41-hero">
+        <PublicHeader dict={dict} lang={lang} brandHome={false} />
+        <section data-landing-hero className="p41-hero-grid">
+          <div className="p41-hero-copy">
+            <p data-landing-eyebrow className="p41-eyebrow">{copy.eyebrow}</p>
+            <h1 className="display-promise">
+              <span className="promise-bold">{copy.promiseBold}</span>
+              <span className="promise-thin">{copy.promiseThin}</span>
+            </h1>
+            <p className="lede">{copy.subline}</p>
+          </div>
+          <TwoFaceArtefact
+            copy={{
+              ctaGuest: copy.ctaGuest,
+              sampleLink: copy.sampleLink,
+              ctaOrganizer: copy.organizingStep,
+              faceGuest: copy.faceGuest,
+              faceOrganizer: copy.faceOrganizer,
+              switchLabel: copy.switchLabel,
+              caption: copy.caption,
+              organizerOpen: copy.organizerOpen,
+              organizerTonight: copy.organizerTonight,
+              organizerRows: copy.organizerRows,
+              verdict: copy.verdict,
+              hallLabel: copy.organizerRows[1][0],
+              hallSub: copy.hallSub,
+              doorLabel: copy.organizerRows[2][0],
+              doorSub: copy.doorSub,
+              rsvpChip: copy.rsvpChip,
+              rsvpSub: copy.rsvpSub,
+              seatChip: copy.seatChip,
+              seatSub: copy.seatSub,
+            }}
+            ctaGuestHref={localizedHref("/studio", lang)}
+            ctaOrganizerHref={localizedHref("/home", lang)}
+            sampleHref={sampleHrefFor("wedding", lang)}
+            organizerHref={demo ? `/events/${demo.id}` : localizedHref("/home", lang)}
+          >
+            <section aria-label={dict.landingLiveDemo} data-live-demo-artefact>
+              <Link
+                href={sampleHrefFor("wedding", lang)}
+                data-demo-guest-cta
+                data-proof-frame
+                className="proof-frame core-hero-in relative block"
+              >
+                <span className="sr-only">{copy.sampleLink}: </span>
+                <TemplateWorldPreview entry={wedding} dict={dict} lang={lang} variant="hero" priority />
+              </Link>
+            </section>
+          </TwoFaceArtefact>
+        </section>
       </div>
 
-      {/* Second screen: two persona doors, equal weight, each in
-          its own world. No demo links here — the artefact above
-          already offers both faces. */}
-      <section data-entrances aria-label={copy.entrancesTitle} className="shape-doors">
-        <h2 className="sys-title text-center">{copy.entrancesTitle}</h2>
-        <div className="mt-7 grid gap-4 sm:grid-cols-5 sm:gap-5">
-          <Link href={localizedHref("/templates", lang)} data-entrance="invitations" data-palette="wedding" className="sys-card door-bento group flex h-full flex-col text-start sm:col-span-3" style={{ background: "var(--world-60)", color: "var(--world-30)", borderColor: "var(--world-soft)" }}>
-            <span aria-hidden="true" className="door-visual door-visual-arches"><i /><i /><i /></span>
-            <h3 className="sys-heading mt-4">{copy.invitations}</h3>
-            <span className="sys-small mt-2 block" style={{ color: "var(--world-muted)" }}>{copy.invitationsWhat}</span>
-            <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-4 text-sm font-bold">
-              <span>{copy.invitationsStep}</span>
-              <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
+      <section data-entrances aria-label={copy.entrancesTitle} className="p41-section">
+        <h2 className="p41-section-title">{copy.entrancesTitle}</h2>
+        <div className="p41-doors">
+          <Link href={localizedHref("/templates", lang)} data-entrance="invitations" data-palette="wedding" className="p41-door">
+            <PersonaPhoto persona="weddings" sizes="(max-width:719px) 100vw, 33vw" />
+            <span className="p41-door-body">
+              <h3>{copy.invitations}</h3>
+              <span className="p41-door-what">{copy.invitationsWhat}</span>
+              <span className="p41-door-step">
+                <span>{copy.invitationsStep}</span>
+                <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
+              </span>
             </span>
           </Link>
-          <Link href={localizedHref("/home", lang)} data-entrance="organizing" data-palette="organizer" className="sys-card door-bento group flex h-full flex-col text-start sm:col-span-2">
-            <span aria-hidden="true" className="door-visual door-visual-rows"><i /><i /><i /></span>
-            <h3 className="sys-heading mt-4">{copy.organizing}</h3>
-            <span className="sys-small sys-muted mt-2 block">{copy.organizingWhat}</span>
-            <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-4 text-sm font-bold">
-              <span>{copy.organizingStep}</span>
-              <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
+          <Link href={localizedHref("/home", lang)} data-entrance="organizing" data-palette="organizer" className="p41-door">
+            <PersonaPhoto persona="organizer" sizes="(max-width:719px) 100vw, 33vw" />
+            <span className="p41-door-body">
+              <h3>{copy.organizing}</h3>
+              <span className="p41-door-what">{copy.organizingWhat}</span>
+              <span className="p41-door-step">
+                <span>{copy.organizingStep}</span>
+                <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
+              </span>
+            </span>
+          </Link>
+          <Link href={localizedHref("/solutions", lang)} data-entrance="company-venue" data-palette="company" className="p41-door">
+            <PersonaPhoto persona="companies" sizes="(max-width:719px) 100vw, 33vw" />
+            <span className="p41-door-body">
+              <h3>{copy.company}</h3>
+              <span className="p41-door-what">{copy.companyWhat}</span>
+              <span className="p41-door-step">
+                <span>{copy.companyStep}</span>
+                <ArrowRight className="door-arrow h-4 w-4 rtl:-scale-x-100" strokeWidth={2} aria-hidden="true" />
+              </span>
             </span>
           </Link>
         </div>
       </section>
 
-      <div className="mx-auto mt-8 max-w-3xl">
-        {/* Quiet utilities, explained by who/when: a guest who lost
-            their link, door staff tonight on the organizer's link.
-            Neither is a public entrance. */}
-        <nav aria-label={dict.menuMore} className="hairline-rule flex flex-col gap-1 pt-8 text-sm">
+      <div className="p41-foot">
+        <nav aria-label={dict.menuMore} className="p41-foot-nav">
           <Link href="/invite/recover" data-utility-guest className="sys-link">
             <Link2 className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{copy.guestUtility}</span>

@@ -220,7 +220,7 @@ describe.skipIf(!jsdomMod)("Transform4 door D1–D4", () => {
     await flush();
   }
 
-  it("D1: getUserMedia asks width ideal 1280 + environment; native detector reads video directly, jsQR canvas capped 960", async () => {
+  it("D1: getUserMedia asks portrait 960x1280 + environment; native detector reads video directly, jsQR canvas capped 960", async () => {
     // Efficiency37: native detector present — decode the video
     // element itself, no per-frame canvas draw/copy. The capped
     // canvas remains the jsQR fallback (scanCanvasSize below).
@@ -234,8 +234,11 @@ describe.skipIf(!jsdomMod)("Transform4 door D1–D4", () => {
     const btn = [...el.querySelectorAll("button")].find((b) => b.textContent?.includes("Scan with camera"))!;
     await act(async () => btn.click());
     await flush();
+    // Product41 stronger: portrait frame ideals (door held
+    // upright) — exact constraints, soft ideals only.
     expect(getUserMedia).toHaveBeenCalledWith({
-      video: { facingMode: "environment", width: { ideal: 1280 } }, audio: false,
+      video: { facingMode: "environment", width: { ideal: 960 },
+        height: { ideal: 1280 }, aspectRatio: { ideal: 0.75 } }, audio: false,
     });
     const video = el.querySelector("video")!;
     Object.defineProperties(video, {

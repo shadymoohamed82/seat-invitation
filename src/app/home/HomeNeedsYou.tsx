@@ -16,6 +16,12 @@ export default function HomeNeedsYou({
   items: { label: ReactNode; href: string }[];
   dict: Dict;
 }) {
+  const row = (item: { label: ReactNode; href: string }, i: number) => (
+    <li key={i}><a href={item.href} className="flex min-h-11 items-center gap-2 py-2 text-sm font-semibold">
+      <span className="min-w-0 flex-1">{item.label}</span>
+      <span aria-hidden className="chrome-ink-2 rtl:-scale-x-100">›</span>
+    </a></li>
+  );
   const shown = items.slice(0, 3);
   const more = items.length - shown.length;
   return (
@@ -30,19 +36,7 @@ export default function HomeNeedsYou({
         <p className="chrome-ink-2 mt-1 text-sm">{dict.needsNone}</p>
       ) : (
         <ul className="mt-1 divide-y" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
-          {shown.map((item, i) => (
-            // Static per render; two items for one event can share
-            // an href, so the index is the stable key.
-            <li key={i}>
-              <a
-                href={item.href}
-                className="flex min-h-11 items-center gap-2 py-2 text-sm font-semibold"
-              >
-                <span className="min-w-0 flex-1">{item.label}</span>
-                <span aria-hidden className="chrome-ink-2 rtl:-scale-x-100">›</span>
-              </a>
-            </li>
-          ))}
+          {shown.map(row)}
           {more > 0 && (
             <li>
               <details>
@@ -51,15 +45,7 @@ export default function HomeNeedsYou({
                   <span aria-hidden className="ms-1">⌄</span>
                 </summary>
                 <ul className="divide-y" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
-                  {items.slice(3).map((item, i) => (
-                    <li key={i}>
-                      <a href={item.href}
-                        className="flex min-h-11 items-center gap-2 py-2 text-sm font-semibold">
-                        <span className="min-w-0 flex-1">{item.label}</span>
-                        <span aria-hidden className="chrome-ink-2 rtl:-scale-x-100">›</span>
-                      </a>
-                    </li>
-                  ))}
+                  {items.slice(3).map(row)}
                 </ul>
               </details>
             </li>

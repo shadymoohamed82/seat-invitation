@@ -13,13 +13,12 @@ import { join } from "node:path";
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
 describe("one edition system, every surface", () => {
-  it("shared component carries the identity tokens, no hex, one CTA", () => {
-    const src = read("src/components/design/EditionRibbon.tsx");
-    expect(src).toContain("edition-ribbon");
-    expect(src).toContain("EditionMark");
-    expect(src).toContain("/templates/sample/wedding?design=winter-arch");
-    expect(src).not.toMatch(/#[0-9a-fA-F]{6}/);
-    expect(src).not.toContain("SeatMascot");
+  it("dead ribbon/mark component deleted, edition lives in band + picker", () => {
+    // Product41 delete-first: mounted on no surface.
+    expect(() => read("src/components/design/EditionRibbon.tsx")).toThrow();
+    const band = read("src/components/design/ChristmasEdition.tsx");
+    expect(band).not.toMatch(/#[0-9a-fA-F]{6}/);
+    expect(band).not.toContain("SeatMascot");
   });
 
   it("organizer home is ribbon-free (declutter); S3 gallery is launch-4 pure", () => {
@@ -50,9 +49,8 @@ describe("one edition system, every surface", () => {
     expect(read("src/app/page.tsx")).not.toContain("ChristmasEdition"); // S2: edition off landing, system intact elsewhere
     expect(read("src/lib/shared/wedding-design.ts")).toContain("winter-arch");
     const css = read("src/app/identity.css");
-    expect(css).toContain(".edition-ribbon");
-    expect(css).toContain(".edition-mark");
-    expect(css).toContain("var(--xmas-ground)");
+    expect(css).not.toContain(".edition-ribbon");
+    expect(css).not.toContain(".edition-mark");
     expect(css).toContain("prefers-reduced-motion");
   });
 

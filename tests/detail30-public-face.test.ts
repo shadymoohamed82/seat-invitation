@@ -37,7 +37,8 @@ describe("detail30 public face", () => {
     expect(page).not.toContain("data-organizing-step");
     expect(page).not.toContain("CalendarHeart");
     expect(page).not.toContain("LayoutDashboard");
-    expect(detail).toContain(".door-bento:hover");
+    expect(detail).not.toContain(".door-bento"); // Product41 dead doors deleted
+    expect(detail).toContain(".world-preview:hover");
     expect(detail).toContain("opacity: 1");
   });
 
@@ -69,6 +70,6 @@ describe("detail30 public face", () => {
 
   it("footer nav label names its links, not the entrances heading", () => {
     expect(page).not.toContain('aria-label={copy.entrancesTitle} className="flex flex-wrap');
-    expect(page).toContain("worldsLabel");
+    expect(page).toContain("aria-label={dict.menuMore}"); // footer nav names its links
   });
 });

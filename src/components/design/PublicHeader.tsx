@@ -120,7 +120,9 @@ export default function PublicHeader({
         >
           {dict.landingHostSignIn}
         </a>
-        <span className="hidden min-[641px]:contents"><ThemeToggle /></span>
+        {/* Product41: theme was hidden below 641px — the icon a
+            phone visitor could never see or tap. Always visible. */}
+        <span className="public-header-theme contents"><ThemeToggle /></span>
         <span className="public-header-lang contents"><LanguageToggle /></span>
       </div>
     </header>

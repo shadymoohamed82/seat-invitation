@@ -7,9 +7,10 @@ const landing = page + readFileSync("src/components/design/TwoFaceArtefact.tsx",
 describe("shape S2 landing subtraction", () => {
   it("one promise, one gold step to the studio, one distinct artefact", () => {
     // Slice 2: headline is the offer, not atmosphere.
-    expect(page).toContain("One night, from the invitation to the door."); // Design40 category H1
-    expect(page).toContain("Guests feel the night from the first tap. You hold it calmly"); // Rebuild38 lede: emotion + control
-    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة، وإنت ماسكها بهدوء");
+    expect(page).toContain('promiseBold: "One night,"');
+    expect(page).toContain('promiseThin: "from invitation to door."'); // Design40 category H1
+    expect(page).toContain("Guests need no account and feel the night from the first tap."); // Rebuild38 lede: emotion + control
+    expect(page).toContain("الضيوف من غير حساب، ويحسّوا بالليلة من أول دوسة.");
     expect(landing.split("btn-primary").length - 1).toBe(1);
     expect(page).toContain('localizedHref("/studio", lang)');
     expect(landing).toContain("data-landing-primary");
@@ -25,14 +26,17 @@ describe("shape S2 landing subtraction", () => {
     ]) expect(page, gone).not.toContain(gone);
   });
 
-  it("exactly two entrances: invitations launch-4, organizing proof-first", () => {
-    expect(page.split("data-entrance=").length - 1).toBe(2);
+  it("exactly three entrances: invitations launch-4, organizing, company-venue", () => {
+    // Product41: invitations visible door, organizer core,
+    // company/venue third (broad Egypt public).
+    expect(page.split("data-entrance=").length - 1).toBe(3);
     expect(page).toContain('data-entrance="invitations"');
     expect(page).toContain('data-entrance="organizing"');
-    // Launch-4 named exactly, EN + AR, in steps and the door.
-    expect(page).toContain("Wedding, engagement, birthday, graduation — or a night you organize for others.");
+    expect(page).toContain('data-entrance="company-venue"');
+    expect(page.indexOf('data-entrance="invitations"'))
+      .toBeLessThan(page.indexOf('data-entrance="organizing"'));
+    // Launch-4 named exactly, EN + AR, in the door (steps deleted).
     expect(page).toContain("Wedding, engagement, birthday or graduation — your names and photos, one link for everyone.");
-    expect(page).toContain("فرح أو خطوبة أو عيد ميلاد أو تخرج — أو ليلة بتنظّمها لغيرك.");
     expect(page).toContain("فرح أو خطوبة أو عيد ميلاد أو تخرج — أسمائكم وصوركم، ولينك واحد للكل.");
     // Organizing entrance carries no wedding imagery component.
     expect(page).not.toContain("PersonaPhoto persona=\"wedding\"");

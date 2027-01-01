@@ -44,7 +44,8 @@ describe("christmas band is an edition, not an interruption", () => {
     expect(count(landing, "btn-primary")).toBe(1);
     expect(landing).toContain("data-landing-primary");
     // The band + ribbon CTAs carry no foil/gold fill any more.
-    for (const sel of [".xmas-cta", ".edition-ribbon-cta"]) {
+    expect(css).not.toContain(".edition-ribbon-cta"); // Product41: EditionRibbon deleted
+    for (const sel of [".xmas-cta"]) {
       const body = rule(css, sel);
       expect(body).not.toContain("foil-gradient");
       expect(body).toContain("color: var(--xmas-ink)");

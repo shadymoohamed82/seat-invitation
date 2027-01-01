@@ -276,7 +276,8 @@ export const SeatMap = memo(function SeatMap({
   );
   return (
     <div
-      style={canvas ? { ...hallStyle, width: "min(calc(100vw - 32px), 560px)", marginInline: "calc(50% - min(calc(100vw - 32px), 560px) / 2)" } : hallStyle}
+      className={canvas ? "mx-[calc(50%-min(calc(100vw-32px),560px,47dvh)/2)] w-[min(calc(100vw-32px),560px,47dvh)]" : undefined}
+      style={hallStyle}
       data-hall-presentation={canvas ? "canvas" : "embedded"}
     >
       {!canvas && toolbar}

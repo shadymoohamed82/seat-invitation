@@ -23,7 +23,8 @@ import { getDict } from "@/lib/i18n";
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 const preview = read("src/components/studio/StudioPreview.tsx");
 const client = read("src/components/studio/StudioClient.tsx")
-  + read("src/components/studio/StudioConfirm.tsx");
+  + read("src/components/studio/StudioConfirm.tsx")
+  + read("src/components/studio/StudioDetails.tsx");
 
 describe("tap a part → the step that edits it", () => {
   it("names land on the names step", () => {
@@ -73,9 +74,9 @@ describe("preview = published, now touchable", () => {
     }
     expect(preview + client).not.toMatch(/sendMessage|autoSend/);
   });
-  it("programme tap also opens its disclosure inside details", () => {
-    expect(client).toContain("data-studio-programme-details");
-    expect(client).toMatch(/programme[\s\S]{0,200}\.open = true/);
+  it("programme is a visible labelled section, never a closed disclosure (Product41)", () => {
+    expect(client).not.toContain("data-studio-programme-details");
+    expect(client).toContain("studio-field-programme");
   });
 });
 

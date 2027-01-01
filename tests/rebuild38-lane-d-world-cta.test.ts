@@ -88,7 +88,7 @@ describe("no platform lime inside guest worlds", () => {
   }
   it("door viewfinder is portrait for QR, video on wide", () => {
     const src = readFileSync("src/components/door/door-scan-sections.tsx", "utf8");
-    expect(src).toContain("aspect-square max-h-[62dvh]"); // Design40 door canvas owns the screen
-    expect(src).toContain("sm:aspect-video");
+    expect(src).toContain("aspect-[3/4]"); // portrait door camera, 68dvh cap
+    expect(src).not.toContain("sm:aspect-video");
   });
 });

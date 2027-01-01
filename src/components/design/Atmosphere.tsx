@@ -9,7 +9,8 @@
  * to dunes. Palettes follow occasion-worlds.ts (measured
  * 60 ground / 30 ink / 10 accent); study-never-copy.
  *
- * Scenes: hero arch-night · weddings twin arch + rings · halls
+ * Scenes: hero arch-night · organizer command rows under the
+ * arch (own art, no borrowed photo) · weddings twin arch + rings · halls
  * framed room, columns + chandelier · conferences agenda lines
  * + podium steps · companies top-down ledger of round tables ·
  * engagement interlocked rings · katb-kitab curtains + open
@@ -20,6 +21,7 @@
 import { OCCASION_WORLDS } from "@/lib/shared/occasion-worlds";
 
 export type AtmospherePersona =
+  | "organizer"
   | "weddings"
   | "halls"
   | "conferences"
@@ -71,6 +73,7 @@ const night = OCCASION_WORLDS["annual-dinner"].palette;
 const hallsPalette = OCCASION_WORLDS.halls.palette;
 
 const SCENES: Record<AtmospherePersona, Scene> = {
+  organizer: { ground: ["#0a1440", "#060d2e"], ink: "#f4f7ff", accent: "#c8f542", soft: "#16265e" },
   hero: { ground: ["#241a10", "#16110c"], ink: night.ink, accent: night.accent, soft: "#3a2c1a" },
   weddings: worldScene("wedding", "#e3cfa3"),
   halls: { ground: ["#241c13", night.ground], ink: hallsPalette.ink, accent: hallsPalette.accent, soft: "#3d2f1d" },
@@ -111,6 +114,20 @@ function SceneArt({ persona, s }: { persona: AtmospherePersona; s: Scene }) {
           </g>
           <path d="M0 392 Q220 338 440 384 T800 368 V500 H0 Z" fill={s.soft} />
           <path d="M0 448 Q260 406 520 442 T800 432 V500 H0 Z" fill={s.ground[1]} opacity="0.75" />
+        </g>
+      );
+    case "organizer":
+      return (
+        <g>
+          <path d="M250 500 V240 Q250 90 400 40 Q550 90 550 240 V500" {...line} opacity="0.7" />
+          {[190, 262, 334].map((y, i) => (
+            <g key={y}>
+              <rect x="300" y={y - 26} width="200" height="52" rx="26" fill={s.soft} stroke={s.accent} strokeWidth="2" opacity={0.95 - i * 0.15} />
+              <circle cx="336" cy={y} r="9" fill={s.accent} />
+              <path d={`M364 ${y} H${i === 2 ? 440 : 468}`} stroke={s.ink} strokeWidth="7" strokeLinecap="round" opacity="0.85" />
+            </g>
+          ))}
+          <path d="M0 452 Q400 410 800 452 V500 H0 Z" fill={s.soft} opacity="0.8" />
         </g>
       );
     case "weddings":

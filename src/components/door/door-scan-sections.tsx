@@ -8,34 +8,16 @@ import { dismissRejected } from "@/lib/checkin-queue";
 import { RushHeader, SyncReportCard, WalkInLane } from "./DoorRush";
 import type { DoorCtx } from "./door-ctx";
 
-function AlreadyEnteredIcon() {
+/** Verdict icons: one shape per verdict, never colour-only. */
+function VerdictIcon({ kind }: { kind: "entered" | "already-entered" | "queued" }) {
   return (
-    <svg data-door-icon="already-entered" viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+    <svg data-door-icon={kind} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
       className="mx-auto h-14 w-14" aria-hidden="true">
-      <path d="M12 3 L22 20 H2 Z" />
-      <path d="M12 10 v4" />
-      <circle cx="12" cy="17" r="0.5" fill="currentColor" />
-    </svg>
-  );
-}
-function QueuedIcon() {
-  return (
-    <svg data-door-icon="queued" viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-      className="mx-auto h-14 w-14" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7 v5 l3.5 2" />
-    </svg>
-  );
-}
-function EnteredIcon() {
-  return (
-    <svg data-door-icon="entered" viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-      className="mx-auto h-14 w-14" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M8.5 12.5 L11 15 L15.5 9.5" />
+      {kind === "already-entered"
+        ? <><path d="M12 3 L22 20 H2 Z" /><path d="M12 10 v4" /><circle cx="12" cy="17" r="0.5" fill="currentColor" /></>
+        : <><circle cx="12" cy="12" r="9" />{kind === "queued"
+            ? <path d="M12 7 v5 l3.5 2" /> : <path d="M8.5 12.5 L11 15 L15.5 9.5" />}</>}
     </svg>
   );
 }
@@ -69,10 +51,7 @@ const scanBlock = (
     {/* Scan — the primary action, thumb-reachable. */}
     {unlocked && !finished && (
       <>
-        <section
-          className="mt-6 card p-4"
-          style={{ borderColor: "var(--chrome-line)" }}
-        >
+        <section className="mt-6">
           {!cameraOn ? (
             <button
               type="button"
@@ -100,12 +79,12 @@ const scanBlock = (
                   ref={videoRef}
                   playsInline
                   muted
-                  className="aspect-square max-h-[62dvh] w-full rounded-[20px] bg-black object-cover sm:aspect-video"
+                  className="mx-auto block aspect-[3/4] max-h-[68dvh] w-[min(100%,calc(68dvh*0.75))] rounded-[20px] bg-black object-cover"
                 />
                 {/* Aiming frame: the guest's code goes inside the
                     corners — alignment is the scan, in a rush. */}
                 <div data-door-viewfinder aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <div className="aspect-square h-[72%] rounded-2xl border-2 border-white/80 shadow-[0_0_0_999px_rgba(0,0,0,0.25)]" />
+                  <div className="aspect-square w-[78%] rounded-2xl border-2 border-white/80 shadow-[0_0_0_999px_rgba(0,0,0,0.25)]" />
                 </div>
               </div>
               <button
@@ -148,10 +127,7 @@ const typeCodeBlock = (
           {dict.doorTypeCode}
         </button>
         {typeCodeOpen && (
-        <section
-          className="mt-2 card p-4"
-          style={{ borderColor: "var(--chrome-line)" }}
-        >
+        <section className="mt-2">
           <label className="block">
             <span className="sr-only">
               {dict.doorTypeCode}
@@ -211,7 +187,7 @@ const noticeBlock = (
       <section
         data-door-verdict="not-admitted"
         role="alert"
-        className="mt-6 rounded-[20px] p-6 text-center"
+        className="sticky top-2 z-10 mt-6 rounded-[20px] p-6 text-center"
         style={{
           backgroundColor: "var(--chrome-danger-bg)",
           color: "var(--chrome-danger)",
@@ -282,7 +258,7 @@ const resultBlock = (
       >
         {queuedCode ? (
           <>
-            <QueuedIcon />
+            <VerdictIcon kind="queued" />
             {/* P1-F: QUEUED is the verdict word, hero-size first —
                 a name/code first at 24px read as a welcome. */}
             <p className="mt-2 break-words text-4xl font-extrabold leading-tight [overflow-wrap:anywhere]">
@@ -297,7 +273,7 @@ const resultBlock = (
           </>
         ) : queuedGuest ? (
           <>
-            <QueuedIcon />
+            <VerdictIcon kind="queued" />
             <p className="mt-2 break-words text-4xl font-extrabold leading-tight [overflow-wrap:anywhere]">
               {dict.doorQueuedTitle}
             </p>
@@ -345,7 +321,7 @@ const resultBlock = (
                     The welcome is gone: this guest is NOT entering
                     now, and the card must never read as a welcome. */}
                 <p style={{ color: "var(--amber-text)" }}>
-                  <AlreadyEnteredIcon />
+                  <VerdictIcon kind="already-entered" />
                 </p>
                 <p
                   className="mt-2 break-words text-4xl font-extrabold leading-tight [overflow-wrap:anywhere]"
@@ -360,7 +336,7 @@ const resultBlock = (
             ) : (
               <>
                 <p className="eyebrow">
-                  <EnteredIcon />
+                  <VerdictIcon kind="entered" />
                 </p>
                 <p className="mt-2 break-words text-4xl font-extrabold tracking-tight leading-tight [overflow-wrap:anywhere]">
                   <SansDigits

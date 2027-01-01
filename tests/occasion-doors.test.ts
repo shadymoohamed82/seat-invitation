@@ -90,7 +90,7 @@ describe("occasion presets (creation flow choice)", () => {
       expect(CREATE_EVENT_TYPES).toContain(key);
       const parsed = createSchema.safeParse({
         name: "Test",
-        date: "2027-01-01T19:00:00.000Z",
+        date: "2028-01-01T19:00:00.000Z", // future: create refuses past dates
         eventType: key,
         mealOptions: [],
       });

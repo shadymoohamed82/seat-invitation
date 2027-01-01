@@ -70,12 +70,12 @@ export default function HallBuilder() {
     setLayoutStale(false);
     setFromPhoto(false);
   }
-  function onDraw() {
+  function onDraw(words = description) {
     setError(null);
     try {
-      const parsed = parseVenueDescription(description);
-      draw({ ...parsed.spec, entrancePosition: entrance });
+      draw({ ...parseVenueDescription(words).spec, entrancePosition: entrance });
     } catch (err) {
+      if (layout) setLayoutStale(true);
       setError(err instanceof Error
         ? translateKnownMessage(err.message, dict) : dict.customDrawFailed);
     }
@@ -166,7 +166,7 @@ export default function HallBuilder() {
 
   if (saved) {
     return (
-      <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
+      <section className="mt-8">
         <h2 className="chrome-title text-2xl">{dict.hallSavedTitle}</h2>
         <p className="mt-1 text-sm chrome-ink-2">{dict.hallSavedWhat}</p>
         <Link href="/home" className="btn-primary mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold">
@@ -180,6 +180,98 @@ export default function HallBuilder() {
   const field = "mt-1 min-h-12 w-full rounded-xl border bg-transparent px-3 py-2 text-base";
   return (
     <div className="mt-4 space-y-4">
+      <div>
+        <p className="text-sm font-semibold">{dict.hallShapePresets}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {([
+            [dict.hallShapeBanquet, "12 round tables of 10, a stage, dance floor in the middle, entrance at the back", "١٢ ترابيزة مدورة كل واحدة ١٠، مسرح، ساحة رقص في النص، والمدخل ورا"],
+            [dict.hallShapeLong, "6 long tables of 16, a stage, entrance at the back", "٦ ترابيزات طويلة كل واحدة ١٦، مسرح، والمدخل ورا"],
+            [dict.hallShapeCabaret, "10 square tables of 8, a stage, entrance at the back", "١٠ ترابيزات مربعة كل واحدة ٨، مسرح، والمدخل ورا"],
+            [dict.hallShapeGarden, "8 long tables of 12, entrance at the back", "٨ ترابيزات طويلة كل واحدة ١٢، والمدخل ورا"],
+          ] as const).map(([label, en, ar]) => (
+            <button key={label} type="button" data-shape-preset
+              onClick={() => { const w = lang === "ar" ? ar : en; setDescription(w); onDraw(w); }}
+              className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold">
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label className="block text-sm">
+        <span className="font-semibold">{dict.hallDescribeLabel}</span>
+        <textarea
+          value={description} onChange={(e) => { setDescription(e.target.value); if (layout) setLayoutStale(true); }}
+          placeholder={dict.hallDescribePlaceholder} maxLength={500} rows={3}
+          className={field}
+        />
+      </label>
+      <button
+        type="button" onClick={() => onDraw()} disabled={busy || !description.trim()}
+        className={layout ? "min-h-12 w-full rounded-full border px-5 py-3 text-sm font-bold disabled:opacity-50 sm:w-auto" : "btn-primary min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50 sm:w-auto"}
+      >
+        {dict.hallDrawAction}
+      </button>
+      {!description.trim() ? (
+        <p className="text-sm chrome-ink-2">{dict.hallDescribeFirst}</p>
+      ) : null}
+      {error ? <p role="alert" className="text-sm font-semibold">{error}</p> : null}
+      {layout && spec ? (
+        <section aria-label={dict.checkMapTitle}>
+          <h2 className="chrome-title text-2xl">{dict.checkMapTitle}</h2>
+          <p className="mt-1 text-sm chrome-ink-2">
+            {dict.hallCheckMapWhat}{" "}
+            {dict.homeHallSeats.replace("{count}", String(seats))}
+          </p>
+          {editing ? (
+            <CustomVenueEditor
+              initialTables={layout} spec={spec} theme={THEME}
+              onDone={(tables) => { setLayout(tables); setEditing(false); setTwinConfirmed(false); setLayoutStale(false); }}
+              onCancel={() => setEditing(false)}
+            />
+          ) : (
+            <>
+              {(() => {
+                const map = (
+                  <SeatMap presentation="canvas" tables={layoutTablesToPreview(layout)}
+                    theme={THEME} features={featuresForLayout(spec, layout)}
+                    viewOnly3D chromeInk="var(--chrome-ink)" />
+                );
+                return photo ? (
+                  <PhotoTwinCompare photo={photo} photoAlt={name || dict.hallNewTitle}
+                    confirmed={twinConfirmed} onConfirm={() => setTwinConfirmed(true)}
+                    onAdjust={() => setEditing(true)}>{map}</PhotoTwinCompare>
+                ) : map;
+              })()}
+              {[
+                fromPhoto && photo && { role: "status", text: dict.hallPhotoCounted.replace("{tables}", String(layout.length)).replace("{seats}", String(seats)) },
+                clipped.length > 0 && { role: "alert", text: dict.hallPlacementClipped },
+                photo && !twinConfirmed && { text: dict.twinConfirmFirst },
+                layoutStale && { role: "status", text: dict.hallLayoutStale },
+                !name.trim() && { role: "status", text: dict.hallNameFirst },
+              ].filter(Boolean).map((n, i) => (
+                <p key={i} role={(n as { role?: string }).role as "status" | "alert" | undefined}
+                  className="mt-2 text-center text-sm font-semibold">{(n as { text: string }).text}</p>
+              ))}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button" disabled={busy} onClick={() => setEditing(true)}
+                  className="min-h-12 flex-1 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50 sm:flex-none"
+                >
+                  {dict.hallEditMapAction}
+                </button>
+                <button
+                  type="button" disabled={busy || layoutStale || clipped.length > 0 || !name.trim() || (!!photo && !twinConfirmed)}
+                  aria-busy={busy}
+                  onClick={() => void onSave()}
+                  className="btn-primary min-h-12 flex-1 rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50 sm:flex-none"
+                >
+                  {busy ? dict.pendingSavingMap : dict.hallSaveAction}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm">
           <span className="font-semibold">{dict.hallNameLabel}</span>
@@ -208,31 +300,6 @@ export default function HallBuilder() {
         </label>
       </div>
       <div>
-        <p className="text-sm font-semibold">{dict.hallShapePresets}</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {([
-            [dict.hallShapeBanquet, "12 round tables of 10, a stage, dance floor in the middle, entrance at the back", "١٢ ترابيزة مدورة كل واحدة ١٠، مسرح، ساحة رقص في النص، والمدخل ورا"],
-            [dict.hallShapeLong, "6 long tables of 16, a stage, entrance at the back", "٦ ترابيزات طويلة كل واحدة ١٦، مسرح، والمدخل ورا"],
-            [dict.hallShapeCabaret, "10 square tables of 8, a stage, entrance at the back", "١٠ ترابيزات مربعة كل واحدة ٨، مسرح، والمدخل ورا"],
-            [dict.hallShapeGarden, "8 long tables of 12, entrance at the back", "٨ ترابيزات طويلة كل واحدة ١٢، والمدخل ورا"],
-          ] as const).map(([label, en, ar]) => (
-            <button key={label} type="button" data-shape-preset
-              onClick={() => { setDescription(lang === "ar" ? ar : en); if (layout) setLayoutStale(true); }}
-              className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold">
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <label className="block text-sm">
-        <span className="font-semibold">{dict.hallDescribeLabel}</span>
-        <textarea
-          value={description} onChange={(e) => { setDescription(e.target.value); if (layout) setLayoutStale(true); }}
-          placeholder={dict.hallDescribePlaceholder} maxLength={500} rows={3}
-          className={field}
-        />
-      </label>
-      <div className="rounded-2xl border p-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
         <p className="text-sm chrome-ink-2">{dict.hallPhotoWhat}</p>
         <input
           ref={fileRef} type="file" accept={PHOTO_ACCEPT}
@@ -268,93 +335,6 @@ export default function HallBuilder() {
           <img src={photo} alt={name || dict.hallNewTitle} className="mt-3 max-h-64 w-full rounded-xl object-contain" />
         ) : null}
       </div>
-      <button
-        type="button" onClick={onDraw} disabled={busy || !description.trim()}
-        className={layout ? "min-h-12 w-full rounded-full border px-5 py-3 text-sm font-bold disabled:opacity-50 sm:w-auto" : "btn-primary min-h-12 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50 sm:w-auto"}
-      >
-        {dict.hallDrawAction}
-      </button>
-      {!description.trim() ? (
-        <p className="text-sm chrome-ink-2">{dict.hallDescribeFirst}</p>
-      ) : null}
-      {error ? <p role="alert" className="text-sm font-semibold">{error}</p> : null}
-      {layout && spec ? (
-        <section aria-label={dict.checkMapTitle} className="rounded-2xl border p-4" style={{ borderColor: "color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line))" }}>
-          <h2 className="chrome-title text-2xl">{dict.checkMapTitle}</h2>
-          <p className="mt-1 text-sm chrome-ink-2">
-            {dict.hallCheckMapWhat}{" "}
-            {dict.homeHallSeats.replace("{count}", String(seats))}
-          </p>
-          {editing ? (
-            <CustomVenueEditor
-              initialTables={layout} spec={spec} theme={THEME}
-              onDone={(tables) => { setLayout(tables); setEditing(false); setTwinConfirmed(false); setLayoutStale(false); }}
-              onCancel={() => setEditing(false)}
-            />
-          ) : (
-            <>
-              {photo ? (
-                <PhotoTwinCompare
-                  photo={photo}
-                  photoAlt={name || dict.hallNewTitle}
-                  confirmed={twinConfirmed}
-                  onConfirm={() => setTwinConfirmed(true)}
-                  onAdjust={() => setEditing(true)}
-                >
-                  <SeatMap
-                    presentation="canvas"
-                    tables={layoutTablesToPreview(layout)}
-                    theme={THEME}
-                    features={featuresForLayout(spec, layout)}
-                    viewOnly3D
-                  />
-                </PhotoTwinCompare>
-              ) : (
-                <SeatMap
-                  presentation="canvas"
-                  tables={layoutTablesToPreview(layout)}
-                  theme={THEME}
-                  features={featuresForLayout(spec, layout)}
-                  viewOnly3D
-                />
-              )}
-              {fromPhoto && photo ? (
-                <p role="status" className="mt-2 text-center text-sm font-semibold">
-                  {dict.hallPhotoCounted.replace("{tables}", String(layout.length)).replace("{seats}", String(seats))}
-                </p>
-              ) : null}
-              {clipped.length > 0 ? (
-                <p role="alert" className="mt-2 text-center text-sm font-semibold">{dict.hallPlacementClipped}</p>
-              ) : null}
-              {photo && !twinConfirmed ? (
-                <p className="mt-2 text-center text-sm font-semibold">{dict.twinConfirmFirst}</p>
-              ) : null}
-              {layoutStale ? (
-                <p role="status" className="mt-2 text-center text-sm font-semibold">{dict.hallLayoutStale}</p>
-              ) : null}
-              {!name.trim() ? (
-                <p role="status" className="mt-2 text-center text-sm font-semibold">{dict.hallNameFirst}</p>
-              ) : null}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  type="button" disabled={busy} onClick={() => setEditing(true)}
-                  className="min-h-12 flex-1 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50 sm:flex-none"
-                >
-                  {dict.hallEditMapAction}
-                </button>
-                <button
-                  type="button" disabled={busy || layoutStale || clipped.length > 0 || !name.trim() || (!!photo && !twinConfirmed)}
-                  aria-busy={busy}
-                  onClick={() => void onSave()}
-                  className="btn-primary min-h-12 flex-1 rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50 sm:flex-none"
-                >
-                  {busy ? dict.pendingSavingMap : dict.hallSaveAction}
-                </button>
-              </div>
-            </>
-          )}
-        </section>
-      ) : null}
     </div>
   );
 }

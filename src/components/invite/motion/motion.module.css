@@ -40,17 +40,6 @@
   to { opacity: 1; transform: none; }
 }
 
-/* ---- Programme timeline: the hairline draws, moments settle ---- */
-.armed .timelineLine {
-  transform: scaleY(0);
-  transform-origin: top center;
-  transition: transform 1100ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
-}
-.in .timelineLine,
-.instant .timelineLine,
-.still .timelineLine { transform: scaleY(1); }
-.still .timelineLine { transition: none; }
-
 .armed .timelineItem {
   opacity: 0;
   transform: translateY(12px);
@@ -115,18 +104,6 @@
       rotate(var(--p-rotate, 180deg)) scale(var(--p-scale, 1));
   }
 }
-.ringPulse {
-  position: absolute;
-  top: -14px;
-  left: 50%;
-  width: 44px;
-  height: 44px;
-  margin-left: -22px;
-  border: 1.5px solid currentColor;
-  border-radius: 999px;
-  opacity: 0;
-  animation: motion-ring 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
 @keyframes motion-ring {
   0% { opacity: 0.75; transform: scale(0.35); }
   100% { opacity: 0; transform: scale(1.9); }
@@ -161,16 +138,10 @@
     transform: none;
     transition: none;
   }
-  .timelineLine { transform: scaleY(1); transition: none; }
-  .stagger > *,
-  .tick,
-  .particle,
-  .ringPulse { animation: none; }
-  .particle,
-  .ringPulse { opacity: 0; }
   .pressable,
   .lift { transition: none; }
   .pressable:hover,
   .pressable:active,
   .lift:hover { transform: none; }
+  .stagger > *, .tick, .particle { animation: none; }
 }

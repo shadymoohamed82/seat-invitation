@@ -34,14 +34,14 @@ describe("home CmdK destinations", () => {
 describe("signed-out anchor landing", () => {
   it("every band tile anchor exists signed-out with its tile name", () => {
     const page = read("src/app/home/page.tsx");
-    const anchors = read("src/app/home/HomeSignedOutAnchors.tsx");
+    const anchors = page;
     for (const id of ["clients", "calendar", "team", "repeat"])
-      expect(anchors, id).toContain(`id: "${id}"`);
+      expect(anchors, id).toContain(`id="${id}"`);
     // S5: my-halls anchor is a sign-in row in the anchors leaf.
-    expect(anchors).toContain('id: "my-halls"');
-    expect(anchors).toContain("organizerTileClients");
+    expect(anchors).toContain('id="my-halls"');
+    expect(anchors).not.toContain("organizerTileClients");
     expect(anchors).toContain('href="#signin"');
-    expect(page).toContain("<HomeSignedOutAnchors");
+    expect(page).toContain("data-professional-preview");
     // The band's dead signed-out tiles are gone from this page
     // (the band itself stays on the landing).
     expect(page).not.toContain("<OrganizerBand");

@@ -30,6 +30,7 @@ import { CopyButton, ErrorNotice, SAVE_TIMEOUT_MS, startWaitTimeout } from "@/co
 import { noticeForCode } from "@/lib/error-ui";
 import SocialSignInButtons from "@/components/SocialSignInButtons";
 import { PasswordToggle, RoomField } from "@/components/shared/room-state";
+import cmd from "@/components/organizer/command-center.module.css";
 
 export default function HomeSignInForm({
   nextPath = null,
@@ -227,7 +228,7 @@ export default function HomeSignInForm({
         <p className="mt-3 text-sm font-semibold">{dict.accountResetDone}</p>
       )}
       <div className="mt-4 space-y-3">
-        <RoomField id="home-signin-email" label={dict.accountEmail}
+        <RoomField id="home-signin-email" label={dict.accountEmail} labelClassName={cmd.fieldLabel}
           error={notice ? notice.title : null}>
           <input
             type="email"
@@ -235,6 +236,7 @@ export default function HomeSignInForm({
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             inputMode="email"
+            dir="ltr"
             className="sys-field"
           />
         </RoomField>

@@ -74,34 +74,16 @@ export default function HostMenu({
       active ? "text-[var(--vivid)]" : "text-[var(--scene-deep-muted)]"
     }`;
 
-  const barItem = (d: HostMenuDestination) => (
-    <FrameNavItem
-      key={d.id}
-      variant="bar"
-      href={hrefOf(d)}
-      label={dict[d.labelKey]}
-      Icon={ICONS[d.id]}
-      active={activePlace === d.place}
-      badge={badgeEl(d.place)}
-      className={itemClass(activePlace === d.place)}
-    />
-  );
-
-  const railItem = (d: HostMenuDestination) => {
+  const item = (variant: "bar" | "rail") => (d: HostMenuDestination) => {
     const active = d.place !== null && activePlace === d.place;
     return (
-      <FrameNavItem
-        key={d.id}
-        variant="rail"
-        href={hrefOf(d)}
-        label={dict[d.labelKey]}
-        Icon={ICONS[d.id]}
-        active={active}
-        badge={badgeEl(d.place)}
-        className={itemClass(active)}
-      />
+      <FrameNavItem key={d.id} variant={variant} href={hrefOf(d)}
+        label={dict[d.labelKey]} Icon={ICONS[d.id]} active={active}
+        badge={badgeEl(d.place)} className={itemClass(active)} />
     );
   };
+  const barItem = item("bar");
+  const railItem = item("rail");
 
   const rail = visibleDestinations("rail", caps);
   const railPlaces = rail.filter((d) => d.place !== null);
@@ -112,11 +94,11 @@ export default function HostMenu({
     <>
       <nav aria-label={dict.menuLabel}
         className="fixed inset-y-0 start-0 z-50 hidden w-64 flex-col border-e border-[color-mix(in_srgb,var(--vivid)_35%,transparent)] bg-[var(--scene-deep)] px-3 py-5 print:hidden lg:flex">
-        <p className="flex min-h-11 items-center gap-2 px-3 text-[var(--scene-deep-ink)]">
+        <p className="flex min-h-11 items-start gap-2 px-3 py-1 text-[var(--scene-deep-ink)]">
           <ArchMark />
           <span className="flex min-w-0 flex-col">
-            <span className="chrome-title truncate text-lg">{eventName}</span>
-            <span className="text-xs font-semibold font-semibold text-[var(--scene-deep-muted)]">{dict.menuLabel}</span>
+            <span data-rail-event-name className="chrome-title break-words text-lg [overflow-wrap:anywhere]">{eventName}</span>
+            <span className="text-xs font-semibold text-[var(--scene-deep-muted)]">{dict.menuLabel}</span>
           </span>
         </p>
         {/* Simplify1: no command palette — the rail list below is

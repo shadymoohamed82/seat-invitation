@@ -9,6 +9,7 @@ import HostHeader from "@/components/HostHeader";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
 import WorkGround from "@/components/organizer/WorkGround";
 import TeamPanel from "./TeamPanel";
+import cmd from "@/components/organizer/command-center.module.css";
 import { signInHref } from "@/lib/shared/self-serve-journey";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +39,7 @@ export default async function TeamPage({
   const session = await verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
   const { invite } = await searchParams;
   return (
-    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><WorkGround><main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><WorkGround><main className={`rise mx-auto max-w-5xl px-4 ai-icon-safe-area pt-8 ${cmd.root}`}>
       <HostHeader eyebrow={dict.brand} title={dict.teamTitle} subline={dict.teamWhat} spineVariant="business" />
       {!session ? (
         <p className="mt-8 text-sm leading-relaxed chrome-ink-2">

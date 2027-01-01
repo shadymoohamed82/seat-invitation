@@ -1360,7 +1360,7 @@ export const en = {
   designArchIvory: "The Linen Letter",
   designArchIvoryDesc: "A linen envelope in daylight — your names, a photo sliding out, sage and blush.",
   designGardenDusk: "Night of the Kosha",
-  designGardenDuskDesc: "Velvet panels part to string lights and roses — the grand evening, families first.",
+  designGardenDuskDesc: "A gold stage arch on deep green — the grand evening, families first.",
   designQuietLine: "The Dusk Bank",
   designQuietLineDesc: "Mashrabiya shadows over a dusk horizon — katb and zaffa as two plain stops.",
   designWinterArch: "Winter Arch — Christmas Edition",

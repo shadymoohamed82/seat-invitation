@@ -20,7 +20,7 @@ import {
   guestDesignThemeFor,
 } from "@/lib/shared/guest-design";
 import {
-  countdownLineParts,
+  countdownTilesParts,
   weddingWorldFor,
 } from "@/components/invite/ceremony-logic";
 import { contrastRatio, toDarkTheme, DEFAULT_EVENT_THEME } from "@/lib/types";
@@ -85,14 +85,14 @@ describe("Invite35 wedding worlds — contrast + night exactness", () => {
 describe("Invite35 — quiet countdown line", () => {
   it("parts, and null once begun/invalid (no ghost section)", () => {
     const now = new Date("2027-06-01T12:00:00Z");
-    expect(countdownLineParts("2027-06-18T19:30:00Z", now)).toEqual({
+    expect(countdownTilesParts("2027-06-18T19:30:00Z", now)).toEqual({
       days: 17, hours: 7, minutes: 30,
     });
-    expect(countdownLineParts("2027-06-01T11:00:00Z", now)).toBeNull();
-    expect(countdownLineParts("not-a-date", now)).toBeNull();
+    expect(countdownTilesParts("2027-06-01T11:00:00Z", now)).toBeNull();
+    expect(countdownTilesParts("not-a-date", now)).toBeNull();
   });
   it("ceremony renders the line, not tiles", () => {
-    expect(ceremony).toContain("CeremonyCountdownLine");
+    expect(ceremony).toContain("CeremonyCountdownTiles");
     expect(ceremony).not.toContain("FilmCountdown");
     expect(ceremony).not.toContain("countdownTiles");
   });
@@ -101,12 +101,16 @@ describe("Invite35 — quiet countdown line", () => {
 describe("Invite35 — distinct composition/ritual/material per world", () => {
   it("each world has its own material + opening gesture", () => {
     for (const token of [
-      "linenFlap", "PressedFlower", "instantPrint",
-      "velvetPanel", "StringLights", "RoseArch",
-      "mashrabiya", "duskHorizon", "LotusLine",
-      "winterSnow", "candleGlow",
+      "linenFlap", "BotanicalCorners", "instantPrint",
+      "StageArch",
+      "PalmHorizon", "LotusLine", "winterSnow",
     ]) {
       expect(css + worlds + sealed + ceremony, token).toContain(token);
+    }
+    // Old motif layers deleted, not stacked under the scenes.
+    for (const dead of ["PressedFlower", "StringLights", "RoseArch", "VelvetPanels", "velvetPanel",
+      "mashrabiya", "duskHorizon", "candleGlow", "sparkles"]) {
+      expect(css + worlds + sealed + ceremony, dead).not.toContain(dead);
     }
     // Programme is a vertical timeline; chapters are named.
     expect(ceremony).toContain("styles.timeline");
@@ -128,7 +132,7 @@ describe("Invite35 — distinct composition/ritual/material per world", () => {
     expect(css).toMatch(/\.names \{[^}]*overflow-wrap: normal;[^}]*word-break: normal;/s);
     // Reduced motion stills every signature move.
     expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*linenFlapOpening/);
-    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*mashrabiyaOpening/);
+    expect(css).not.toContain("mashrabiya");
   });
 
   it("fonts are self-hosted woff2 with licence note", () => {

@@ -97,12 +97,14 @@ export const roomHintClass = "chrome-ink-2 text-sm leading-relaxed";
 import { cloneElement, isValidElement, type ReactElement } from "react";
 
 export function RoomField({
-  id, label, hint, error, children,
+  id, label, hint, error, labelClassName, children,
 }: {
   id: string;
   label: string;
   hint?: string;
   error?: string | null;
+  /** Caller label voice (e.g. command fieldLabel); default eyebrow. */
+  labelClassName?: string;
   children: ReactNode;
 }) {
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null]
@@ -116,7 +118,7 @@ export function RoomField({
     : children;
   return (
     <div>
-      <label htmlFor={id} className="eyebrow block">{label}</label>
+      <label htmlFor={id} className={labelClassName ?? "eyebrow block"}>{label}</label>
       <div className="mt-2">{field}</div>
       {hint && <p id={`${id}-hint`} className="sys-fact">{hint}</p>}
       {error && (

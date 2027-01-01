@@ -131,12 +131,12 @@ describe("rebuild shape: adaptive layer", () => {
     expect(bare).not.toMatch(
       /\b(margin|padding|border|inset)-(left|right)\b|\b(left|right)\s*:|text-align:\s*(left|right)/,
     );
-    // Detail30 door arrow: physical nudge only with its RTL mirror.
-    expect(bare).toContain('html[dir="rtl"] .door-bento:hover .door-arrow');
-    // Identity34 back-link chevron nudge + its RTL mirror join the
-    // door-arrow pair: every physical nudge carries its mirror.
+    // Product41: door-bento layer deleted outright.
+    expect(bare).not.toContain(".door-bento");
+    // Identity34 back-link chevron nudge + its RTL mirror:
+    // every physical nudge carries its mirror.
     expect(bare).toContain('[dir="rtl"] .back-link:hover .back-link-chevron');
-    expect(bare.split("translateX").length - 1).toBe(4);
+    expect(bare.split("translateX").length - 1).toBe(2);
     for (const logical of ["margin-inline", "padding-inline", "inline-size", "min-block-size"]) {
       expect(bare, logical).toContain(logical);
     }
@@ -162,8 +162,11 @@ describe("rebuild shape: adaptive layer", () => {
     expect(globals).toContain("background: var(--w-ground");
     expect(globals).toContain("background: var(--w-soft)");
     const page = read("src/app/page.tsx");
-    expect(page).toContain('background: "var(--world-60)"');
-    expect(page).toContain('borderColor: "var(--world-soft)"');
+    // Product41 stronger: doors wear their world palette by
+    // data-palette (tokens chain above), no inline world vars.
+    for (const pal of ["wedding", "organizer", "company"])
+      expect(page).toContain(`data-palette="${pal}"`);
+    expect(page).not.toContain('background: "var(--world-60)"');
     // Support tint mixes into the theme surface, never a light fill.
     expect(globals).toMatch(/color-mix\(in srgb,[^;]*var\(--chrome-surface\)\)/);
     expect(css).toContain("html.dark");
@@ -181,26 +184,36 @@ describe("rebuild shape: adaptive layer", () => {
     expect(bare).not.toContain("!important");
   });
 
-  it("landing and home wear the shell; vision wording in both languages", () => {
+  it("landing replaced the shape shell; home keeps it; vision wording both languages", () => {
     const page = read("src/app/page.tsx");
+    // Product41 delete-first: p41 scene replaces shape layers on
+    // the landing, not overlaid on them.
     for (const cls of ["shape-shell", "shape-hero", "shape-doors"]) {
-      expect(page, cls).toContain(cls);
+      expect(page, cls).not.toContain(cls);
     }
+    expect(page).toContain("p41-hero");
     // New vision, page-local copy (dicts at cap): electronic
     // invitations, companies/organisers/hall owners, QR given to
     // ushers to verify guests, hall + 3D + templates one system.
     // S2 vision copy: invitations + organizing, nothing sent for you.
-    expect(page).toContain("One night, from the invitation to the door."); // Design40 category H1
-    expect(page).toContain("Guests feel the night from the first tap. You hold it calmly"); // Rebuild38 lede
+    expect(page).toContain('promiseBold: "One night,"');
+    expect(page).toContain('promiseThin: "from invitation to door."');
+    expect(page).toContain("Guests need no account and feel the night from the first tap.");
     // Slice-2 person-named entrances superseded the vision
     // sentence: organizing door names companies/conferences/
     // halls in both languages, managed end to end, opt-in.
-    expect(page).toContain("Companies, conferences and halls — guests, seating and door under your account");
-    expect(page).toContain("each part only if you switch it on");
+    // Product41: organizing door (core) + company/venue door
+    // name the same truth in both languages, opt-in, no QR
+    // headline (entry code or name list).
+    expect(page).toContain("Weddings, parties and nights you run for others — guests, replies, seating and door under your account, each part only if you switch it on.");
+    expect(page).toContain("Companies, conferences and halls — your occasions, team and rooms under one account");
+    expect(page).toContain("Entry code or name list — your team on it");
+    expect(page).not.toContain("QR entry code");
     expect(page).toContain("nothing is ever sent for you");
-    expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
-    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة، وإنت ماسكها بهدوء");
-    expect(page).toContain("شركات ومؤتمرات وقاعات — ضيوف ومقاعد وباب تحت حسابك");
+    expect(page).toContain('promiseBold: "ليلة واحدة،"');
+    expect(page).toContain('promiseThin: "من الدعوة لحد الباب."');
+    expect(page).toContain("الضيوف من غير حساب، ويحسّوا بالليلة من أول دوسة.");
+    expect(page).toContain("شركات ومؤتمرات وقاعات — مناسباتك وفريقك وقاعاتك تحت حساب واحد");
     const home = read("src/app/home/page.tsx");
     expect(home).toContain("shape-shell shape-home");
     expect(home).toContain("shape-home-start");

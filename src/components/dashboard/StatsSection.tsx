@@ -13,6 +13,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { calendarDaysUntil } from "@/lib/shared/days-to-go";
 import { VerdictLine } from "@/components/shared/room-state";
+import cmd from "@/components/organizer/command-center.module.css";
 
 export interface DashboardStats {
   invited: number;
@@ -224,6 +225,39 @@ export function StaleDataLine({
         </>
       )}
     </p>
+  );
+}
+
+/**
+ * Product41 command counters: the fact line as scannable unit
+ * counters (big tabular number + unit words from the same fact*
+ * dictionary strings, so people/invitations never mix and EN/AR
+ * grammar stays dictionary-owned). Zero segments are absent —
+ * never a wall of zeros; all-zero renders nothing (the verdict
+ * and Needs-you already say "add guests").
+ */
+export function CommandCounters({ stats }: { stats: DashboardStats }) {
+  const { dict } = useLang();
+  const unit = (many: string) => many.replace("{count}", "").trim();
+  const rows = [
+    { n: stats.confirmed, label: unit(dict.factConfirmedMany) },
+    { n: stats.pending, label: unit(dict.factPendingMany) },
+    { n: stats.declined, label: unit(dict.factDeclinedMany) },
+    { n: stats.arrived, label: unit(dict.factArrivedMany) },
+  ].filter((r) => r.n > 0);
+  if (rows.length === 0 && stats.sampleGuests === 0) return null;
+  return (
+    <div data-command-counters className={cmd.counters}>
+      {stats.sampleGuests > 0 && (
+        <p className="chrome-ink-2 w-full text-sm">{dict.demoSampleCountsNote.replace("{count}", String(stats.sampleGuests))}</p>
+      )}
+      {rows.map((r) => (
+        <p key={r.label} className={cmd.counter}>
+          <b>{r.n}</b>
+          <span>{r.label}</span>
+        </p>
+      ))}
+    </div>
   );
 }
 

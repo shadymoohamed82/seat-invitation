@@ -60,18 +60,6 @@ export default function TemplateWorldPreview({
       className="world-preview world-card relative block"
       style={worldVars(world) as CSSProperties}
     >
-        {variant !== "picker" && (
-        <span
-          data-sample-badge
-          className="absolute z-10 start-3 top-3 rounded-full border bg-[var(--chrome-surface)] px-2.5 py-1 text-xs font-bold"
-          style={{
-            borderColor: "var(--chrome-line-strong)",
-            color: "var(--chrome-ink)",
-          }}
-        >
-          {sampleBadge}
-        </span>
-        )}
       {world.layout === "pattern" && (
         <span className="world-pattern-band" aria-hidden>
           <WorldMotif layout="pattern" className="h-7 w-48" />
@@ -109,6 +97,18 @@ export default function TemplateWorldPreview({
           </span>
         )}
       </span>
+        {variant !== "picker" && (
+        <span
+          data-sample-badge
+          className="absolute z-30 start-4 top-4 rounded-full border bg-[var(--chrome-surface)] px-2.5 py-1 text-xs font-bold"
+          style={{
+            borderColor: "var(--chrome-line-strong)",
+            color: "var(--chrome-ink)",
+          }}
+        >
+          {sampleBadge}
+        </span>
+        )}
       <span
         className={`block px-5 text-center ${
           variant === "compact" ? "pb-5 pt-3" : "pb-6 pt-4"

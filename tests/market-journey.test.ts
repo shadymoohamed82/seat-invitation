@@ -68,7 +68,7 @@ describe("publish is reachable, flag-gated and draft-only", () => {
     );
     // No price on any publish entry surface.
     for (const p of [
-      "src/components/dashboard/PublishDraftBanner.tsx",
+      "src/components/Dashboard.tsx",
       "src/app/home/EventCard.tsx",
     ]) {
       expect(read(p), p).not.toMatch(/PRICING|pricePreview|\$\d/);

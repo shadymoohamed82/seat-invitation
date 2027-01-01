@@ -33,8 +33,10 @@ describe("declutter round 2", () => {
     // extracted StudioDetails the client renders (Rebuild38).
     expect(client).toContain("<StudioDetails");
     const details = read("src/components/studio/StudioDetails.tsx");
-    expect(details).toContain("data-studio-programme-details");
-    expect(details).toContain("<details");
+    // Product41 stronger: programme is a visible editor tool
+    // section (not buried in a details fold) with its field id.
+    expect(details).toContain('id="studio-field-programme" data-studio-programme');
+    expect(details).toContain("<ProgrammeOrder");
   });
 
   it("dashboard: phone masthead leads with title/actions, not photo", () => {

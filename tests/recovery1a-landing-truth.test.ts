@@ -23,8 +23,13 @@ describe("recovery1a landing truth: title/meta = H1 positioning", () => {
     expect(en.tagline).toBe("One night, from the invitation to the door.");
     expect(ar.tagline).toBe("ليلة واحدة، من الدعوة لحد الباب.");
     // The H1 in page.tsx is the same sentence, so tab/share/H1 agree.
-    expect(page).toContain(`promise: "${en.tagline}"`);
-    expect(page).toContain(`promise: "${ar.tagline}"`);
+    // H1 renders bold+thin = the tagline sentence, no dead
+    // duplicate promise copy kept for the pin.
+    expect(page).toContain('promiseBold: "One night,"');
+    expect(page).toContain('promiseThin: "from invitation to door."');
+    expect(page).toContain('promiseBold: "ليلة واحدة،"');
+    expect(page).toContain('promiseThin: "من الدعوة لحد الباب."');
+    expect(page).not.toContain("promise:");
     // Root layout builds title + share from tagline: one source.
     expect(layout).toContain("`${dict.brand} — ${dict.tagline}`");
     expect(layout).toContain("publicShareMetadata(");
@@ -41,18 +46,19 @@ describe("recovery1a landing truth: title/meta = H1 positioning", () => {
   });
 
   it("hero sub-line is emotion-first; feature list deleted EN+AR", () => {
-    expect(page).toContain("Guests feel the night from the first tap. You hold it calmly");
-    expect(page).toContain("ضيوفك يحسّوا بالليلة من أول دوسة، وإنت ماسكها بهدوء");
+    expect(page).toContain("Guests need no account and feel the night from the first tap.");
+    expect(page).toContain("الضيوف من غير حساب، ويحسّوا بالليلة من أول دوسة.");
     expect(page).not.toContain("the guests, hall, seats and door behind it");
     expect(page).not.toContain("الضيوف والقاعة والمقاعد والباب");
     expect(page).not.toContain("A beautiful invitation your guests open from one link");
     expect(page).not.toContain("دعوة جميلة ضيوفك يفتحوها من لينك واحد");
   });
 
-  it("fold ceilings: one gold CTA, two faces, two persona doors", () => {
+  it("fold ceilings: one gold CTA, two faces, three persona doors", () => {
+    // Product41: third door is company/venue; fold ceilings hold.
     expect(count(page + artefact, "btn-primary")).toBe(1);
     expect(count(artefact, "data-landing-primary")).toBe(1);
-    expect(count(page, 'data-entrance="')).toBe(2);
+    expect(count(page, 'data-entrance="')).toBe(3);
     expect(page).toContain("As a guest");
     expect(page).toContain("As organizer");
     // No invented proof, no price/lock/registration on the fold.

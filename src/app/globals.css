@@ -1759,17 +1759,6 @@ html[dir="rtl"] .world-panel-num { letter-spacing: 0; }
 .world-panel-sample { color: var(--w-ink); text-decoration: underline; text-underline-offset: 4px; }
 .world-panel-sample:hover { color: var(--w-accent); }
 
-/* Gallery shelf: miniature invitations two abreast on desktop,
-   one calm column on a phone. Cards keep their world; the
-   shelf only sets the rhythm (choice diet). */
-.gallery-shelf { display: grid; gap: 1.5rem; }
-@media (min-width: 720px) { .gallery-shelf { grid-template-columns: 1fr 1fr; align-items: stretch; } }
-.gallery-shelf .template-live {
-  margin-top: 0; height: 100%; grid-template-columns: 1fr;
-  align-content: start; padding: 1.1rem;
-}
-.gallery-shelf .template-live-body { padding: 0 0.35rem 0.35rem; }
-.gallery-shelf .door-name { font-size: 1.45rem; }
 .world-card-when { color: var(--w-ink); }
 
 /* Homepage occasions: miniature live-sample cards. */
@@ -1798,8 +1787,6 @@ html[dir="rtl"] .world-panel-num { letter-spacing: 0; }
    Transform/opacity only, no new deps, bundle-neutral CSS.
    Reduced motion: everything below is still, content visible. ---- */
 .ds-reveal.ds-armed { transition-delay: var(--ds-reveal-delay, 0ms); }
-.gallery-shelf > .ds-reveal { height: 100%; }
-.gallery-shelf > .ds-reveal > .template-live { height: 100%; }
 .attendance-fill { transform-origin: left; }
 html[dir="rtl"] .attendance-fill { transform-origin: right; }
 @media (prefers-reduced-motion: no-preference) {
@@ -2717,14 +2704,6 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
   text-align: center;
 }
 
-/* ---- Hero: words + proof, container-adaptive --------------- */
-.shape-hero {
-  margin-block-start: clamp(2rem, 6vw, 4rem);
-  gap: var(--shape-space-block);
-}
-.shape-hero > * {
-  min-inline-size: 0;
-}
 .shape-shell .proof-frame {
   border-radius: var(--shape-radius-arch);
   box-shadow: var(--shape-shadow);
@@ -2759,11 +2738,6 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
    space it is given (embedded, split, or full measure), not
    only to the viewport. */
 @supports (container-type: inline-size) {
-  .shape-hero,
-  .shape-doors {
-    container-type: inline-size;
-    container-name: shape;
-  }
   @container shape (max-width: 34rem) {
     .shape-shell [data-platform-arc] ol {
       justify-content: center;
@@ -2786,16 +2760,9 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 .shape-shell [data-agent-band] {
   margin-block-start: var(--shape-space-section);
 }
-.shape-doors .card,
 .shape-shell [data-agent-band] {
   border-radius: var(--shape-radius-card);
   padding: var(--shape-space-card);
-}
-.shape-doors [data-door-organising],
-.shape-doors [data-door-guest],
-.shape-doors [data-door-team] {
-  min-block-size: 100%;
-  overflow-wrap: anywhere;
 }
 
 /* Persona worlds: declared 60-30-10, consumed not redeclared.
@@ -2851,13 +2818,11 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) {
   .shape-shell [data-landing-primary],
   .shape-home .shape-home-start .btn-primary,
-  .shape-doors .card,
   .shape-shell .ds-door {
     transition: none;
   }
   .shape-shell [data-landing-primary]:hover,
   .shape-home .shape-home-start .btn-primary:hover,
-  .shape-doors .card:hover,
   .shape-shell .ds-door:hover {
     transform: none;
   }
@@ -2886,15 +2851,6 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
   }
   .core-hero-in { animation-duration: 520ms; }
 }
-/* lane-a: template shelf alignment — equal hero heights per
-   world (arch 9.5 / frame 8 / others 8.5 drifted), preview
-   fills its row, start actions share one baseline per row. */
-.gallery-shelf .template-live { grid-template-rows: auto 1fr auto; }
-.gallery-shelf .world-preview { display: flex; flex-direction: column; height: 100%; }
-.gallery-shelf .world-preview > span:last-child { margin-top: auto; }
-.gallery-shelf .world-preview .world-hero,
-.gallery-shelf .world-preview .world-hero-arch-top,
-.gallery-shelf .world-preview .world-hero-frame-top { height: 8.5rem; flex: none; }
 /* lane-a: teddy pill safe-area — the "lost? ask me" pill stays
    fully on-screen beside the disc (390px AR/EN), under the disc
    in z-order, and clears fixed bottom bars like the disc does.
@@ -2937,18 +2893,6 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 }
 
 
-/* Persona doors as calm bento: one visual per world, no clutter. */
-.door-bento { position: relative; overflow: hidden; }
-.door-visual { display: flex; align-items: flex-end; gap: 0.55rem; block-size: 4.6rem; margin-block-end: 1.1rem; }
-.door-visual-arches i { display: block; inline-size: 2.5rem; border: 1.5px solid currentColor; border-block-end: none; border-radius: 999px 999px 0 0; opacity: 0.5; }
-.door-visual-arches i:nth-child(1) { block-size: 3rem; }
-.door-visual-arches i:nth-child(2) { block-size: 4.6rem; opacity: 0.85; }
-.door-visual-arches i:nth-child(3) { block-size: 3.6rem; }
-.door-visual-rows { flex-direction: column; align-items: stretch; justify-content: center; gap: 0.55rem; }
-.door-visual-rows i { display: block; block-size: 0.8rem; border-radius: 999px; background: linear-gradient(90deg, var(--brand-gold) 0 0.8rem, color-mix(in srgb, currentColor 18%, transparent) 0.8rem); }
-.door-visual-rows i:nth-child(1) { inline-size: 82%; }
-.door-visual-rows i:nth-child(2) { inline-size: 58%; }
-.door-visual-rows i:nth-child(3) { inline-size: 70%; }
 .shape-shell [data-landing-hero] .display-promise { max-inline-size: 19ch; }
 
 /* ---- Detail30 Lane A: public-face detail polish -------------
@@ -2968,17 +2912,7 @@ html[dir="rtl"] .tracking-wide { letter-spacing: 0; }
 }
 /* Whole-card doors: hover lifts, never washes the words out
    (global a:hover opacity .85 read as disabled). Arrow answers. */
-.door-bento:hover, .world-preview:hover, .solution-world-card a:hover { opacity: 1; }
-.door-bento .door-arrow { transition: transform var(--ds-dur-fast) var(--ds-ease); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .door-bento:hover .door-arrow { transform: translateX(3px); }
-  html[dir="rtl"] .door-bento:hover .door-arrow { transform: translateX(-3px) scaleX(-1); }
-}
-.door-bento:focus-visible { outline: var(--screen-focus); outline-offset: 3px; }
-/* Organizer rows: gold segment starts at inline-start in RTL too. */
-html[dir="rtl"] .door-visual-rows i {
-  background: linear-gradient(-90deg, var(--brand-gold) 0 0.8rem, color-mix(in srgb, currentColor 18%, transparent) 0.8rem);
-}
+.world-preview:hover, .solution-world-card a:hover { opacity: 1; }
 /* Face swap: the incoming face settles (transform/opacity only,
    from visible — never a blank first paint). */
 @media (prefers-reduced-motion: no-preference) {
@@ -2990,8 +2924,8 @@ html[dir="rtl"] .door-visual-rows i {
 }
 @media (prefers-reduced-motion: reduce) {
   .face-panel-in { animation: none; }
-  .door-bento .door-arrow, .public-header-signin { transition: none; }
-  .door-bento:hover .door-arrow, .public-header-signin:hover { transform: none; }
+  .public-header-signin { transition: none; }
+  .public-header-signin:hover { transform: none; }
 }
 /* Template card: start pill ink is chrome ink in both themes
    (world paper-ink vanished on the dark card); preview pill
@@ -3016,76 +2950,16 @@ html[dir="rtl"] .door-visual-rows i {
   .template-start:hover, .template-start:active { transform: none; }
 }
 
-/* ---- Design32 Lane A: bold celebration landing ----------------
-   Approved proposal 2026-12-30 (vivid spatial, translated to
-   celebrations): immersive day-sky / deep-night scene panel,
-   huge bold+thin display type, sealed invitation in a glowing
-   arch portal, floating real product surfaces (hall map, door
-   ticket, RSVP + seat chips) in depth, one vivid accent, bento
-   proof where tile size = hierarchy. Waheed: emotion first
-   (the invitation centre-stage), one distinct element (arch
-   portal), one next step (vivid CTA), choice diet (header nav
-   + one CTA + face switch). Persona worlds stay separated
-   below the panel; gold lives only on the seal inside the
-   paper. Tokens: --scene-* / --vivid* in tokens.css (landing
-   scope only). Motion transform/opacity, still under
-   reduced-motion; RTL mirrors via logical properties. */
-.celebration { max-inline-size: 88rem; padding-inline: clamp(0.6rem, 2vw, 1.5rem); }
-.scene-panel {
-  position: relative; overflow: hidden; isolation: isolate;
-  border-radius: var(--scene-radius-panel);
-  padding: clamp(1.1rem, 3.5vw, 2.5rem) clamp(1rem, 4vw, 3.5rem) clamp(1.5rem, 4vw, 3rem);
-  color: var(--scene-ink);
-  background:
-    radial-gradient(72% 46% at 50% -8%, var(--scene-glow), transparent 68%),
-    radial-gradient(90% 55% at 50% 118%, var(--scene-glow), transparent 65%),
-    linear-gradient(180deg, var(--scene-sky-top), var(--scene-sky-mid) 52%, var(--scene-sky-horizon));
-  box-shadow: var(--scene-shadow);
-}
-/* Header on the scene: identity + worlds nav + sign-in + language. */
-.scene-panel [data-public-header] { color: var(--scene-ink); }
-.scene-panel .public-header-brand { font-size: 1.12rem; letter-spacing: -0.01em; }
-html[dir="rtl"] .scene-panel .public-header-brand { letter-spacing: 0; }
-.scene-panel .public-header-brand svg { color: var(--vivid-deep); }
-html.dark .scene-panel .public-header-brand svg { color: var(--vivid); }
 .scene-nav a {
   display: inline-flex; align-items: center; min-block-size: 44px;
   padding-inline: 0.8rem; border-radius: 999px;
   font-size: 0.92rem; font-weight: 700; color: var(--scene-ink);
 }
 .scene-nav a:hover { opacity: 1; background: color-mix(in srgb, var(--scene-surface) 32%, transparent); }
-.scene-panel .public-header-signin { border-color: color-mix(in srgb, var(--scene-ink) 45%, transparent); color: var(--scene-ink); }
-.scene-panel .public-header-signin:hover { background: color-mix(in srgb, var(--scene-surface) 32%, transparent); }
-.scene-panel [data-public-header] button { color: var(--scene-ink); }
-/* Huge display type: bold line + thin line, one promise. */
-.scene-panel [data-landing-hero] { margin-block-start: clamp(2.2rem, 6vw, 4.5rem); }
-.scene-panel [data-landing-eyebrow] {
-  color: var(--scene-eyebrow); font-weight: 800; font-size: 0.8rem;
-}
-.scene-panel .display-promise {
-  font-family: var(--font-ui-en); color: var(--scene-ink);
-  font-size: var(--scene-display); line-height: 0.98;
-  letter-spacing: -0.035em; max-inline-size: none;
-}
-html[dir="rtl"] .scene-panel .display-promise {
-  font-family: var(--font-ui-ar); letter-spacing: 0; line-height: 1.18;
-  font-size: clamp(2.9rem, 1.9rem + 6.5vw, 6.2rem);
-}
 .promise-bold { display: block; font-weight: 850; }
 .promise-thin { display: block; font-weight: 300; color: color-mix(in srgb, var(--scene-ink) 78%, transparent); }
 html[dir="rtl"] .promise-bold { font-weight: 700; }
 html[dir="rtl"] .promise-thin { font-weight: 400; }
-.scene-panel .lede { color: var(--scene-muted); font-weight: 550; max-inline-size: 42rem; }
-/* The one next step: vivid pill (btn-primary class = the one
-   primary contract; fill is the scene accent here). */
-.scene-panel [data-landing-primary] {
-  background: var(--vivid); color: var(--vivid-ink);
-  border: 1px solid color-mix(in srgb, var(--vivid-ink) 22%, transparent);
-  box-shadow: 0 18px 38px -14px color-mix(in srgb, var(--vivid) 75%, transparent);
-  font-weight: 800;
-}
-.scene-panel [data-landing-primary]:hover { background: var(--vivid-hover); opacity: 1; }
-.scene-panel [data-landing-primary]:focus-visible { outline: 3px solid var(--scene-ink); outline-offset: 3px; }
 /* Floating surfaces in depth around the arch portal. */
 .night-scene {
   position: relative; isolation: isolate; inline-size: 100%;
@@ -3164,43 +3038,6 @@ html[dir="rtl"] .scene-chip strong { letter-spacing: 0; }
 .night-scene [data-face-switch] button { color: var(--scene-surface-muted); }
 .night-scene [data-face-switch] button[aria-pressed="true"] { background: var(--scene-deep); color: var(--scene-deep-ink); }
 .night-caption { position: relative; z-index: 2; color: var(--scene-muted); font-weight: 600; }
-/* Countdown chips inside the sample paper (decorative sample). */
-.sample-countdown { display: flex; justify-content: center; gap: 0.5rem; margin-block-start: 1rem; }
-.sample-countdown i {
-  font-style: normal; min-inline-size: 3.4rem; padding: 0.45rem 0.3rem;
-  border-radius: var(--radius-nested); background: color-mix(in srgb, currentColor 8%, transparent);
-}
-.sample-countdown b { display: block; font-size: 1.15rem; font-weight: 800; line-height: 1.1; }
-.sample-countdown small { display: block; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; opacity: 0.75; }
-html[dir="rtl"] .sample-countdown small { letter-spacing: 0; }
-/* Bento proof: tile size = hierarchy (2-3 sizes only). */
-.scene-bento { position: relative; z-index: 2; margin-block-start: clamp(2rem, 5vw, 3.2rem); }
-.bento-tile { border-radius: var(--radius-card); padding: clamp(1.25rem, 3vw, 2rem); text-align: start; }
-.bento-tile .bento-title { color: inherit; margin-block-start: 0; font-size: clamp(1.3rem, 2.6vw, 1.8rem); font-weight: 850; line-height: 1.12; letter-spacing: -0.02em; }
-html[dir="rtl"] .bento-tile .bento-title { letter-spacing: 0; line-height: 1.3; }
-.bento-tile p { margin-block-start: 0.5rem; font-size: 0.94rem; line-height: 1.6; font-weight: 550; }
-.bento-big { display: block; font-size: clamp(3rem, 7vw, 4.6rem); font-weight: 900; line-height: 0.95; letter-spacing: -0.04em; }
-.bento-vivid { background: var(--vivid); color: var(--vivid-ink); }
-.bento-deep { background: var(--scene-deep); color: var(--scene-deep-ink); }
-.bento-deep p { color: var(--scene-deep-muted); }
-.bento-paper { background: var(--scene-surface); color: var(--scene-surface-ink); }
-.bento-paper p { color: var(--scene-surface-muted); }
-.bento-blue {
-  background: linear-gradient(120deg, var(--scene-blue), var(--scene-sky-mid));
-  color: var(--scene-blue-ink); position: relative; overflow: hidden;
-}
-.bento-blue::after {
-  content: ""; position: absolute; pointer-events: none;
-  inline-size: 16rem; aspect-ratio: 1; border-radius: 50%;
-  inset-inline-end: -5rem; inset-block-end: -11.5rem;
-  border: 2px solid var(--vivid);
-}
-.bento-blue p { color: var(--scene-deep-muted); max-inline-size: 26rem; }
-/* Persona doors below the panel: bigger, calmer, own worlds. */
-.celebration .shape-doors { margin-block-start: clamp(3rem, 7vw, 5rem); }
-.celebration .door-bento { border-radius: var(--radius-card); }
-.celebration .door-bento h3 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 850; letter-spacing: -0.02em; }
-html[dir="rtl"] .celebration .door-bento h3 { letter-spacing: 0; }
 @media (max-width: 767px) {
   .scene-nav { scrollbar-width: none; }
   .scene-nav::-webkit-scrollbar { display: none; }
@@ -3209,8 +3046,6 @@ html[dir="rtl"] .celebration .door-bento h3 { letter-spacing: 0; }
   .night-card { inline-size: 6.4rem; padding: 0.65rem; }
   .night-card-hall { inset-inline-start: -0.4rem; inset-block-start: 15%; }
   .night-card-door { inset-inline-end: -0.4rem; inset-block-start: 11%; }
-  .scene-panel .public-header-brand { font-size: 1rem; }
-  .scene-panel .public-header-signin { padding-inline: 0.8rem; }
   .night-card-label, .night-card-sub { display: none; }
   /* Coherence36 union: on phones the RSVP chip has no honest
      overlay spot — it covered venue/seal text (and names or the
@@ -3225,13 +3060,9 @@ html[dir="rtl"] .celebration .door-bento h3 { letter-spacing: 0; }
   .night-card-door { animation: scene-float 8.5s ease-in-out infinite alternate-reverse; }
   .scene-chip-rsvp { animation: scene-float 6s ease-in-out infinite alternate-reverse; }
   @keyframes scene-float { from { translate: 0 -5px; } to { translate: 0 6px; } }
-  .scene-panel [data-landing-primary] { transition: transform var(--motion-quick) ease, background-color var(--motion-quick) ease; }
-  .scene-panel [data-landing-primary]:hover { transform: translateY(-2px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .night-card-hall, .night-card-door, .scene-chip-rsvp { animation: none; }
-  .scene-panel [data-landing-primary] { transition: none; }
-  .scene-panel [data-landing-primary]:hover { transform: none; }
 }
 
 /* Identity34: one page-title scale for pricing/sample (was the
@@ -3481,8 +3312,6 @@ html.dark [data-sys] .sys-float{box-shadow:0 24px 48px -24px var(--alpha-black-6
 /* landing: bounded scene, sticker collage deleted, invitation distinct */
 [data-sys="landing"] .night-card,[data-sys="landing"] .scene-chip,[data-sys="landing"] .night-verdict{display:none}
 [data-sys="landing"] [data-template-preview]{view-transition-name:invitation-object}
-[data-sys="templates"] .gallery-shelf{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media (max-width:560px){[data-sys="templates"] .gallery-shelf{gap:12px}}
 [data-sys="templates"] [data-wedding-worlds] ul{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:8px}
 [data-sys="templates"] [data-wedding-worlds] li{flex:0 0 82%;scroll-snap-align:start;border-radius:20px}
 /* studio: canvas sacred, sticky bar <=64 + safe area, teddy corner reserved */
@@ -3501,14 +3330,12 @@ html[dir="rtl"] [data-sys] .display-promise{font-size:40px;line-height:1.25;lett
 [data-sys="landing"] .promise-thin{font-weight:800}
 [data-sys="landing"] .lede,[data-sys] .lede{font-size:16px;line-height:1.55}
 html[dir="rtl"] [data-sys] .lede{font-size:17px;line-height:1.75}
-[data-sys="landing"] .scene-panel{border-radius:24px;overflow:hidden}
 [data-sys="landing"] .night-centre{max-width:min(430px,calc(100vw - 96px));margin-inline:auto}
 [data-sys="landing"]{padding-bottom:96px}
 /* templates: comparable equal cards, choice visible */
 [data-sys="templates"] .template-live{background:var(--sys-surface);border:1px solid var(--sys-line);border-radius:20px;padding:12px;overflow:hidden}
 [data-sys="templates"] .door-name{font-size:20px;line-height:1.3;font-weight:700}
 [data-sys="templates"] [data-template-preview]{border-radius:999px 999px 20px 20px;overflow:hidden;display:block}
-@media (min-width:720px){[data-sys="templates"] .gallery-shelf{grid-template-columns:1fr 1fr}}
 /* studio focus mode: no bottom tab bar, teddy corner reserved */
 body:has([data-sys="studio"]) .wayfinding-links{display:none}
 [data-sys="studio"] .wayfinding-bar{min-height:56px}
@@ -3518,19 +3345,14 @@ body:has([data-sys="studio"]) .wayfinding-links{display:none}
 [data-sys] details.sys-disclosure{border-bottom:1px solid var(--sys-line);border-radius:12px;padding-inline:4px}
 [data-sys] details.sys-disclosure>summary{min-height:56px;display:flex;align-items:center;font-size:16px;font-weight:600;cursor:pointer}
 [data-sys="landing"] [data-landing-primary]{min-height:52px;max-width:300px;padding-inline:28px}
-[data-sys="landing"] .scene-panel{background:linear-gradient(180deg,color-mix(in srgb, var(--chrome-accent) 18%, var(--chrome-bg)) 0%,color-mix(in srgb, var(--chrome-accent) 8%, var(--chrome-bg)) 52%,var(--sys-ground) 76%)}
-html.dark [data-sys="landing"] .scene-panel{background:linear-gradient(180deg,color-mix(in srgb, var(--chrome-accent) 22%, var(--chrome-bg)) 0%,var(--chrome-bg) 70%)}
 @media (max-width:560px){
   [data-sys="landing"] .night-centre{margin-inline-start:20px;margin-inline-end:auto;max-width:min(300px,calc(100vw - 140px))}
 }
-[data-sys="templates"] .gallery-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
 [data-sys="templates"] .template-live{min-width:0;overflow:hidden}
 [data-sys="templates"] .world-preview{max-width:100%;overflow:hidden}
 [data-sys="templates"] .world-preview img{max-width:100%;height:auto}
 [data-sys="templates"] [data-wedding-worlds]{max-width:100%;min-width:0;overflow:hidden}
-[data-sys="templates"] .gallery-shelf>*{min-width:0}
 [data-sys="templates"] [data-wedding-worlds] ul{max-width:100%}
-[data-sys="templates"] .gallery-shelf>[data-template-live="wedding"]{grid-column:1/-1}
 [data-sys="templates"] [data-wedding-worlds] ul{overflow-x:auto;width:100%;max-width:100%}
 [data-sys="templates"] .template-live-body{min-width:0;max-width:100%}
 body:has([data-sys]){overflow-x:clip}

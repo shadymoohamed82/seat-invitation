@@ -1,0 +1,48 @@
+/* Organizer command centre: verdict, unit counters, needs. Tokens only, RTL-safe. */
+.root { --cmd-line: color-mix(in srgb, var(--scene-blue) 22%, var(--chrome-line));
+  --cmd-surface: color-mix(in srgb, var(--chrome-surface) 86%, var(--scene-sky-horizon)); min-width: 0; }
+/* Canvas uses its width (was 48rem in 1280, right third empty). */
+.root:global(.shape-home) { max-inline-size: 72rem; }
+.root :global(.host-shell) { max-width: 72rem; margin-inline: 0; }
+@media (min-width: 1024px) { .root :global(main.host-interior) { padding-inline-end: 2rem; } }
+/* Nav: one line, never wraps; overflow scrolls inside the bar. */
+.root :global(.wayfinding-bar) { flex-wrap: nowrap; }
+.root :global(.wayfinding-links) { flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.root :global(.wayfinding-links)::-webkit-scrollbar { display: none; }
+.root :global(.wayfinding-link), .root :global(.wayfinding-brand) { white-space: nowrap; flex: none; }
+.root :global(.wayfinding-brand) { min-width: 0; }
+/* Names wrap, never ellipsis. */
+.root :global([data-rail-event-name]), .root :global([data-dashboard-event-name]),
+.root :global(.host-rail-item) :global(.truncate) {
+  white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; }
+.root h1, .root h2, .root h3 { overflow-wrap: anywhere; }
+/* Skeleton reads against the ground from first paint. */
+.root :global(.skeleton) { background: linear-gradient(90deg,
+  color-mix(in srgb, var(--chrome-ink) 16%, var(--chrome-surface)) 25%,
+  color-mix(in srgb, var(--chrome-ink) 26%, var(--chrome-surface)) 50%,
+  color-mix(in srgb, var(--chrome-ink) 16%, var(--chrome-surface)) 75%); background-size: 200% 100%; }
+/* Counters with units: one row of facts, never KPI cards/bare numbers. */
+.counters { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 0.75rem;
+  padding: 0.75rem 1rem; border: 1px solid var(--cmd-line); border-radius: 1rem; background: var(--cmd-surface); }
+.counter { display: flex; align-items: baseline; gap: 0.4rem; min-height: 1.5rem; }
+.counter b { font-size: 1.25rem; font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1; }
+.counter span { font-size: 0.82rem; font-weight: 600; color: var(--chrome-ink-2); }
+/* Field label, not letterspaced eyebrow decoration. */
+.fieldLabel { display: block; font-size: 0.875rem; font-weight: 700; letter-spacing: 0;
+  text-transform: none; color: var(--chrome-ink); margin-bottom: 0.4rem; }
+/* Team rows: name wraps, role control never squeezes it. */
+.memberRow { flex-wrap: wrap; row-gap: 0.5rem; padding-block: 0.5rem; }
+.memberName { min-width: min(220px, 100%); overflow-wrap: anywhere; white-space: normal; }
+.permissionRow { display: flex; gap: 0.75rem; align-items: baseline; padding-block: 0.55rem; border-bottom: 1px solid var(--cmd-line); }
+.permissionRow:last-child { border-bottom: 0; }
+.permissionRole { flex: none; min-width: 5.5rem; font-weight: 800; font-size: 0.9rem; }
+.permissionWhat { font-size: 0.88rem; line-height: 1.55; color: var(--chrome-ink-2); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .root :global(.skeleton) { animation: none; } }
+@media print { .counters { border-color: var(--chrome-line); background: none; } }
+@media (max-width: 640px) {
+  .root :global(.wayfinding-link) { min-width: 0; font-size: 0.58rem; letter-spacing: -0.02em; gap: 1px; padding-inline: 0.1rem; }
+  .root :global(.wayfinding-link) svg { width: 16px; height: 16px; }
+  .root :global(.wayfinding-link) > span:last-child, .root :global(.host-menu-bar) > a > span:last-child {
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.62rem; }
+  .root :global(.host-menu-bar) > a { min-width: 0; }
+}

@@ -134,7 +134,9 @@ describe("guest lifecycle wiring (L3+L2)", () => {
     const src = read("src/components/invite/OccasionCeremony.tsx");
     expect(src).toContain("guestLifecycleView");
     expect(src).toContain("guestLifecycleCopyKeys(lifecycleNotice).title");
-    expect(src).toContain("{replyHref && lifecycle.repliesOpen && (");
+    // Product41 stronger: reply verb gated on href OR in-world
+    // click, and only while replies are open.
+    expect(src).toContain("{(replyHref || onReplyClick) && lifecycle.repliesOpen && (");
     expect(src).toContain("LifecycleNotice");
   });
 

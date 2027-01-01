@@ -54,7 +54,7 @@ export function doorShell(ctx: DoorCtx, blocks: DoorBlocks) {
     : verdictKind === "queued" ? "color-mix(in srgb, var(--chrome-ink) 10%, var(--chrome-bg))"
     : undefined;
 return (
-  <main data-door-ground={verdictKind ?? undefined} className={`door-screen mx-auto min-h-dvh max-w-xl px-4 pb-16 pt-4 ${identity.scope}`} style={verdictGround ? { backgroundColor: verdictGround, transition: "background-color 200ms ease" } : undefined}>
+  <main data-door-ground={verdictKind ?? undefined} className={`door-screen min-h-dvh px-[max(1rem,calc((100vw-36rem)/2))] pb-16 pt-4 ${identity.scope}`} style={verdictGround ? { backgroundColor: verdictGround, transition: "background-color 200ms ease" } : undefined}>
     <header className="flex min-h-12 items-center gap-2">
       <div className="min-w-0 flex-1">
         <h1 className="break-words text-xl font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere]">

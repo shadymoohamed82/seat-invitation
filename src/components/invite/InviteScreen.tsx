@@ -9,11 +9,10 @@
  */
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, SansDigits } from "@/components/ui";
-import { formatEventTime, venueLine, venueName } from "@/lib/i18n-client";
+import { formatEventTime, venueLine } from "@/lib/i18n-client";
 import { resolveDisplayName } from "@/lib/shared/organizer-identity";
 import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 import OrganizerMark from "@/components/invite/OrganizerMark";
@@ -135,18 +134,6 @@ export default function InviteScreen({
   onCeremonyFeed?: (feed: CeremonyFeed | null) => void;
 }) {
   const { dict, lang } = useLang();
-  const date = new Date(event.date);
-  const locale = lang === "ar" ? "ar-EG" : "en-US";
-  // B-INVITE: the giant gold date numeral + the stacked rest
-  // (month/year, weekday + time, venue) — the same information as
-  // the old one-line date, rearranged as a masthead numeral.
-  const dayNumeral = date.toLocaleDateString(locale, { day: "numeric" });
-  const monthYear = date.toLocaleDateString(locale, {
-    month: "long",
-    year: "numeric",
-  });
-  const weekday = date.toLocaleDateString(locale, { weekday: "long" });
-  const timeStr = formatEventTime(date, lang);
   const [filmPhase, setFilmPhase] = useState<WeddingPhase | null>(null);
   // Close-round (a): no masthead/CTA flash. A wedding link holds
   // its masthead until the film fetch settles (filmKnown) — the
@@ -212,6 +199,12 @@ export default function InviteScreen({
     doorMode: event.doorMode,
     hasChosenSeat: focusTableLabel != null,
   });
+  const reservedSeat = repliesOpen && guest.mode === "assigned" && seatsSummary ? (
+    <div className="card mx-auto mt-6 max-w-md p-4">
+      <p className="font-semibold">{dict.yourReservedSeat}</p>
+      <p className="chrome-ink-2 mt-1 text-sm">{seatsSummary} — {dict.confirmMealOnly}</p>
+    </div>
+  ) : null;
   const hallMoment = (embedded: boolean) =>
     venue && journey.hallMoment ? (
       <HallInviteMoment
@@ -307,14 +300,7 @@ export default function InviteScreen({
       {/* v1.5 (P0-2): the reserved-seat box below uses the venue's
           surface, not fixed white — on the Summit Hall's dark
           background, ivory text on a white card read at ~1.4:1. */}
-      {repliesOpen && guest.mode === "assigned" && seatsSummary ? (
-        <div className="card mx-auto mt-6 max-w-md p-4">
-          <p className="font-semibold">{dict.yourReservedSeat}</p>
-          <p className="chrome-ink-2 mt-1 text-sm">
-            {seatsSummary} — {dict.confirmMealOnly}
-          </p>
-        </div>
-      ) : null}
+      {reservedSeat}
       </>)}
       {/* Wave 4 W4-04: the wedding film (seal, music, photos, the
           night, gifts) — renders only when the host enabled it;
@@ -332,15 +318,7 @@ export default function InviteScreen({
       {/* Slice B: an assigned occasion guest still sees their
           reserved seat after opening — the ceremony replaces the
           masthead, never the seat truth. */}
-      {isOccasionCeremony(event.eventType) && !openingClosed && repliesOpen &&
-        guest.mode === "assigned" && seatsSummary ? (
-        <div className="card mx-auto mt-6 max-w-md p-4">
-          <p className="font-semibold">{dict.yourReservedSeat}</p>
-          <p className="chrome-ink-2 mt-1 text-sm">
-            {seatsSummary} — {dict.confirmMealOnly}
-          </p>
-        </div>
-      ) : null}
+      {isOccasionCeremony(event.eventType) && !openingClosed ? reservedSeat : null}
       {event.eventType === "wedding" && filmKnown && !filmPhase && (
         <WeddingCeremony
           event={event}
@@ -377,23 +355,6 @@ export default function InviteScreen({
           (M3): a no-hall event has no photo at all. */}
       {/* Ceremony already shows the place photo in its location section. */}
       {venue && event.eventType !== "wedding" && hallMoment(false)}
-      {venue?.photo && event.eventType !== "wedding" && !journey.hallMoment && !isOccasionCeremony(event.eventType) && (
-        <div className="relative mx-auto mt-6 aspect-[16/10] max-w-sm overflow-hidden rounded-2xl">
-          <Image
-            src={venue.photo}
-            alt={venueName(venue, lang)}
-            width={800}
-            height={500}
-            loading="lazy"
-            unoptimized={venue.photo.startsWith("data:")}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="photo-scrim absolute inset-0" aria-hidden />
-          <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
-            {dict.thePlace}
-          </p>
-        </div>
-      )}
       {/* Sticky reply — never buried. Rebuild38 lane D: the fill
           is the invitation world's own deep accent (world-cta),
           never platform lime inside template art. */}

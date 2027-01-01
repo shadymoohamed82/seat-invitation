@@ -38,46 +38,48 @@ describe("design32 celebration landing", () => {
   const header = read("src/components/design/PublicHeader.tsx");
   const tokens = read("src/app/tokens.css");
   const css = read("src/app/globals.css");
-  const scene = css.slice(css.indexOf("Design32 Lane A"));
+  const scene = css; // Product41: celebration layer deleted, pins are absence + survivors
 
   it("scene panel, two-line huge promise, worlds nav in header", () => {
-    expect(count(page, "scene-panel")).toBe(1);
+    expect(count(page, "scene-panel")).toBe(0); // p41-hero replaced it
+    expect(count(page, "p41-hero")).toBeGreaterThanOrEqual(1);
     expect(page).toContain("promise-bold");
     expect(page).toContain("promise-thin");
-    expect(page).toContain("One night, from the invitation to the door.");
-    expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
+    expect(page).toContain('promiseThin: "from invitation to door."');
+    expect(page).toContain('promiseThin: "من الدعوة لحد الباب."');
     expect(header).toContain("data-public-nav"); // Design40: one 56px row, no split nav
     expect(header).not.toContain("data-public-nav-desktop");
     expect(header).not.toContain("data-public-nav-mobile");
     expect(header).not.toContain('className="scene-nav');
     expect(header).toContain("currentPath"); // Coherence36 one nav grammar
-    expect(scene).toContain("var(--scene-display)");
+    expect(scene).not.toContain(".scene-panel");
+    expect(scene).not.toContain(".celebration");
+    expect(scene).not.toContain(".bento-");
   });
 
   it("floating real surfaces: hall, door, RSVP, seat — decorative", () => {
     for (const surface of ["hall", "door", "rsvp", "seat"])
       expect(artefact).toContain(`data-surface="${surface}"`);
     expect(count(artefact, 'aria-hidden="true"')).toBeGreaterThanOrEqual(5);
-    expect(scene).toContain(".night-centre::before"); // arch portal
+    expect(scene).toContain(".night-centre::before"); // arch portal survives
     expect(scene).toContain("prefers-reduced-motion: reduce");
     expect(scene).toContain('[dir="rtl"] .night-card-hall');
   });
 
-  it("how it works: three steps replace the repeating bento (Rebuild38)", () => {
+  it("how-it-works deleted with the bento; scene + doors carry it", () => {
     expect(count(page, "data-bento-proof")).toBe(0);
-    expect(count(page, "data-how-it-works")).toBe(1);
-    expect(page).toContain("How it works");
-    expect(page).toContain("بتشتغل إزاي؟");
+    expect(count(page, "data-how-it-works")).toBe(0);
+    expect(page).not.toContain("How it works");
     expect(page).toContain("sample night");
     expect(page).toContain("ليلة تجريبية");
-    expect(count(page, "data-nothing-sent")).toBe(1);
+    expect(count(page, "nothing is ever sent for you")).toBe(1);
     expect(page).not.toMatch(/trusted by|testimonial|rated \d/i);
   });
 
   it("one primary step, vivid scene tokens AA in light and dark", () => {
     expect(count(page + artefact, "btn-primary")).toBe(1);
     expect(count(page + artefact, "data-landing-primary")).toBe(1);
-    expect(scene).not.toMatch(/#[0-9a-fA-F]{6}/);
+    expect(scene.slice(scene.indexOf(".night-scene"), scene.indexOf(".night-caption"))).not.toMatch(/#[0-9a-fA-F]{6}/);
     // Light: ink/muted on sky, vivid pair, tile pairs.
     expect(contrast(token(tokens, "--scene-ink"), token(tokens, "--scene-sky-top"))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(token(tokens, "--scene-muted"), token(tokens, "--scene-sky-mid"))).toBeGreaterThanOrEqual(4.5);

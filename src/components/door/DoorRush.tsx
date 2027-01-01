@@ -39,13 +39,15 @@ export function RushHeader({
       </p>
       {(!online || queued > 0) && (
         <p data-door-offline role="status" className="mt-2 inline-block rounded-full border px-3 py-1 text-sm font-bold" style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)", backgroundColor: "var(--chrome-warning-bg)" }}>
-          {online
-            ? lang === "ar"
+          {[
+            !online && (lang === "ar" ? "لا يوجد إنترنت" : "No internet"),
+            queued > 0 && (lang === "ar"
               ? `${queued} عملية هتتزامن بعدين`
-              : `${queued} ${queued === 1 ? "scan" : "scans"} will sync later`
-            : lang === "ar"
-              ? `لا يوجد إنترنت · ${queued} عملية هتتزامن بعدين`
-              : `No internet · ${queued} ${queued === 1 ? "scan" : "scans"} will sync later`}
+              : `${queued} ${queued === 1 ? "scan" : "scans"} will sync later`),
+            !online && queued === 0 && (lang === "ar"
+              ? "المسح هيتحفظ على الموبايل ده"
+              : "scans will be kept on this phone"),
+          ].filter(Boolean).join(" · ")}
         </p>
       )}
       <button type="button" onClick={onToggleRush} aria-pressed={rush}

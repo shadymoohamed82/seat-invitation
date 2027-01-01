@@ -54,8 +54,12 @@ describe("invite35 restored chapters", () => {
     ]);
   });
   it("ceremony accepts and forwards the restored props", () => {
+    // Delete-first: rich type folded back, extra file deleted.
+    expect(ceremony).toContain("export interface OccasionCeremonyRich");
+    expect(ceremony).not.toContain("occasion-ceremony-rich");
+    const rich = ceremony;
     for (const prop of ["story", "families", "dress", "parking", "children", "doorsTime", "gifts"]) {
-      expect(ceremony).toContain(`${prop}?: string`);
+      expect(rich).toContain(`${prop}?: string`);
     }
     expect(sectionsSrc).toContain('data-chapter="story"');
     expect(sectionsSrc).toContain('data-chapter="details"');
@@ -145,9 +149,11 @@ describe("invite35 typography + fonts", () => {
       expect(rtl![1]).toContain("text-transform: none");
     }
   });
-  it("quiet countdown + vertical programme + reduced motion", () => {
+  it("quiet countdown + vertical programme; scenes still, no animation to reduce", () => {
     expect(ceremony).toContain("data-quiet-countdown");
     expect(css).toMatch(/\.progRow \{[^}]*grid-template-columns/);
-    expect(css).toContain("prefers-reduced-motion: reduce");
+    // Delete-first: signature-move animations deleted with the
+    // motifs; the world CSS animates nothing at all.
+    expect(css).not.toContain("animation:");
   });
 });

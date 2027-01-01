@@ -11,6 +11,7 @@ import HomeSignInForm from "../HomeSignInForm";
 import { authBetterEnabled } from "@/lib/shared/auth-better-mode";
 import SignedInProfile from "./SignedInProfile";
 import { BackLink } from "@/components/shared/back-link";
+import cmd from "@/components/organizer/command-center.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ export default async function OrganizerProfilePage() {
   );
 
   return (
-    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><WorkGround><main className="room-interior rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+    <OrganizerShell footerBrand={dict.brand} footerTagline={dict.tagline}><WorkGround><main className={`room-interior rise mx-auto max-w-5xl px-4 pb-16 pt-8 ${cmd.root}`}>
       <HostHeader
         eyebrow={dict.brand}
         title={dict.profilePageTitle}

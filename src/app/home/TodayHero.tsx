@@ -5,6 +5,7 @@ import type { TodayModel } from "./today-model";
 import type { Dict } from "@/lib/i18n-core";
 import { EMPTY_COPY } from "@/lib/help-journeys";
 import { localizedHref } from "@/lib/shared/public-lang";
+import cmd from "@/components/organizer/command-center.module.css";
 
 /**
  * Shape S5 — the Today hero: the one distinct element on the
@@ -16,6 +17,24 @@ import { localizedHref } from "@/lib/shared/public-lang";
  * Catalogue, halls and business tools live below occasions in
  * their rooms — never in this first screen.
  */
+/* Counter copy, local EN/AR parity with true Arabic plurals
+   (1 شخص / 2 شخصين / 3-10 أشخاص / 11+ شخص; same for حاجة). */
+const arCount = (n: number, one: string, two: string, few: string, many: string) =>
+  n === 1 ? one : n === 2 ? two : n <= 10 ? few : many;
+const COUNTER_COPY = {
+  en: {
+    needs: (n: number) => (n === 1 ? "person needs you" : "people need you"),
+    prepared: (n: number) =>
+      `${n === 1 ? "prepared item" : "prepared items"} waiting for your approval — nothing sends itself`,
+  },
+  ar: {
+    needs: (n: number) =>
+      `${arCount(n, "شخص", "شخصين", "أشخاص", "شخص")} محتاج${n === 2 ? "ين" : n >= 3 && n <= 10 ? "ين" : ""} قرارك`,
+    prepared: (n: number) =>
+      `${arCount(n, "حاجة", "حاجتين", "حاجات", "حاجة")} جاهزة ومستنية موافقتك — مفيش حاجة بتتبعت لوحدها`,
+  },
+} as const;
+
 export default function TodayHero({
   today,
   lang,
@@ -25,14 +44,6 @@ export default function TodayHero({
   lang: Lang;
   dict: Dict;
 }) {
-  const copy = {
-    title: dict.todayTitle, tonight: dict.todayTonight, nextUp: dict.todayNextUp,
-    confirmedOf: dict.todayConfirmedOf, stepApprovals: dict.todayStepApprovals,
-    reviewPrepared: dict.todayReviewPrepared, stepNonResponders: dict.todayStepNonResponders,
-    stepDeadline: dict.todayStepDeadline, stepCreate: dict.todayStepCreate,
-    stepOpenNext: dict.todayStepOpenNext, emptyTitle: dict.todayEmptyTitle,
-    emptyWhat: dict.todayEmptyWhat,
-  };
   const { next, step } = today;
   const stepHref =
     step.kind === "prepared"
@@ -44,25 +55,25 @@ export default function TodayHero({
           : `/events/${next?.id ?? ""}`;
   const stepLabel =
     step.kind === "approvals"
-      ? copy.stepApprovals
+      ? dict.todayStepApprovals
       : step.kind === "prepared"
-        ? copy.reviewPrepared
+        ? dict.todayReviewPrepared
         : step.kind === "nonResponders"
-          ? copy.stepNonResponders
+          ? dict.todayStepNonResponders
           : step.kind === "deadline"
-            ? copy.stepDeadline
+            ? dict.todayStepDeadline
             : step.kind === "create"
-              ? copy.stepCreate
-              : copy.stepOpenNext;
+              ? dict.todayStepCreate
+              : dict.todayStepOpenNext;
 
   return (
     <section
       data-today-hero={next ? next.state : "empty"}
       className="home-anchor mt-4 scroll-mt-8 border-b pb-5" data-work-verdict-block
-      aria-label={copy.title}
+      aria-label={dict.todayTitle}
     >
       <p className="eyebrow">
-        {next ? (next.state === "tonight" ? copy.tonight : copy.nextUp) : copy.title}
+        {next ? (next.state === "tonight" ? dict.todayTonight : dict.todayNextUp) : dict.todayTitle}
       </p>
       {next ? (
         <>
@@ -80,7 +91,7 @@ export default function TodayHero({
             {next.counts ? (
               <>
                 {" · "}
-                {copy.confirmedOf
+                {dict.todayConfirmedOf
                   .replace("{confirmed}", String(next.counts.confirmed))
                   .replace("{invited}", String(next.counts.invited))}
               </>
@@ -90,12 +101,34 @@ export default function TodayHero({
       ) : (
         <>
           <h2 data-work-verdict className="chrome-title mt-2">
-            {copy.emptyTitle}
+            {dict.todayEmptyTitle}
           </h2>
           <p className="chrome-ink-2 mt-1 max-w-xl text-sm leading-relaxed">
-            {copy.emptyWhat}
+            {dict.todayEmptyWhat}
           </p>
         </>
+      )}
+
+      {/* Command counters with units: people who need the
+          organizer, and prepared items waiting for their approval
+          (reminders/proposals are prepared, never auto-sent —
+          the organizer approves the exact thing first). Zero
+          segments are absent, never a wall of zeros. */}
+      {(today.needsPeople > 0 || (today.preparedWaiting ?? 0) > 0) && (
+        <div data-command-counters className={cmd.counters}>
+          {today.needsPeople > 0 && (
+            <p className={cmd.counter}>
+              <b>{today.needsPeople}</b>
+              <span>{COUNTER_COPY[lang].needs(today.needsPeople)}</span>
+            </p>
+          )}
+          {(today.preparedWaiting ?? 0) > 0 && (
+            <p className={cmd.counter}>
+              <b>{today.preparedWaiting}</b>
+              <span>{COUNTER_COPY[lang].prepared(today.preparedWaiting ?? 0)}</span>
+            </p>
+          )}
+        </div>
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">

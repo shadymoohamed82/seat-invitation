@@ -221,7 +221,7 @@ describe("presentation follows the variant", () => {
     // subline + rooms, not a duplicate of My occasions/events).
     expect(page).toContain("dict.todayTitle");
     // Signed-out home is not this slice: anchors + sign-in stay.
-    expect(page).toContain("<HomeSignedOutAnchors");
+    expect(page).toContain("data-professional-preview");
     expect(page).toContain("<HomeSignInForm");
     // Guest/door never see the persona machinery.
     for (const f of ["src/components/InviteFlow.tsx", "src/app/door/page.tsx"]) {

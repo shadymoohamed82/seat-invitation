@@ -22,6 +22,7 @@
  * and the reduced-motion off-ramps (checked in the harness pass).
  */
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { renderToString } from "react-dom/server";
 import React from "react";
 
@@ -178,7 +179,7 @@ describe("B-INVITE — invitation story chrome", () => {
     // Day numeral in the display size, gold.
     expect(html).toContain("dateBold"); // Coherence36 one masthead date grammar
     expect(html).toContain("12");
-    expect(html).toContain("March 2027");
+    expect(html).toContain("March 12, 2027"); // Product41 full ceremony date line
     // The numeral is NEVER serif: the harness bans digits in serif
     // (checkNoSerifDigits — the guest invitation @390 failed on
     // exactly this span). Sans numeral, gold, giant — the design
@@ -211,8 +212,11 @@ describe("B-INVITE — invitation story chrome", () => {
       ...EVENT,
       venueId: null,
     } as unknown as Event);
-    expect(standalone).toContain("data:image/jpeg;base64,AAAA");
-    expect(standalone).toContain("photo-scrim");
+    // Product41: ceremony location section owns the place photo;
+    // the standalone curtain carries no duplicate backdrop frame.
+    expect(standalone).not.toContain("photo-scrim");
+    expect(readFileSync("src/components/invite/InviteScreen.tsx", "utf8"))
+      .toContain("venuePhoto={venue?.photo ?? null}");
   });
 
   it("shows no photo frame when the venue has none", () => {

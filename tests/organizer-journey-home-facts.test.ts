@@ -46,7 +46,14 @@ describe("home fact line", () => {
     expect(homeFactLine({ ...stats, arrived: 40 }, en)).toContain("40 people arrived");
   });
   it("Dashboard renders it on Home", () => {
-    expect(read("src/components/Dashboard.tsx")).toContain("homeFactLine");
+    // Product41 stronger chain: Dashboard delegates Home to
+    // CommandSide with real stats; CommandSide renders the fact
+    // line (counts once — never duplicated in the composer).
+    const dash = read("src/components/Dashboard.tsx");
+    expect(dash).toContain("<CommandCounters stats={stats}");
+    const side = dash;
+    expect(side).toContain("data-home-fact-line");
+    expect(side).toContain("homeFactLine(stats, dict)");
   });
 });
 

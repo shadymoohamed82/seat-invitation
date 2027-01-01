@@ -98,14 +98,10 @@ describe("S10 contextual teddy hint discipline", () => {
     };
     walk("src/app");
     walk("src/components");
-    // Home hint waits until an occasion exists (no duplicate voice).
-    expect(read("src/app/home/page.tsx")).toContain(
-      "home.upcoming.length + home.past.length > 0",
-    );
-    expect(mounts.sort()).toEqual([
-      "src/app/home/page.tsx",
-      "src/app/prepared/page.tsx",
-    ]);
+    // Product41: Home hint mount deleted (command centre speaks);
+    // only Prepared carries the contextual hint.
+    expect(read("src/app/home/page.tsx")).not.toContain("<ContextualHint");
+    expect(mounts.sort()).toEqual(["src/app/prepared/page.tsx"]);
   });
 
   it("component dismisses persistently and renders one hint", () => {

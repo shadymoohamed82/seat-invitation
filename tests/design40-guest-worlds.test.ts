@@ -18,9 +18,12 @@ describe("design40 guest worlds", () => {
     const css = read("src/components/invite/wedding-ceremony.module.css");
     expect(css).toContain("min-height: calc(100dvh - var(--guest-top, 7.5rem))");
     expect(css).toContain(".worldLinen .sealedCard [data-part=\"seal\"]");
-    expect(css).toContain(".worldKosha .roseArch");
-    expect(css).toContain(".worldDusk .duskHorizon { block-size: 36%; }");
-    expect(css).toContain(".sealedCard .tapPill { margin-top: auto; }");
+    // Delete-first: scene replaces rose-arch/horizon layers.
+    expect(css).not.toContain("roseArch");
+    expect(css).not.toContain("duskHorizon");
+    expect(css).toContain(".sceneArch");
+    expect(css).toContain(".sceneFoot");
+    expect(css).toContain(".sealedCard .tapPill { margin-top: 1.5rem; }"); // Product41 void fix: pill follows content
     const env = read("src/components/invite/WeddingSealedEnvelope.tsx");
     expect(env).toContain('world === "linen"');
     expect(env).toContain("mt-4 w-full text-center");
@@ -28,7 +31,8 @@ describe("design40 guest worlds", () => {
   it("occasions: real ribbon, poster, certificate; no ticket/plaque", () => {
     const motif = read("src/components/invite/OccasionMotif.tsx");
     expect(motif).toContain('data-part="ribbon"');
-    expect(motif).toContain("styles.cornerTL");
+        // Product41 stronger: certificate folio fold + date stamp.
+    expect(motif).toContain("styles.folioFold");
     expect(motif).toContain("styles.dateStamp");
     expect(motif).not.toContain("world.ticket");
     expect(motif).not.toContain("world.plaque");

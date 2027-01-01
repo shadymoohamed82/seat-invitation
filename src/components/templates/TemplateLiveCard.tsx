@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { worldJourney } from "@/lib/shared/world-journey";
+import { worldVars } from "@/lib/shared/occasion-worlds";
+import type { CSSProperties } from "react";
 import { WEDDING_DESIGNS } from "@/lib/shared/wedding-design";
 import {
   sampleHrefFor,
@@ -65,14 +67,15 @@ export default function TemplateLiveCard({
       : [];
   return (
     <article
-      className="template-live"
+      className="template-live p41-world"
       data-template-live={entry.key}
       data-world={entry.world.layout}
+      style={worldVars(entry.world) as CSSProperties}
     >
       {/* Heading + the world's one line lead; the invitation is
           the proof under them, never text after the card. */}
       <div className="template-live-body">
-        <h2 className="door-name">{starterName}</h2>
+        <h2 className="p41-world-name">{starterName}</h2>
         {entry.worldLine && (
           <p className="sys-small sys-muted mt-1">
             {entry.worldLine[lang]}
@@ -111,7 +114,7 @@ export default function TemplateLiveCard({
               <li
                 key={design.id}
                 data-wedding-world={design.world}
-                className="overflow-hidden"
+                className="p41-wedding-world overflow-hidden"
                 style={{
                   background: design.theme.bg,
                   color: design.theme.ink,

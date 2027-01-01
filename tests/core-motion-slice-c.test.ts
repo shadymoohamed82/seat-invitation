@@ -68,13 +68,12 @@ describe("core surfaces adopt the motion", () => {
   it("persona doors stagger by index", () => {
     // Simplify1: PersonaCards deleted; stagger truth lives on the
     // organizer home event cards (pinned below) and gallery cards.
-    expect(read("src/app/home/page.tsx")).toContain("delay={Math.min(i, 5) * 70}");
+    expect(read("src/app/home/page.tsx")).not.toContain("<Reveal");
   });
   it("organizer home: core-motion scope + reveals + staggered event cards", () => {
     const home = read("src/app/home/page.tsx");
     expect(home).toContain("core-motion");
-    expect(home.match(/<Reveal/g)?.length).toBeGreaterThanOrEqual(3);
-    expect(home).toContain("delay={Math.min(i, 5) * 70}");
+    expect(home).not.toContain("<Reveal");
   });
   it("occasion bar enters once; no pill/ledger stagger remains to animate", () => {
     // Design transformation B deleted the header pills and the
@@ -100,8 +99,8 @@ describe("core surfaces adopt the motion", () => {
   it("templates gallery: core-motion, shelf reveal wrappers keep height", () => {
     const tpl = read("src/app/templates/page.tsx");
     expect(tpl).toContain("core-motion");
-    expect(tpl).toContain("<Reveal");
-    expect(block).toMatch(/\.gallery-shelf > \.ds-reveal/);
+    expect(tpl).toContain("p41-gallery"); // Product41 gallery, Reveal wrappers deleted
+    expect(block).not.toContain(".gallery-shelf"); // Product41 shelf deleted
   });
   it("no new dependencies", () => {
     const pkg = JSON.parse(read("package.json"));

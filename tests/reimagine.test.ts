@@ -65,7 +65,7 @@ describe("reimagined reference contract (2026-12-17 evening)", () => {
     // Named-person choice is honoured in the studio link mode.
     expect(page).toContain("dict.galleryWhat");
     expect(page).not.toContain("Invitation masterpieces");
-    expect(page).toContain("galleryKeysForPersona"); // S3, families gone
+    expect(page).toContain("catalogueForPersona(persona)"); // Product41 one catalogue, persona-filtered // S3, families gone
   });
 
   it("plan state honest: no payment today, lock off, no invented price", () => {

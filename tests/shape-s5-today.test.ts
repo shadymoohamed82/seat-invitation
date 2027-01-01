@@ -112,10 +112,10 @@ describe("signed-out home stops being a second landing", () => {
     expect(signedOut).toContain("dict.exploreDemo");
   });
   it("landing-tile anchors survive as sign-in rows, never dead ends", () => {
-    const anchors = read("src/app/home/HomeSignedOutAnchors.tsx");
+    const anchors = signedOut;
     for (const id of ["clients", "calendar", "team", "repeat", "my-halls", "home-templates"]) {
-      expect(anchors).toContain(`id: "${id}"`);
+      expect(anchors).toContain(`id="${id}"`);
     }
-    expect(signedOut).toContain("<HomeSignedOutAnchors");
+    expect(signedOut).toContain("data-professional-preview");
   });
 });

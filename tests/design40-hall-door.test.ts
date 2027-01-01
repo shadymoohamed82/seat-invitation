@@ -31,6 +31,10 @@ describe("Design40 hall canvas", () => {
     expect(seatMap).toContain('aspectRatio: canvas ? "100 / 152" : "100 / 128"');
     expect(seatMap).toContain('presentation = "embedded"');
     expect(view3d).toContain("h-[62dvh]");
+    expect(view3d).toContain("sm:h-[68dvh]");
+    expect(seatMap).toContain("47dvh"); // 2D width cap: 62-72dvh tall everywhere
+    // Delete-first: no lane CSS module, utilities replace it.
+    expect(() => read("src/components/seat-map/hall-door.module.css")).toThrow();
   });
 
   it("vertical stretch keeps round tables round (px width == px height)", () => {
@@ -97,9 +101,27 @@ describe("Design40 door", () => {
     expect(scan).toContain("min-h-14 w-full items-center justify-center rounded-full border-2");
   });
 
-  it("camera is square like its viewfinder", () => {
-    expect(scan).toContain("aspect-square max-h-[62dvh]");
-    expect(scan).not.toContain("aspect-[4/5]");
+  it("camera is portrait like the phone in the door hand", () => {
+    expect(scan).toContain("aspect-[3/4]");
+    expect(scan).toContain("max-h-[68dvh]");
+    expect(scan).not.toContain("sm:aspect-video");
+  });
+
+  it("one shared 2D/3D switch, chunk on intent, builder canvas-first", () => {
+    expect(chrome).toContain("export function HallModeSwitch");
+    expect(view3d).toContain("<HallModeSwitch");
+    expect(chrome).toContain('onPointerEnter={() => { void import("../hall3d/Hall3D"); }}');
+    expect(chrome).toContain("data-legend-shape=\"free\"");
+    const builder = read("src/app/halls/new/HallBuilder.tsx");
+    expect(builder.indexOf("dict.hallShapePresets")).toBeLessThan(builder.indexOf("dict.hallNameLabel"));
+    expect(builder).toContain("onDraw(w)"); // preset tap draws, no second tap
+    expect(read("src/components/hall-twin/PhotoTwinCompare.tsx")).toContain("dict.hallCanvasHonesty");
+  });
+
+  it("offline line never claims zero scans will sync", () => {
+    expect(rush).toContain("queued > 0");
+    expect(rush).toContain("scans will be kept on this phone");
+    expect(shell).toContain("calc((100vw-36rem)/2)"); // verdict ground full-bleed
   });
 
   it("one vivid primary per state: scan yields to type-code/detail", () => {

@@ -13,8 +13,8 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 describe("declutter4 gallery persona: previews carry the choice", () => {
   const page = read("src/app/templates/page.tsx");
   it("invitation shelf renders before the persona world panel", () => {
-    expect(page.indexOf("gallery-shelf")).toBeGreaterThan(-1);
-    expect(page.indexOf("gallery-shelf")).toBeLessThan(
+    expect(page.indexOf("p41-gallery")).toBeGreaterThan(-1);
+    expect(page.indexOf("p41-gallery")).toBeLessThan(
       page.indexOf("<PersonaWorld"),
     );
   });
@@ -22,15 +22,16 @@ describe("declutter4 gallery persona: previews carry the choice", () => {
     // Masthead inlined since declutter4: the galleryWhat lede
     // renders only with NO active persona — same subtraction,
     // now structural (no subline prop to pass prose through).
-    expect(page).toContain("{!active && <p className=\"sys-body sys-muted mt-3 max-w-xl\">{GALLERY_COPY[lang].what}</p>}");
+    // Product41 stronger: same subtraction, own templates type.
+    expect(page).toContain("{!active && <p className=\"p41-templates-what\">{GALLERY_COPY[lang].what}</p>}");
     expect(page).toContain("active ? dict[active.titleKey] : GALLERY_COPY[lang].title");
     expect(page).not.toContain("subline=");
   });
-  it("no duplicate photo: band only where no invitation card carries it", () => {
-    // Delete pass (Shady 17:59): band + card showed the same room
-    // twice in one fold. Cards carry the photo; halls keeps band.
-    expect(page).toContain('active.id === "halls"');
-    expect(page).not.toContain("ds-band-compact");
+  it("no duplicate photo: halls is one panel, no band layer", () => {
+    // Product41 delete-first: band + halls panel + persona panel
+    // was a triple layer. One halls panel remains.
+    expect(page).not.toContain("ds-band");
+    expect(page).toContain('persona !== null && persona !== "halls"');
   });
 });
 
@@ -42,8 +43,8 @@ describe("declutter4 dashboard: exceptions above the phone fold", () => {
     expect(banner).not.toContain("demoBannerBody"); // reset stated once; dead key deleted
     expect(read("src/lib/i18n/en.ts")).not.toContain("demoBannerBody");
     expect(read("src/lib/i18n/ar.ts")).not.toContain("demoBannerBody");
-    expect(banner).toContain("flex-nowrap");
-    expect(banner).toContain("overflow-x-auto");
+    expect(banner).toContain("flex-wrap"); // Product41 demo clip fix: steps wrap, never clipped
+    expect(banner).not.toContain("overflow-x-auto");
   });
   it("header is a slim bar: no pills, one quiet More", () => {
     const header = read("src/components/dashboard/DashboardHeader.tsx");

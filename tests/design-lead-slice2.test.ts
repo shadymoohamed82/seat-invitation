@@ -37,7 +37,7 @@ describe("imagery: own, budgeted, never in DB, graceful fallback", () => {
     // sample artefact is the hero proof (no photo fallback), the
     // gallery band keeps its photography.
     expect(read("src/app/page.tsx")).toContain("data-live-demo-artefact");
-    expect(read("src/app/templates/page.tsx")).toContain("PersonaPhoto");
+    expect(read("src/app/templates/page.tsx")).toContain("TemplateLiveCard"); // Product41 card owns photo via preview
   });
 });
 

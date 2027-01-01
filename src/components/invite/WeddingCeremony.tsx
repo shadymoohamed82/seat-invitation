@@ -1,27 +1,9 @@
 "use client";
 
-/**
- * Wedding ceremony — three worlds, one content spine (Invite35,
- * approved proposal 2026-12-30; study-never-copy):
- *   linen     (arch-ivory)  — daylight linen letter, flap lifts,
- *             instant print / pressed flower, Fraunces/Amiri;
- *   kosha     (garden-dusk) — velvet panels part to string
- *             lights + rose arch, Playfair/Naskh, families equal;
- *   dusk-bank (quiet-line)  — mashrabiya shadow slides aside to
- *             a dusk horizon + lotus, Archivo/Changa, katb→zaffa;
- *   winter    (winter-arch) — seasonal edition, preserved.
- * Journey: sealed object → names/date → families/story →
- * programme (vertical timeline) → place → quiet countdown line
- * → reply → resealed closing. Optional sections exist only when
- * their data does (photo/programme/music/hall/seat/meal/entry
- * are independent opt-ins; absent = no ghost). Facts in Manrope/Plex at AA; display
- * faces carry emotion only; Arabic never letter-spaced.
- * Preview = published: studio/editor mount this same component.
- * Returning guests skip the ritual (remembered open); tapping
- * again while opening skips straight in; reduced-motion is a
- * crossfade to the same final frame. Sticky reply is chrome's;
- * this surface keeps the reply anchor verb in the hero.
- */
+/** Wedding ceremony — sealed object, then names/date/place/
+ *  reply in the first screen; chapters only when their data
+ *  exists. One scene per world (wedding-worlds), no motif stack.
+ *  Guest: no account, reply verb in-world, music opt-in tap. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
@@ -33,6 +15,7 @@ import {
   ceremonyCalendarUrl,
   ceremonyDirectionsUrl,
   ceremonyOpenedKey,
+  formatCeremonyDate,
   ceremonySections,
   weddingWorldFor,
   type CeremonyPhoto,
@@ -55,12 +38,12 @@ import WeddingSealedEnvelope, { WORLD_CLASS } from "./WeddingSealedEnvelope";
 import { useSealedHeadingFocus } from "./use-sealed-heading-focus";
 import {
   CeremonyClosing,
-  CeremonyCountdownLine,
+  CeremonyCountdownTiles,
   CeremonyDetails,
   CeremonyGifts,
   CeremonyStory,
 } from "./WeddingCeremonyDetails";
-import { PressedFlower, StringLights, RoseArch, WorldDivider } from "./wedding-worlds";
+import { WorldDivider, WorldHeroScene } from "./wedding-worlds";
 import { sealInitials } from "@/components/wedding-film/film-sections";
 import type { PreviewPart } from "@/lib/shared/invitation-editor";
 
@@ -91,7 +74,7 @@ export interface WeddingCeremonyRich {
 
 export default function WeddingCeremony({
   event, venue, theme: themeProp, guestName, rich, replyHref,
-  onOpened, alwaysSealed, hallMoment, onPreviewTap, namesHeadingLevel = 1,
+  onOpened, alwaysSealed, hallMoment, onPreviewTap, namesHeadingLevel = 1, onReplyClick,
 }: {
   event: Event;
   venue: Venue | null | undefined;
@@ -105,6 +88,9 @@ export default function WeddingCeremony({
   onPreviewTap?: (part: PreviewPart) => void;
   /** Embedded preview/sample: the page owns its h1, names step down. */
   namesHeadingLevel?: 1 | 2;
+  /** Sample/studio: reply verb inside the world, wired to the
+   *  host surface's reply step instead of an anchor. */
+  onReplyClick?: () => void;
 }) {
   const NamesHeading = namesHeadingLevel === 2 ? "h2" : "h1";
   const { dict, lang } = useLang();
@@ -250,6 +236,7 @@ export default function WeddingCeremony({
         date={date}
         locale={locale}
         guestName={guestName}
+        venueText={venue ? venueLine(venue, lang) : rich?.locationNote ?? null}
         dict={dict}
         vars={vars}
         layout={composition?.layout}
@@ -271,7 +258,7 @@ export default function WeddingCeremony({
       data-seal={rich?.design?.shape.seal ?? undefined}
       data-motif={rich?.design?.shape.motif ?? undefined}
       data-layout={composition?.layout ?? undefined}
-      className={`${worldClass} ${instant ? "" : styles.reveal} mx-auto flex w-full max-w-[30rem] flex-col`}
+      className={`${worldClass} ${instant ? "" : styles.reveal} mx-auto flex w-full max-w-[30rem] flex-col sm:max-w-[32rem]`}
       style={vars}>
       {rich?.musicSrc && <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />}
 
@@ -280,22 +267,7 @@ export default function WeddingCeremony({
         className={`${motion.stagger} ${styles.heroCard} ${styles.paper} ${styles.innerFrame} flex flex-col px-6 pb-6 pt-6 ${align}`}
         style={{ borderColor: `${theme.gold}59`, backgroundColor: theme.surface,
           boxShadow: "0 18px 44px -28px rgba(40,30,18,.45)" }}>
-        {world === "kosha" && (<>
-          <StringLights className={styles.stringLights} />
-          <RoseArch className={styles.roseArch} />
-        </>)}
-        {winter && (<>
-          <span aria-hidden className={`${styles.candleGlow} ${styles.heroGlow}`} />
-          <span aria-hidden className={`${styles.sparkles} absolute inset-x-0 top-0 h-56`} />
-        </>)}
-        {world === "linen" && (
-          <PressedFlower className={`${styles.pressedFlower} absolute end-5 top-5 opacity-90`} />
-        )}
-        <span aria-hidden data-part="hero-seal" className={`${styles.heroSeal} relative z-[2] ${dusk ? "mx-0" : ""}`}>
-          <span className={`${styles.sealInitials} font-serif text-lg font-bold`}>
-            {sealInitials(event.name)}
-          </span>
-        </span>
+        <WorldHeroScene world={world} />
         <p data-part="eyebrow" className={`${styles.eyebrowRow} relative z-[2] mt-4`} style={{ color: gold }}>
           <span aria-hidden className={styles.eyebrowLine} />
           <span className="eyebrow">{dict.cordiallyInvited}</span>
@@ -354,7 +326,7 @@ export default function WeddingCeremony({
         <div data-part="date-block" {...tap("countdown", dict.designEditCountdown)}
           className={`relative z-[2] mt-7 ${onPreviewTap ? "cursor-pointer" : ""}`}>
           <p className={styles.dateBold}>
-            <bdi>{date.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}</bdi>
+            <bdi>{formatCeremonyDate(date, locale)}</bdi>
             {" · "}
             <span dir="ltr">{formatEventTime(date, lang)}</span>
           </p>
@@ -364,7 +336,12 @@ export default function WeddingCeremony({
             </p>
           )}
         </div>
-        {replyHref && (
+        {onReplyClick ? (
+          <button type="button" onClick={onReplyClick} data-reply-verb
+            className={`${motion.pressable} ${styles.replyVerb} relative z-[2] mt-6 flex w-full items-center justify-center`}>
+            {dict.invitationReplyVerb}
+          </button>
+        ) : replyHref && (
           <a href={replyHref} data-reply-verb
             className={`${motion.pressable} ${styles.replyVerb} relative z-[2] mt-6 flex w-full items-center justify-center`}>
             {dict.invitationReplyVerb}
@@ -373,7 +350,7 @@ export default function WeddingCeremony({
         {sections.includes("countdown") && (
           <div {...tap("countdown", dict.designEditCountdown)}
             className={`relative z-[2] mt-6 ${onPreviewTap ? "cursor-pointer" : ""}`}>
-            <CeremonyCountdownLine eventDate={event.date} dict={dict} lang={lang} />
+            <CeremonyCountdownTiles eventDate={event.date} dict={dict} lang={lang} />
             {calendar && (
               <p className="mt-3">
                 <a href={calendar} target="_blank" rel="noreferrer noopener"

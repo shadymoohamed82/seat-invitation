@@ -45,12 +45,6 @@ import type { HallSpec } from "@/lib/shared/venue-parsing";
 import type { TableSpec } from "@/lib/types";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
 
-// v2.28: the editor's strings live in the dictionary (i18n.ts) —
-// tableSquare/tableOval, editorSeatLimitsSquare/Oval,
-// editorStepperRemoveSeat/AddSeat, editorDragHint, editorShape*,
-// editorForm* — so the seat-limit numbers can never drift from
-// the dict again (the local map used to say 8–20 while the dict
-// still said 10–20).
 
 const NUDGE = 5; // one grid step, % of the plan
 
@@ -324,24 +318,15 @@ export default function CustomVenueEditor({
   }
 
   // Seat-limit line from the dictionary (matches TABLE_SEAT_LIMITS).
-  const seatLimit = selected
-    ? selected.kind === "long"
-      ? dict.editorSeatLimitsLong
-      : selected.kind === "square"
-        ? dict.editorSeatLimitsSquare
-        : selected.kind === "oval"
-          ? dict.editorSeatLimitsOval
-          : dict.editorSeatLimitsRound
-    : dict.editorSeatLimitsRound;
-  const selectedName = selected
-    ? selected.kind === "long"
-      ? dict.tableLong.replace("{label}", selected.label)
-      : selected.kind === "square"
-        ? dict.tableSquare.replace("{label}", selected.label)
-        : selected.kind === "oval"
-          ? dict.tableOval.replace("{label}", selected.label)
-          : dict.tableRound.replace("{label}", selected.label)
-    : "";
+  const kindWord = {
+    long: [dict.editorSeatLimitsLong, dict.tableLong],
+    square: [dict.editorSeatLimitsSquare, dict.tableSquare],
+    oval: [dict.editorSeatLimitsOval, dict.tableOval],
+    round: [dict.editorSeatLimitsRound, dict.tableRound],
+    row: [dict.editorSeatLimitsRound, dict.tableRound],
+  }[selected?.kind ?? "round"];
+  const seatLimit = kindWord[0];
+  const selectedName = selected ? kindWord[1].replace("{label}", selected.label) : "";
   // Long tables step 2 seats at a time; the rest 1.
   const seatStep =
     selected?.kind === "long"
@@ -367,7 +352,7 @@ export default function CustomVenueEditor({
     "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-base font-bold disabled:opacity-40";
 
   return (
-    <section className="mt-4 rounded-2xl border p-4" style={{ borderColor: `${theme.gold}44`, background: theme.surface, color: theme.ink }}>
+    <section className="mt-4" style={{ color: theme.ink }}>
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold">
           {formatSeatCount(seats, lang)}
@@ -387,6 +372,7 @@ export default function CustomVenueEditor({
       <div className="mt-3">
         <SeatMap
           presentation="canvas"
+          chromeInk="var(--chrome-ink)"
           tables={preview}
           theme={theme}
           onTableClick={onTableClick}
@@ -406,7 +392,7 @@ export default function CustomVenueEditor({
         </div>
       )}
       {selected && selected.kind !== "row" && (
-        <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: `${theme.gold}66`, background: theme.surface, color: theme.ink }}>
+        <div className="mt-4">
           <p className="font-serif text-lg font-semibold">
             <SansDigits text={selectedName} />
           </p>

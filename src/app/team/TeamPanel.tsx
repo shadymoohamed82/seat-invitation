@@ -13,6 +13,8 @@ import Link from "next/link";
 import type { Dict } from "@/lib/i18n-core";
 import { csrfHeaders } from "@/lib/host-client";
 import { LoadFailedNotice } from "@/components/ui";
+import { useLang } from "@/components/LanguageProvider";
+import cmd from "@/components/organizer/command-center.module.css";
 import {
   inviteLinkFrom, nextSelected, parseDetailPayload, parseWorkspacesPayload,
   type Member, type MyEvent, type Role, type TeamEvent, type Workspace,
@@ -25,7 +27,20 @@ async function api(path: string, init?: RequestInit): Promise<Response> {
   });
 }
 
+/* What each role can do — words mirror the server matrix
+   (src/lib/shared/team-permissions.ts), never wider. Local
+   EN/AR parity (NightReadiness precedent); dict keys are the
+   union lane's to add. */
+const PERMISSION_COPY = {
+  title: { en: "What each role can do", ar: "كل دور يقدر يعمل إيه" },
+  owner: { en: "Everything, including settings, door PIN, exporting the guest list, deleting the event and changing roles.", ar: "كل حاجة، بما فيها الإعدادات والرقم السري للباب وتصدير قائمة الضيوف وحذف المناسبة وتغيير الأدوار." },
+  admin: { en: "Manage guests and settings, export the guest list, invite members and viewers. No door PIN, no deleting.", ar: "إدارة الضيوف والإعدادات وتصدير قائمة الضيوف ودعوة الأعضاء والمشاهدين. من غير الرقم السري للباب ولا حذف." },
+  member: { en: "Manage guests and replies on assigned events, and export their guest list. No settings changes.", ar: "إدارة الضيوف والردود في المناسبات المخصصة ليه، وتصدير قائمة ضيوفها. من غير تغيير الإعدادات." },
+  viewer: { en: "Look only, on assigned events. No export — guest contact details and entry codes stay hidden.", ar: "مشاهدة بس، في المناسبات المخصصة ليه. من غير تصدير — بيانات تواصل الضيوف ورموز الدخول بتفضل مخفية." },
+} as const;
+
 export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteToken: string | null }) {
+  const { lang } = useLang();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [myEvents, setMyEvents] = useState<MyEvent[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -230,12 +245,12 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
             )}
             <ul className="mt-3 space-y-2">
               {members.map((m) => (
-                <li key={m.accountId} className="flex items-center justify-between gap-3 text-sm">
+                <li key={m.accountId} className={`flex items-center justify-between gap-3 text-sm ${cmd.memberRow}`}>
                   {/* Slice 6: per-member permissions — the owner
                       sets each member's role; server enforces
                       owner-only, never grants owner. */}
                   {(m.displayName || m.email) && (
-                    <span className="min-w-0 flex-1 truncate" dir="auto">
+                    <span className={`min-w-0 flex-1 ${cmd.memberName}`} dir="auto">
                       <bdi>{m.displayName || m.email}</bdi>
                       {m.displayName && m.email ? <span className="chrome-ink-2"> · <bdi>{m.email}</bdi></span> : null}
                       {m.email && m.emailVerified === false ? <span className="chrome-ink-2"> · {dict.teamEmailUnverified}</span> : null}
@@ -280,6 +295,15 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                 </li>
               ))}
             </ul>
+            <h3 className="mt-6 text-base font-bold">{PERMISSION_COPY.title[lang]}</h3>
+            <div data-team-permissions>
+              {(["owner", "admin", "member", "viewer"] as const).map((role) => (
+                <p key={role} className={cmd.permissionRow}>
+                  <span className={cmd.permissionRole}>{roleLabel(role)}</span>
+                  <span className={cmd.permissionWhat}>{PERMISSION_COPY[role][lang]}</span>
+                </p>
+              ))}
+            </div>
             <h3 className="mt-6 text-base font-bold">{dict.teamEvents}</h3>
             {teamEvents.length === 0 ? (
               detailFor === current.id && !detailFailed ? (

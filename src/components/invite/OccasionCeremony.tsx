@@ -16,6 +16,7 @@ import {
   ceremonyCalendarUrl,
   ceremonyDirectionsUrl,
   ceremonyOpenedKey,
+  formatCeremonyDate,
   type CeremonyPhoto,
   type CeremonyProgrammeItem,
 } from "./ceremony-logic";
@@ -28,7 +29,7 @@ import {
   occasionSections,
   type OccasionCeremonyKey,
 } from "./occasion-ceremony-logic";
-import OccasionMotif, { CardVeil, OccasionClosedObject } from "./OccasionMotif";
+import OccasionMotif, { CardVeil, OccasionClosedObject, OccasionScene } from "./OccasionMotif";
 import OccasionCeremonySections from "./OccasionCeremonySections";
 import { guestLifecycleCopyKeys, guestLifecycleView } from "@/lib/shared/guest-lifecycle";
 import LifecycleNotice from "./LifecycleNotice";
@@ -67,7 +68,6 @@ export interface OccasionCeremonyRich {
   doorsTime?: string;
   gifts?: string;
 }
-
 const CARD_CLASS: Record<OccasionCeremonyKey, string> = {
   engagement: styles.ribbonCard,
   "katb-kitab": styles.curtainCard,
@@ -76,7 +76,6 @@ const CARD_CLASS: Record<OccasionCeremonyKey, string> = {
   graduation: styles.certificateCard,
   "baby-shower": styles.cloudCard,
 };
-
 export default function OccasionCeremony({
   event,
   venue,
@@ -87,6 +86,7 @@ export default function OccasionCeremony({
   alwaysSealed,
   startOpen = false,
   onPreviewTap,
+  onReplyClick,
   namesHeadingLevel = 1,
 }: {
   event: Event;
@@ -103,6 +103,8 @@ export default function OccasionCeremony({
   onPreviewTap?: (part: PreviewPart) => void;
   /** Embedded preview/sample: the page owns its h1, names step down. */
   namesHeadingLevel?: 1 | 2;
+  /** Sample/studio: reply verb inside the world (see wedding). */
+  onReplyClick?: () => void;
 }) {
   const NamesHeading = namesHeadingLevel === 2 ? "h2" : "h1";
   const { dict, lang } = useLang();
@@ -241,7 +243,6 @@ export default function OccasionCeremony({
     }
     onOpened?.();
   };
-
   useEffect(() => {
     if (alwaysSealed) return;
     try {
@@ -291,7 +292,6 @@ export default function OccasionCeremony({
     armHeadingFocus();
     // Detail30 (Lane E S1): silence by default — see WeddingCeremony.
   };
-
   const toggleMusic = () => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -306,9 +306,7 @@ export default function OccasionCeremony({
 
   useReveal(rootRef, { instant, deps: [state] });
 
-  const dateLine = date.toLocaleDateString(locale, {
-    weekday: "long", day: "numeric", month: "long", year: "numeric",
-  });
+  const dateLine = formatCeremonyDate(date, locale);
   const audio = rich?.musicSrc && !musicHidden ? (
     <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />
   ) : null;
@@ -396,16 +394,13 @@ export default function OccasionCeremony({
       {audio}
       <div data-part="card" className={`${styles.card} ${CARD_CLASS[occasion]} ${launch ? worldStyles.heroCard : ""}`}>
         <CardVeil occasion={occasion} />
-        <div className="relative px-6 pb-6 pt-6">
-          <span
-            data-part="motif"
-            style={{ color: heroAccent }}
-            className={`block ${
-              occasion === "birthday" ? "w-24" : occasion === "engagement" ? "w-20" : "w-16"
-            } ${launch || config.align !== "start" ? "mx-auto" : ""}`}
-          >
-            <OccasionMotif occasion={occasion} />
-          </span>
+        {launch && <OccasionScene occasion={occasion} />}
+        <div className="relative z-[1] px-6 pb-6 pt-6">
+          {!launch && (
+            <span data-part="motif" style={{ color: heroAccent }} className={`block w-16 ${config.align !== "start" ? "mx-auto" : ""}`}>
+              <OccasionMotif occasion={occasion} />
+            </span>
+          )}
           <p className="eyebrow mt-4" style={{ color: heroAccent }}>
             {dict[config.eyebrowKey]}
           </p>
@@ -459,13 +454,19 @@ export default function OccasionCeremony({
           {launch && sections.includes("countdown") && parts && (
             <p
               data-quiet-countdown
-              className={`${worldStyles.quietCount} mt-6 text-[15px]`}
-              style={{ color: heroMuted }}
+              className={`${worldStyles.countTiles} mt-6 ${alignClass === "text-start" ? worldStyles.countTilesStart : ""}`}
               {...(onPreviewTap
                 ? { onClick: () => onPreviewTap("countdown"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditCountdown }
                 : { role: "timer" as const, "aria-label": formatDaysToGo(parts.days, lang) })}
             >
-              <SansDigits text={`${parts.days} ${dict.filmCountdownDays} · ${parts.hours} ${dict.filmCountdownHours} · ${parts.minutes} ${dict.filmCountdownMinutes}`} />
+              {([[parts.days, dict.filmCountdownDays],
+                 [parts.hours, dict.filmCountdownHours],
+                 [parts.minutes, dict.filmCountdownMinutes]] as Array<[number, string]>).map(([value, label]) => (
+                <span key={label} className={worldStyles.countTile}>
+                  <b><SansDigits text={String(value).padStart(2, "0")} /></b>
+                  <span>{label}</span>
+                </span>
+              ))}
             </p>
           )}
           {!launch && sections.includes("countdown") && parts && (
@@ -496,10 +497,10 @@ export default function OccasionCeremony({
               {formatDaysToGo(quietDays, lang)}
             </p>
           )}
-          {replyHref && lifecycle.repliesOpen && (
+          {(replyHref || onReplyClick) && lifecycle.repliesOpen && (
             // Identity34: the one lime action on every occasion;
             // the occasion accent stays on ritual furniture only.
-            <a href={replyHref} data-reply-verb
+            <a href={replyHref ?? "#"} onClick={onReplyClick ? (e) => { e.preventDefault(); onReplyClick(); } : undefined} data-reply-verb
               className={`${motion.pressable} btn-secondary mt-6 flex min-h-14 w-full items-center justify-center border px-9 py-3.5 text-base font-extrabold`}
               style={{ background: config.accentText, borderColor: "transparent", color: config.onAccentText, borderRadius: occasion === "graduation" ? 6 : 999 }}
             >

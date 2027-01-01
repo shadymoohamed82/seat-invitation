@@ -1,21 +1,7 @@
-/* Wedding worlds (Invite35, approved proposal 2026-12-30).
-   Three materials, three rituals, one content spine:
-     linen     — daylight linen letter, flap lifts, pressed
-                 flower / instant print, Fraunces + Amiri names;
-     kosha     — bottle-green velvet panels part to string
-                 lights + rose arch, Playfair + Naskh names;
-     dusk-bank — mashrabiya shadow slides aside to a dusk
-                 horizon + lotus line, Archivo + Changa names;
-     winter    — Winter Arch seasonal edition, preserved.
-   Facts/body/buttons always Manrope + IBM Plex Sans Arabic;
-   display faces carry emotion only. Arabic never letter-spaced.
-   Colours ride theme vars (--w-*) set from the design theme, so
-   light/dark derivations keep verified contrast pairs; gold is
-   a line, never a fill (seal medallion excepted).
-   Motion: one signature move per world, transform/opacity,
-   still under prefers-reduced-motion. Old skeleton styles
-   (arch-paper chapters for every world, ceremony countdown
-   tiles, sparkle field over every world) deleted, not layered. */
+/* Wedding worlds: linen botanical letter, kosha stage arch
+   in velvet, dusk palm horizon, winter snow. One scene each;
+   old motif layers deleted. Facts Manrope/Plex, display faces
+   emotion only, Arabic never letter-spaced. */
 
 /* Self-hosted world fonts (OFL-1.1, Fontsource subsets; the
    browser downloads only families a world actually sets). */
@@ -77,11 +63,11 @@
 /* Names: the one distinct element. Long names wrap by word,
    never shrink below readable, never burst the card. */
 .names {
-  font-size: clamp(3rem, 14vw, 4rem); line-height: 1.08;
+  font-size: clamp(3.4rem, 16vw, 4.6rem); line-height: 1.08;
   text-wrap: balance; overflow-wrap: normal; word-break: normal; hyphens: none;
 }
 :global(html[dir="rtl"]) .names {
-  font-size: clamp(2.6rem, 12vw, 3.6rem); line-height: 1.38; letter-spacing: 0;
+  font-size: clamp(3rem, 14vw, 4.1rem); line-height: 1.38; letter-spacing: 0;
 }
 .worldLinen .names, .worldWinter .names {
   font-family: "Fraunces", "Amiri", serif; font-weight: 600; }
@@ -92,7 +78,7 @@
 :global(html[dir="rtl"]) .worldKosha .names { font-family: "Noto Naskh Arabic", serif; font-weight: 700; }
 .worldDusk .names {
   font-family: "Archivo", "Changa", sans-serif; font-weight: 900;
-  font-size: clamp(2.3rem, 11vw, 3.1rem); line-height: 1.06;
+  font-size: clamp(2.7rem, 13vw, 3.7rem); line-height: 1.06;
   text-transform: uppercase; letter-spacing: 0.01em;
 }
 :global(html[dir="rtl"]) .worldDusk .names {
@@ -217,34 +203,6 @@
 
 /* Materials */
 .paper { background-color: var(--w-surface); }
-.worldLinen .paper {
-  background-image:
-    radial-gradient(ellipse 72% 46% at 50% -6%, color-mix(in srgb, var(--w-accent) 30%, transparent), transparent 72%),
-    radial-gradient(ellipse 90% 52% at 50% 0%, color-mix(in srgb, var(--w-rose) 22%, transparent), transparent 70%),
-    radial-gradient(ellipse 76% 44% at 100% 100%, color-mix(in srgb, var(--w-muted) 24%, transparent), transparent 72%),
-    linear-gradient(180deg, color-mix(in srgb, var(--w-rose) 10%, var(--w-surface)), var(--w-surface) 62%);
-}
-.worldKosha .paper {
-  background-image:
-    radial-gradient(ellipse 85% 45% at 50% 0%, color-mix(in srgb, var(--w-accent) 26%, transparent), transparent 72%),
-    radial-gradient(ellipse 120% 70% at 50% 115%, rgba(0, 0, 0, 0.42), transparent 68%),
-    linear-gradient(180deg, color-mix(in srgb, var(--w-rose) 12%, transparent), transparent 46%);
-}
-.worldDusk .paper {
-  background-image:
-    radial-gradient(circle 4.6rem at 78% 15%, color-mix(in srgb, var(--w-accent) 72%, #fff3d6) 0 62%, transparent 72%),
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--w-rose) 34%, var(--w-surface)) 0%,
-      color-mix(in srgb, var(--w-accent) 26%, var(--w-surface)) 34%,
-      var(--w-surface) 68%,
-      color-mix(in srgb, var(--w-ink) 26%, var(--w-surface)) 100%);
-}
-.duskSun {
-  position: absolute; inset: 9% 9% auto auto; inline-size: 5.4rem; block-size: 5.4rem;
-  border-radius: 50%; pointer-events: none; z-index: 0;
-  background: radial-gradient(circle, #fff6dc 0 34%, color-mix(in srgb, var(--w-accent) 78%, #fff3d6) 62%, transparent 74%);
-  opacity: 0.92;
-}
 .worldWinter .paper {
   background-image:
     radial-gradient(ellipse 92% 52% at 50% 0%, rgba(242, 201, 107, 0.16), transparent 72%),
@@ -263,7 +221,6 @@
   transition: opacity 520ms ease;
 }
 .opening .veil { opacity: 0.3; }
-.foil { color: color-mix(in srgb, var(--w-accent) 78%, var(--w-ink)); }
 
 /* Linen flap: triangular envelope fold, lifts on open. */
 .linenFlap {
@@ -278,55 +235,7 @@
   transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1), opacity 680ms ease;
 }
 .linenFlapOpening { transform: rotateX(-74deg); opacity: 0.25; }
-.pressedFlower { inline-size: 6rem; block-size: auto; }
 
-/* Kosha velvet panels part; string lights + rose arch above. */
-.velvetPanel {
-  position: absolute; top: 0; bottom: 0; inline-size: 15%;
-  pointer-events: none; z-index: 1;
-  background: linear-gradient(to right, rgba(0,0,0,0.38), rgba(0,0,0,0.08) 72%, transparent);
-  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.velvetStart { inset-inline-start: 0;
-  border-inline-end: 1px solid color-mix(in srgb, var(--w-accent) 45%, transparent); }
-.velvetEnd { inset-inline-end: 0;
-  border-inline-start: 1px solid color-mix(in srgb, var(--w-accent) 45%, transparent); }
-.velvetStart.velvetOpening { transform: translateX(-72%); }
-.velvetEnd.velvetOpening { transform: translateX(72%); }
-:global(html[dir="rtl"]) .velvetStart.velvetOpening { transform: translateX(72%); }
-:global(html[dir="rtl"]) .velvetEnd.velvetOpening { transform: translateX(-72%); }
-.stringLights {
-  position: absolute; inset: 0 6% auto 6%; inline-size: 88%; block-size: 3.4rem;
-  pointer-events: none; z-index: 2;
-}
-.roseArch {
-  position: absolute; inset: 1.8rem 13% auto 13%; inline-size: 74%;
-  block-size: 10.5rem; pointer-events: none; z-index: 0; opacity: 0.9;
-}
-
-/* Dusk Bank: mashrabiya shadow screen + horizon band. */
-.mashrabiya {
-  position: absolute; inset: 0; pointer-events: none; z-index: 1;
-  background-image:
-    repeating-linear-gradient(45deg, color-mix(in srgb, var(--w-ink) 13%, transparent) 0 2px, transparent 2px 26px),
-    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--w-ink) 13%, transparent) 0 2px, transparent 2px 26px),
-    repeating-linear-gradient(0deg, color-mix(in srgb, var(--w-ink) 8%, transparent) 0 2px, transparent 2px 26px),
-    repeating-linear-gradient(90deg, color-mix(in srgb, var(--w-ink) 8%, transparent) 0 2px, transparent 2px 26px);
-  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 62%);
-  mask-image: linear-gradient(to bottom, black 0%, transparent 62%);
-  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1), opacity 680ms ease;
-}
-.mashrabiyaOpening { transform: translateX(38%); opacity: 0; }
-:global(html[dir="rtl"]) .mashrabiyaOpening { transform: translateX(-38%); }
-.duskHorizon {
-  position: absolute; inset: auto 0 0 0; block-size: 7.5rem;
-  pointer-events: none; z-index: 0; opacity: 0.55;
-  background: linear-gradient(to top,
-    color-mix(in srgb, var(--w-ink) 55%, transparent) 0%,
-    color-mix(in srgb, var(--w-rose) 55%, transparent) 34%,
-    color-mix(in srgb, var(--w-accent) 45%, transparent) 58%,
-    transparent 100%);
-}
 .lotusDivider { inline-size: 8.5rem; block-size: auto; margin-inline: auto; display: block; }
 .worldDusk .lotusDivider { margin-inline: 0; }
 .worldDusk .eyebrowRow, .worldDusk [data-part="names"],
@@ -359,7 +268,6 @@
   transform: rotate(-2deg);
 }
 .instantPrint img { display: block; }
-.pressedCard { background: transparent; }
 .archPhoto { border-radius: 999px 999px 14px 14px; }
 .worldKosha .archPhoto { border: 1px solid var(--w-line); }
 .worldDusk .archPhoto { border-radius: 6px; }
@@ -415,15 +323,6 @@
 .timelineLabel { font-size: 1.0625rem; font-weight: 600; line-height: 1.5; }
 :global(html[dir="rtl"]) .timelineLabel { line-height: 1.75; }
 
-/* Countdown: one quiet line, not tiles. */
-.countdownLine {
-  display: flex; flex-wrap: nowrap; justify-content: center; gap: 0.35rem 0.6rem;
-  font-size: clamp(0.85rem, 4vw, 1rem); font-weight: 600; color: var(--w-muted);
-  white-space: nowrap;
-}
-.countdownLine b { color: var(--w-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
-.worldDusk .countdownLine { justify-content: flex-start; }
-
 /* Resealed closing */
 .closing { text-align: center; }
 .worldDusk .closing { text-align: start; }
@@ -464,43 +363,14 @@
   -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 78%);
   mask-image: linear-gradient(to bottom, black 0%, transparent 78%);
 }
-.candleGlow {
-  pointer-events: none;
-  background: radial-gradient(ellipse 62% 46% at 50% 88%,
-    rgba(242, 201, 107, 0.34), transparent 70%);
-}
-.heroGlow {
-  position: absolute; inset: 0 0 auto 0; block-size: 15rem; pointer-events: none;
-  background: radial-gradient(ellipse 70% 90% at 50% 0%,
-    rgba(242, 201, 107, 0.22), transparent 72%);
-}
-.sparkles {
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle, color-mix(in srgb, var(--w-accent) 85%, white) 1.6px, transparent 2.4px),
-    radial-gradient(circle, color-mix(in srgb, var(--w-accent) 60%, transparent) 1.1px, transparent 1.9px);
-  background-size: 92px 110px, 58px 76px;
-  background-position: 14px 10px, 38px 30px;
-  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
-  mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
-}
 
-/* Masthead countdown tiles (chrome surface, kept defined). */
-.countdownTiles > div { gap: 0.7rem; margin-top: 2rem; }
-.countdownTiles > div > span {
-  min-width: 4.6rem; padding: 0.85rem 0.5rem 0.7rem; border-radius: 16px;
-  background: color-mix(in srgb, var(--ceremony-gold) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--ceremony-gold) 30%, transparent);
-}
-.countdownTiles > div > span > span:first-child { font-weight: 800; font-size: 1.9rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .envelope, .seal, .veil, .linenFlap, .velvetPanel, .mashrabiya { transition: none; }
   .envelope:hover, .envelope:active, .envelope:hover .seal,
   .envelope:active .seal { transform: none; }
   .reveal, .eqPlaying span, .opening .seal { animation: none; }
-  .linenFlapOpening, .velvetStart.velvetOpening,
-  .velvetEnd.velvetOpening, .mashrabiyaOpening { transform: none; opacity: 0; }
+  .envelope, .seal, .veil, .linenFlap { transition: none; }
+  .linenFlapOpening { transform: none; opacity: 0; }
 }
 
 /* Design40 guest worlds — composition, not recolour. The sealed
@@ -514,7 +384,8 @@
    in its seasonal material. Opened hero fills the first screen
    with names/date/place/reply; chapters are one compact scroll. */
 .sealedCard { min-height: calc(100dvh - var(--guest-top, 7.5rem)); }
-.sealedCard .tapPill { margin-top: auto; }
+.sealedCard { justify-content: center; }
+.sealedCard .tapPill { margin-top: 1.5rem; }
 .worldLinen .tapPill, .worldLinen .replyVerb { border-radius: 6px; }
 .worldKosha .tapPill, .worldWinter .tapPill,
 .worldKosha .replyVerb, .worldWinter .replyVerb { border-radius: 999px; }
@@ -526,18 +397,87 @@
 .worldLinen .sealedCard [data-part="divider"] { align-self: flex-start; }
 .worldLinen .heroCard { align-items: flex-start; text-align: start; }
 .worldLinen .heroCard .heroSeal { margin-inline: 0; align-self: flex-start; }
-.worldKosha .velvetPanel, .worldWinter .velvetPanel { inline-size: 20%; }
-.worldKosha .roseArch { inset: 2.4rem 8% auto 8%; inline-size: 84%; block-size: 13rem; }
-.worldKosha .sealedCard [data-part="cover"], .worldWinter .sealedCard [data-part="cover"] { margin-top: auto; }
-.worldDusk .duskHorizon { block-size: 36%; }
-.worldDusk .sealedCard [data-part="eyebrow"] { margin-top: auto; }
-.worldDusk .sealedCard .tapPill { margin-top: 1.25rem; }
 .heroCard { min-height: calc(100dvh - var(--guest-top, 7.5rem) - 1rem); justify-content: center; }
-.heroCard .names { font-size: clamp(2.4rem, 11vw, 3.2rem); }
-:global(html[dir="rtl"]) .heroCard .names { font-size: clamp(2.2rem, 10vw, 3rem); }
+.heroCard .names { font-size: clamp(3.2rem, 15vw, 4.3rem); }
+:global(html[dir="rtl"]) .heroCard .names { font-size: clamp(2.9rem, 13.5vw, 3.9rem); }
 .heroCard .heroSeal { width: 3rem; height: 3rem; }
 .world [data-chapter] { margin-top: 1.5rem; }
 .timelineItem { padding-block: 0.45rem; }
 @media (min-width: 768px) {
   .sealedCard, .heroCard { min-height: min(calc(100dvh - var(--guest-top, 7.5rem)), 52rem); }
 }
+
+/* Product41 Lane B — rich scene, no beige void. Each world fills
+   its first screen with its own place: botanical letter corners,
+   kosha stage arch, dusk palm horizon. Scene sits behind words
+   (z 0), never over facts; text zones stay calm and AA. */
+.sceneFoot {
+  position: absolute; inset: auto 0 0 0; inline-size: 100%;
+  block-size: 9.5rem; pointer-events: none; z-index: 0;
+}
+.sceneArch {
+  position: absolute; inset: 0; inline-size: 100%; block-size: 100%;
+  pointer-events: none; z-index: 0;
+}
+.worldLinen .paper {
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -4%, color-mix(in srgb, var(--w-accent) 38%, transparent), transparent 72%),
+    radial-gradient(ellipse 95% 55% at 50% 0%, color-mix(in srgb, var(--w-rose) 30%, transparent), transparent 70%),
+    radial-gradient(ellipse 85% 48% at 100% 100%, color-mix(in srgb, var(--w-muted) 34%, transparent), transparent 72%),
+    radial-gradient(ellipse 70% 40% at 0% 100%, color-mix(in srgb, var(--w-rose) 22%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--w-rose) 14%, var(--w-surface)), var(--w-surface) 58%,
+      color-mix(in srgb, var(--w-muted) 16%, var(--w-surface)));
+}
+.worldKosha .paper {
+  background-image:
+    radial-gradient(ellipse 90% 48% at 50% 0%, color-mix(in srgb, var(--w-accent) 34%, transparent), transparent 72%),
+    radial-gradient(ellipse 70% 40% at 50% 32%, color-mix(in srgb, var(--w-rose) 20%, transparent), transparent 70%),
+    radial-gradient(ellipse 125% 72% at 50% 118%, rgba(0, 0, 0, 0.5), transparent 68%),
+    linear-gradient(180deg, color-mix(in srgb, var(--w-rose) 16%, transparent), transparent 46%);
+}
+.worldDusk .paper {
+  background-image:
+    radial-gradient(circle 5.2rem at 78% 13%, color-mix(in srgb, var(--w-accent) 80%, #fff3d6) 0 58%, transparent 72%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--w-rose) 46%, var(--w-surface)) 0%,
+      color-mix(in srgb, var(--w-accent) 34%, var(--w-surface)) 36%,
+      var(--w-surface) 66%,
+      color-mix(in srgb, var(--w-ink) 34%, var(--w-surface)) 100%);
+}
+/* Hero seal never clipped by the card edge. */
+.heroCard { padding-inline: 1.75rem; }
+.heroSeal { position: relative; z-index: 2; flex: none; }
+.worldLinen .heroCard .heroSeal { margin-inline: 0; }
+/* Countdown tiles — world furniture. */
+.countdownTiles {
+  display: flex; gap: 0.65rem; justify-content: center; flex-wrap: nowrap;
+}
+.worldDusk .countdownTiles { justify-content: flex-start; }
+.countdownCell {
+  display: flex; flex-direction: column; align-items: center; gap: 0.15rem;
+  min-inline-size: 4.6rem; padding: 0.7rem 0.6rem 0.55rem;
+  border: 1px solid var(--w-line);
+  background: color-mix(in srgb, var(--w-surface) 72%, transparent);
+}
+.worldLinen .countdownCell { border-radius: 6px; }
+.worldKosha .countdownCell, .worldWinter .countdownCell { border-radius: 999px 999px 10px 10px; }
+.worldDusk .countdownCell { border-radius: 8px; }
+.countdownCell b {
+  font-size: 1.55rem; line-height: 1; font-weight: 800;
+  font-variant-numeric: tabular-nums; color: var(--w-ink);
+}
+.countdownCell span {
+  font-size: 0.72rem; font-weight: 700; color: var(--w-muted);
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+:global(html[dir="rtl"]) .countdownCell span { letter-spacing: 0; text-transform: none; font-size: 0.82rem; }
+@media (min-width: 768px) {
+  .sceneFoot { block-size: 11rem; }
+}
+/* Kosha eyebrow: gold lightened for the velvet (axe contrast). */
+.worldKosha [data-part="eyebrow"], .worldKosha [data-part="eyebrow"] span { color: #e8c87a !important; }
+/* Hero seal initials fit inside the medallion. */
+.heroSeal .sealInitials { font-size: 0.95rem; letter-spacing: 0.02em; }
+/* Dusk palms stay behind the facts, never across them. */
+.worldDusk .sceneFoot { block-size: 7rem; opacity: 0.6; }
+

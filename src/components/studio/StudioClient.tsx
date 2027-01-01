@@ -3,7 +3,7 @@
 /**
  * Create — the ONE start (Simplify2): occasion → names → look
  * → details → share, live guest preview, local draft claimed
- * after sign-in. Designs/professional setup: StudioCurtain.
+ * after sign-in. Professional setup: one link in the defaults panel.
  */
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
@@ -19,10 +19,10 @@ import {
   parseStudioDraft, serializeStudioDraft,
   type StudioDraft, type StudioOccasion,
 } from "@/lib/shared/studio-draft";
-import StudioStep, { StudioNextButton } from "./StudioStep";
+import StudioStep from "./StudioStep";
 import {
   mergeExamplePreserving, studioFieldForPreviewPart,
-  studioMissing, studioNextStep, type StudioMissing,
+  studioMissing, type StudioMissing,
 } from "./studio-flow";
 import { STUDIO_COPY } from "./studio-copy";
 import { StateNotice, scrollBehavior } from "@/components/shared/room-state";
@@ -30,15 +30,14 @@ import StudioPreviewColumn from "./StudioPreviewColumn";
 import { studioStepForPreviewPart } from "./preview-tap";
 import StudioShare from "./StudioShare";
 import { StudioResumeNotices, useStudioPublish } from "./studio-publish-flow";
-import StudioChips from "./StudioChips";
 import StudioDetails from "./StudioDetails";
+import StudioChips from "./StudioChips";
 import StudioWorldPicker from "./StudioWorldPicker";
 import StudioLookPicker from "./StudioLookPicker";
 import { studioHasMoreLooks, studioLookPatch } from "@/lib/shared/studio-looks";
 import { studioLookName } from "./studio-look-truth";
 import StudioShareCard from "./StudioShareCard";
-import { StudioConfirmBlock, StudioPublishAction } from "./StudioConfirm";
-import { CreateDesignsLink, CreateProfessional } from "./StudioCurtain";
+import { StudioPublishAction } from "./StudioConfirm";
 import {
   exampleStudioDraft, studioGuideState, type StudioGuideStepId,
 } from "@/lib/shared/studio-guide";
@@ -175,10 +174,6 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
     });
   }
 
-  function nextFrom(step: StudioGuideStepId) {
-    const next = studioNextStep(step);
-    if (next) goToStep(next);
-  }
 
   /** Publish bar jump: open the step, focus the exact field,
    *  and only now show its inline error (GOV.UK line). */
@@ -203,14 +198,6 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
   // the keyboard must not jump up uninvited.
   function handlePreviewTap(part: PreviewPart) {
     const step = studioStepForPreviewPart(part);
-    if (part === "programme") {
-      requestAnimationFrame(() => {
-        const d = document.querySelector<HTMLDetailsElement>(
-          "[data-studio-programme-details]",
-        );
-        if (d) d.open = true;
-      });
-    }
     // Land on the exact field, ringed — no autofocus, the
     // keyboard must not jump up uninvited (Slice D rule kept).
     goToStep(step, studioFieldForPreviewPart(part));
@@ -339,6 +326,31 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
         )}
       </header>
 
+      {/* Phone tool rail: the five tools around the canvas,
+          sticky — before, the sealed preview filled the fold
+          and every tool sat below it. Desktop keeps the step
+          summaries as its rail (CSS hides this there). */}
+      <nav aria-label={copy.toolsLabel} data-studio-rail
+        className="sticky top-2 z-[35] mt-3 flex flex-wrap gap-1 rounded-[20px] border border-[var(--sys-line)] bg-[color-mix(in_srgb,var(--sys-surface)_92%,transparent)] p-1.5 backdrop-blur lg:hidden">
+        {([
+          ["occasion", dict.studioGuideStepOccasion, true],
+          ["names", dict.studioGuideStepNames, !missing.includes("names")],
+          ["look", dict.studioGuideStepDesign, false],
+          ["details", dict.studioGuideStepDetails, !missing.includes("date")],
+          ["share", dict.studioGuideStepShare, missing.length === 0],
+        ] as const).map(([step, label, done], i) => (
+          <button key={step} type="button" data-studio-rail-step={step}
+            aria-current={openStep === step ? "step" : undefined}
+            onClick={() => goToStep(step)}
+            className={`min-h-11 flex-1 basis-[30%] whitespace-nowrap rounded-full px-3 text-sm font-semibold ${openStep === step ? "bg-[var(--sys-ink)] text-[var(--sys-ground)]" : ""}`}>
+            {done && openStep !== step
+              ? <span aria-hidden className="font-extrabold">✓ </span>
+              : <span aria-hidden>{i + 1} </span>}
+            {label}
+          </button>
+        ))}
+      </nav>
+
       <div className="mt-4 grid items-start gap-8 lg:mt-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-3">
           {/* Transform1: one step open, the rest summary rows.
@@ -356,8 +368,6 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
                 onPick={pickOccasion} />
               <p className="sys-small sys-muted mt-3">{dict.studioWorldKeeps}</p>
             </div>
-            <StudioNextButton label={`${copy.next}: ${dict.studioGuideStepNames}`}
-              onNext={() => nextFrom("occasion")} />
           </StudioStep>
 
           <StudioStep id="names" anchor="studio-names" number={2}
@@ -371,7 +381,13 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
               <input
                 value={draft.name}
                 onChange={(e) => set({ name: e.target.value })}
-                onKeyDown={(e) => { if (e.key === "Enter") nextFrom("names"); }}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" || draft.name.trim() === "") return;
+                  // Fastest publish: Enter skips the optional
+                  // design step to the one other required field.
+                  if (missing.includes("date")) jumpMissing("date");
+                  else goToStep("share");
+                }}
                 maxLength={120}
                 autoComplete="off"
                 aria-invalid={showMissing && missing.includes("names") || undefined}
@@ -393,8 +409,6 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
                 {dict.studioGuideExample}
               </button>
             )}
-            <StudioNextButton label={`${copy.next}: ${dict.studioGuideStepDesign}`}
-              onNext={() => nextFrom("names")} />
           </StudioStep>
 
           <StudioStep id="look" anchor="studio-design" number={3}
@@ -433,10 +447,7 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
                 {showAllLooks ? dict.studioFewerLooks : dict.studioMoreLooks}
               </button>
               )}
-              <CreateDesignsLink lang={lang} />
             </div>
-            <StudioNextButton label={`${copy.next}: ${dict.studioGuideStepDetails}`}
-              onNext={() => nextFrom("look")} />
           </StudioStep>
 
           <StudioStep id="details" anchor="studio-details" number={4}
@@ -450,59 +461,28 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
               photoError={photoError} fileRef={fileRef}
               onPickPhoto={(f) => void pickPhoto(f)}
               onToggleSection={toggleSection} />
-            <StudioNextButton label={`${copy.next}: ${dict.studioGuideStepShare}`}
-              onNext={() => nextFrom("details")} />
           </StudioStep>
 
           <StudioStep id="share" anchor="studio-share" number={5}
             title={dict.studioGuideStepShare}
             summary={`${draft.linkMode === "general" ? dict.generalLink : dict.privatePerGuest} · ${draft.pickMode === "instant" ? dict.studioChipReplyInstant : dict.studioChipReplyApproval}`}
             open={openStep === "share"} onOpen={() => setOpenStep("share")}>
-            {/* Link/reply decided once, here, via chips. The old
-                radio groups — and the ghost "how guests pick
-                their seats" title in a seatless Studio — die. */}
-            <StudioChips draft={draft} onPatch={set} />
-            {/* Design42: exactly the WhatsApp card guests will
-                see, from the draft's real publish data — the
-                host sends it themselves, nothing auto-sends. */}
-            <div className="mt-6">
-              <StudioShareCard name={draft.name} date={draft.date}
-                occasion={draft.occasion}
-                linkMode={draft.linkMode}
-                sampleName={dict[occasionDef.sampleNameKey]} />
-            </div>
-            {/* "Ready when you are" only when it is true. While
-                names/date are missing this step names them with
-                jumps to their fields instead of fake readiness. */}
-            {missing.length === 0 ? (
-              <StudioConfirmBlock draft={draft} signedIn={signedIn}
-                occasionName={dict[occasionDef.nameKey]} />
-            ) : (
-              <div className="mt-6">
-                <p className="sys-small font-semibold">{copy.stillNeeded}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {missing.map((m) => (
-                    <button key={m} type="button"
-                      onClick={() => jumpMissing(m)}
-                      className="btn-secondary">
-                      {m === "names" ? copy.missingNames : copy.missingDate}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Link/reply dials live beside the canvas now
+                (always visible, reversible); this step is the
+                share card and the honest confirm. */}
+            {/* The exact WhatsApp card guests see, from the
+                draft's real publish data. Readiness, missing
+                jumps and publish live in the one publish bar —
+                no second confirm surface repeats them here. */}
+            <StudioShareCard name={draft.name} date={draft.date}
+              occasion={draft.occasion}
+              linkMode={draft.linkMode}
+              sampleName={dict[occasionDef.sampleNameKey]} />
           </StudioStep>
 
           {error && (
             <StateNotice tone="danger">{error}</StateNotice>
           )}
-          {/* Sticky publish bar BEFORE the professional curtain:
-              finishing never means scrolling past an upsell. */}
-          <StudioPublishAction draft={draft} signedIn={signedIn} busy={busy}
-            signInHref={plan.action === "signin" ? plan.href : null}
-            missing={missing} onJumpMissing={jumpMissing}
-            onPublish={() => void publish()} />
-          <CreateProfessional lang={lang} />
         </div>
 
         <StudioPreviewColumn draft={draft}
@@ -510,8 +490,17 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
           guestTest={guestTest} testRun={testRun}
           onToggleGuestTest={toggleGuestTest}
           onRestartTest={() => setTestRun((r) => r + 1)}
-          onPreviewTap={handlePreviewTap} />
+          onPreviewTap={handlePreviewTap}>
+          <StudioChips draft={draft} onPatch={set} />
+        </StudioPreviewColumn>
       </div>
+      {/* ONE publish bar for the whole editor, sticky at the
+          foot of the screen from the first scroll position —
+          finishing never means hunting for it. */}
+      <StudioPublishAction draft={draft} signedIn={signedIn} busy={busy}
+        signInHref={plan.action === "signin" ? plan.href : null}
+        missing={missing} onJumpMissing={jumpMissing}
+        onPublish={() => void publish()} />
       {/* Preview always one tap away on a phone (Shape S4) —
           but only once it has scrolled off (P1-B occlusion:
           at the fold this pill covered the preview names). */}

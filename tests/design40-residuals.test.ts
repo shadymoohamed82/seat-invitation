@@ -37,7 +37,8 @@ describe("design40 residuals", () => {
   it("studio header is one calm row; hint yields on phone", () => {
     expect(read("src/components/studio/StudioClient.tsx"))
       .toContain("flex max-w-3xl flex-wrap items-baseline");
+    // Product41: hint yields on phone, exact class pinned.
     expect(read("src/components/studio/StudioPreview.tsx"))
-      .toContain('"hidden sm:inline"');
+      .toContain('className="sys-small sys-muted hidden sm:inline"');
   });
 });
