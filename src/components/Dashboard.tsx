@@ -36,14 +36,11 @@ import GuestManager from "./GuestManager";
 import GuestsSummary from "./guests/GuestsSummary";
 import DoorCredentialPanel from "./dashboard/DoorCredentialPanel";
 import NightVerdict, { doorPinSetOf, nightReadiness } from "./dashboard/NightReadiness";
-import { nightVisible } from "./dashboard/dashboardPlaces";
 import HostMenu from "./host-menu/HostMenu";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
 import WorkGround from "@/components/organizer/WorkGround";
 import { RoomSettings, OptionalNightSettings } from "./dashboard/RoomSettings";
-import {
-  homeFactLine, placeNeedCounts, placeNextSteps, type DashboardPlaceId, type PlaceCaps,
-} from "./dashboard/dashboardPlaces";
+import { homeFactLine, nightVisible, placeNeedCounts, placeNextSteps, type DashboardPlaceId, type PlaceCaps } from "./dashboard/dashboardPlaces";
 import { AccessRoleBanner, DashboardSkeleton, DeletedView, LoadErrorView, SavedFeedback } from "./dashboard/DashboardStates";
 export default function Dashboard({ eventId, isDemo = false, publishHref = null }: {
   eventId: string;
@@ -72,7 +69,6 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   // Guest manager mounts on first Guests visit, then stays.
   const guestsVisited = useMountedWhenActive(place.active === "guests");
   const calm = useHostCalm(eventId);
-
   if (d.deleted) return <OrganizerShell><DeletedView eventName={d.deleted.eventName} /></OrganizerShell>;
   if (d.error && !d.data) return <OrganizerShell><LoadErrorView error={d.error} onRetry={() => void d.load()} /></OrganizerShell>;
   if (!d.data) return <DashboardSkeleton />;
@@ -105,16 +101,11 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
     onRetry={() => void d.load()} staleOnly />;
   // One report element, Home XOR Night (door-on report lives with the night).
   const nightReport = <NightReport event={event} guests={guests} theme={theme} />;
+  // Primaries live in-body, so rooms carry no small header voice.
   const placeProps = (placeId: DashboardPlaceId) => ({
-    placeId,
-    active: place.active === placeId,
-    needCount: needs[placeId],
-    // Home/Invitation/Night primaries live in-body (gold / sticky
-    // Share / gold Open-the-door), so no small header voice.
-    nextStep: null,
+    placeId, active: place.active === placeId, needCount: needs[placeId], nextStep: null,
   });
   const homePrimary = nextSteps.home!;
-
   const night = stats ? nightReadiness({ phase, arrived: stats.arrived, expected: stats.confirmed }) : null;
   return (
     <OrganizerShell><WorkGround>
@@ -141,8 +132,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         {publishHref && <PublishDraftBanner href={publishHref} />}
         {!d.notice && <SavedFeedback savedAt={d.savedAt} />}
 
-        {/* Today: verdict → fact → Needs-you → one primary → hall fold → More. */}
-        <DashboardPlace {...placeProps("home")}
+            <DashboardPlace {...placeProps("home")}
           verdict={
             <NightHeadlineLine stats={stats} eventDate={event.date}
               hasSeating={d.seating} fallback={<PhaseLine phase={phase} />} />
@@ -194,7 +184,6 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           </RoomMore>
         </DashboardPlace>
 
-        {/* Guests: seat strip → one list (Add beside search, row actions) → meals → More. */}
         <DashboardPlace {...placeProps("guests")}
           verdict={guests.length > 0 ? <GuestsSummary guests={guests} /> : undefined}>
           {staleLine}
@@ -220,7 +209,6 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           </RoomMore>
         </DashboardPlace>
 
-        {/* Invitation: preview → Share → editor in More. */}
         <DashboardPlace {...placeProps("invitation")}>
           {staleLine}
           <InvitationRoom eventId={eventId}>
@@ -233,7 +221,6 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           </RoomMore>
         </DashboardPlace>
 
-        {/* Night: only when the door is on — no ghost room. */}
         {nightVisible(caps) && (
           <DashboardPlace {...placeProps("night")}
             verdict={stats ? <NightVerdict phase={phase} arrived={stats.arrived} expected={stats.confirmed} /> : undefined}>

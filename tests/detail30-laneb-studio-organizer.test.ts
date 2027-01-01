@@ -116,9 +116,14 @@ describe("annoyance grammar", () => {
     const css = read("src/app/globals.css");
     expect(css).toContain(".room-interior button.rounded-full");
     expect(css).toMatch(/\.room-interior input[^{]*\{[^}]*font-size: 1rem/);
-    for (const f of ["src/components/studio/StudioClient.tsx", "src/app/home/page.tsx",
+    for (const f of ["src/app/home/page.tsx",
       "src/app/operator/page.tsx", "src/app/home/profile/page.tsx"])
       expect(read(f), f).toContain("room-interior");
+    // Studio wears the Design40 system grammar instead: sys-field
+    // is the 16px field, sys-title the one page scale.
+    const studio = read("src/components/studio/StudioClient.tsx");
+    expect(studio).toContain("sys-field");
+    expect(css).toMatch(/\.sys-field\{[^}]*font-size:16px/);
   });
   it("owned smooth scrolls honour reduced motion via the shared helper", () => {
     for (const f of ["src/components/studio/StudioClient.tsx",

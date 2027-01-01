@@ -193,14 +193,6 @@ html[dir="rtl"] .font-script {
   color: var(--chrome-accent-strong);
 }
 
-/* Deprecated alias: .eyebrow renders the same chrome caption
-   (gold never fills platform chrome; the name is migration debt
-   for surface lanes, like .btn-primary). */
-.eyebrow {
-  color: var(--chrome-accent-strong);
-  font-weight: 700;
-}
-
 /* S-5 (NIT-4): at phone widths the letterspaced eyebrow wraps —
  * "STEP 2B — CHECK THE MAP" needs ~290px at 0.28em but only ~262px
  * are left beside the theme + language toggles, and the event-name
@@ -241,8 +233,6 @@ html[dir="rtl"] .caps-wide,
 html[dir="rtl"] .caps,
 html[dir="rtl"] .eyebrow,
 html[dir="rtl"] .btn-primary,
-html[dir="rtl"] .btn-primary,
-html[dir="rtl"] .btn-secondary,
 html[dir="rtl"] .btn-secondary {
   letter-spacing: 0;
 }
@@ -819,7 +809,7 @@ button:active .seat-dot-available {
 .chrome-surface { background-color: var(--chrome-surface); color: var(--chrome-ink); }
 .chrome-raised { background-color: var(--chrome-raised); color: var(--chrome-ink); }
 html.dark .chrome-raised { box-shadow: none; border: 1px solid var(--chrome-line); }
-.card, .card { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+.card { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
 .chrome-ink { color: var(--chrome-ink); }
 .chrome-ink-2 { color: var(--chrome-ink-2); }
 .chrome-ink-3 { color: var(--chrome-ink-3); }
@@ -829,22 +819,21 @@ html.dark .chrome-raised { box-shadow: none; border: 1px solid var(--chrome-line
 .chrome-border { border-color: var(--chrome-line); }
 .chrome-title { font-family: var(--font-sans); font-weight: 800; letter-spacing: -0.02em; }
 html[dir="rtl"] .chrome-title { font-family: var(--font-arabic-ui); letter-spacing: 0; }
-.field, .field { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: var(--radius-control); min-height: var(--field-min-h); line-height: 1.5; }
+.field { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: var(--radius-control); min-height: var(--field-min-h); line-height: 1.5; }
 .field::placeholder, .field::placeholder { color: var(--chrome-ink-3); opacity: 1; }
 .field:hover:not(:disabled), .field:hover:not(:disabled) { border-color: var(--chrome-accent); }
 .field:focus-visible, .field:focus-visible { border-color: var(--chrome-accent-strong); }
 .field[aria-invalid="true"], .field[aria-invalid="true"] { border-color: var(--chrome-danger); box-shadow: 0 0 0 1px var(--chrome-danger); }
 .field:disabled, .field:disabled { background-color: var(--disabled-bg); color: var(--disabled-ink); border-color: var(--disabled-border); cursor: not-allowed; opacity: 1; }
-.btn-secondary, .btn-secondary, .btn-secondary { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: var(--radius-pill); font-weight: 700; min-height: var(--btn-secondary-h); }
-.btn-secondary:hover:not(:disabled), .btn-secondary:hover:not(:disabled), .btn-secondary:hover:not(:disabled) { border-color: var(--chrome-accent); color: var(--chrome-accent-strong); background-color: var(--chrome-raised); }
-.btn-secondary:active:not(:disabled), .btn-secondary:active:not(:disabled), .btn-secondary:active:not(:disabled) { transform: translateY(1px); }
+.btn-secondary { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: var(--radius-pill); font-weight: 700; min-height: var(--btn-secondary-h); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--chrome-accent); color: var(--chrome-accent-strong); background-color: var(--chrome-raised); }
+.btn-secondary:active:not(:disabled) { transform: translateY(1px); }
 /* One disabled grammar for every action primitive: a named
    readable pair at full opacity, never disabled:opacity-*.
    Specificity beats the utility so legacy call sites converge
    without page edits; the reason still sits beside the control
    (DisabledReason), disabled alone never explains itself. */
 .btn-primary:disabled, .btn-primary:disabled,
-.btn-secondary:disabled, .btn-secondary:disabled,
 .btn-secondary:disabled,
 .btn-primary[aria-disabled="true"], .btn-primary[aria-disabled="true"],
 .btn-secondary[aria-disabled="true"], .btn-secondary[aria-disabled="true"] {
@@ -2401,7 +2390,7 @@ html[dir="rtl"] .door-screen h1 { line-height: 1.35; }
   min-height: 3.5rem;
   font-variant-numeric: tabular-nums;
 }
-.door-screen .btn-primary, .door-screen .btn-primary { min-height: 3.5rem; max-inline-size: none; }
+.door-screen .btn-primary { min-height: 3.5rem; max-inline-size: none; }
 .door-screen .btn-secondary { min-height: 3rem; }
 .door-screen li > button { min-height: 3.5rem; }
 .door-screen button:focus-visible,
@@ -3421,21 +3410,21 @@ html[dir="rtl"] .sys-caption { letter-spacing: 0; text-transform: none; }
    radius, font-size or opacity per call site.
    ============================================================ */
 @layer components {
-  .btn-primary, .btn-primary, .btn-secondary, .btn-secondary, .btn-secondary {
+  .btn-primary, .btn-secondary {
     display: inline-flex; align-items: center; justify-content: center;
     gap: var(--space-2); text-align: center; text-decoration: none;
     font-size: var(--control-font-size); line-height: var(--control-line-height);
     cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
-  .btn-primary, .btn-primary { padding: var(--space-3) 1.75rem; }
-  .btn-secondary, .btn-secondary, .btn-secondary { padding: var(--space-3) var(--space-6); }
-  .field, .field {
+  .btn-primary { padding: var(--space-3) 1.75rem; }
+  .btn-secondary { padding: var(--space-3) var(--space-6); }
+  .field {
     padding: var(--field-pad-y) var(--field-pad-x);
     font-size: var(--field-font-size);
   }
-  .card, .card, .card-admin { padding: 1.25rem; }
+  .card, .card-admin { padding: 1.25rem; }
   @media (min-width: 768px) {
-    .card, .card, .card-admin { padding: var(--space-6); }
+    .card, .card-admin { padding: var(--space-6); }
   }
   .back-link {
     display: inline-flex; align-items: center; gap: var(--space-1);
@@ -3479,8 +3468,8 @@ html.dark [data-sys]{
 [data-sys] .sys-muted{color:var(--sys-muted)}
 /* surfaces: E1 card line only, E2 floating shadow only */
 [data-sys] .sys-card{background:var(--sys-surface);border:1px solid var(--sys-line);border-radius:20px;padding:20px}
-[data-sys] .sys-float{border-radius:20px;box-shadow:0 24px 48px -24px rgb(6 38 63/.28)}
-html.dark [data-sys] .sys-float{box-shadow:0 24px 48px -24px rgb(0 0 0/.7)}
+[data-sys] .sys-float{border-radius:20px;box-shadow:0 24px 48px -24px color-mix(in srgb, var(--sys-ink) 28%, transparent)}
+html.dark [data-sys] .sys-float{box-shadow:0 24px 48px -24px var(--alpha-black-65)}
 [data-sys] .sys-arch{border-radius:999px 999px 20px 20px}
 [data-sys] .sys-chip{border:1px solid var(--sys-line);border-radius:999px;min-height:44px;padding-inline:16px;font-size:14px;font-weight:600;background:var(--sys-surface);color:var(--sys-ink)}
 [data-sys] .sys-chip[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--sys-ink)}
@@ -3488,7 +3477,8 @@ html.dark [data-sys] .sys-float{box-shadow:0 24px 48px -24px rgb(0 0 0/.7)}
 [data-sys] .btn-primary,[data-sys] .btn-secondary{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
   border-radius:999px;font-weight:700;text-decoration:none;
-  transition:transform 160ms ease,opacity 160ms ease}
+  transition: transform var(--ds-dur-fast) ease, opacity var(--ds-dur-fast) ease;
+}
 [data-sys] .btn-primary{min-height:52px;padding-inline:28px;background:var(--sys-vivid);color:var(--sys-vivid-ink);border:1px solid var(--sys-vivid);font-size:16px}
 [data-sys] .btn-secondary{min-height:48px;padding-inline:24px;background:transparent;color:var(--sys-ink);border:1px solid var(--sys-line);font-size:14px}
 [data-sys] .btn-primary:hover,[data-sys] .btn-secondary:hover{transform:translateY(-1px)}
@@ -3757,8 +3747,8 @@ input[type="checkbox"]:checked::before {
 }
 input[type="checkbox"]:checked::after {
   content: ""; position: absolute;
-  left: 19px; top: 15px; width: 6px; height: 11px;
-  border: solid var(--vivid-ink, #14230a);
+  inset-inline-start: 19px; top: 15px; width: 6px; height: 11px;
+  border: solid var(--vivid-ink);
   border-width: 0 3px 3px 0; transform: rotate(45deg);
 }
 input[type="checkbox"]:focus-visible {

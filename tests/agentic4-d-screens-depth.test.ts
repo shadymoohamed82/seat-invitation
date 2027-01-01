@@ -42,7 +42,8 @@ describe("agentic4-d screens depth: landing/dashboard/editor hierarchy", () => {
 
   it("dashboard: group wayfinding, masthead hierarchy, loud KPI numbers", () => {
     expect(css).toContain(".host-shell > section > h2 > button:focus-visible");
-    expect(css).toMatch(/\.host-shell \.host-index \{[^}]*border-radius: 999px 999px 8px 8px/);
+    expect(css).toMatch(/\.host-shell \.host-index \{[^}]*border-radius: var\(--radius-arch\)/); // Design40 arch token
+    expect(read("src/app/tokens.css")).toContain("--radius-arch: 999px 999px 20px 20px");
     expect(css).toMatch(/\.host-masthead-body h1 \{[^}]*clamp\(1\.9rem, 4\.2vw, 2\.75rem\)/);
     expect(css).toContain(".stat-ledger > div::before");
     expect(css).toMatch(/\.stat-ledger \.tabular-nums \{[^}]*clamp\(2rem, 5vw, 2\.6rem\)/);

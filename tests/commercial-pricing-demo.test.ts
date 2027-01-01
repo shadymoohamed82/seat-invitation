@@ -126,7 +126,7 @@ describe("independent FIX review 2026-12-21", () => {
 
   it("3D legend renders once: SeatMap yields to Hall3DView in 3D mode", () => {
     const seatMap = readFileSync("src/components/SeatMap.tsx", "utf8");
-    expect(seatMap).toContain('showLegend && mode !== "3d"');
+    expect(seatMap).toContain('(showLegend || canvas) && mode !== "3d"');
     const view = readFileSync("src/components/hall3d/Hall3DView.tsx", "utf8");
     expect(view).not.toContain("(onSeatClick || (mySeatIds");
   });

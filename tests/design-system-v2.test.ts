@@ -15,7 +15,7 @@ describe("visual system v2", () => {
     const css = read("src/app/globals.css").split("former layer: design-system.css")[1].split("former layer:")[0] /* S-A: merged into globals */ + read("src/app/tokens.css"); // S9 tokens
     for (const token of [
       "--ds-display", "--ds-section", "--ds-lede",
-      "--ds-space-section", "--ds-ease", "--ds-dur",
+      "--shape-space-section", "--ds-ease", "--ds-dur", // Design40: section rhythm on the shape scale
     ]) expect(css).toContain(token);
     expect(css).toContain("prefers-reduced-motion");
     // Motion budget: transform/opacity only, no layout animation.

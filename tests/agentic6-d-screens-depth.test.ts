@@ -46,7 +46,8 @@ describe("agentic6-d screens depth: solutions", () => {
       expect(read(f)).toContain('className="solutions-screen rise core-motion');
     }
     expect(read("src/app/solutions/page.tsx")).toContain("solution-world-card");
-    expect(read("src/app/solutions/egypt/page.tsx")).toContain("solution-world-open quiet-link");
+    expect(read("src/app/solutions/egypt/page.tsx")).toContain('className="sys-link mt-3"'); // Design40: sys-link owns the 44px floor
+    expect(read("src/app/globals.css")).toMatch(/\.sys-link\{[^}]*min-height:44px/);
     const view = read("src/app/solutions/SolutionView.tsx");
     // Journey panel replaced the duplicated numbered list
     // (copy.steps deleted from render, data kept): hooks are

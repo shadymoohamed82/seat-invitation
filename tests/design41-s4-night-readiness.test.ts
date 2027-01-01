@@ -102,7 +102,13 @@ describe("S4 — Night composition: verdict, one gold, credential, row, More", (
     expect(at("<DoorSetupChecklist")).toBeLessThan(at("data-night-more"));
   });
   it("exactly one gold in Night, and it is Open the door to /door", () => {
-    expect(night.match(/btn-primary/g)).toHaveLength(1);
+    // Two source primaries in mutually exclusive readiness
+    // branches; exactly one renders (guests when not-ready,
+    // Open-the-door otherwise), door demoted to quiet there.
+    expect(night.match(/btn-primary/g)).toHaveLength(2);
+    expect(night.match(/data-night-primary/g)).toHaveLength(2);
+    expect(night).toContain('night?.state === "not-ready" ? (');
+    expect(night).toContain("data-night-door-quiet");
     expect(night).toContain("href={`/door?event=${eventId}`}");
     expect(night).toContain("dict.homeOpenDoor");
     // The small underlined header voice is gone for EVERY place —

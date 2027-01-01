@@ -46,8 +46,9 @@ describe("design32 celebration landing", () => {
     expect(page).toContain("promise-thin");
     expect(page).toContain("One night, from the invitation to the door.");
     expect(page).toContain("ليلة واحدة، من الدعوة لحد الباب.");
-    expect(header).toContain("data-public-nav-desktop");
-    expect(header).toContain("data-public-nav-mobile");
+    expect(header).toContain("data-public-nav"); // Design40: one 56px row, no split nav
+    expect(header).not.toContain("data-public-nav-desktop");
+    expect(header).not.toContain("data-public-nav-mobile");
     expect(header).not.toContain('className="scene-nav');
     expect(header).toContain("currentPath"); // Coherence36 one nav grammar
     expect(scene).toContain("var(--scene-display)");

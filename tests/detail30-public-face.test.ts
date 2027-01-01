@@ -45,7 +45,7 @@ describe("detail30 public face", () => {
     expect(solutions).not.toContain("aria-label={world.title}");
     expect(solutions).not.toContain("aria-label={EGYPT_OCCASIONS_INDEX[lang].title}");
     expect(egypt).not.toContain("aria-label={occasion.title}");
-    expect(egypt).toContain("min-h-11");
+    expect(egypt).toContain('className="sys-link mt-3"'); // sys-link = 44px floor (Design40)
   });
 
   it("AR joining: tracking-wide neutralised in RTL at the root", () => {

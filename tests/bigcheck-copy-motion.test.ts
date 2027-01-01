@@ -77,12 +77,12 @@ describe("occasion motion parity with wedding", () => {
   });
 
   it("calendar links are real tap targets with press feedback", () => {
-    // T1: wedding calendar is a quiet 44px text link (reply is
-    // the one gold verb); occasion keeps its pill.
+    // Calendar is a quiet 44px text link in every world (reply
+    // is the one primary verb; Design40 one-next-step).
     expect(read("src/components/invite/WeddingCeremony.tsx")).toContain(
       "motion.pressable} inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4");
     expect(read("src/components/invite/OccasionCeremony.tsx")).toContain(
-      "motion.pressable} btn-secondary inline-flex min-h-11 items-center rounded-full border px-5 py-2.5");
+      "motion.pressable} inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4");
   });
 });
 

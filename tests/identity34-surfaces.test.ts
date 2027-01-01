@@ -23,12 +23,12 @@ describe("identity34 surfaces", () => {
     expect(identity).toContain(".display-promise { font-optical-sizing: auto; font-weight: 800; }");
     expect(identity).not.toContain("font-weight: 500; }");
     const globals = read("src/app/globals.css");
-    expect(globals).toContain(".display-page { font-size: clamp(2.2rem, 6vw, 3.6rem); }");
-    for (const p of ["src/app/pricing/page.tsx", "src/app/templates/sample/[key]/page.tsx"]) {
-      const src = read(p);
-      expect(src).toContain("display-promise display-page");
-      expect(src).not.toContain('fontSize: "clamp(2.2rem,6vw,3.6rem)"');
-    }
+    expect(globals).toContain(".display-page { font-size: var(--type-display); }"); // Design40 closed type scale
+    expect(read("src/app/tokens.css")).toContain("--type-display: 44px");
+    // Pricing wears the system title; the sample bar is a quiet
+    // extrabold label so the invitation world owns the display.
+    expect(read("src/app/pricing/page.tsx")).toContain('className="sys-title mt-4 sm:mt-8"');
+    expect(read("src/app/templates/sample/[key]/page.tsx")).toContain("text-sm font-extrabold");
   });
 
   it("templates/sample platform headings are extrabold, not serif-600", () => {
@@ -39,7 +39,8 @@ describe("identity34 surfaces", () => {
     ]) {
       expect(read(p)).not.toContain("font-serif");
     }
-    expect(read("src/app/templates/PersonaWorld.tsx")).toContain("font-extrabold tracking-tight");
+    expect(read("src/app/templates/PersonaWorld.tsx")).toContain("sys-heading mt-5"); // system heading, weight 700 in globals
+    expect(read("src/app/globals.css")).toContain(".sys-heading { font-size: var(--type-heading); line-height: 1.3; font-weight: 700; }");
   });
 
   it("home primaries carry no tracking drift; btn-primary aliases btn-primary", () => {

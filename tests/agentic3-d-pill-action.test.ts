@@ -80,13 +80,14 @@ describe("agentic3-d btn-secondary touch floor", () => {
   it("identity.css gives primary, secondary and btn-secondary one 44px floor", () => {
     const css = read("src/app/identity.css");
     // S9: primary floor is the Tier 3 --cta-min-h token (2.75rem).
-    expect(read("src/app/tokens.css")).toContain("--cta-min-h: 2.75rem");
+    expect(read("src/app/tokens.css")).toContain("--cta-min-h: var(--btn-primary-h)"); // Design40: one primary height
+    expect(read("src/app/tokens.css")).toContain("--btn-primary-h: 52px");
     expect(read("src/app/globals.css")).toContain("min-height: var(--cta-min-h)");
     // Coherence36: secondary/pill floor + radius live in the one
     // definition site (globals.css chrome primitives, tokenised);
     // identity.css keeps only the layered layout defaults.
     const globals = read("src/app/globals.css");
-    expect(globals).toMatch(/\.btn-secondary, \.btn-secondary, \.btn-secondary \{[^}]*border-radius: var\(--radius-pill\);[^}]*min-height: var\(--control-min-h\)/);
+    expect(globals).toMatch(/\.btn-secondary \{[^}]*border-radius: var\(--radius-pill\);[^}]*min-height: var\(--btn-secondary-h\)/);
     expect(read("src/app/tokens.css")).toContain("--control-min-h: 44px");
     expect(css).toContain(".btn-secondary: one definition site");
     // Proof frame from remote head survives (tree-assembly drift guard).
@@ -99,7 +100,7 @@ describe("agentic3-d btn-secondary touch floor", () => {
       for (const cls of actionClasses(read(rel))) {
         const literal = cls.replace(/\$\{[^}]*\}/g, " ");
         if (!/\brounded-full\b/.test(literal) || !/\bborder\b/.test(literal)) continue;
-        if (/\b(btn-primary|btn-secondary|btn-secondary|min-h-11|min-h-\[44px\]|h-11)\b/.test(literal)) continue;
+        if (/\b(btn-primary|btn-secondary|min-h-(11|12|14)|min-h-\[44px\]|h-(11|12|14))\b/.test(literal)) continue; // 44/48/56px floors
         offenders.push(`${rel}: ${literal.trim()}`);
       }
     }
@@ -111,7 +112,7 @@ describe("agentic3-d btn-secondary touch floor", () => {
     expect(read("src/components/templates/SamplePreview.tsx")).toContain("h-11 w-11 rounded-full");
     expect(read("src/app/home/HomeDivision.tsx")).not.toContain("h-9 w-9");
     expect(read("src/components/invite/InviteScreen.tsx")).not.toContain("night-chevron mx-auto mt-2 flex h-10 w-10");
-    expect(read("src/components/ui.tsx")).toContain("btn-secondary min-w-11 shrink-0 rounded-full");
+    expect(read("src/components/ui.tsx")).toContain("btn-secondary min-w-11 shrink-0 px-2"); // pill radius from .btn-secondary
   });
 
   it("door sync action uses the warning token, not a raw amber utility", () => {
