@@ -83,7 +83,7 @@ describe("REC-3D hall UI honesty + targets", () => {
     expect(oneTap).toContain("min-h-11");
     expect(oneTap).not.toContain('className="rounded-full border px-4 py-2 text-sm font-semibold"');
     const builder = read("src/app/halls/new/HallBuilder.tsx");
-    expect(builder).toContain('const field = "mt-1 min-h-11 w-full');
+    expect(builder).toContain('const field = "mt-1 min-h-12 w-full rounded-xl border bg-transparent px-3 py-2 text-base"');
     expect(builder).not.toContain('className="rounded-full border px-4 py-2 text-sm font-semibold"');
     expect(builder).not.toContain('className="rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"');
   });

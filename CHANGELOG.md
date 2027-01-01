@@ -5,6 +5,22 @@ historical numbering gap, and the separate API/MCP/migration numbers
 are defined in `docs/versioning.md`. Historical entries below keep
 their original labels; no tags or releases are invented for them.
 
+## Unreleased — CI549 root fix (2027-01-01)
+
+- CI #549 failed both attempts on 9 source pins WorldClass39
+  changed intentionally but never swept: resend method words
+  (dead key live again), 48px hall field/save, dict password
+  hints, sample header before preview, compact gallery lede.
+  Pins moved stronger/equal, never weakened; one comment
+  reworded so the opacity pin stays exact.
+- Motion: removing the product-hiding reveal orphaned the
+  component + dependency — both deleted; own Reveal (visible
+  by default) is the one motion system, zero animation deps.
+- Evidence: 9/9 reproduced then green; sibling sweep 80
+  files/872 tests green; tsc clean; clean build; bundle zero
+  raise (pricing 124.7/125). CI literal + live pending parent
+  read. FIX, not PASS.
+
 ## Unreleased — WorldClass39 mobile-first self-rejection (2027-01-01)
 
 - Shady's phone verdict (garbage/failed) treated as binding
@@ -20,8 +36,9 @@ their original labels; no tags or releases are invented for them.
   offline reasons plain EN/AR, 3D seat sheet never holds a
   taken seat. Guest/invitation lane execution-blocked by a
   fresh notice — named NOT-done, not claimed.
-- Libraries: Motion/dnd-kit stay where adopted; a Motion
-  reveal hiding product was removed; no new library.
+- Libraries: dnd-kit stays where adopted; the Motion reveal
+  hiding product was removed and, orphaned, Motion itself
+  deleted (CI549 root fix); no new library.
   Deferred gates untouched. FIX, not PASS.
 
 ## Unreleased — rebuild round (shape, adaptivity, mascot, wording)

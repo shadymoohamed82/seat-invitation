@@ -110,7 +110,7 @@ export default async function TemplatesGalleryPage({
   const ordered = catalogueForPersona(persona);
 
   // WorldClass39 mobile: cards are the product — they render
-  // visible, never opacity-0 behind a scroll reveal (390px
+  // visible, never hidden behind a scroll reveal (390px
   // screenshot: title, lede, blank half-screen).
   const card = (entry: (typeof ordered)[number], i = 0) => (
     <TemplateLiveCard

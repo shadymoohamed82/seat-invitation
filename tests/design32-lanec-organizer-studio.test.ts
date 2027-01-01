@@ -97,9 +97,19 @@ describe("lane C — 44px floor, no plain sub-44 pill/link in owned dirs", () =>
 describe("lane C — disabled reasons + dark-token cohesion", () => {
   it("password/confirm gates and the claim gate say why, EN+AR", () => {
     const panel = read("src/app/home/profile/AccountDataPanel.tsx");
-    expect(panel).toContain("Enter your password to continue.");
-    expect(panel).toContain("اكتب كلمة السر عشان تكمل.");
-    expect(panel).toContain("tick the confirmation to continue");
+    // WorldClass39: inline EN/AR ternaries moved to the dicts
+    // (language purity); pin consumer + both wordings.
+    expect(panel).toContain("dict.accountDataPasswordHint");
+    expect(panel).toContain("dict.accountDataErasureHint");
+    expect(read("src/lib/i18n/en.ts")).toContain(
+      'accountDataPasswordHint: "Enter your password to continue."',
+    );
+    expect(read("src/lib/i18n/ar.ts")).toContain(
+      'accountDataPasswordHint: "اكتب كلمة السر عشان تكمل."',
+    );
+    expect(read("src/lib/i18n/en.ts")).toContain(
+      "tick the confirmation to continue",
+    );
     expect(read("src/app/home/ClaimLegacyEvent.tsx")).toContain(
       "dict.enterHostLinkFirst",
     );

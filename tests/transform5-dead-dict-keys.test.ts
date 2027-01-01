@@ -40,6 +40,7 @@
  * Invitation · Night now, closed labelKey unions, no constructed
  * `menu`+suffix read in src), so they join DEAD below.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { dicts } from "@/lib/i18n";
 
@@ -90,7 +91,6 @@ const DEAD = [
   "filmFamilyNameHint",
   "galleryDesignsLine",
   "checkinPickEventWhy",
-  "resendByPhone",
   "pickEventFirst",
   "deadlineRuleDecline",
   "deadlineRuleApproveClean",
@@ -181,6 +181,15 @@ describe("Transform5 — proven-dead dict keys are gone (en+ar pairs)", () => {
   it.each(DEAD)("'%s' is absent from both dictionaries", (key) => {
     expect(key in dicts.en).toBe(false);
     expect(key in dicts.ar).toBe(false);
+  });
+
+  it("resendByPhone is live again — LinksPanel names the resend method in words (WorldClass39)", () => {
+    // Removed from DEAD because the key returned with a real
+    // consumer; pin the consumer so it cannot silently rot back.
+    expect("resendByPhone" in dicts.en).toBe(true);
+    expect("resendByPhone" in dicts.ar).toBe(true);
+    expect(readFileSync("src/components/dashboard/LinksPanel.tsx", "utf8"))
+      .toContain("dict.resendByPhone");
   });
 
   it.each(CONSTRUCTED_KEPT)(

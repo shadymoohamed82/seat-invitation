@@ -34,9 +34,10 @@ describe("efficiency37 art gate: dirty signals absent", () => {
   it("graduation/engagement motifs are scenes, not clip-art icons", () => {
     expect(motif).not.toMatch(/mortarboard|crest/i);
   });
-  it("sample opens on the invitation, copy below, no phone frame", () => {
+  it("sample: compact header, invitation next, no phone frame (WorldClass39 mobile)", () => {
     expect(samplePreview).not.toContain("rounded-[2.5rem]");
-    expect(samplePage.indexOf("<SamplePreview")).toBeLessThan(samplePage.indexOf("journey.ritual"));
+    expect(samplePage.indexOf("<h1")).toBeLessThan(samplePage.indexOf("<SamplePreview"));
+    expect(samplePage.indexOf("<SamplePreview")).toBeLessThan(samplePage.indexOf("data-template-journey"));
   });
   it("sample wedding hero is not the empty hall, no disclaimer on art", () => {
     expect(weddingSample).not.toContain('"/imagery/weddings.jpg"');

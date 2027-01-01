@@ -201,7 +201,7 @@ export default function AccountDataPanel() {
         </label>
         {!exportPassword && busy === null && (
           <p className="chrome-ink-2 mt-2 text-sm">
-{dict.accountDataPasswordHint}
+            {dict.accountDataPasswordHint}
           </p>
         )}
         <button
@@ -283,7 +283,7 @@ export default function AccountDataPanel() {
             </label>
             {(!erasurePassword || !confirmed) && busy === null && (
               <p className="chrome-ink-2 mt-2 text-sm">
-{dict.accountDataErasureHint}
+              {dict.accountDataErasureHint}
               </p>
             )}
             <button

@@ -109,13 +109,13 @@ describe("wiring: minimal hooks, skip on revisit, no new deps", () => {
     expect(card).not.toContain("<Celebration");
   });
 
-  it("exactly one animation dependency: Motion (Efficiency37 adoption), no confetti/gsap/anime/framer/lottie", () => {
+  it("zero animation dependencies: own motion system only, no motion/confetti/gsap/anime/framer/lottie", () => {
+    // WorldClass39 removed Motion with its only consumer (a
+    // reveal that hid product on phones); the own Reveal +
+    // tokens system is the one engine (efficiency37-motion-libs).
     const pkg = JSON.parse(read("package.json"));
     const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
     expect(deps.filter((d) => /motion|confetti|gsap|anime|framer|lottie/.test(d)))
-      .toEqual(["motion"]);
-    // Adoption is deliberate and bounded: lazy + reduced-motion aware
-    // (pinned in efficiency37-motion-libs), never a second engine.
-    expect(pkg.dependencies.motion).toBeTruthy();
+      .toEqual([]);
   });
 });

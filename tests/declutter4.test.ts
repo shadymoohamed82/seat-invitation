@@ -22,7 +22,7 @@ describe("declutter4 gallery persona: previews carry the choice", () => {
     // Masthead inlined since declutter4: the galleryWhat lede
     // renders only with NO active persona — same subtraction,
     // now structural (no subline prop to pass prose through).
-    expect(page).toContain("{!active && <p className=\"lede mx-auto mt-5 max-w-xl\">{GALLERY_COPY[lang].what}</p>}");
+    expect(page).toContain("{!active && <p className=\"lede mx-auto mt-3 max-w-xl\" style={{ fontSize: \"1rem\", lineHeight: 1.5 }}>{GALLERY_COPY[lang].what}</p>}");
     expect(page).toContain("active ? dict[active.titleKey] : GALLERY_COPY[lang].title");
     expect(page).not.toContain("subline=");
   });
