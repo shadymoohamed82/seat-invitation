@@ -538,7 +538,7 @@ export default function WeddingCeremony({
           onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}
           aria-label={onPreviewTap ? dict.designEditMusic : playing ? dict.filmMusicPause : dict.filmMusicPlay}
           aria-pressed={onPreviewTap ? undefined : playing}
-          className={`${motion.pressable} btn-secondary fixed bottom-4 end-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md`}
+          className={`${motion.pressable} btn-secondary fixed bottom-4 end-4 z-40 inline-flex min-h-11 max-w-[calc(100vw-2rem)] items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md`}
           style={{ borderColor: `${theme.gold}66`, color: theme.ink,
             background: theme.surface, marginBottom: "env(safe-area-inset-bottom)" }}>
           <span aria-hidden className={`${styles.eq} ${playing ? styles.eqPlaying : ""}`}>

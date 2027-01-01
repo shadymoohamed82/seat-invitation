@@ -91,13 +91,13 @@ export default function TemplateWorldPreview({
         {openLabel && (
           <span
             aria-hidden="true"
-            className="world-preview-open absolute bottom-3 end-3 rounded-full px-2.5 py-1 text-xs font-bold"
+            className="world-preview-open absolute bottom-3 end-3 max-w-[calc(100%-1.5rem)] rounded-full px-3 py-1.5 text-center text-xs font-bold leading-snug"
           >
             {openLabel}
           </span>
         )}
       </span>
-        {variant !== "picker" && (
+        {variant === "hero" && (
         <span
           data-sample-badge
           className="absolute z-30 start-4 top-4 rounded-full border bg-[var(--chrome-surface)] px-2.5 py-1 text-xs font-bold"
@@ -114,6 +114,19 @@ export default function TemplateWorldPreview({
           variant === "compact" ? "pb-5 pt-3" : "pb-6 pt-4"
         }`}
       >
+        {variant === "card" && (
+          <span
+            data-sample-badge
+            className="mb-2 inline-block rounded-full border px-2.5 py-1 text-xs font-bold"
+            style={{
+              borderColor: "var(--w-accent)",
+              color: "var(--w-ink)",
+              background: "var(--w-soft)",
+            }}
+          >
+            {sampleBadge}
+          </span>
+        )}
         <WorldMotif layout={world.layout} className="mx-auto h-7 w-24" />
         <span className="world-eyebrow mt-2 block">
           {dict[world.eyebrowKey]}

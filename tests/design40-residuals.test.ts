@@ -34,9 +34,9 @@ describe("design40 residuals", () => {
   it("RTL root overflow is clipped, sticky preserved", () => {
     expect(read("src/app/globals.css")).toContain("html, body { overflow-x: clip; }");
   });
-  it("studio header is one calm row; hint yields on phone", () => {
+  it("studio header stacks title over sub; hint yields on phone (Defects42 alignment)", () => {
     expect(read("src/components/studio/StudioClient.tsx"))
-      .toContain("flex max-w-3xl flex-wrap items-baseline");
+      .toContain('<header className="max-w-3xl">');
     // Product41: hint yields on phone, exact class pinned.
     expect(read("src/components/studio/StudioPreview.tsx"))
       .toContain('className="sys-small sys-muted hidden sm:inline"');

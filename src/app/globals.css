@@ -2927,10 +2927,14 @@ html[dir="rtl"] .tracking-wide { letter-spacing: 0; }
   .public-header-signin { transition: none; }
   .public-header-signin:hover { transform: none; }
 }
-/* Template card: start pill ink is chrome ink in both themes
-   (world paper-ink vanished on the dark card); preview pill
+/* Template card: the start pill is world-owned paper/ink in
+   both themes — chrome/sys tokens flip with the page theme and
+   vanished on the light world card in dark mode. Preview pill
    names the tap before it happens. */
-.template-start { color: var(--chrome-ink); background: var(--chrome-surface); }
+.template-start {
+  color: var(--w-ground); background: var(--w-ink);
+  border: 1px solid var(--w-ink);
+}
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .template-start { transition: transform var(--ds-dur-fast) var(--ds-ease), box-shadow var(--ds-dur-fast) var(--ds-ease); }
   .template-start:hover { opacity: 1; transform: translateY(-1px); box-shadow: var(--ds-shadow); }
@@ -3016,7 +3020,7 @@ html[dir="rtl"] .night-card-label { letter-spacing: 0; font-size: 0.82rem; }
 .night-ticket-code i { inline-size: 0.62rem; block-size: 0.62rem; border-radius: 0.12rem; background: var(--scene-door-ink); }
 .night-ticket-code i:nth-child(2n) { background: var(--vivid); }
 .night-card-door .night-card-sub { color: var(--scene-deep-muted); }
-/* RSVP + seat chips overlapping the side surfaces. */
+/* RSVP chip satellite beside the invitation. */
 .scene-chip { padding: 0.8rem 1rem; inline-size: clamp(8.5rem, 22vw, 12.5rem); }
 .scene-chip strong { display: block; font-size: clamp(1.25rem, 3vw, 1.7rem); font-weight: 850; line-height: 1.05; letter-spacing: -0.02em; }
 html[dir="rtl"] .scene-chip strong { letter-spacing: 0; }
@@ -3025,11 +3029,6 @@ html[dir="rtl"] .scene-chip strong { letter-spacing: 0; }
   inset-inline-start: clamp(4rem, 16vw, 13rem); inset-block-end: 16%;
   background: var(--vivid); color: var(--vivid-ink); transform: rotate(-2deg); z-index: 3;
 }
-.scene-chip-seat {
-  inset-inline-end: clamp(4rem, 16vw, 13rem); inset-block-end: 10%;
-  background: var(--scene-surface); color: var(--scene-surface-ink); transform: rotate(2deg); z-index: 3;
-}
-.scene-chip-seat span { color: var(--scene-surface-muted); }
 .night-scene [data-face-switch] {
   position: relative; z-index: 4; margin-block-start: 1.6rem;
   background: var(--scene-surface); border: 1px solid color-mix(in srgb, var(--scene-ink) 18%, transparent);
@@ -3052,7 +3051,7 @@ html[dir="rtl"] .scene-chip strong { letter-spacing: 0; }
      face switch at every other height), and its number is the
      bento proof directly below. Same law as the seat chip:
      hidden on phones, proof not lost. */
-  .scene-chip-rsvp, .scene-chip-seat { display: none; }
+  .scene-chip-rsvp { display: none; }
   .shape-shell .night-scene { max-inline-size: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -3310,7 +3309,6 @@ html.dark [data-sys] .sys-float{box-shadow:0 24px 48px -24px var(--alpha-black-6
 [data-sys] .sys-error{color:var(--sys-danger);font-size:14px;font-weight:600}
 [data-sys] :focus-visible{outline:2px solid var(--sys-ink);outline-offset:2px}
 /* landing: bounded scene, sticker collage deleted, invitation distinct */
-[data-sys="landing"] .night-card,[data-sys="landing"] .scene-chip,[data-sys="landing"] .night-verdict{display:none}
 [data-sys="landing"] [data-template-preview]{view-transition-name:invitation-object}
 [data-sys="templates"] [data-wedding-worlds] ul{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:8px}
 [data-sys="templates"] [data-wedding-worlds] li{flex:0 0 82%;scroll-snap-align:start;border-radius:20px}
@@ -3330,7 +3328,6 @@ html[dir="rtl"] [data-sys] .display-promise{font-size:40px;line-height:1.25;lett
 [data-sys="landing"] .promise-thin{font-weight:800}
 [data-sys="landing"] .lede,[data-sys] .lede{font-size:16px;line-height:1.55}
 html[dir="rtl"] [data-sys] .lede{font-size:17px;line-height:1.75}
-[data-sys="landing"] .night-centre{max-width:min(430px,calc(100vw - 96px));margin-inline:auto}
 [data-sys="landing"]{padding-bottom:96px}
 /* templates: comparable equal cards, choice visible */
 [data-sys="templates"] .template-live{background:var(--sys-surface);border:1px solid var(--sys-line);border-radius:20px;padding:12px;overflow:hidden}
@@ -3345,9 +3342,6 @@ body:has([data-sys="studio"]) .wayfinding-links{display:none}
 [data-sys] details.sys-disclosure{border-bottom:1px solid var(--sys-line);border-radius:12px;padding-inline:4px}
 [data-sys] details.sys-disclosure>summary{min-height:56px;display:flex;align-items:center;font-size:16px;font-weight:600;cursor:pointer}
 [data-sys="landing"] [data-landing-primary]{min-height:52px;max-width:300px;padding-inline:28px}
-@media (max-width:560px){
-  [data-sys="landing"] .night-centre{margin-inline-start:20px;margin-inline-end:auto;max-width:min(300px,calc(100vw - 140px))}
-}
 [data-sys="templates"] .template-live{min-width:0;overflow:hidden}
 [data-sys="templates"] .world-preview{max-width:100%;overflow:hidden}
 [data-sys="templates"] .world-preview img{max-width:100%;height:auto}

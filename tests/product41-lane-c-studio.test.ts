@@ -29,9 +29,9 @@ describe("product41 lane-c delete-first studio", () => {
     }
   });
 
-  it("tools visible: wrapping rail, dials + truths + professional link", () => {
+  it("tools visible: one-row rail, dials + truths + professional link (Defects42 fold)", () => {
     expect(client).toContain("data-studio-rail");
-    expect(client).not.toContain("overflow-x-auto");
+    expect(client).toContain("flex flex-nowrap gap-0.5 overflow-x-auto");
     expect(chips).toContain("data-studio-chip");
     expect(chips).toContain("data-studio-truth");
     expect(chips).toContain("data-create-professional");

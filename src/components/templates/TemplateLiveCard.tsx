@@ -77,7 +77,7 @@ export default function TemplateLiveCard({
       <div className="template-live-body">
         <h2 className="p41-world-name">{starterName}</h2>
         {entry.worldLine && (
-          <p className="sys-small sys-muted mt-1">
+          <p className="sys-small mt-1" style={{ color: "var(--w-muted)" }}>
             {entry.worldLine[lang]}
           </p>
         )}
@@ -156,6 +156,7 @@ export default function TemplateLiveCard({
                       href={`${sampleHrefFor(entry.key, lang)}?design=${design.id}`}
                       data-world-action="guest-world"
                       className="sys-link"
+                      style={{ color: design.theme.ink }}
                     >
                       {copy.see}
                       <span className="sr-only">: {dict[design.nameKey]}</span>
@@ -163,7 +164,12 @@ export default function TemplateLiveCard({
                     <Link
                       href={startHrefFor(entry, lang, design.id)}
                       data-world-action="start-world"
-                      className="btn-secondary"
+                      className="template-start btn-secondary"
+                      style={{
+                        background: design.theme.ink,
+                        color: design.theme.bg,
+                        borderColor: design.theme.ink,
+                      }}
                     >
                       {copy.startWith(dict[design.nameKey])}
                     </Link>

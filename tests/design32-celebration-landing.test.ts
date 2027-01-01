@@ -57,9 +57,10 @@ describe("design32 celebration landing", () => {
     expect(scene).not.toContain(".bento-");
   });
 
-  it("floating real surfaces: hall, door, RSVP, seat — decorative", () => {
-    for (const surface of ["hall", "door", "rsvp", "seat"])
+  it("floating real surfaces: hall, door, RSVP — decorative; duplicate seat chip deleted (Defects42)", () => {
+    for (const surface of ["hall", "door", "rsvp"])
       expect(artefact).toContain(`data-surface="${surface}"`);
+    expect(artefact).not.toContain('data-surface="seat"');
     expect(count(artefact, 'aria-hidden="true"')).toBeGreaterThanOrEqual(5);
     expect(scene).toContain(".night-centre::before"); // arch portal survives
     expect(scene).toContain("prefers-reduced-motion: reduce");

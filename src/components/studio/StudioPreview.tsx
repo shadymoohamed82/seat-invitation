@@ -82,20 +82,20 @@ export default function StudioPreview({
     <figure
       aria-label={dict.editorPreview}
       data-studio-preview={draft.occasion}
-      className="mx-auto w-full max-w-[17rem] sm:max-w-sm"
+      className="mx-auto w-full max-w-[15.5rem] sm:max-w-sm"
     >
       {/* One calm caption line (P1-B): eyebrow + hint share the
           row so the sealed names sit fully above the fixed
           teddy/pill row at the phone fold. */}
-      <figcaption className="flex flex-wrap items-baseline justify-center gap-x-2 px-5 py-1 text-center">
-        <span className="sys-caption sys-muted">{dict.editorPreview}</span>
+      <figcaption className="flex flex-wrap items-baseline justify-start gap-x-2 gap-y-1 px-1 py-1 text-start">
+        <span className="sys-small font-extrabold">{dict.editorPreview}</span>
         <span className="sys-small sys-muted hidden sm:inline">
           {guestTest
             ? dict.studioGuestTestWhat
             : dict.studioPreviewTapHint}
         </span>
         {sampleNote && (
-          <span data-studio-sample-note className="sys-small sys-muted rounded-full border border-dashed border-[var(--sys-line)] px-2.5 py-0.5 font-bold">
+          <span data-studio-sample-note className="sys-small rounded-full border border-[var(--sys-line)] bg-[var(--sys-surface)] px-2.5 py-0.5 font-bold">
             {sampleNote}
           </span>
         )}

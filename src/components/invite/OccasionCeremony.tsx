@@ -580,7 +580,7 @@ export default function OccasionCeremony({
           onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}
           aria-label={onPreviewTap ? dict.designEditMusic : playing ? dict.filmMusicPause : dict.filmMusicPlay}
           aria-pressed={playing}
-          className="btn-secondary fixed bottom-4 end-4 z-40 flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
+          className="btn-secondary fixed bottom-4 end-4 z-40 flex min-h-11 max-w-[calc(100vw-2rem)] items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
           style={{
             borderColor: `${palette?.accent ?? world.palette.accent}66`,
             color: launch && occasion === "birthday" && !palette ? "#571F10" : world.palette.ink,

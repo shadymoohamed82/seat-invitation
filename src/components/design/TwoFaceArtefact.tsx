@@ -40,8 +40,6 @@ export type TwoFaceCopy = {
   doorSub: string;
   rsvpChip: string;
   rsvpSub: string;
-  seatChip: string;
-  seatSub: string;
 };
 
 type Face = "guest" | "organizer";
@@ -140,10 +138,6 @@ export default function TwoFaceArtefact({
         <span aria-hidden="true" data-surface="rsvp" className="scene-chip scene-chip-rsvp">
           <strong>{copy.rsvpChip}</strong>
           <span>{copy.rsvpSub}</span>
-        </span>
-        <span aria-hidden="true" data-surface="seat" className="scene-chip scene-chip-seat">
-          <strong>{copy.seatChip}</strong>
-          <span>{copy.seatSub}</span>
         </span>
         <div hidden={organizer} data-face-panel="guest" className="night-centre face-panel-in" key={organizer ? "g-off" : "guest"}>
           {children}

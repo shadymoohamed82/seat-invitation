@@ -89,7 +89,9 @@ describe("design40 public/studio shape system", () => {
   it("studio focus mode and teddy corner are layout-reserved", () => {
     expect(css).toContain('body:has([data-sys="studio"]) .wayfinding-links{display:none}');
     expect(css).toContain("padding-inline-end:76px");
-    expect(css).toContain(".night-card");
-    expect(css).toContain("display:none"); // landing sticker collage deleted
+    // Defects42: the dead hide-layer is deleted; identity.css is
+    // the one definition site that shows the satellites.
+    expect(css).not.toContain('[data-sys="landing"] .night-card,[data-sys="landing"] .scene-chip');
+    expect(read("src/app/identity.css")).toContain(".p41-hero .night-card { display: block;");
   });
 });

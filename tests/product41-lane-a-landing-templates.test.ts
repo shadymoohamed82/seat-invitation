@@ -82,8 +82,10 @@ describe("product41 lane A delete-first: landing", () => {
     expect(header).not.toContain("hidden min-[641px]:contents");
     expect(header).toContain("<ThemeToggle />");
     expect(page).not.toContain("Reveal");
-    for (const surface of ["hall", "door", "rsvp", "seat"])
+    for (const surface of ["hall", "door", "rsvp"])
       expect(artefact).toContain(`data-surface="${surface}"`);
+    // Defects42: duplicate seat chip deleted — it covered the date.
+    expect(artefact).not.toContain('data-surface="seat"');
   });
 
   it("dead design file and its CSS are gone", () => {

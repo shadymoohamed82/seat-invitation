@@ -476,7 +476,7 @@ export default function SamplePreview({
         {/* No tap line under the art: the sealed pill inside the
             invitation says it once (Product41 — the duplicated,
             clipped line under the card is deleted). */}
-        {(step !== "invitation" || canNext) && (<div data-sample-next-bar className="sticky bottom-3 z-30 mt-4 flex items-center justify-between gap-3 rounded-full p-1.5" style={{ background: "var(--chrome-surface)", boxShadow: "0 12px 32px -12px rgba(20,16,40,.35), 0 0 0 1px var(--chrome-line)" }}>
+        {(step !== "invitation" || canNext) && (<div data-sample-next-bar className="sticky z-30 mt-4 flex items-center justify-between gap-3 rounded-full p-1.5" style={{ background: "var(--chrome-surface)", boxShadow: "0 12px 32px -12px rgba(20,16,40,.35), 0 0 0 1px var(--chrome-line)", bottom: step === "invitation" ? "calc(4.75rem + env(safe-area-inset-bottom))" : "calc(0.75rem + env(safe-area-inset-bottom))" }}>
           <button type="button" disabled={at === 0} onClick={() => goTo(at - 1)}
             className="quiet-link inline-flex min-h-11 items-center px-3 text-sm font-semibold disabled:opacity-40">{dict.samplePreviewBack}</button>
           {last ? (

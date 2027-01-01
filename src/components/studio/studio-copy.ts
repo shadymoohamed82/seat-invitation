@@ -53,7 +53,7 @@ export const STUDIO_COPY = {
     removedRow: "اتشالت فقرة من البرنامج.",
     row: "فقرة",
     setupTitle: "إعدادك",
-    proLink: "Hall, seating, meals or a door team? Open the professional setup",
+    proLink: "قاعة أو مقاعد أو وجبات أو فريق باب؟ افتح الإعداد الاحترافي",
     stillNeeded: "لسه ناقص قبل النشر:",
     sampleBoth: "أسامي وتاريخ للتجربة — أساميك وتاريخك هياخدوا مكانهم",
     sampleNames: "أسامي للتجربة — أساميك هتاخد مكانها",

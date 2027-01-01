@@ -104,8 +104,6 @@ const COPY = {
     doorSub: "Entry by code, even offline",
     rsvpChip: "84 replied",
     rsvpSub: "of 120 · sample night",
-    seatChip: "Seats set",
-    seatSub: "Every guest knows their place before they arrive",
     entrancesTitle: "Which one sounds like you?",
     invitations: "I'm celebrating",
     invitationsWhat:
@@ -146,8 +144,6 @@ const COPY = {
     doorSub: "دخول بالرمز، حتى من غير نت",
     rsvpChip: "84 ردّوا",
     rsvpSub: "من 120 · ليلة تجريبية",
-    seatChip: "المقاعد جاهزة",
-    seatSub: "مكان كل ضيف معروف قبل ما يوصل",
     entrancesTitle: "إنت مين فيهم؟",
     invitations: "أنا بحتفل",
     invitationsWhat:
@@ -210,8 +206,6 @@ export default async function Home() {
               doorSub: copy.doorSub,
               rsvpChip: copy.rsvpChip,
               rsvpSub: copy.rsvpSub,
-              seatChip: copy.seatChip,
-              seatSub: copy.seatSub,
             }}
             ctaGuestHref={localizedHref("/studio", lang)}
             ctaOrganizerHref={localizedHref("/home", lang)}

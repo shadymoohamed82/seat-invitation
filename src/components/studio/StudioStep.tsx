@@ -13,6 +13,7 @@
  * not a fake collapse toggle.
  */
 import type { ReactNode } from "react";
+import { useLang } from "@/components/LanguageProvider";
 
 export default function StudioStep({
   id,
@@ -36,6 +37,7 @@ export default function StudioStep({
   onOpen: () => void;
   children: ReactNode;
 }) {
+  const { lang } = useLang();
   return (
     <section id={anchor} aria-label={title} className="scroll-mt-6">
       <button
@@ -52,11 +54,11 @@ export default function StudioStep({
             aria-hidden
             className={`flex h-6 w-6 items-center justify-center rounded-full border text-xs font-bold ${done || open ? "border-transparent bg-[var(--sys-ink)] text-[var(--sys-ground)]" : ""}`}
           >
-            {done && !open ? "✓" : number}
+            {done && !open ? "✓" : number.toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}
           </span>
           {title}
         </span>
-        <span className="sys-small min-w-0 break-words text-end font-semibold">
+        <span className="sys-small min-w-0 flex-1 break-words text-end font-semibold">
           {summary}
         </span>
         <span aria-hidden className="sys-small sys-muted shrink-0 font-bold">

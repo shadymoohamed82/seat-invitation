@@ -308,13 +308,13 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
   const field = "sys-field mt-2";
   return (
     <main data-studio-safe-area className="mx-auto max-w-6xl px-5 pb-40 pt-1 sm:pt-4 lg:pb-16">
-      <header className="flex max-w-3xl flex-wrap items-baseline gap-x-4 gap-y-0">
+      <header className="max-w-3xl">
         {/* Rebuild38: one title, one true sub-line. Before, an
             eyebrow + "section by section" + a sub telling the
             host to start with names while step 1 asked the
             occasion — three lines, one contradiction. */}
         <h1 className="sys-title">{copy.title}</h1>
-        <p className="sys-small sys-muted min-w-0 flex-1 basis-56">{copy.sub}</p>
+        <p className="sys-body sys-muted mt-2 max-w-2xl">{copy.sub}</p>
         {restoredDraft ? (
           <p role="status" className="core-enter mt-2 text-sm font-semibold">{dict.studioRestoredDraft}</p>
         ) : savedAt !== null && (
@@ -331,21 +331,21 @@ export default function StudioClient({ signedIn, initialOccasion = null, initial
           and every tool sat below it. Desktop keeps the step
           summaries as its rail (CSS hides this there). */}
       <nav aria-label={copy.toolsLabel} data-studio-rail
-        className="sticky top-2 z-[35] mt-3 flex flex-wrap gap-1 rounded-[20px] border border-[var(--sys-line)] bg-[color-mix(in_srgb,var(--sys-surface)_92%,transparent)] p-1.5 backdrop-blur lg:hidden">
+        className="sticky top-2 z-[35] mt-3 flex flex-nowrap gap-0.5 overflow-x-auto rounded-[20px] border border-[var(--sys-line)] bg-[color-mix(in_srgb,var(--sys-surface)_92%,transparent)] p-1.5 backdrop-blur lg:hidden">
         {([
           ["occasion", dict.studioGuideStepOccasion, true],
           ["names", dict.studioGuideStepNames, !missing.includes("names")],
           ["look", dict.studioGuideStepDesign, false],
           ["details", dict.studioGuideStepDetails, !missing.includes("date")],
           ["share", dict.studioGuideStepShare, missing.length === 0],
-        ] as const).map(([step, label, done], i) => (
+        ] as const).map(([step, label, done]) => (
           <button key={step} type="button" data-studio-rail-step={step}
             aria-current={openStep === step ? "step" : undefined}
             onClick={() => goToStep(step)}
-            className={`min-h-11 flex-1 basis-[30%] whitespace-nowrap rounded-full px-3 text-sm font-semibold ${openStep === step ? "bg-[var(--sys-ink)] text-[var(--sys-ground)]" : ""}`}>
-            {done && openStep !== step
-              ? <span aria-hidden className="font-extrabold">✓ </span>
-              : <span aria-hidden>{i + 1} </span>}
+            className={`min-h-11 shrink-0 whitespace-nowrap rounded-full px-2 text-xs font-semibold ${openStep === step ? "bg-[var(--sys-ink)] text-[var(--sys-ground)]" : ""}`}>
+            {done && openStep !== step && (
+              <span aria-hidden className="font-extrabold">✓ </span>
+            )}
             {label}
           </button>
         ))}
