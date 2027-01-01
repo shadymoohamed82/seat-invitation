@@ -124,7 +124,8 @@ describe("gallery card: preview is the real invitation, gold step", () => {
     // quiet guest action — still exactly two actions, min-h-11.
     expect(card).toContain("data-world-action=\"start\"");
     expect(card).toContain("data-world-action=\"guest\"");
-    expect(card).toContain("min-h-11");
+    expect(card).toContain('className="sys-link"'); // 44px floor in the system
+    expect(card).toContain('className="template-start btn-secondary"');
     expect(card).toContain("copy.startWith"); // Efficiency37 named start
   });
 });

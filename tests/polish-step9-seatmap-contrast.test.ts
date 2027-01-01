@@ -133,7 +133,7 @@ describe("Step 9 items 5 + 6 — SeatMap reads on a dark host card", () => {
       /<button[^>]*>See the hall in 3D<\/button>/,
       /<button[^>]*>Find my table<\/button>/,
       /<button[^>]*>Show the whole hall<\/button>/,
-      /<div class="mt-4 flex flex-wrap[^>]*>/,
+      /<div class="mt-3 flex flex-wrap[^>]*>/,
     ]) {
       expect(styleOf(html, re)).toContain("color:#FAF6EF");
     }
@@ -152,7 +152,7 @@ describe("Step 9 items 5 + 6 — SeatMap reads on a dark host card", () => {
     const html = renderMap();
     const style = styleOf(
       html,
-      /<div class="mt-4 flex flex-wrap[^>]*>/,
+      /<div class="mt-3 flex flex-wrap[^>]*>/,
     );
     expect(style).toContain(`color:${THEME.ink}`);
     expect(style).not.toContain("background:");

@@ -59,8 +59,10 @@ describe("Identity33 Lane C — one identity, guest/hall/door/mascot/AI", () => 
       expect(read(p), p).not.toContain("--gold-hairline");
     }
     expect(read("src/features/door/door-picker.tsx")).not.toContain("text-red-800");
+    // Design40: active viewpoint wears the venue ink (one vivid
+    // per screen belongs to the page primary, not the toolbar).
     expect(read("src/components/hall3d/Hall3DView.tsx")).toContain(
-      'background: "var(--vivid)"',
+      "{ borderColor: theme.ink, background: theme.ink, color: theme.surface }",
     );
   });
 

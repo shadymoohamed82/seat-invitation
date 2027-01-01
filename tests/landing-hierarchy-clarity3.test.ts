@@ -50,7 +50,7 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
   it("nav + footer destinations are icon+label at one stroke weight", () => {
     // Simplify1: band icon pin gone with the band.
     expect(count(page, "strokeWidth={1.8}")).toBeGreaterThanOrEqual(2); // Coherence36: footer icons live in PublicFooter // Design40: sample-link eye icon deleted with pill
-    expect(page).toContain("landing-footer-link");
+    expect(page).toContain("<PublicFooter dict={dict} lang={lang} />"); // one footer grammar
     // icons decorative only; the visible label carries the meaning
     expect(count(page, 'aria-hidden="true"')).toBeGreaterThanOrEqual(3);
   });

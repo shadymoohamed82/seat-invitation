@@ -37,9 +37,10 @@ describe("trust doors where a stranger decides", () => {
       "src/app/templates/page.tsx",
       "src/app/templates/sample/[key]/page.tsx",
     ]) {
-      // Coherence36: gallery and sample both delegate to the ONE
-      // PublicFooter, which carries the same help/privacy doors.
-      expect(read(p), p).toContain("<PublicFooter");
+      // Gallery delegates to the ONE PublicFooter; the sample's
+      // slim bar carries the same help/privacy doors below the art.
+      if (p.includes("sample")) expect(read(p), p).toContain("data-sample-honesty");
+      else expect(read(p), p).toContain("<PublicFooter");
       const src = read(p) + read("src/components/design/PublicFooter.tsx");
       expect(src, p).toContain('localizedHref("/help", lang)');
       expect(src, p).toContain('localizedHref("/privacy", lang)');

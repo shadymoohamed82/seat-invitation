@@ -158,7 +158,8 @@ describe("3 · wedding preview: seal opens, opened parts edit", () => {
   it("guests see published behaviour: h1, real links, music toggle", () => {
     // Names are a button only in editor preview, an h1 for guests.
     expect(wedding).toMatch(/onPreviewTap \? \([\s\S]{0,400}data-part="names"/);
-    expect(wedding).toContain('<h1');
+    expect(wedding).toContain('namesHeadingLevel = 1'); // guests: names are the h1
+    expect(wedding).toContain('const NamesHeading = namesHeadingLevel === 2 ? "h2" : "h1"');
     // Music pill edits in preview, plays/pauses for guests.
     expect(wedding).toContain('onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}');
     // Sealed envelope untouched: tap still opens, no edit verb.

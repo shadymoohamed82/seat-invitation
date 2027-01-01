@@ -92,11 +92,14 @@ describe("2 · confirm framing: world colour, honest next, account last", () => 
     expect(getDict("en").studioPublishPrivate).not.toMatch(/link/i);
   });
 
-  it("studio renders the frame and the one world-colour action, no btn-primary", () => {
+  it("studio renders the frame with exactly one primary per state", () => {
     expect(client).toContain("studioConfirmFrame");
     expect(client).toContain("data-studio-confirm");
-    expect(client).not.toContain("btn-primary");
-    expect(share).not.toContain("btn-primary");
+    // Two source primaries, mutually exclusive branches:
+    // sign-in-to-save XOR publish. Share's primary is WhatsApp.
+    expect(client.match(/btn-primary/g)).toHaveLength(2);
+    expect(client).toContain("signInHref ? (");
+    expect(share).toContain("share.whatsappHref");
   });
 
   it("next/account copy is honest: organizer sends, nothing automatic, account at save", () => {

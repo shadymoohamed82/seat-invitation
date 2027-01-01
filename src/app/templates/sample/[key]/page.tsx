@@ -160,6 +160,8 @@ export default async function TemplateSamplePage({
         <Link href={localizedHref(entry.backHref, lang)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">
           {dict[entry.backKey]}
         </Link>
+        <Link href={localizedHref("/help", lang)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">{dict.trustFooterHelp}</Link>
+        <Link href={localizedHref("/privacy", lang)} className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold">{dict.trustFooterPrivacy}</Link>
       </p>
           </main>
   );

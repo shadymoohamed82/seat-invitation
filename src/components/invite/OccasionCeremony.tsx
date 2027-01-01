@@ -1,13 +1,7 @@
 "use client";
 
-/**
- * Occasion ceremony — guest opening per occasion. Invite35
- * launch worlds: engagement Rose Garden, birthday Party Poster,
- * graduation Violet Academic (material + type in
- * occasion-worlds.module.css); other occasions keep their
- * closed-object ceremony. Sections exist only when their data
- * does; return visits skip the opening.
- */
+/* Occasion ceremony — guest opening per occasion (Invite35 worlds;
+   sections exist only when their data does; return visits skip). */
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";

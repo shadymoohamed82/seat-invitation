@@ -42,11 +42,15 @@ describe("pages audit — no stranded screens, no orphan public pages", () => {
     expect(help).toContain('href: localizedHref("/docs", lang)');
     expect(help).not.toContain('href: "/docs"');
     expect(read("src/app/docs/layout.tsx")).toContain("generateMetadata");
-    // Identity33: sample wayfinding = the one public header +
-    // footer, never the signed-in spine or a copied nav.
+    // Design40: sample wayfinding = one slim 48px bar (back to
+    // its own door + make-it-yours), invitation owns the screen;
+    // trust doors below the art, never the signed-in spine.
     const sample = read("src/app/templates/sample/[key]/page.tsx");
-    expect(sample).toContain("<PublicHeader dict={dict} lang={lang} currentPath=");
-    expect(sample).toContain('<PublicFooter dict={dict} lang={lang} currentPath="/templates" />'); // Identity34 union wiring
+    expect(sample).toContain("data-sample-honesty");
+    expect(sample).toContain("data-sample-make-yours");
+    expect(sample).toContain('localizedHref("/help", lang)');
+    expect(sample).toContain('localizedHref("/privacy", lang)');
+    expect(sample).not.toContain("<PublicHeader");
     expect(sample).not.toContain("HostHeader");
     expect(read("src/components/design/PublicHeader.tsx")).toContain("data-public-header");
     expect(read("src/components/design/PublicFooter.tsx")).toContain("data-public-footer");
