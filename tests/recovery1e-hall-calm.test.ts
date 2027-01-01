@@ -98,7 +98,7 @@ describe("P1-E builder + 3D entry: calm, explicit, tappable", () => {
 
   it("builder check-map carries no booking legend", () => {
     const builder = read("src/app/halls/new/HallBuilder.tsx");
-    expect(builder.match(/showLegend=\{false\}/g)).toHaveLength(2);
+    expect(builder.match(/presentation="canvas"/g)).toHaveLength(2); // canvas: honesty line, no booking legend
   });
 
   it("photo explanation is one honest line, no accuracy claim", () => {

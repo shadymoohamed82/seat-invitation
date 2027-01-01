@@ -178,11 +178,14 @@ describe("Slice B — four objects, accent discipline, Arabic voices, stillness"
     expect(objects).toContain('occasion === "engagement"');
     expect(objects).toContain('occasion === "birthday"');
     expect(objects).toContain('occasion === "graduation"');
-    expect(objects).toContain("world.ticket");
-    expect(objects).toContain("world.plaque");
-    expect(objects).not.toContain("styles.ribbonCross");
-    expect(objects).not.toContain("styles.tierBlock");
-    expect(objects).not.toContain("styles.dateStamp");
+    // Design40 compositions: engagement ribbon band, birthday
+    // poster (no ticket stub), graduation certificate frame+stamp.
+    expect(objects).toContain('data-part="ribbon"');
+    expect(objects).toContain("styles.ribbonCross");
+    expect(objects).toContain("styles.cornerTL");
+    expect(objects).toContain("styles.dateStamp");
+    expect(objects).not.toContain("world.ticket");
+    expect(objects).not.toContain("world.plaque");
     expect(occasionTsx).toContain("<OccasionClosedObject");
   });
 

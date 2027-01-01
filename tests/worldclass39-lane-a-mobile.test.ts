@@ -16,7 +16,7 @@ describe("lane A mobile first screens", () => {
     expect(header).not.toContain('hidden truncate min-[480px]:inline');
     const landing = read("src/app/page.tsx");
     // Mobile-sized promise/eyebrow so the artefact reaches the fold.
-    expect(landing).toContain("clamp(2.7rem,12vw,5.5rem)");
+    expect(landing).toContain('className="display-promise mx-auto mt-2"'); // closed display scale in globals
     const artefact = read("src/components/design/TwoFaceArtefact.tsx");
     expect(artefact).toContain("night-verdict whitespace-nowrap");
   });
@@ -24,12 +24,12 @@ describe("lane A mobile first screens", () => {
   it("templates: cards never start invisible, title is page-sized", () => {
     const page = read("src/app/templates/page.tsx");
     expect(page).not.toContain("MotionReveal");
-    expect(page).toContain("display-promise display-page");
+    expect(page).toContain('className="sys-title max-w-3xl"');
   });
 
   it("solutions index: page-sized title, no breadcrumb+eyebrow stack", () => {
     const page = read("src/app/solutions/page.tsx");
-    expect(page).toContain("display-promise display-page");
+    expect(page).toContain('className="sys-title mt-2 max-w-3xl"');
     expect(page).not.toContain("SolutionBreadcrumb");
   });
 
@@ -53,7 +53,7 @@ describe("lane A mobile first screens", () => {
     const pricing = read("src/app/pricing/page.tsx");
     expect(pricing).not.toContain("freeWhat");
     const help = read("src/app/help/page.tsx");
-    expect(help).toContain("data-editorial-summary className=\"trust-section card scroll-mt-8 p-4");
+    expect(help).toContain('data-editorial-summary className="trust-section sys-card scroll-mt-8"');
   });
 
   it("studio: preview is phone-sized so step 1 reaches the fold", () => {

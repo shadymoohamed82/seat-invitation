@@ -35,7 +35,8 @@ describe("P1-F door one-job", () => {
     const guest = read("src/components/door/door-guest-sections.tsx");
     expect(guest).toMatch(/isNameList && !selected \? "btn-primary/);
     const scan = read("src/components/door/door-scan-sections.tsx");
-    expect(scan).toMatch(/selected \? [^:]*: "btn-primary/);
+    expect(scan).toContain('selected || typeCodeOpen ? "min-h-14 w-full rounded-full border'); // demoted once a guest/code is open
+    expect(scan).toContain(': "btn-primary mx-auto block min-h-14');
   });
 
   it("queued verdict reads QUEUED first at hero size, never as a welcome", () => {

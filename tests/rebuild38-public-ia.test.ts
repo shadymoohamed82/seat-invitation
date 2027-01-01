@@ -19,15 +19,14 @@ describe("rebuild38 public header/footer", () => {
   const header = read("src/components/design/PublicHeader.tsx");
   const footer = read("src/components/design/PublicFooter.tsx");
 
-  it("mobile nav exists: same three destinations, one tap, current marked", () => {
-    expect(header).toContain("data-public-nav-mobile");
-    expect(header).toContain('min-[561px]:hidden');
-    expect(count(header, "aria-current")).toBeGreaterThanOrEqual(2);
-    // Screenshot-caught root cause: globals .scene-nav beat
-    // Tailwind hidden — desktop nav must not carry that class.
-    expect(header).toContain("data-public-nav-desktop");
+  it("one nav row: same three destinations, one tap, current marked", () => {
+    // Design40: single 56px header row on phone and desktop —
+    // no split mobile/desktop navs to drift apart.
+    expect(header).toContain("data-public-nav");
+    expect(header).not.toContain("data-public-nav-mobile");
+    expect(header).not.toContain("data-public-nav-desktop");
+    expect(count(header, "aria-current")).toBeGreaterThanOrEqual(1);
     expect(header).not.toContain('className="scene-nav');
-    expect(header).toContain("hidden min-w-0 items-center gap-1 overflow-x-auto min-[561px]:flex");
   });
 
   it("destinations named by the visitor's question, same words header+footer", () => {

@@ -3444,24 +3444,13 @@ html[dir="rtl"] .sys-caption { letter-spacing: 0; text-transform: none; }
    One definition site (globals); lane-local layers deleted at merge.
    System primitives above own shell/type/row; rules below are surface grammar. */
 @view-transition { navigation: auto; }
-[data-sys]{
-  --sys-ground:var(--chrome-bg); --sys-surface:var(--chrome-surface); --sys-ink:var(--chrome-ink);
-  --sys-muted:var(--chrome-ink-2); --sys-line:var(--chrome-line); --sys-vivid:var(--vivid);
-  --sys-vivid-ink:var(--vivid-ink); --sys-danger:var(--chrome-danger);
-  background:var(--sys-ground); color:var(--sys-ink);
-}
-html.dark [data-sys]{
-  --sys-ground:var(--chrome-bg); --sys-surface:var(--chrome-surface); --sys-ink:var(--chrome-ink);
-  --sys-muted:var(--chrome-ink-2); --sys-line:var(--chrome-line); --sys-danger:var(--chrome-danger);
-}
+[data-sys]{ background:var(--sys-ground); color:var(--sys-ink); }
 /* header grammar: 56 bar + 40 row, text nav, vivid underline */
 [data-sys] [data-public-header]{min-height:56px;align-items:center}
-[data-sys] [data-public-nav-mobile]{min-height:40px;align-items:center;gap:24px}
-[data-sys] [data-public-nav-mobile] a,[data-sys] [data-public-nav-desktop] a{
+[data-sys] [data-public-nav] a{
   border:0;border-radius:12px;padding-inline:4px;min-height:44px;
   font-size:14px;font-weight:600;text-decoration:none}
-[data-sys] [data-public-nav-mobile] a[aria-current="page"],
-[data-sys] [data-public-nav-desktop] a[aria-current="page"]{
+[data-sys] [data-public-nav] a[aria-current="page"]{
   box-shadow:inset 0 -2px 0 var(--sys-vivid);font-weight:800}
 [data-sys] .public-header-signin{border:0;border-radius:12px;min-height:44px;font-size:14px}
 /* type */
@@ -3553,12 +3542,6 @@ body:has([data-sys]){overflow-x:clip}
 
 
 [data-work-ground] {
-  --work-ground: var(--chrome-bg);
-  --work-surface: var(--chrome-surface);
-  --work-line: var(--chrome-line);
-  --work-radius-control: 12px;
-  --work-radius-card: 16px;
-  --work-radius-sheet: 24px;
   min-height: 100dvh;
   background: var(--work-ground);
   color: var(--chrome-ink);

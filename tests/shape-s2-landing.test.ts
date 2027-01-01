@@ -46,7 +46,7 @@ describe("shape S2 landing subtraction", () => {
     expect(landing.split("data-demo-explained").length - 1).toBe(1);
     expect(page).toContain("A sample night — try both sides; nothing is recorded.");
     expect(readFileSync("src/lib/i18n/en.ts", "utf8"))
-      .toContain("Anything you change here resets every day.");
+      .toContain("anything you try resets every day.");
     expect(page.toLowerCase()).not.toMatch(/discount|% off|testimonial/);
   });
 

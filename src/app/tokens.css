@@ -884,3 +884,17 @@ html.dark {
 html.dark {
   --identity-field: linear-gradient(180deg, var(--scene-sky-mid), var(--chrome-bg) 52%);
 }
+
+/* Design40 system aliases: scoped names over chrome tokens, defined
+   here in the one token home; globals only wears them. */
+[data-sys] {
+  --sys-ground: var(--chrome-bg); --sys-surface: var(--chrome-surface);
+  --sys-ink: var(--chrome-ink); --sys-muted: var(--chrome-ink-2);
+  --sys-line: var(--chrome-line); --sys-vivid: var(--vivid);
+  --sys-vivid-ink: var(--vivid-ink); --sys-danger: var(--chrome-danger);
+}
+[data-work-ground] {
+  --work-ground: var(--chrome-bg); --work-surface: var(--chrome-surface);
+  --work-line: var(--chrome-line); --work-radius-control: 12px;
+  --work-radius-card: 16px; --work-radius-sheet: 24px;
+}

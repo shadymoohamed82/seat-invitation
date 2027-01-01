@@ -30,8 +30,8 @@ describe("landing proof: framed sample, honest trust", () => {
     expect(landing.split("data-demo-explained").length - 1).toBe(1);
     expect(page).toContain("A sample night — try both sides; nothing is recorded.");
     expect(page).toContain("ليلة تجريبية — جرّب الناحيتين، ومفيش حاجة بتتسجّل.");
-    expect(en).toContain("Anything you change here resets every day.");
-    expect(ar).toContain("بيتصفّر كل يوم");
+    expect(en).toContain("anything you try resets every day.");
+    expect(ar).toContain("بتتصفّر كل يوم");
     expect(page.toLowerCase()).not.toMatch(/discount|% off|testimonial/);
   });
 
