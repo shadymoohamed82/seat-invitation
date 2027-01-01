@@ -35,7 +35,7 @@ describe("Identity34 invitations — one action, facts before photo", () => {
     // are independent of platform identity, so the reply fill is
     // the theme's own deep accent (world-cta, AA-proven), never
     // platform lime inside the art.
-    expect(inviteScreen).toContain("sticky z-10");
+    expect(inviteScreen).toContain("fixed inset-x-4 z-30"); // WorldClass39: reply visible in first screen, never sticky-after-content
     expect(inviteScreen).toContain("worldCtaStyle(theme)");
     expect(inviteScreen).not.toMatch(/className=(?:"|`)[^"`]*night-cta-gold/);
   });

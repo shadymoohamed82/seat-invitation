@@ -253,14 +253,11 @@ export default function EntryCard({
           </div>
         ) : null}
         {/* (1) Event identity — name + date + time + venue. */}
-        <p className="break-words text-2xl font-extrabold leading-snug tracking-tight [overflow-wrap:anywhere]">
+        <p className="break-words text-xl font-extrabold leading-snug tracking-tight [overflow-wrap:anywhere]">
           <SansDigits text={event.name} />
         </p>
-        <p className="mt-2 text-sm" style={{ color: ticketMuted }}>
-          <bdi>{dateStr}</bdi>
-        </p>
-        <p className="mt-0.5 text-sm" style={{ color: ticketMuted }}>
-          <span dir="ltr">{timeStr}</span>
+        <p className="mt-2 text-sm font-semibold" style={{ color: ticketMuted }}>
+          <bdi>{dateStr}</bdi> · <span dir="ltr">{timeStr}</span>
         </p>
         {/* Phase 3 (M3): no venue line for a no-hall event. */}
         {venue && (

@@ -225,6 +225,10 @@ export function mascotSurface(pathname: string | null | undefined): MascotSurfac
   if (localized) {
     const rest = localized[1] ?? "/";
     if (rest === "/") return "companion";
+    // Lane C: the sample is the guest's own view of the invitation
+    // — formal, like /invite and guest-view; the teddy covered the
+    // couple's names at 390px.
+    if (/^\/templates\/sample\/[^/]+$/.test(rest)) return "hidden";
     return LOCALIZED_COMPANION_PREFIXES.some(
       (prefix) => rest === prefix || rest.startsWith(`${prefix}/`),
     )
@@ -235,6 +239,7 @@ export function mascotSurface(pathname: string | null | undefined): MascotSurfac
   // Shape S7: the guest-view sample lives under /events but IS a
   // formal guest surface — the companion never appears on it.
   if (/^\/events\/[^/]+\/guest-view$/.test(clean)) return "hidden";
+  if (/^\/templates\/sample\/[^/]+$/.test(clean)) return "hidden";
   return COMPANION_PREFIXES.some(
     (prefix) => clean === prefix || clean.startsWith(`${prefix}/`),
   )

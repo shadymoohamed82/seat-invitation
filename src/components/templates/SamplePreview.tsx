@@ -440,16 +440,21 @@ export default function SamplePreview({
               style={{ background: i <= at ? "var(--vivid)" : "var(--chrome-line-strong)" }} />
           ))}
         </ol>
+        {step === "invitation" && !canNext && (
+          <p data-sample-next-reason className="chrome-ink-2 mt-3 text-center text-sm font-semibold">
+            {dict.filmTapToOpen}
+          </p>
+        )}
         <div className="mt-4 flex items-center justify-between gap-3 px-2 pb-2">
           <button type="button" disabled={at === 0} onClick={() => goTo(at - 1)}
             className="quiet-link inline-flex min-h-11 items-center px-2 text-sm font-semibold disabled:opacity-40">{dict.samplePreviewBack}</button>
           {last ? (
-            <button type="button" onClick={restart} className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold">
+            <button type="button" onClick={restart} className="btn-gold min-h-11 rounded-full px-5 py-2.5 text-sm font-bold">
               {dict.samplePreviewRestart}
             </button>
           ) : (
             <button type="button" disabled={!canNext} onClick={() => goTo(at + 1)}
-              className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-40">
+              className="btn-gold min-h-11 rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-40">
               {step === "invitation" ? dict[STEP_LABEL[steps[at + 1]]] : dict.samplePreviewNext}
             </button>
           )}
@@ -462,7 +467,7 @@ export default function SamplePreview({
             suggestedId={occasion?.designId ?? design.id} sampleName={name} />
         </div>
       )}
-      <Link href={startHref} className="btn-gold mt-6 block rounded-full px-5 py-3 text-center text-sm font-bold">
+      <Link href={startHref} className="btn-gold mt-6 flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-center text-sm font-bold">
         {dict[startLabelKey]}
       </Link>
     </div>

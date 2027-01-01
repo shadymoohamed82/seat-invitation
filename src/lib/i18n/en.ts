@@ -1773,8 +1773,8 @@ export const en = {
   // that sets the guest's expectation for the door, per design-door-mode
   // §2. Shown according to event.doorMode ('qr' | 'name-list');
   // absent or unknown mode reads as 'qr' — the safe default.
-  confirmDoorQr: "Your entry card is ready — show the QR code at the door.",
-  confirmDoorNameList: "You're in — just give your name at the door.",
+  confirmDoorQr: "After you confirm, your entry card will be ready to show at the door.",
+  confirmDoorNameList: "After you confirm, just give your name at the door.",
   confirmSimple: "That is all — you will simply be confirmed, with nothing to show at the door.",
   ticketConfirmedSimple: "You are confirmed — just come as you are, nothing to show.",
   // Design43 lane C: the honest keep — no save-as-image button we
@@ -3287,7 +3287,6 @@ export const en = {
   chapterPlace: "Your place",
   chapterReply: "Tell us — are you coming?",
   ceremonyForGuest: "For {name}",
-  ceremonySealedLine: "A night is waiting inside.",
   ceremonyClosingWarmth: "See you on the night — we cannot wait.",
   ceremonyDetails: "Before you come",
   ceremonyMoments: "In pictures",

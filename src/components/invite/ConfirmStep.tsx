@@ -162,7 +162,7 @@ export default function ConfirmStep({
         ];
 
   return (
-    <section className="rise mt-4" data-chapter="reply">
+    <section className="mt-4 pb-44" data-chapter="reply">
       <p className="eyebrow text-center" style={{ color: theme.muted }}>
         {dict.almostThere}
       </p>
@@ -274,7 +274,7 @@ export default function ConfirmStep({
                 ))}
               </select>
             </label>
-            <p className="chrome-ink-2 mt-2 text-[13px] leading-relaxed">{dict.comingCountHint}</p>
+            <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">{dict.comingCountHint}</p>
           </div>
         )}
         {/* Phase 3 (M3): the meal section exists only when the event
@@ -400,7 +400,7 @@ export default function ConfirmStep({
         </label>
         {/* Door mode (§2): what the night will ask at the door —
             read before the guest taps confirm. */}
-        <div data-sticky-reply className="sticky z-10 -mx-3 mt-6 rounded-3xl p-3" style={{ background: "var(--chrome-surface)", boxShadow: "0 -1px 0 var(--chrome-line), var(--identity-card-shadow)", bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
+        <div data-sticky-reply className="fixed inset-x-4 z-30 mx-auto max-w-md rounded-3xl p-3" style={{ background: "var(--chrome-surface)", boxShadow: "0 -1px 0 var(--chrome-line), var(--identity-card-shadow)", bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
         <p className="chrome-ink-2 text-center text-sm leading-relaxed">{doorLine}</p>
         <button
           type="button"
@@ -410,7 +410,7 @@ export default function ConfirmStep({
           // attendance with the button enabled from the start.
           disabled={busy || (hasMeals && !meal)}
           aria-busy={busy}
-          className={`mt-3 min-h-14 w-full rounded-full px-6 py-3.5 text-sm font-bold ${busy ? "btn-shimmer" : "disabled:opacity-50"}`} style={worldCtaStyle(theme)}
+          className={`mt-3 min-h-14 w-full rounded-full px-6 py-3.5 text-base font-bold ${busy ? "btn-shimmer" : "disabled:opacity-50"}`} style={worldCtaStyle(theme)}
         >
           {busy ? (
             <span className="inline-flex items-center justify-center gap-2">

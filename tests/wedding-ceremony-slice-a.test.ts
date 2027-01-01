@@ -161,7 +161,7 @@ describe("wiring: wedding ceremony by default, other personas untouched", () => 
 
 describe("i18n additions are language-pure", () => {
   const keys = [
-    "ceremonySealedLine", "ceremonyMoments", "ceremonySampleArrival",
+    "ceremonyMoments", "ceremonySampleArrival",
     "ceremonySampleZaffa", "ceremonySampleDinner", "ceremonySampleCake",
   ] as const;
   it("EN has no Arabic, AR has no Latin", () => {

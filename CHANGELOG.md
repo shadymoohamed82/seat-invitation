@@ -5,6 +5,35 @@ historical numbering gap, and the separate API/MCP/migration numbers
 are defined in `docs/versioning.md`. Historical entries below keep
 their original labels; no tags or releases are invented for them.
 
+## Unreleased — WorldClass39 lane C guest/invitations (2027-01-01)
+
+- Sealed invitation fits the phone: baseline 390x844 tap pill
+  below fold in 14/16 sample cells (wedding EN bottom 1036);
+  compacted sealed objects/heroes, deleted rambling sealed
+  line (+ orphan dict key both languages), reply before
+  countdown/calendar, guest addressed by name instead of a
+  second hero. Tap pill now starts inside the first screen
+  in every cell; names/date fully visible.
+- Reply/confirm never buried: private reply bar and confirm
+  bar are fixed safe-area bars (were sticky-after-content,
+  invisible until scrolled to); general link gains the same
+  always-visible reply bar. Confirm primary 16px.
+- Teddy no longer covers the invitation: sample guest view
+  is a formal surface like /invite (mascot hidden there).
+- Copy truth: door line no longer claims "entry card ready /
+  you're in" before the guest confirms (future tense EN/AR);
+  Arabic decline address plural like the rest of the voice.
+- Sample walk 44px Next/Restart/start, disabled Next names
+  the seal tap; empty programme time cell deleted; change
+  step real heading + meal badge parity + disabled reason;
+  ticket date/time one line; guest hints >=14px.
+- Evidence: fail-first 17/17 red then green; sibling sweep
+  108 files/1,222 tests green (7 stale pins moved stronger);
+  tsc clean; clean build; bundle zero raise (invite
+  185.7/190, sample 134.2/150, pricing 124.7/125 untouched).
+  Push/CI literal/live/Shady phone = coordinator, NOT done.
+  FIX, not PASS.
+
 ## Unreleased — CI549 root fix (2027-01-01)
 
 - CI #549 failed both attempts on 9 source pins WorldClass39

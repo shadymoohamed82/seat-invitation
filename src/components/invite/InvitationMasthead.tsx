@@ -69,7 +69,7 @@ export default function InvitationMasthead({
     <div
       data-invitation-masthead
       data-masthead-world={professional ? event.eventType : "occasion"}
-      className="mx-auto mt-2 max-w-md border px-5 pb-9 pt-10"
+      className="mx-auto mt-2 max-w-md border px-5 pb-8 pt-8"
       style={{
         borderColor: `${theme.gold}59`,
         background: theme.surface,
@@ -99,7 +99,7 @@ export default function InvitationMasthead({
         <span className="text-xs" style={{ color: theme.gold }}>◆</span>
       </div>
       {guestName && (
-        <p data-addressee dir="auto" className="mt-6 break-words text-2xl font-extrabold tracking-tight [overflow-wrap:anywhere]">
+        <p data-addressee dir="auto" className="mt-5 break-words text-xl font-bold [overflow-wrap:anywhere]">
           {dict.ceremonyForGuest.replace("{name}", guestName)}
         </p>
       )}
@@ -113,7 +113,7 @@ export default function InvitationMasthead({
       )}
       {/* Date as masthead numeral; every run bidi-isolated so the
           Arabic order reads weekday, day, month — never garbled. */}
-      <div className="mt-9">
+      <div className="mt-7">
         <p className={styles.dateBold}>
           <bdi>{weekday}</bdi>
           {" · "}
@@ -139,7 +139,7 @@ export default function InvitationMasthead({
       {replyHref && (
       <a
         href={replyHref}
-        className={`pill-action ${styles.replyVerb} mt-9 inline-flex items-center justify-center rounded-full`}
+        className={`pill-action ${styles.replyVerb} mt-7 inline-flex items-center justify-center rounded-full`}
         style={{ "--ceremony-gold": theme.gold } as React.CSSProperties}
       >
         {dict.invitationReplyVerb}

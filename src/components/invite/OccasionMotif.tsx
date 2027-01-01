@@ -182,16 +182,16 @@ export function OccasionClosedObject({
     // Rose Garden: garden arch, interlocked rings above the
     // script names, dawn material — the ring is the object.
     return (
-      <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-12 pt-14 text-center`}>
+      <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-8 pt-8 text-center`}>
         {eyebrow}
-        <span data-part="motif" style={{ color: accentText }} className="mt-6 block w-24">
+        <span data-part="motif" style={{ color: accentText }} className="mt-4 block w-20">
           <OccasionMotif occasion={occasion} lit={false} />
         </span>
-        <span className="mt-5">{names}</span>
-        <span className="mt-5" style={{ color: muted }}>{dateWords}</span>
-        <span className="mt-3">{sealedLine}</span>
-        {addressee && <span className="mt-3">{addressee}</span>}
-        <span className="mt-7">{tapPill}</span>
+        <span className="mt-4">{names}</span>
+        <span className="mt-4" style={{ color: muted }}>{dateWords}</span>
+        <span className="mt-2">{sealedLine}</span>
+        {addressee && <span className="mt-2">{addressee}</span>}
+        <span className="mt-5">{tapPill}</span>
       </span>
     );
   }
@@ -199,15 +199,14 @@ export function OccasionClosedObject({
     // Party Poster: poster name on the sunset field, candles
     // unlit, date on the warm ticket at the foot.
     return (
-      <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-10 pt-12 text-center`}>
+      <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-8 pt-8 text-center`}>
         {eyebrow}
         <span className="mt-4">{names}</span>
-        <span data-part="motif" style={{ color: accentText }} className="mt-7 block w-44">
+        <span data-part="motif" style={{ color: accentText }} className="mt-3 block w-28">
           <OccasionMotif occasion={occasion} lit={false} />
         </span>
-        <span className={`${world.ticket} mt-7 flex w-full flex-col items-center gap-2.5`}>
+        <span className={`${world.ticket} mt-4 flex w-full flex-col items-center gap-2.5`}>
           {dateWords}
-          {sealedLine}
           {addressee}
           <span className="mt-1.5">{tapPill}</span>
         </span>
@@ -218,21 +217,21 @@ export function OccasionClosedObject({
     // Violet Academic: stage light on violet night, engraved
     // name, date set on the lavender plaque.
     return (
-      <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-12 pt-12 text-center`}>
+      <span className={`${styles.closedVeil} relative flex flex-col items-center px-8 pb-8 pt-8 text-center`}>
         {eyebrow}
-        <span data-part="motif" style={{ color: accentText }} className="mt-4 block w-40">
+        <span data-part="motif" style={{ color: accentText }} className="mt-2 block w-28">
           <OccasionMotif occasion={occasion} lit={false} />
         </span>
         <span className="mt-3">{names}</span>
-        <span className={`${world.plaque} mt-7`}>{dateWords}</span>
-        <span className="mt-6">{sealedLine}</span>
+        <span className={`${world.plaque} mt-4`}>{dateWords}</span>
+        <span className="mt-3">{sealedLine}</span>
         {addressee && <span className="mt-3">{addressee}</span>}
-        <span className="mt-6">{tapPill}</span>
+        <span className="mt-5">{tapPill}</span>
       </span>
     );
   }
   return (
-    <span className={`${styles.closedVeil} relative flex flex-col items-center px-10 pb-12 pt-12`}>
+    <span className={`${styles.closedVeil} relative flex flex-col items-center px-10 pb-8 pt-8`}>
       <span data-part="motif" style={{ color: accentText }} className="block w-24">
         <OccasionMotif occasion={occasion} lit={false} />
       </span>

@@ -81,7 +81,7 @@ export const ar: Dict = {
   welcome: "أهلاً",
   cordiallyInvited: "تعالوا احتفلوا معانا",
   chooseYourSeat: "اختار مقعدك",
-  cantMakeIt: "مش هتقدر تيجي؟",
+  cantMakeIt: "مش هتقدروا تيجوا؟",
   pickYourSeat: "اختار مقعدك",
   // v1.5 (P1-6): عنوان "المكان الحقيقي" أُزيل — الخريطة تعرض مصغّرة
   // صورة المكان عند وجودها، ولا شيء عند عدم وجودها.
@@ -1663,8 +1663,8 @@ export const ar: Dict = {
   // بيجهّز الضيف للباب، حسب design-door-mode §2. بيتعرض حسب
   // event.doorMode ('qr' | 'name-list')؛ ولو مش موجود أو مش معروف
   // بيتقري 'qr' — الاختيار الآمن.
-  confirmDoorQr: "بطاقة الدخول جاهزة — يُرجى إظهار رمز QR عند الباب.",
-  confirmDoorNameList: "تم التأكيد — اذكر اسمك عند الباب.",
+  confirmDoorQr: "بعد التأكيد هتبقى بطاقة الدخول جاهزة لإظهارها عند الباب.",
+  confirmDoorNameList: "بعد التأكيد، اذكروا اسمكم عند الباب.",
   confirmSimple: "هذا كل شيء — سيتم تأكيد حضورك، ولا حاجة لإظهار أي شيء عند الباب.",
   ticketConfirmedSimple: "تم تأكيد حضورك — تفضّل بالحضور، ولا حاجة لإظهار أي شيء عند الوصول.",
   ticketKeepScreenshot: "احتفظ بها قريبة منك لليلة المناسبة — التقط صورة لشاشة هذه البطاقة.",
@@ -3112,7 +3112,6 @@ export const ar: Dict = {
   chapterPlace: "مكانكم",
   chapterReply: "قولولنا جايين؟",
   ceremonyForGuest: "إلى {name}",
-  ceremonySealedLine: "ليلة مستنياكم جوّه.",
   ceremonyClosingWarmth: "نشوفكم في الليلة… مستنيينكم.",
   ceremonyDetails: "قبل ما تيجوا",
   ceremonyMoments: "بالصور",

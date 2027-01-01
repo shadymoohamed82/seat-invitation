@@ -274,7 +274,7 @@ export default function WeddingCeremony({
 
       {/* Hero: the names are the one distinct element. */}
       <div data-part="hero"
-        className={`${motion.stagger} ${styles.heroCard} ${styles.paper} ${styles.innerFrame} flex flex-col px-6 pb-10 pt-12 ${align}`}
+        className={`${motion.stagger} ${styles.heroCard} ${styles.paper} ${styles.innerFrame} flex flex-col px-6 pb-8 pt-8 ${align}`}
         style={{ borderColor: `${theme.gold}59`, backgroundColor: theme.surface,
           boxShadow: "0 18px 44px -28px rgba(40,30,18,.45)" }}>
         {world === "kosha" && (<>
@@ -293,7 +293,7 @@ export default function WeddingCeremony({
             {sealInitials(event.name)}
           </span>
         </span>
-        <p data-part="eyebrow" className={`${styles.eyebrowRow} relative z-[2] mt-6`} style={{ color: gold }}>
+        <p data-part="eyebrow" className={`${styles.eyebrowRow} relative z-[2] mt-4`} style={{ color: gold }}>
           <span aria-hidden className={styles.eyebrowLine} />
           <span className="eyebrow">{dict.cordiallyInvited}</span>
           <span aria-hidden className={styles.eyebrowLine} />
@@ -330,8 +330,8 @@ export default function WeddingCeremony({
           <WorldDivider world={world} />
         </span>
         {guestName && (
-          <p dir="auto" className="relative z-[2] mt-6 max-w-full break-words text-2xl font-bold">
-            <SansDigits text={guestName} />
+          <p data-addressee dir="auto" className="relative z-[2] mt-5 max-w-full break-words text-lg font-bold">
+            {dict.ceremonyForGuest.replace("{name}", guestName)}
           </p>
         )}
         {event.inviteText && (onPreviewTap ? (
@@ -349,7 +349,7 @@ export default function WeddingCeremony({
           </p>
         ))}
         <div data-part="date-block" {...tap("countdown", dict.designEditCountdown)}
-          className={`relative z-[2] mt-9 ${onPreviewTap ? "cursor-pointer" : ""}`}>
+          className={`relative z-[2] mt-7 ${onPreviewTap ? "cursor-pointer" : ""}`}>
           <p className={styles.dateBold}>
             <bdi>{date.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}</bdi>
             {" · "}
@@ -361,9 +361,15 @@ export default function WeddingCeremony({
             </p>
           )}
         </div>
+        {replyHref && (
+          <a href={replyHref} data-reply-verb
+            className={`${motion.pressable} ${styles.replyVerb} relative z-[2] mt-7 inline-flex items-center justify-center rounded-full`}>
+            {dict.invitationReplyVerb}
+          </a>
+        )}
         {sections.includes("countdown") && (
           <div {...tap("countdown", dict.designEditCountdown)}
-            className={`relative z-[2] mt-5 ${onPreviewTap ? "cursor-pointer" : ""}`}>
+            className={`relative z-[2] mt-6 ${onPreviewTap ? "cursor-pointer" : ""}`}>
             <CeremonyCountdownLine eventDate={event.date} dict={dict} lang={lang} />
             {calendar && (
               <p className="mt-3">
@@ -375,12 +381,6 @@ export default function WeddingCeremony({
               </p>
             )}
           </div>
-        )}
-        {replyHref && (
-          <a href={replyHref} data-reply-verb
-            className={`${motion.pressable} ${styles.replyVerb} relative z-[2] mt-8 inline-flex items-center justify-center rounded-full`}>
-            {dict.invitationReplyVerb}
-          </a>
         )}
         {/* Photo after facts + reply: never buried, never burying. */}
         {hero && (
@@ -418,7 +418,7 @@ export default function WeddingCeremony({
           <ol className={`${styles.timeline} mt-7`}>
             {programme.map((item, i) => (
               <li key={i} className={styles.timelineItem}>
-                <span className={styles.timelineTime}><SansDigits text={item.time} /></span>
+                <span className={styles.timelineTime}>{item.time?.trim() ? <SansDigits text={item.time} /> : null}</span>
                 <span aria-hidden className={styles.timelineDot} />
                 <span className={styles.timelineLabel}>
                   <span dir="auto" className="break-words">{item.label}</span>

@@ -398,17 +398,17 @@ export default function OccasionCeremony({
       {audio}
       <div data-part="card" className={`${styles.card} ${CARD_CLASS[occasion]} ${launch ? worldStyles.heroCard : ""}`}>
         <CardVeil occasion={occasion} />
-        <div className="relative px-8 pb-10 pt-10">
+        <div className="relative px-8 pb-8 pt-8">
           <span
             data-part="motif"
             style={{ color: heroAccent }}
             className={`block ${
-              occasion === "birthday" ? "w-44" : occasion === "engagement" ? "w-24" : "w-20"
+              occasion === "birthday" ? "w-24" : occasion === "engagement" ? "w-20" : "w-16"
             } ${launch || config.align !== "start" ? "mx-auto" : ""}`}
           >
             <OccasionMotif occasion={occasion} />
           </span>
-          <p className="eyebrow mt-6" style={{ color: heroAccent }}>
+          <p className="eyebrow mt-4" style={{ color: heroAccent }}>
             {dict[config.eyebrowKey]}
           </p>
           {onPreviewTap ? (
@@ -427,8 +427,8 @@ export default function OccasionCeremony({
             </p>
           )}
           {guestName && (
-            <p dir="auto" className={`mt-5 break-words text-2xl font-semibold ${launch ? "" : "font-serif"}`}>
-              <SansDigits text={guestName} />
+            <p data-addressee dir="auto" className={`mt-5 break-words text-lg font-bold ${launch ? "" : "font-serif"}`}>
+              {dict.ceremonyForGuest.replace("{name}", guestName)}
             </p>
           )}
           {event.inviteText && (
@@ -443,7 +443,7 @@ export default function OccasionCeremony({
           {/* Date: each world sets it in its own furniture —
               warm ticket, lavender plaque, quiet arch line. The
               quiet countdown rides inside the same furniture. */}
-          <div className={launch && occasion === "birthday" && !palette ? `${worldStyles.ticket} mt-9` : launch && occasion === "graduation" && !palette ? `${worldStyles.plaque} mt-9` : occasion === "birthday" ? `${styles.tier} mt-9 px-4 pb-2 pt-5` : "mt-9"}>
+          <div className={launch && occasion === "birthday" && !palette ? `${worldStyles.ticket} mt-7` : launch && occasion === "graduation" && !palette ? `${worldStyles.plaque} mt-7` : occasion === "birthday" ? `${styles.tier} mt-7 px-4 pb-2 pt-5` : "mt-7"}>
             <p className="text-xl font-extrabold leading-snug text-balance">
               <bdi>{dateLine}</bdi>
             </p>
@@ -498,6 +498,16 @@ export default function OccasionCeremony({
               {formatDaysToGo(quietDays, lang)}
             </p>
           )}
+          {replyHref && lifecycle.repliesOpen && (
+            // Identity34: the one lime action on every occasion;
+            // the occasion accent stays on ritual furniture only.
+            <a href={replyHref} data-reply-verb
+              className={`${motion.pressable} pill-action mt-7 inline-flex min-h-14 items-center rounded-full border px-9 py-3.5 text-base font-extrabold`}
+              style={{ background: config.accentText, borderColor: "transparent", color: config.onAccentText }}
+            >
+              {dict.invitationReplyVerb}
+            </a>
+          )}
           {calendar && date.getTime() > now.getTime() && (
             <p className="mt-6">
               <a
@@ -518,16 +528,6 @@ export default function OccasionCeremony({
               accent={palette?.accent ?? world.palette.accent}
               surface={palette?.soft ?? world.palette.soft}
             />
-          )}
-          {replyHref && lifecycle.repliesOpen && (
-            // Identity34: the one lime action on every occasion;
-            // the occasion accent stays on ritual furniture only.
-            <a href={replyHref} data-reply-verb
-              className={`${motion.pressable} pill-action mt-8 inline-flex min-h-14 items-center rounded-full border px-9 py-3.5 text-base font-extrabold`}
-              style={{ background: config.accentText, borderColor: "transparent", color: config.onAccentText }}
-            >
-              {dict.invitationReplyVerb}
-            </a>
           )}
           {/* Photo after date/countdown/reply (Identity34). */}
           {hero && (

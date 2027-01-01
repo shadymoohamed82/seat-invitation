@@ -87,11 +87,14 @@ describe("figma polish — gold is never failing text on light", () => {
     expect(read("src/app/tokens.css")).toContain("--ink-on-gold: #2a1d13");
   });
   it("working-step eyebrows ride the muted pair, never gold text (Invite35 chrome)", () => {
-    for (const f of ["ChangeStep.tsx", "ConfirmStep.tsx"]) {
-      const src = read(`src/components/invite/${f}`);
-      expect(src, f).toContain('className="eyebrow text-center" style={{ color: theme.muted }}');
-      expect(src, f).not.toContain("eyebrowGold");
-    }
+    // WorldClass39: ChangeStep title is a real h2 (no eyebrow at
+    // all); ConfirmStep eyebrow stays on the muted pair.
+    const change = read("src/components/invite/ChangeStep.tsx");
+    expect(change).toContain("<h2");
+    expect(change).not.toContain("eyebrowGold");
+    const confirm = read("src/components/invite/ConfirmStep.tsx");
+    expect(confirm).toContain('className="eyebrow text-center" style={{ color: theme.muted }}');
+    expect(confirm).not.toContain("eyebrowGold");
     const ask = read("src/components/invite/GuestAsk.tsx");
     expect(ask).toContain("chrome-ink-2");
     expect(ask).not.toContain("eyebrowGold");

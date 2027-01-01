@@ -341,14 +341,14 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
       className={`min-h-screen ${identity.scope}`}
       style={{ background: theme?.bg ?? "var(--chrome-bg)", color: theme?.ink ?? "var(--chrome-ink)" }}
     >
-      <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
+      <div className={`mx-auto max-w-xl px-4 pt-6 ${!openingClosed && repliesOpen && !declinedDone ? "pb-40" : "pb-16"}`}>
         <div className="flex justify-end">
           <div className="flex items-center gap-2">
             {!openingClosed && <ThemeToggle />}
             <LanguageToggle />
           </div>
         </div>
-        <section className="rise mt-6 text-center">
+        <section className="mt-6 text-center">
           {/* Market journey: no film = the invitation masthead is
               the ceremony (names, their words, date, countdown,
               place). Film on = the film is the invitation and the
@@ -414,7 +414,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             )}
             <label className="block">
               <span className="text-xl font-extrabold tracking-tight">{dict.registerName}</span>
-              <span className="chrome-ink-2 mt-1 block text-[13px] leading-relaxed">{dict.registerHint}</span>
+              <span className="chrome-ink-2 mt-1 block text-sm leading-relaxed">{dict.registerHint}</span>
               <input
                 id="rsvp-name"
                 value={name}
@@ -513,6 +513,17 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               {dict.landingLostLink}
             </Link>
           </p>
+          )}
+          {/* Lane C: the reply is never buried under the chapters —
+              same always-visible bar as the private link. */}
+          {!openingClosed && repliesOpen && !declinedDone && filmPhase !== "save-the-date" && filmPhase !== "thank-you" && (
+            <div data-general-rsvp-bar className="chrome-card fixed inset-x-4 z-30 mx-auto max-w-md p-3"
+              style={{ bottom: ceremonyFeed?.musicSrc ? "calc(4.75rem + env(safe-area-inset-bottom))" : "calc(0.75rem + env(safe-area-inset-bottom))" }}>
+              <a href="#rsvp" className="flex min-h-14 w-full items-center justify-center rounded-full px-6 py-4 text-base font-bold"
+                style={theme ? worldCtaStyle(theme) : undefined}>
+                {dict.invitationReplyVerb}
+              </a>
+            </div>
           )}
         </section>
       </div>

@@ -124,7 +124,6 @@ describe("mascot route allow/deny", () => {
     for (const path of [
       "/",
       "/templates",
-      "/templates/sample/wedding",
       "/solutions",
       "/solutions/egypt",
       "/halls",
@@ -145,6 +144,8 @@ describe("mascot route allow/deny", () => {
 
   it("never on guest invitation, door, check-in, or operator", () => {
     for (const path of [
+      "/templates/sample/wedding", // WorldClass39: sample = formal guest view
+      "/en/templates/sample/wedding",
       "/invite/abc-123",
       "/invite",
       "/door/abc-123",

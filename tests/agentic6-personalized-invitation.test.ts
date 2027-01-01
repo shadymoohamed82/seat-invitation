@@ -30,7 +30,7 @@ describe("private link addressed in every shape", () => {
         : read(f);
       expect(src).toContain("data-sealed-addressee");
       expect(src).toContain(`${FOR}, guestName)`);
-      expect(src).toContain("<SansDigits text={guestName} />");
+      expect(src).toContain("data-addressee"); // WorldClass39: opened hero addresses the guest, never a bare second hero
       // Samples pass no guestName: no fake name is ever invented.
       expect(src).toContain("guestName && (");
     }

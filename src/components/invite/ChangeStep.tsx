@@ -48,9 +48,9 @@ export default function ChangeStep({
   const { dict, lang } = useLang();
   return (
     <section className="rise mt-4">
-      <p className="eyebrow text-center" style={{ color: theme.muted }}>
+      <h2 className="text-center text-3xl font-extrabold tracking-tight">
         {step === "change-meal" ? dict.changeMealTitle : dict.changeTitle}
-      </p>
+      </h2>
       {notice && (
         <ErrorNotice
           title={notice.title}
@@ -74,7 +74,7 @@ export default function ChangeStep({
               type="button"
               onClick={() => onChangeMeal(m)}
               aria-pressed={changeMeal === m}
-              className="chrome-border min-h-11 break-words rounded-2xl border-2 p-4 text-center font-semibold transition [overflow-wrap:anywhere]"
+              className="chrome-border relative min-h-11 break-words rounded-2xl border-2 p-4 text-center font-semibold transition [overflow-wrap:anywhere]"
               style={
                 changeMeal === m
                   ? {
@@ -85,7 +85,10 @@ export default function ChangeStep({
                   : undefined
               }
             >
-              {changeMeal === m && <span aria-hidden className="me-1 font-bold">✓</span>}
+              {changeMeal === m && (
+                    <span aria-hidden className="absolute end-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold"
+                      style={{ background: "var(--vivid)", color: "var(--vivid-ink)", border: "1px solid var(--vivid-deep)" }}>✓</span>
+                  )}
               {mealDisplayName(event.mealOptions, event.mealOptionsAr, m, lang)}
             </button>
           ))}
@@ -95,12 +98,15 @@ export default function ChangeStep({
           type="button"
           onClick={onSubmit}
           disabled={busy || (step === "change-confirm" && changeSeats.length === 0 && !changeMeal) || (step === "change-meal" && !changeMeal)}
-          className="mt-6 min-h-12 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50" style={worldCtaStyle(theme)}
+          className="mt-6 min-h-14 w-full rounded-full px-6 py-3.5 text-base font-bold disabled:opacity-50" style={worldCtaStyle(theme)}
         >
           {busy ? dict.pendingSavingChange : dict.changeConfirm}
         </button>
         {step === "change-meal" && !changeMeal && !busy && (
           <p className="chrome-ink-2 mt-2 text-center text-sm">{dict.pickMealFirst}</p>
+        )}
+        {step === "change-confirm" && changeSeats.length === 0 && !changeMeal && !busy && (
+          <p className="chrome-ink-2 mt-2 text-center text-sm">{dict.changePickNew}</p>
         )}
         <button
           type="button"

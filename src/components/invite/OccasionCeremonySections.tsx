@@ -177,7 +177,7 @@ export default function OccasionCeremonySections({
                 {occasion === "graduation" && (
                   <span aria-hidden className={`${worldStyles.progNumeral} me-2`}><span dir="ltr">{i + 1}</span></span>
                 )}
-                <SansDigits text={item.time} />
+                {item.time?.trim() ? <SansDigits text={item.time} /> : null}
               </span>
               <span className="min-w-0">
                 <span dir="auto" className="block break-words text-[17px] font-semibold leading-snug">{item.label}</span>
@@ -208,9 +208,11 @@ export default function OccasionCeremonySections({
               </span>
             )
           )}
-          <span className="block text-xs font-bold" style={{ color: accentText }}>
-            <SansDigits text={item.time} />
-          </span>
+          {item.time?.trim() ? (
+            <span className="block text-xs font-bold" style={{ color: accentText }}>
+              <SansDigits text={item.time} />
+            </span>
+          ) : null}
           <span className={`mt-0.5 block text-lg ${facts}`}>{item.label}</span>
           {item.mapsUrl && (
             <a

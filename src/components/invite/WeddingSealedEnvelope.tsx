@@ -74,7 +74,7 @@ export default function WeddingSealedEnvelope({
         onClick={onOpen}
         // No aria-label: the accessible name IS the visible
         // content — WCAG 2.5.3 label-in-name by construction.
-        className={`${styles.envelope} ${styles.sealedCard} ${styles.paper} ${styles.innerFrame} ${opening ? styles.opening : ""} flex w-full flex-col overflow-hidden border px-6 pb-11 pt-10 shadow-sm ${dusk ? "items-start text-start" : "items-center text-center"}`}
+        className={`${styles.envelope} ${styles.sealedCard} ${styles.paper} ${styles.innerFrame} ${opening ? styles.opening : ""} flex w-full flex-col overflow-hidden border px-6 pb-8 pt-8 shadow-sm ${dusk ? "items-start text-start" : "items-center text-center"}`}
         style={{
           borderColor: `${theme.gold}59`,
           backgroundColor: theme.surface,
@@ -88,10 +88,10 @@ export default function WeddingSealedEnvelope({
             arch portrait under the roses (kosha), horizon print
             (dusk), veiled cover (winter) — or the world's own
             no-photo beauty, equal and complete. */}
-        <span data-part="cover" className={`relative z-[2] block ${world === "kosha" ? "mt-24" : world === "linen" ? "mt-20" : "mt-8"}`}>
+        <span data-part="cover" className={`relative z-[2] block ${world === "kosha" ? "mt-8" : world === "linen" ? "mt-4" : "mt-3"}`}>
           {cover ? (
             world === "linen" ? (
-              <span className={`${styles.instantPrint} block w-44`}>
+              <span className={`${styles.instantPrint} block w-36`}>
                 <Image src={cover.src} alt="" width={640} height={640}
                   unoptimized={cover.src.startsWith("data:")}
                   className="aspect-square w-full object-cover"
@@ -100,17 +100,17 @@ export default function WeddingSealedEnvelope({
             ) : (
               <Image src={cover.src} alt="" width={640} height={800}
                 unoptimized={cover.src.startsWith("data:")}
-                className={`${styles.archPhoto} aspect-[4/5] object-cover ${dusk ? "w-56" : "w-44"}`}
+                className={`${styles.archPhoto} aspect-[4/5] object-cover ${dusk ? "w-48" : "w-36"}`}
                 style={{ objectPosition: focalObjectPosition(cover) }} />
             )
           ) : world === "linen" ? (
-            <span className={`${styles.pressedCard} flex w-52 items-end justify-center px-2 pb-1 pt-2`}>
+            <span className={`${styles.pressedCard} flex w-40 items-end justify-center px-2 pb-1 pt-2`}>
               <span className="block w-14 -rotate-12 opacity-80"><PressedFlower className="w-full" /></span>
               <PressedFlower className={styles.pressedFlower} />
               <span className="block w-14 rotate-12 opacity-80"><PressedFlower className="w-full" /></span>
             </span>
           ) : winter ? (
-            <span className="relative block h-44 w-64 overflow-hidden">
+            <span className="relative block h-32 w-56 overflow-hidden">
               <svg viewBox="0 0 320 208" preserveAspectRatio="xMidYMax meet"
                 className="absolute inset-x-0 bottom-0 mx-auto h-full" fill="none"
                 stroke={theme.gold} aria-hidden>
@@ -122,7 +122,7 @@ export default function WeddingSealedEnvelope({
               <span className={`${styles.veil} absolute inset-0`} />
             </span>
           ) : (
-            <span aria-hidden className="block h-28" />
+            <span aria-hidden className="block h-16" />
           )}
         </span>
 
@@ -134,27 +134,24 @@ export default function WeddingSealedEnvelope({
           <span aria-hidden className={styles.sealStud} />
         </span>
 
-        <span data-part="eyebrow" className={`${styles.eyebrowRow} relative z-[2] mt-7`} style={{ color: gold }}>
+        <span data-part="eyebrow" className={`${styles.eyebrowRow} relative z-[2] mt-4`} style={{ color: gold }}>
           <span aria-hidden className={styles.eyebrowLine} />
           <span className="eyebrow">{dict.cordiallyInvited}</span>
           <span aria-hidden className={styles.eyebrowLine} />
         </span>
         <span dir="auto" data-part="names"
-          className={`${styles.names} ${nameFont} relative z-[2] mt-4 max-w-full break-words`}>
+          className={`${styles.names} ${nameFont} relative z-[2] mt-3 max-w-full break-words`}>
           <SansDigits text={eventName} />
         </span>
-        <span data-part="divider" className="relative z-[2] mt-5">
+        <span data-part="divider" className="relative z-[2] mt-4">
           <WorldDivider world={world} />
         </span>
-        <span className={`${styles.dateLine} relative z-[2] mt-4 text-[15px]`}>
+        <span className={`${styles.dateLine} relative z-[2] mt-3 text-[15px]`}>
           <bdi>
             {date.toLocaleDateString(locale, {
               weekday: "long", day: "numeric", month: "long", year: "numeric",
             })}
           </bdi>
-        </span>
-        <span className={`${styles.factText} relative z-[2] mt-5`} style={{ color: theme.muted }}>
-          {dict.ceremonySealedLine}
         </span>
         {guestName && (
           <span data-sealed-addressee dir="auto"
@@ -162,7 +159,7 @@ export default function WeddingSealedEnvelope({
             {dict.ceremonyForGuest.replace("{name}", guestName)}
           </span>
         )}
-        <span className={`${styles.tapPill} relative z-[2] mt-7 max-w-full rounded-full text-center`}>
+        <span className={`${styles.tapPill} relative z-[2] mt-4 max-w-full rounded-full text-center`}>
           {dict.filmTapToOpen}
         </span>
       </button>

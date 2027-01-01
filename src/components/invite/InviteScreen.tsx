@@ -225,8 +225,10 @@ export default function InviteScreen({
       />
     ) : null;
 
+  // No .rise on the section: its fill-both transform would trap
+  // the fixed reply bar below the fold (containing block).
   return (
-    <section className={`night-curtain rise mt-4 text-center ${musicPresent ? "pb-24" : ""}`} style={curtainVars}>
+    <section className={`night-curtain mt-4 text-center ${!openingClosed && repliesOpen && !filmBlocksReply ? "pb-44" : musicPresent ? "pb-24" : ""}`} style={curtainVars}>
       {/* Market journey: film on = the film is the invitation;
           the masthead must not repeat its names/date above it.
           The guest's own name still greets them under the film. */}
@@ -418,7 +420,7 @@ export default function InviteScreen({
       {!filmBlocksReply && repliesOpen && (
         <div
           data-chrome-rsvp
-          className="chrome-card sticky z-10 mx-auto mt-8 max-w-md p-3"
+          className="chrome-card fixed inset-x-4 z-30 mx-auto max-w-md p-3"
           style={{
             bottom: musicPresent
               ? "calc(4.75rem + env(safe-area-inset-bottom))"

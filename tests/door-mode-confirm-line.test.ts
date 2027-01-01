@@ -139,7 +139,7 @@ describe("door mode — confirm-screen line", () => {
   it("QR mode shows the QR line in English", () => {
     const html = renderConfirm(eventFixture("qr"), "en");
     expect(html).toContain(dicts.en.confirmDoorQr);
-    expect(html).toContain("show the QR code at the door");
+    expect(html).toContain("After you confirm"); // WorldClass39: no success claim before server truth
     expect(html).not.toContain(dicts.en.confirmDoorNameList);
   });
 
@@ -165,14 +165,14 @@ describe("door mode — confirm-screen line", () => {
   it("name-list mode shows the name line in Arabic", () => {
     const html = renderConfirm(eventFixture("name-list"), "ar");
     expect(html).toContain(dicts.ar.confirmDoorNameList);
-    expect(html).toContain("اذكر اسمك عند الباب");
+    expect(html).toContain("بعد التأكيد، اذكروا اسمكم عند الباب");
     expect(html).not.toContain(dicts.ar.confirmDoorQr);
   });
 
   it("QR mode shows the QR line in Arabic", () => {
     const html = renderConfirm(eventFixture("qr"), "ar");
     expect(html).toContain(dicts.ar.confirmDoorQr);
-    expect(html).toContain("يُرجى إظهار رمز QR عند الباب");
+    expect(html).toContain("بعد التأكيد هتبقى بطاقة الدخول جاهزة");
     expect(html).not.toContain(dicts.ar.confirmDoorNameList);
   });
 });
