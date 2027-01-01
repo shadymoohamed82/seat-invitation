@@ -110,8 +110,7 @@ describe("copy truth: nothing claimed before the guest confirms", () => {
 describe("sample walk: 44px steps, disabled Next says why", () => {
   it("next/restart/start targets are at least 44px", () => {
     expect(sample).toMatch(/samplePreviewRestart[\s\S]{0,0}/);
-    expect(sample).toContain("btn-primary min-h-11 rounded-full px-5 py-2.5 text-sm font-bold");
-    expect(sample).toContain("btn-primary mt-6 flex min-h-12 items-center justify-center rounded-full");
+    expect(sample).toContain("min-h-14 flex-1 rounded-full px-5 py-2.5 text-base font-extrabold"); // restart + next, 56px
   });
   it("invitation step disabled Next explains the seal tap", () => {
     expect(sample).toContain("data-sample-next-reason");

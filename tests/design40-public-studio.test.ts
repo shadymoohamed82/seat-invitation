@@ -46,8 +46,8 @@ describe("design40 public/studio shape system", () => {
     const sizes = [...css.matchAll(/font-size:(\d+)px/g)].map((m) => Number(m[1]));
     for (const s of sizes) expect([44, 40, 28, 20, 17, 16, 14, 12]).toContain(s);
     expect(css).toContain("min-height:56px"); // header grammar
-    expect(css).toContain("min-height:40px"); // nav/step row
-    expect(css).toContain("--sys-vivid:var(--vivid)"); // one vivid token, no second hex
+    expect(css).toContain("[data-public-nav] a[aria-current=\"page\"]"); // one nav row, vivid underline
+    expect(read("src/app/tokens.css")).toContain("--sys-vivid: var(--vivid)"); // one vivid token, in the token home
     expect(css).toContain("@view-transition");
     expect(css).toContain("prefers-reduced-motion");
   });
