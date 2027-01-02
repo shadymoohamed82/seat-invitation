@@ -174,7 +174,7 @@ function WorldCard({
       </span>
       <span
         className="sys-small mt-1 block"
-        style={{ color: palette.muted }}
+        style={{ color: palette.ink }}
       >
         {dateLabel ?? dict[def.descKey]}
       </span>

@@ -156,6 +156,11 @@ export function mealOptionsLine(
  * the same shape in ar-EG (Arabic-Indic digits, as the rest of the
  * Arabic UI already uses).
  */
+/** Counts in the same digits as the dates beside them. */
+export function formatCount(n: number, lang: Lang): string {
+  return n.toLocaleString(lang === "ar" ? "ar-EG" : "en-US");
+}
+
 export function formatEventDate(date: Date, lang: Lang): string {
   return date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
     weekday: "long",

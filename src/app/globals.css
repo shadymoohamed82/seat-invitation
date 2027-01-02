@@ -2837,7 +2837,7 @@ html[dir="rtl"] .trust-section h2 { line-height: 1.4; }
 .template-live[data-world="ribbon"] .world-preview { border-radius: 6px 26px 6px 26px; }
 .template-live[data-world="ribbon"] .world-preview > span:nth-of-type(2) { text-align: start; }
 .template-live[data-world="numeral"] .world-preview { border-radius: 26px; }
-.template-live[data-world="numeral"] .world-numeral { inset-inline-end: .5rem; bottom: -.8rem; font-size: 6.5rem; }
+.template-live[data-world="numeral"] .world-numeral { inset-inline-end: .9rem; bottom: .45rem; font-size: 5.5rem; }
 .template-live[data-world="certificate"] .world-preview { border-radius: 4px; outline: 1px solid var(--w-accent); outline-offset: -9px; }
 
 /* ---- Lane A live-defects (2026-12-23) ---- */
@@ -2931,7 +2931,10 @@ html[dir="rtl"] .tracking-wide { letter-spacing: 0; }
    both themes — chrome/sys tokens flip with the page theme and
    vanished on the light world card in dark mode. Preview pill
    names the tap before it happens. */
-.template-start {
+[data-sys] .p41-world .template-start {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: .65rem 1.15rem; text-align: center;
+  max-inline-size: 100%; border-radius: var(--radius-pill);
   color: var(--w-ground); background: var(--w-ink);
   border: 1px solid var(--w-ink);
 }
@@ -3081,7 +3084,7 @@ html[dir="rtl"] .scene-chip strong { letter-spacing: 0; }
    the information and drops the movement. Tokens only. */
 html {
   scroll-padding-top: calc(var(--control-min-h) + var(--space-4));
-  scroll-padding-bottom: var(--ai-icon-safe-area);
+  scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
 }
 .route-enter { animation: route-enter var(--motion-enter) var(--ease-enter) backwards; }
 @keyframes route-enter { from { opacity: 0; } to { opacity: 1; } }

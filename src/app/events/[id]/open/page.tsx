@@ -7,6 +7,7 @@ import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import { DEMO_EVENT_ID, getEvent } from "@/features/events";
 import { getActivationState } from "@/features/access";
 import HostHeader from "@/components/HostHeader";
+import { localizedHref } from "@/lib/shared/public-lang";
 import OrganizerShell from "@/components/organizer/OrganizerShell";
 import OpenEventClient from "./OpenEventClient";
 import {
@@ -77,7 +78,7 @@ export default async function OpenEventPage({
         state={activation?.state ?? "register"}
         billableGuests={activation?.billableGuests ?? 0}
         fittingCap={activation?.fittingCap ?? null}
-        demoHref={`/events/${DEMO_EVENT_ID}`}
+        demoHref={localizedHref(`/events/${DEMO_EVENT_ID}`, lang)}
         eventType={event.eventType}
       />
     </main></OrganizerShell>

@@ -58,7 +58,7 @@ import identity from "@/components/identity33/identity.module.css";
 // screen: cover, seal, names, date, tap pill, space reserved so
 // the real ceremony lands without a jump.
 const CeremonyLoading = () => (
-  <div aria-hidden data-ceremony-skeleton
+  <div aria-hidden aria-busy="true" data-ceremony-skeleton
     className="mx-auto flex w-full max-w-[30rem] flex-col items-center overflow-hidden rounded-t-[999px] rounded-b-[24px] border px-6 pb-8 pt-10"
     style={{ minHeight: "calc(100dvh - var(--guest-top, 3.5rem))",
       borderColor: "var(--chrome-line, rgba(120,100,60,.35))",

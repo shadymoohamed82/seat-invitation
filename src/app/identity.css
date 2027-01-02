@@ -1310,7 +1310,10 @@ html[dir="rtl"] .p41-section-title { letter-spacing: 0; line-height: 1.3; }
 .p41-foot-nav a {
   display: inline-flex; align-items: center; gap: 0.5rem; min-block-size: 44px;
 }
-.p41-door[data-palette="organizer"] .ds-photo { opacity: 0.5; }
+.p41-door[data-palette="organizer"] .ds-photo { opacity: 0.32; }
+.p41-door[data-palette="organizer"]::after {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p41-030618) 18%, transparent) 18%, color-mix(in srgb, var(--p41-030618) 94%, transparent) 72%);
+}
 @media (prefers-reduced-motion: reduce) {
   .p41-door { transition: none; }
   .p41-door:hover { transform: none; }

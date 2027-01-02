@@ -13,6 +13,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { calendarDaysUntil } from "@/lib/shared/days-to-go";
 import { VerdictLine } from "@/components/shared/room-state";
+import { formatCount } from "@/lib/i18n-client";
 import cmd from "@/components/organizer/command-center.module.css";
 
 export interface DashboardStats {
@@ -83,7 +84,7 @@ export function NightHeadlineLine({
   hasSeating: boolean;
   fallback: ReactNode;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const headline = stats
     ? nightHeadline({
         invited: stats.invited,
@@ -97,7 +98,7 @@ export function NightHeadlineLine({
   return (
     <VerdictLine dataAttrs={{ "data-night-headline": true }}>
       {headline.key === "nightBeginsIn"
-        ? dict.nightBeginsIn.replace("{days}", String(headline.days))
+        ? dict.nightBeginsIn.replace("{days}", formatCount(headline.days, lang))
         : dict[headline.key]}
     </VerdictLine>
   );
@@ -237,7 +238,7 @@ export function StaleDataLine({
  * and Needs-you already say "add guests").
  */
 export function CommandCounters({ stats }: { stats: DashboardStats }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const unit = (many: string) => many.replace("{count}", "").trim();
   const rows = [
     { n: stats.confirmed, label: unit(dict.factConfirmedMany) },
@@ -249,11 +250,11 @@ export function CommandCounters({ stats }: { stats: DashboardStats }) {
   return (
     <div data-command-counters className={cmd.counters}>
       {stats.sampleGuests > 0 && (
-        <p className="chrome-ink-2 w-full text-sm">{dict.demoSampleCountsNote.replace("{count}", String(stats.sampleGuests))}</p>
+        <p className="chrome-ink-2 w-full text-sm">{dict.demoSampleCountsNote.replace("{count}", formatCount(stats.sampleGuests, lang))}</p>
       )}
       {rows.map((r) => (
         <p key={r.label} className={cmd.counter}>
-          <b>{r.n}</b>
+          <b>{formatCount(r.n, lang)}</b>
           <span>{r.label}</span>
         </p>
       ))}
@@ -273,12 +274,12 @@ export default function StatsSection({
   /** Re-runs the dashboard load in place when the data is stale. */
   onRetry?: () => void;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   return (
     <>
       {stats.sampleGuests > 0 && (
         <p className="chrome-ink-2 mt-4 text-sm">
-          {dict.demoSampleCountsNote.replace("{count}", String(stats.sampleGuests))}
+          {dict.demoSampleCountsNote.replace("{count}", formatCount(stats.sampleGuests, lang))}
         </p>
       )}
       <StaleDataLine lastUpdatedAt={lastUpdatedAt} pollStale={pollStale} onRetry={onRetry} />

@@ -52,7 +52,8 @@ export function prefixedPublicPath(path: string, lang: Lang): string | null {
   return path === "/" ? `/${lang}` : `/${lang}${path}`;
 }
 
-const APP_ENTRY = /^\/(studio|home|events\/new)(\/|$)/;
+// Organizer event links carry language; guest/door URLs untouched.
+const APP_ENTRY = /^\/(studio|home|events\/(new|[^/]+))(\/|$)/;
 
 /**
  * Internal links carry the language explicitly: public targets

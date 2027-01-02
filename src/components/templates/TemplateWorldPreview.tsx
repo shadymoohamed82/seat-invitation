@@ -91,7 +91,7 @@ export default function TemplateWorldPreview({
         {openLabel && (
           <span
             aria-hidden="true"
-            className="world-preview-open absolute bottom-3 end-3 max-w-[calc(100%-1.5rem)] rounded-full px-3 py-1.5 text-center text-xs font-bold leading-snug"
+            className="world-preview-open absolute bottom-3 start-3 max-w-[calc(100%-1.5rem)] rounded-full px-3 py-1.5 text-center text-xs font-bold leading-snug"
           >
             {openLabel}
           </span>

@@ -7,6 +7,7 @@ import { getOrganizerProfile } from "@/features/organizer";
 import { listBuiltInVenues } from "@/features/seating";
 import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 import NewEventForm from "@/components/NewEventForm";
+import { localizedHref } from "@/lib/shared/public-lang";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import { toTablePreviews, type TablePreview } from "@/lib/shared/table-preview";
 import type { OrganizerEventDefaults } from "@/lib/shared/new-event-presets";
@@ -113,8 +114,8 @@ export default async function NewEventPage({
         layouts={layouts}
         signedIn={session !== null}
         defaults={defaults}
-        demoHref={`/events/${DEMO_EVENT_ID}`}
-        demoDuplicateHref={`/events/${DEMO_EVENT_ID}/duplicate`}
+        demoHref={localizedHref(`/events/${DEMO_EVENT_ID}`, lang)}
+        demoDuplicateHref={localizedHref(`/events/${DEMO_EVENT_ID}/duplicate`, lang)}
         publishFunnelEnabled={accessFunnelEnabled()}
       />
     </>

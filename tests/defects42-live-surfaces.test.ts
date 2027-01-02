@@ -19,7 +19,8 @@ describe("templates dark contrast, button shape, badge clipping", () => {
     expect(card).not.toContain("sys-muted");
     expect(card).toContain('color: "var(--w-muted)"');
     expect(card).toContain("color: design.theme.ink");
-    expect(globals).toContain(".template-start {\n  color: var(--w-ground); background: var(--w-ink);");
+    expect(globals).toContain("display: inline-flex; align-items: center; justify-content: center;");
+    expect(globals).toContain("color: var(--w-ground); background: var(--w-ink);");
     expect(globals).not.toContain(".template-start { color: var(--chrome-ink)");
   });
 

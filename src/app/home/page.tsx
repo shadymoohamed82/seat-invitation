@@ -119,7 +119,7 @@ export default async function OrganizerHomePage({
                 {dict.studioGuideEyebrow}
               </Link>
               <Link
-                href={`/events/${DEMO_EVENT_ID}`}
+                href={localizedHref(`/events/${DEMO_EVENT_ID}`, lang)}
                 className="btn-secondary inline-flex min-h-11 items-center rounded-full px-5 py-3 text-sm font-semibold"
               >
                 {dict.exploreDemo}

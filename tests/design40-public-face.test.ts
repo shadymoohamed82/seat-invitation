@@ -53,7 +53,8 @@ describe("design40 public face: two-face artefact, deletions, one gold", () => {
 
   it("organizer face: sample-labelled numbers, three rows, no guest names", () => {
     expect(page).toContain("Replies 84 of 120 · Seats set · Door ready");
-    expect(page).toContain("الردود 84 من 120 · المقاعد جاهزة · الباب جاهز");
+    expect(page).toContain("الردود ٨٤ من ١٢٠ · المقاعد جاهزة · الباب جاهز");
+    expect(page).not.toContain("الردود 84");
     for (const row of ["Guests & replies", "Hall & seats", "Door & team"])
       expect(page).toContain(row);
     expect(count(landing, "data-sample-caption")).toBe(1); // honesty once, under artefact

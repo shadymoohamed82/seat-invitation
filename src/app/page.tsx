@@ -133,7 +133,7 @@ const COPY = {
     switchLabel: "شوف نفس الليلة من الناحيتين",
     caption: "ليلة تجريبية — جرّب الناحيتين، ومفيش حاجة بتتسجّل.",
     organizerOpen: "افتح نموذج المنظّم",
-    organizerTonight: "الردود 84 من 120 · المقاعد جاهزة · الباب جاهز",
+    organizerTonight: "الردود ٨٤ من ١٢٠ · المقاعد جاهزة · الباب جاهز",
     organizerRows: [
       ["الضيوف والردود", "كل رد جنب اسم صاحبه"],
       ["القاعة والمقاعد", "قاعتك، مقعد مقعد"],
@@ -142,8 +142,8 @@ const COPY = {
     verdict: "الليلة ماشية بهدوء",
     hallSub: "كل مقعد في مكانه",
     doorSub: "دخول بالرمز، حتى من غير نت",
-    rsvpChip: "84 ردّوا",
-    rsvpSub: "من 120 · ليلة تجريبية",
+    rsvpChip: "٨٤ ردّوا",
+    rsvpSub: "من ١٢٠ · ليلة تجريبية",
     entrancesTitle: "إنت مين فيهم؟",
     invitations: "أنا بحتفل",
     invitationsWhat:
@@ -210,7 +210,7 @@ export default async function Home() {
             ctaGuestHref={localizedHref("/studio", lang)}
             ctaOrganizerHref={localizedHref("/home", lang)}
             sampleHref={sampleHrefFor("wedding", lang)}
-            organizerHref={demo ? `/events/${demo.id}` : localizedHref("/home", lang)}
+            organizerHref={demo ? localizedHref(`/events/${demo.id}`, lang) : localizedHref("/home", lang)}
           >
             <section aria-label={dict.landingLiveDemo} data-live-demo-artefact>
               <Link

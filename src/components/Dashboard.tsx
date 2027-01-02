@@ -8,6 +8,7 @@ import Link from "next/link";
 import { getHostSecret } from "@/lib/host-client";
 import { ErrorNotice } from "@/components/ui";
 import { useLang } from "@/components/LanguageProvider";
+import { demoEventName } from "@/lib/i18n-client";
 import HostGate from "./dashboard/HostGate";
 import { CommandCounters, NightHeadlineLine, StaleDataLine } from "./dashboard/StatsSection";
 import { homeFactLine } from "./dashboard/dashboardPlaces";
@@ -49,7 +50,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   publishHref?: string | null;
 }) {
   const d = useDashboard(eventId);
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   // S8 places: capabilities from data, badges as before.
   const needs = useMemo(() => placeNeedCounts({
     guests: d.data?.guests ?? [], seatRequests: d.seatRequests, hasSeating: d.seating,
@@ -106,7 +107,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   return (
     <OrganizerShell><WorkGround><div className={cmd.root}>
     {/* Menu outside <main>: fixed bar/rail vs page flow. First paint never washes out — no whole-page opacity entrance. */}
-    <HostMenu eventName={event.name} settingsHref={d.settingsHref}
+    <HostMenu eventName={demoEventName(event.id, event.name, lang)} settingsHref={d.settingsHref}
       duplicateHref={d.duplicateHref} needs={needs} caps={caps}
       activePlace={place.active} />
     <main
