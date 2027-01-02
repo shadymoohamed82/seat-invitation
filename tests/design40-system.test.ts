@@ -61,8 +61,8 @@ describe("Design40 closed sets", () => {
   });
 
   it("ground is cloud/night and vivid budget is <=5% platform-wide", () => {
-    expect(tokens).toContain("--chrome-bg: #f2f7fc");
-    expect(tokens).toContain("--chrome-bg: #0b1740");
+    expect(tokens).toContain("--chrome-bg: #f4ecdc");
+    expect(tokens).toContain("--chrome-bg: #0a1712");
     expect(tokenValue("--vivid")).toBe("#c8f542");
     expect(tokenValue("--budget-accent")).toBe("5%");
     expect(tokenValue("--budget-accent-ops")).toBe("5%");

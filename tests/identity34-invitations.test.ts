@@ -19,9 +19,9 @@ const css = read("src/components/invite/wedding-ceremony.module.css");
 const inviteScreen = read("src/components/invite/InviteScreen.tsx");
 
 describe("Identity34 invitations — one action, facts before photo", () => {
-  it("wedding tap + reply are world ink, gold stays seal-only", () => {
+  it("wedding tap + reply wear the seal gold inside the art", () => {
     expect(css).toMatch(
-      /\.envelope \.tapPill,\s*\.replyVerb \{[^}]*background: var\(--w-ink\);[^}]*color: var\(--w-surface\);/s,
+      /\.envelope \.tapPill,\s*\.replyVerb \{[^}]*background: var\(--ceremony-gold, var\(--w-accent\)\);[^}]*color: #2a1d13;/s,
     );
     expect(css).toMatch(/\.sealWax \{[^}]*background: var\(--ceremony-gold\);/s);
   });

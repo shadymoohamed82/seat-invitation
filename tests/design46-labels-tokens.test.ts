@@ -134,7 +134,7 @@ describe("design46 token migration: Atmosphere derives, art stays art", () => {
     // recolour: wedding ground/soft/ink/accent are the world tokens.
     const w = OCCASION_WORLDS.wedding.palette;
     expect([w.ground, w.soft, w.ink, w.accent]).toEqual([
-      "#FBF7EE", "#F1E6CF", "#2E2118", "#8A651F",
+      "#F0E2C4", "#E2CCA0", "#2E2118", "#7A5514",
     ]);
     // No migrated hex literal remains for the derived scenes.
     for (const hex of ["#fbf7ee", "#f1e6cf", "#2e2118", "#8a651f", "#f6f5f1", "#31556e", "#4a1220", "#d9a441", "#f2f6f4", "#4a7260"]) {
@@ -156,9 +156,9 @@ describe("design46 token migration: Atmosphere derives, art stays art", () => {
 
   it("derived scenes render with the exact world colours (no recolour)", () => {
     const weddings = renderToString(React.createElement(Atmosphere, { persona: "weddings" }));
-    expect(weddings).toContain('stop-color="#FBF7EE"');
-    expect(weddings).toContain('stop-color="#F1E6CF"');
-    expect(weddings).toContain("#8A651F");
+    expect(weddings).toContain('stop-color="#F0E2C4"');
+    expect(weddings).toContain('stop-color="#E2CCA0"');
+    expect(weddings).toContain("#7A5514");
     const henna = renderToString(React.createElement(Atmosphere, { persona: "henna" }));
     expect(henna).toContain('stop-color="#5E1B2C"');
     expect(henna).toContain('stop-color="#4A1220"');

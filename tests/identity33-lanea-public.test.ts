@@ -34,12 +34,12 @@ describe("one identity tokens", () => {
     expect(contrast("#0a1a05", "#c8f542")).toBeGreaterThanOrEqual(4.5);
   });
   it("cloud light / deep-night dark chrome, AA ink pairs", () => {
-    expect(tokens).toContain("--chrome-bg: #f2f7fc");
-    expect(tokens).toContain("--chrome-bg: #0b1740");
+    expect(tokens).toContain("--chrome-bg: #f4ecdc");
+    expect(tokens).toContain("--chrome-bg: #0a1712");
     expect(tokens).toContain("--chrome-accent-solid: #c8f542");
-    expect(contrast("#06263f", "#f2f7fc")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("#1c2b1f", "#f4ecdc")).toBeGreaterThanOrEqual(4.5);
     expect(contrast("#47657c", "#ffffff")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#eef3ff", "#0b1740")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("#f2ecd9", "#0a1712")).toBeGreaterThanOrEqual(4.5);
     expect(contrast("#a9bde6", "#1d3170")).toBeGreaterThanOrEqual(4.5);
     expect(contrast("#c8f542", "#101d42")).toBeGreaterThanOrEqual(4.5);
   });
@@ -52,8 +52,8 @@ describe("one identity tokens", () => {
   });
   it("theme-color + favicon + OG carry the identity", () => {
     const layout = read("src/app/layout.tsx");
-    expect(layout).toContain('"#f2f7fc"');
-    expect(layout).toContain('"#0b1740"');
+    expect(layout).toContain('"#f4ecdc"');
+    expect(layout).toContain('"#0a1712"');
     expect(layout).not.toContain("#0d231a");
     const fav = read("public/favicon.svg");
     expect(fav).toContain("#0B1740");

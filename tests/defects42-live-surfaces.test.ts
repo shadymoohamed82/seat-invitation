@@ -95,6 +95,6 @@ describe("studio AR: translated, one numeral system, aligned, not faded", () => 
     const preview = read("src/components/studio/StudioPreview.tsx");
     expect(preview).toContain("justify-start");
     expect(preview).not.toContain("border-dashed");
-    expect(preview).toContain("max-w-[15.5rem]");
+    expect(preview).toContain("max-w-[22rem]");
   });
 });

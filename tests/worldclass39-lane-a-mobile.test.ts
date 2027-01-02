@@ -64,7 +64,7 @@ describe("lane A mobile first screens", () => {
 
   it("studio: preview is phone-sized so step 1 reaches the fold", () => {
     const preview = read("src/components/studio/StudioPreview.tsx");
-    // Defects42: narrower still, so names clear the publish bar.
-    expect(preview).toContain("max-w-[15.5rem]");
+    // Coherence44: phone-sized, names clear the publish bar.
+    expect(preview).toContain("max-w-[22rem]");
   });
 });

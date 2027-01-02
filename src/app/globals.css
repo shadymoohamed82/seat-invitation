@@ -3317,8 +3317,9 @@ html.dark [data-sys] .sys-float{box-shadow:0 24px 48px -24px var(--alpha-black-6
 [data-sys="templates"] [data-wedding-worlds] li{flex:0 0 82%;scroll-snap-align:start;border-radius:20px}
 /* studio: canvas sacred, sticky bar <=64 + safe area, teddy corner reserved */
 [data-sys="studio"]{padding-bottom:96px}
-[data-sys="studio"] [data-studio-publish-bar]{position:sticky;bottom:12px;z-index:30;min-height:64px;border-radius:20px;background:var(--sys-surface);border:1px solid var(--sys-line);padding:8px 12px;padding-inline-end:76px}
-[data-sys="studio"] [data-studio-preview]{view-transition-name:invitation-object;max-height:calc(100dvh - 160px)}
+[data-sys="studio"] [data-studio-publish-bar]{position:sticky;bottom:12px;z-index:30;min-height:64px;border-radius:20px;background:var(--sys-surface);border:1px solid var(--sys-line);padding:8px 12px}
+[data-sys="studio"] [data-studio-preview]{view-transition-name:invitation-object}
+[data-sys="studio"] [data-studio-preview] [data-part="card"]{min-height:34rem}
 [data-sys] [data-studio-share-card] .sys-share-frame{border-radius:20px;overflow:hidden;border:1px solid var(--sys-line);background:var(--chrome-surface);color:var(--chrome-ink);max-width:430px}
 @media (prefers-reduced-motion:reduce){
   [data-sys] .btn-primary,[data-sys] .btn-secondary{transition:none}
@@ -3569,9 +3570,7 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
   /* Reserved teddy corner: guest rows and the studio preview
      end before his disc instead of sliding under it. */
   [data-work-row] { padding-inline-end: 76px; }
-  [data-sys="studio"] [data-studio-preview] {
-    margin-inline-end: 72px; width: min(17rem, calc(100vw - 112px)); max-width: calc(100vw - 112px);
-  }
+  [data-sys="studio"] [data-studio-preview] { width: min(22rem, 100%); margin-inline: auto; }
 }
 /* Door arch verdict: text clears the curve, never spills
    white-on-light at the corners (screenshot-caught). */
@@ -3605,13 +3604,6 @@ input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
   }
   body:has(.ai-icon):not(:has(.wayfinding)):not(:has(.host-menu-bar)) {
     padding-bottom: calc(92px + env(safe-area-inset-bottom));
-  }
-  body:has(.ai-icon):not(:has(.wayfinding)):not(:has(.host-menu-bar))::after {
-    content: ""; position: fixed; pointer-events: none;
-    inset-inline: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
-    height: 64px; border: 1px solid var(--chrome-line);
-    border-radius: 20px; background: var(--chrome-surface);
-    box-shadow: var(--identity-card-shadow); z-index: var(--z-sticky);
   }
   body:has(.ai-icon):not(:has(.wayfinding)):not(:has(.host-menu-bar))
     .ai-icon:not([data-moved="true"]) {

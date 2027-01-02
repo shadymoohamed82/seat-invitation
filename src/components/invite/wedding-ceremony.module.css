@@ -125,10 +125,10 @@
    platform chrome (lime) sits below the art, never in it. */
 .envelope .tapPill,
 .replyVerb {
-  background: var(--w-ink);
-  color: var(--w-surface);
+  background: var(--ceremony-gold, var(--w-accent));
+  color: #2a1d13;
   font-weight: 800;
-  box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--w-ink) 65%, transparent);
+  box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--w-accent) 70%, transparent);
 }
 .tapPill {
   position: relative; overflow: hidden; white-space: normal;
@@ -224,12 +224,12 @@
 
 /* Linen flap: triangular envelope fold, lifts on open. */
 .linenFlap {
-  position: absolute; inset: 0 0 auto 0; block-size: 11rem;
+  position: absolute; inset: 0 0 auto 0; block-size: 6.25rem;
   pointer-events: none; z-index: 1;
   background:
     linear-gradient(to bottom,
-      color-mix(in srgb, var(--w-rose) 34%, var(--w-surface)),
-      color-mix(in srgb, var(--w-accent) 20%, var(--w-surface)));
+      color-mix(in srgb, var(--w-rose) 52%, var(--w-surface)),
+      color-mix(in srgb, var(--w-accent) 38%, var(--w-surface)));
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform-origin: top center;
   transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1), opacity 680ms ease;
@@ -384,20 +384,21 @@
    in its seasonal material. Opened hero fills the first screen
    with names/date/place/reply; chapters are one compact scroll. */
 .sealedCard { min-height: calc(100dvh - var(--guest-top, 7.5rem)); }
-.sealedCard { justify-content: center; }
+.sealedCard { justify-content: center; padding-block: 2.5rem; }
 .sealedCard .tapPill { margin-top: 1.5rem; }
 .worldLinen .tapPill, .worldLinen .replyVerb { border-radius: 6px; }
 .worldKosha .tapPill, .worldWinter .tapPill,
 .worldKosha .replyVerb, .worldWinter .replyVerb { border-radius: 999px; }
 .worldDusk .tapPill, .worldDusk .replyVerb { border-radius: 8px; }
 .worldLinen .sealedCard [data-part="cover"] { align-self: flex-end; margin-top: 0.5rem; }
-.worldLinen .sealedCard [data-part="seal"] { align-self: flex-start; margin-top: 1.25rem; }
+.worldLinen .sealedCard [data-part="seal"] { align-self: center; margin-top: 0.5rem; width: 5.5rem; height: 5.5rem; }
+.worldLinen .sealedCard [data-part="venue"], .worldLinen .sealedCard .dateLine { align-self: center; text-align: center; }
 .worldLinen .sealedCard [data-part="eyebrow"],
 .worldLinen .sealedCard [data-part="names"],
-.worldLinen .sealedCard [data-part="divider"] { align-self: flex-start; }
+.worldLinen .sealedCard [data-part="divider"] { align-self: center; text-align: center; }
 .worldLinen .heroCard { align-items: flex-start; text-align: start; }
 .worldLinen .heroCard .heroSeal { margin-inline: 0; align-self: flex-start; }
-.heroCard { min-height: calc(100dvh - var(--guest-top, 7.5rem) - 1rem); justify-content: center; }
+.heroCard { min-height: calc(100dvh - var(--guest-top, 7.5rem) - 1rem); justify-content: flex-start; padding-top: 3.5rem; }
 .heroCard .names { font-size: clamp(3.2rem, 15vw, 4.3rem); }
 :global(html[dir="rtl"]) .heroCard .names { font-size: clamp(2.9rem, 13.5vw, 3.9rem); }
 .heroCard .heroSeal { width: 3rem; height: 3rem; }

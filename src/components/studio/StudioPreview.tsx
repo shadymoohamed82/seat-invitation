@@ -82,7 +82,7 @@ export default function StudioPreview({
     <figure
       aria-label={dict.editorPreview}
       data-studio-preview={draft.occasion}
-      className="mx-auto w-full max-w-[15.5rem] sm:max-w-sm"
+      className="mx-auto w-full max-w-[22rem] sm:max-w-md"
     >
       {/* One calm caption line (P1-B): eyebrow + hint share the
           row so the sealed names sit fully above the fixed

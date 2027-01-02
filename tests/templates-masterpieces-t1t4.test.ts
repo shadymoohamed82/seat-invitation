@@ -39,7 +39,7 @@ describe("T1-T4 masterpiece templates (2026-12-20)", () => {
     // and accents are not one family recoloured: pairwise
     // perceptual distance ΔE >= 35 (measured min 41.2).
     expect(worlds.map((w) => w.palette.accent)).toEqual([
-      "#8A651F", "#9C1C4E", "#B83A1E", "#9C7FF0",
+      "#7A5514", "#9C1C4E", "#B83A1E", "#9C7FF0",
     ]);
     for (let i = 0; i < worlds.length; i++)
       for (let j = i + 1; j < worlds.length; j++)

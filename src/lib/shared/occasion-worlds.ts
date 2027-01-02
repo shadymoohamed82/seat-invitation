@@ -76,7 +76,7 @@ const W = (w: OccasionWorld) => w;
 export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
   wedding: W({
     key: "wedding", layout: "arch", typeVoice: "script", hero: "arch-top",
-    palette: { ground: "#FBF7EE", ink: "#2E2118", muted: "#6E5B45", accent: "#8A651F", soft: "#F1E6CF" },
+    palette: { ground: "#F0E2C4", ink: "#2E2118", muted: "#5F4A32", accent: "#7A5514", soft: "#E2CCA0" },
     eyebrowKey: "worldWeddingEyebrow", inviteKey: "worldWeddingInvite",
     dateKey: "worldWeddingDate", venueKey: "worldWeddingVenue", noteKey: "worldWeddingNote",
     programmeKeys: ["worldWeddingProg1", "worldWeddingProg2", "worldWeddingProg3"],

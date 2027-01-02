@@ -13,7 +13,7 @@ const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8")
 describe("product41 union delete-first art fix", () => {
   it("sealed worlds centre; no auto-margin void", () => {
     const css = read("src/components/invite/wedding-ceremony.module.css");
-    expect(css).toContain(".sealedCard { justify-content: center; }");
+    expect(css).toContain(".sealedCard { justify-content: center; padding-block: 2.5rem; }");
     expect(css).not.toContain("margin-top: auto");
     const motif = read("src/components/invite/OccasionMotif.tsx");
     expect(motif).not.toContain("mt-auto");

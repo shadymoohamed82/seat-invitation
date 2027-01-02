@@ -24,30 +24,6 @@
 
 /* from globals.css */
 :root {
-  /* Product41 scene primitives */
-  --p41-02040f: #02040f;
-  --p41-04081f: #04081f;
-  --p41-060d2e: #060d2e;
-  --p41-081233: #081233;
-  --p41-0a1440: #0a1440;
-  --p41-0a1a05: #0a1a05;
-  --p41-0a1a33: #0a1a33;
-  --p41-0d1b3e: #0d1b3e;
-  --p41-0d1c4e: #0d1c4e;
-  --p41-101f52: #101f52;
-  --p41-12245e: #12245e;
-  --p41-16265e: #16265e;
-  --p41-48617a: #48617a;
-  --p41-aebadd: #aebadd;
-  --p41-c3d9ec: #c3d9ec;
-  --p41-c8f542: #c8f542;
-  --p41-f4f7ff: #f4f7ff;
-  --p41-f8faff: #f8faff;
-  --p41-fff: #fff;
-  --p41-f5c542: #f5c542;
-  --p41-2654c4: #2654c4;
-  --p41-040a23: #040a23;
-  --p41-030618: #030618;
   color-scheme: light;
   /* Brand tokens (v2.23) — the single source of truth for the
    * black + champagne-gold identity in CSS. Venue colours come from
@@ -134,11 +110,11 @@
    * and dark mode, only the label is dark ink (8.25:1). */
   --whatsapp-green: #25d366;
   --ink-on-whatsapp: #2a1d13;
-  --night: #0b1740;
+  --night: #0d2a20;
   /* Translucent ivory track on the always-dark live card (dashboard
    * attendance / door progress) — same in both themes by design. */
   --live-track: rgb(245 238 221 / 0.22);
-  --night-surface: #101d42;
+  --night-surface: #14382b;
   /* Gold hairline borders — the three alpha borders used across the
    * product, in one place. Decorative, never a text pair (see
    * design-tokens.ts: hairlines are ~1.2–2.3:1 on cream by design). */
@@ -163,11 +139,11 @@
   --font-display-ar: var(--font-arabic-ui);
   --font-display-birthday-ar: var(--font-arabic-ui);
   /* Chrome roles (R2-1): calm constant host chrome; see design-tokens CHROME_*. */
-  --chrome-bg: #f2f7fc; --chrome-surface: #ffffff; --chrome-raised: #f4f8ff; --chrome-overlay: #ffffff;
-  --chrome-ink: #06263f; --chrome-ink-2: #33566e; --chrome-ink-3: #47657c;
-  --chrome-line: #d4e2f2; --chrome-line-strong: #a9c3de;
-  --chrome-accent: #0b5a94; --chrome-accent-strong: #084a7a; --chrome-accent-solid: #c8f542;
-  --chrome-on-accent: #0a1a05; --chrome-focus: #0b5a94;
+  --chrome-bg: #f4ecdc; --chrome-surface: #fffaf0; --chrome-raised: #eadfc8; --chrome-overlay: #fffaf0;
+  --chrome-ink: #1c2b1f; --chrome-ink-2: #40513f; --chrome-ink-3: #55664f;
+  --chrome-line: #d8c9a8; --chrome-line-strong: #a98f5f;
+  --chrome-accent: #2f5d33; --chrome-accent-strong: #224a27; --chrome-accent-solid: #c8f542;
+  --chrome-on-accent: #0a1a05; --chrome-focus: #2f5d33;
   --chrome-danger: #b3261e; --chrome-danger-hairline: #b3261e88; --chrome-danger-bg: #fdf0f0; --chrome-on-danger: #fff8ec;
   --chrome-success: #1f6b4a; --chrome-success-bg: #eaf5ef;
   --chrome-warning: #92400e; --chrome-warning-bg: #fff7e6;
@@ -221,9 +197,9 @@ html.dark {
   --danger: #fca5a5;
   --danger-bg: rgb(239 68 68 / 0.12);
   --amber-text: #fcd34d;
-  --chrome-bg: #0b1740; --chrome-surface: #101d42; --chrome-raised: #16265a; --chrome-overlay: #1d3170;
-  --chrome-ink: #eef3ff; --chrome-ink-2: #c3d2f2; --chrome-ink-3: #a9bde6;
-  --chrome-line: #263a75; --chrome-line-strong: #3d57a3;
+  --chrome-bg: #0a1712; --chrome-surface: #11231b; --chrome-raised: #183025; --chrome-overlay: #1e3a2c;
+  --chrome-ink: #f2ecd9; --chrome-ink-2: #cfd8c2; --chrome-ink-3: #aebba4;
+  --chrome-line: #2a4636; --chrome-line-strong: #4a7358;
   --chrome-accent: #c8f542; --chrome-accent-strong: #d9ff70; --chrome-accent-solid: #c8f542;
   --chrome-on-accent: #0a1a05; --chrome-focus: #c8f542;
   --chrome-danger: #fca5a5; --chrome-danger-hairline: #fca5a588; --chrome-danger-bg: #2a1715; --chrome-on-danger: #2a1d13;
@@ -531,8 +507,8 @@ html.dark {
    ground + candle accent (the night persona, scan-readable).
    ============================================================ */
 [data-palette="wedding"] {
-  --world-60: #fbf7ee; --world-30: #2e2118; --world-10: #8a651f;
-  --world-muted: #6e5b45; --world-soft: #f1e6cf; --world-on-accent: #fbf7ee;
+  --world-60: #f0e2c4; --world-30: #2e2118; --world-10: #7a5514;
+  --world-muted: #5f4a32; --world-soft: #e2cca0; --world-on-accent: #f0e2c4;
 }
 [data-palette="engagement"] {
   /* Invite35 Rose Garden, mirrors occasion-worlds.ts. */
@@ -836,20 +812,20 @@ html.dark {
    muted #b9c4e6 on night 11.25:1, vivid on night 15.1:1.
    ============================================================ */
 :root {
-  --scene-sky-top: #1293ec;
-  --scene-sky-mid: #63bdf8;
-  --scene-sky-horizon: #e3f4ff;
+  --scene-sky-top: #f4ecdc;
+  --scene-sky-mid: #eadfc8;
+  --scene-sky-horizon: #fffaf0;
   --scene-glow: rgb(255 255 255 / 0.55);
-  --scene-ink: #06263f;
-  --scene-muted: #1d4258;
-  --scene-eyebrow: #06283d;
-  --scene-surface: #ffffff;
-  --scene-surface-ink: #06263f;
-  --scene-surface-muted: #4a657a;
-  --scene-deep: #0b1740;
+  --scene-ink: #1c2b1f;
+  --scene-muted: #40513f;
+  --scene-eyebrow: #2f5d33;
+  --scene-surface: #fffaf0;
+  --scene-surface-ink: #1c2b1f;
+  --scene-surface-muted: #55664f;
+  --scene-deep: #0d2a20;
   --scene-deep-ink: #ffffff;
-  --scene-deep-muted: #c3d9ec;
-  --scene-blue: #0b6fc4;
+  --scene-deep-muted: #cfd8c2;
+  --scene-blue: #2f5d33;
   --scene-blue-ink: #ffffff;
   --scene-door: #142b10;
   --scene-door-ink: #eef7e4;
@@ -857,7 +833,7 @@ html.dark {
   --vivid-hover: #d9ff70;
   --vivid-ink: #0a1a05;
   --vivid-deep: #3f6212;
-  --scene-seat-open: #bfe3fd;
+  --scene-seat-open: #cfe3c8;
   --scene-seat-taken: #c8f542;
   --scene-seat-warm: #f5c04e;
   --scene-arch-line: rgb(255 255 255 / 0.85);
@@ -868,20 +844,20 @@ html.dark {
   --scene-radius-panel: var(--radius-card);
 }
 html.dark {
-  --scene-sky-top: #04081f;
-  --scene-sky-mid: #0a1440;
-  --scene-sky-horizon: #16235c;
+  --scene-sky-top: #0a1712;
+  --scene-sky-mid: #0d2a20;
+  --scene-sky-horizon: #14382b;
   --scene-glow: rgb(200 245 66 / 0.16);
-  --scene-ink: #f4f7ff;
-  --scene-muted: #b9c4e6;
+  --scene-ink: #f2ecd9;
+  --scene-muted: #cfd8c2;
   --scene-eyebrow: #c8f542;
-  --scene-surface: #ffffff;
-  --scene-surface-ink: #06263f;
-  --scene-surface-muted: #4a657a;
-  --scene-deep: #0d1b3e;
-  --scene-deep-ink: #f4f7ff;
-  --scene-deep-muted: #aebadd;
-  --scene-blue: #0b6fc4;
+  --scene-surface: #fffaf0;
+  --scene-surface-ink: #1c2b1f;
+  --scene-surface-muted: #55664f;
+  --scene-deep: #08120d;
+  --scene-deep-ink: #f2ecd9;
+  --scene-deep-muted: #aebba4;
+  --scene-blue: #2f5d33;
   --scene-blue-ink: #ffffff;
   --scene-door: #12260f;
   --scene-door-ink: #eef7e4;
@@ -923,16 +899,3 @@ html.dark {
   --work-radius-card: 16px; --work-radius-sheet: 24px;
 }
 
-/* Product41 hero scene: scoped scene vars live in the token
-   home (identity.css only wears them). Invitations are the
-   visible door, the organizer is the core — the scene's deep
-   ground carries both faces. */
-.p41-hero {
-  --scene-ink: var(--p41-f4f7ff); --scene-muted: var(--p41-c3d9ec);
-  --scene-eyebrow: var(--p41-c8f542);
-  --scene-surface: var(--p41-fff); --scene-surface-ink: var(--p41-0a1a33);
-  --scene-surface-muted: var(--p41-48617a); --scene-deep: var(--p41-0d1b3e);
-  --scene-deep-ink: var(--p41-f4f7ff); --scene-deep-muted: var(--p41-aebadd);
-  --scene-arch-line: color-mix(in srgb, var(--p41-f5c542) 75%, transparent);
-  --scene-arch-glow: color-mix(in srgb, var(--p41-f5c542) 28%, transparent);
-}

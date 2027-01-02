@@ -16,11 +16,11 @@ import { contrastRatio } from "@/lib/types";
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
 describe("figma polish — chrome joins the one Identity33 system", () => {
-  it("light chrome is cloud ground + white cloud surface, deep-sky ink", () => {
-    expect(CHROME_LIGHT.bg).toBe("#F2F7FC");
-    expect(CHROME_LIGHT.surface).toBe("#FFFFFF");
-    expect(CHROME_LIGHT.ink).toBe("#06263F");
-    expect(CHROME_LIGHT.ink3).toBe("#47657C");
+  it("light chrome is daylight ivory ground + warm surface, bottle-green ink", () => {
+    expect(CHROME_LIGHT.bg).toBe("#F4ECDC");
+    expect(CHROME_LIGHT.surface).toBe("#FFFAF0");
+    expect(CHROME_LIGHT.ink).toBe("#1C2B1F");
+    expect(CHROME_LIGHT.ink3).toBe("#55664F");
     expect(CHROME_LIGHT.accentSolid).toBe("#C8F542");
     expect(CHROME_LIGHT.onAccent).toBe("#0A1A05");
     expect(contrastRatio(CHROME_LIGHT.ink, CHROME_LIGHT.bg)).toBeGreaterThanOrEqual(4.5);
@@ -28,11 +28,11 @@ describe("figma polish — chrome joins the one Identity33 system", () => {
     expect(contrastRatio(CHROME_LIGHT.ink3, CHROME_LIGHT.surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(CHROME_LIGHT.onAccent, CHROME_LIGHT.accentSolid)).toBeGreaterThanOrEqual(4.5);
   });
-  it("dark chrome is the deep-night scale, cloud ink, vivid action", () => {
-    expect(CHROME_DARK.bg).toBe("#0B1740");
-    expect(CHROME_DARK.surface).toBe("#101D42");
-    expect(CHROME_DARK.ink).toBe("#EEF3FF");
-    expect(CHROME_DARK.ink3).toBe("#A9BDE6");
+  it("dark chrome is the bottle-green night scale, ivory ink, vivid action", () => {
+    expect(CHROME_DARK.bg).toBe("#0A1712");
+    expect(CHROME_DARK.surface).toBe("#11231B");
+    expect(CHROME_DARK.ink).toBe("#F2ECD9");
+    expect(CHROME_DARK.ink3).toBe("#AEBBA4");
     expect(CHROME_DARK.accentSolid).toBe("#C8F542");
     expect(CHROME_DARK.onAccent).toBe("#0A1A05");
     expect(contrastRatio(CHROME_DARK.ink, CHROME_DARK.bg)).toBeGreaterThanOrEqual(4.5);
@@ -40,12 +40,12 @@ describe("figma polish — chrome joins the one Identity33 system", () => {
     expect(contrastRatio(CHROME_DARK.accent, CHROME_DARK.surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(CHROME_DARK.onAccent, CHROME_DARK.accentSolid)).toBeGreaterThanOrEqual(4.5);
   });
-  it("tokens.css mirrors the cloud/night chrome in both modes (S9)", () => {
+  it("tokens.css mirrors the ivory/night chrome in both modes (S9)", () => {
     const css = read("src/app/tokens.css");
-    expect(css).toContain("--chrome-bg: #f2f7fc");
-    expect(css).toContain("--chrome-bg: #0b1740");
-    expect(css).toContain("--chrome-surface: #ffffff");
-    expect(css).toContain("--chrome-surface: #101d42");
+    expect(css).toContain("--chrome-bg: #f4ecdc");
+    expect(css).toContain("--chrome-bg: #0a1712");
+    expect(css).toContain("--chrome-surface: #fffaf0");
+    expect(css).toContain("--chrome-surface: #11231b");
     expect(css).toContain("--chrome-accent-solid: #c8f542");
     expect(css).not.toContain("--chrome-bg: #faf6ef");
     expect(css).not.toContain("--chrome-bg: #171310");
@@ -131,7 +131,7 @@ describe("figma polish — no guest/door dead end on error", () => {
     const err = read("src/app/global-error.tsx");
     expect(err).toContain("seat-invitation-lang=ar");
     expect(err).toContain('dir={lang === "ar" ? "rtl" : "ltr"}');
-    expect(err).toContain('dark ? "#0b1740" : "#f2f7fc"');
+    expect(err).toContain('dark ? "#0a1712" : "#f4ecdc"');
     expect(err).toContain('"#c8f542"');
     expect(err).not.toContain("#0d231a");
     expect(err).not.toContain("#153222");
@@ -139,8 +139,8 @@ describe("figma polish — no guest/door dead end on error", () => {
   it("browser chrome theme-color follows cloud / deep night", () => {
     const layout = read("src/app/layout.tsx");
     expect(layout).toContain("export const viewport");
-    expect(layout).toContain('"#f2f7fc"');
-    expect(layout).toContain('"#0b1740"');
+    expect(layout).toContain('"#f4ecdc"');
+    expect(layout).toContain('"#0a1712"');
     expect(layout).not.toContain("#faf6ef");
     expect(layout).not.toContain("#0d231a");
     expect(layout).toContain('viewportFit: "cover"');

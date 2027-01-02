@@ -300,7 +300,7 @@ export const SEMANTIC_PAIRS: readonly SemanticPair[] = [
   { id: "gold-light-on-night", fg: "#D9B84A", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Lightened gold text on the night (focus ring, dark-mode gold)", css: ["--gold-10", "--neutral-1"] },
   { id: "gold-text-on-dark", fg: "#E7C873", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold text on dark, small sizes — the dark step-11", css: ["--gold-11", "--neutral-1"] },
   { id: "eyebrow-on-night", fg: "#E7C873", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold eyebrow label (11px) on the night — HostHeader in dark mode (.eyebrow)", css: ["--gold-eyebrow", "--neutral-1"] },
-  { id: "eyebrow-on-dark-surface", fg: "#E7C873", bg: "#101D42", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold eyebrow label on the dark card surface", css: ["--gold-eyebrow", "--night-surface"] },
+  { id: "eyebrow-on-dark-surface", fg: "#E7C873", bg: "#14382B", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold eyebrow label on the dark card surface", css: ["--gold-eyebrow", "--night-surface"] },
   { id: "amber-on-night", fg: "#FCD34D", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Amber status text inside a dark live card", css: ["--amber-on-night", "--neutral-1"] },
   { id: "danger-light-on-night", fg: "#FCA5A5", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Danger text on the night (dark-mode armed delete)", css: ["--danger", "--neutral-1"] },
   { id: "gold-deep-on-night", fg: "#B08D3C", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold-deep text on the night — the ONLY theme where goldDeep may be text", css: ["--gold-deep", "--neutral-1"] },
@@ -469,25 +469,24 @@ export interface ChromeTokens {
   warning: string; warningBg: string;
 }
 export const CHROME_LIGHT: ChromeTokens = {
-  // Identity33 (approved boards 2026-12-30): cloud light chrome —
-  // sky-tinted ground, white cloud surface, deep-sky ink, vivid
-  // lime the one action fill. ink3 still passes 4.5:1 on both
-  // the cloud ground and the white surface (pinned in tests).
-  bg: "#F2F7FC", surface: "#FFFFFF", raised: "#F4F8FF", overlay: "#FFFFFF",
-  ink: "#06263F", ink2: "#33566E", ink3: "#47657C",
-  line: "#D4E2F2", lineStrong: "#A9C3DE",
-  accent: "#0B5A94", accentStrong: "#084A7A", accentSolid: "#C8F542",
-  onAccent: "#0A1A05", focus: "#0B5A94",
+  // Coherence44: daylight ivory chrome — warm paper ground,
+  // bottle-green ink, vivid lime the one action fill. Light is
+  // honestly light; ink3 passes 4.5:1 on ground and surface.
+  bg: "#F4ECDC", surface: "#FFFAF0", raised: "#EADFC8", overlay: "#FFFAF0",
+  ink: "#1C2B1F", ink2: "#40513F", ink3: "#55664F",
+  line: "#D8C9A8", lineStrong: "#A98F5F",
+  accent: "#2F5D33", accentStrong: "#224A27", accentSolid: "#C8F542",
+  onAccent: "#0A1A05", focus: "#2F5D33",
   danger: "#B3261E", dangerBg: "#FDF0F0", onDanger: "#FFF8EC",
   success: "#1F6B4A", successBg: "#EAF5EF",
   warning: "#92400E", warningBg: "#FFF7E6",
 };
 export const CHROME_DARK: ChromeTokens = {
-  // Night side of the same identity: deep-night ground + lifted
-  // night surfaces, cloud ink, vivid lime action — one system.
-  bg: "#0B1740", surface: "#101D42", raised: "#16265A", overlay: "#1D3170",
-  ink: "#EEF3FF", ink2: "#C3D2F2", ink3: "#A9BDE6",
-  line: "#263A75", lineStrong: "#3D57A3",
+  // Night side of the same identity: bottle-green night ground
+  // + lifted surfaces, ivory ink, vivid lime action — one system.
+  bg: "#0A1712", surface: "#11231B", raised: "#183025", overlay: "#1E3A2C",
+  ink: "#F2ECD9", ink2: "#CFD8C2", ink3: "#AEBBA4",
+  line: "#2A4636", lineStrong: "#4A7358",
   accent: "#C8F542", accentStrong: "#D9FF70", accentSolid: "#C8F542",
   onAccent: "#0A1A05", focus: "#C8F542",
   danger: "#FCA5A5", dangerBg: "#2A1715", onDanger: "#2A1D13",
