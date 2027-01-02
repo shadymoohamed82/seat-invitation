@@ -20,14 +20,21 @@ import fs from "node:fs";
 import path from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
-import { dicts, formatSeatCount as serverFmt, getDict } from "@/lib/i18n";
+import {
+  dicts,
+  formatCount as serverCount,
+  formatSeatCount as serverFmt,
+  getDict,
+} from "@/lib/i18n";
 import {
   dicts as coreDicts,
+  formatCount as coreCount,
   formatSeatCount as coreFmt,
 } from "@/lib/i18n-core";
 import {
   DRAW_FAILED_NOTICE_EN,
   dicts as clientDicts,
+  formatCount as clientCount,
   formatSeatCount as clientFmt,
   loadDict,
 } from "@/lib/i18n-client";
@@ -153,6 +160,12 @@ describe("S-16: the split holds at the import boundary", () => {
       .sort();
     expect(serverNames).toEqual(coreNames);
     expect(clientNames).toEqual(coreNames);
+    // formatCount (added to core for the defects round) must be the
+    // SAME function through every entry — not a copy that can drift.
+    expect(serverCount).toBe(coreCount);
+    expect(clientCount).toBe(coreCount);
+    expect(serverCount(1200, "en")).toBe("1,200");
+    expect(clientCount(1200, "ar")).toBe(coreCount(1200, "ar"));
   });
 
   it("useLang falls back to the registered EN dict when rendered bare", () => {
