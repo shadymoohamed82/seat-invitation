@@ -88,7 +88,7 @@ describe("design40 public/studio shape system", () => {
 
   it("studio focus mode and teddy corner are layout-reserved", () => {
     expect(css).toContain('body:has([data-sys="studio"]) .wayfinding-links{display:none}');
-    expect(css).toContain("padding-inline-end: 76px"); // teddy corner reserved in wayfinding bar
+    expect(globals).toContain("padding-inline-end: 76px"); // teddy corner reserved in wayfinding bar
     // Defects42: the dead hide-layer is deleted; identity.css is
     // the one definition site that shows the satellites.
     expect(css).not.toContain('[data-sys="landing"] .night-card,[data-sys="landing"] .scene-chip');
